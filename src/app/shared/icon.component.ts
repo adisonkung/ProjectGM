@@ -52,7 +52,7 @@ export const ICON_PATHS: Record<string, string> = {
 export class IconComponent {
   readonly name = input.required<string>();
   readonly symbol = computed(() => UI_SYMBOL_ART[this.name()]);
-  readonly art = computed(() => GENERATED_ICONS[this.name()]);
+  readonly art = computed(() => GENERATED_ICONS[this.name() === 'equip_frag_refined_iron' ? 'equip_frag_basic' : this.name()]);
   readonly size = input<number | null>(null);
   readonly stroke = input(1.7);
   readonly d = computed(() => ICON_PATHS[this.name()] ?? ICON_PATHS["star"]);

@@ -14,6 +14,13 @@
 @use './app/shared/summon-information-reference';
 @use './app/shared/summon-classic-controls';
 @use './app/shared/fantasy-ui' as fantasy;
+/* Weapon cards use a dark tier aura behind the independent rarity frame. */
+[data-weapon-tier='1'] { --weapon-aura: #97928d; --weapon-shadow: #222124; }
+[data-weapon-tier='2'] { --weapon-aura: #70a797; --weapon-shadow: #0c2622; }
+[data-weapon-tier='3'] { --weapon-aura: #759dd3; --weapon-shadow: #101d35; }
+[data-weapon-tier='4'] { --weapon-aura: #a47ac4; --weapon-shadow: #241631; }
+[data-weapon-tier='5'] { --weapon-aura: #cf7561; --weapon-shadow: #331410; }
+
 /* Eldervane — refined East Asian fantasy. Worlds carry light; controls carry contrast. */
 :root {
   color-scheme: dark;

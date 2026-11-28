@@ -1,5 +1,9 @@
 # Current Development State
 
+## Anvil integration for Equipment Patch 1 — Codex, 2026-11-29
+
+Branch `feature/equipment-patch-one-anvil` starts from fetched master `7a9106c` and integrates Patch 1 with the latest Anvil and Dungeon Codex. Crafting uses tier, real slot and set with atomic ×1/×10 costs. The Anvil and armory share the named tier weapon and helmet art. Weapon Tier 1–5 cards use charcoal backgrounds and muted aura colors. Sweep results display tiered equipment. [Desktop comparison and weapon previews](reviews/equipment-patch-one-anvil/index.html).
+
 ## Desktop Dungeon Codex + sweep — Claude, 2026-11-29
 
 `/dungeons/:type` from 1024 px uses canvas design B (Dungeon Codex): Characters header (ดันเจี้ยนรายวัน / DAILY DUNGEONS), a left rail of the four dungeons (emblem from `dungeon-emblems.webp`, today's run pips, a "กวาดได้ถึง [tier]" badge on the highest 3★ open tier while runs are left), a middle panel (scene banner with the tier's three strongest monsters at equal size via `TowerMonsterComponent` — Echo Trial shows the team's portraits — rule chips, guardian / Hunt target pickers, enemy skill cards read from `MONSTER_SKILLS`: cast / cooldown and ขัดได้ / ขัดไม่ได้ / ต้องเบรก) and a right panel (tier list, "รอบวันนี้" box with the sweep stepper and preview, sweep + start buttons). Entering a dungeon selects the highest sweepable tier, else the highest open one. Below 1024 px the old layout stays and gets a "กวาด" button on sweepable tiers. Styles in `dungeon-codex.scss`; the app shell treats it like the tower (`dungeonCodexPage`, own header).
@@ -28,6 +32,9 @@ Branch `wip/claude-forge-anvil` from origin/master `7d2f718`. The user approved 
 - `AppComponent` treats the Desktop forge like the armory (own chrome, no lock-screen or 75 % zoom; `forgePage` legacy padding off).
 
 Validation: app/spec typechecks, full Karma 1118/1118 (4 new Anvil specs), optimized production build (temporary external-font inlining override, `angular.json` restored unchanged). Production-browser checks at 1440 × 900, 1024 × 768, 1280 × 720 and 1920 × 1080: ×10 spends exactly 400 fragments and 8,000 gold for ten Rare items, enhancement and salvage save changes, vertical arrow keys on the rail, no horizontal overflow, no local asset errors. Review: `docs/reviews/forge-anvil/index.html`. Not pushed from Cloud (read-only); delivered as a patch for the same branch. Confirmed canonical-local synchronization base unchanged.
+## Equipment Patch 1 — Codex, 2026-11-28
+
+Task branch `wip/codex-equipment-patch-one` starts from fetched `origin/master` at `7d2f718`. The Hunt and Forge progress through T1–T5 with the corrected, named weapon art. The T6 source is archived outside public assets. Five ordinary slots, five sets and +10 enhancement are live for newly generated gear. Artifact remains reserved. Legacy gear and the save schema are preserved. App/spec/sim typechecks, 1,119 Karma tests, an optimized build and Desktop production-browser checks passed. [Implementation, migration and draft balance checks](EQUIPMENT_PATCH_ONE.md) · [Desktop references and captures](reviews/equipment-patch-one/index.html).
 
 ## Desktop Celestial Seal armory — Codex, 2026-11-26
 
