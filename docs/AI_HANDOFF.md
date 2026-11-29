@@ -26,6 +26,17 @@ Task branch `fix/battle-approved-monster-sizes` builds on the reviewed daily-dun
 
 Task branch `wip/codex-daily-dungeon-patch-1` starts at fetched origin/master `7a9106c`. Approved cleaned 256px frames for all eight monsters and seven VFX source sheets are preserved under `assets/monsters/daily-patch-1`; reproducible cutter `tools/sprites/daily_dungeon_patch.py` preserves alpha and pixels, mirrors only for canonical facing, and pads the real 1774×887 VFX cells (no resizing). Runtime/data integration is implemented; app/spec typechecks and full Karma passed 1141 specs after final preload/follow fixes. Optimized production build passed with font inlining disabled temporarily (normal Google Fonts request returned 403; angular.json restored). The final presentation adjustments passed 51 focused specs. Desktop review includes all eight monsters and both bosses’ effects. See `docs/DAILY_DUNGEON_PATCH_1.md`. Check actual Git state; no newly confirmed canonical-local sync point.
 
+## Weapon medallion edge — Codex, 2026-11-29
+
+The supplied weapon assets are restored for all five playable tiers, byte for byte with the original WebP exports. A circular mask feathers the existing lower-left crop into the medallion rim. A deep base and a stronger colored edge separate tiers while keeping the broader Forge scene and gear rules stable. [Desktop before and after](reviews/weapon-tier-rim/index.html).
+
+## Weapon tier finish — Codex, 2026-11-29
+
+The weapon-only Tier palette uses darker backgrounds and a quieter aura. The supplied T1–T5 files originally reached the lower-left canvas border with a flat blade end. T1 and T2 use a tip-shaped display mask on their existing art. T3–T5 use retouched sprites with visible tips and transparent clearance, matched to the previous preview scale. Weapon stats and the Forge background use the current Patch 1 implementation. [Desktop before and after](reviews/weapon-tier-polish/index.html).
+
+## Anvil integration for Equipment Patch 1 — Codex, 2026-11-29
+
+Branch `feature/equipment-patch-one-anvil` starts from fetched master `7a9106c` and integrates Patch 1 with the latest Anvil and Dungeon Codex. Crafting uses tier, real slot and set with atomic ×1/×10 costs. The Anvil and armory share the named tier weapon and helmet art. Weapon Tier 1–5 cards use charcoal backgrounds and muted aura colors. Sweep results display tiered equipment. [Desktop comparison and weapon previews](reviews/equipment-patch-one-anvil/index.html).
 
 ## Desktop Dungeon Codex + sweep — Claude, 2026-11-29
 
@@ -55,6 +66,9 @@ Branch `wip/claude-forge-anvil` from origin/master `7d2f718`. The user approved 
 - `AppComponent` treats the Desktop forge like the armory (own chrome, no lock-screen or 75 % zoom; `forgePage` legacy padding off).
 
 Validation: app/spec typechecks, full Karma 1118/1118 (4 new Anvil specs), optimized production build (temporary external-font inlining override, `angular.json` restored unchanged). Production-browser checks at 1440 × 900, 1024 × 768, 1280 × 720 and 1920 × 1080: ×10 spends exactly 400 fragments and 8,000 gold for ten Rare items, enhancement and salvage save changes, vertical arrow keys on the rail, no horizontal overflow, no local asset errors. Review: `docs/reviews/forge-anvil/index.html`. Not pushed from Cloud (read-only); delivered as a patch for the same branch. Confirmed canonical-local synchronization base unchanged.
+## Equipment Patch 1 — Codex, 2026-11-28
+
+Task branch `wip/codex-equipment-patch-one` starts from fetched `origin/master` at `7d2f718`. The Hunt and Forge progress through T1–T5 with the corrected, named weapon art. The T6 source is archived outside public assets. Five ordinary slots, five sets and +10 enhancement are live for newly generated gear. Artifact remains reserved. Legacy gear and the save schema are preserved. App/spec/sim typechecks, 1,119 Karma tests, an optimized build and Desktop production-browser checks passed. [Implementation, migration and draft balance checks](EQUIPMENT_PATCH_ONE.md) · [Desktop references and captures](reviews/equipment-patch-one/index.html).
 
 ## Desktop Celestial Seal armory — Codex, 2026-11-26
 

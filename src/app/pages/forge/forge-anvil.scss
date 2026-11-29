@@ -24,6 +24,8 @@
 .anvil [data-rarity='RARE'] { --tone: #7bbcf3; }
 .anvil [data-rarity='ELITE'] { --tone: #c49af0; }
 .anvil [data-rarity='EPIC'] { --tone: #f0c879; }
+.anvil .tiered-rarity[data-rarity='EPIC'] { --tone: #c49af0; }
+.anvil [data-rarity='LEGENDARY'] { --tone: #f28c85; }
 .anvil-header { padding: 10px clamp(20px, 3.4vw, 54px) 13px; }
 .anvil-header app-collection-header { max-width: 1536px; margin-inline: auto; }
 .anvil-body {
@@ -118,7 +120,7 @@
 .anvil-kicker { padding: 2px 12px; border-radius: 11px; background: linear-gradient(180deg, #fff, var(--tone)); color: #1d1408; font-size: 11px; letter-spacing: .08em; }
 .anvil-msg { padding: 7px 14px; border-radius: 14px; border: 1px solid #78dca066; background: #50b47826; color: #d9f5e2; font-size: 12.5px; &.bad { border-color: #ff826e73; background: #dc5a462e; color: #ffd9d3; } }
 .anvil-wallet {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; margin-top: auto;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; width: 100%; margin-top: auto;
   span { display: grid; justify-items: center; gap: 1px; padding: 6px 2px; border: 1px solid #b5a1812e; border-radius: 12px; background: #fff6e70a; }
   b { font: 500 14px/1.2 Kanit, var(--body); }
   small { font-size: 10px; color: var(--dim); }
@@ -148,12 +150,30 @@
   [aria-pressed='true'] { border-color: var(--tone); background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 30%, transparent), #191714cc); box-shadow: 0 0 16px color-mix(in srgb, var(--tone) 35%, transparent); }
   button:disabled { opacity: .45; cursor: default; }
 }
+/* The tier medallions signal recipe selection. Rarity colors are reserved for results and rates. */
+.anvil-tiers {
+  .locked-tier:not([aria-pressed='true']) { opacity: .55; }
+  [data-weapon-tier] {
+    --tone: var(--weapon-aura);
+    background: radial-gradient(ellipse at 50% 15%, color-mix(in srgb, var(--weapon-edge) 38%, var(--weapon-shadow)), #0b0a0e 74%);
+  }
+  [data-weapon-tier][aria-pressed='true'] { box-shadow: inset 0 0 14px var(--weapon-shadow), 0 0 13px color-mix(in srgb, var(--weapon-edge) 48%, transparent); }
+  [data-weapon-tier] i { background: radial-gradient(circle at 48% 30%, color-mix(in srgb, var(--weapon-aura) 65%, var(--weapon-shadow)), var(--weapon-shadow) 66%); box-shadow: 0 0 8px color-mix(in srgb, var(--weapon-aura) 26%, transparent); }
+}
+.anvil-sets {
+  display: flex; flex-wrap: wrap; gap: 5px;
+  button { flex: 1 0 27%; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 29px; padding: 3px 5px; font-size: 11px; border: 1px solid #b5a18133; border-radius: 9px; background: #1e1c19b3; cursor: pointer; }
+  [aria-pressed='true'] { color: #fff0d6; border-color: #caa675; background: #6c523339; }
+}
+.anvil-note.locked-note { color: #f2bd9b; }
 .anvil-facts {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 16px; padding: 2px; font-size: 12.5px;
   div { display: flex; justify-content: space-between; gap: 8px; }
   dt { color: var(--dim); font-weight: 500; }
   .up { color: var(--up); }
 }
+.anvil-rates dt { color: var(--tone); }
+.anvil-rates dd { color: var(--ink); }
 .anvil-qty-head { display: flex; justify-content: space-between; align-items: baseline; padding-top: 9px; border-top: 1px solid #f0ce9626; font-family: var(--title); small { color: var(--dim); font: 500 12px var(--body); b { color: var(--ink); font-size: 14px; } } }
 .anvil-qty {
   display: flex; gap: 8px;
@@ -258,4 +278,26 @@
 @container (max-width: 1180px) {
   .anvil-bench { grid-template-columns: minmax(200px, .72fr) minmax(0, 1fr); }
   .anvil-kinds span { font-size: 10px; }
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  .anvil-header { padding-block: 4px 7px; }
+  .anvil-body { min-height: calc(100dvh - 105px); padding-block: 12px; }
+  .anvil-panel { padding-block: 19px 12px; }
+  .anvil-detail { gap: 6px; }
+  .anvil-kinds img { width: 28px; height: 28px; }
+  .anvil-kinds button, .anvil-tiers button { padding-block: 4px; }
+  .anvil-tiers i { width: 14px; }
+  .anvil-tiers b { font-size: 17px; }
+  .anvil-sets button { min-height: 24px; padding-block: 2px; }
+  .anvil-facts { gap: 2px 10px; }
+  .anvil-qty-head { padding-top: 4px; }
+  .anvil-qty button { padding: 3px 4px; }
+  .anvil-qty b, .anvil-cost > b { font-size: 17px; }
+  .anvil-cost { padding: 2px 8px; }
+  .anvil-cost app-icon { transform: scale(.8); }
+  .anvil-action { min-height: 42px; }
+}
+@media (min-width: 1200px) and (max-height: 800px) {
+  .anvil-rates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

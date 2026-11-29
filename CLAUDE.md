@@ -34,6 +34,22 @@ Battle cast bars use each casting row’s visible sprite height and the rendered
 
 Dark Mist Collapse aligns the painted ground edge across both formation and loop strips. The source sheet has a roughly 50 px vertical step between rows of the loop. Per-frame pivots register that edge in both Pixi and the DOM fallback.
 
+## Weapon medallion edge — Codex, 2026-11-29
+
+The supplied weapon assets are restored for all five playable tiers, byte for byte with the original WebP exports. A circular mask feathers the existing lower-left crop into the medallion rim. A deep base and a stronger colored edge separate tiers while keeping the broader Forge scene and gear rules stable. [Desktop before and after](docs/reviews/weapon-tier-rim/index.html).
+
+## Weapon tier finish — Codex, 2026-11-29
+
+The weapon-only Tier palette uses darker backgrounds and a quieter aura. The supplied T1–T5 files originally reached the lower-left canvas border with a flat blade end. T1 and T2 use a tip-shaped display mask on their existing art. T3–T5 use retouched sprites with visible tips and transparent clearance, matched to the previous preview scale. Weapon stats and the Forge background use the current Patch 1 implementation. [Desktop before and after](docs/reviews/weapon-tier-polish/index.html).
+
+## Anvil integration for Equipment Patch 1 — Codex, 2026-11-29
+
+Branch `feature/equipment-patch-one-anvil` starts from fetched master `7a9106c` and integrates Patch 1 with the latest Anvil and Dungeon Codex. Crafting uses tier, real slot and set with atomic ×1/×10 costs. The Anvil and armory share the named tier weapon and helmet art. Weapon Tier 1–5 cards use charcoal backgrounds and muted aura colors. Sweep results display tiered equipment. [Desktop comparison and weapon previews](docs/reviews/equipment-patch-one-anvil/index.html).
+
+## Equipment Patch 1 — Codex, 2026-11-28
+
+Task branch `wip/codex-equipment-patch-one` starts from fetched `origin/master` at `7d2f718`. The Hunt and Forge progress through T1–T5 with the corrected, named weapon art. The T6 source is archived outside public assets. Five ordinary slots, five sets and +10 enhancement are live for newly generated gear. Artifact remains reserved. Legacy gear and the save schema are preserved. App/spec/sim typechecks, 1,119 Karma tests, an optimized build and Desktop production-browser checks passed. [Implementation, migration and draft balance checks](docs/EQUIPMENT_PATCH_ONE.md) · [Desktop references and captures](docs/reviews/equipment-patch-one/index.html).
+
 ## Current UI phase — Desktop first (user instruction, 2026-11-22)
 
 The user explicitly requested deferring Mobile while pages are still being revised. Implement and visually verify Desktop only for current page/UI/flow work; collect responsive/Mobile layout and dedicated phone QA for one later pass after the main Desktop pages/flows are complete and stable, or when specifically requested. Mobile is not a completion blocker for Desktop tasks. Existing typechecks/automated regression suites still run normally. This current-phase policy is canonical in AGENTS.md, PROJECT_RULES §22 and UI_REFERENCE_RULES.md, and supersedes earlier per-task Mobile verification requirements. Mobile evidence already captured before this instruction may remain as historical evidence; do not continue dedicated Mobile work by default.
@@ -57,7 +73,7 @@ Approved cleaned source frames and actual-dimension VFX are retained in `assets/
 
 ## Desktop Anvil forge — Claude, 2026-11-28
 
-`/forge` from 1024 px uses the user-chosen Anvil design (canvas B): Characters header, left menu rail (craft / enhance / salvage + two locked future slots + back to armory), Celestial Seal altar workbench and a right results/bag panel; narrower widths keep the old layout. `forge-layout.ts` (same 1024 px query as `ArmoryLayout`), Anvil styles in `forge-anvil.scss`, logic in `ForgeComponent` (`craftKind`, `tiers` T1–T5, `craftQty` ×1/×10 + `maxCraft`, `craftBatch`, `bagKind`/`bagRarity`, `enhanceRows`, `selectSalvageRarity`, `fx`). T1 Common is locked until a COMMON recipe is approved. VFX per action reuse the Gilded sheets through `SheetFxComponent` plus CSS sparks. Helmet T1–T5 art: `tools/ui/export_helmet_art.py` → `public/ui/equipment/tiered/helmet/`; the armory helmet socket sketch uses T1. Review `docs/reviews/forge-anvil/index.html`. Home main menu (`HOME_NAV`) slot 3 is now โรงตีเหล็ก → `/forge` (forge icon) instead of อุปกรณ์ → `/armory`; the armory stays reachable from the forge rail and the app nav. `/gacha` now uses the same `app-collection-header` (อัญเชิญ / SUMMON) instead of its own top bar; the header's optional `extra` input shows the summon-seal count before gems.
+`/forge` from 1024 px uses the user-chosen Anvil design (canvas B): Characters header, left menu rail (craft / enhance / salvage + two locked future slots + back to armory), Celestial Seal altar workbench and a right results/bag panel; narrower widths keep the old layout. `forge-layout.ts` (same 1024 px query as `ArmoryLayout`), Anvil styles in `forge-anvil.scss`, logic in `ForgeComponent` (`craftKind`, `tiers` T1–T5, `craftQty` ×1/×10 + `maxCraft`, `craftBatch`, `bagKind`/`bagRarity`, `enhanceRows`, `selectSalvageRarity`, `fx`). The original release tied its tier buttons to rarity. The Patch 1 integration above supersedes that implementation. VFX per action reuse the Gilded sheets through `SheetFxComponent` plus CSS sparks. Helmet T1–T5 art: `tools/ui/export_helmet_art.py` → `public/ui/equipment/tiered/helmet/`; the armory helmet socket sketch uses T1. Review `docs/reviews/forge-anvil/index.html`. Home main menu (`HOME_NAV`) slot 3 is now โรงตีเหล็ก → `/forge` (forge icon) instead of อุปกรณ์ → `/armory`; the armory stays reachable from the forge rail and the app nav. `/gacha` now uses the same `app-collection-header` (อัญเชิญ / SUMMON) instead of its own top bar; the header's optional `extra` input shows the summon-seal count before gems.
 
 ## Desktop team archive — Codex, 2026-11-26
 
