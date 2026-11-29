@@ -124,6 +124,8 @@ export interface FloatText {
 
 /** เอฟเฟกต์สกิลที่กำลังเล่นบนกระดาน */
 export interface FxView {
+  /** Staged main strips must survive their semantic damage event. */
+  retainOnActivate?: boolean;
   /** Requested outward vector in cells; resolved against visible bounds at the attack's actual start. */
   outward?: [number, number];
   track?: FxTrack;

@@ -154,7 +154,7 @@ export interface ProjectileDefinition {
   collisionRadius: number;
   maxLifetime: number;
   /** TARGET = only the hero it was fired at can be hit (lobbed shot, no line-of-sight in prototype) */
-  hits: 'TARGET' | 'ANY_ENEMY';
+  hits: 'TARGET' | 'ANY_ENEMY' | 'PIERCING';
   /** FX key used by the renderer */
   fx: string;
 }
@@ -187,7 +187,7 @@ export type SkillTargetSelector =
 
 /** What a monster skill does at SKILL_ACTIVATE (all data — executed by the engine's MonsterSkill executor) */
 export type SkillEffect =
-  | { type: 'APPLY_BUFF'; buffId: string }
+  | { type: 'APPLY_BUFF'; buffId: string; monstersOnly?: boolean }
   /** damage around the aim point / caster (mitigated normally; never interrupts heroes) */
   | {
       type: 'DAMAGE'; mul: number; area: import('./combat').AreaPattern; center: 'TARGET' | 'SELF' | 'BODY_FRONT' | 'BODY'; damageType?: DamageType;
@@ -226,7 +226,8 @@ export type SkillEffect =
    * target. Monster fields are occupancy auras (`aura.team: 'ENEMY'` = the heroes standing inside) — `effects` must be
    * empty; the zone ends with its duration or when the caster dies.
    */
-  | { type: 'FIELD'; field: import('./combat').FieldDefinition };
+  | { type: 'FIELD'; field: import('./combat').FieldDefinition }
+  | { type: 'PROJECTILE'; projectileId: string; mul: number; straight?: boolean };
 
 /** Conditions a monster checks before starting a skill (all must pass) */
 export type SkillCondition =
@@ -266,6 +267,8 @@ export interface MonsterSkillDefinition {
   castTime: number;
   /** LEAP_BEHIND: seconds of committed travel before activation; other skills keep instant relocation. */
   leapTravel?: number;
+  /** Main starts hitLead seconds before SKILL_ACTIVATE; charge/warning never deals damage. */
+  stagedFx?: { charge: string; main: string; hitLead: number; mainDuration: number; residual?: string; residualDuration?: number };
   /** Opt-in ground warning: lock distinct enemy cells during wind-up; activation hits occupants of those cells. */
   groundTargets?: { count: number; lockAfter: number; markFx: string; impactFx: string; selection?: 'ROTATING_THREAT' };
   /** Target-owned warning through wind-up; landing itself is committed at takeoff. */

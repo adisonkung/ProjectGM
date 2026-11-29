@@ -1488,13 +1488,25 @@ export class BattleComponent implements OnDestroy {
           this.castFx.delete(e.src);
           break;
         }
+        case 'groundWave': {
+          const p = posOf(e.src), durationMs = e.duration * 1000;
+          fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: e.fx, angle: 0, flip: e.left,
+            owner: e.src, managed: true, retainOnActivate: true, under: true, offset: fxOffset(e.fx),
+            track: { durationMs, alpha: [[0,1],[durationMs-80,1],[durationMs,0]],
+              motion: [[0,0,0],[durationMs,e.speed*e.duration*100,0]] } });
+          break;
+        }
         case 'monsterGround': {
           const d=FX[e.fx];
           if(!d)break;
+          if (e.replace) {
+            this.fx.update(list => list.filter(f => f.owner !== e.src));
+            fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.src));
+          }
           for(const cell of e.cells){
             const duration=e.durationMs??fxDuration(e.fx),target=e.followTarget!=null?posOf(e.followTarget):null;
             fx.push({id:++this.floatId,r:target?.r??cell.r,c:target?.c??cell.c+this.engine.formation.originPosition-this.engine.cameraX,name:e.fx,angle:0,follow:e.followTarget,
-              offset:fxOffset(e.fx),under:d.layer==='under',owner:e.src,managed:true,
+              offset:fxOffset(e.fx),under:d.layer==='under',owner:e.src,managed:true,flip:e.flip,retainOnActivate:e.retainOnActivate,
               track:{durationMs:duration,alpha:[[0,1],[Math.max(0,duration-90),1],[duration,0]]}});
           }
           break;
@@ -1515,8 +1527,8 @@ export class BattleComponent implements OnDestroy {
         case 'skillActivated': {
           if(unitOf(e.src).sprite==='enemy-aegis-sentinel.png' && this.skillByName(unitOf(e.src),e.skill)?.clip==='lance')
             this.beamReleases.set(e.src,{at:this.engine.time,left:unitOf(e.src).actionFacing?.left??!!this.facing.get(e.src)});
-          this.fx.update(list => list.filter(f => f.owner !== e.src));
-          fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.src));
+          this.fx.update(list => list.filter(f => f.owner !== e.src || f.retainOnActivate));
+          fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.src || f.retainOnActivate));
           monsterFx(e.src, this.skillByName(unitOf(e.src), e.skill)?.clip, 'activate');
           this.flash(e.src, e.skill);
           if(unitOf(e.src).sprite==='enemy-aegis-sentinel.png' && this.skillByName(unitOf(e.src),e.skill)?.clip==='lance')

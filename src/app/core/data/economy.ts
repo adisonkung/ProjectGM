@@ -282,7 +282,20 @@ const reskin = (s: StageDef, dungeon: keyof typeof DUNGEON_ROLE_MAP): StageDef =
   const swap = (id: string) => (map[id] ? variantId(map[id].to, id) : id);
   const spawns = (l: EnemySpawn[]) => l.map(sp => ({ ...sp, monsterId: swap(sp.monsterId) }));
   const waves = s.waveDefs!.map(w => ({ spawns: spawns(w.spawns), reinforcements: w.reinforcements?.map(r => ({ ...r, spawns: spawns(r.spawns) })) }));
-  return { ...s, waveDefs: waves, enemies: s.enemies.map(e => ({ ...e, enemy: swap(e.enemy) })) };
+  // Reuse existing late reinforcement slots (and their source HP/DEF/DPS), never add spawn counts.
+  // Early Training tiers had no heavy/support roles; reserve one old slot for each missing Patch 1 design.
+  if (dungeon === 'training' || dungeon === 'hunt') {
+    const groups = waves.flatMap(w => [w.spawns, ...(w.reinforcements ?? []).map(r => r.spawns)]);
+    const replacements = dungeon === 'training' ? ['spirit_examiner', 'grand_training_sentinel'] : ['ancient_forge_guardian'];
+    const normal = dungeon === 'training' ? 'wooden_disciple@' : 'ore_beetle@';
+    for (const design of replacements) {
+      if (groups.some(g => g.some(sp => sp.monsterId.startsWith(design + '@')))) continue;
+      const group = [...groups].reverse().find(g => g.some(sp => sp.monsterId.startsWith(normal)));
+      const sp = group?.find(sp => sp.monsterId.startsWith(normal));
+      if (sp) sp.monsterId = variantId(design, sp.monsterId.split('@')[1]);
+    }
+  }
+  return { ...s, waveDefs: waves, enemies: waves[0].spawns.map(sp => ({ enemy: sp.monsterId, r: sp.formationSlot.depth, c: sp.formationSlot.lane })) };
 };
 
 // ------------------------------------------------------------------ special modes (Phase 3): each farm type plays differently
@@ -329,7 +342,7 @@ const withCarrier = (w: WaveDefinition, carrier: string, lane: number): WaveDefi
 };
 const toTreasure = (s: StageDef, carrier: string): StageDef => {
   const waves = s.waveDefs!.map((w, i) => (i < 3 ? withCarrier(w, carrier, TREASURE_LANES[i]) : w));
-  return { ...s, waveDefs: waves, special: { kind: 'TREASURE', goal: 'ล่าโคโบลด์ขนทอง 3 ตัวก่อนมันหนี — ตัวที่จับได้เท่านั้นที่ดรอปอุปกรณ์' } };
+  return { ...s, waveDefs: waves, special: { kind: 'TREASURE', goal: 'กำจัดผู้ขนสมบัติ 3 ตัว — ตัวที่กำจัดได้เท่านั้นที่ดรอปอุปกรณ์' } };
 };
 
 /** SKILL TRIAL → CHALLENGE: the trial room (regroup in place) + fail rules on the lesson of the tier */
@@ -541,7 +554,7 @@ const huntDef = (t: HuntTier): FarmDungeonDefinition => ({
   firstClearBonus: { items: [{ itemId: 'enhancement_ore', count: 20 }] },
   dailyBonusPool: 'HUNT', dailyBonusMultiplier: 1.5, repeatRewardMultiplier: 0.6, deathRule: 'EVENT_KO', targetTime: HUNT_TARGET_TIME[t.n - 1],
   equipmentDrops: t.drops, firstClearItem: t.first,
-  stage: toTreasure(reskin(stageOf(HUNT_STAGES, `hunt_${t.n}`), 'hunt'), 'coin_kobold'),
+  stage: toTreasure(reskin(stageOf(HUNT_STAGES, `hunt_${t.n}`), 'hunt'), 'relic_scavenger@coin_kobold'),
 });
 
 /** TREASURE: each carrier caught rolls the tier's drop table at itemChance × this (≈ the old one roll per clear) */

@@ -1,3 +1,4 @@
+import { DAILY_PATCH_FX } from './daily-dungeon-presentation';
 import { bossPoint } from './boss-presentation-scale';
 import { SOLAR_FX, SOLAR_PRESENTATION } from './solar-presentation';
 /**
@@ -12,7 +13,7 @@ import { AEGIS_S3_TIP_ANCHOR, AEGIS_S3_TIP_MOTION } from './aegis-s3-presentatio
 import type { ParticleRef } from './particles';
 import { AnimationConfig, SemanticEvent } from '../models/monster';
 import { FOREST_ARC_FX } from './forest-arc-art.generated';
-import { MONSTERS, PROJECTILES } from './monsters';
+import { MONSTER_SKILLS, MONSTERS, PROJECTILES } from './monsters';
 
 /** `cast` = a monster's cast clip, driven by the cast time (see AnimDef.castStart / activate) */
 export type SpriteAnim = 'idle' | 'walk' | 'attack' | 'skill' | 'skill2' | 'ult' | 'hurt' | 'die' | 'cast';
@@ -1119,6 +1120,18 @@ for (const m of Object.values(MONSTERS)) {
   SHEETS[sheet] = monsterSheet(m.animation, m.attack.event, proj);
 }
 
+for (const name of ['wooden-disciple','training-wisp','spirit-examiner','grand-training-sentinel','ore-beetle','cave-gnawer','relic-scavenger','ancient-forge-guardian']) {
+  const sheet = SHEETS[`enemy-${name}.png`], monster = MONSTERS[name.replaceAll('-', '_')];
+  sheet.pixelated = true;
+  sheet.preloadFx = [...new Set(monster.skills.flatMap(id => {
+    const skill = MONSTER_SKILLS[id], stage = skill.stagedFx;
+    return [skill.fx?.id, skill.hitFx, stage?.charge, stage?.main, stage?.residual,
+      skill.groundTargets?.markFx, skill.groundTargets?.impactFx,
+      ...skill.effects.flatMap(e => e.type === 'PROJECTILE' ? [PROJECTILES[e.projectileId]?.fx] : [])]
+      .filter((n): n is string => !!n);
+  }))];
+}
+
 Object.assign(SHEETS['enemy-jadecrest-guardian.png'], JADECREST_PRESENTATION);
 // Forest Arc (tools/sprites/forest_arc/art.py): the Elder Treant phase burst on Enraged Forest (VFX strips: after FX)
 SHEETS['enemy-fa-elder-treant.png'].appliedStatusFx = { enraged_forest: 'fa-enraged' };
@@ -1174,6 +1187,7 @@ Object.assign(SHEETS['enemy-aegis-sentinel.png'].anims.die!, {
 
 
 export const FX: Record<string, FxDef> = {
+  ...DAILY_PATCH_FX,
   ...SOLAR_FX,
   ...JADECREST_FX,
   'ae-attack-thrust': { file: 'fx-aegis-thrust.png', frames: 6, w: 120, h: 48, frameMs: 35,

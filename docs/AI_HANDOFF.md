@@ -2,7 +2,7 @@
 
 ## Daily dungeon Patch 1 — work in progress (Codex, 2026-11-29)
 
-Task branch `wip/codex-daily-dungeon-patch-1` starts at fetched origin/master `7a9106c`. Approved cleaned 256px frames for all eight monsters and seven VFX source sheets are preserved under `assets/monsters/daily-patch-1`; reproducible cutter `tools/sprites/daily_dungeon_patch.py` preserves alpha and pixels, mirrors only for canonical facing, and pads the real 1774×887 VFX cells (no resizing). Runtime/data integration is in progress, not yet validated or complete. Check actual Git state; no newly confirmed canonical-local sync point.
+Task branch `wip/codex-daily-dungeon-patch-1` starts at fetched origin/master `7a9106c`. Approved cleaned 256px frames for all eight monsters and seven VFX source sheets are preserved under `assets/monsters/daily-patch-1`; reproducible cutter `tools/sprites/daily_dungeon_patch.py` preserves alpha and pixels, mirrors only for canonical facing, and pads the real 1774×887 VFX cells (no resizing). Runtime/data integration is implemented; app/spec typechecks and full Karma passed 1141 specs after final preload/follow fixes. Optimized production build passed with font inlining disabled temporarily (normal Google Fonts request returned403; angular.json restored). Final native screenshots and review notes are being finalized. See `docs/DAILY_DUNGEON_PATCH_1.md`. Check actual Git state; no newly confirmed canonical-local sync point.
 
 
 ## Desktop Dungeon Codex + sweep — Claude, 2026-11-29

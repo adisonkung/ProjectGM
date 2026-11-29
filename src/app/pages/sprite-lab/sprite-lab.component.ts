@@ -95,7 +95,7 @@ export class SpriteLabComponent implements OnDestroy {
   readonly comparisonNames = this.comparisonHeroes.map(h => h.name).join(' / ');
   readonly targetId=signal(this.qp.get('enemy')??'dummy');
   readonly targetMonster=computed(()=>MONSTERS[this.targetId()]);
-  readonly actorMonsterId=signal('');
+  readonly actorMonsterId=signal(this.qp.get('monster') ?? '');
   readonly actorMonster=computed(()=>MONSTERS[this.actorMonsterId()]);
   readonly spriteMonsters=Object.values(MONSTERS).filter(m=>!!SHEETS[m.animation.sheet??'']);
   readonly ordinaryMonsters=this.spriteMonsters.filter(m=>!isBossRank(m.rank));
@@ -152,7 +152,7 @@ export class SpriteLabComponent implements OnDestroy {
   private hitStopUntil = 0;
   readonly frozen = (): boolean => performance.now() < this.hitStopUntil;
   readonly loop = signal(false);
-  readonly faceLeft = signal(false);
+  readonly faceLeft = signal(!!this.qp.get('monster'));
   readonly showAnchors = signal(false);
   readonly last = signal<Action>('idle');
   readonly activeEngineReview = computed(() => {
@@ -512,9 +512,13 @@ export class SpriteLabComponent implements OnDestroy {
           this.monsterEffect(e.name,current,1);
         }else if(e.type==='summon'){
           this.note(sample.t,'อัญเชิญ '+(MONSTERS[this.reviewExtras().get(id(e.dst)??-1)??'']?.name??'มอนสเตอร์'));
+        }else if(e.type==='groundWave'){
+          const durationMs=e.duration*1000;
+          this.monsterEffect(e.fx,e.at,1,{durationMs,alpha:[[0,1],[durationMs-80,1],[durationMs,0]],motion:[[0,0,0],[durationMs,e.speed*e.duration*100,0]]});
         }else if(e.type==='monsterGround'){
+          if(e.replace)this.fx.update(l=>l.filter(f=>f.owner!==1));
           for(const at of e.cells){const follow=e.followTarget!=null?id(e.followTarget):undefined;const point=follow!=null?pos[follow]:at,duration=e.durationMs??fxDuration(e.fx);
-            this.monsterEffect(e.fx,point??at,undefined,{durationMs:duration,alpha:[[0,1],[Math.max(0,duration-90),1],[duration,0]]});
+            this.monsterEffect(e.fx,point??at,1,{durationMs:duration,alpha:[[0,1],[Math.max(0,duration-90),1],[duration,0]]});
           }
         }else if(e.type==='monsterBeam'){
           const d=FX[e.fx],offset=fxOffset(e.fx,m.animation.sheet),x=current.c+.5+offset[0]/100*(this.faceLeft()?-1:1),y=current.r+.5+offset[1]/100;

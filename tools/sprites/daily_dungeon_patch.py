@@ -4,6 +4,7 @@ Character source faces left; canonical runtime sheets face right. VFX keep a sha
 """
 from pathlib import Path
 import json
+import statistics
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,20 +19,25 @@ for source in sorted(SOURCE.glob('*/manifest.json')):
     actions = data['animations']
     order = ['idle', 'float' if 'float' in actions else 'walk', 'hurt', 'death', 'attack'] + EXTRAS.get(name, [])
     combined = [('vent_charge', 'roar'), ('vent_charge', 'vent_charge')] if name == 'ancient-forge-guardian' else []
-    sheet = Image.new('RGBA', (256 * (16 if combined else 8), 256 * (len(order) + len(combined))))
+    cell_h = 272
+    ground = statistics.median(Image.open(source.parent / f['file']).getbbox()[3] for f in actions['idle']['frames'])
+    shift_y = round(cell_h - 14 - ground)
+    sheet = Image.new('RGBA', (256 * (16 if combined else 8), cell_h * (len(order) + len(combined))))
     for row, action in enumerate(order):
         for frame, item in enumerate(actions[action]['frames']):
             image = Image.open(source.parent / item['file']).convert('RGBA')
             assert image.size == (256, 256)
-            sheet.paste(ImageOps.mirror(image), (frame * 256, row * 256))
+            bbox = image.getbbox()
+            assert bbox is None or 0 <= bbox[1] + shift_y < bbox[3] + shift_y <= cell_h, (name, action, frame, bbox, shift_y)
+            sheet.paste(ImageOps.mirror(image), (frame * 256, row * cell_h + shift_y))
     for j, pair in enumerate(combined):
         for half, action in enumerate(pair):
             for frame, item in enumerate(actions[action]['frames']):
                 image = Image.open(source.parent / item['file']).convert('RGBA')
-                sheet.paste(ImageOps.mirror(image), ((half * 8 + frame) * 256, (len(order) + j) * 256))
+                sheet.paste(ImageOps.mirror(image), ((half * 8 + frame) * 256, (len(order) + j) * cell_h + shift_y))
     sheet.save(OUT / f'enemy-{name}.png', optimize=True)
     report[name] = {'rows': order, 'frames': [actions[a]['frame_count'] for a in order],
-                    'sourceFacing': 'left', 'runtimeFacing': 'right', 'resampled': False}
+                    'cell': [256, cell_h], 'baselineOffset': shift_y, 'sourceFacing': 'left', 'runtimeFacing': 'right', 'resampled': False}
 
 projectile = ImageOps.mirror(Image.open(SOURCE / 'relic-scavenger/projectile_separate.png'))
 projectile.save(OUT / 'fx-relic-bolt.png')

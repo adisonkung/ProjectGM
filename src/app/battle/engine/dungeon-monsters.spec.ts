@@ -45,10 +45,10 @@ const spawnIds = (id: string) =>
   wavesOf(FARM_BY_ID[id].stage).flatMap(w => [...w.spawns, ...(w.reinforcements ?? []).flatMap(r => r.spawns)]).map(s => s.monsterId);
 
 describe('Special-dungeon monsters: data', () => {
-  it('each dungeon only uses its own designs (Training / Hunt / Trial), carriers are Coin Kobolds', () => {
+  it('each dungeon only uses its own designs (Training / Hunt / Trial), carriers preserve the three loot slots', () => {
     const own: Record<string, string[]> = {
-      TRAINING: ['straw_recruit', 'crossbow_dummy', 'drill_sergeant'],
-      EQUIPMENT: ['gem_beetle', 'mimic_chest', 'coin_kobold'],
+      TRAINING: ['wooden_disciple', 'training_wisp', 'spirit_examiner', 'grand_training_sentinel'],
+      EQUIPMENT: ['ore_beetle', 'cave_gnawer', 'relic_scavenger', 'ancient_forge_guardian'],
     };
     for (const d of FARM_DUNGEONS.filter(x => own[x.type])) {
       const st = d.stage;
@@ -57,7 +57,7 @@ describe('Special-dungeon monsters: data', () => {
       expect(all.every(id => own[d.type].includes(id))).withContext(`${d.id}: ${[...new Set(all)]}`).toBeTrue();
       for (const id of [...spawnIds(d.id)]) expect(MONSTERS[id]).withContext(id).toBeDefined();
     }
-    for (const n of [1, 2, 3, 4, 5]) expect(spawnIds(`hunt_${n}`).filter(id => id === 'coin_kobold').length).toBe(3);
+    for (const n of [1, 2, 3, 4, 5]) expect(spawnIds(`hunt_${n}`).filter(id => id === 'relic_scavenger@coin_kobold').length).toBe(3);
   });
 
   it('a role variant keeps the replaced monster\'s HP / DEF / damage per second, the design\'s look and skills', () => {

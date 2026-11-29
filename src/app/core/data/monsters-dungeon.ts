@@ -1,3 +1,4 @@
+import { dailyPatchMonsters, dailyPatchSkills, DAILY_PATCH_TBD } from './daily-dungeon-patch';
 import { SOLAR_OCULUS, SOLAR_SKILLS } from './solar-oculus';
 import { JADECREST_GUARDIAN, JADECREST_SKILLS } from './jadecrest-guardian';
 import { AEGIS_SENTINEL, AEGIS_SKILLS } from './aegis-sentinel';
@@ -50,6 +51,9 @@ const shot = (id: string, projectileId: string, damageType: 'PHYSICAL' | 'MAGIC'
   ({ id, damageType, damageMultiplier: 1, delivery: 'PROJECTILE' as const, projectileId, clip: 'attack', event: 'PROJECTILE_SPAWN' as const, hitTolerance: 0 });
 
 export const DUNGEON_PROJECTILES = {
+  training_spark: { id: 'training_spark', speed: 11, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: .2, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'rune-orb' },
+  relic_bolt: { id: 'relic_bolt', speed: 11, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: .2, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'relic-bolt' },
+  trial_ground_wave: { id: 'trial_ground_wave', speed: DAILY_PATCH_TBD.waveSpeed, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: DAILY_PATCH_TBD.waveRadius, maxLifetime: DAILY_PATCH_TBD.waveLifetime, hits: 'PIERCING' as const, fx: 'trial-pulse-wave' },
   solar_bolt: {id:'solar_bolt',speed:9,damageMultiplier:1,damageType:'MAGIC' as const,collisionRadius:.25,maxLifetime:3,hits:'TARGET' as const,fx:'so-bolt'},
   dummy_bolt: { id: 'dummy_bolt', speed: 11, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: 0.2, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'dummy-bolt' },
   star_bolt: { id: 'star_bolt', speed: 9, damageMultiplier: 1, damageType: 'MAGIC' as const, collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'star-bolt' },
@@ -334,6 +338,10 @@ export const DUNGEON_MONSTERS: Record<string, MonsterDefinition> = {
   },
 };
 
+// Approved Patch 1 assets/roster; old definitions remain available for legacy references.
+Object.assign(DUNGEON_MONSTERS, dailyPatchMonsters(DUNGEON_MONSTERS));
+Object.assign(DUNGEON_SKILLS, dailyPatchSkills(DUNGEON_SKILLS));
+
 // ------------------------------------------------------------------ variants
 
 /**
@@ -349,7 +357,7 @@ const RANGED_T = ['goblin_archer', 'forest_spirit', 'magic_mushroom'];
 const HEAVY_T = ['corrupted_treant', 'goblin_guard'];
 const swapAll = (ids: string[], sw: RoleSwap) => Object.fromEntries(ids.map(id => [id, sw]));
 
-export const DUNGEON_ROLE_MAP: Record<'training' | 'hunt' | 'trial', Record<string, RoleSwap>> = {
+export const LEGACY_DUNGEON_ROLE_MAP: Record<'training' | 'hunt' | 'trial', Record<string, RoleSwap>> = {
   training: {
     ...swapAll(MELEE_T, { to: 'straw_recruit' }),
     ...swapAll(RANGED_T, { to: 'crossbow_dummy' }),
@@ -368,6 +376,23 @@ export const DUNGEON_ROLE_MAP: Record<'training' | 'hunt' | 'trial', Record<stri
     alpha_wolf: { to: 'rune_wisp' },
     goblin_shaman: { to: 'grimoire_familiar' },
     trial_warden: { to: 'arcane_examiner' },
+  },
+};
+
+export const DUNGEON_ROLE_MAP: Record<'training' | 'hunt' | 'trial', Record<string, RoleSwap>> = {
+  ...LEGACY_DUNGEON_ROLE_MAP,
+  training: {
+    ...swapAll(MELEE_T, { to: 'wooden_disciple' }),
+    ...swapAll(RANGED_T, { to: 'training_wisp' }),
+    ...swapAll(HEAVY_T, { to: 'grand_training_sentinel' }),
+    alpha_wolf: { to: 'spirit_examiner' },
+  },
+  hunt: {
+    ...swapAll(MELEE_T, { to: 'ore_beetle' }),
+    ...swapAll(['forest_wolf', 'corrupted_wolf', 'shadow_panther'], { to: 'cave_gnawer' }),
+    ...swapAll(HEAVY_T, { to: 'ore_beetle' }),
+    ...swapAll([...RANGED_T, 'goblin_shaman', 'dark_shaman', 'mist_witch'], { to: 'relic_scavenger' }),
+    alpha_wolf: { to: 'ancient_forge_guardian' },
   },
 };
 
@@ -420,13 +445,16 @@ export function tierVariant(base: MonsterDefinition, tier: number): MonsterDefin
  */
 export function dungeonVariants(all: Record<string, MonsterDefinition>, sources: Record<string, MonsterDefinition> = all): Record<string, MonsterDefinition> {
   const out: Record<string, MonsterDefinition> = {};
-  for (const map of Object.values(DUNGEON_ROLE_MAP)) {
+  for (const map of [...Object.values(LEGACY_DUNGEON_ROLE_MAP), ...Object.values(DUNGEON_ROLE_MAP)]) {
     for (const [from, sw] of Object.entries(map)) {
       const base = all[sw.to], src = sources[from];
       if (!base || !src) continue;
       const v = roleVariant(base, src, sw.skills);
       out[v.id] = v;
     }
+  }
+  for (const base of ['spirit_examiner', 'grand_training_sentinel', 'ancient_forge_guardian']) for (const from of [...MELEE_T, ...HEAVY_T]) {
+    if (sources[from]) { const v = roleVariant(all[base], sources[from]); out[v.id] = v; }
   }
   for (const id of [...ASCENSION_BOSSES, 'brass_shishi', 'moonblade_ronin', 'astral_seraph']) for (const t of [1, 2, 3]) {
     const v = tierVariant(all[id], t);

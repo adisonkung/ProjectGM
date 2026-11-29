@@ -18,6 +18,11 @@
       8,
       8
     ],
+    "cell": [
+      256,
+      272
+    ],
+    "baselineOffset": 59,
     "sourceFacing": "left",
     "runtimeFacing": "right",
     "resampled": false
@@ -37,6 +42,11 @@
       8,
       8
     ],
+    "cell": [
+      256,
+      272
+    ],
+    "baselineOffset": 75,
     "sourceFacing": "left",
     "runtimeFacing": "right",
     "resampled": false
@@ -60,6 +70,11 @@
       8,
       8
     ],
+    "cell": [
+      256,
+      272
+    ],
+    "baselineOffset": 5,
     "sourceFacing": "left",
     "runtimeFacing": "right",
     "resampled": false
@@ -79,6 +94,11 @@
       8,
       8
     ],
+    "cell": [
+      256,
+      272
+    ],
+    "baselineOffset": 51,
     "sourceFacing": "left",
     "runtimeFacing": "right",
     "resampled": false
@@ -98,6 +118,11 @@
       8,
       8
     ],
+    "cell": [
+      256,
+      272
+    ],
+    "baselineOffset": 28,
     "sourceFacing": "left",
     "runtimeFacing": "right",
     "resampled": false
@@ -119,6 +144,11 @@
       8,
       8
     ],
+    "cell": [
+      256,
+      272
+    ],
+    "baselineOffset": 33,
     "sourceFacing": "left",
     "runtimeFacing": "right",
     "resampled": false
@@ -138,6 +168,11 @@
       8,
       8
     ],
+    "cell": [
+      256,
+      272
+    ],
+    "baselineOffset": 53,
     "sourceFacing": "left",
     "runtimeFacing": "right",
     "resampled": false
@@ -157,6 +192,11 @@
       8,
       8
     ],
+    "cell": [
+      256,
+      272
+    ],
+    "baselineOffset": 19,
     "sourceFacing": "left",
     "runtimeFacing": "right",
     "resampled": false

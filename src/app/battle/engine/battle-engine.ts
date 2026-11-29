@@ -61,6 +61,7 @@ export type BattleEvent =
   /** a real (colliding) projectile hit a unit / ran out of lifetime */
   | { type: 'projectileHit'; pid: number; dst: number }
   | { type: 'projectileExpire'; pid: number }
+  | { type: 'groundWave'; src: number; at: Cell; fx: string; speed: number; duration: number; left: boolean }
   /** semantic animation event reached (DAMAGE, PROJECTILE_SPAWN, SKILL_ACTIVATE …) */
   | { type: 'animEvent'; src: number; event: SemanticEvent; name: string; kind?: SkillKind; index?: number; dst?: number }
   /** melee hit event fired but the target had moved out of reach */
@@ -93,7 +94,7 @@ export type BattleEvent =
   /** CAST_PROGRESS: every 25% of the cast */
   | { type: 'castProgress'; src: number; skill: string; pct: number }
   /** Event-owned fixed ground warnings/releases; no sprite-frame gameplay checks. */
-  | { type: 'monsterGround'; src: number; skill: string; cells: Cell[]; fx: string; durationMs?: number; warning?: boolean; followTarget?: number }
+  | { type: 'monsterGround'; src: number; skill: string; cells: Cell[]; fx: string; durationMs?: number; warning?: boolean; followTarget?: number; retainOnActivate?: boolean; replace?: boolean; flip?: boolean }
   | { type: 'monsterBeam'; src: number; skill: string; lane: number; fx: string; emitterFx: string; durationMs: number }
   /** SKILL_ACTIVATED: the cast reached its activation point (effects applied now). */
   | { type: 'skillActivated'; src: number; skill: string; name: string; targets: number[] }
@@ -154,6 +155,8 @@ export interface RuntimeProjectile {
   /** pre-mitigation damage snapshot at spawn */
   damage: number;
   sourceId: string;
+  hitIds?: Set<number>;
+  wave?: number;
 }
 
 export interface BattleUnit {
@@ -233,6 +236,8 @@ export interface BattleUnit {
     /** Opt-in LEAP_BEHIND destination was committed at takeoff; never reselect it on landing. */
     leapStarted?: boolean;
     groundCells?: Cell[];
+    mainFxStarted?: boolean;
+    fxCells?: Cell[];
     /** interrupt / break commitments of heroes whose skills are on the way (InterruptReservation) */
     commits?: { by: number; breakPower: number; until: number }[];
   } | null;
@@ -1525,6 +1530,11 @@ export class BattleEngine {
         fx:mdef.targetWarningFx,durationMs:(def.castTime-(mdef.leapTravel??0))*1000,warning:true,followTarget:target.id});
     }
     // Mist Form: the caster turns to mist for the whole cast (no cast bar)
+    if (mdef?.stagedFx) {
+      u.casting.fxCells = [{ ...u.pos }];
+      if (!mdef.groundTargets) this.events.push({ type: 'monsterGround', src: u.id, skill: def.id, cells: u.casting.fxCells,
+        fx: mdef.stagedFx.charge, durationMs: (def.castTime - mdef.stagedFx.hitLead) * 1000, warning: true, followTarget: u.id, flip: u.actionFacing?.left });
+    }
     const hidden = !!mdef?.untargetableWhileCasting;
     if (hidden) this.applyStatus(u, 'untargetable', u, def.castTime + 0.05);
     this.events.push({
@@ -1563,6 +1573,13 @@ export class BattleEngine {
             fx:c.def.targetWarningFx,durationMs:c.left*1000,warning:true});
         }
       }
+    }
+    if (isMonsterSkill(c.def) && c.def.stagedFx && !c.mainFxStarted && c.left <= c.def.stagedFx.hitLead + 1e-9) {
+      c.mainFxStarted = true;
+      const v = c.def.stagedFx;
+      this.events.push({ type: 'monsterGround', src: u.id, skill: c.def.id, cells: c.groundCells ?? c.fxCells ?? [{ ...u.pos }],
+        fx: v.main, durationMs: v.mainDuration * 1000, replace: true, retainOnActivate: true,
+        ...(!c.def.groundTargets ? { followTarget: u.id } : {}), flip: u.actionFacing?.left });
     }
     if (c.left <= 1e-9) this.finishCast(u);
   }
@@ -1621,7 +1638,7 @@ export class BattleEngine {
         case 'APPLY_BUFF': {
           const b = BUFFS[eff.buffId];
           if (!b) break;
-          for (const t of targets) {
+          for (const t of targets.filter(t => !eff.monstersOnly || !!t.monster)) {
             const r = applyBuff(t, b, u.id);
             this.events.push({ type: 'buff', src: u.id, dst: t.id, buff: b.id, name: b.name, refreshed: r === 'refreshed' });
           }
@@ -1685,6 +1702,17 @@ export class BattleEngine {
             this.applyDamage(t, res.amount, false, false, u);
             hits.push(t);
           }
+          break;
+        }
+        case 'PROJECTILE': {
+          const projectile = PROJECTILES[eff.projectileId];
+          if (!projectile) break;
+          const left = u.actionFacing?.left ?? u.side === 'enemy';
+          const t = aim ?? foes()[0];
+          if (!t) break;
+          const endpoint = eff.straight ? { ...t, pos: { r: u.pos.r, c: u.pos.c + (left ? -1 : 1) * projectile.speed * projectile.maxLifetime } } : t;
+          this.fireProjectile(u, endpoint, { id: def.id, projectileId: eff.projectileId, delivery: 'PROJECTILE', damageMultiplier: eff.mul,
+            damageType: projectile.damageType, clip: def.clip ?? '', event: 'SKILL_ACTIVATE', hitTolerance: 0 }, !!eff.straight);
           break;
         }
         case 'KNOCKBACK':
@@ -1785,7 +1813,7 @@ export class BattleEngine {
       const next=u.castSkills.find(cs=>cs.def.id===def.followUp!.skill);
       if(next && next.cd!==Infinity) next.cd=Math.min(next.cd,def.followUp.delay);
     }
-    if (def.groundTargets) this.events.push({type:'monsterGround',src:u.id,skill:def.id,cells:groundCells??[],fx:def.groundTargets.impactFx});
+    if (def.groundTargets && !def.stagedFx) this.events.push({type:'monsterGround',src:u.id,skill:def.id,cells:groundCells??[],fx:def.groundTargets.impactFx});
   }
 
   /** a summoned add died: its summoner loses a `grantWhileAlive` status once none of that skill's adds remain */
@@ -1865,6 +1893,16 @@ export class BattleEngine {
       if (!isPlayerUnit(u) && canStopCast(c.def)) this.flow.onEnemyCastCompleted(c.def.id);
       if (c.def.untargetableWhileCasting) this.removeStatus(u, 'untargetable');
       this.activateMonsterSkill(u, c.def, c.target, c.leapStarted, c.groundCells);
+      const v = c.def.stagedFx;
+      if (v?.residual) {
+        const cells = c.groundCells ?? [{ ...u.pos }], wave = this.flow.waveIndex;
+        const flip = u.actionFacing?.left;
+        this.later(v.mainDuration - v.hitLead, u, () => {
+          if (!u.alive || this.result || this.flow.waveIndex !== wave) return;
+          this.events.push({ type: 'monsterGround', src: u.id, skill: c.def.id, cells, fx: v.residual!,
+            durationMs: (v.residualDuration ?? 1) * 1000, retainOnActivate: true, flip });
+        });
+      }
       this.events.push({ type: 'castDone', src: u.id, skill: c.def.name });
       if (u.monster) this.monsterAI.onCastEnd(u, 'completed');
       return;
@@ -2568,7 +2606,7 @@ export class BattleEngine {
 
   // ---------------------------------------------------------------- projectiles (colliding)
 
-  private fireProjectile(u: BattleUnit, t: BattleUnit, attack: AttackDefinition): void {
+  private fireProjectile(u: BattleUnit, t: BattleUnit, attack: AttackDefinition, groundWave = false): void {
     const def = PROJECTILES[attack.projectileId ?? ''];
     if (!def) return;
     const dx = t.pos.c - u.pos.c;
@@ -2587,12 +2625,14 @@ export class BattleEngine {
       age: 0,
       damage: effectiveAttack(u) * attack.damageMultiplier * def.damageMultiplier,
       sourceId: attack.id,
+      ...(def.hits === 'PIERCING' ? { hitIds: new Set<number>(), wave: this.flow.waveIndex } : {}),
     };
     this.projectiles.push(p);
-    this.events.push({ type: 'projectile', src: u.id, dst: t.id, kind: 'attack', flight: len / def.speed, pid: p.id });
+    if (groundWave) this.events.push({ type: 'groundWave', src: u.id, at: { ...u.pos }, fx: def.fx, speed: def.speed, duration: def.maxLifetime, left: dx < 0 });
+    else this.events.push({ type: 'projectile', src: u.id, dst: t.id, kind: 'attack', flight: len / def.speed, pid: p.id });
   }
 
-  /** Move projectiles; a hit damages exactly one unit and destroys the projectile */
+  /** Swept collision: ordinary bolts stop on first contact; piercing waves hit each eligible target once. */
   private updateProjectiles(dt: number): void {
     if (!this.projectiles.length) return;
     for (const p of [...this.projectiles]) {
@@ -2601,25 +2641,26 @@ export class BattleEngine {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.age += dt;
-      const candidates = this.units.filter(
-        v => v.alive && v.targetable && !hasFlag(v, 'untargetable') && v.side !== p.side && (def.hits === 'ANY_ENEMY' || v.id === p.targetId),
-      );
-      // swept test: closest point of this tick's segment to the unit centre
-      const hit = candidates
-        .map(v => ({ v, d: segDist(x0, y0, p.x, p.y, v.pos.c, v.pos.r) }))
-        .filter(h => h.d <= def.collisionRadius + h.v.collisionRadius)
-        .sort((a, b) => a.d - b.d)[0]?.v;
-      if (hit) {
+      const owner = this.units.find(v => v.id === p.attackerId);
+      if (!owner || (p.hitIds && (!owner.alive || p.wave !== this.flow.waveIndex))) {
         this.projectiles.splice(this.projectiles.indexOf(p), 1);
-        if (this.dodged(this.units.find(v => v.id === p.attackerId)!, hit)) continue;
-        const res = DamageResolver.resolve({
-          attacker: this.units.find(v => v.id === p.attackerId)!, target: hit,
-          baseDamage: p.damage, damageType: def.damageType, sourceId: p.sourceId,
-        });
-        this.events.push({ type: 'projectileHit', pid: p.id, dst: hit.id });
-        this.applyDamage(hit, res.amount, false, false, this.units.find(v => v.id === p.attackerId));
+        this.events.push({ type: 'projectileExpire', pid: p.id });
         continue;
       }
+      const candidates = this.units.filter(v => (p.hitIds ? this.isValidTarget(owner, v) : v.alive && v.targetable && !hasFlag(v, 'untargetable') && v.side !== p.side) && !p.hitIds?.has(v.id) &&
+        (def.hits !== 'TARGET' || v.id === p.targetId));
+      const struck = candidates.map(v => ({ v, d: segDist(x0, y0, p.x, p.y, v.pos.c, v.pos.r) }))
+        .filter(h => h.d <= def.collisionRadius + h.v.collisionRadius).sort((a, b) => a.d - b.d);
+      for (const { v: hit } of def.hits === 'PIERCING' ? struck : struck.slice(0, 1)) {
+        p.hitIds?.add(hit.id);
+        if (def.hits !== 'PIERCING') this.projectiles.splice(this.projectiles.indexOf(p), 1);
+        if (!this.dodged(owner, hit)) {
+          const res = DamageResolver.resolve({ attacker: owner, target: hit, baseDamage: p.damage, damageType: def.damageType, sourceId: p.sourceId });
+          this.events.push({ type: 'projectileHit', pid: p.id, dst: hit.id });
+          this.applyDamage(hit, res.amount, false, false, owner);
+        }
+      }
+      if (struck.length && def.hits !== 'PIERCING') continue;
       if (p.age >= def.maxLifetime || p.x < -1 || p.x > BOARD_COLS || p.y < -1 || p.y > LANES) {
         this.projectiles.splice(this.projectiles.indexOf(p), 1);
         this.events.push({ type: 'projectileExpire', pid: p.id });
