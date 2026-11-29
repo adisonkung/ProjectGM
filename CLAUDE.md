@@ -24,6 +24,8 @@ Follow-up review: Black Fog opens and loops at the fixed ground position for 3 s
 
 Bark Guard now returns to the full-armor fifth frame at 82% layer opacity, with a brief attached forest glint every 1.05 s while the status is active. The held layer and the glint both follow the actual buff lifetime.
 
+Elder Treant’s Enraged Forest phase uses the authored leaf-and-root burst on entry, followed by a persistent gold-green aura behind the boss. Both layers follow the actual phase status.
+
 ## Current UI phase — Desktop first (user instruction, 2026-11-22)
 
 The user explicitly requested deferring Mobile while pages are still being revised. Implement and visually verify Desktop only for current page/UI/flow work; collect responsive/Mobile layout and dedicated phone QA for one later pass after the main Desktop pages/flows are complete and stable, or when specifically requested. Mobile is not a completion blocker for Desktop tasks. Existing typechecks/automated regression suites still run normally. This current-phase policy is canonical in AGENTS.md, PROJECT_RULES §22 and UI_REFERENCE_RULES.md, and supersedes earlier per-task Mobile verification requirements. Mobile evidence already captured before this instruction may remain as historical evidence; do not continue dedicated Mobile work by default.

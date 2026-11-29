@@ -1140,10 +1140,10 @@ for (const name of ['young-treant', 'elder-treant', 'dark-shaman', 'corrupted-tr
   SHEETS[sheet].displayScale = approvedMonsterScale(sheet);
 }
 Object.assign(SHEETS['enemy-jadecrest-guardian.png'], JADECREST_PRESENTATION);
-// Forest Arc (tools/sprites/forest_arc/art.py): the Elder Treant phase burst on Enraged Forest (VFX strips: after FX)
+// The Enraged Forest burst and aura both belong to the phase status.
 Object.assign(SHEETS['enemy-fa-elder-treant.png'], {
-  appliedStatusFx: { enraged_forest: 'fa-enraged' },
   statusFx: {
+    enraged_forest: { start: 'fa-enraged', loop: 'fa-enraged-aura' },
     bark_guard: { start: 'fa-bark-guard-start', loop: 'fa-bark-guard-hold', accent: { fx: 'fa-bark-guard-glint', interval: 1.05 } },
   },
   monsterFx: { slam: { activate: ['fa-root-slam'] } },
@@ -2209,6 +2209,11 @@ Object.assign(FX, FOREST_ARC_FX, {
   'fa-root-slam': { ...FOREST_ARC_FX['fa-root-slam'], groundArea: 'FRONT_3X3', fitCells: 4.8, dx: 0 },
   'fa-roots': { ...FOREST_ARC_FX['fa-roots'], fitCells: 1.5, frameMs: 125 },
   'fa-call-summon': { ...FOREST_ARC_FX['fa-call-summon'], dx: 0 },
+  'fa-enraged': { ...FOREST_ARC_FX['fa-enraged'], fitCells: 2.75, attach: true },
+  'fa-enraged-aura': {
+    ...FOREST_ARC_FX['fa-enraged'], stripFrames: 8, from: 3, frames: 3, frameMs: 155, delayMs: 360,
+    fitCells: 3.65, fitRows: 2.9, attach: true, layer: 'under',
+  },
   'fa-bark-guard-start': { ...FOREST_ARC_FX['fa-bark-guard'], stripFrames: 8, frames: 4, opacity: .82, attach: true },
   'fa-bark-guard-hold': { ...FOREST_ARC_FX['fa-bark-guard'], stripFrames: 8, frames: 1, from: 4, delayMs: 280, opacity: .82, attach: true },
   'fa-bark-guard-glint': {

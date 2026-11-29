@@ -117,7 +117,9 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
         if (sk.hitFx) expect(FX[sk.hitFx]).withContext(sk.hitFx).toBeDefined();
       }
     }
-    expect(SHEETS['enemy-fa-elder-treant.png'].appliedStatusFx?.['enraged_forest']).toBe('fa-enraged');
+    const enrage = SHEETS['enemy-fa-elder-treant.png'].statusFx?.['enraged_forest'];
+    expect(enrage).toEqual({ start: 'fa-enraged', loop: 'fa-enraged-aura' });
+    expect(FX[enrage!.loop].layer).toBe('under');
   });
 
   it('Forest Oblivion: the 14 spec VFX are wired to their gameplay hooks', () => {

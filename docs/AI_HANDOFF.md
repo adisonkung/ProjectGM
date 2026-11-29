@@ -8,6 +8,8 @@ Follow-up review: Black Fog opens and loops at the fixed ground position for 3 s
 
 Bark Guard now returns to the full-armor fifth frame at 82% layer opacity, with a brief attached forest glint every 1.05 s while the status is active. The held layer and the glint both follow the actual buff lifetime.
 
+Elder Treant’s Enraged Forest phase uses the authored leaf-and-root burst on entry, followed by a persistent gold-green aura behind the boss. Both layers follow the actual phase status.
+
 ## Approved monster sizes (2026-11-29)
 
 Task branch `fix/battle-approved-monster-sizes` builds on the reviewed daily-dungeon sprite baseline at `558e352`. The 11 approved Idle heights are in `src/app/core/data/monster-display-sizes.ts`. The renderer keeps its authored foot pivot. Forge breath and Ascension/Forest Oblivion body effects follow the new scale. Battle cells, hit ranges and damage are independent of this presentation change.

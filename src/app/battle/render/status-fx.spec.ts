@@ -64,6 +64,17 @@ describe('generic status-owned visual lifecycle', () => {
     expect(names()).toEqual([]);
   });
 
+  it('keeps Elder Treant’s aura after the phase-entry burst and removes it with the unit', () => {
+    const enrage: StatusFxInstance = { ...root, target: 1, status: 'enraged_forest', sprite: 'enemy-fa-elder-treant.png' };
+    const s = scene();
+    s.playback.sync([enrage], 0);
+    expect([...s.shown.values()].map(f => f.name)).toEqual(['fa-enraged', 'fa-enraged-aura']);
+    s.playback.sync([enrage], 8);
+    expect([...s.shown.values()]).toEqual([{ name: 'fa-enraged-aura', target: 1, loop: true }]);
+    s.playback.sync([], 9);
+    expect(s.shown.size).toBe(0);
+  });
+
   it('uses the actual caster metadata; rejected/missing statuses and other casters never show Sylvara roots', () => {
     const s = scene();
     s.playback.sync([{ ...root, sprite: 'hero-mirelle.png' }, { ...root, status: 'chill' }], 0);
