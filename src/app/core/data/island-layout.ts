@@ -108,7 +108,7 @@ export const ISLAND_BUILDINGS: IslandBuildingDefinition[] = [
       st(0, 0, 'หอคอยถูกผนึก', 1), st(1, 3, 'ประตูหอคอยตื่น', 2), st(2, 5, 'โครงหอคอยปรากฏ', 3),
       st(3, 7, 'เวทมนตร์ไหลเวียน', 4), st(4, 9, 'ออร่าแห่งจุดสูงสุด', 5), st(5, 10, 'หอคอยถูกพิชิต', 6),
     ],
-    actions: [{ label: 'ดูชั้นหอคอย', route: '/tower', icon: 'tower', unlockFloor: 0 }, { label: 'ท้าชิงชั้นถัดไป', route: '/battle', query: { mode: 'tower' }, icon: 'sword', unlockFloor: 0 }],
+    actions: [{ label: 'ดูชั้นหอคอย', route: '/tower', icon: 'tower', unlockFloor: 0 }, { label: 'ท้าชิงชั้นถัดไป', route: '/battle', query: { mode: 'tower', go: '1' }, icon: 'sword', unlockFloor: 0 }],
   },
   {
     id: 'training_ground', plotId: 'PLOT_A', buildingType: 'TRAINING_GROUND', name: 'ลานฝึก', interactionType: 'TRAINING',

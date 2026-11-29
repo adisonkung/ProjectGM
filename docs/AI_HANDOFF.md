@@ -1,5 +1,8 @@
 # Current Development State
 
+## Tower → battle skips the placement screen — Claude, 2026-11-30
+
+Tower links (desktop climb CTA, mobile list, island "ท้าชิงชั้นถัดไป") add `go=1`. `BattleComponent.directEntry` hides the placement screen and calls `enter()` once the board is mounted, using the saved team and positions; with no usable team the placement screen shows as before. After a direct entry (`skippedPlacement`) the pause menu's "ออกจากด่าน" returns to the tower, and "ชั้นถัดไป" on the result card starts the next floor straight away. Defeat's "จัดทัพ" still opens the placement screen. Dungeon runs still show placement.
 ## Daily dungeon skill presentation (2026-11-30)
 
 Training Slam hits the two 2×3 areas in front of and behind Grand Training Sentinel, with two foot-level rock bursts. Trial Pulse charges on the boss and sends a piercing wave in each direction. Spirit Examiner lights the staff tip during Training Chant and the recipients on activation. Ancient Forge Guardian charges Furnace Breath at the mouth and draws the flame to the board edge. The remaining fire loops for 1.8 s at a hero's cell selected at activation. Forge Core Detonation adds body and vent glows before the enlarged explosions on the warned cells.

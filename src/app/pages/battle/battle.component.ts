@@ -281,7 +281,12 @@ export class BattleComponent implements OnDestroy {
   });
   readonly background = computed(() => BACKGROUNDS[this.stage().background ?? ''] ?? null);
   /** ก่อนกดเริ่ม: แสดงกระดานจัดตำแหน่ง */
-  readonly placing = computed(() => !this.running() && !this.result() && !this.loading());
+  readonly placing = computed(() => !this.running() && !this.result() && !this.loading() && !this.directEntry());
+  /**
+   * Entered from the tower (`?go=1`): skip the placement screen and go straight to the loading screen with the saved
+   * team and positions (user 2026-11-30). Cleared once loading starts; with no usable team the placement screen shows.
+   */
+  readonly directEntry = signal(false);
   /**
    * The fight owns the whole window (mobile-landscape style on every screen): from the loading screen through the
    * result popup. The app's menu bar is covered and the page does not scroll. (The lab keeps its tool layout — it gets
@@ -501,6 +506,19 @@ export class BattleComponent implements OnDestroy {
     if (this.mode() === 'tower') {
       const top = Math.min(this.progression.cleared() + 1, STAGES.length);
       if (!(q >= 1) || q > top) this.floor.set(top);
+    }
+    if (this.mode() === 'tower' && qp.get('go') === '1') {
+      this.directEntry.set(true);
+      // the board must be mounted before enter() can prepare its renderer
+      effect(() => {
+        if (!this.directEntry() || !this.battleBoard()) return;
+        untracked(() => setTimeout(() => {
+          if (!this.directEntry()) return;
+          this.enter();
+          this.skippedPlacement.set(!!this.loading());
+          this.directEntry.set(false);
+        }));
+      });
     }
     // full-screen fight: the window belongs to the battle (no page scroll, menu bar covered)
     effect(() => { const on = this.fullscreen(); if (typeof document !== 'undefined') document.documentElement.classList.toggle('battle-full', on); });
@@ -755,8 +773,11 @@ export class BattleComponent implements OnDestroy {
     this.prepare();
     this.enter();
   }
-  /** leave the stage → back to the pre-fight placement screen (no rewards, nothing saved) */
+  /** entered straight from the tower: leaving goes back to the tower, not to a placement screen the player never saw */
+  readonly skippedPlacement = signal(false);
+  /** leave the stage → back to the pre-fight placement screen, or the tower after a direct entry (no rewards, nothing saved) */
   exitStage(): void {
+    if (this.skippedPlacement()) { this.backToTower(); return; }
     this.prepare();
   }
 
@@ -868,8 +889,10 @@ export class BattleComponent implements OnDestroy {
   goNext(): void {
     const n = this.nextFloor();
     if (n == null) return;
-    this.router.navigate([], { queryParams: { floor: n, mode: 'tower' } });
+    this.router.navigate([], { queryParams: { floor: n, mode: 'tower', go: this.skippedPlacement() ? 1 : null } });
     this.selectFloorKeepMode(n);
+    // came straight from the tower: the next floor starts straight away too
+    if (this.skippedPlacement()) this.enter();
   }
 
   /** where "back" goes: the tower, or this dungeon's own menu */

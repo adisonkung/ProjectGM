@@ -313,7 +313,7 @@ export class IslandComponent implements OnInit, OnDestroy {
     this.closeSheets();
     this.enteringTower.set(true);
     const enter = () => {
-      void this.router.navigate(['/battle'], { queryParams: { floor, mode: 'tower' } })
+      void this.router.navigate(['/battle'], { queryParams: { floor, mode: 'tower', go: 1 } })
         .then(ok => { if (!ok) this.enteringTower.set(false); }, () => this.enteringTower.set(false));
     };
     const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;

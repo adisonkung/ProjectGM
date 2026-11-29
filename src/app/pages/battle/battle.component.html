@@ -154,7 +154,7 @@
             @if (mode() === 'lab') {
             <button type="button" class="gm-btn small citadel-surface citadel-control" (click)="toggleRenderer()"><app-citadel-frame shape="hex" [cut]="14" [crimson]="false" [lacquer]="false" />ตัววาดตัวละคร: {{ renderer() === 'pixi' ? 'Pixi (WebGL)' : 'DOM (เดิม)' }} — กดเพื่อสลับ</button>
             }
-            <small>ออกจากด่าน = กลับไปจัดทีม/ตำแหน่งใหม่ (ไม่ได้รางวัล)</small>
+            <small>ออกจากด่าน = {{ skippedPlacement() ? 'กลับหอคอย' : 'กลับไปจัดทีม/ตำแหน่งใหม่' }} (ไม่ได้รางวัล)</small>
           </div>
         </div>
       }

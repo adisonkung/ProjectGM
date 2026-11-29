@@ -16,6 +16,9 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Tower → battle skips the placement screen — Claude, 2026-11-30
+
+Tower links (desktop climb CTA, mobile list, island "ท้าชิงชั้นถัดไป") add `go=1`. `BattleComponent.directEntry` hides the placement screen and calls `enter()` once the board is mounted, using the saved team and positions; with no usable team the placement screen shows as before. After a direct entry (`skippedPlacement`) the pause menu's "ออกจากด่าน" returns to the tower, and "ชั้นถัดไป" on the result card starts the next floor straight away. Defeat's "จัดทัพ" still opens the placement screen. Dungeon runs still show placement.
 ## Daily dungeon skill presentation (Codex, 2026-11-30)
 
 Grand Training Sentinel ใช้ Training Slam พื้นที่ 2×3 ด้านหน้าและด้านหลังพร้อม VFX ระดับเท้า ส่วน Trial Pulse ชาร์จรอบตัวแล้วส่งคลื่นทั้งสองทิศในเลนเดิม เป้าหมายหนึ่งตัวโดนได้ครั้งเดียวต่อการร่าย Spirit Examiner มีแสงที่ปลายคทาระหว่างร่าย Training Chant และแสงบนมอนสเตอร์ที่ได้บัฟ Ancient Forge Guardian ชาร์จ Furnace Breath ตรงปาก พ่น VFX ถึงขอบสนามด้วยจุดยึดรายเฟรม และมีไฟพื้นวน 1.8 วิ ณ ช่องฮีโร่หนึ่งตัวที่สุ่มตอนสกิลออก ส่วน Forge Core Detonation มีแสงชาร์จรอบตัว แสงช่องระบายด้านหลัง และระเบิดใหญ่ขึ้นที่ช่องเดิม
