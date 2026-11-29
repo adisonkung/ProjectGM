@@ -16,6 +16,10 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Battle pause / victory / defeat: Phantom Slash (crimson) — Claude, 2026-11-30
+
+Tower and daily-dungeon fights use canvas design "Phantom Slash" (user picked crimson; no stars or shards) for the pause menu and the result screen; the lab keeps its old cards. `battle-slash.scss`, markup in `battle.component.html` (`.slash-overlay` > `.slash-stage`, a 1440×900 composition scaled to the window by `slashScale`). Pause: title plate, stage · wave · time left, เล่นต่อ / เริ่มใหม่ / ออกจากด่าน, speed x1/x2/x4 (`setSpeed`), auto-ult switch, team cards (HP, ULT). Victory: ชัยชนะ! plate, FLOOR n / DUNGEON CLEARED, time · deaths · mode score · farm stars, hero EXP cards from `expStrip` (party HP cards when no EXP was given), reward tiles (EXP, items with fractions, gold, equipment), next floor or play again, back. Defeat / timeout: grey band and silver title, reason · wave reached · time, fallen heroes grey with a ล้ม stamp, no-reward note, tips with links to /team, /heroes, /forge, retry and back. Classes `.menu` / `.result-card` kept for the specs. Phones get the same composition scaled down (small text) — a phone layout is still to do.
+
 ## Tower / daily dungeon → battle skips the placement screen — Claude, 2026-11-30
 
 Tower links (desktop climb CTA, mobile list, island "ท้าชิงชั้นถัดไป") add `go=1`. `BattleComponent.directEntry` hides the placement screen and calls `enter()` once the board is mounted, using the saved team and positions; with no usable team it goes to the team page (`/team`) instead of the placement screen. After a direct entry (`skippedPlacement`) the pause menu's "ออกจากด่าน" returns to the tower, and "ชั้นถัดไป" on the result card starts the next floor straight away. Defeat's "จัดทัพ" still opens the placement screen. Daily-dungeon start buttons (desktop Codex and mobile list) add `go=1` too; leaving goes back to that dungeon page.

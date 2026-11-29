@@ -71,11 +71,14 @@ const TICK = 0.05;
  * ห้องทดลองต่อสู้: เลือกชั้น จัดตำแหน่งบนกระดาน แล้วดูทีมปัจจุบันสู้กับศัตรูบนกระดาน 5×16 (สองแถวบนเป็นฉาก)
  * ผลการต่อสู้ไม่มีผลกับเซฟ (แต่การจัดตำแหน่งบันทึกลงทีม) ใช้ทดสอบเอนจินและปรับสมดุล
  */
+import { DungeonRewardIconComponent } from '../dungeons/dungeon-reward-icon.component';
+import { EquipmentArtComponent } from '../../shared/equipment-art.component';
+import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
-  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent],
+  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent],
   templateUrl: './battle.component.html',
-  styleUrl: './battle.component.scss',
+  styleUrls: ['./battle.component.scss', './battle-slash.scss'],
 })
 export class BattleComponent implements OnDestroy {
   onFxFinished(ids: number[]): void {
@@ -1673,4 +1676,29 @@ export class BattleComponent implements OnDestroy {
       this.laterVisual(900, Math.max(...ids), () => this.floats.update(f => f.filter(x => !ids.has(x.id))));
     }
   }
+
+  // ---------------------------------------------------------------- Phantom Slash (crimson) pause / victory / defeat — design 2026-11-30
+  /** the 1440×900 composition scaled to fit the window */
+  readonly slashScale = computed(() => Math.min(this.viewport().width / 1440, this.viewport().height / 900));
+  readonly rarityName = RARITY_NAME;
+  readonly portraitOf = (heroId: string | undefined) => (heroId && heroArt(heroId)?.portrait ? '/' + heroArt(heroId)!.portrait : '');
+  readonly clockText = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+  readonly slashTag = computed(() => (this.mode() === 'farm' ? 'DUNGEON' : `FLOOR ${this.floor()}`));
+  readonly rewardLabel = computed(() => {
+    const b = this.reward()?.breakdown;
+    if (!b) return '';
+    return b.kind === 'DAILY_BONUS' ? 'โบนัสรายวัน ×' + b.multiplier : b.kind === 'REPEAT' ? 'รอบซ้ำ ×' + b.multiplier : b.kind === 'TOWER_FIRST' ? 'ครั้งแรก' : 'เคลียร์ซ้ำ';
+  });
+  /** the mode's own score line (kills / carriers / strikes / enrage) */
+  readonly modeFact = computed(() => {
+    const m = this.outcome()?.mode;
+    if (!m) return '';
+    switch (m.kind) {
+      case 'SURVIVAL': return `ฆ่า ${m.kills} ตัว`;
+      case 'TREASURE': return `จับก็อบลินขนสมบัติ ${m.carriersKilled}/${m.carriersTotal}`;
+      case 'CHALLENGE': return m.maxStrikes ? `ร่ายสำเร็จ ${m.strikes}/${m.maxStrikes}` : '';
+      case 'BOSS_DUEL': return m.enraged ? 'บอสคลั่งแล้ว' : 'ล้มก่อนบอสคลั่ง';
+      default: return '';
+    }
+  });
 }
