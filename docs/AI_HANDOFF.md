@@ -4,6 +4,8 @@
 
 The desktop tower review request updates four monsters on top of the approved-size branch. Alpha Howl, Charge-Claw, and Spectral Slash use wider VFX. Mist Shift blinks to its preferred target and waits 0.4 s after landing before the follow-up can begin on that same target. Black Fog draws one foot-level effect centred on the existing 2×2. Elder Treant reserves each summon cell while a 0.64 s arrival effect plays, then spawns the adds. Bark Guard holds VFX frame 5 for the status lifetime. Entangling Roots hits and roots up to two targets in backline priority, and Heavy Root Slam draws a 3.65-cell effect in the centre of the existing 3×3. See the four desktop preview clips in the review ZIP.
 
+Follow-up review: Black Fog opens and loops at the fixed ground position for 3 s, keeping the one-time 2×2 debuff. Call of the Forest prefers open cells in front of the caster and plants the summoned units at their arrival effect for 0.55 s before they engage. Bark Guard loops its full-armor frames for the buff lifetime, Entangling Roots lasts 4.5 s, and Heavy Root Slam is 4.8 cells wide visually over the existing 3×3 hit footprint.
+
 ## Approved monster sizes (2026-11-29)
 
 Task branch `fix/battle-approved-monster-sizes` builds on the reviewed daily-dungeon sprite baseline at `558e352`. The 11 approved Idle heights are in `src/app/core/data/monster-display-sizes.ts`. The renderer keeps its authored foot pivot. Forge breath and Ascension/Forest Oblivion body effects follow the new scale. Battle cells, hit ranges and damage are independent of this presentation change.

@@ -1726,7 +1726,13 @@ export class BattleEngine {
           break;
         case 'FIELD': {
           // monster zone: occupancy aura on the aimed cell; no pulse effects (see MonsterSkillEffect FIELD)
-          const at = aim?.pos ?? u.pos;
+          if (eff.field.area === 'SQUARE_2' && !aim) break;
+          let at = aim?.pos ?? u.pos;
+          if (eff.field.area === 'SQUARE_2') {
+            const pool = foes();
+            const facing = !pool.length || pool.some(t => t.pos.c > u.pos.c) ? 1 : -1;
+            at = square2Center(u.pos, at, facing);
+          }
           this.fields.add(u.id, fieldAnchor(u.side, eff.field, at), eff.field, () => undefined, () => u.alive, u.side);
           break;
         }
@@ -1738,13 +1744,6 @@ export class BattleEngine {
               : [])
             : foes();
           for (const t of to) if (t.alive) this.applyStatus(t, eff.status, u, eff.duration);
-          if (eff.groundFx && eff.area === 'SQUARE_2' && aim && to.length) {
-            const pool = foes();
-            const facing = !pool.length || pool.some(t => t.pos.c > u.pos.c) ? 1 : -1;
-            const cell = square2Center(u.pos, aim.pos, facing);
-            this.events.push({ type: 'monsterGround', src: u.id, skill: def.id, cells: [cell],
-              fx: eff.groundFx, retainOnActivate: true });
-          }
           break;
         }
         case 'HEAL_PCT': {
@@ -1881,7 +1880,7 @@ export class BattleEngine {
     const room = effect.maxActive - this.monsterAI.liveSummons(u, skill).length;
     for (const monster of effect.monsters) {
       for (let i = 0; i < monster.count && placements.length < room; i++) {
-        const cell = this.summonCell(u);
+        const cell = this.summonCell(u, true);
         if (!cell) break;
         this.grid.reserve(cell);
         placements.push({ id: monster.id, cell });
@@ -1896,24 +1895,30 @@ export class BattleEngine {
       if (!u.alive || this.result || this.flow.waveIndex !== wave) return;
       const slots = effect.maxActive - this.monsterAI.liveSummons(u, skill).length;
       for (const { id, cell } of placements.slice(0, Math.max(0, slots))) {
-        const spawned = this.summonAt(u, skill, id, cell);
+        const spawned = this.summonAt(u, skill, id, cell, arrival.settle);
         if (spawned && effect.grantWhileAlive) this.applyStatus(u, effect.grantWhileAlive, u);
       }
     } });
   }
 
-  private summonAt(u: BattleUnit, skill: string, id: string, cell: Cell): BattleUnit | null {
+  private summonAt(u: BattleUnit, skill: string, id: string, cell: Cell, settle = 0): BattleUnit | null {
     const spawned = this.spawnMonsterAt(id, cell, u);
     if (!spawned) return null;
+    if (settle > 0 && spawned.monster) {
+      spawned.monster.state = 'RECOVERING';
+      spawned.monster.recoverTimer = settle;
+      this.plantFor(spawned, settle);
+    }
     if (u.monster) (u.monster.summons[skill] ??= []).push(spawned.id);
     this.events.push({ type: 'spawn', dst: spawned.id });
     this.events.push({ type: 'summon', src: u.id, dst: spawned.id, skill });
     return spawned;
   }
 
-  /** a free cell near `u` (own side of it first, then anywhere) */
-  private summonCell(u: BattleUnit): Cell | null {
+  /** A free cell near the caster, preferring the chosen side so staged arrivals are visible in front. */
+  private summonCell(u: BattleUnit, faceFront = false): Cell | null {
     const back = u.side === 'enemy' ? 1 : -1;
+    const preferred = faceFront ? ((u.actionFacing?.left ?? u.side === 'enemy') ? -1 : 1) : back;
     for (let r = 1; r <= 4; r++) {
       const ring: Cell[] = [];
       for (let dr = -r; dr <= r; dr++) {
@@ -1923,7 +1928,7 @@ export class BattleEngine {
           if (this.grid.isFree(c) && !this.reservedBodyCell(c)) ring.push(c);
         }
       }
-      ring.sort((a, b) => Math.sign(b.c - u.pos.c) * back - Math.sign(a.c - u.pos.c) * back || Math.abs(a.r - u.pos.r) - Math.abs(b.r - u.pos.r) || a.c - b.c);
+      ring.sort((a, b) => Math.sign(b.c - u.pos.c) * preferred - Math.sign(a.c - u.pos.c) * preferred || Math.abs(a.r - u.pos.r) - Math.abs(b.r - u.pos.r) || a.c - b.c);
       if (ring.length) return ring[0];
     }
     return null;

@@ -195,6 +195,7 @@ describe('Forest Arc — mechanics', () => {
     expect(cue?.type).toBe('monsterGround');
     if (cue?.type !== 'monsterGround') return;
     expect(cue.cells.length).toBe(2);
+    expect(cue.cells.every(cell => cell.c < treant.pos.c)).toBeTrue();
     expect(cue.cells.every(cell => !b.e.grid.canEnter(cell))).toBeTrue();
     b.run(.6);
     expect(b.e.units.filter(u => u.summonedBy === treant.id)).toEqual([]);
@@ -202,6 +203,11 @@ describe('Forest Arc — mechanics', () => {
     const adds = b.e.units.filter(u => u.summonedBy === treant.id);
     expect(adds.map(u => u.monster?.definitionId)).toEqual(['forest_wolf', 'mushroom_creature']);
     expect(adds.map(u => u.pos)).toEqual(cue.cells);
+    b.run(.45);
+    expect(adds.map(u => ({ r: u.y, c: u.x - b.e.formation.originPosition }))).toEqual(cue.cells);
+    expect(adds.every(u => u.monster?.animationState === 'idle')).toBeTrue();
+    b.run(.3);
+    expect(adds.some((u, i) => u.pos.c < cue.cells[i].c)).toBeTrue();
   });
 
   it('Entangling Roots prefers two backline heroes and reports only those recipients to the VFX', () => {
@@ -220,6 +226,12 @@ describe('Forest Arc — mechanics', () => {
     const hit = b.log.find(e => e.type === 'skillActivated' && e.skill === 'entangling_roots');
     if (hit?.type === 'skillActivated') expect(hit.targets).toEqual([b.hero('sylvie').id, b.hero('bron').id]);
     else fail('Entangling Roots never activated');
+    b.run(4.1);
+    expect(hasStatus(b.hero('sylvie'), 'root')).toBeTrue();
+    expect(hasStatus(b.hero('bron'), 'root')).toBeTrue();
+    b.run(.4);
+    expect(hasStatus(b.hero('sylvie'), 'root')).toBeFalse();
+    expect(hasStatus(b.hero('bron'), 'root')).toBeFalse();
   });
 
   it('Heavy Root Slam hits the existing 3×3 centred one cell in front of the Treant', () => {
@@ -373,17 +385,34 @@ describe('Forest Arc — mechanics', () => {
     expect(hasStatus(tank, 'weakened')).toBeTrue();
   });
 
-  it('Black Fog (APPLY_STATUS to AREA): only heroes inside the 2 × 2 around the aim are fogged, no damage', () => {
+  it('Black Fog applies its 2×2 debuff once and holds the visual at the cast footprint for three seconds', () => {
     const b = battle([H('aurel', 0, 1, TOUGH), H('bron', 1, 1, TOUGH), H('sylvie', 5, 2, TOUGH)], [mon('mist_witch', 3, 1)]);
     b.lockHeroes();
     const w = b.monsters('mist_witch')[0], tank = b.hero('aurel');
+    w.monster!.attackCooldownRemaining = Infinity;
+    for (const slot of w.castSkills) slot.cd = Infinity;
     const hp = b.e.units.filter(u => u.side === 'ally').map(u => u.hp);
+    const targetCell = { ...tank.pos };
     b.cast(w, 'black_fog', tank);
     b.run(1.6);
     expect(hasStatus(tank, 'black_fog')).toBeTrue();
     expect(hasStatus(b.hero('sylvie'), 'black_fog')).toBeFalse();
     expect(b.log.some(ev => ev.type === 'skillActivated' && ev.skill === 'black_fog')).toBeTrue();
-    void hp;
+    expect(b.e.units.filter(u => u.side === 'ally').map(u => u.hp)).toEqual(hp);
+    const field = b.log.find(ev => ev.type === 'FIELD_STARTED' && ev.src === w.id);
+    expect(field?.type).toBe('FIELD_STARTED');
+    if (field?.type !== 'FIELD_STARTED') return;
+    expect(field.at).toEqual({ r: 1.5, c: targetCell.c - .5 });
+    expect(field.duration).toBe(3);
+    const outside = b.hero('sylvie');
+    b.e.grid.move(outside.id, outside.pos, targetCell);
+    outside.pos = targetCell;
+    b.run(2.8);
+    expect(hasStatus(outside, 'black_fog')).toBeFalse();
+    expect(b.log.some(ev => ev.type === 'FIELD_ENDED' && ev.fieldId === field.fieldId)).toBeFalse();
+    b.run(.15);
+    expect(b.log.some(ev => ev.type === 'FIELD_ENDED' && ev.fieldId === field.fieldId && ev.reason === 'EXPIRED')).toBeTrue();
+    expect(hasStatus(tank, 'black_fog')).toBeTrue();
   });
 
   it('Alpha Howl buffs the pack (ATK +25 %, attack speed +20 %) while a Forest Wolf lives', () => {

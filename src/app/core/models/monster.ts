@@ -201,8 +201,6 @@ export type SkillEffect =
   | {
       type: 'APPLY_STATUS'; status: string; to: 'HIT' | 'TARGET' | 'ALL_HEROES' | 'SELF' | 'AREA'; duration?: number;
       area?: import('./combat').AreaPattern; center?: 'TARGET' | 'SELF';
-      /** Single footprint visual, currently used for SQUARE_2 areas. */
-      groundFx?: string;
     }
   /** heal: `pct` of each recipient's max HP (`excludeSummons`: summoned / non-combat units are skipped) */
   | { type: 'HEAL_PCT'; pct: number; to: 'TARGET' | 'ALL_ALLIES'; excludeSummons?: boolean }
@@ -210,9 +208,10 @@ export type SkillEffect =
   | { type: 'LEAP_BEHIND'; motion?: 'blink' }
   /**
    * summon monsters next to the caster, never more than `maxActive` alive from this skill ·
-   * `grantWhileAlive`: status on the caster while any add of this skill lives (Ancient Protection)
+   * `grantWhileAlive`: status on the caster while any add of this skill lives (Ancient Protection).
+   * `arrival.settle`: time the new unit holds its landing position before engaging.
    */
-  | { type: 'SUMMON'; monsters: { id: string; count: number }[]; maxActive: number; grantWhileAlive?: string; arrival?: { fx: string; delay: number } }
+  | { type: 'SUMMON'; monsters: { id: string; count: number }[]; maxActive: number; grantWhileAlive?: string; arrival?: { fx: string; delay: number; settle?: number } }
   /** link the caster to the aimed ally: `transfer` of the caster's final damage goes to that ally */
   | { type: 'SOUL_LINK'; status: string }
   /** self-destruct: the caster dies, every boss ally heals `bossHealPct` and gains `buffId` */

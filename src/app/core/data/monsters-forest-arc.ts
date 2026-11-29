@@ -122,13 +122,16 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   },
 
   // ---- Mist Witch (spec §5)
-  /** zone: Slow + attack speed ↓ on the heroes inside a 2 × 2 at cast time (persistent zone = later) */
+  /** Apply Slow and attack speed reduction once; keep the painted fog on the cast footprint for 3 s. */
   black_fog: {
     id: 'black_fog', name: 'หมอกดำ', label: 'BLACK FOG', type: 'ATTACK',
     clip: 'fog',
     castTime: 1.5, cooldown: 12, interruptible: true, interruptPriority: 'MEDIUM', firstCastDelay: 3,
     target: { type: 'HERO_CLUSTER', area: 'SQUARE_2', min: 1 },
-    effects: [{ type: 'APPLY_STATUS', status: 'black_fog', to: 'AREA', area: 'SQUARE_2', center: 'TARGET', groundFx: 'fa-black-fog' }],
+    effects: [
+      { type: 'APPLY_STATUS', status: 'black_fog', to: 'AREA', area: 'SQUARE_2', center: 'TARGET' },
+      { type: 'FIELD', field: { area: 'SQUARE_2', duration: 3, interval: 4, effects: [] } },
+    ],
     mockFx: { color: '#4b3a6b', area: 'SQUARE_2' },
     conditions: [], recovery: 0.3, interruptRecovery: 0.6,
   },
@@ -159,7 +162,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true, maxTargets: 2 },
     effects: [
       { type: 'DAMAGE', mul: 1, area: 'SINGLE', center: 'TARGET', damageType: 'MAGIC' },
-      { type: 'APPLY_STATUS', status: 'root', to: 'HIT', duration: 3 },
+      { type: 'APPLY_STATUS', status: 'root', to: 'HIT', duration: 4.5 },
     ],
     mockFx: { color: '#6b8f3a', area: 'SINGLE' },
     conditions: [], recovery: 0.3, interruptRecovery: 0.6,
@@ -170,7 +173,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     clip: 'call', fx: { id: 'fa-call-charge', activationFrame: 33, frameMs: 94 },
     castTime: 3, cooldown: 12, interruptible: true, interruptPriority: 'CRITICAL', firstCastDelay: 5,
     target: { type: 'SELF' },
-    effects: [{ type: 'SUMMON', monsters: [{ id: 'forest_wolf', count: 1 }, { id: 'mushroom_creature', count: 1 }], maxActive: 2, arrival: { fx: 'fa-call-summon', delay: 0.64 } }],
+    effects: [{ type: 'SUMMON', monsters: [{ id: 'forest_wolf', count: 1 }, { id: 'mushroom_creature', count: 1 }], maxActive: 2, arrival: { fx: 'fa-call-summon', delay: 0.64, settle: 0.55 } }],
     mockFx: { color: '#5ec8e0', area: 'RADIUS_2' },
     conditions: [{ type: 'SUMMON_SLOTS_FREE' }], recovery: 0.4, interruptRecovery: 0.6,
   },
