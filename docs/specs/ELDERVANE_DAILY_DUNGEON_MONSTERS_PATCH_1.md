@@ -1,7 +1,7 @@
 # ELDERVANE TOWER — Daily Dungeon Monster Specification
 
-**Scope:** Patch 1 — Training Grounds and Equipment Hunt only  
-**Purpose:** Implementation/update brief for AI/Codex.  
+**Scope:** Patch 1 — Training Grounds and Equipment Hunt only
+**Purpose:** Implementation/update brief for AI/Codex.
 **Status:** Latest discussed monster designs; numerical balance and unconfirmed implementation details remain open.
 
 ## 1. Implementation instructions

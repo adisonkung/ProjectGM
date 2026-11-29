@@ -46,4 +46,7 @@ Review background is blue-gray `#50647A`, not black. [Approved source contact](r
 
 ## Validation
 
-Validation results and native review evidence are finalized below after the last checks.
+- App and spec TypeScript checks passed. Full Karma passed 1,141 tests. After the final presentation and Sprite Lab selector adjustments, both typechecks and the 51 focused dungeon and Sprite Lab tests passed.
+- The optimized production build passed with external font inlining temporarily disabled after Google Fonts returned HTTP 403. The original Angular configuration was restored. Sprite optimization completed.
+- Deterministic combat traces (seed 7, level 20) cleared Training I in 75.05s and Hunt V in 177.55s, including all four Hunt waves and all three treasure carriers. These are integration checks. The suite also covers completion, defeat and restart in all ten tiers.
+- [Desktop review](reviews/daily-dungeon-patch-1/index.html) includes approved source art and captures of all eight monsters in the optimized Sprite Lab, with the traveling Trial Pulse, Furnace Breath and both phases of Forge Core Detonation. Sprite Lab uses the live combat engine to preview monster skills.

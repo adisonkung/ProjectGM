@@ -20,9 +20,9 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 
 The user explicitly requested deferring Mobile while pages are still being revised. Implement and visually verify Desktop only for current page/UI/flow work; collect responsive/Mobile layout and dedicated phone QA for one later pass after the main Desktop pages/flows are complete and stable, or when specifically requested. Mobile is not a completion blocker for Desktop tasks. Existing typechecks/automated regression suites still run normally. This current-phase policy is canonical in AGENTS.md, PROJECT_RULES §22 and UI_REFERENCE_RULES.md, and supersedes earlier per-task Mobile verification requirements. Mobile evidence already captured before this instruction may remain as historical evidence; do not continue dedicated Mobile work by default.
 
-## Daily dungeon Patch 1 assets — Codex, 2026-11-29
+## Daily dungeon Patch 1 — Codex, 2026-11-29
 
-Approved cleaned source frames and actual-dimension VFX are retained in `assets/monsters/daily-patch-1`. `python3 tools/sprites/daily_dungeon_patch.py` packs canonical right-facing character sheets and separate effects; source alpha/outline/flame hands are preserved without color keying. Integration is in progress on `wip/codex-daily-dungeon-patch-1`.
+Approved cleaned source frames and actual-dimension VFX are retained in `assets/monsters/daily-patch-1`. `python3 tools/sprites/daily_dungeon_patch.py` packs canonical right-facing character sheets and separate effects; source alpha/outline/flame hands are preserved without color keying. Training and Hunt use the new four-monster rosters across five tiers each. Legacy IDs and three Hunt loot slots remain registered. See [implementation and validation](docs/DAILY_DUNGEON_PATCH_1.md) and [Desktop review](docs/reviews/daily-dungeon-patch-1/index.html).
 
 ## Desktop Dungeon Codex + sweep — Claude, 2026-11-29
 

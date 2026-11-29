@@ -9,7 +9,7 @@ export const DAILY_PATCH_FX: Record<string, FxDef> = {
   'trial-pulse-charge': strip('trial-pulse-charge', { frameMs: 125, fitCells: 1.8 }),
   'trial-pulse-wave': strip('trial-pulse-wave', { fitCells: 2.4, repeat: 4, layer: 'under' }),
   'furnace-charge': strip('furnace-charge', { fitCells: 1.3, pivot: [.5,.5], dy: -30 }),
-  'furnace-main': strip('furnace-main', { fitCells: 3.2, pivot: [.06,.55], dx: 55, dy: 15 }),
+  'furnace-main': strip('furnace-main', { fitCells: 3.2, pivot: [.06,.55], dx: 55, dy: -15 }),
   'furnace-residual': strip('furnace-residual', { frames: 6, w: 512, h: 512, fitCells: 3.2, pivot: [.06,.95], dx: 55, dy: 40, repeat: 3, layer: 'under' }),
   'forge-core-warning': strip('forge-core-warning', { fitCells: 1.6, layer: 'under' }),
   'forge-core-explosion': strip('forge-core-explosion', { fitCells: 1.6, layer: 'under' }),
