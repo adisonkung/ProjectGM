@@ -72,13 +72,15 @@ export function fxLength(d: FxDef): number {
 }
 
 export function fxPoseAt(d: FxDef, t: number, loop = false, track?: FxTrack): FxPose {
+  const opacity = d.opacity ?? 1;
   if (track) {
     const ms = (t - (d.delayMs ?? 0) / 1000) * 1000;
     const p = trackPoseAt(track, ms);
     const stripEnd = ((d.delayMs ?? 0) + d.frames * d.frameMs * (d.repeat ?? 1)) / 1000;
     let frame = fxPoseAt(d, Math.min(t, stripEnd - 1e-7), loop).frame;
     for (const [at, index] of track.frames ?? []) if (ms >= at) frame = index;
-    return { ...p, frame, visible: p.alpha > .001 };
+    const alpha = p.alpha * opacity;
+    return { ...p, frame, alpha, visible: alpha > .001 };
   }
   const from = d.from ?? 0;
   const delay = (d.delayMs ?? 0) / 1000;
@@ -89,11 +91,11 @@ export function fxPoseAt(d: FxDef, t: number, loop = false, track?: FxTrack): Fx
   const u = t - delay;
   if (u < play) {
     const i = Math.min(d.frames - 1, Math.floor(u / per) % d.frames);
-    return { frame: from + i, alpha: 1, visible: true, done: false };
+    return { frame: from + i, alpha: opacity, visible: opacity > .001, done: false };
   }
   const last = from + d.frames - 1;
   if (fade > 0 && u < play + fade) {
-    const a = 1 - easeIn((u - play) / fade);
+    const a = opacity * (1 - easeIn((u - play) / fade));
     return { frame: last, alpha: a, visible: a > 0.001, done: false };
   }
   return { frame: last, alpha: 0, visible: false, done: true };

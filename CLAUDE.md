@@ -22,6 +22,8 @@ The desktop tower review request updates four monsters on top of the approved-si
 
 Follow-up review: Black Fog opens and loops at the fixed ground position for 3 s, keeping the one-time 2×2 debuff. Call of the Forest prefers open cells in front of the caster and plants the summoned units at their arrival effect for 0.55 s before they engage. Bark Guard loops its full-armor frames for the buff lifetime, Entangling Roots lasts 4.5 s, and Heavy Root Slam is 4.8 cells wide visually over the existing 3×3 hit footprint.
 
+Bark Guard now returns to the full-armor fifth frame at 82% layer opacity, with a brief attached forest glint every 1.05 s while the status is active. The held layer and the glint both follow the actual buff lifetime.
+
 ## Current UI phase — Desktop first (user instruction, 2026-11-22)
 
 The user explicitly requested deferring Mobile while pages are still being revised. Implement and visually verify Desktop only for current page/UI/flow work; collect responsive/Mobile layout and dedicated phone QA for one later pass after the main Desktop pages/flows are complete and stable, or when specifically requested. Mobile is not a completion blocker for Desktop tasks. Existing typechecks/automated regression suites still run normally. This current-phase policy is canonical in AGENTS.md, PROJECT_RULES §22 and UI_REFERENCE_RULES.md, and supersedes earlier per-task Mobile verification requirements. Mobile evidence already captured before this instruction may remain as historical evidence; do not continue dedicated Mobile work by default.

@@ -92,14 +92,15 @@ export class FxSpriteComponent {
       const d = this.def();
       const g = this.grid();
       const from = d.from ?? 0;
+      const opacity = d.opacity ?? 1;
       const pos = (i: number) => gridPosition(i, g);
       // Scripted layers are sampled by the existing board clock, not independent wall-clock animations.
       if (this.track()) return;
       // one keyframe per frame held for frameMs (steps(1, end)) — a strip or a re-packed grid alike
       // delayMs: hidden (base opacity 0) until it starts
       // repeat > 1 = a looping field: the strip plays `repeat` times back to back (then the optional fade-out)
-      const k: Keyframe[] = Array.from({ length: d.frames }, (_, i) => ({ offset: i / d.frames, easing: 'steps(1, end)', backgroundPosition: pos(from + i), opacity: 1 }));
-      k.push({ offset: 1, backgroundPosition: pos(from + d.frames - 1), opacity: 1 });
+      const k: Keyframe[] = Array.from({ length: d.frames }, (_, i) => ({ offset: i / d.frames, easing: 'steps(1, end)', backgroundPosition: pos(from + i), opacity }));
+      k.push({ offset: 1, backgroundPosition: pos(from + d.frames - 1), opacity });
       const animation = this.el().nativeElement.animate(k, {
         duration: (d.frames * d.frameMs) / this.speed(),
         iterations: this.loop() ? Infinity : Math.max(1, d.repeat ?? 1),
@@ -113,7 +114,7 @@ export class FxSpriteComponent {
         const total = fxDuration(this.name(), this.speed()) + this.delayMs() / this.speed();
         this.el().nativeElement.animate(
           [
-            { backgroundPosition: pos(from + d.frames - 1), opacity: 1, offset: 0 },
+            { backgroundPosition: pos(from + d.frames - 1), opacity, offset: 0 },
             { backgroundPosition: pos(from + d.frames - 1), opacity: 0, offset: 1 },
           ],
           { duration: total - this.delay() - play, delay: this.delay() + play, easing: 'ease-in', fill: 'none' },

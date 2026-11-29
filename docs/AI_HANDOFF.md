@@ -6,6 +6,8 @@ The desktop tower review request updates four monsters on top of the approved-si
 
 Follow-up review: Black Fog opens and loops at the fixed ground position for 3 s, keeping the one-time 2×2 debuff. Call of the Forest prefers open cells in front of the caster and plants the summoned units at their arrival effect for 0.55 s before they engage. Bark Guard loops its full-armor frames for the buff lifetime, Entangling Roots lasts 4.5 s, and Heavy Root Slam is 4.8 cells wide visually over the existing 3×3 hit footprint.
 
+Bark Guard now returns to the full-armor fifth frame at 82% layer opacity, with a brief attached forest glint every 1.05 s while the status is active. The held layer and the glint both follow the actual buff lifetime.
+
 ## Approved monster sizes (2026-11-29)
 
 Task branch `fix/battle-approved-monster-sizes` builds on the reviewed daily-dungeon sprite baseline at `558e352`. The 11 approved Idle heights are in `src/app/core/data/monster-display-sizes.ts`. The renderer keeps its authored foot pivot. Forge breath and Ascension/Forest Oblivion body effects follow the new scale. Battle cells, hit ranges and damage are independent of this presentation change.

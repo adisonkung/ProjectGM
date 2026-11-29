@@ -139,7 +139,7 @@ export interface SheetDef {
   /** One-shot burst on the holder when this caster's retaliation status erupts (`retaliateStart`), keyed by status id. */
   retaliateFx?: Record<string, string>;
   /** Persistent status visuals, owned by real status presence rather than fixed VFX duration. */
-  statusFx?: Record<string, { start?: string; loop: string }>;
+  statusFx?: Record<string, { start?: string; loop: string; accent?: { fx: string; interval: number } }>;
   /** Presentation of this caster's fixed fields. Engine lifecycle events, not animation end, own their lifetime. */
   fieldFx?: { start?: string; loop: string; end?: string; residual?: string;
     /** Defer loop playback until the formation finishes; default preserves existing overlays. */
@@ -188,6 +188,8 @@ export interface FxDef {
    * และการกลับซ้าย-ขวา/หมุนทำรอบจุดนี้ (เช่น ลำมังกรของไป๋หลง = หางซ้ายกลาง [0.06, 0.5] เกาะปลายทวน)
    */
   pivot?: [number, number];
+  /** Layer opacity multiplier, shared by both renderers. */
+  opacity?: number;
   /** nearest-neighbour rendering (pixel-art FX) */
   pixelated?: boolean;
   /** the art faces left (e.g. a dragon head looking back at the caster): drawn mirrored so it faces the way the caster faces */
@@ -1141,7 +1143,9 @@ Object.assign(SHEETS['enemy-jadecrest-guardian.png'], JADECREST_PRESENTATION);
 // Forest Arc (tools/sprites/forest_arc/art.py): the Elder Treant phase burst on Enraged Forest (VFX strips: after FX)
 Object.assign(SHEETS['enemy-fa-elder-treant.png'], {
   appliedStatusFx: { enraged_forest: 'fa-enraged' },
-  statusFx: { bark_guard: { start: 'fa-bark-guard-start', loop: 'fa-bark-guard-loop' } },
+  statusFx: {
+    bark_guard: { start: 'fa-bark-guard-start', loop: 'fa-bark-guard-hold', accent: { fx: 'fa-bark-guard-glint', interval: 1.05 } },
+  },
   monsterFx: { slam: { activate: ['fa-root-slam'] } },
   preloadFx: ['fa-call-charge', 'fa-call-summon', 'fa-roots', 'fa-root-slam-hit'],
 } satisfies Partial<SheetDef>);
@@ -2205,8 +2209,12 @@ Object.assign(FX, FOREST_ARC_FX, {
   'fa-root-slam': { ...FOREST_ARC_FX['fa-root-slam'], groundArea: 'FRONT_3X3', fitCells: 4.8, dx: 0 },
   'fa-roots': { ...FOREST_ARC_FX['fa-roots'], fitCells: 1.5, frameMs: 125 },
   'fa-call-summon': { ...FOREST_ARC_FX['fa-call-summon'], dx: 0 },
-  'fa-bark-guard-start': { ...FOREST_ARC_FX['fa-bark-guard'], stripFrames: 8, frames: 3, attach: true },
-  'fa-bark-guard-loop': { ...FOREST_ARC_FX['fa-bark-guard'], stripFrames: 8, frames: 3, from: 3, frameMs: 120, delayMs: 210, attach: true },
+  'fa-bark-guard-start': { ...FOREST_ARC_FX['fa-bark-guard'], stripFrames: 8, frames: 4, opacity: .82, attach: true },
+  'fa-bark-guard-hold': { ...FOREST_ARC_FX['fa-bark-guard'], stripFrames: 8, frames: 1, from: 4, delayMs: 280, opacity: .82, attach: true },
+  'fa-bark-guard-glint': {
+    file: 'fx-tangxun-s1-impact3.png', frames: 3, w: 37, h: 26, frameMs: 50, fadeOutMs: 45,
+    at: 'target', dx: -36, dy: -72, fitCells: .34, opacity: .9, blend: 'add', attach: true,
+  },
 } satisfies Record<string, FxDef>);
 
 /** กระสุนของสายระยะไกลที่ไม่มีแผ่น sprite (ศัตรู/ฮีโร่โทเคน) */
