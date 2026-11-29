@@ -90,7 +90,7 @@
             <div class="anvil-kinds" role="group" aria-label="ประเภทอุปกรณ์">
               @for (k of kinds; track k.slot) {
                 <button type="button" [attr.aria-pressed]="slotFilter() === k.slot" (click)="pickSlot(k.slot)" [attr.title]="k.label">
-                  <img [attr.data-weapon-tier]="k.slot === 'WEAPON' ? craftTier() : null" [src]="kindArt(k.slot, craftTier())" alt="" /><span>{{ k.label }}</span>
+                  <img [src]="kindArt(k.slot, craftTier())" alt="" /><span>{{ k.label }}</span>
                 </button>
               }
               <button type="button" disabled title="อาร์ติแฟกต์ · ยังไม่เปิดใช้งาน"><img src="/ui/home-k7/nav_summon_crystal.webp" alt="" /><span>อาร์ติแฟกต์</span></button>

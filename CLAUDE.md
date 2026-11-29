@@ -16,6 +16,10 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Weapon medallion edge — Codex, 2026-11-29
+
+The supplied weapon assets are restored for all five playable tiers, byte for byte with the original WebP exports. A circular mask feathers the existing lower-left crop into the medallion rim. A deep base and a stronger colored edge separate tiers while keeping the broader Forge scene and gear rules stable. [Desktop before and after](docs/reviews/weapon-tier-rim/index.html).
+
 ## Weapon tier finish — Codex, 2026-11-29
 
 The weapon-only Tier palette uses darker backgrounds and a quieter aura. The supplied T1–T5 files originally reached the lower-left canvas border with a flat blade end. T1 and T2 use a tip-shaped display mask on their existing art. T3–T5 use retouched sprites with visible tips and transparent clearance, matched to the previous preview scale. Weapon stats and the Forge background use the current Patch 1 implementation. [Desktop before and after](docs/reviews/weapon-tier-polish/index.html).

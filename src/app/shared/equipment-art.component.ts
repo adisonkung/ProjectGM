@@ -39,7 +39,7 @@ export function equipmentForeground(
     <span class="art" [class.medallion]="context() === 'medallion'" [class.showcase]="animated()" [class.animated]="animated()" [attr.data-rarity]="rarity()" [attr.data-family]="family()" [attr.data-weapon-tier]="family() === 'sword' ? tier() : null" [class.tiered]="tier() !== null">
       @if (foreground(); as src) {
         <app-equipment-aura #aura [rarity]="rarity()" [family]="family()" [animated]="animated()" [tiered]="tier() !== null" />
-        <img [style.animation-play-state]="aura.moving() ? 'running' : 'paused'" class="foreground" [src]="src" [alt]="label()" decoding="async" />
+        <span class="art-face"><img [style.animation-play-state]="aura.moving() ? 'running' : 'paused'" class="foreground" [src]="src" [alt]="label()" decoding="async" /></span>
         @if (animated()) { <span [style.animation-play-state]="aura.moving() ? 'running' : 'paused'" class="surface-glint" [style.mask-image]="'url(' + src + ')'" aria-hidden="true"></span>@if (rarity() !== 'COMMON') { <svg class="front-orbit" viewBox="0 0 200 200" fill="none" aria-hidden="true"><path d="M29 128C68 151 142 142 174 89"/><path [style.animation-play-state]="aura.moving() ? 'running' : 'paused'" class="bright" d="M29 128C68 151 142 142 174 89"/></svg> } }
       } @else { <span role="img" [attr.aria-label]="label()">?</span> }
       @if (level() !== null) { <b class="level">+{{ level() }}</b> }
@@ -64,14 +64,21 @@ export function equipmentForeground(
     .medallion { border-width: 2px; border-radius: 50%; background: radial-gradient(circle at 36% 27%, color-mix(in srgb, var(--ink) 60%, #251e19), color-mix(in srgb, var(--ink) 32%, #17141b) 80%); box-shadow: inset 0 0 0 2px #1e171bc2; }
     .medallion .foreground { inset: 11%; width: 78%; height: 78%; }
     .medallion .level { top: auto; bottom: -5px; right: 50%; transform: translateX(50%); border: 1px solid #c4ad8560; border-radius: 12px; background: #251f1b; padding: 2px 5px; color: #fdf0d9; line-height: 1; }
+    .art-face { display: contents; }
     .art[data-weapon-tier]:not(.showcase) {
-      background: radial-gradient(ellipse at 48% 74%, color-mix(in srgb, var(--weapon-aura) 20%, var(--weapon-shadow)) 0%, transparent 65%),
-        linear-gradient(145deg, #101014, var(--weapon-shadow) 72%, #100d10);
-      box-shadow: inset 0 0 0 2px #0a080bbc, inset 0 -6px 18px color-mix(in srgb, var(--weapon-aura) 12%, transparent);
+      background:
+        radial-gradient(ellipse at 37% 96%, color-mix(in srgb, var(--weapon-edge) 64%, var(--weapon-shadow)), transparent 61%),
+        radial-gradient(ellipse at 62% 60%, var(--weapon-shadow), #08080d 77%);
+      box-shadow: inset 0 0 0 2px #0a080bbc, inset 0 -4px 16px color-mix(in srgb, var(--weapon-edge) 32%, transparent);
     }
     .art[data-weapon-tier]:not(.showcase) app-equipment-aura { opacity: .32; }
-    .art[data-weapon-tier] :is(.foreground, .surface-glint) { clip-path: var(--weapon-tip-shape, none); }
     .art[data-weapon-tier] .foreground { filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--weapon-aura) 35%, transparent)); }
+    /* Seat the square source below and left of center so its cropped corner falls behind the circular rim. */
+    .medallion[data-weapon-tier] .art-face {
+      position: absolute; inset: 0; display: block;
+      mask-image: radial-gradient(circle closest-side, #000 94%, transparent 100%);
+    }
+    .medallion[data-weapon-tier] .foreground { inset: 16% auto auto 6%; }
     .tiered[data-rarity='EPIC'] { --ink: #ba8beb; }
     [data-rarity='LEGENDARY'] { --ink: #f17778; }
     .showcase { background: none; border: 0; box-shadow: none; }
