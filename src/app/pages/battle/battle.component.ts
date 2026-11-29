@@ -283,7 +283,7 @@ export class BattleComponent implements OnDestroy {
   /** ก่อนกดเริ่ม: แสดงกระดานจัดตำแหน่ง */
   readonly placing = computed(() => !this.running() && !this.result() && !this.loading() && !this.directEntry());
   /**
-   * Entered from the tower (`?go=1`): skip the placement screen and go straight to the loading screen with the saved
+   * Entered from the tower or a daily dungeon (`?go=1`): skip the placement screen and go straight to the loading screen with the saved
    * team and positions (user 2026-11-30). Cleared once loading starts; with no usable team the placement screen shows.
    */
   readonly directEntry = signal(false);
@@ -507,7 +507,7 @@ export class BattleComponent implements OnDestroy {
       const top = Math.min(this.progression.cleared() + 1, STAGES.length);
       if (!(q >= 1) || q > top) this.floor.set(top);
     }
-    if (this.mode() === 'tower' && qp.get('go') === '1') {
+    if ((this.mode() === 'tower' || this.mode() === 'farm') && qp.get('go') === '1') {
       this.directEntry.set(true);
       // the board must be mounted before enter() can prepare its renderer
       effect(() => {
@@ -775,7 +775,7 @@ export class BattleComponent implements OnDestroy {
     this.prepare();
     this.enter();
   }
-  /** entered straight from the tower: leaving goes back to the tower, not to a placement screen the player never saw */
+  /** entered straight from the tower / a dungeon: leaving goes back there, not to a placement screen the player never saw */
   readonly skippedPlacement = signal(false);
   /** leave the stage → back to the pre-fight placement screen, or the tower after a direct entry (no rewards, nothing saved) */
   exitStage(): void {
