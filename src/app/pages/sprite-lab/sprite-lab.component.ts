@@ -19,7 +19,7 @@ import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
 import { projectileLife } from '../../battle/projectile/projectile.component';
 import { playImpactFeel } from '../../battle/impact-feel/impact-feel';
 import { BoardRenderer, savedRenderer, saveRenderer } from '../../battle/render/renderer-pref';
-import { SCENERY_ROWS } from '../../battle/engine/grid';
+import { LANES, SCENERY_ROWS } from '../../battle/engine/grid';
 import { BACKGROUNDS } from '../../core/data/backgrounds';
 import { MONSTERS } from '../../core/data/monsters';
 import { HEROES } from '../../core/data/heroes';
@@ -504,7 +504,8 @@ export class SpriteLabComponent implements OnDestroy {
           if(def.clip==='lance'&&m.id.startsWith('aegis')){released=sample.t;this.set(1,'cast',{castTime:0,castClip:'lance_firing',force:true});}
           this.fx.update(l=>l.filter(f=>!(binding?.cast??[]).includes(f.name)));
           for(const name of binding?.activate??[]){const d=FX[name],logical=actor??me,origin=d.groundFromBodyFront?bodyFrontCell({pos:{r:Math.round(logical.r),c:Math.round(logical.c)},footprint:m.stats.footprint},this.faceLeft()):logical;
-            const p=d.groundArea?groundFxCell(d,origin,origin,this.faceLeft()):current;
+            const p=d.groundArea ? groundFxCell(d,origin,origin,this.faceLeft())
+              : d.centerOnLanes ? {...current,r:(LANES-1)/2} : current;
             this.monsterEffect(name,p,1);
           }
           for(const target of e.targets){const u=this.units().find(u=>u.id===id(target));if(u&&active.hitFx)this.monsterEffect(active.hitFx,u);}

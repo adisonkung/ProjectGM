@@ -34,7 +34,7 @@ import { power } from '../../core/rules/stats';
 import { TeamService } from '../../core/services/team.service';
 import { AnimState, BoardComponent, FloatText, FxView, ProjectileView, UnitView, WorldDebug, ZoneView } from '../../battle/board/board.component';
 import { projectileLife } from '../../battle/projectile/projectile.component';
-import { BOARD_COLS, ENEMY_ZONE_START, SCENERY_ROWS, SIDE_DEPTH } from '../../battle/engine/grid';
+import { BOARD_COLS, ENEMY_ZONE_START, LANES, SCENERY_ROWS, SIDE_DEPTH } from '../../battle/engine/grid';
 import { BattlePhase } from '../../battle/engine/stage/types';
 import { PartyBarComponent } from '../../battle/party-bar/party-bar.component';
 import { DEV_FLAGS } from '../../core/data/dev-flags';
@@ -1228,9 +1228,9 @@ export class BattleComponent implements OnDestroy {
         const p = d.groundFromBodyFront ? this.screenOf(u) : posOf(src);
         const origin=d.groundFromBodyFront?bodyFrontCell(u,flip):u.pos;
         const at = d.groundArea ? groundFxCell(d,origin,origin,flip) : origin;
-        const position = d.groundArea === 'FRONT_3X3'
+        const position = d.groundArea && !d.groundFromBodyFront
           ? { r: at.r, c: at.c + this.engine.formation.originPosition - this.engine.cameraX }
-          : { r: p.r + at.r - u.pos.r, c: p.c + at.c - u.pos.c };
+          : { r: d.centerOnLanes ? (LANES - 1) / 2 : p.r + at.r - u.pos.r, c: p.c + at.c - u.pos.c };
         const stretch = d.toBoardEdge ? edgeBeamStretch(d, position.c, flip, offset) : undefined;
         const angle = d.at === 'self' && d.orient === 'rotate'
           ? Math.atan2(-.25 - offset[1] / 100, fxWidthCells(d) * (flip ? -1 : 1)) * 180 / Math.PI - (flip ? 180 : 0) : 0;

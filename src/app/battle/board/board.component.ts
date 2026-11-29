@@ -1,3 +1,4 @@
+import { castBarBottom } from '../render/unit-geometry';
 import { visualGameClock } from '../render/visual-clock';
 import { StatusIconComponent } from '../../shared/status-icon.component';
 import { FxTrack } from '../../core/models/fx';
@@ -668,6 +669,15 @@ export class BoardComponent {
   unitPos(u: UnitView): string {
     const [dx, dy] = this.spread().get(u.id) ?? [0, 0];
     return this.pos(u.r, u.c, dx, dy);
+  }
+
+  castBottom(u: UnitView): string {
+    const tokenTop = u.mock
+      ? 92 - 60 * u.mock.size / (u.mock.shape === 'capsule' ? .72 : 1)
+      : u.boss || u.elite ? 6 : 14;
+    const aboveHead = castBarBottom(u.sprite, SHEETS[u.sprite ?? ''], this.anims()[u.id]?.castClip, tokenTop);
+    const floor = u.r + SCENERY_ROWS + this.sceneryExtraRows() + 1;
+    return `min(${aboveHead}%, calc(${floor} * var(--cell) - 52px))`;
   }
 
   /** caster standing in the outer columns: its cast bar hugs the inside of the field */

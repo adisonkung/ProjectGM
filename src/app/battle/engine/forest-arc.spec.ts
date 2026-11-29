@@ -137,6 +137,11 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
     // persistent loops never cover the telegraphs: the phase loop is drawn under the units, the mist zone too
     expect(FX['fo-p2-loop'].layer).toBe('under');
     expect(FX['fo-mist-loop'].layer).toBe('under');
+    const wave = FX['fo-pulse-wave'];
+    expect(wave.toBoardEdge && wave.centerOnLanes).toBeTrue();
+    expect(wave.fitRows).toBeGreaterThanOrEqual(3);
+    expect(FX['fo-crush'].groundArea).toBe('FRONT_RECT_2X3');
+    expect(FX['fo-mist-form'].fitCells).toBe(FX['fo-mist-loop'].fitCells);
     expect(def.anchors?.['core']).toBeDefined();
   });
 
