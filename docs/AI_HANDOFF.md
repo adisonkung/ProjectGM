@@ -12,6 +12,8 @@ Elder Treant’s Enraged Forest phase uses the authored leaf-and-root burst on e
 
 Battle cast bars use each casting row’s visible sprite height and the rendered scale, with a token fallback. Forest Oblivion’s Pulse art spans the visible arena in front, Eruption impacts are larger, Mist formation and loop share the centre of the fixed footprint, Root Crush art extends past its 2×3 hit area, and Awakening has a larger attached aura. Combat hit areas and phase rules retain their authored definitions.
 
+Dark Mist Collapse aligns the painted ground edge across both formation and loop strips. The source sheet has a roughly 50 px vertical step between rows of the loop. Per-frame pivots register that edge in both Pixi and the DOM fallback.
+
 ## Approved monster sizes (2026-11-29)
 
 Task branch `fix/battle-approved-monster-sizes` builds on the reviewed daily-dungeon sprite baseline at `558e352`. The 11 approved Idle heights are in `src/app/core/data/monster-display-sizes.ts`. The renderer keeps its authored foot pivot. Forge breath and Ascension/Forest Oblivion body effects follow the new scale. Battle cells, hit ranges and damage are independent of this presentation change.

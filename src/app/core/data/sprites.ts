@@ -2209,11 +2209,14 @@ Object.assign(FX, FOREST_ARC_FX, {
   },
   'fo-erupt-warn': { ...FOREST_ARC_FX['fo-erupt-warn'], fitCells: 1.2 },
   'fo-erupt': { ...FOREST_ARC_FX['fo-erupt'], fitCells: 1.85 },
+  // The two source rows were painted at different heights. Align the dense ground edge in every frame.
   'fo-mist-form': {
-    ...FOREST_ARC_FX['fo-mist-form'], fitCells: 4.3, fitRows: 2.2, dy: 27.25, pivot: [.5, .87],
+    ...FOREST_ARC_FX['fo-mist-form'], fitCells: 4.3, fitRows: 2.2, dy: 32.5,
+    ground: [282, 284, 291, 291, 248, 248, 248, 248],
   },
   'fo-mist-loop': {
-    ...FOREST_ARC_FX['fo-mist-loop'], fitCells: 4.3, fitRows: 2.2, dy: 27.25, pivot: [.5, .87],
+    ...FOREST_ARC_FX['fo-mist-loop'], fitCells: 4.3, fitRows: 2.2, dy: 32.5,
+    ground: [268, 268, 269, 218, 218, 218],
   },
   'fo-crush': {
     ...FOREST_ARC_FX['fo-crush'], groundArea: 'FRONT_RECT_2X3', fitCells: 4.15, fitRows: 2, dx: 0,

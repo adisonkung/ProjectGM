@@ -4,6 +4,23 @@ import { projectileLife } from '../projectile/projectile.component';
 import { easeIn, fxLength, fxPivot, fxPlacement, fxPoseAt, PROJECTILE_HOLD, projectilePlacement, projectilePoseAt } from './fx-clip';
 
 /** the Pixi renderer's FX: one clock in, frame / alpha / place out — the same rules as the DOM FX sprite */
+describe('Dark Mist footing', () => {
+  it('grounds both strips on the same line through formation, looping and wraparound', () => {
+    const groundLines: number[] = [];
+    for (const name of ['fo-mist-form', 'fo-mist-loop']) {
+      const def = FX[name];
+      const box = fxPlacement(def, 78, 156, 117, false, 0);
+      expect(def.ground?.length).toBe(def.frames);
+      for (let i = 0; i < def.frames; i++) {
+        const pivot = fxPivot(def, i);
+        groundLines.push(box.y + box.height * (def.ground![i] / def.h - pivot[1]));
+      }
+      expect(fxPivot(def, 2)[1]).toBeGreaterThan(fxPivot(def, 4)[1]);
+    }
+    expect(Math.max(...groundLines) - Math.min(...groundLines)).toBeCloseTo(0, 6);
+  });
+});
+
 describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
   const base: FxDef = { file: 'x.png', frames: 6, w: 100, h: 50, frameMs: 50, at: 'self' };
 
