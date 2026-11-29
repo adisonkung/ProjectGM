@@ -117,7 +117,9 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
         if (sk.hitFx) expect(FX[sk.hitFx]).withContext(sk.hitFx).toBeDefined();
       }
     }
-    expect(SHEETS['enemy-fa-elder-treant.png'].appliedStatusFx?.['enraged_forest']).toBe('fa-enraged');
+    const enrage = SHEETS['enemy-fa-elder-treant.png'].statusFx?.['enraged_forest'];
+    expect(enrage).toEqual({ start: 'fa-enraged', loop: 'fa-enraged-aura' });
+    expect(FX[enrage!.loop].layer).toBe('under');
   });
 
   it('Forest Oblivion: the 14 spec VFX are wired to their gameplay hooks', () => {
@@ -135,6 +137,11 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
     // persistent loops never cover the telegraphs: the phase loop is drawn under the units, the mist zone too
     expect(FX['fo-p2-loop'].layer).toBe('under');
     expect(FX['fo-mist-loop'].layer).toBe('under');
+    const wave = FX['fo-pulse-wave'];
+    expect(wave.toBoardEdge && wave.centerOnLanes).toBeTrue();
+    expect(wave.fitRows).toBeGreaterThanOrEqual(3);
+    expect(FX['fo-crush'].groundArea).toBe('FRONT_RECT_2X3');
+    expect(FX['fo-mist-form'].fitCells).toBe(FX['fo-mist-loop'].fitCells);
     expect(def.anchors?.['core']).toBeDefined();
   });
 
@@ -160,6 +167,99 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
 });
 
 describe('Forest Arc — mechanics', () => {
+  it('Mist Wraith lands and finishes reappearing before casting Slash on its original backline target', () => {
+    const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 4, 1, TOUGH)], [mon('mist_wraith', 0, 1)]);
+    b.lockHeroes();
+    const wraith = b.monsters('mist_wraith')[0], target = b.hero('sylvie');
+    wraith.monster!.attackCooldownRemaining = Infinity;
+    const order: { key: string; at: number }[] = [];
+    b.e.subscribe(e => {
+      if (e.type === 'blink' && e.src === wraith.id) order.push({key: 'blink', at: b.e.time});
+      if (e.type === 'castStart' && e.label === 'SPECTRAL SLASH') {
+        expect(e.dst).toBe(target.id);
+        expect(wraith.x).toBe(b.e.formation.originPosition + wraith.pos.c);
+        order.push({key: 'slash', at: b.e.time});
+      }
+    });
+    b.cast(wraith, 'mist_shift', target);
+    b.run(2.0);
+    expect(order.map(e => e.key)).toEqual(['blink', 'slash']);
+    expect(order[1].at - order[0].at).toBeGreaterThanOrEqual(0.39);
+    expect(wraith.pos.c).toBeLessThan(target.pos.c);
+    expect(target.hp).toBeLessThan(target.maxHp);
+    expect(b.hero('aurel').hp).toBe(b.hero('aurel').maxHp);
+  });
+
+  it('Call of the Forest reserves one entrance per add and spawns both after the effects play', () => {
+    const b = battle([H('aurel', 0, 1, TOUGH)], [mon('elder_treant', 0, 1)]);
+    b.lockHeroes();
+    const treant = b.monsters('elder_treant')[0];
+    treant.monster!.attackCooldownRemaining = Infinity;
+    for (const slot of treant.castSkills) slot.cd = Infinity;
+    b.cast(treant, 'call_of_the_forest');
+    b.run(3.0);
+    const cue = b.log.find(e => e.type === 'monsterGround' && e.fx === 'fa-call-summon');
+    expect(cue?.type).toBe('monsterGround');
+    if (cue?.type !== 'monsterGround') return;
+    expect(cue.cells.length).toBe(2);
+    expect(cue.cells.every(cell => cell.c < treant.pos.c)).toBeTrue();
+    expect(cue.cells.every(cell => !b.e.grid.canEnter(cell))).toBeTrue();
+    b.run(.6);
+    expect(b.e.units.filter(u => u.summonedBy === treant.id)).toEqual([]);
+    b.run(.05);
+    const adds = b.e.units.filter(u => u.summonedBy === treant.id);
+    expect(adds.map(u => u.monster?.definitionId)).toEqual(['forest_wolf', 'mushroom_creature']);
+    expect(adds.map(u => u.pos)).toEqual(cue.cells);
+    b.run(.45);
+    expect(adds.map(u => ({ r: u.y, c: u.x - b.e.formation.originPosition }))).toEqual(cue.cells);
+    expect(adds.every(u => u.monster?.animationState === 'idle')).toBeTrue();
+    b.run(.3);
+    expect(adds.some((u, i) => u.pos.c < cue.cells[i].c)).toBeTrue();
+  });
+
+  it('Entangling Roots prefers two backline heroes and reports only those recipients to the VFX', () => {
+    const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 4, 1, TOUGH), H('bron', 5, 2, TOUGH)], [mon('elder_treant', 0, 1)]);
+    b.lockHeroes();
+    const boss = b.monsters('elder_treant')[0];
+    boss.monster!.attackCooldownRemaining = Infinity;
+    for (const slot of boss.castSkills) slot.cd = Infinity;
+    const roots = boss.castSkills.find(slot => slot.def.id === 'entangling_roots')!;
+    roots.cd = 0;
+    expect(b.e.requestMonsterSkill(boss.id, 'entangling_roots')).toBeTrue();
+    b.run(2.1);
+    expect(hasStatus(b.hero('sylvie'), 'root')).toBeTrue();
+    expect(hasStatus(b.hero('bron'), 'root')).toBeTrue();
+    expect(hasStatus(b.hero('aurel'), 'root')).toBeFalse();
+    const hit = b.log.find(e => e.type === 'skillActivated' && e.skill === 'entangling_roots');
+    if (hit?.type === 'skillActivated') expect(hit.targets).toEqual([b.hero('sylvie').id, b.hero('bron').id]);
+    else fail('Entangling Roots never activated');
+    b.run(4.1);
+    expect(hasStatus(b.hero('sylvie'), 'root')).toBeTrue();
+    expect(hasStatus(b.hero('bron'), 'root')).toBeTrue();
+    b.run(.4);
+    expect(hasStatus(b.hero('sylvie'), 'root')).toBeFalse();
+    expect(hasStatus(b.hero('bron'), 'root')).toBeFalse();
+  });
+
+  it('Heavy Root Slam hits the existing 3×3 centred one cell in front of the Treant', () => {
+    const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 4, 0, TOUGH), H('bron', 4, 2, TOUGH)], [mon('elder_treant', 0, 1)]);
+    b.lockHeroes();
+    const boss = b.monsters('elder_treant')[0];
+    boss.monster!.attackCooldownRemaining = Infinity;
+    for (const slot of boss.castSkills) slot.cd = Infinity;
+    const center = b.hero('aurel'), corner = b.hero('sylvie'), outside = b.hero('bron');
+    for (const [hero, dc] of [[center, -1], [corner, -2], [outside, -3]] as const) {
+      const pos = {r: hero.pos.r, c: boss.pos.c + dc};
+      b.e.grid.move(hero.id, hero.pos, pos);
+      hero.pos = pos;
+    }
+    b.cast(boss, 'heavy_root_slam', center);
+    b.run(1.6);
+    expect(center.hp).toBeLessThan(center.maxHp);
+    expect(corner.hp).toBeLessThan(corner.maxHp);
+    expect(outside.hp).toBe(outside.maxHp);
+  });
+
   it('Forest Oblivion never moves: no chase, knockback refused, position fixed through a fight', () => {
     const b = battle([H('aurel', 1, 1, TOUGH), H('sylvie', 4, 0, TOUGH)], [mon('forest_oblivion', 1, 1)]);
     const boss = b.monsters('forest_oblivion')[0];
@@ -292,17 +392,34 @@ describe('Forest Arc — mechanics', () => {
     expect(hasStatus(tank, 'weakened')).toBeTrue();
   });
 
-  it('Black Fog (APPLY_STATUS to AREA): only heroes inside the 2 × 2 around the aim are fogged, no damage', () => {
+  it('Black Fog applies its 2×2 debuff once and holds the visual at the cast footprint for three seconds', () => {
     const b = battle([H('aurel', 0, 1, TOUGH), H('bron', 1, 1, TOUGH), H('sylvie', 5, 2, TOUGH)], [mon('mist_witch', 3, 1)]);
     b.lockHeroes();
     const w = b.monsters('mist_witch')[0], tank = b.hero('aurel');
+    w.monster!.attackCooldownRemaining = Infinity;
+    for (const slot of w.castSkills) slot.cd = Infinity;
     const hp = b.e.units.filter(u => u.side === 'ally').map(u => u.hp);
+    const targetCell = { ...tank.pos };
     b.cast(w, 'black_fog', tank);
     b.run(1.6);
     expect(hasStatus(tank, 'black_fog')).toBeTrue();
     expect(hasStatus(b.hero('sylvie'), 'black_fog')).toBeFalse();
     expect(b.log.some(ev => ev.type === 'skillActivated' && ev.skill === 'black_fog')).toBeTrue();
-    void hp;
+    expect(b.e.units.filter(u => u.side === 'ally').map(u => u.hp)).toEqual(hp);
+    const field = b.log.find(ev => ev.type === 'FIELD_STARTED' && ev.src === w.id);
+    expect(field?.type).toBe('FIELD_STARTED');
+    if (field?.type !== 'FIELD_STARTED') return;
+    expect(field.at).toEqual({ r: 1.5, c: targetCell.c - .5 });
+    expect(field.duration).toBe(3);
+    const outside = b.hero('sylvie');
+    b.e.grid.move(outside.id, outside.pos, targetCell);
+    outside.pos = targetCell;
+    b.run(2.8);
+    expect(hasStatus(outside, 'black_fog')).toBeFalse();
+    expect(b.log.some(ev => ev.type === 'FIELD_ENDED' && ev.fieldId === field.fieldId)).toBeFalse();
+    b.run(.15);
+    expect(b.log.some(ev => ev.type === 'FIELD_ENDED' && ev.fieldId === field.fieldId && ev.reason === 'EXPIRED')).toBeTrue();
+    expect(hasStatus(tank, 'black_fog')).toBeTrue();
   });
 
   it('Alpha Howl buffs the pack (ATK +25 %, attack speed +20 %) while a Forest Wolf lives', () => {

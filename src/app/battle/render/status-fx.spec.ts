@@ -1,3 +1,5 @@
+import { FX } from '../../core/data/sprites';
+import { fxPoseAt } from './fx-clip';
 import { StatusFxInstance, StatusFxPlayback } from './status-fx';
 
 describe('generic status-owned visual lifecycle', () => {
@@ -36,6 +38,41 @@ describe('generic status-owned visual lifecycle', () => {
     expect(s.shown.size).toBe(0);
     s.playback.sync([], 5);
     expect(s.spawns.length).toBe(4);
+  });
+
+  it('holds Bark Guard on translucent frame five and only flashes while the status is present', () => {
+    const guard: StatusFxInstance = { source: 1, target: 1, status: 'bark_guard',
+      sprite: 'enemy-fa-elder-treant.png', at: { r: 1, c: 8 } };
+    const s = scene();
+    const hold = FX['fa-bark-guard-hold'];
+    expect(fxPoseAt(hold, .27, true).visible).toBeFalse();
+    for (const elapsed of [.28, .8, 4.95]) {
+      expect(fxPoseAt(hold, elapsed, true)).toEqual({ frame: 4, alpha: .82, visible: true, done: false });
+    }
+    const names = () => [...s.shown.values()].map(f => f.name);
+    s.playback.sync([guard], 0);
+    expect(names()).toEqual(['fa-bark-guard-start', 'fa-bark-guard-hold']);
+    s.playback.sync([guard], .9);
+    expect(names()).toEqual(['fa-bark-guard-hold']);
+    s.playback.sync([guard], 1.05);
+    expect(names()).toEqual(['fa-bark-guard-hold', 'fa-bark-guard-glint']);
+    s.playback.sync([guard], 1.3);
+    expect(names()).toEqual(['fa-bark-guard-hold']);
+    s.playback.sync([guard], 2.1);
+    expect(names()).toEqual(['fa-bark-guard-hold', 'fa-bark-guard-glint']);
+    s.playback.sync([], 2.2);
+    expect(names()).toEqual([]);
+  });
+
+  it('keeps Elder Treant’s aura after the phase-entry burst and removes it with the unit', () => {
+    const enrage: StatusFxInstance = { ...root, target: 1, status: 'enraged_forest', sprite: 'enemy-fa-elder-treant.png' };
+    const s = scene();
+    s.playback.sync([enrage], 0);
+    expect([...s.shown.values()].map(f => f.name)).toEqual(['fa-enraged', 'fa-enraged-aura']);
+    s.playback.sync([enrage], 8);
+    expect([...s.shown.values()]).toEqual([{ name: 'fa-enraged-aura', target: 1, loop: true }]);
+    s.playback.sync([], 9);
+    expect(s.shown.size).toBe(0);
   });
 
   it('uses the actual caster metadata; rejected/missing statuses and other casters never show Sylvara roots', () => {

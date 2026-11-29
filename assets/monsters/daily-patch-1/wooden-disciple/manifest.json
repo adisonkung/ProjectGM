@@ -1,0 +1,514 @@
+{
+  "name": "Wooden Disciple",
+  "frame_size": {
+    "width": 256,
+    "height": 256
+  },
+  "input_frame_included": false,
+  "combined_sheet": "all_animations_sheet.png",
+  "columns": 8,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frame_count": 4,
+      "frame_durations_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "preview_durations_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "gif_durations_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "loop": true,
+      "gallery_id": "e04432a2-0835-5e40-bb87-bfbeae9ac0b3",
+      "sheet": "sheets/idle_sheet.png",
+      "preview": "previews/idle.gif",
+      "frames": [
+        {
+          "file": "frames/idle/idle_00.png",
+          "x": 0,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_01.png",
+          "x": 256,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_02.png",
+          "x": 512,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_03.png",
+          "x": 768,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "hurt": {
+      "row": 1,
+      "frame_count": 4,
+      "frame_durations_ms": [
+        110,
+        110,
+        110,
+        110
+      ],
+      "preview_durations_ms": [
+        110,
+        110,
+        110,
+        760
+      ],
+      "gif_durations_ms": [
+        110,
+        110,
+        110,
+        760
+      ],
+      "loop": false,
+      "gallery_id": "77f0aec0-29ee-5c69-967d-941c0249a9c7",
+      "sheet": "sheets/hurt_sheet.png",
+      "preview": "previews/hurt.gif",
+      "frames": [
+        {
+          "file": "frames/hurt/hurt_00.png",
+          "x": 0,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_01.png",
+          "x": 256,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_02.png",
+          "x": 512,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_03.png",
+          "x": 768,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "walk": {
+      "row": 2,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "preview_durations_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "gif_durations_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "loop": true,
+      "gallery_id": "a02e1713-e7dd-56ec-9d80-728f2ecef1a8",
+      "sheet": "sheets/walk_sheet.png",
+      "preview": "previews/walk.gif",
+      "frames": [
+        {
+          "file": "frames/walk/walk_00.png",
+          "x": 0,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_01.png",
+          "x": 256,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_02.png",
+          "x": 512,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_03.png",
+          "x": 768,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_04.png",
+          "x": 1024,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_05.png",
+          "x": 1280,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_06.png",
+          "x": 1536,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_07.png",
+          "x": 1792,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "run": {
+      "row": 3,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        75,
+        75,
+        75,
+        75,
+        75,
+        75,
+        75,
+        75
+      ],
+      "preview_durations_ms": [
+        75,
+        75,
+        75,
+        75,
+        75,
+        75,
+        75,
+        75
+      ],
+      "gif_durations_ms": [
+        80,
+        70,
+        80,
+        70,
+        80,
+        70,
+        80,
+        70
+      ],
+      "loop": true,
+      "gallery_id": "77001366-af40-52d8-b976-3405712ebec9",
+      "sheet": "sheets/run_sheet.png",
+      "preview": "previews/run.gif",
+      "frames": [
+        {
+          "file": "frames/run/run_00.png",
+          "x": 0,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/run/run_01.png",
+          "x": 256,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/run/run_02.png",
+          "x": 512,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/run/run_03.png",
+          "x": 768,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/run/run_04.png",
+          "x": 1024,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/run/run_05.png",
+          "x": 1280,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/run/run_06.png",
+          "x": 1536,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/run/run_07.png",
+          "x": 1792,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "attack": {
+      "row": 4,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "preview_durations_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        740
+      ],
+      "gif_durations_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        740
+      ],
+      "loop": false,
+      "gallery_id": "50f08191-64ce-5a80-a4ef-882018201c71",
+      "sheet": "sheets/attack_sheet.png",
+      "preview": "previews/attack.gif",
+      "frames": [
+        {
+          "file": "frames/attack/attack_00.png",
+          "x": 0,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_01.png",
+          "x": 256,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_02.png",
+          "x": 512,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_03.png",
+          "x": 768,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_04.png",
+          "x": 1024,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_05.png",
+          "x": 1280,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_06.png",
+          "x": 1536,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_07.png",
+          "x": 1792,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "death": {
+      "row": 5,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "preview_durations_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        780
+      ],
+      "gif_durations_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        780
+      ],
+      "loop": false,
+      "gallery_id": "4457e6bf-f088-571b-8240-1432b747715f",
+      "sheet": "sheets/death_sheet.png",
+      "preview": "previews/death.gif",
+      "frames": [
+        {
+          "file": "frames/death/death_00.png",
+          "x": 0,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_01.png",
+          "x": 256,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_02.png",
+          "x": 512,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_03.png",
+          "x": 768,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_04.png",
+          "x": 1024,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_05.png",
+          "x": 1280,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_06.png",
+          "x": 1536,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_07.png",
+          "x": 1792,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    }
+  },
+  "quality": {
+    "background": "blue-gray #50647A",
+    "preview_disposal": 1,
+    "original_pixels_preserved_in": "source_gallery",
+    "new_generation_requested": false
+  }
+}

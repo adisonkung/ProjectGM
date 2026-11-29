@@ -1,4 +1,4 @@
-import { guardianPose, AEGIS_BEAM_MOTION } from '../../battle/render/guardian-motion';
+import { guardianOffsetX, guardianPose, AEGIS_BEAM_MOTION } from '../../battle/render/guardian-motion';
 import { bodyFrontCell } from '../../battle/engine/footprint';
 import { monsterReview } from './monster-review';
 import { Cell } from '../../core/models/unit';
@@ -19,7 +19,7 @@ import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
 import { projectileLife } from '../../battle/projectile/projectile.component';
 import { playImpactFeel } from '../../battle/impact-feel/impact-feel';
 import { BoardRenderer, savedRenderer, saveRenderer } from '../../battle/render/renderer-pref';
-import { SCENERY_ROWS } from '../../battle/engine/grid';
+import { LANES, SCENERY_ROWS } from '../../battle/engine/grid';
 import { BACKGROUNDS } from '../../core/data/backgrounds';
 import { MONSTERS } from '../../core/data/monsters';
 import { HEROES } from '../../core/data/heroes';
@@ -95,7 +95,7 @@ export class SpriteLabComponent implements OnDestroy {
   readonly comparisonNames = this.comparisonHeroes.map(h => h.name).join(' / ');
   readonly targetId=signal(this.qp.get('enemy')??'dummy');
   readonly targetMonster=computed(()=>MONSTERS[this.targetId()]);
-  readonly actorMonsterId=signal('');
+  readonly actorMonsterId=signal(this.qp.get('monster') ?? '');
   readonly actorMonster=computed(()=>MONSTERS[this.actorMonsterId()]);
   readonly spriteMonsters=Object.values(MONSTERS).filter(m=>!!SHEETS[m.animation.sheet??'']);
   readonly ordinaryMonsters=this.spriteMonsters.filter(m=>!isBossRank(m.rank));
@@ -152,7 +152,7 @@ export class SpriteLabComponent implements OnDestroy {
   private hitStopUntil = 0;
   readonly frozen = (): boolean => performance.now() < this.hitStopUntil;
   readonly loop = signal(false);
-  readonly faceLeft = signal(false);
+  readonly faceLeft = signal(!!this.qp.get('monster'));
   readonly showAnchors = signal(false);
   readonly last = signal<Action>('idle');
   readonly activeEngineReview = computed(() => {
@@ -304,7 +304,7 @@ export class SpriteLabComponent implements OnDestroy {
     ].filter(u=>!this.actorMonster() || u.id<100).map(u=>{
       const monster=u.id===HERO_ID?this.actorMonster():this.targetMonster();
       const result={...u,...(u.id===HERO_ID&&monster?{name:monster.name,sprite:monster.animation.sheet,boss:isBossRank(monster.rank),cls:monster.displayClass??'tank' as const,heroId:undefined}:{}),...(this.cells()[u.id]??{}),...(this.reviewPositions()[u.id]??{})};
-      if(u.id===1&&this.actorMonster()&&!this.reviewPositions()[1])result.c+=guardianPose(result.sprite).forward*(left?-1:1);
+      if(u.id===1&&this.actorMonster()&&!this.reviewPositions()[1])result.c+=guardianOffsetX(result.sprite,left,guardianPose(result.sprite));
       return result;
     });
     return [...main, ...this.extraUnits()];
@@ -437,11 +437,12 @@ export class SpriteLabComponent implements OnDestroy {
     if (this.loop() && a === 'die') this.at(len + 1.2, () => (this.set(HERO_ID, 'idle'), this.play('die')));
   }
 
-  private monsterEffect(name:string,at:{r:number;c:number},owner?:number,track?:FxView['track']):void {
+  private monsterEffect(name:string,at:{r:number;c:number},owner?:number,track?:FxView['track'],pose?:Pick<FxView,'flip'|'follow'|'loop'>):void {
     const d=FX[name],m=this.actorMonster();if(!d)return;
-    const offset=fxOffset(name,owner===1?m?.animation.sheet:undefined),flip=this.faceLeft();
+    const offset=fxOffset(name,owner===1?m?.animation.sheet:undefined);
+    const flip = pose?.flip ?? (owner === 1 ? this.units()[0]?.flip ?? this.faceLeft() : this.faceLeft());
     const f:FxView={id:++this.id,...at,name,angle:0,flip,offset,under:d.layer==='under',owner,managed:!!track,track,
-      follow:fxAttached(name)?owner:undefined,stretch:d.toBoardEdge?edgeBeamStretch(d,at.c,flip,offset):undefined};
+      follow:pose?.follow??(fxAttached(name)?owner:undefined),loop:pose?.loop,stretch:d.toBoardEdge?edgeBeamStretch(d,at.c,flip,offset):undefined};
     this.fx.update(l=>[...l,f]);
     if(!track)this.at((fxDuration(name)+50)/1000,()=>this.fx.update(l=>l.filter(x=>x.id!==f.id)));
   }
@@ -480,7 +481,8 @@ export class SpriteLabComponent implements OnDestroy {
       this.reviewLogicalPositions.set(sample.positions);
       this.fieldVisuals.advance(sample.t);
       const actor=sample.positions[1],pose=guardianPose(m.animation.sheet,released==null?undefined:sample.t-released);
-      const pos={...sample.positions};if(actor)pos[1]={...actor,c:actor.c+pose.forward*(this.faceLeft()?-1:1)};
+      const left = actor?.flip ?? this.faceLeft();
+      const pos={...sample.positions};if(actor)pos[1]={...actor,c:actor.c+guardianOffsetX(m.animation.sheet,left,pose)};
       this.reviewPositions.set(pos);this.reviewVitals.set(sample.vitals);this.reviewStatuses.set(sample.statuses);
       const current=this.units()[0];
       if(released!=null&&m.id.startsWith('aegis')){
@@ -488,21 +490,32 @@ export class SpriteLabComponent implements OnDestroy {
         if(age>=AEGIS_BEAM_MOTION.holdUntil&&age<AEGIS_BEAM_MOTION.returnUntil)this.setWalkingPose(released);
         if(age>=AEGIS_BEAM_MOTION.returnUntil&&this.anims()[1]?.anim==='walk')this.set(1,'idle');
       }
-      this.fx.update(list=>list.map(f=>FX[f.name]?.toBoardEdge?{...f,stretch:edgeBeamStretch(FX[f.name],current.c,!!f.flip,f.offset??[0,0])}:f));
+      this.fx.update(list=>list.map(f=>{
+        const d = FX[f.name];
+        if (d?.followFacing && f.follow === 1 && f.flip !== left) f = { ...f, flip: left };
+        return d?.toBoardEdge ? {...f,stretch:edgeBeamStretch(d,current.c,!!f.flip,f.offset??[0,0])}:f;
+      }));
       this.statusVisuals.sync(Object.entries(sample.statuses).flatMap(([target,buffs])=>buffs.filter(b=>b.left>0).map(b=>({target:+target,source:b.sourceId,status:b.id,sprite:+target===1?m.animation.sheet:this.units().find(u=>u.id===+target)?.sprite,at:pos[+target]??current}))),sample.t);
       for(const e of sample.events){
-        if(e.type==='castStart'){this.set(1,'cast',{castTime:e.castTime,castClip:def.clip,force:true});this.note(sample.t,def.name+' · เริ่มร่าย');
-          for(const name of binding?.cast??[])this.monsterEffect(name,current,1,binding?.tracks?.[name]);
+        if(e.type==='castStart'){
+          const cast = m.skills.map(key => MONSTER_SKILLS[key]).find(s => s.label === e.label) ?? def;
+          if (e.hidden && !cast.clip) this.set(1,'idle',{force:true});
+          else this.set(1,'cast',{castTime:e.castTime,castClip:cast.clip,force:true});
+          this.note(sample.t,cast.name+' · เริ่มร่าย');
+          const castBinding = sheet?.monsterFx?.[cast.clip ?? ''];
+          for(const name of castBinding?.cast??[])this.monsterEffect(name,current,1,castBinding?.tracks?.[name]);
         }else if(e.type==='skillActivated'){
-          this.set(1,'cast',{castTime:0,castClip:def.clip,force:true});
+          const active = MONSTER_SKILLS[e.skill] ?? def;
+          if (!active.untargetableWhileCasting || active.clip) this.set(1,'cast',{castTime:0,castClip:active.clip,force:true});
           if(def.clip==='lance'&&m.id.startsWith('aegis')){released=sample.t;this.set(1,'cast',{castTime:0,castClip:'lance_firing',force:true});}
           this.fx.update(l=>l.filter(f=>!(binding?.cast??[]).includes(f.name)));
-          for(const name of binding?.activate??[]){const d=FX[name],logical=actor??me,origin=d.groundFromBodyFront?bodyFrontCell({pos:{r:Math.round(logical.r),c:Math.round(logical.c)},footprint:m.stats.footprint},this.faceLeft()):logical;
-            const p=d.groundFromBodyFront?groundFxCell(d,origin,origin,this.faceLeft()):current;
+          for(const name of binding?.activate??[]){const d=FX[name],logical=actor??me,origin=d.groundFromBodyFront?bodyFrontCell({pos:{r:Math.round(logical.r),c:Math.round(logical.c)},footprint:m.stats.footprint},left):logical;
+            const p=d.groundArea ? groundFxCell(d,origin,origin,left)
+              : d.centerOnLanes ? {...current,r:(LANES-1)/2} : current;
             this.monsterEffect(name,p,1);
           }
-          for(const target of e.targets){const u=this.units().find(u=>u.id===id(target));if(u&&def.hitFx)this.monsterEffect(def.hitFx,u);}
-          this.note(sample.t,def.name+' · ออกสกิลจริง');
+          for(const target of e.targets){const u=this.units().find(u=>u.id===id(target));if(u&&active.hitFx)this.monsterEffect(active.hitFx,u);}
+          this.note(sample.t,active.name+' · ออกสกิลจริง');
         }else if(e.type==='FIELD_STARTED'||e.type==='FIELD_ENDED'||e.type==='FIELD_PULSED'){
           // monster zones (Forest Oblivion Dark Mist): the same FieldFxPlayback as hero fields, keyed by the caster's sheet
           if(id(e.src)===1)this.fieldVisuals.handle(e,m.animation.sheet,0,sample.t);
@@ -510,11 +523,19 @@ export class SpriteLabComponent implements OnDestroy {
         }else if(e.type==='fx'&&id(e.src)===1){
           // cast FX (Alpha Howl, Mist Shift, Call of the Forest charge …) — the engine starts it so its activation frame lands on SKILL_ACTIVATE
           this.monsterEffect(e.name,current,1);
+        }else if(e.type==='buff'){
+          const target=this.units().find(u=>u.id===id(e.dst));
+          const name=appliedStatusFx(id(e.src)===1?m.animation.sheet:this.units().find(u=>u.id===id(e.src))?.sprite,e.buff);
+          if(name&&target)this.monsterEffect(name,target,undefined,undefined,{follow:fxAttached(name)?target.id:undefined});
         }else if(e.type==='summon'){
           this.note(sample.t,'อัญเชิญ '+(MONSTERS[this.reviewExtras().get(id(e.dst)??-1)??'']?.name??'มอนสเตอร์'));
+        }else if(e.type==='groundWave'){
+          const durationMs=e.duration*1000;
+          this.monsterEffect(e.fx,e.at,1,{durationMs,alpha:[[0,1],[durationMs-80,1],[durationMs,0]],motion:[[0,0,0],[durationMs,e.speed*e.duration*100,0]]},{flip:e.left});
         }else if(e.type==='monsterGround'){
+          if(e.replace)this.fx.update(l=>l.filter(f=>f.owner!==1));
           for(const at of e.cells){const follow=e.followTarget!=null?id(e.followTarget):undefined;const point=follow!=null?pos[follow]:at,duration=e.durationMs??fxDuration(e.fx);
-            this.monsterEffect(e.fx,point??at,undefined,{durationMs:duration,alpha:[[0,1],[Math.max(0,duration-90),1],[duration,0]]});
+            this.monsterEffect(e.fx,point??at,1,{durationMs:duration,alpha:[[0,1],[Math.max(0,duration-90),1],[duration,0]]},{flip:e.flip,follow,loop:e.loop});
           }
         }else if(e.type==='monsterBeam'){
           const d=FX[e.fx],offset=fxOffset(e.fx,m.animation.sheet),x=current.c+.5+offset[0]/100*(this.faceLeft()?-1:1),y=current.r+.5+offset[1]/100;

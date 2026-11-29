@@ -55,6 +55,7 @@ export const validLocal = (p: Cell) => p.r >= 0 && p.r < SIDE_DEPTH && p.c >= 0 
 /** เก็บว่าช่องไหนมียูนิตยืนอยู่ (ยืนซ้อนกันได้ไม่เกิน cap ตัว) */
 export class Grid {
   private readonly occ = new Map<number, number[]>();
+  private readonly reservations = new Set<number>();
 
   /** cap = จำนวนตัวที่เดินเข้าช่องเดียวกันได้ (ค่าเริ่ม 1 = ห้ามซ้อน) */
   constructor(private readonly cap = 1) {}
@@ -81,12 +82,28 @@ export class Grid {
 
   /** ช่องว่างจริง ๆ (ใช้ตอนวางตัวเริ่มต้น/เกิดใหม่) */
   isFree(c: Cell): boolean {
-    return Grid.inBounds(c) && !this.occ.get(Grid.key(c))?.length;
+    return Grid.inBounds(c) && !this.isReserved(c) && !this.occ.get(Grid.key(c))?.length;
   }
 
   /** เดินเข้าได้ไหม (ยังไม่เต็มตามจำนวนที่ซ้อนได้) */
   canEnter(c: Cell): boolean {
-    return Grid.inBounds(c) && (this.occ.get(Grid.key(c))?.length ?? 0) < this.cap;
+    return Grid.inBounds(c) && !this.isReserved(c) && (this.occ.get(Grid.key(c))?.length ?? 0) < this.cap;
+  }
+
+  isReserved(c: Cell): boolean {
+    return this.reservations.has(Grid.key(c));
+  }
+
+  reserve(c: Cell): void {
+    this.reservations.add(Grid.key(c));
+  }
+
+  release(c: Cell): void {
+    this.reservations.delete(Grid.key(c));
+  }
+
+  clearReservations(): void {
+    this.reservations.clear();
   }
 
   occupant(c: Cell): number | undefined {

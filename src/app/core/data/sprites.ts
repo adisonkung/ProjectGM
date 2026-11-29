@@ -1,3 +1,5 @@
+import { approvedMonsterScale } from './monster-display-sizes';
+import { DAILY_PATCH_FX } from './daily-dungeon-presentation';
 import { bossPoint } from './boss-presentation-scale';
 import { SOLAR_FX, SOLAR_PRESENTATION } from './solar-presentation';
 /**
@@ -12,7 +14,7 @@ import { AEGIS_S3_TIP_ANCHOR, AEGIS_S3_TIP_MOTION } from './aegis-s3-presentatio
 import type { ParticleRef } from './particles';
 import { AnimationConfig, SemanticEvent } from '../models/monster';
 import { FOREST_ARC_FX } from './forest-arc-art.generated';
-import { MONSTERS, PROJECTILES } from './monsters';
+import { MONSTER_SKILLS, MONSTERS, PROJECTILES } from './monsters';
 
 /** `cast` = a monster's cast clip, driven by the cast time (see AnimDef.castStart / activate) */
 export type SpriteAnim = 'idle' | 'walk' | 'attack' | 'skill' | 'skill2' | 'ult' | 'hurt' | 'die' | 'cast';
@@ -137,7 +139,7 @@ export interface SheetDef {
   /** One-shot burst on the holder when this caster's retaliation status erupts (`retaliateStart`), keyed by status id. */
   retaliateFx?: Record<string, string>;
   /** Persistent status visuals, owned by real status presence rather than fixed VFX duration. */
-  statusFx?: Record<string, { start?: string; loop: string }>;
+  statusFx?: Record<string, { start?: string; loop: string; accent?: { fx: string; interval: number } }>;
   /** Presentation of this caster's fixed fields. Engine lifecycle events, not animation end, own their lifetime. */
   fieldFx?: { start?: string; loop: string; end?: string; residual?: string;
     /** Defer loop playback until the formation finishes; default preserves existing overlays. */
@@ -169,7 +171,7 @@ export interface FxDef {
   /** 'allies' = centre of the caster's living team formation (team-wide field, e.g. a healer's ritual) */
   at: 'self' | 'target' | 'allies';
   /** Place a ground effect at the logical footprint centre, independent of its PNG dimensions. */
-  groundArea?: 'SQUARE_2' | 'FRONT_RECT_2X3' | 'FRONT_RECT_3X2';
+  groundArea?: 'SQUARE_2' | 'FRONT_3X3' | 'FRONT_RECT_2X3' | 'FRONT_RECT_3X2';
   /** Forward ground shape begins at the leading occupied column, not the authored anchor. */
   groundFromBodyFront?: boolean;
   /** เลื่อนจากกลางช่อง เป็น % ของช่อง (+x ขวา, +y ลง) */
@@ -186,10 +188,14 @@ export interface FxDef {
    * และการกลับซ้าย-ขวา/หมุนทำรอบจุดนี้ (เช่น ลำมังกรของไป๋หลง = หางซ้ายกลาง [0.06, 0.5] เกาะปลายทวน)
    */
   pivot?: [number, number];
+  /** Layer opacity multiplier, shared by both renderers. */
+  opacity?: number;
   /** nearest-neighbour rendering (pixel-art FX) */
   pixelated?: boolean;
   /** the art faces left (e.g. a dragon head looking back at the caster): drawn mirrored so it faces the way the caster faces */
   mirror?: boolean;
+  /** An attached effect can track its actor's facing after it spawns. */
+  followFacing?: boolean;
   /** spawn on a semantic clip event instead (e.g. CHARGE_START, STRIKE_START) — `eventIndex` for repeated events */
   event?: SemanticEvent;
   eventIndex?: number;
@@ -233,6 +239,8 @@ export interface FxDef {
   span?: boolean;
   /** Straight beam shaft: stretch only its length from the anchor to the visible battlefield edge. */
   toBoardEdge?: boolean;
+  /** A board-wide effect is vertically centred across the playable lanes. */
+  centerOnLanes?: boolean;
   /**
    * per-hit copies (perHit) start when a wave from the caster reaches each unit: extra delay =
    * max(0, distance in cells − `from`) / `speed` (cells/s) — e.g. a pulse on each ally as a heal wave sweeps over it
@@ -1119,15 +1127,51 @@ for (const m of Object.values(MONSTERS)) {
   SHEETS[sheet] = monsterSheet(m.animation, m.attack.event, proj);
 }
 
+for (const name of ['wooden-disciple','training-wisp','spirit-examiner','grand-training-sentinel','ore-beetle','cave-gnawer','relic-scavenger','ancient-forge-guardian']) {
+  const sheet = SHEETS[`enemy-${name}.png`], monster = MONSTERS[name.replaceAll('-', '_')];
+  sheet.pixelated = true;
+  sheet.preloadFx = [...new Set(monster.skills.flatMap(id => {
+    const skill = MONSTER_SKILLS[id], stage = skill.stagedFx;
+    return [skill.fx?.id, skill.hitFx, stage?.charge, stage?.main, stage?.residual,
+      skill.groundTargets?.markFx, skill.groundTargets?.impactFx,
+      ...skill.effects.flatMap(e => e.type === 'PROJECTILE' ? [PROJECTILES[e.projectileId]?.fx] : [])]
+      .filter((n): n is string => !!n);
+  }))];
+}
+
+SHEETS['enemy-grand-training-sentinel.png'].monsterFx = {
+  slam: { activate: ['training-slam-front', 'training-slam-back'] },
+};
+SHEETS['enemy-spirit-examiner.png'].monsterFx = {
+  chant: { cast: ['training-chant-staff'] },
+};
+SHEETS['enemy-spirit-examiner.png'].appliedStatusFx = { rally_haste: 'training-chant-buff' };
+SHEETS['enemy-ancient-forge-guardian.png'].monsterFx = {
+  core: { cast: ['forge-core-body-charge', 'forge-core-vent-rear', 'forge-core-vent-mid', 'forge-core-vent-front'] },
+};
+
+for (const name of ['young-treant', 'elder-treant', 'dark-shaman', 'corrupted-treant', 'mist-witch'] as const) {
+  const sheet = `enemy-fa-${name}.png` as const;
+  SHEETS[sheet].displayScale = approvedMonsterScale(sheet);
+}
 Object.assign(SHEETS['enemy-jadecrest-guardian.png'], JADECREST_PRESENTATION);
-// Forest Arc (tools/sprites/forest_arc/art.py): the Elder Treant phase burst on Enraged Forest (VFX strips: after FX)
-SHEETS['enemy-fa-elder-treant.png'].appliedStatusFx = { enraged_forest: 'fa-enraged' };
+// The Enraged Forest burst and aura both belong to the phase status.
+Object.assign(SHEETS['enemy-fa-elder-treant.png'], {
+  statusFx: {
+    enraged_forest: { start: 'fa-enraged', loop: 'fa-enraged-aura' },
+    bark_guard: { start: 'fa-bark-guard-start', loop: 'fa-bark-guard-hold', accent: { fx: 'fa-bark-guard-glint', interval: 1.05 } },
+  },
+  monsterFx: { slam: { activate: ['fa-root-slam'] } },
+  preloadFx: ['fa-call-charge', 'fa-call-summon', 'fa-roots', 'fa-root-slam-hit'],
+} satisfies Partial<SheetDef>);
+SHEETS['enemy-fa-mist-witch.png'].fieldFx = { start: 'fa-black-fog', loop: 'fa-black-fog-loop', loopAfterStart: true };
 // Forest Oblivion (user forest_oblivion.zip 2026-11-08): the Core / phase / death states own their VFX; skill casts bind
 // theirs through monsterFx (Pulse charge on the Core during the cast → wave on release; Root Crush ground impact on
 // release). Root Eruption warning / roots come from `groundTargets`, the Dark Mist zone from `fieldFx` (Formation, then
 // the loop for the zone's life). Core = the chest crystal of the idle pose (atlas 106,103 in a 200 × 198 cell, feet 184).
 Object.assign(SHEETS['enemy-fa-forest-oblivion.png'], {
-  anchors: { core: [7.5, -72.75] },
+  displayScale: approvedMonsterScale('enemy-fa-forest-oblivion.png'),
+  anchors: { core: bossPoint([7.5, -72.75], approvedMonsterScale('enemy-fa-forest-oblivion.png')) },
   statusFx: {
     exposed_core: { start: 'fo-core-open', loop: 'fo-core-loop' },
     oblivion_awakening: { start: 'fo-p2-activate', loop: 'fo-p2-loop' },
@@ -1148,7 +1192,8 @@ for (const clip of new Set([...Object.values(SHEETS['enemy-solar-oculus.png'].an
   if (clip) clip.root=[[0,0,16]];
 }
 
-const AEGIS_VISUAL_SCALE=1.6;
+const AEGIS_VISUAL_SCALE = approvedMonsterScale('enemy-aegis-sentinel.png');
+const AEGIS_BARRIER_RATIO = AEGIS_VISUAL_SCALE / 1.6;
 // Aegis: all tiers share one source-pixel sheet, status-owned barrier and core effects.
 Object.assign(SHEETS['enemy-aegis-sentinel.png'], {
   displayScale:AEGIS_VISUAL_SCALE,pixelated: true, hitFlashStrength: .35,
@@ -1174,16 +1219,17 @@ Object.assign(SHEETS['enemy-aegis-sentinel.png'].anims.die!, {
 
 
 export const FX: Record<string, FxDef> = {
+  ...DAILY_PATCH_FX,
   ...SOLAR_FX,
   ...JADECREST_FX,
   'ae-attack-thrust': { file: 'fx-aegis-thrust.png', frames: 6, w: 120, h: 48, frameMs: 35,
     at: 'self', anchor: 'weaponTip', delayMs: 270, scale: .55, pivot: [.15,.5], attach: true, blend: 'add' },
   'ae-s1-in': { file: 'fx-aegis-barrier-in.png', frames: 5, w: 300, h: 250, frameMs: 70,
-    at: 'self', fitCells: 6.496, pivot: [.5,.84], dy: 35, attach: true },
+    at: 'self', fitCells: 6.496 * AEGIS_BARRIER_RATIO, pivot: [.5,.84], dy: 35, attach: true },
   'ae-s1-loop': { file: 'fx-aegis-barrier-loop.png', frames: 64, w: 340, h: 280, frameMs: 40,
-    at: 'self', fitCells: 7.36, pivot: [.5,.77], dy: 35, delayMs: 350, attach: true },
+    at: 'self', fitCells: 7.36 * AEGIS_BARRIER_RATIO, pivot: [.5,.77], dy: 35, delayMs: 350, attach: true },
   'ae-s1-hit': { file: 'fx-aegis-barrier-hit.png', frames: 8, w: 128, h: 128, frameMs: 40,
-    at: 'self', fitCells: 1.65, dy: bossPoint([0,-65],1.6)[1], dx: 120, attach: true, blend: 'add' },
+    at: 'self', fitCells: 1.65, dy: bossPoint([0,-65],AEGIS_VISUAL_SCALE)[1], dx: 120 * AEGIS_BARRIER_RATIO, attach: true, blend: 'add' },
   'ae-s2-charge': { file: 'fx-aegis-s2-charge.png', frames: 32, w: 180, h: 180, frameMs: 200/3,
     at: 'self', anchor: 'weaponTip', delayMs: 1250, fitCells: 2.1, attach: true, repeat: 2, blend: 'add' },
   'ae-s2-muzzle': { file: 'fx-aegis-beam-muzzle.png', frames: 8, w: 256, h: 256, frameMs: 100, repeat: 3,
@@ -2168,7 +2214,52 @@ export const FX: Record<string, FxDef> = {
   },
 };
 // Forest Arc skill VFX strips (generated by tools/sprites/forest_arc/art.py)
-Object.assign(FX, FOREST_ARC_FX);
+const forestFog = { ...FOREST_ARC_FX['fa-black-fog'], fitCells: 2.75, fitRows: .72, dy: 27.25, pivot: [.5, .72], stripFrames: 8 } satisfies FxDef;
+Object.assign(FX, FOREST_ARC_FX, {
+  'fo-pulse-wave': {
+    ...FOREST_ARC_FX['fo-pulse-wave'], fitCells: 1, fitRows: 3.4, pivot: [0, .5], dx: 55, dy: 0,
+    toBoardEdge: true, centerOnLanes: true, frameMs: 85, fadeOutMs: 100,
+  },
+  'fo-erupt-warn': { ...FOREST_ARC_FX['fo-erupt-warn'], fitCells: 1.2 },
+  'fo-erupt': { ...FOREST_ARC_FX['fo-erupt'], fitCells: 1.85 },
+  // The two source rows were painted at different heights. Align the dense ground edge in every frame.
+  'fo-mist-form': {
+    ...FOREST_ARC_FX['fo-mist-form'], fitCells: 4.3, fitRows: 2.2, dy: 32.5,
+    ground: [282, 284, 291, 291, 248, 248, 248, 248],
+  },
+  'fo-mist-loop': {
+    ...FOREST_ARC_FX['fo-mist-loop'], fitCells: 4.3, fitRows: 2.2, dy: 32.5,
+    ground: [268, 268, 269, 218, 218, 218],
+  },
+  'fo-crush': {
+    ...FOREST_ARC_FX['fo-crush'], groundArea: 'FRONT_RECT_2X3', fitCells: 4.15, fitRows: 2, dx: 0,
+  },
+  'fo-crush-hit': { ...FOREST_ARC_FX['fo-crush-hit'], fitCells: 1.4 },
+  'fo-p2-activate': { ...FOREST_ARC_FX['fo-p2-activate'], fitCells: 4.1 },
+  'fo-p2-loop': {
+    ...FOREST_ARC_FX['fo-p2-activate'], stripFrames: 8, from: 4, frames: 3, frameMs: 155, delayMs: 320,
+    fitCells: 5, fitRows: 3.85, attach: true, layer: 'under',
+  },
+  'fa-howl': { ...FOREST_ARC_FX['fa-howl'], fitCells: 1.4 },
+  'fa-claw': { ...FOREST_ARC_FX['fa-claw'], fitCells: 1.35 },
+  'fa-x-slash': { ...FOREST_ARC_FX['fa-x-slash'], fitCells: 1.4 },
+  'fa-black-fog': { ...forestFog, frames: 3 },
+  'fa-black-fog-loop': { ...forestFog, from: 3, frames: 3 },
+  'fa-root-slam': { ...FOREST_ARC_FX['fa-root-slam'], groundArea: 'FRONT_3X3', fitCells: 4.8, dx: 0 },
+  'fa-roots': { ...FOREST_ARC_FX['fa-roots'], fitCells: 1.5, frameMs: 125 },
+  'fa-call-summon': { ...FOREST_ARC_FX['fa-call-summon'], dx: 0 },
+  'fa-enraged': { ...FOREST_ARC_FX['fa-enraged'], fitCells: 2.75, attach: true },
+  'fa-enraged-aura': {
+    ...FOREST_ARC_FX['fa-enraged'], stripFrames: 8, from: 3, frames: 3, frameMs: 155, delayMs: 360,
+    fitCells: 3.65, fitRows: 2.9, attach: true, layer: 'under',
+  },
+  'fa-bark-guard-start': { ...FOREST_ARC_FX['fa-bark-guard'], stripFrames: 8, frames: 4, opacity: .82, attach: true },
+  'fa-bark-guard-hold': { ...FOREST_ARC_FX['fa-bark-guard'], stripFrames: 8, frames: 1, from: 4, delayMs: 280, opacity: .82, attach: true },
+  'fa-bark-guard-glint': {
+    file: 'fx-tangxun-s1-impact3.png', frames: 3, w: 37, h: 26, frameMs: 50, fadeOutMs: 45,
+    at: 'target', dx: -36, dy: -72, fitCells: .34, opacity: .9, blend: 'add', attach: true,
+  },
+} satisfies Record<string, FxDef>);
 
 /** กระสุนของสายระยะไกลที่ไม่มีแผ่น sprite (ศัตรู/ฮีโร่โทเคน) */
 export const CLASS_PROJECTILE: Partial<Record<string, string>> = {

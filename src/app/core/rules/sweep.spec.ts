@@ -2,6 +2,7 @@ import '../../../testing/legacy-roster';
 import { DAILY_BONUS, FARM_BY_ID } from '../data/economy';
 import { newGameState } from '../data/starter';
 import { GameState } from '../models/game-state';
+import { slotOf } from './equipment';
 import { completeFarmRun, sweepableRuns, sweepFarm } from './rewards';
 
 const DAY = new Date(2026, 10, 29, 12);
@@ -53,9 +54,12 @@ describe('sweep (daily-bonus runs of a 3★ tier)', () => {
     expect(got).toBe(r.state.inventory['bt_stone_2'] ?? 0);
   });
 
-  it('Hunt sweeps roll equipment like 3 carriers caught', () => {
-    const def = FARM_BY_ID['hunt_1'];
-    const r = sweepFarm(three('hunt_1'), def, 1, () => 0, DAY);
-    expect(r.runs[0].breakdown.equipment?.length).toBe(3);
+  it('Hunt V sweeps roll tiered gear for 3 carriers and honor the saved slot target', () => {
+    const def = FARM_BY_ID['hunt_5'];
+    const r = sweepFarm(three('hunt_5', { huntTarget: 'RING' }), def, 1, () => 0, DAY);
+    const drops = r.runs[0].breakdown.equipment ?? [];
+    expect(drops.length).toBe(3);
+    expect(drops.every(item => item.tier === 5 && item.set && slotOf(item) === 'RING')).toBeTrue();
+    expect(r.runs[0].gained['equip_frag_epic']).toBe(12);
   });
 });

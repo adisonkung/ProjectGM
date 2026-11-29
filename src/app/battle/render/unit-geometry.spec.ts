@@ -1,10 +1,10 @@
 import { SHEETS } from '../../core/data/sprites';
 import { bossPoint } from '../../core/data/boss-presentation-scale';
-import { unitGeometry } from './unit-geometry';
+import { castBarBottom, unitGeometry } from './unit-geometry';
 
 describe('feet-anchored character scale', () => {
-  it('enlarges both guardians without moving their feet at desktop or mobile cell sizes', () => {
-    for(const [id,previous,scale]of [['aegis',1,1.6],['jadecrest',1.25,1.8]] as const){
+  it('scales both guardians without moving their feet at desktop or mobile cell sizes', () => {
+    for(const [id,previous,scale]of [['aegis',1,335.7/(228*.975)],['jadecrest',1.25,283.7/(173*.975)]] as const){
       const def=SHEETS[`enemy-${id==='aegis'?'aegis-sentinel':'jadecrest-guardian'}.png`];
       for(const cell of [44,80,100]){
         const old=unitGeometry({...def,displayScale:previous},cell),scaled=unitGeometry(def,cell);
@@ -14,6 +14,14 @@ describe('feet-anchored character scale', () => {
       }
     }
   });
+  it('places the cast bar above the visible casting row instead of using a fixed height', () => {
+    const wolf = 'enemy-fa-alpha-wolf.png', boss = 'enemy-fa-forest-oblivion.png';
+    expect(castBarBottom(wolf, SHEETS[wolf], 'howl')).toBeLessThan(112);
+    expect(castBarBottom(boss, SHEETS[boss], 'pulse')).toBeGreaterThan(215);
+    expect(castBarBottom(boss, SHEETS[boss], 'pulse')).toBeGreaterThan(castBarBottom(wolf, SHEETS[wolf], 'howl'));
+    expect(castBarBottom(undefined, undefined)).toBe(93);
+  });
+
   it('keeps an authored shield/mouth point registered through a size change',()=>{
     for(const [sprite,previous,anchor,point]of [
       ['enemy-aegis-sentinel.png',1,'shieldCore',[0,-44]],

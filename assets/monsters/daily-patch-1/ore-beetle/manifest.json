@@ -1,0 +1,418 @@
+{
+  "name": "Ore Beetle",
+  "frame_size": {
+    "width": 256,
+    "height": 256
+  },
+  "input_frame_included": false,
+  "combined_sheet": "all_animations_sheet.png",
+  "columns": 8,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frame_count": 4,
+      "frame_durations_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "preview_durations_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "gif_durations_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "loop": true,
+      "gallery_id": "cdfa258d-356c-50c9-8d24-9b4333479a81",
+      "sheet": "sheets/idle_sheet.png",
+      "preview": "previews/idle.gif",
+      "frames": [
+        {
+          "file": "frames/idle/idle_00.png",
+          "x": 0,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_01.png",
+          "x": 256,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_02.png",
+          "x": 512,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_03.png",
+          "x": 768,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "hurt": {
+      "row": 1,
+      "frame_count": 4,
+      "frame_durations_ms": [
+        110,
+        110,
+        110,
+        110
+      ],
+      "preview_durations_ms": [
+        110,
+        110,
+        110,
+        760
+      ],
+      "gif_durations_ms": [
+        110,
+        110,
+        110,
+        760
+      ],
+      "loop": false,
+      "gallery_id": "5dec0cfe-9fec-561c-81a9-d8876c916b1c",
+      "sheet": "sheets/hurt_sheet.png",
+      "preview": "previews/hurt.gif",
+      "frames": [
+        {
+          "file": "frames/hurt/hurt_00.png",
+          "x": 0,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_01.png",
+          "x": 256,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_02.png",
+          "x": 512,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_03.png",
+          "x": 768,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "walk": {
+      "row": 2,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "preview_durations_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "gif_durations_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "loop": true,
+      "gallery_id": "c453f1a5-00a9-5e47-b6e3-9e4737af247f",
+      "sheet": "sheets/walk_sheet.png",
+      "preview": "previews/walk.gif",
+      "frames": [
+        {
+          "file": "frames/walk/walk_00.png",
+          "x": 0,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_01.png",
+          "x": 256,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_02.png",
+          "x": 512,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_03.png",
+          "x": 768,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_04.png",
+          "x": 1024,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_05.png",
+          "x": 1280,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_06.png",
+          "x": 1536,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_07.png",
+          "x": 1792,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "attack": {
+      "row": 3,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "preview_durations_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        740
+      ],
+      "gif_durations_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        740
+      ],
+      "loop": false,
+      "gallery_id": "8f3a1d25-8ebd-554f-b7ab-6cf5224eb66c",
+      "sheet": "sheets/attack_sheet.png",
+      "preview": "previews/attack.gif",
+      "frames": [
+        {
+          "file": "frames/attack/attack_00.png",
+          "x": 0,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_01.png",
+          "x": 256,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_02.png",
+          "x": 512,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_03.png",
+          "x": 768,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_04.png",
+          "x": 1024,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_05.png",
+          "x": 1280,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_06.png",
+          "x": 1536,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_07.png",
+          "x": 1792,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "death": {
+      "row": 4,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150
+      ],
+      "preview_durations_ms": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        800
+      ],
+      "gif_durations_ms": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        800
+      ],
+      "loop": false,
+      "gallery_id": "95cc3932-7cf9-50ce-a8ac-2272ecb9c8ca",
+      "sheet": "sheets/death_sheet.png",
+      "preview": "previews/death.gif",
+      "frames": [
+        {
+          "file": "frames/death/death_00.png",
+          "x": 0,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_01.png",
+          "x": 256,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_02.png",
+          "x": 512,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_03.png",
+          "x": 768,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_04.png",
+          "x": 1024,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_05.png",
+          "x": 1280,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_06.png",
+          "x": 1536,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_07.png",
+          "x": 1792,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    }
+  },
+  "quality": {
+    "background": "blue-gray #50647A",
+    "preview_disposal": 1,
+    "original_pixels_preserved_in": "source_gallery",
+    "new_generation_requested": false
+  }
+}

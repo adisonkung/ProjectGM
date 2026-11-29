@@ -3,7 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { ThemedCutinComponent } from '../../shared/themed-cutin.component';
 import { ULTIMATE_CUTINS, UltimateCutinArt } from '../../core/data/ultimate-cutins';
 import { isMeleeRange } from '../../battle/engine/melee-contact';
-import { guardianPose, AEGIS_BEAM_MOTION } from '../../battle/render/guardian-motion';
+import { guardianOffsetX, guardianPose, AEGIS_BEAM_MOTION } from '../../battle/render/guardian-motion';
 import { bodyFrontCell } from '../../battle/engine/footprint';
 import { artworkViewport, battleViewport, fullscreenViewport } from './battle-viewport';
 import { heroArt } from '../../core/data/hero-art';
@@ -34,7 +34,7 @@ import { power } from '../../core/rules/stats';
 import { TeamService } from '../../core/services/team.service';
 import { AnimState, BoardComponent, FloatText, FxView, ProjectileView, UnitView, WorldDebug, ZoneView } from '../../battle/board/board.component';
 import { projectileLife } from '../../battle/projectile/projectile.component';
-import { BOARD_COLS, ENEMY_ZONE_START, SCENERY_ROWS, SIDE_DEPTH } from '../../battle/engine/grid';
+import { BOARD_COLS, ENEMY_ZONE_START, LANES, SCENERY_ROWS, SIDE_DEPTH } from '../../battle/engine/grid';
 import { BattlePhase } from '../../battle/engine/stage/types';
 import { PartyBarComponent } from '../../battle/party-bar/party-bar.component';
 import { DEV_FLAGS } from '../../core/data/dev-flags';
@@ -899,11 +899,13 @@ export class BattleComponent implements OnDestroy {
     const release=this.beamReleases.get(u.id);
     const age=release ? this.engine.time-release.at : undefined;
     const active=age!=null && age<AEGIS_BEAM_MOTION.returnUntil && u.alive && !hasFlag(u,'broken');
-    return {...guardianPose(u.sprite,active?age:undefined),left:active?release!.left:(u.actionFacing?.left??this.facing.get(u.id)??u.side==='enemy')};
+    const left = u.monster && this.engine.phase === BattlePhase.COMBAT
+      ? u.monster.facingDirection < 0 : this.facing.get(u.id) ?? u.side === 'enemy';
+    return {...guardianPose(u.sprite,active?age:undefined),left:active?release!.left:(u.actionFacing?.left??left)};
   }
   private actorScreenOf(u: BattleUnit): {r:number;c:number} {
     const p=this.screenOf(u),pose=this.actorPose(u);
-    return {r:p.r,c:p.c+pose.forward*(pose.left?-1:1)};
+    return {r:p.r,c:p.c+guardianOffsetX(u.sprite,pose.left,pose)};
   }
 
   private snapshot(): void {
@@ -912,7 +914,12 @@ export class BattleComponent implements OnDestroy {
     // The shaft follows recoil while its far end stays on the board edge.
     this.fx.update(list=>list.map(f=>{
       const d=FX[f.name],u=f.follow!=null?e.units.find(u=>u.id===f.follow):undefined;
-      return d?.toBoardEdge&&u ? {...f,stretch:edgeBeamStretch(d,this.actorScreenOf(u).c,!!f.flip,f.offset??[0,0])}:f;
+      if (!u || !d) return f;
+      if (d.followFacing) {
+        const flip = this.actorPose(u).left;
+        if (flip !== f.flip) f = { ...f, flip };
+      }
+      return d.toBoardEdge ? {...f,stretch:edgeBeamStretch(d,this.actorScreenOf(u).c,!!f.flip,f.offset??[0,0])}:f;
     }));
     const fieldPositions = this.fieldVisuals.positions(e.cameraX);
     if (fieldPositions.size) this.fx.update(l => l.map(f => fieldPositions.has(f.id) ? { ...f, ...fieldPositions.get(f.id)! } : f));
@@ -930,6 +937,7 @@ export class BattleComponent implements OnDestroy {
       this.lastFacingX.set(u.id, u.x);
       // transitions: face where you walk (heroes default forward) · combat: face the target
       if (u.actionFacing) this.facing.set(u.id, u.actionFacing.left);
+      else if (combat && u.monster) this.facing.set(u.id, u.monster.facingDirection < 0);
       else if (!combat && Math.abs(dx) > 1e-3) this.facing.set(u.id, dx < 0);
       else if (!combat && isPlayerUnit(u) && u.life === 'ALIVE' && e.phase !== BattlePhase.REGROUPING) this.facing.set(u.id, false);
       else if (t && t.pos.c !== u.pos.c) this.facing.set(u.id, t.pos.c < u.pos.c);
@@ -1122,9 +1130,14 @@ export class BattleComponent implements OnDestroy {
     const left=u.actionFacing?.left??!!this.facing.get(u.id);
     const front=sk.effects.some(e=>e.type==='DAMAGE'&&e.center==='BODY_FRONT')?bodyFrontCell(u,left):u.pos;
     const caster={...u,pos:front,x:u.x+front.c-u.pos.c};
-    const z: ZoneView = { id: ++this.floatId, ...this.areaRect(sk.mockFx.area, center, caster), color: sk.mockFx.color, kind: 'telegraph', sec: castTime / this.speed() };
-    this.zones.update(l => [...l, z]);
-    this.zoneOwner.set(src, [...(this.zoneOwner.get(src) ?? []), z.id]);
+    const { area, color } = sk.mockFx;
+    const rects = area === 'FRONT_BACK_RECT_2X3'
+      ? [true, false].map(left => this.areaRect('FRONT_RECT_2X3', center, { ...caster, actionFacing: { left } }))
+      : [this.areaRect(area, center, caster)];
+    const zones: ZoneView[] = rects.map(rect => ({ id: ++this.floatId, ...rect, color,
+      kind: 'telegraph', sec: castTime / this.speed() }));
+    this.zones.update(l => [...l, ...zones]);
+    this.zoneOwner.set(src, [...(this.zoneOwner.get(src) ?? []), ...zones.map(z => z.id)]);
   }
 
   private dropZones(src: number): void {
@@ -1222,13 +1235,15 @@ export class BattleComponent implements OnDestroy {
       for (const name of binding?.[phase] ?? []) {
         const d = FX[name];
         if (!d) continue;
-        const flip = u.actionFacing?.left ?? !!this.facing.get(src);
+        const flip = this.actorPose(u).left;
         const offset = fxOffset(name, u.sprite);
         // An edge beam is horizontal and starts at the weapon tip; only its separate shaft changes length.
-        const p = d.groundFromBodyFront?this.screenOf(u):posOf(src);
+        const p = d.groundFromBodyFront ? this.screenOf(u) : posOf(src);
         const origin=d.groundFromBodyFront?bodyFrontCell(u,flip):u.pos;
         const at = d.groundArea ? groundFxCell(d,origin,origin,flip) : origin;
-        const position = { r: p.r+at.r-u.pos.r,c: p.c+at.c-u.pos.c };
+        const position = d.groundArea && !d.groundFromBodyFront
+          ? { r: at.r, c: at.c + this.engine.formation.originPosition - this.engine.cameraX }
+          : { r: d.centerOnLanes ? (LANES - 1) / 2 : p.r + at.r - u.pos.r, c: p.c + at.c - u.pos.c };
         const stretch = d.toBoardEdge ? edgeBeamStretch(d, position.c, flip, offset) : undefined;
         const angle = d.at === 'self' && d.orient === 'rotate'
           ? Math.atan2(-.25 - offset[1] / 100, fxWidthCells(d) * (flip ? -1 : 1)) * 180 / Math.PI - (flip ? 180 : 0) : 0;
@@ -1290,7 +1305,7 @@ export class BattleComponent implements OnDestroy {
             const p = posOf(e.src);
             for (const name of sheet.attackFx) {
               if (!FX[name]) continue;
-              fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, flip: !!this.facing.get(e.src),
+              fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, flip: this.actorPose(unitOf(e.src)).left,
                 offset: fxOffset(name, unitOf(e.src).sprite), under: FX[name].layer === 'under',
                 follow: fxAttached(name) ? e.src : undefined });
             }
@@ -1466,8 +1481,9 @@ export class BattleComponent implements OnDestroy {
           this.telegraph(e.src, e.skill, e.castTime, e.dst);
           monsterFx(e.src, this.skillByName(unitOf(e.src), e.skill)?.clip, 'cast');
           // monster cast clip (e.g. Alpha Howl): frames stretched over the cast time; sheets without one fall back
-          if (SHEETS[unitOf(e.src).sprite ?? '']?.anims.cast) {
-            const sk = this.skillByName(unitOf(e.src), e.skill);
+          const sk = this.skillByName(unitOf(e.src), e.skill);
+          if (e.hidden && !sk?.clip) set(e.src, 'idle');
+          else if (SHEETS[unitOf(e.src).sprite ?? '']?.anims.cast) {
             set(e.src, 'cast', { castTime: e.castTime, castClip: sk?.clip });
           }
           const p = posOf(e.src);
@@ -1488,13 +1504,28 @@ export class BattleComponent implements OnDestroy {
           this.castFx.delete(e.src);
           break;
         }
+        case 'groundWave': {
+          const p = posOf(e.src), durationMs = e.duration * 1000;
+          fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: e.fx, angle: 0, flip: e.left,
+            owner: e.src, managed: true, retainOnActivate: true, under: true, offset: fxOffset(e.fx),
+            track: { durationMs, alpha: [[0,1],[durationMs-80,1],[durationMs,0]],
+              motion: [[0,0,0],[durationMs,e.speed*e.duration*100,0]] } });
+          break;
+        }
         case 'monsterGround': {
           const d=FX[e.fx];
           if(!d)break;
+          if (e.replace) {
+            this.fx.update(list => list.filter(f => f.owner !== e.src));
+            fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.src));
+          }
           for(const cell of e.cells){
             const duration=e.durationMs??fxDuration(e.fx),target=e.followTarget!=null?posOf(e.followTarget):null;
-            fx.push({id:++this.floatId,r:target?.r??cell.r,c:target?.c??cell.c+this.engine.formation.originPosition-this.engine.cameraX,name:e.fx,angle:0,follow:e.followTarget,
-              offset:fxOffset(e.fx),under:d.layer==='under',owner:e.src,managed:true,
+            const c = target?.c ?? cell.c + this.engine.formation.originPosition - this.engine.cameraX;
+            const offset = fxOffset(e.fx, unitOf(e.src).sprite);
+            fx.push({id:++this.floatId,r:target?.r??cell.r,c,name:e.fx,angle:0,follow:e.followTarget,
+              offset, stretch: d.toBoardEdge ? edgeBeamStretch(d, c, !!e.flip, offset) : undefined,
+              under:d.layer==='under',owner:e.src,managed:true,flip:e.flip,loop:e.loop,retainOnActivate:e.retainOnActivate,
               track:{durationMs:duration,alpha:[[0,1],[Math.max(0,duration-90),1],[duration,0]]}});
           }
           break;
@@ -1513,16 +1544,19 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'skillActivated': {
-          if(unitOf(e.src).sprite==='enemy-aegis-sentinel.png' && this.skillByName(unitOf(e.src),e.skill)?.clip==='lance')
-            this.beamReleases.set(e.src,{at:this.engine.time,left:unitOf(e.src).actionFacing?.left??!!this.facing.get(e.src)});
-          this.fx.update(list => list.filter(f => f.owner !== e.src));
-          fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.src));
-          monsterFx(e.src, this.skillByName(unitOf(e.src), e.skill)?.clip, 'activate');
+          const caster = unitOf(e.src);
+          const skill = this.skillByName(caster, e.skill);
+          const lance = caster.sprite === 'enemy-aegis-sentinel.png' && skill?.clip === 'lance';
+          if (lance) this.beamReleases.set(e.src, { at: this.engine.time, left: this.actorPose(caster).left });
+          this.fx.update(list => list.filter(f => f.owner !== e.src || f.retainOnActivate));
+          fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.src || f.retainOnActivate));
+          // Start the grounded pose on the impact tick, even if the visual clock is a frame behind.
+          if (skill?.leapTravel) set(e.src, 'cast', { castTime: 0, castClip: skill.clip, force: true });
+          if (lance) set(e.src, 'cast', { castTime: 0, castClip: 'lance_firing', force: true });
+          monsterFx(e.src, skill?.clip, 'activate');
           this.flash(e.src, e.skill);
-          if(unitOf(e.src).sprite==='enemy-aegis-sentinel.png' && this.skillByName(unitOf(e.src),e.skill)?.clip==='lance')
-            set(e.src,'cast',{castTime:0,castClip:'lance_firing',force:true});
           // sprite FX on every unit the skill landed on (Starfall, Devour, Arcane Seal …)
-          const hitFx = this.skillByName(unitOf(e.src), e.skill)?.hitFx;
+          const hitFx = skill?.hitFx;
           if (hitFx && FX[hitFx]) {
             for (const id of e.targets) {
               const q = posOf(id);

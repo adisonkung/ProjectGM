@@ -1,5 +1,43 @@
 # Current Development State
 
+## Daily dungeon skill presentation (2026-11-30)
+
+Training Slam hits the two 2×3 areas in front of and behind Grand Training Sentinel, with two foot-level rock bursts. Trial Pulse charges on the boss and sends a piercing wave in each direction. Spirit Examiner lights the staff tip during Training Chant and the recipients on activation. Ancient Forge Guardian charges Furnace Breath at the mouth and draws the flame to the board edge. The remaining fire loops for 1.8 s at a hero's cell selected at activation. Forge Core Detonation adds body and vent glows before the enlarged explosions on the warned cells.
+
+## Tower skill presentation pass (Codex, 2026-11-29)
+
+The desktop tower review request updates four monsters on top of the approved-size branch. Alpha Howl, Charge-Claw, and Spectral Slash use wider VFX. Mist Shift blinks to its preferred target and waits 0.4 s after landing before the follow-up can begin on that same target. Black Fog draws one foot-level effect centred on the existing 2×2. Elder Treant reserves each summon cell while a 0.64 s arrival effect plays, then spawns the adds. Bark Guard holds VFX frame 5 for the status lifetime. Entangling Roots hits and roots up to two targets in backline priority, and Heavy Root Slam draws a 3.65-cell effect in the centre of the existing 3×3. See the four desktop preview clips in the review ZIP.
+
+Follow-up review: Black Fog opens and loops at the fixed ground position for 3 s, keeping the one-time 2×2 debuff. Call of the Forest prefers open cells in front of the caster and plants the summoned units at their arrival effect for 0.55 s before they engage. Bark Guard loops its full-armor frames for the buff lifetime, Entangling Roots lasts 4.5 s, and Heavy Root Slam is 4.8 cells wide visually over the existing 3×3 hit footprint.
+
+Bark Guard now returns to the full-armor fifth frame at 82% layer opacity, with a brief attached forest glint every 1.05 s while the status is active. The held layer and the glint both follow the actual buff lifetime.
+
+Elder Treant’s Enraged Forest phase uses the authored leaf-and-root burst on entry, followed by a persistent gold-green aura behind the boss. Both layers follow the actual phase status.
+
+Battle cast bars use each casting row’s visible sprite height and the rendered scale, with a token fallback. Forest Oblivion’s Pulse art spans the visible arena in front, Eruption impacts are larger, Mist formation and loop share the centre of the fixed footprint, Root Crush art extends past its 2×3 hit area, and Awakening has a larger attached aura. Combat hit areas and phase rules retain their authored definitions.
+
+Dark Mist Collapse aligns the painted ground edge across both formation and loop strips. The source sheet has a roughly 50 px vertical step between rows of the loop. Per-frame pivots register that edge in both Pixi and the DOM fallback.
+
+## Approved monster sizes (2026-11-29)
+
+Task branch `fix/battle-approved-monster-sizes` builds on the reviewed daily-dungeon sprite baseline at `558e352`. The 11 approved Idle heights are in `src/app/core/data/monster-display-sizes.ts`. The renderer keeps its authored foot pivot. Forge breath and Ascension/Forest Oblivion body effects follow the new scale. Battle cells, hit ranges and damage are independent of this presentation change.
+
+## Daily dungeon Patch 1 (Codex, 2026-11-29)
+
+Task branch `wip/codex-daily-dungeon-patch-1` starts at fetched origin/master `7a9106c`. Approved cleaned 256px frames for all eight monsters and seven VFX source sheets are preserved under `assets/monsters/daily-patch-1`; reproducible cutter `tools/sprites/daily_dungeon_patch.py` preserves alpha and pixels, mirrors only for canonical facing, and pads the real 1774×887 VFX cells (no resizing). Runtime/data integration is implemented; app/spec typechecks and full Karma passed 1141 specs after final preload/follow fixes. Optimized production build passed with font inlining disabled temporarily (normal Google Fonts request returned 403; angular.json restored). The final presentation adjustments passed 51 focused specs. Desktop review includes all eight monsters and both bosses’ effects. See `docs/DAILY_DUNGEON_PATCH_1.md`. Check actual Git state; no newly confirmed canonical-local sync point.
+
+## Weapon medallion edge — Codex, 2026-11-29
+
+The supplied weapon assets are restored for all five playable tiers, byte for byte with the original WebP exports. A circular mask feathers the existing lower-left crop into the medallion rim. A deep base and a stronger colored edge separate tiers while keeping the broader Forge scene and gear rules stable. [Desktop before and after](reviews/weapon-tier-rim/index.html).
+
+## Weapon tier finish — Codex, 2026-11-29
+
+The weapon-only Tier palette uses darker backgrounds and a quieter aura. The supplied T1–T5 files originally reached the lower-left canvas border with a flat blade end. T1 and T2 use a tip-shaped display mask on their existing art. T3–T5 use retouched sprites with visible tips and transparent clearance, matched to the previous preview scale. Weapon stats and the Forge background use the current Patch 1 implementation. [Desktop before and after](reviews/weapon-tier-polish/index.html).
+
+## Anvil integration for Equipment Patch 1 — Codex, 2026-11-29
+
+Branch `feature/equipment-patch-one-anvil` starts from fetched master `7a9106c` and integrates Patch 1 with the latest Anvil and Dungeon Codex. Crafting uses tier, real slot and set with atomic ×1/×10 costs. The Anvil and armory share the named tier weapon and helmet art. Weapon Tier 1–5 cards use charcoal backgrounds and muted aura colors. Sweep results display tiered equipment. [Desktop comparison and weapon previews](reviews/equipment-patch-one-anvil/index.html).
+
 ## Desktop Dungeon Codex + sweep — Claude, 2026-11-29
 
 `/dungeons/:type` from 1024 px uses canvas design B (Dungeon Codex): Characters header (ดันเจี้ยนรายวัน / DAILY DUNGEONS), a left rail of the four dungeons (emblem from `dungeon-emblems.webp`, today's run pips, a "กวาดได้ถึง [tier]" badge on the highest 3★ open tier while runs are left), a middle panel (scene banner with the tier's three strongest monsters at equal size via `TowerMonsterComponent` — Echo Trial shows the team's portraits — rule chips, guardian / Hunt target pickers, enemy skill cards read from `MONSTER_SKILLS`: cast / cooldown and ขัดได้ / ขัดไม่ได้ / ต้องเบรก) and a right panel (tier list, "รอบวันนี้" box with the sweep stepper and preview, sweep + start buttons). Entering a dungeon selects the highest sweepable tier, else the highest open one. Below 1024 px the old layout stays and gets a "กวาด" button on sweepable tiers. Styles in `dungeon-codex.scss`; the app shell treats it like the tower (`dungeonCodexPage`, own header).
@@ -28,6 +66,9 @@ Branch `wip/claude-forge-anvil` from origin/master `7d2f718`. The user approved 
 - `AppComponent` treats the Desktop forge like the armory (own chrome, no lock-screen or 75 % zoom; `forgePage` legacy padding off).
 
 Validation: app/spec typechecks, full Karma 1118/1118 (4 new Anvil specs), optimized production build (temporary external-font inlining override, `angular.json` restored unchanged). Production-browser checks at 1440 × 900, 1024 × 768, 1280 × 720 and 1920 × 1080: ×10 spends exactly 400 fragments and 8,000 gold for ten Rare items, enhancement and salvage save changes, vertical arrow keys on the rail, no horizontal overflow, no local asset errors. Review: `docs/reviews/forge-anvil/index.html`. Not pushed from Cloud (read-only); delivered as a patch for the same branch. Confirmed canonical-local synchronization base unchanged.
+## Equipment Patch 1 — Codex, 2026-11-28
+
+Task branch `wip/codex-equipment-patch-one` starts from fetched `origin/master` at `7d2f718`. The Hunt and Forge progress through T1–T5 with the corrected, named weapon art. The T6 source is archived outside public assets. Five ordinary slots, five sets and +10 enhancement are live for newly generated gear. Artifact remains reserved. Legacy gear and the save schema are preserved. App/spec/sim typechecks, 1,119 Karma tests, an optimized build and Desktop production-browser checks passed. [Implementation, migration and draft balance checks](EQUIPMENT_PATCH_ONE.md) · [Desktop references and captures](reviews/equipment-patch-one/index.html).
 
 ## Desktop Celestial Seal armory — Codex, 2026-11-26
 
@@ -48,6 +89,12 @@ The aura follow-up adds class-colored bases, selection sparks and a ring on succ
 ## Shared hero star art and size — Codex, 2026-11-26
 
 Branch `fix/shared-hero-stars` from `origin/master` at `5db296c`. The user requested matching the size of ordinary and six-star marks and using the gold hero-detail artwork throughout the game, then asked for a modest size increase. `HeroStars` gives each image the same square slot and adds the existing aura, sheen and glint at six stars. The collection uses 25px slots on Desktop (23px on narrower Desktop) and the detail overview uses 37px. The ascension panel gives lit and awakened art the same width. Compact island cards size their stars against the space needed for six. Stage ratings use the same gold art and an empty slot for each unearned star. Summon UI and the book's canvas cards use the shared asset, which is preloaded with the room. See `docs/reviews/shared-hero-stars/index.html`. Both TypeScript checks, all 1,109 unit tests and the optimized build passed. The build check skipped external font inlining because the environment returned HTTP 403 for Google Fonts. Desktop browser checks covered the four collection viewports, detail and ascension, formation, armory, island, battle preparation and results, dungeon ratings, summon panels and both the DOM and WebGL summon presentations.
+
+## Jadecrest pounce facing — Codex, 2026-11-26
+
+Branch `fix/jadecrest-pounce-facing` from `origin/master` at `5db296c`. In Ascension, Jadecrest faces the committed jump destination during travel and turns toward the marked hero at landing. The turn uses the centre of the 4×2 footprint. The sprite keeps its offset from the rightmost anchor, and the landing pose and impact start on the same tick. The attached trail follows the jump direction. Stomp uses the right-facing source with the same flip as the actor. Roar and forward damage follow the facing committed at cast start. Sprite Lab samples the same engine facing. Existing target choice, full-body reservations, cast timings and skill values are preserved.
+
+Desktop 1440×900 verification covers the Ascension I jump, landing and follow-up stomp in Pixi and DOM. The browser fixture uses one durable hero in an isolated test save. See `docs/reviews/jadecrest-pounce-facing/index.html`. App and spec typechecks, all 1,111 Karma tests and the optimized build with the existing external `fonts:false` override passed. A seeded simulation completed 90 Ascension fights across the three guardians and three tiers.
 
 ## Authorized roster/icon merge to master — Codex, 2026-11-26
 
@@ -769,7 +816,7 @@ Follow-up (same branch): user found S2 "chipped" → baked wave / burst / disc k
 
 ## Jade Court UI — Codex, 2026-10-23
 
-`wip/codex-jade-court-ui` starts at fetched `origin/master`1eeba94. User asked for readable, modern luxury fantasy UX/UI without violet-black and with smooth buttons/windows. Ivory/jade/brass shell and Home/hero folios; menu controls harmonized; hero search + counts + empty reset; consistent detail/account navigation; short CSS motion and native dialog transitions with reduced-motion handling. Original game art and gameplay/services are unchanged. App/spec checks,baseline Karma805/805,updated UI10/10,production build and40 menu route-size checks plus battle prep/start at3 sizes pass. Review details/limitations: `docs/JADE_COURT_UI.md`; local review assets under `work/ui-review/`. CLI task-branch push returned403 for runtime identity `webuilddeveloper`. The connected owner has push permission, but automatic approval review rejected GitHub tree publication because this is a public repository and this request does not explicitly authorize disclosure of the source/documentation payload. Local work is complete; ask the user for explicit publication approval before retrying. No remote task branch was published. No master merge; previous confirmed canonical-local sync metadata remains unchanged.
+`wip/codex-jade-court-ui` starts at fetched `origin/master`1eeba94. User asked for readable, modern luxury fantasy UX/UI without violet-black and with smooth buttons/windows. Ivory/jade/brass shell and Home/hero folios; menu controls harmonized; hero search + counts + empty reset; consistent detail/account navigation; short CSS motion and native dialog transitions with reduced-motion handling. Original game art and gameplay/services are unchanged. App/spec checks,baseline Karma805/805,updated UI10/10,production build and40 menu route-size checks plus battle prep/start at3 sizes pass. Review details/limitations: `docs/JADE_COURT_UI.md`; local review assets under `work/ui-review/`. CLI task-branch push returned 403 for runtime identity `webuilddeveloper`. The connected owner has push permission, but automatic approval review rejected GitHub tree publication because this is a public repository and this request does not explicitly authorize disclosure of the source/documentation payload. Local work is complete; ask the user for explicit publication approval before retrying. No remote task branch was published. No master merge; previous confirmed canonical-local sync metadata remains unchanged.
 
 ## Official game name — Codex, 2026-10-23
 

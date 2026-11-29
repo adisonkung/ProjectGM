@@ -761,7 +761,7 @@ describe('In-wave reinforcements (farm dungeons: sustained waves without extra t
     }
     // TREASURE: three carriers per run
     for (const d of FARM_DUNGEONS.filter(x => x.type === 'EQUIPMENT')) {
-      const carriers = wavesOf(d.stage).flatMap(w => w.spawns).filter(sp => sp.monsterId.startsWith('coin_kobold'));
+      const carriers = wavesOf(d.stage).flatMap(w => w.spawns).filter(sp => sp.monsterId === 'relic_scavenger@coin_kobold');
       expect(carriers.length).withContext(d.id).toBe(3);
     }
     // Echo Trial: every tier is a single dynamically filled room

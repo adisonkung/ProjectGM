@@ -14,9 +14,17 @@ interface Host {
   remove(ids: number[]): void;
 }
 
+interface StatusFxState {
+  ids: number[];
+  start?: number;
+  startEnd: number;
+  nextAccent: number;
+  accent?: { id: number; ends: number };
+}
+
 /** Visual ownership follows actual statuses. Refresh extends the loop; expiry/cleanse/death removes it. */
 export class StatusFxPlayback {
-  private active = new Map<string, { ids: number[]; start?: number; startEnd: number }>();
+  private active = new Map<string, StatusFxState>();
   constructor(private readonly host: Host) {}
 
   sync(instances: StatusFxInstance[], clock: number): void {
@@ -31,13 +39,27 @@ export class StatusFxPlayback {
         const start = def.start && FX[def.start] ? this.host.spawn(def.start, instance.target, instance.at, false, instance.sprite) : undefined;
         const loop = this.host.spawn(def.loop, instance.target, instance.at, true, instance.sprite);
         state = { ids: start == null ? [loop] : [start, loop], start,
-          startEnd: clock + (def.start && FX[def.start] ? fxLength(FX[def.start]) : 0) };
+          startEnd: clock + (def.start && FX[def.start] ? fxLength(FX[def.start]) : 0),
+          nextAccent: clock + (def.accent?.interval ?? Infinity) };
         this.active.set(key, state);
       }
       if (state.start != null && clock >= state.startEnd - 1e-9) {
         this.host.remove([state.start]);
         state.ids = state.ids.filter(id => id !== state!.start);
         state.start = undefined;
+      }
+      const accent = state.accent;
+      if (accent && clock >= accent.ends - 1e-9) {
+        this.host.remove([accent.id]);
+        state.ids = state.ids.filter(id => id !== accent.id);
+        state.accent = undefined;
+      }
+      const cue = def.accent;
+      if (!state.accent && cue && FX[cue.fx] && clock >= state.nextAccent - 1e-9) {
+        const id = this.host.spawn(cue.fx, instance.target, instance.at, false, instance.sprite);
+        state.ids.push(id);
+        state.accent = { id, ends: clock + fxLength(FX[cue.fx]) };
+        state.nextAccent = clock + cue.interval;
       }
     }
     for (const [key, state] of this.active) if (!live.has(key)) {
@@ -52,6 +74,10 @@ export class StatusFxPlayback {
   }
 
   hold(seconds: number, afterId: number): void {
-    for (const state of this.active.values()) if (state.start != null && state.start <= afterId) state.startEnd += seconds;
+    for (const state of this.active.values()) {
+      if (state.start != null && state.start <= afterId) state.startEnd += seconds;
+      if (state.ids[0] <= afterId) state.nextAccent += seconds;
+      if (state.accent && state.accent.id <= afterId) state.accent.ends += seconds;
+    }
   }
 }

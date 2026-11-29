@@ -16,27 +16,27 @@
     <section class="anvil-panel anvil-bench" id="forge-panel" role="tabpanel" [attr.aria-labelledby]="'forge-tab-' + tab()">
       <h2 class="anvil-panel-title">{{ tab() === 'craft' ? 'หลอมสร้าง' : tab() === 'enhance' ? 'ตีบวก' : 'ย่อย' }}</h2>
       <div class="anvil-altar-col">
-        <div class="anvil-altar" [attr.data-rarity]="tab() === 'enhance' ? anvilEnhanceId() === null ? null : anvilEnhance()!.item.rarity : displayRarity()">
+        <div class="anvil-altar" [class.tiered-rarity]="altarItem()?.tier" [attr.data-rarity]="altarItem()?.rarity">
           <i class="anvil-glow" aria-hidden="true"></i>
           <img class="anvil-seal" src="/ui/armory/celestial-seal.webp" alt="" aria-hidden="true" />
           <div class="anvil-core">
             @switch (tab()) {
               @case ('craft') {
-                @if (craftBatch().length > 1) {
-                  <span class="anvil-stack" aria-hidden="true">@for (b of craftBatch().slice(0, 5); track b.instanceId) { <app-equipment-art [definitionId]="b.definitionId" [rarity]="b.rarity" [instanceId]="b.instanceId" context="medallion" /> }</span>
+                @if (crafted() && craftBatch().length > 1) {
+                  <span class="anvil-stack" aria-hidden="true">@for (b of craftBatch().slice(0, 5); track b.instanceId) { <app-equipment-art [definitionId]="b.definitionId" [tier]="b.tier ?? null" [rarity]="b.rarity" [instanceId]="b.instanceId" context="medallion" /> }</span>
                   <b class="anvil-count">×{{ craftBatch().length }}</b>
                 } @else {
-                  <app-equipment-art [definitionId]="displayBase()" [rarity]="displayRarity()" [instanceId]="crafted()?.instanceId ?? null" [appearance]="!crafted() && slotFilter() === 'ACCESSORY' ? accessoryPreview() : null" context="medallion" />
+                  <app-equipment-art [definitionId]="displayBase()" [rarity]="displayRarity()" [instanceId]="crafted()?.instanceId ?? null" [tier]="craftTier()" context="medallion" />
                 }
               }
               @case ('enhance') {
-                @if (anvilEnhance(); as x) { <app-equipment-art [definitionId]="x.item.definitionId" [rarity]="x.item.rarity" [level]="x.item.upgradeLevel" [instanceId]="x.item.instanceId" context="medallion" /> }
+                @if (anvilEnhance(); as x) { <app-equipment-art [definitionId]="x.item.definitionId" [tier]="x.item.tier ?? null" [rarity]="x.item.rarity" [level]="x.item.upgradeLevel" [instanceId]="x.item.instanceId" context="medallion" /> }
                 @else { <app-icon name="enhance" [size]="64" /> }
               }
               @case ('salvage') {
                 <span class="anvil-crucible"><app-icon name="enhancement_ore" [size]="86" /></span>
                 @for (it of selectedSalvage().slice(0, 6); track it.instanceId; let k = $index) {
-                  <span class="anvil-orbit" [style.--k]="k"><app-equipment-art [definitionId]="it.definitionId" [rarity]="it.rarity" [instanceId]="it.instanceId" context="medallion" /></span>
+                  <span class="anvil-orbit" [style.--k]="k"><app-equipment-art [definitionId]="it.definitionId" [tier]="it.tier ?? null" [rarity]="it.rarity" [instanceId]="it.instanceId" context="medallion" /></span>
                 }
               }
             }
@@ -58,13 +58,13 @@
         <div class="anvil-caption">
           @switch (tab()) {
             @case ('craft') {
-              <span class="anvil-kicker" [attr.data-rarity]="displayRarity()">{{ crafted() ? (craftBatch().length > 1 ? 'หลอมสร้างสำเร็จ ×' + craftBatch().length : 'หลอมสร้างสำเร็จ') : 'ภาพตัวอย่าง' }}</span>
+              <span class="anvil-kicker" [attr.data-rarity]="crafted()?.rarity" [class.tiered-rarity]="crafted()?.tier">{{ crafted() ? (craftBatch().length > 1 ? 'หลอมสร้างสำเร็จ ×' + craftBatch().length : 'หลอมสร้างสำเร็จ') : 'ภาพตัวอย่าง' }}</span>
               <strong>{{ crafted() ? (craftBatch().length > 1 ? 'ได้รับ ' + craftBatch().length + ' ชิ้น' : name(crafted()!)) : 'สุ่ม' + kindLabel() + (craftQty() > 1 ? ' ×' + craftQty() : '') }}</strong>
               <small>{{ crafted() ? (craftBatch().length > 1 ? 'ดูผลลัพธ์ทั้งหมดที่แผงด้านขวา' : lines(crafted()!).join(' · ')) : 'ผลลัพธ์จะแสดงหลังหลอมสร้าง' }}</small>
             }
             @case ('enhance') {
               @if (anvilEnhance(); as x) {
-                <span class="anvil-kicker" [attr.data-rarity]="x.item.rarity">{{ tierNo[x.item.rarity] }} · {{ rarityName[x.item.rarity] }}</span>
+                <span class="anvil-kicker" [attr.data-rarity]="x.item.rarity" [class.tiered-rarity]="x.item.tier">{{ tierLabel(x.item) }} · {{ rarityName[x.item.rarity] }}</span>
                 <strong>{{ name(x.item) }}</strong>
                 <small>{{ x.wearer ? 'สวมอยู่: ' + x.wearer : 'อยู่ในกระเป๋า' }}</small>
               } @else { <strong>ยังไม่มีอุปกรณ์ให้ตีบวก</strong><small>ลง Equipment Hunt ในเมนูดันเจี้ยน</small> }
@@ -79,46 +79,57 @@
         @if (message(); as m) { <p class="anvil-msg" [class.bad]="!m.ok" role="status">{{ m.text }}</p> }
         <div class="anvil-wallet" aria-label="วัตถุดิบของคุณ">
           <span><app-icon name="enhancement_ore" [size]="26" /><b>{{ ore().toLocaleString('en-US') }}</b><small>แร่</small></span>
-          @for (m of mats(); track m.id) { <span [attr.title]="m.name"><app-icon [name]="m.id" [size]="26" /><b>{{ m.n.toLocaleString('en-US') }}</b><small>{{ m.id === 'equip_frag_basic' ? 'Basic' : m.id === 'equip_frag_rare' ? 'Rare' : m.id === 'equip_frag_elite' ? 'Elite' : 'Epic' }}</small></span> }
+          @for (m of mats(); track m.id) { <span [attr.title]="m.name"><app-icon [name]="m.id" [size]="26" /><b>{{ m.n.toLocaleString('en-US') }}</b><small>T{{ m.tier }}</small></span> }
         </div>
       </div>
 
       <div class="anvil-detail">
         @switch (tab()) {
           @case ('craft') {
-            <div class="anvil-head"><h3>หลอมสร้าง{{ kindLabel() }}</h3><span [attr.data-rarity]="craftRarity()"><b>{{ tierNo[craftRarity()] }}</b> · {{ rarityName[craftRarity()] }}</span></div>
+            <div class="anvil-head"><h3>หลอมสร้าง{{ kindLabel() }}</h3><span><b>T{{ craftTier() }}</b> · {{ recipe().name }}</span></div>
             <div class="anvil-kinds" role="group" aria-label="ประเภทอุปกรณ์">
-              @for (k of kinds; track k.id) {
-                <button type="button" [disabled]="!k.slot" [attr.aria-pressed]="craftKind() === k.id" (click)="pickKind(k.id)" [attr.title]="k.slot ? k.label : k.label + ' · ยังไม่เปิดใช้งาน'">
-                  <img [src]="kindArt(k.id, craftRarity())" alt="" /><span>{{ k.label }}</span>
+              @for (k of kinds; track k.slot) {
+                <button type="button" [attr.aria-pressed]="slotFilter() === k.slot" (click)="pickSlot(k.slot)" [attr.title]="k.label">
+                  <img [src]="kindArt(k.slot, craftTier())" alt="" /><span>{{ k.label }}</span>
                 </button>
               }
+              <button type="button" disabled title="อาร์ติแฟกต์ · ยังไม่เปิดใช้งาน"><img src="/ui/home-k7/nav_summon_crystal.webp" alt="" /><span>อาร์ติแฟกต์</span></button>
             </div>
-            @if (slotFilter() === 'ACCESSORY') { <p class="anvil-note">สร้อยและแหวนใช้สูตรเครื่องประดับเดียวกัน · ลุคที่ได้เป็นแบบสุ่ม</p> }
             <div class="anvil-tiers" role="group" aria-label="ขั้นอุปกรณ์">
-              @for (t of tiers; track t.rarity) {
-                <button type="button" [attr.data-rarity]="t.rarity" [disabled]="!t.open" [attr.aria-pressed]="craftRarity() === t.rarity" (click)="pickTier(t.rarity)" [attr.title]="t.open ? t.no + ' ' + t.name : t.no + ' ' + t.name + ' · ยังไม่มีสูตร'">
-                  <i aria-hidden="true"></i><b>{{ t.no }}</b><small>{{ t.name }}</small>@if (!t.open) { <app-icon name="lock" [size]="12" /> }
+              @for (tier of tiers; track tier) {
+                <button type="button" [attr.data-weapon-tier]="slotFilter() === 'WEAPON' ? tier : null"
+                  [class.locked-tier]="!tierUnlocked(tier)" [attr.aria-pressed]="craftTier() === tier" (click)="pickTier(tier)"
+                  [attr.title]="tierUnlocked(tier) ? tierData[tier].name : tierLockMessage(tier)">
+                  <i aria-hidden="true"></i><b>T{{ tier }}</b><small>{{ tierData[tier].name }}</small>@if (!tierUnlocked(tier)) { <app-icon name="lock" [size]="12" /> }
                 </button>
               }
             </div>
-            <dl class="anvil-facts">
-              <div><dt>ค่าหลักเริ่มต้น</dt><dd class="up">{{ craftMain() }}</dd></div>
-              <div><dt>ค่ารอง</dt><dd>{{ craftSecondaries() }} บรรทัด</dd></div>
-              <div><dt>คุณสมบัติพิเศษ</dt><dd>{{ craftAffix() }}</dd></div>
-              <div><dt>ตีบวกสูงสุด</dt><dd>+{{ craftCap() }}</dd></div>
+            @if (!tierUnlocked(craftTier())) { <p class="anvil-note locked-note">{{ tierLockMessage(craftTier()) }}</p> }
+            <div class="anvil-sets" role="group" aria-label="เซ็ตอุปกรณ์">
+              @for (set of sets; track set) {
+                <button type="button" [attr.aria-pressed]="craftSet() === set" (click)="pickSet(set)">
+                  <app-icon [name]="'equip-stat-' + setData[set].stat" [size]="15" />{{ setData[set].name }}
+                </button>
+              }
+            </div>
+            <dl class="anvil-facts anvil-rates" aria-label="อัตราความหายาก">
+              @for (rarity of rolls; track rarity) {
+                @if (recipe().craft[$index]; as chance) {
+                  <div [attr.data-rarity]="rarity" class="tiered-rarity"><dt>{{ rarityName[rarity] }}</dt><dd>{{ chance }}%</dd></div>
+                }
+              }
             </dl>
             <div class="anvil-qty-head"><span>จำนวนครั้ง</span><small>หลอมได้สูงสุด <b>{{ maxCraft() }}</b> ครั้ง</small></div>
             <div class="anvil-qty" role="group" aria-label="จำนวนครั้ง">
-              @for (q of [1, 10]; track q) { <button type="button" [attr.aria-pressed]="craftQty() === q" [class.short]="maxCraft() < q" (click)="craftQty.set($any(q))"><b>×{{ q }}</b><small>{{ q === 1 ? 'ครั้งเดียว' : 'สิบครั้ง' }}</small></button> }
+              @for (q of quantities; track q) { <button type="button" [attr.aria-pressed]="craftQty() === q" [class.short]="maxCraft() < q" (click)="craftQty.set(q)"><b>×{{ q }}</b><small>{{ q === 1 ? 'ครั้งเดียว' : 'สิบครั้ง' }}</small></button> }
             </div>
-            <div class="anvil-cost" [class.miss]="fragsHave() < recipe().fragments * craftQty()"><app-icon [name]="recipe().fragmentId" [size]="38" /><span>{{ itemName(recipe().fragmentId) }}<small>มี {{ fragsHave().toLocaleString('en-US') }} · ครั้งละ {{ recipe().fragments }}</small></span><b>{{ (recipe().fragments * craftQty()).toLocaleString('en-US') }}</b></div>
+            <div class="anvil-cost" [class.miss]="fragsHave() < recipe().fragments * craftQty()"><app-icon [name]="recipe().material" [size]="38" /><span>{{ itemName(recipe().material) }}<small>มี {{ fragsHave().toLocaleString('en-US') }} · ครั้งละ {{ recipe().fragments }}</small></span><b>{{ (recipe().fragments * craftQty()).toLocaleString('en-US') }}</b></div>
             <div class="anvil-cost" [class.miss]="gold() < recipe().gold * craftQty()"><app-icon name="coin" [size]="34" /><span>ทอง<small>มี {{ gold().toLocaleString('en-US') }} · ครั้งละ {{ recipe().gold.toLocaleString('en-US') }}</small></span><b>{{ (recipe().gold * craftQty()).toLocaleString('en-US') }}</b></div>
             <button type="button" class="anvil-action" [disabled]="!canCraft()" (click)="craft()"><app-icon name="craft" [size]="24" />หลอมสร้าง ×{{ craftQty() }}</button>
           }
           @case ('enhance') {
             @if (anvilEnhance(); as x) { @let it = x.item;
-              <div class="anvil-head"><h3>{{ name(it) }}</h3><span [attr.data-rarity]="it.rarity"><b>{{ tierNo[it.rarity] }}</b> · {{ rarityName[it.rarity] }} · {{ slotLabelOf(it) }}</span></div>
+              <div class="anvil-head"><h3>{{ name(it) }}</h3><span [attr.data-rarity]="it.rarity" [class.tiered-rarity]="it.tier"><b>{{ tierLabel(it) }}</b> · {{ rarityName[it.rarity] }} · {{ slotLabelOf(it) }} @if (it.set; as set) { · {{ setData[set].name }} }</span></div>
               <table class="anvil-table">
                 <thead><tr><th scope="col">สเตตัส</th><th scope="col">ปัจจุบัน</th><th scope="col">หลังตีบวก</th></tr></thead>
                 <tbody>
@@ -127,6 +138,7 @@
                 </tbody>
               </table>
               @if (it.affix) { <p class="anvil-affix"><app-affix-icon [affixId]="it.affix" [rarity]="it.rarity" /><span>{{ affixName(it) }}</span></p> }
+              @if (nextRoll(it); as milestone) { <p class="anvil-note">สุ่มเพิ่มค่ารองเดิมหนึ่งค่าเมื่อถึง +{{ milestone }}</p> }
               <div class="anvil-pips" [attr.aria-label]="'ตีบวก ' + it.upgradeLevel + ' จาก ' + cap(it)">@for (p of pips(it); track $index) { <i [class]="p"></i> }</div>
               @if (cost(it); as c) {
                 <div class="anvil-cost-row">
@@ -163,20 +175,21 @@
           <ul class="anvil-grid results">
             @for (it of craftBatch(); track it.instanceId; let k = $index) {
               <li [style.--k]="k"><button type="button" class="anvil-card" (click)="goEnhance(it)" [attr.aria-label]="name(it) + ' · ไปตีบวก'">
-                <app-equipment-art [definitionId]="it.definitionId" [rarity]="it.rarity" [instanceId]="it.instanceId" context="medallion" />
+                <app-equipment-art [definitionId]="it.definitionId" [tier]="it.tier ?? null" [rarity]="it.rarity" [instanceId]="it.instanceId" context="medallion" />
                 @if (it.affix) { <i class="anvil-affix-mark" aria-hidden="true">✦</i> }
-                <span>{{ lines(it)[0] }}</span>
+                <span>{{ tierLabel(it) }} · {{ rarityName[it.rarity] }}</span>
+                <small>{{ lines(it)[0] }} @if (it.set; as set) { · {{ setData[set].name }} }</small>
               </button></li>
             }
           </ul>
           <p class="anvil-note">แตะชิ้นใดเพื่อไปตีบวก · ของใหม่อยู่ในกระเป๋าแล้ว</p>
         } @else {
-          <p class="anvil-empty"><app-icon name="craft" [size]="44" /><b>ยังไม่มีผลการหลอม</b><small>เลือกประเภท ขั้น และจำนวนครั้ง · หลอม ×10 จะแสดงครบทั้ง 10 ชิ้นที่นี่</small></p>
+          <p class="anvil-empty"><app-icon name="craft" [size]="44" /><b>ยังไม่มีผลการหลอม</b><small>เลือกประเภท ขั้น เซ็ต และจำนวนครั้ง · หลอม ×10 จะแสดงครบทั้ง 10 ชิ้นที่นี่</small></p>
         }
       } @else {
         <div class="anvil-kinds compact" role="group" aria-label="ประเภท">
-          @for (k of kinds; track k.id) {
-            <button type="button" [disabled]="!k.slot" [attr.aria-pressed]="bagKind() === k.id" (click)="pickBagKind(k.id)"><img [src]="kindArt(k.id, 'EPIC')" alt="" /><span>{{ k.label }}</span></button>
+          @for (k of kinds; track k.slot) {
+            <button type="button" [attr.aria-pressed]="bagKind() === k.slot" (click)="pickBagKind(k.slot)"><img [src]="kindArt(k.slot, 5)" alt="" /><span>{{ k.label }}</span></button>
           }
         </div>
         <div class="anvil-chips">
@@ -196,7 +209,7 @@
           <ul class="anvil-grid">
             @for (it of anvilSalvageList(); track it.instanceId) {
               <li><button type="button" class="anvil-card" [class.picked]="selectedSalvageIds().has(it.instanceId) && !it.locked" [disabled]="it.locked" [attr.aria-pressed]="selectedSalvageIds().has(it.instanceId) && !it.locked" (click)="pickSalvage(it)" [attr.aria-label]="'เลือกย่อย ' + name(it)">
-                <app-equipment-art [definitionId]="it.definitionId" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" context="medallion" />
+                <app-equipment-art [definitionId]="it.definitionId" [tier]="it.tier ?? null" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" context="medallion" />
                 @if (it.locked) { <i class="anvil-lock" aria-hidden="true"><app-icon name="lock" [size]="14" /></i> }
                 @if (selectedSalvageIds().has(it.instanceId) && !it.locked) { <i class="anvil-check" aria-hidden="true"></i> }
                 <span>{{ lines(it)[0] }}</span>
@@ -207,7 +220,7 @@
           <ul class="anvil-grid">
             @for (x of anvilEnhanceList(); track x.item.instanceId) { @let it = x.item;
               <li><button type="button" class="anvil-card" [class.picked]="anvilEnhanceId() === it.instanceId" [attr.aria-pressed]="anvilEnhanceId() === it.instanceId" (click)="selectedEnhanceId.set(it.instanceId)" [attr.aria-label]="'เลือกตีบวก ' + name(it)">
-                <app-equipment-art [definitionId]="it.definitionId" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" context="medallion" />
+                <app-equipment-art [definitionId]="it.definitionId" [tier]="it.tier ?? null" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" context="medallion" />
                 @if (x.wearer) { <i class="anvil-worn" [attr.title]="'สวมอยู่: ' + x.wearer">สวม</i> }
                 <span>{{ lines(it)[0] }}</span>
               </button></li>
@@ -236,35 +249,54 @@
   <div id="forge-panel" role="tabpanel" [attr.aria-labelledby]="'forge-tab-' + tab()">
   @switch (tab()) {
     @case ('craft') {
-      <div class="craft {{ craftRarity().toLowerCase() }}">
+      <div class="craft" [class]="displayRarity().toLowerCase()">
         <section class="steps equipment-panel citadel-surface" aria-label="เลือกสูตรสร้างอุปกรณ์"><app-citadel-frame [cut]="28" />
-          <h2 class="gm-h2"><app-icon name="summon" [size]="26" />เลือกระดับความหายาก</h2>
-          <div class="rarities">
-            @for (r of recipes; track r.rarity) {
-              <button type="button" class="rar {{ r.rarity.toLowerCase() }} citadel-surface" [attr.aria-pressed]="craftRarity() === r.rarity" (click)="pickRarity(r.rarity)"><app-citadel-frame [cut]="16" /><i class="rarity-wash" aria-hidden="true"></i><app-icon name="summon" [size]="25" /><b>{{ rarityName[r.rarity] }}</b></button>
-            }
-          </div>
-          <div class="forge-divider" aria-hidden="true"><i></i></div>
-          <h2 class="gm-h2"><app-icon name="summon" [size]="26" />เลือกประเภทอุปกรณ์</h2>
-          <div class="slot-types">@for (s of slots; track s) { <button type="button" class="gm-btn ghost citadel-surface" [attr.aria-pressed]="slotFilter() === s" (click)="pickSlot(s)"><app-citadel-frame [cut]="13" [crimson]="slotFilter() === s" [lacquer]="slotFilter() === s" /><app-icon [name]="slotIcon[s]" [size]="24" />{{ slotLabel[s] }}</button> }</div>
-          <div class="random-craft-note citadel-surface"><app-citadel-frame [cut]="16" /><app-icon name="summon" [size]="28" /><div><b>สุ่มอุปกรณ์และค่าสถานะ</b><p>สุ่มชนิดอุปกรณ์ ค่าหลัก ค่ารอง และคุณสมบัติตามระดับที่เลือก</p></div><span aria-hidden="true">⤨</span></div>
-          @if (slotFilter() === 'ACCESSORY') { <div class="adornment-preview"><small>ดูตัวอย่างเครื่องประดับ</small><div><button type="button" [attr.aria-pressed]="accessoryPreview() === 'necklace' && !crafted()" (click)="pickAdornment('necklace')">สร้อย</button><button type="button" [attr.aria-pressed]="accessoryPreview() === 'ring' && !crafted()" (click)="pickAdornment('ring')">แหวน</button></div><small>ภาพตัวอย่าง · ผลที่ได้รับแสดงหลังสร้าง</small></div> }
+          <h2 class="gm-h2">เลือก Tier</h2>
+          <div class="rarities">@for (tier of tiers; track tier) {
+            <button type="button" class="rar citadel-surface" [attr.aria-pressed]="craftTier() === tier" (click)="pickTier(tier)">
+              <app-citadel-frame [cut]="16" /><b>T{{ tier }}</b><small>{{ tierUnlocked(tier) ? tierData[tier].name : '🔒' }}</small>
+            </button>
+          }</div>
+          <h2 class="gm-h2">เลือกช่องอุปกรณ์</h2>
+          <div class="slot-types">@for (slot of slots; track slot) {
+            <button type="button" class="gm-btn ghost citadel-surface" [attr.aria-pressed]="slotFilter() === slot" (click)="pickSlot(slot)">
+              <app-citadel-frame [cut]="13" [crimson]="slotFilter() === slot" /><app-icon [name]="slotIcon[slot]" [size]="21" />{{ slotLabel[slot] }}
+            </button>
+          }</div>
+          <h2 class="gm-h2">เลือกเซ็ต</h2>
+          <div class="slot-types">@for (set of sets; track set) {
+            <button type="button" class="gm-btn ghost citadel-surface" [attr.aria-pressed]="craftSet() === set" (click)="pickSet(set)">
+              <app-citadel-frame [cut]="13" [crimson]="craftSet() === set" /><app-icon [name]="'equip-stat-' + setData[set].stat" [size]="18" />{{ setData[set].name }}
+            </button>
+          }</div>
         </section>
         <section class="forge-stage" aria-label="ภาพอุปกรณ์เหนือแท่นหลอม">
           <span class="stage-heading citadel-surface"><app-citadel-frame shape="hex" [cut]="17" />{{ crafted() ? 'หลอมสร้างสำเร็จ' : 'ภาพตัวอย่างอุปกรณ์' }}</span>
-          <button type="button" class="stage-item" (click)="artDialog.showModal()" aria-label="ดูภาพอุปกรณ์ขนาดใหญ่"><app-equipment-art [definitionId]="displayBase()" [rarity]="displayRarity()" [instanceId]="crafted()?.instanceId ?? null" [appearance]="!crafted() && slotFilter() === 'ACCESSORY' ? accessoryPreview() : null" context="forge" /></button>
+          <button type="button" class="stage-item" (click)="artDialog.showModal()" aria-label="ดูภาพอุปกรณ์ขนาดใหญ่"><app-equipment-art [definitionId]="displayBase()" [rarity]="displayRarity()" [instanceId]="crafted()?.instanceId ?? null" [tier]="craftTier()" context="forge" /></button>
           <div class="forge-seal" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="stage-name citadel-surface"><app-citadel-frame shape="hex" [cut]="24" /><small>{{ crafted() ? name(crafted()!) : 'สุ่ม' + slotLabel[slotFilter()] }}</small><strong>{{ rarityName[displayRarity()] }}</strong></div>
+          <div class="stage-name citadel-surface"><app-citadel-frame shape="hex" [cut]="24" /><small>{{ crafted() ? name(crafted()!) : 'สุ่ม' + slotLabel[slotFilter()] }}</small><strong>T{{ craftTier() }} · {{ recipe().name }}</strong></div>
         </section>
         <section class="anvil equipment-panel citadel-surface" aria-label="รายละเอียดสูตรและสร้างอุปกรณ์"><app-citadel-frame [cut]="28" />
-          <h2 class="recipe-title"><app-icon name="summon" [size]="29" /><span>สร้าง{{ slotLabel[slotFilter()] }}ระดับ <b>{{ rarityName[craftRarity()] }}</b></span></h2>
-          <div class="recipe-facts citadel-surface"><app-citadel-frame [cut]="17" /><p><app-icon name="summon" [size]="24" />สุ่มชนิด{{ slotLabel[slotFilter()] }}</p><p><app-icon name="summon" [size]="24" />สุ่มค่าสถานะหลัก</p><p><app-icon name="summon" [size]="24" />สุ่มค่ารองและคุณสมบัติ</p></div>
-          <div class="forge-divider" aria-hidden="true"><i></i></div>
+          <h2 class="recipe-title">T{{ craftTier() }} · {{ slotLabel[slotFilter()] }} · {{ setData[craftSet()].name }}</h2>
+          <div class="recipe-facts citadel-surface"><app-citadel-frame [cut]="17" />
+            @for (rarity of rolls; track rarity) {
+              <p>{{ rarityName[rarity] }} <b>{{ recipe().craft[$index] }}%</b></p>
+            }
+          </div>
+          @if (!tierUnlocked(craftTier())) { <p class="miss">ต้องผ่าน Hunt {{ craftTier() }}{{ recipe().floor ? ' และผ่านหอคอย F' + recipe().floor : '' }}</p> }
           <h3 class="cost-title">วัตถุดิบที่ต้องใช้</h3>
-          <div class="cost"><div class="cost-row citadel-surface" [class.miss]="fragsHave() < recipe().fragments"><app-citadel-frame [cut]="13" /><app-icon [name]="recipe().fragmentId" [size]="44" /><span>เศษอุปกรณ์ <em>{{ fragmentTier() }}</em><small>มี {{ fragsHave().toLocaleString() }} ชิ้น</small></span><b>{{ recipe().fragments }} <small>ชิ้น</small></b></div><div class="cost-row citadel-surface" [class.miss]="gold() < recipe().gold"><app-citadel-frame [cut]="13" /><app-icon name="coin" [size]="42" /><span>ทอง<small>มี {{ gold().toLocaleString() }}</small></span><b>{{ recipe().gold.toLocaleString() }}</b></div></div>
-          <button type="button" class="gm-btn primary big craft-action citadel-surface" [disabled]="!canCraft()" (click)="craft()"><app-citadel-frame shape="hex" [cut]="23" [crimson]="true" [lacquer]="true" /><app-icon name="craft" [size]="34" /><span>หลอมสร้าง</span><app-icon name="arrow" [size]="22" /></button>
-          <small class="result-note">ผลลัพธ์จะแสดงหลังสร้าง</small>
-          @if (crafted(); as c) { <div class="result"><small>ได้รับ</small><b>{{ name(c) }}</b><span>{{ lines(c).join(' · ') }}</span>@if (c.affix) { <p class="affix"><app-affix-icon [affixId]="c.affix" [rarity]="c.rarity" /><span>{{ affixName(c) }}</span></p> }<a class="gm-btn small" routerLink="/armory">ดูในกระเป๋า<app-icon name="arrow" [size]="16" /></a></div> }
+          <div class="cost">
+            <div class="cost-row citadel-surface" [class.miss]="fragsHave() < recipe().fragments"><app-citadel-frame [cut]="13" />
+              <app-icon name="crystal" [size]="28" /><span>{{ itemName(recipe().material) }}<small>มี {{ fragsHave().toLocaleString() }} ชิ้น</small></span><b>{{ recipe().fragments }}</b>
+            </div>
+            <div class="cost-row citadel-surface" [class.miss]="gold() < recipe().gold"><app-citadel-frame [cut]="13" />
+              <app-icon name="coin" [size]="28" /><span>ทอง<small>มี {{ gold().toLocaleString() }}</small></span><b>{{ recipe().gold.toLocaleString() }}</b>
+            </div>
+          </div>
+          <button type="button" class="gm-btn primary big craft-action citadel-surface" [disabled]="!canCraft()" (click)="craft()">
+            <app-citadel-frame shape="hex" [cut]="23" [crimson]="true" /><app-icon name="craft" [size]="34" />หลอมสร้าง
+          </button>
+          @if (crafted(); as item) { <div class="result"><small>ได้รับ</small><b>{{ name(item) }}</b><span>{{ setData[craftSet()].name }} · {{ lines(item).join(' · ') }}</span><a class="gm-btn small" routerLink="/armory">ดูในกระเป๋า</a></div> }
         </section>
       </div>
     }
@@ -281,7 +313,7 @@
             @let it = x.item;
             <li class="r {{ it.rarity.toLowerCase() }}" [class.selected]="selectedEnhance()?.item?.instanceId === it.instanceId">
               <button type="button" class="enhance-pick" (click)="selectedEnhanceId.set(it.instanceId)" [attr.aria-pressed]="selectedEnhance()?.item?.instanceId === it.instanceId" [attr.aria-label]="'เลือกตีบวก ' + name(it)"><app-citadel-frame [cut]="14" [crimson]="selectedEnhance()?.item?.instanceId === it.instanceId" [lacquer]="selectedEnhance()?.item?.instanceId === it.instanceId" />
-                <span class="gi"><app-equipment-art [definitionId]="it.definitionId" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" /></span>
+                <span class="gi"><app-equipment-art [definitionId]="it.definitionId" [tier]="it.tier ?? null" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" /></span>
                 <b class="nm">{{ name(it) }}</b><small>{{ lines(it).join(' · ') }}</small>
                 @if (x.wearer) { <small class="worn">สวมอยู่: {{ x.wearer }}</small> }
               </button>
@@ -292,9 +324,11 @@
       <aside class="equipment-panel enhancement-preview citadel-surface" aria-label="รายละเอียดการตีบวก"><app-citadel-frame [cut]="24" />
         <span class="eyebrow">EQUIPMENT ENHANCEMENT</span><h2 class="gm-h2">ตีบวกอุปกรณ์</h2>
         @if (selectedEnhance(); as x) { @let it = x.item;
-          <div class="enhancement-art"><app-equipment-art [definitionId]="it.definitionId" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" context="inspect" /></div>
+          <div class="enhancement-art"><app-equipment-art [definitionId]="it.definitionId" [tier]="it.tier ?? null" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" context="inspect" /></div>
           <h3>{{ name(it) }}</h3><span class="gm-chip gold">{{ rarityName[it.rarity] }} · สูงสุด +{{ cap(it) }}</span>
           @if (x.wearer) { <p class="note">สวมอยู่: {{ x.wearer }}</p> }
+          @if (it.set; as set) { <p>{{ setData[set].name }}</p> }
+          @if (nextRoll(it); as milestone) { <p>สุ่มเพิ่มค่ารองเดิมหนึ่งค่าเมื่อถึง +{{ milestone }}</p> }
           @if (it.affix) { <p class="affix"><app-affix-icon [affixId]="it.affix" [rarity]="it.rarity" /><span>{{ affixName(it) }}</span></p> }<div class="upgrade-comparison"><div><small>ปัจจุบัน +{{ it.upgradeLevel }}</small>@for (l of lines(it); track $index) { <b>{{ l }}</b> }</div><app-icon name="arrow" [size]="24" /><div><small>{{ cost(it) ? 'หลังตีบวก +' + (it.upgradeLevel + 1) : 'ระดับสูงสุด' }}</small>@for (l of upgradePreview(it); track $index) { <b>{{ l }}</b> }</div></div>
           @if (cost(it); as c) {
             <div class="enhancement-cost"><span [class.miss]="ore() < c.ore"><app-icon name="enhancement_ore" [size]="26" />Enhancement Ore <b>{{ ore() }} / {{ c.ore }}</b></span><span [class.miss]="gold() < c.gold"><app-icon name="coin" [size]="26" />ทอง <b>{{ gold() }} / {{ c.gold }}</b></span></div>
@@ -312,7 +346,7 @@
           <ul class="items">
             @for (it of salvageList(); track it.instanceId) {
               <li class="r salvage-item {{ it.rarity.toLowerCase() }}"><app-citadel-frame [cut]="12" />
-                <label class="salvage-check"><input type="checkbox" [checked]="selectedSalvageIds().has(it.instanceId) && !it.locked" [disabled]="it.locked" (change)="toggleSalvage(it, $any($event.target).checked)" [attr.aria-label]="'เลือกย่อย ' + name(it)" /><span class="gi"><app-equipment-art [definitionId]="it.definitionId" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" /></span><span class="info"><b class="nm">{{ name(it) }}</b><small>ได้: {{ dismantleText(it) }}</small>@if (it.locked) { <small>ล็อกอยู่ · ไม่สามารถเลือกย่อย</small> }</span></label>
+                <label class="salvage-check"><input type="checkbox" [checked]="selectedSalvageIds().has(it.instanceId) && !it.locked" [disabled]="it.locked" (change)="toggleSalvage(it, $any($event.target).checked)" [attr.aria-label]="'เลือกย่อย ' + name(it)" /><span class="gi"><app-equipment-art [definitionId]="it.definitionId" [tier]="it.tier ?? null" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" /></span><span class="info"><b class="nm">{{ name(it) }}</b><small>ได้: {{ dismantleText(it) }}</small>@if (it.locked) { <small>ล็อกอยู่ · ไม่สามารถเลือกย่อย</small> }</span></label>
                 <button type="button" class="gm-btn small ghost citadel-surface citadel-control" (click)="toggleLock(it)" [attr.aria-label]="it.locked ? 'ปลดล็อก' : 'ล็อก'"><app-citadel-frame shape="hex" [cut]="12" [crimson]="it.locked" [lacquer]="it.locked" /><app-icon name="lock" [size]="16" /></button>
               </li>
             } @empty { <li class="none">กระเป๋าว่าง</li> }
@@ -334,4 +368,4 @@
   <div class="confirm-actions"><button type="button" class="gm-btn citadel-surface citadel-control" (click)="dismantleDialog.close()" autofocus><app-citadel-frame shape="hex" [cut]="14" />ยกเลิก</button><button type="button" class="gm-btn primary citadel-surface citadel-control" (click)="confirmDismantle(); dismantleDialog.close()" [disabled]="!pendingDismantleIds().length"><app-citadel-frame shape="hex" [cut]="14" [crimson]="true" [lacquer]="true" />ยืนยันการย่อย</button></div>
 </dialog>
 
-<dialog #artDialog class="equipment-art-dialog" aria-label="ภาพอุปกรณ์ขนาดใหญ่" (click)="$event.target === artDialog && artDialog.close()"><button type="button" class="art-dialog-close" (click)="artDialog.close()" aria-label="ปิดภาพอุปกรณ์"><app-icon name="close" [size]="24" /></button><small>{{ crafted() ? 'อุปกรณ์ที่ได้รับ' : 'ภาพตัวอย่าง' }} · {{ rarityName[displayRarity()] }}</small><div class="dialog-art"><app-equipment-art [definitionId]="displayBase()" [rarity]="displayRarity()" [instanceId]="crafted()?.instanceId ?? null" [appearance]="!crafted() && slotFilter() === 'ACCESSORY' ? accessoryPreview() : null" context="inspect" /></div><p>{{ crafted() ? name(crafted()!) : slotLabel[slotFilter()] }}</p></dialog>
+<dialog #artDialog class="equipment-art-dialog" aria-label="ภาพอุปกรณ์ขนาดใหญ่" (click)="$event.target === artDialog && artDialog.close()"><button type="button" class="art-dialog-close" (click)="artDialog.close()" aria-label="ปิดภาพอุปกรณ์"><app-icon name="close" [size]="24" /></button><small>{{ crafted() ? 'อุปกรณ์ที่ได้รับ' : 'ภาพตัวอย่าง' }} · {{ rarityName[displayRarity()] }}</small><div class="dialog-art"><app-equipment-art [definitionId]="displayBase()" [rarity]="displayRarity()" [instanceId]="crafted()?.instanceId ?? null" [tier]="craftTier()" context="inspect" /></div><p>{{ crafted() ? name(crafted()!) : slotLabel[slotFilter()] }}</p></dialog>

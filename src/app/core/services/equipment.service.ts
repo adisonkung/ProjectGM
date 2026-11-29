@@ -1,7 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { EquipmentInstance, EquipmentSlot, EquipStat, HuntTarget, Rarity } from '../models/equipment';
+import { EquipmentInstance, EquipmentSlot, EquipmentTier, EquipStat, GearSet, HuntTarget, OrdinarySlot, Rarity } from '../models/equipment';
 import {
-  compareGear, craft, craftRandom, dismantle, dismantleMany, EquipError, equip, sell, setLocked, unequipSlot, upgrade,
+  compareGear, craft, craftRandom, craftTierBatch, dismantle, dismantleMany, EquipError, equip, sell, setLocked, unequipSlot, upgrade, upgradeTo,
 } from '../rules/equipment';
 import { SaveService } from './save.service';
 
@@ -11,7 +11,10 @@ export class EquipmentService {
   private readonly save = inject(SaveService);
 
   readonly bag = computed(() => this.save.state().equipment ?? []);
-  readonly huntTarget = computed(() => this.save.state().huntTarget ?? 'ANY');
+  readonly huntTarget = computed(() => {
+    const target = this.save.state().huntTarget;
+    return target === 'ACCESSORY' ? 'NECKLACE' : target ?? 'ANY';
+  });
 
   private apply(r: { state: import('../models/game-state').GameState } | { error: EquipError }): EquipError | null {
     if ('error' in r) return r.error;
@@ -21,7 +24,16 @@ export class EquipmentService {
 
   equip(heroUid: number, id: number) { return this.apply(equip(this.save.state(), heroUid, id)); }
   unequip(heroUid: number, slot: EquipmentSlot) { this.save.update(s => unequipSlot(s, heroUid, slot)); }
-  upgrade(id: number) { return this.apply(upgrade(this.save.state(), id)); }
+  upgrade(id: number, expected?: number) {
+    const state = this.save.state();
+    return this.apply(expected === undefined ? upgrade(state, id) : upgradeTo(state, id, expected, expected + 1, Math.random));
+  }
+  craftTierBatch(tier: EquipmentTier, slot: OrdinarySlot, set: GearSet, count: 1 | 10) {
+    const result = craftTierBatch(this.save.state(), tier, slot, set, count, Math.random);
+    if ('error' in result) return { error: result.error };
+    this.save.update(() => result.state);
+    return { items: result.items };
+  }
   dismantle(id: number) { return this.apply(dismantle(this.save.state(), id)); }
   sell(id: number) { return this.apply(sell(this.save.state(), id)); }
   lock(id: number, locked: boolean) { return this.apply(setLocked(this.save.state(), id, locked)); }

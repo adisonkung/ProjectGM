@@ -27,10 +27,10 @@ describe('Forge selection preview', () => {
   it('shows random crafting and only spends materials on crafting', () => {
     const f = TestBed.createComponent(ForgeComponent); f.detectChanges();
     const c = f.componentInstance, save = TestBed.inject(SaveService);
-    save.update(s => ({ ...s, gold: 5000, inventory: { ...s.inventory, equip_frag_rare: 40 } }));
+    save.update(s => ({ ...s, gold: 5000, cleared: 4, farm: { hunt_3: { clears: 1, firstClearDone: true, bestRating: 3 } }, inventory: { ...s.inventory, equip_frag_rare: 40 } }));
     const before = save.state();
-    c.setTab('craft'); c.pickSlot('ACCESSORY'); f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('สุ่มค่าสถานะหลัก');
+    c.setTab('craft'); c.pickTier(3); c.pickSlot('NECKLACE'); c.pickSet('precision'); f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Precision');
     expect(f.nativeElement.querySelector('.bases')).toBeNull();
     expect(save.state()).toBe(before);
     c.craft(); f.detectChanges();
@@ -38,7 +38,8 @@ describe('Forge selection preview', () => {
     expect(save.state().inventory['equip_frag_rare']).toBe(0);
     expect(save.state().equipment.length).toBe(1);
     const crafted = save.state().equipment[0];
-    expect(EQUIPMENT_DEFS[crafted.definitionId].slot).toBe('ACCESSORY');
+    expect(EQUIPMENT_DEFS[crafted.definitionId].slot).toBe('NECKLACE');
+    expect([crafted.tier, crafted.set]).toEqual([3, 'precision']);
     expect(EQUIPMENT_DEFS[crafted.definitionId].mainStats).toContain(crafted.main.stat);
     expect(c.canCraft()).toBeFalse();
   });
@@ -100,8 +101,8 @@ describe('Forge desktop Anvil', () => {
   it('crafts ×10 only when all ten are paid for, then shows the whole batch', () => {
     const f = TestBed.createComponent(ForgeComponent); f.detectChanges();
     const c = f.componentInstance, save = TestBed.inject(SaveService);
-    save.update(s => ({ ...s, gold: 8000, inventory: { ...s.inventory, equip_frag_rare: 399 } }));
-    c.pickTier('RARE'); c.pickKind('weapon'); c.craftQty.set(10); f.detectChanges();
+    save.update(s => ({ ...s, cleared: 4, farm: { hunt_3: { clears: 1, firstClearDone: true, bestRating: 3 } }, gold: 8000, inventory: { ...s.inventory, equip_frag_rare: 399 } }));
+    c.pickTier(3); c.pickSlot('WEAPON'); c.pickSet('precision'); c.craftQty.set(10); f.detectChanges();
     expect(c.maxCraft()).toBe(9);
     expect(c.canCraft()).toBeFalse();
     const before = save.state();
@@ -113,27 +114,33 @@ describe('Forge desktop Anvil', () => {
     expect(save.state().equipment.length).toBe(10);
     expect(save.state().gold).toBe(0);
     expect(save.state().inventory['equip_frag_rare']).toBe(0);
-    expect(save.state().equipment.every(i => EQUIPMENT_DEFS[i.definitionId].slot === 'WEAPON' && i.rarity === 'RARE')).toBeTrue();
+    expect(save.state().equipment.every(i => EQUIPMENT_DEFS[i.definitionId].slot === 'WEAPON' && i.tier === 3 && i.set === 'precision' && i.upgradeLevel === 0)).toBeTrue();
+    expect(new Set(save.state().equipment.map(i => i.instanceId)).size).toBe(10);
+    expect(save.state().nextItemId).toBe(before.nextItemId + 10);
     expect(c.craftBatch().length).toBe(10);
     expect(c.fx()?.kind).toBe('craft');
     expect(f.nativeElement.querySelectorAll('.anvil-grid.results li').length).toBe(10);
   });
 
-  it('shows T1–T5, keeps tiers without a recipe and illustrative kinds locked', () => {
+  it('previews locked tiers and opens real helmet, necklace and ring slots independently', () => {
     const f = TestBed.createComponent(ForgeComponent); f.detectChanges();
-    const c = f.componentInstance;
-    expect(c.tiers.map(t => t.no)).toEqual(['T1', 'T2', 'T3', 'T4', 'T5']);
-    expect(c.tiers[0].open).toBeFalse();
-    c.pickTier('RARE'); c.pickTier('COMMON');
-    expect(c.craftRarity()).toBe('RARE');
-    c.pickKind('helmet'); c.pickKind('artifact');
-    expect(c.craftKind()).toBe('armor');
-    c.pickKind('ring');
-    expect(c.slotFilter()).toBe('ACCESSORY');
-    expect(c.accessoryPreview()).toBe('ring');
+    const c = f.componentInstance, save = TestBed.inject(SaveService);
+    expect(c.tiers).toEqual([1, 2, 3, 4, 5]);
+    c.pickTier(5); f.detectChanges();
+    expect(f.nativeElement.querySelector('.locked-note').textContent).toContain('F8');
+    expect(c.canCraft()).toBeFalse();
+    const before = save.state();
+    c.craft();
+    expect(save.state()).toBe(before);
+    c.pickSlot('HELMET'); f.detectChanges();
+    expect(c.displayBase()).toBe('forge_helmet');
+    expect(f.nativeElement.querySelector('.anvil-core img').getAttribute('src')).toContain('helmet/epic.webp');
+    c.pickSlot('RING');
+    expect(c.displayBase()).toBe('forge_ring');
+    c.pickSlot('NECKLACE');
+    expect(c.displayBase()).toBe('forge_necklace');
     f.detectChanges();
-    const tierButtons: HTMLButtonElement[] = Array.from(f.nativeElement.querySelectorAll('.anvil-tiers button'));
-    expect(tierButtons.map(b => b.disabled)).toEqual([true, false, false, false, false]);
+    expect(f.nativeElement.querySelectorAll('.anvil-kinds button:disabled').length).toBe(1);
   });
 
   it('enhances with the shared effect and quick-selects salvage by rarity without locked items', () => {

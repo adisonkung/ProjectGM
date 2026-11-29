@@ -154,7 +154,7 @@ export interface ProjectileDefinition {
   collisionRadius: number;
   maxLifetime: number;
   /** TARGET = only the hero it was fired at can be hit (lobbed shot, no line-of-sight in prototype) */
-  hits: 'TARGET' | 'ANY_ENEMY';
+  hits: 'TARGET' | 'ANY_ENEMY' | 'PIERCING';
   /** FX key used by the renderer */
   fx: string;
 }
@@ -179,7 +179,7 @@ export type SkillTargetSelector =
   /** the hero whose `area` (on that hero) covers the most heroes — at least `min`, else the current target */
   | { type: 'HERO_CLUSTER'; area: import('./combat').AreaPattern; min: number }
   /** a back-row hero by class priority (falls back to any back-row hero, then any hero) */
-  | { type: 'HERO_PRIORITY'; classes: HeroClass[]; backRowOnly: boolean }
+  | { type: 'HERO_PRIORITY'; classes: HeroClass[]; backRowOnly: boolean; maxTargets?: number }
   /** the living hero with the highest ATK */
   | { type: 'HIGHEST_ATK_HERO'; preferBackRow?: boolean }
   /** every living hero */
@@ -187,7 +187,7 @@ export type SkillTargetSelector =
 
 /** What a monster skill does at SKILL_ACTIVATE (all data — executed by the engine's MonsterSkill executor) */
 export type SkillEffect =
-  | { type: 'APPLY_BUFF'; buffId: string }
+  | { type: 'APPLY_BUFF'; buffId: string; monstersOnly?: boolean }
   /** damage around the aim point / caster (mitigated normally; never interrupts heroes) */
   | {
       type: 'DAMAGE'; mul: number; area: import('./combat').AreaPattern; center: 'TARGET' | 'SELF' | 'BODY_FRONT' | 'BODY'; damageType?: DamageType;
@@ -205,12 +205,13 @@ export type SkillEffect =
   /** heal: `pct` of each recipient's max HP (`excludeSummons`: summoned / non-combat units are skipped) */
   | { type: 'HEAL_PCT'; pct: number; to: 'TARGET' | 'ALL_ALLIES'; excludeSummons?: boolean }
   /** land on the nearest free cell behind the aimed hero (never overlapping a unit) */
-  | { type: 'LEAP_BEHIND' }
+  | { type: 'LEAP_BEHIND'; motion?: 'blink' }
   /**
    * summon monsters next to the caster, never more than `maxActive` alive from this skill ·
-   * `grantWhileAlive`: status on the caster while any add of this skill lives (Ancient Protection)
+   * `grantWhileAlive`: status on the caster while any add of this skill lives (Ancient Protection).
+   * `arrival.settle`: time the new unit holds its landing position before engaging.
    */
-  | { type: 'SUMMON'; monsters: { id: string; count: number }[]; maxActive: number; grantWhileAlive?: string }
+  | { type: 'SUMMON'; monsters: { id: string; count: number }[]; maxActive: number; grantWhileAlive?: string; arrival?: { fx: string; delay: number; settle?: number } }
   /** link the caster to the aimed ally: `transfer` of the caster's final damage goes to that ally */
   | { type: 'SOUL_LINK'; status: string }
   /** self-destruct: the caster dies, every boss ally heals `bossHealPct` and gains `buffId` */
@@ -226,7 +227,8 @@ export type SkillEffect =
    * target. Monster fields are occupancy auras (`aura.team: 'ENEMY'` = the heroes standing inside) — `effects` must be
    * empty; the zone ends with its duration or when the caster dies.
    */
-  | { type: 'FIELD'; field: import('./combat').FieldDefinition };
+  | { type: 'FIELD'; field: import('./combat').FieldDefinition }
+  | { type: 'PROJECTILE'; projectileId: string; mul: number; straight?: boolean; bothDirections?: boolean };
 
 /** Conditions a monster checks before starting a skill (all must pass) */
 export type SkillCondition =
@@ -266,12 +268,14 @@ export interface MonsterSkillDefinition {
   castTime: number;
   /** LEAP_BEHIND: seconds of committed travel before activation; other skills keep instant relocation. */
   leapTravel?: number;
+  /** Main starts hitLead seconds before SKILL_ACTIVATE; charge/warning never deals damage. */
+  stagedFx?: { charge: string; main: string; hitLead: number; mainDuration: number; residual?: string; residualDuration?: number; residualAtRandomHero?: boolean };
   /** Opt-in ground warning: lock distinct enemy cells during wind-up; activation hits occupants of those cells. */
   groundTargets?: { count: number; lockAfter: number; markFx: string; impactFx: string; selection?: 'ROTATING_THREAT' };
   /** Target-owned warning through wind-up; landing itself is committed at takeoff. */
   targetWarningFx?: string;
   /** Optional successful-cast combo; cooldown remains data driven. */
-  followUp?: { skill: string; delay: number };
+  followUp?: { skill: string; delay: number; afterLanding?: boolean };
   /** Stopping this cast can remove protection and expose a timed weak point. */
   onStopped?: { removeStatuses?: string[]; status?: string };
   /** Team-wide recovery pulses, cancelled if the source dies or the wave ends. */

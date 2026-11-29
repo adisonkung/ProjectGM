@@ -1,3 +1,5 @@
+import { huntDropRarity, itemName as equipmentName } from '../../core/rules/equipment';
+import { ORDINARY_SLOTS, SLOT_NAMES } from '../../core/data/equipment-patch-one';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { Component, computed, HostListener, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -58,8 +60,8 @@ export const DUNGEON_TYPES: DungeonType[] = [
   },
   {
     id: 'hunt', pool: 'HUNT', name: 'Equipment Hunt', label: 'ล่าอุปกรณ์', mode: 'ล่าสมบัติ', icon: 'hunt', tone: 'treasure',
-    blurb: 'โคโบลด์ขนทองจะวิ่งหนีเมื่อถูกตีหรืออยู่นานเกิน (ใกล้ตายจะปาระเบิดควันวาร์ปหนี) — จับให้ได้ก่อนมันหลุดขอบสนาม',
-    rules: ['ตัวที่จับได้เท่านั้นที่ดรอปอุปกรณ์', 'ตัวที่หนีไม่นับ แต่ไม่ทำให้แพ้', 'ดาวตามจำนวนที่จับได้'],
+    blurb: 'บุกถ้ำแร่ ฝ่าฝูงสัตว์และผู้คุ้มกันสมบัติ — กำจัด Relic Scavenger ที่ขนสมบัติให้ครบเพื่อรับอุปกรณ์',
+    rules: ['กำจัดผู้ขนสมบัติเพื่อดรอปอุปกรณ์', 'ผู้ขนสมบัติ 3 ตัวต่อรอบ', 'ดาวตามจำนวนผู้ขนสมบัติที่กำจัดได้'],
     reward: 'อุปกรณ์ + Ore + เศษอุปกรณ์',
   },
   {
@@ -122,12 +124,14 @@ export class DungeonsComponent {
   readonly open = (d: FarmDungeonDefinition) => this.cleared() >= d.unlockFloor;
 
   // Hunt: favoured drop slot
-  readonly targets: HuntTarget[] = ['ANY', 'WEAPON', 'ARMOR', 'ACCESSORY'];
+  readonly targets: HuntTarget[] = ['ANY', ...ORDINARY_SLOTS];
   readonly freeGuardians = DEV_FLAGS.ascensionFreeChoice;
   readonly selectedGuardian = signal(ascensionBossFor());
   /** Future calendar retained behind the temporary free-choice flag. */
   readonly guardians = ASCENSION_BOSSES.map(id => ({ id, name: DUNGEON_MONSTERS[id].name, days: DEV_FLAGS.ascensionFreeChoice ? 'ทุกวัน' : ASCENSION_DAY_LABEL[id] }));
-  readonly targetLabel: Record<HuntTarget, string> = { ANY: 'ทุกช่อง', WEAPON: 'อาวุธ', ARMOR: 'เกราะ', ACCESSORY: 'เครื่องประดับ' };
+  readonly equipmentName = equipmentName;
+  readonly firstGearRarity = huntDropRarity;
+  readonly targetLabel: Record<HuntTarget, string> = { ANY: 'ทุกช่อง', ...SLOT_NAMES };
 
   // ---------------------------------------------------------------- desktop Codex (design B) + sweep
   readonly desktop = inject(TowerLayout).desktop;

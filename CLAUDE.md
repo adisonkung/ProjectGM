@@ -16,9 +16,51 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Daily dungeon skill presentation (Codex, 2026-11-30)
+
+Grand Training Sentinel ใช้ Training Slam พื้นที่ 2×3 ด้านหน้าและด้านหลังพร้อม VFX ระดับเท้า ส่วน Trial Pulse ชาร์จรอบตัวแล้วส่งคลื่นทั้งสองทิศในเลนเดิม เป้าหมายหนึ่งตัวโดนได้ครั้งเดียวต่อการร่าย Spirit Examiner มีแสงที่ปลายคทาระหว่างร่าย Training Chant และแสงบนมอนสเตอร์ที่ได้บัฟ Ancient Forge Guardian ชาร์จ Furnace Breath ตรงปาก พ่น VFX ถึงขอบสนามด้วยจุดยึดรายเฟรม และมีไฟพื้นวน 1.8 วิ ณ ช่องฮีโร่หนึ่งตัวที่สุ่มตอนสกิลออก ส่วน Forge Core Detonation มีแสงชาร์จรอบตัว แสงช่องระบายด้านหลัง และระเบิดใหญ่ขึ้นที่ช่องเดิม
+
+## Tower skill presentation pass (Codex, 2026-11-29)
+
+The desktop tower review request updates four monsters on top of the approved-size branch. Alpha Howl, Charge-Claw, and Spectral Slash use wider VFX. Mist Shift blinks to its preferred target and waits 0.4 s after landing before the follow-up can begin on that same target. Black Fog draws one foot-level effect centred on the existing 2×2. Elder Treant reserves each summon cell while a 0.64 s arrival effect plays, then spawns the adds. Bark Guard holds VFX frame 5 for the status lifetime. Entangling Roots hits and roots up to two targets in backline priority, and Heavy Root Slam draws a 3.65-cell effect in the centre of the existing 3×3. See the four desktop preview clips in the review ZIP.
+
+Follow-up review: Black Fog opens and loops at the fixed ground position for 3 s, keeping the one-time 2×2 debuff. Call of the Forest prefers open cells in front of the caster and plants the summoned units at their arrival effect for 0.55 s before they engage. Bark Guard loops its full-armor frames for the buff lifetime, Entangling Roots lasts 4.5 s, and Heavy Root Slam is 4.8 cells wide visually over the existing 3×3 hit footprint.
+
+Bark Guard now returns to the full-armor fifth frame at 82% layer opacity, with a brief attached forest glint every 1.05 s while the status is active. The held layer and the glint both follow the actual buff lifetime.
+
+Elder Treant’s Enraged Forest phase uses the authored leaf-and-root burst on entry, followed by a persistent gold-green aura behind the boss. Both layers follow the actual phase status.
+
+Battle cast bars use each casting row’s visible sprite height and the rendered scale, with a token fallback. Forest Oblivion’s Pulse art spans the visible arena in front, Eruption impacts are larger, Mist formation and loop share the centre of the fixed footprint, Root Crush art extends past its 2×3 hit area, and Awakening has a larger attached aura. Combat hit areas and phase rules retain their authored definitions.
+
+Dark Mist Collapse aligns the painted ground edge across both formation and loop strips. The source sheet has a roughly 50 px vertical step between rows of the loop. Per-frame pivots register that edge in both Pixi and the DOM fallback.
+
+## Weapon medallion edge — Codex, 2026-11-29
+
+The supplied weapon assets are restored for all five playable tiers, byte for byte with the original WebP exports. A circular mask feathers the existing lower-left crop into the medallion rim. A deep base and a stronger colored edge separate tiers while keeping the broader Forge scene and gear rules stable. [Desktop before and after](docs/reviews/weapon-tier-rim/index.html).
+
+## Weapon tier finish — Codex, 2026-11-29
+
+The weapon-only Tier palette uses darker backgrounds and a quieter aura. The supplied T1–T5 files originally reached the lower-left canvas border with a flat blade end. T1 and T2 use a tip-shaped display mask on their existing art. T3–T5 use retouched sprites with visible tips and transparent clearance, matched to the previous preview scale. Weapon stats and the Forge background use the current Patch 1 implementation. [Desktop before and after](docs/reviews/weapon-tier-polish/index.html).
+
+## Anvil integration for Equipment Patch 1 — Codex, 2026-11-29
+
+Branch `feature/equipment-patch-one-anvil` starts from fetched master `7a9106c` and integrates Patch 1 with the latest Anvil and Dungeon Codex. Crafting uses tier, real slot and set with atomic ×1/×10 costs. The Anvil and armory share the named tier weapon and helmet art. Weapon Tier 1–5 cards use charcoal backgrounds and muted aura colors. Sweep results display tiered equipment. [Desktop comparison and weapon previews](docs/reviews/equipment-patch-one-anvil/index.html).
+
+## Equipment Patch 1 — Codex, 2026-11-28
+
+Task branch `wip/codex-equipment-patch-one` starts from fetched `origin/master` at `7d2f718`. The Hunt and Forge progress through T1–T5 with the corrected, named weapon art. The T6 source is archived outside public assets. Five ordinary slots, five sets and +10 enhancement are live for newly generated gear. Artifact remains reserved. Legacy gear and the save schema are preserved. App/spec/sim typechecks, 1,119 Karma tests, an optimized build and Desktop production-browser checks passed. [Implementation, migration and draft balance checks](docs/EQUIPMENT_PATCH_ONE.md) · [Desktop references and captures](docs/reviews/equipment-patch-one/index.html).
+
 ## Current UI phase — Desktop first (user instruction, 2026-11-22)
 
 The user explicitly requested deferring Mobile while pages are still being revised. Implement and visually verify Desktop only for current page/UI/flow work; collect responsive/Mobile layout and dedicated phone QA for one later pass after the main Desktop pages/flows are complete and stable, or when specifically requested. Mobile is not a completion blocker for Desktop tasks. Existing typechecks/automated regression suites still run normally. This current-phase policy is canonical in AGENTS.md, PROJECT_RULES §22 and UI_REFERENCE_RULES.md, and supersedes earlier per-task Mobile verification requirements. Mobile evidence already captured before this instruction may remain as historical evidence; do not continue dedicated Mobile work by default.
+
+## Monster size review (2026-11-29)
+
+Applied the approved visual sizes on a 78 CSS px desktop cell from the second comparison. M09 100, M10 180.5, M13 70.5, M14 107.5, M15 101.1, M16 205.8, M19 93.4, M20 160.5, M24 155, M25 335.7 and M26 283.7 px. The shared size table pairs each target with its first Idle frame alpha height. Existing battle geometry scales around the authored foot pivot and leaves combat data independent. Body-attached effects use rescaled anchors.
+
+## Daily dungeon Patch 1 — Codex, 2026-11-29
+
+Approved cleaned source frames and actual-dimension VFX are retained in `assets/monsters/daily-patch-1`. `python3 tools/sprites/daily_dungeon_patch.py` packs canonical right-facing character sheets and separate effects; source alpha/outline/flame hands are preserved without color keying. Training and Hunt use the new four-monster rosters across five tiers each. Legacy IDs and three Hunt loot slots remain registered. See [implementation and validation](docs/DAILY_DUNGEON_PATCH_1.md) and [Desktop review](docs/reviews/daily-dungeon-patch-1/index.html).
 
 ## Desktop Dungeon Codex + sweep — Claude, 2026-11-29
 
@@ -31,7 +73,7 @@ The user explicitly requested deferring Mobile while pages are still being revis
 
 ## Desktop Anvil forge — Claude, 2026-11-28
 
-`/forge` from 1024 px uses the user-chosen Anvil design (canvas B): Characters header, left menu rail (craft / enhance / salvage + two locked future slots + back to armory), Celestial Seal altar workbench and a right results/bag panel; narrower widths keep the old layout. `forge-layout.ts` (same 1024 px query as `ArmoryLayout`), Anvil styles in `forge-anvil.scss`, logic in `ForgeComponent` (`craftKind`, `tiers` T1–T5, `craftQty` ×1/×10 + `maxCraft`, `craftBatch`, `bagKind`/`bagRarity`, `enhanceRows`, `selectSalvageRarity`, `fx`). T1 Common is locked until a COMMON recipe is approved. VFX per action reuse the Gilded sheets through `SheetFxComponent` plus CSS sparks. Helmet T1–T5 art: `tools/ui/export_helmet_art.py` → `public/ui/equipment/tiered/helmet/`; the armory helmet socket sketch uses T1. Review `docs/reviews/forge-anvil/index.html`. Home main menu (`HOME_NAV`) slot 3 is now โรงตีเหล็ก → `/forge` (forge icon) instead of อุปกรณ์ → `/armory`; the armory stays reachable from the forge rail and the app nav. `/gacha` now uses the same `app-collection-header` (อัญเชิญ / SUMMON) instead of its own top bar; the header's optional `extra` input shows the summon-seal count before gems.
+`/forge` from 1024 px uses the user-chosen Anvil design (canvas B): Characters header, left menu rail (craft / enhance / salvage + two locked future slots + back to armory), Celestial Seal altar workbench and a right results/bag panel; narrower widths keep the old layout. `forge-layout.ts` (same 1024 px query as `ArmoryLayout`), Anvil styles in `forge-anvil.scss`, logic in `ForgeComponent` (`craftKind`, `tiers` T1–T5, `craftQty` ×1/×10 + `maxCraft`, `craftBatch`, `bagKind`/`bagRarity`, `enhanceRows`, `selectSalvageRarity`, `fx`). The original release tied its tier buttons to rarity. The Patch 1 integration above supersedes that implementation. VFX per action reuse the Gilded sheets through `SheetFxComponent` plus CSS sparks. Helmet T1–T5 art: `tools/ui/export_helmet_art.py` → `public/ui/equipment/tiered/helmet/`; the armory helmet socket sketch uses T1. Review `docs/reviews/forge-anvil/index.html`. Home main menu (`HOME_NAV`) slot 3 is now โรงตีเหล็ก → `/forge` (forge icon) instead of อุปกรณ์ → `/armory`; the armory stays reachable from the forge rail and the app nav. `/gacha` now uses the same `app-collection-header` (อัญเชิญ / SUMMON) instead of its own top bar; the header's optional `extra` input shows the summon-seal count before gems.
 
 ## Desktop team archive — Codex, 2026-11-26
 
@@ -44,6 +86,12 @@ Formation bases now glow in the hero class color. Selecting a standee lights its
 ## Shared hero star art and size — Codex, 2026-11-26
 
 Branch `fix/shared-hero-stars` from `origin/master` at `5db296c`. The user requested matching the size of ordinary and six-star marks and using the gold hero-detail artwork throughout the game, then asked for a modest size increase. `HeroStars` gives each image the same square slot and adds the existing aura, sheen and glint at six stars. The collection uses 25px slots on Desktop (23px on narrower Desktop) and the detail overview uses 37px. The ascension panel gives lit and awakened art the same width. Compact island cards size their stars against the space needed for six. Stage ratings use the same gold art and an empty slot for each unearned star. Summon UI and the book's canvas cards use the shared asset, which is preloaded with the room. See `docs/reviews/shared-hero-stars/index.html`.
+
+## Jadecrest pounce facing — Codex, 2026-11-26
+
+Branch `fix/jadecrest-pounce-facing` from `origin/master` at `5db296c`. In Ascension, Jadecrest faces the committed jump destination during travel and turns toward the marked hero at landing. The turn uses the centre of the 4×2 footprint. The sprite keeps its offset from the rightmost anchor, and the landing pose and impact start on the same tick. The attached trail follows the jump direction. Stomp uses the right-facing source with the same flip as the actor. Roar and forward damage follow the facing committed at cast start. Sprite Lab samples the same engine facing. Existing target choice, full-body reservations, cast timings and skill values are preserved.
+
+Desktop 1440×900 verification covers the Ascension I jump, landing and follow-up stomp in Pixi and DOM. The browser fixture uses one durable hero in an isolated test save. See `docs/reviews/jadecrest-pounce-facing/index.html`. App and spec typechecks, all 1,111 Karma tests and the optimized build with the existing external `fonts:false` override passed. A seeded simulation completed 90 Ascension fights across the three guardians and three tiers.
 
 ## Authorized roster/icon merge to master — Codex, 2026-11-26
 

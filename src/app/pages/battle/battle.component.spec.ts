@@ -1,3 +1,4 @@
+import { fxOffset } from '../../core/data/sprites';
 import { By } from '@angular/platform-browser';
 import { BoardComponent } from '../../battle/board/board.component';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
@@ -36,7 +37,7 @@ describe('BattleComponent', () => {
     expect(component.anims()[boss.id].castClip).toBe('broken');
     host.handleEvents([hit]);expect(component.anims()[boss.id].key).toBe(key);
     host.snapshot();const core=component.fx().find(f=>f.name==='ae-core')!;
-    expect(core.offset).toEqual([0,-87.5]);expect(core.flip).toBeTrue();
+    expect(core.offset).toEqual(fxOffset('ae-core', boss.sprite));expect(core.flip).toBeTrue();
     tick(2000);component.ngOnDestroy();discardPeriodicTasks();
   }));
   it('keeps a monster cast pose when its committed leap emits movement', fakeAsync(() => {
@@ -75,7 +76,7 @@ describe('BattleComponent', () => {
     const zone=component.zones().find(z=>z.kind==='telegraph')!;
     expect(zone.c).toBe(6+host.engine.formation.originPosition-host.engine.cameraX);expect(zone.w).toBe(3);
     host.handleEvents([{type:'skillActivated',src:boss.id,skill:'aegis_judgement',name:'S2',targets:[]}]);
-    const wave=component.fx().find(f=>f.name==='ae-s3-wave')!;expect(wave.c).toBe(10+host.engine.formation.originPosition-host.engine.cameraX);expect(wave.offset).toEqual([188,.5]);
+    const wave=component.fx().find(f=>f.name==='ae-s3-wave')!;expect(wave.c).toBe(10+host.engine.formation.originPosition-host.engine.cameraX);expect(wave.offset).toEqual(fxOffset('ae-s3-wave', boss.sprite));
     tick(2000);component.ngOnDestroy();discardPeriodicTasks();
   }));
 
