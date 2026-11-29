@@ -2,7 +2,7 @@
   <div class="stage" #stage [class.entering]="enteringTower()">
     @if (isCity()) {
       <app-sky-city [buildings]="display()" [usable]="usableRuins()" [heroes]="heroViews()" [towerStage]="towerStage()"
-                    [focus]="focus()" [fxBuilding]="fxBuilding()" [selected]="selectedBuilding()" [enteringTower]="enteringTower()" [referenceLook]="true"
+                    [focus]="focus()" [fxBuilding]="fxBuilding()" [selected]="selectedBuilding() ?? drawer()" [enteringTower]="enteringTower()" [referenceLook]="true" [locked]="true"
                     (buildingTap)="tapBuilding($event)" (heroTap)="tapHero($event)" />
     } @else {
       <app-island-scene [theme]="theme()" [buildings]="display()" [usable]="usableRuins()" [skinOverrides]="island().buildingSkinOverrides ?? {}" [heroes]="heroViews()"
@@ -10,93 +10,62 @@
                         (buildingTap)="tapBuilding($event)" (heroTap)="tapHero($event)" />
     }
 
-    <aside class="chapter-panel gilded" aria-label="อาณาจักรและความคืบหน้า">
-      <app-citadel-frame shape="chapter" [cut]="30" />
-      <a class="chapter-illustration" routerLink="/account" aria-label="ตกแต่งโปรไฟล์"><app-profile-portrait /></a>
-      <header class="chapter-art">
-        <h1>{{ island().name }}</h1>
-        <span class="realm-stage">{{ stageName() }}</span>
-        <a class="progress-toggle" routerLink="/tower" aria-label="รายละเอียดความคืบหน้าหอคอย">
-          <app-citadel-icon name="arrow" [size]="18" />
-        </a>
-      </header>
-      <div class="tower-progress">
-        <app-citadel-icon name="tower" [size]="39" />
-        <div class="progress-copy">
-          <a class="tower-route" routerLink="/tower">หอคอย <b>{{ cleared() }} / {{ totalFloors }}</b></a>
-          <div class="progress-rail" role="progressbar" aria-label="ชั้นหอคอยที่พิชิตแล้ว" aria-valuemin="0" [attr.aria-valuemax]="totalFloors" [attr.aria-valuenow]="cleared()">
-            <i [style.width.%]="cleared() / totalFloors * 100"></i><span class="progress-origin" aria-hidden="true"></span>
+    <!-- C4: page header (back + the home profile + wallet), the island alone in the middle, grouped building dock -->
+    <header class="isle-header">
+      <app-collection-header heading="เกาะลอยฟ้า" subtitle="SKY ISLAND" headingId="island-title" [profile]="true">
+        <span headerTools class="tools">
+          @if (canFullscreen) {
+            <button type="button" class="round" (click)="toggleFullscreen()" [attr.aria-label]="isFull() ? 'ออกจากเต็มจอ' : 'เต็มจอ'" [title]="isFull() ? 'ออกจากเต็มจอ' : 'เต็มจอ'"><app-citadel-icon name="fullscreen" [size]="19" /></button>
+          }
+          <button type="button" class="round" (click)="openThemes()" aria-label="เปลี่ยนธีมเกาะ" title="ธีมเกาะ"><app-citadel-icon name="palette" [size]="19" /></button>
+        </span>
+      </app-collection-header>
+    </header>
+
+    <div class="isle-dock" [class.hidden]="!!current()">
+      <nav class="dock-frame" aria-label="สิ่งก่อสร้างบนเกาะ">
+        <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i><span class="gem" aria-hidden="true"></span>
+        @for (g of dock(); track g.title; let gi = $index) {
+          @if (gi) { <span class="dock-rule" aria-hidden="true"></span> }
+          <div class="dock-group">
+            <b class="group-title"><i></i>{{ g.title }}<i></i></b>
+            <div class="group-cards">
+              @for (c of g.cards; track c.id) {
+                <button type="button" class="bcard" [class.locked]="c.locked" [class.ready]="c.tag === 'เก็บได้'" (click)="tapBuilding(c.id)"
+                        [attr.aria-label]="c.name + ' · ' + c.sub">
+                  <span class="glow" aria-hidden="true"></span>
+                  @if (c.thumb) { <img [src]="c.thumb" alt="" draggable="false" /> } @else { <app-citadel-icon name="tower" [size]="44" /> }
+                  <b>{{ c.name }}</b>
+                  <small>{{ c.sub }}</small>
+                  @if (!c.locked) { <span class="sheen" aria-hidden="true"></span> }
+                  @if (c.tag) { <span class="tag" [attr.data-tag]="c.tag">{{ c.tag }}</span> }
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </nav>
+      <div class="dock-side">
+        <div class="collect-box">
+          <div class="collect-row"><b>ของพร้อมเก็บ</b><em>{{ readyIds().length }} อาคาร</em></div>
+          <div class="collect-acts">
+            <button type="button" class="ghost" (click)="openBoard()" aria-label="จัดการฮีโร่ประจำการทุกอาคาร">ประจำการ <small>{{ stationedCount() }}/{{ openSlots() }}</small></button>
+            <button type="button" class="ghost strong" [disabled]="!readyIds().length" (click)="collect(readyIds())">เก็บทั้งหมด</button>
           </div>
         </div>
-      </div>
-      <div class="kingdom-details" id="kingdom-details">
-        @if (nextGoal(); as goal) {
-          <button type="button" class="kingdom-row" (click)="tapBuilding(goal.id)">
-            <app-citadel-icon name="home" [size]="21" />
-            <span>ปลดล็อกถัดไป : {{ goal.name }} · ชั้น {{ unlockFloorOf(goal) }}</span>
-          </button>
-        } @else {
-          <div class="kingdom-row"><app-citadel-icon name="home" [size]="21" /><span>ปลดล็อกสิ่งก่อสร้างครบแล้ว</span></div>
-        }
-      </div>
-    </aside>
-    <div class="hud tr">
-      @if (canFullscreen) {
-        <button type="button" class="note fs-btn" (click)="toggleFullscreen()" [attr.aria-label]="isFull() ? 'ออกจากเต็มจอ' : 'เต็มจอ'" [title]="isFull() ? 'ออกจากเต็มจอ' : 'เต็มจอ'"><app-citadel-frame shape="hex" [cut]="10" /><app-citadel-icon name="fullscreen" [size]="18" /></button>
-      }
-      <button type="button" class="note theme-btn" (click)="openThemes()" aria-label="เปลี่ยนธีมเกาะ" title="ธีมเกาะ"><app-citadel-frame shape="hex" [cut]="10" /><app-citadel-icon name="palette" [size]="18" /></button>
-      @if (readyCount()) {
-        <a class="note" routerLink="/heroes" [attr.aria-label]="readyCount() + ' ฮีโร่พร้อมอัป'"><app-icon name="heroes" [size]="15" /><em>{{ readyCount() }}</em></a>
-      }
-    </div>
-    <div class="lobby-bottom">
-      <section class="party-panel gilded" aria-label="ทีมปัจจุบัน">
-        <app-citadel-frame [cut]="28" />
-        <header>
-          <app-citadel-icon name="people" [size]="30" /><h2>ทีมของคุณ</h2>
-          <span class="party-state" [class.ready]="party().length === 5">{{ party().length }}/5</span>
-          <span class="party-power"><app-citadel-icon name="armory" [size]="22" /><small>พลังทีม</small><b>{{ partyPower() }}</b></span>
-          <a class="party-edit" routerLink="/team" aria-label="จัดทัพ" title="จัดทัพ"><app-citadel-frame shape="hex" [cut]="9" /><app-citadel-icon name="armory" [size]="21" /></a>
-        </header>
-        <div class="party-lineup">
-          @for (i of partySlots; track i) {
-            @if (party()[i]; as h) {
-              <button type="button" class="party-card" [attr.data-class]="h.cls" (click)="tapHero(h.uid)" [attr.title]="h.name + ' · ' + h.className" [attr.aria-label]="h.name + ' ' + h.className + ' ' + h.star + ' ดาว เลเวล ' + h.level">
-                <app-citadel-frame [cut]="9" />
-                <span class="party-portrait">
-                  @if (h.portrait) { <img [src]="h.portrait" [alt]="h.name" draggable="false" /> }
-                  @else { <app-hero-portrait [heroId]="h.id" [star]="h.star" [size]="64" /> }
-                  <span class="party-class" [attr.title]="h.className"><app-citadel-icon [name]="'class-' + h.cls" [size]="25" /></span>
-                  <app-hero-stars class="party-stars" [count]="h.star" aria-hidden="true" />
-                  <span class="party-level">Lv. {{ h.level }}</span>
-                </span>
-                <span class="party-name">{{ h.shortName }}</span>
-              </button>
-            } @else {
-              <a routerLink="/team" class="party-card empty-slot" [attr.aria-label]="'เพิ่มฮีโร่ ช่อง ' + (i + 1)"><app-citadel-frame [cut]="9" /><span>+</span><small>เพิ่มฮีโร่</small></a>
-            }
-          }
-        </div>
-      </section>
-      <div class="adventure-panel">
-        @if (nextStage(); as stage) {
-          <a class="destination gilded" routerLink="/tower">
-            <app-citadel-frame shape="tab" [cut]="48" />
-            <img [src]="'backgrounds/' + stage.background + '.webp'" alt="" />
-            <app-citadel-icon name="tower" [size]="55" />
-            <span class="destination-copy"><b>หอคอยแห่งบททดสอบ</b><span>{{ cleared() >= totalFloors ? 'ท้าซ้ำชั้นที่' : 'ชั้นที่' }} {{ nextFloor() }} / {{ totalFloors }}</span></span>
-          </a>
-        }
         @if (!current()) {
-          <button type="button" class="cta" (click)="enterTower()" [disabled]="enteringTower()" [attr.aria-busy]="enteringTower()">
-            <app-citadel-frame shape="hex" [crimson]="true" [cut]="45" />
-            <span class="cta-emblem" aria-hidden="true"><app-citadel-icon name="tower" [size]="66" /></span>
-            <span class="cta-title" aria-live="polite">{{ enteringTower() ? 'กำลังเปิดประตู…' : 'เข้าสู่หอคอย' }}</span>
-            <app-citadel-icon class="cta-arrow" name="arrow" [size]="40" />
+          <button type="button" class="tower-cta" (click)="enterTower()" [disabled]="enteringTower()" [attr.aria-busy]="enteringTower()">
+            <span class="cta-in">
+              <app-citadel-icon name="tower" [size]="34" />
+              <span class="cta-copy"><b aria-live="polite">{{ enteringTower() ? 'กำลังเปิดประตู…' : 'เข้าสู่หอคอย' }}</b><small>{{ cleared() >= totalFloors ? 'ท้าซ้ำชั้น' : 'ท้าชิงชั้น' }} {{ nextFloor() }} / {{ totalFloors }}</small></span>
+              <span class="sheen" aria-hidden="true"></span>
+            </span>
           </button>
         }
       </div>
     </div>
+
+    @if (toast()) { <div class="isle-toast" role="status">{{ toast() }}<button type="button" aria-label="ปิดข้อความ" (click)="toast.set('')">×</button></div> }
 
     <!-- progression event (one at a time) -->
     @if (current(); as ev) {
@@ -167,6 +136,7 @@
               <header><h2>{{ s.t.name }}</h2><div class="hero-rating"><app-hero-stars class="detail-stars" [count]="s.star" /><b>Lv. {{ s.level }}</b></div></header>
               <div class="hero-class-power"><span><app-icon [name]="'class-' + s.t.cls" [size]="25" />{{ s.cls }}</span><span><app-citadel-icon name="team" [size]="23" />พลังรบ <b>{{ s.power }}</b></span></div>
               <div class="hero-skill-list">@for (skill of s.skills; track skill.slot) { <span><small>{{ skill.slot === 'skill' ? 'S1' : skill.slot === 'skill2' ? 'S2' : 'ULT' }}</small>{{ skill.name }}</span> }</div>
+              @if (s.station) { <p class="main-hero-status"><app-icon name="tower" [size]="19" /> ประจำการที่{{ buildingName(s.station) }}</p> }
               @if (s.isMain) { <p class="main-hero-status"><app-icon name="crown" [size]="19" /> ฮีโร่หลักประจำเกาะ</p> }
             </div>
             <div class="detail-actions hero-actions">
@@ -200,6 +170,156 @@
           </section>
         }
       </div>
+    }
+
+    <!-- ── hero stations: 1 building drawer · 2 overview board · 3 hero picker ── -->
+    @if (drawerView(); as d) {
+      <div class="st-veil side" (click)="closeSheets()" aria-hidden="true"></div>
+      <aside class="st-frame st-drawer" role="dialog" aria-modal="true" [attr.aria-label]="'ประจำการ ' + d.name" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+        <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
+        <div class="dr-hero">
+          @if (thumb(d.id); as src) { <img [src]="src" alt="" draggable="false" /> }
+          <button type="button" class="x" cdkFocusInitial (click)="closeSheets()" aria-label="ปิด">✕</button>
+        </div>
+        <div class="dr-title">
+          <b>{{ d.name }}</b>@if (d.level) { <small class="num">Lv {{ d.level }}</small> }
+          <span class="dr-product">@if (d.v.def.icon === 'gold') { <i class="coin"></i> } @else { <app-dungeon-reward-icon [itemId]="d.v.def.icon" /> }ผลิต{{ d.v.def.product }}</span>
+        </div>
+        <div class="head-line"><i></i><b>ฮีโร่ประจำการ <small>{{ d.v.uids.length }} / {{ slotsPerStation }}</small></b><span></span></div>
+        <div class="dr-slots">
+          @for (h of d.crew; track h!.uid; let i = $index) {
+            <div class="dr-slot">
+              <button type="button" class="dr-pick" (click)="openPicker(d.id, i)" [attr.aria-label]="'เปลี่ยน ' + h!.name">
+                @if (h!.portrait) { <img [src]="h!.portrait" alt="" /> } @else { <app-hero-portrait [heroId]="h!.id" [size]="52" /> }
+                <span><b>{{ h!.name }}</b><small>{{ h!.className }} · Lv {{ h!.level }}</small></span>
+              </button>
+              @if (suited(d.id, h!.uid)) { <span class="chip ok">ตรงสาย +20%</span> }
+              <button type="button" class="dr-out" (click)="unstation(d.id, h!.uid)" [attr.aria-label]="'ถอน ' + h!.name + ' ออก'">✕</button>
+            </div>
+          }
+          @if (d.v.uids.length < slotsPerStation) {
+            <button type="button" class="dr-add" (click)="openPicker(d.id, d.v.uids.length)">＋ เลือกฮีโร่มาประจำการ</button>
+          }
+        </div>
+        <small class="dr-note">ตรงสาย: {{ matchNames(d.id) }} ได้ผลผลิตเพิ่ม · ฮีโร่ที่ประจำการยังลงสู้ได้ตามปกติ</small>
+        @if (d.v.noSource) { <small class="dr-warn">ยังไม่ผลิต — ปลดดันเจี้ยน {{ d.v.def.needs }} ก่อน (ผลผลิตเทียบกับการเล่นซ้ำดันเจี้ยนนี้)</small> }
+        <div class="dr-stats">
+          <div><small>อัตราผลิต</small><b class="num">{{ mainRate(d.v) }}</b><small> / ชม.</small>
+            @if (d.rate.length > 1) { <em>@for (r of d.rate.slice(1); track r.key) { <span>{{ r.name }} {{ num(r.amount) }}</span> }</em> }
+          </div>
+          <div><small>คลังเต็มใน</small><b class="num">{{ hm(d.v.hoursToFull) }}</b><small> ชม.</small><em><span>เก็บได้นานสุด {{ capHours }} ชม.</span></em></div>
+        </div>
+        <div class="dr-store">
+          <div class="bar-head"><span>สะสมอยู่</span><span class="num">@if (d.stored[0]; as m) { {{ num(m.amount) }} / {{ num(d.capMain) }} } @else { 0 }</span></div>
+          <div class="bar" [class.full]="d.v.fill >= 1"><i [style.width.%]="d.v.fill * 100"></i></div>
+          @if (d.stored.length) { <em class="dr-list">@for (p of d.stored; track p.key) { <span>{{ p.name }} {{ num(p.amount) }}</span> }</em> }
+        </div>
+        <div class="dr-acts">
+          <button type="button" class="ghost" (click)="buildingMenu(d.id)">เมนูอาคาร</button>
+          <button type="button" class="gold-btn" [disabled]="!d.v.ready" (click)="collect([d.id])"><span>{{ d.v.ready ? 'เก็บ ' + collectLabel(d.v) : 'ยังไม่มีของให้เก็บ' }}<i class="sheen"></i></span></button>
+        </div>
+      </aside>
+    }
+
+    @if (board()) {
+      <div class="st-veil blur" (click)="closeSheets()" aria-hidden="true"></div>
+      <section class="st-frame st-board" role="dialog" aria-modal="true" aria-labelledby="st-board-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+        <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
+        <header class="bd-head">
+          <div><small class="eyebrow">HERO STATIONS</small><h2 id="st-board-title">ประจำการฮีโร่</h2></div>
+          <small class="bd-count">ประจำการ <b class="num">{{ stationedCount() }}</b> / {{ openSlots() }} ช่อง · ฮีโร่ที่ประจำการยังลงสู้ได้</small>
+          <div class="bd-acts">
+            <button type="button" class="ghost" (click)="autoStation()">จัดอัตโนมัติ</button>
+            <button type="button" class="gold-btn" [disabled]="!readyIds().length" (click)="collect(readyIds())"><span>เก็บทั้งหมด ({{ readyIds().length }})<i class="sheen"></i></span></button>
+            <button type="button" class="x" cdkFocusInitial (click)="closeSheets()" aria-label="ปิด">✕</button>
+          </div>
+        </header>
+        <div class="bd-cols" aria-hidden="true"><span></span><span>อาคาร · ผลผลิต</span><span>ฮีโร่</span><span>อัตรา · คลัง</span><span></span></div>
+        <div class="bd-rows">
+          @for (r of boardRows(); track r.id) {
+            <div class="bd-row" [class.locked]="!r.v.open">
+              <button type="button" class="bd-thumb" (click)="r.v.open && openDrawer(r.id)" [disabled]="!r.v.open" [attr.aria-label]="'เปิด ' + r.name">@if (thumb(r.id); as src) { <img [src]="src" alt="" /> }</button>
+              <div class="bd-name"><b>{{ r.name }}</b>@if (r.level) { <small class="num">Lv {{ r.level }}</small> }
+                <span>@if (r.v.def.icon === 'gold') { <i class="coin"></i> } @else { <app-dungeon-reward-icon [itemId]="r.v.def.icon" /> }{{ r.v.def.product }}</span></div>
+              <div class="bd-crew">
+                @if (r.v.open) {
+                  @for (i of [0, 1, 2]; track i) {
+                    @if (r.crew[i]; as h) {
+                      <button type="button" class="face" [class.suit]="suited(r.id, h.uid)" (click)="openPicker(r.id, i)" [attr.aria-label]="'เปลี่ยน ' + h.name" [title]="h.name">
+                        @if (h.portrait) { <img [src]="h.portrait" alt="" /> } @else { <app-hero-portrait [heroId]="h.id" [size]="46" /> }
+                      </button>
+                    } @else if (i === r.crew.length) {
+                      <button type="button" class="face add" (click)="openPicker(r.id, i)" aria-label="เพิ่มฮีโร่">＋</button>
+                    } @else { <span class="face empty" aria-hidden="true"></span> }
+                  }
+                } @else { <small class="muted">ปลดที่ชั้น {{ unlockFloorOf(bdef(r.id)) }}</small> }
+              </div>
+              <div class="bd-rate">
+                @if (r.v.open && !r.v.noSource) {
+                  <div class="bar-head"><span><b class="num">{{ r.rate ? num(r.rate.amount) : 0 }}</b> / ชม.</span><span class="num" [class.full]="r.v.fill >= 1">{{ r.v.fill >= 1 ? 'คลังเต็ม' : pct(r.v.fill) }}</span></div>
+                  <div class="bar" [class.full]="r.v.fill >= 1"><i [style.width.%]="r.v.fill * 100"></i></div>
+                } @else if (r.v.open) { <small class="muted">ปลด {{ r.v.def.needs }} ก่อน</small> }
+              </div>
+              <div class="bd-get">
+                @if (r.v.ready) { <button type="button" class="ghost" (click)="collect([r.id])">เก็บ {{ collectLabel(r.v) }}</button> }
+                @else if (r.v.open && !r.v.uids.length) { <small class="muted">ยังไม่มีฮีโร่</small> }
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (pickerView(); as p) {
+      <div class="st-veil dark" (click)="closePicker()" aria-hidden="true"></div>
+      <section class="st-frame st-picker" role="dialog" aria-modal="true" [attr.aria-label]="'เลือกฮีโร่ประจำการที่' + p.name" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+        <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
+        <div class="pk-side">
+          <small class="eyebrow">SELECT HERO</small>
+          <b class="pk-title">ประจำการที่{{ p.name }}</b>
+          @if (thumb(p.buildingId); as src) { <img class="pk-bld" [src]="src" alt="" /> }
+          <div class="head-line"><i></i><b>ช่องที่ {{ p.slot + 1 }}</b><span></span></div>
+          @if (p.chosen; as h) {
+            <div class="pk-chosen">
+              @if (h.portrait) { <img [src]="h.portrait" alt="" /> } @else { <app-hero-portrait [heroId]="h.id" [size]="52" /> }
+              <span><b>{{ h.name }}</b><small>{{ h.className }} · Lv {{ h.level }}</small></span>
+              @if (h.suits) { <span class="chip ok">ตรงสาย +20%</span> }
+            </div>
+          } @else { <div class="pk-chosen empty">แตะฮีโร่ทางขวาเพื่อเลือก</div> }
+          <div class="pk-delta">
+            <span>อัตราผลิต<b class="num">{{ num(p.before) }} → <em [class.up]="p.after > p.before">{{ num(p.after) }}</em> / ชม.</b></span>
+            <span>{{ p.product }}<b>เก็บได้นานสุด {{ capHours }} ชม.</b></span>
+          </div>
+          <div class="pk-acts">
+            <button type="button" class="ghost" (click)="closePicker()">ยกเลิก</button>
+            <button type="button" class="gold-btn" [disabled]="!p.chosen || p.chosen.uid === p.current?.uid" (click)="confirmPick()"><span>ยืนยันประจำการ<i class="sheen"></i></span></button>
+          </div>
+        </div>
+        <div class="pk-main">
+          <div class="pk-filters" role="radiogroup" aria-label="กรองฮีโร่">
+            @for (f of [['suited', 'แนะนำ (ตรงสาย)'], ['all', 'ทั้งหมด'], ['free', 'ว่างอยู่']]; track f[0]) {
+              <button type="button" role="radio" [attr.aria-checked]="pickFilter() === f[0]" [class.on]="pickFilter() === f[0]" (click)="pickFilter.set(f[0])">{{ f[1] }}</button>
+            }
+            @for (c of p.classes; track c) {
+              <button type="button" role="radio" [attr.aria-checked]="pickFilter() === c" [class.on]="pickFilter() === c" (click)="pickFilter.set(c)">{{ className(c) }}</button>
+            }
+            <button type="button" class="x" cdkFocusInitial (click)="closePicker()" aria-label="ปิด">✕</button>
+          </div>
+          <div class="pk-grid">
+            @for (h of p.list; track h.uid) {
+              <button type="button" class="pk-cell" [class.sel]="picked() === h.uid" [class.suit]="h.suits && !h.at" [class.busy]="!!h.at" (click)="picked.set(h.uid)"
+                      [attr.aria-pressed]="picked() === h.uid" [attr.aria-label]="h.name + ' ' + h.className + (h.at ? ' ประจำการที่' + buildingName(h.at) : '')">
+                @if (h.portrait) { <img [src]="h.portrait" alt="" /> } @else { <app-hero-portrait [heroId]="h.id" [size]="120" /> }
+                <span class="pk-info"><b>{{ h.name }}</b><small>{{ h.className }} · Lv {{ h.level }}</small>
+                  @if (h.at) { <span class="chip busy">{{ h.here ? 'ประจำการอยู่ที่นี่' : buildingName(h.at) }}</span> } @else if (h.suits) { <span class="chip ok">ตรงสาย +20%</span> }
+                </span>
+                @if (picked() === h.uid) { <span class="tick" aria-hidden="true">✓</span> }
+              </button>
+            } @empty { <p class="muted">ไม่มีฮีโร่ในตัวกรองนี้</p> }
+          </div>
+          <small class="muted">ฮีโร่ที่ประจำการอาคารอื่นอยู่จะเป็นสีเทา แตะเพื่อย้ายมาที่นี่ได้</small>
+        </div>
+      </section>
     }
   </div>
 

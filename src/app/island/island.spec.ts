@@ -464,13 +464,14 @@ describe('Home Island — page', () => {
     return { f, el: f.nativeElement as HTMLElement, save, isl: TestBed.inject(IslandService) };
   }
 
-  it('draws every plot, the main hero and the extra roamers; locked plots show their requirement, ruins whose feature is open say so', async () => {
+  it('draws every plot and no wandering heroes; locked plots show their requirement, ruins whose feature is open say so', async () => {
     const { f, el } = await mount(0);
     expect(el.querySelectorAll('button.hit').length).toBe(ISLAND_BUILDINGS.length);
     // F0: training yard (Training I), hall, workshop (armory/forge), skill shrine (skills), board (team/lab) are usable ruins
     expect(el.querySelectorAll('.plate .open').length).toBe(5);
     expect(el.querySelectorAll('.plate.locked').length).toBe(3); // ascension shrine (F5) + the two future buildings
-    expect(el.querySelectorAll('app-island-hero').length).toBe(1 + roamerCount(0, 10));
+    // island heroes = stationed heroes only (user 2026-11-30) — nobody works yet
+    expect(el.querySelectorAll('app-island-hero').length).toBe(0);
     expect(el.querySelector('img[src*="tower_base_sealed"]')).not.toBeNull();
     f.componentInstance.tapBuilding('equipment_workshop');
     f.detectChanges();
@@ -481,7 +482,7 @@ describe('Home Island — page', () => {
   it('theme button on the island opens the picker; choosing a theme redraws the island and saves only the theme id', async () => {
     const { f, el, isl } = await mount(3);
     const before = JSON.stringify({ ...isl.island(), themeId: null });
-    el.querySelector<HTMLButtonElement>('.hud.tr .theme-btn')!.click();
+    el.querySelector<HTMLButtonElement>('button[aria-label="เปลี่ยนธีมเกาะ"]')!.click();
     f.detectChanges();
     const cards = el.querySelectorAll<HTMLButtonElement>('.themes-dialog .classic-theme');
     expect(cards.length).toBe(Object.keys(ISLAND_THEMES).length);
@@ -491,6 +492,33 @@ describe('Home Island — page', () => {
     expect(JSON.stringify({ ...isl.island(), themeId: null })).toBe(before);
     expect(el.querySelector('img[src*="island/cursed_hollow/"]')).not.toBeNull();
     expect(el.querySelectorAll('.weather').length).toBe(2);
+    f.destroy();
+  });
+
+  it('only stationed heroes stand on the island, each by its own building', async () => {
+    const { f, el, save, isl } = await mount(10);
+    isl.clearEvents();
+    const [a, b] = save.state().heroes;
+    expect(isl.assignStation('training_ground', a.uid)).toBeTrue();
+    expect(isl.assignStation('hero_hall', b.uid)).toBeTrue();
+    f.detectChanges();
+    const views = f.componentInstance.heroViews();
+    expect(views.map(v => v.uid).sort()).toEqual([a.uid, b.uid].sort());
+    expect(el.querySelectorAll('app-island-hero').length).toBe(2);
+    // a stationed hero only potters about its spot (never crosses the island)
+    const front = (id: string) => NAV_BY_ID[PLOT_BY_ID[BUILDING_BY_ID[id].plotId].walkInteractionPosition].pos;
+    const sim = (f.componentInstance as unknown as { sim: { step(dt: number): void; heroes: { heroId: number; currentPosition: { x: number; y: number } }[] } }).sim;
+    for (let i = 0; i < 600; i++) {
+      sim.step(0.1);
+      for (const h of sim.heroes) {
+        const p = front(h.heroId === a.uid ? 'training_ground' : 'hero_hall');
+        expect(Math.hypot(h.currentPosition.x - p.x, h.currentPosition.y - p.y)).toBeLessThan(80);
+      }
+    }
+    // tapping a station building opens its station drawer
+    f.componentInstance.tapBuilding('training_ground');
+    f.detectChanges();
+    expect(el.querySelector('.st-drawer')!.textContent).toContain(save.state().heroes.length ? 'ฮีโร่ประจำการ' : '');
     f.destroy();
   });
 

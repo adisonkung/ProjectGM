@@ -1,3 +1,4 @@
+import { IslandProfileComponent } from '../../shared/island-profile.component';
 import { A11yModule } from '@angular/cdk/a11y';
 import { Component, computed, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -36,7 +37,7 @@ export const HOME_NAV = [
  */
 @Component({
   selector: 'app-home',
-  imports: [A11yModule, RouterLink, LineIconComponent, HomeCardArtComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, LineIconComponent, HomeCardArtComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })

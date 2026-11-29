@@ -45,10 +45,12 @@ describe('AppComponent', () => {
     await router.navigateByUrl('/gacha');
     fixture.detectChanges();
     expect(fixture.componentInstance.ownChrome()).toBeTrue();
+    // the sky island (C4, 2026-11-30) draws its own header (back + home profile + wallet) too
     await router.navigateByUrl('/island');
     fixture.detectChanges();
     expect(fixture.componentInstance.immersive()).toBeTrue();
-    expect(links()).toEqual(['/home', '/heroes', '/team', '/armory', '/gacha', '/tower']);
+    expect(fixture.componentInstance.ownChrome()).toBeTrue();
+    expect(links()).toEqual([]);
     const buildingActions = ISLAND_BUILDINGS.flatMap(b => b.actions.map(a => ({ route: a.route, floor: actionUnlockFloor(b, a) })));
     for (const n of LOBBY_NAV.filter(n => !MAIN_NAV.some(core => core.path === n.path))) {
       expect(buildingActions.some(a => a.route === n.path && a.floor === 0)).withContext(n.path).toBeTrue();

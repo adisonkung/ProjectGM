@@ -18,6 +18,8 @@ export interface IslandHeroView {
   phase: number;
   /** at a building (small interaction sparkle) */
   interacting: boolean;
+  /** draw order override (a stationed hero stands on its building's ground, in front of that building) */
+  z?: number;
 }
 
 /** placeholder tint per class (heroes without a sprite sheet) */

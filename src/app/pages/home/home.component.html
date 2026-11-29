@@ -10,18 +10,7 @@
 
 <div class="board" [style.width.px]="boardW()" [style.height.px]="boardH()" [style.zoom]="scale()">
   <!-- profile + island name -->
-  <a class="profile" routerLink="/account" aria-label="บัญชีและรูปโปรไฟล์">
-    <span class="frame">
-      <i class="stud tl"></i><i class="stud tr"></i><i class="stud bl"></i><i class="stud br"></i>
-      <span class="well"><img [src]="account.portrait()" alt="รูปโปรไฟล์" /></span>
-    </span>
-    <span class="who">
-      <small><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path class="spark" d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z" /></svg>SKY ISLAND</small>
-      <b>{{ account.islandName() }}</b>
-      <i class="rule" aria-hidden="true"></i>
-    </span>
-  </a>
-
+  <app-island-profile class="profile" />
   <!-- top right: currencies + bag, news, mail, menu (banner + settings live in the menu panel) -->
   <div class="top-right">
     <div class="glass wallet">

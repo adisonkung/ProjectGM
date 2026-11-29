@@ -2,6 +2,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SaveService } from '../../core/services/save.service';
+import { IslandProfileComponent } from '../../shared/island-profile.component';
 import { formatCurrency } from '../../shared/format-currency';
 import { HomeBagComponent } from '../home/home-bag.component';
 import { LineIconComponent } from '../home/line-icon.component';
@@ -13,7 +14,7 @@ export interface HeaderResource { icon: string; label: string; value: string | n
 
 @Component({
   selector: 'app-collection-header',
-  imports: [A11yModule, RouterLink, HomeBagComponent, LineIconComponent, CollectionIconComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeBagComponent, LineIconComponent, CollectionIconComponent],
   templateUrl: './collection-header.component.html',
   styleUrl: './collection-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +24,9 @@ export class CollectionHeaderComponent {
   readonly subtitle = input.required<string>();
   readonly headingId = input.required<string>();
   readonly extra = input<HeaderResource | null>(null);
+  /** show the player's profile (same as the home page) instead of the page title — the sky island */
+  readonly profile = input(false);
+  readonly profileSize = input(70);
   private readonly save = inject(SaveService);
 
   readonly menuOpen = signal(false);

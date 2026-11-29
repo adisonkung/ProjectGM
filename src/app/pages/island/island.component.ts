@@ -1,5 +1,4 @@
 import { AccountService } from '../../core/services/account.service';
-import { ProfilePortraitComponent } from '../../shared/profile-portrait.component';
 import { Component, computed, effect, ElementRef, HostListener, inject, NgZone, OnDestroy, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { BUILDING_BY_ID, ISLAND_BUILDINGS, PLOT_BY_ID } from '../../core/data/island-layout';
@@ -8,16 +7,19 @@ import { HERO_BY_ID } from '../../core/data/heroes';
 import { CLASS_NAME } from '../../core/data/classes';
 import { STAGES } from '../../core/data/stages';
 import { IslandBuildingState, IslandEvent, IslandThemeDefinition } from '../../core/models/island';
-import { actionUnlockFloor, daySeed, islandStageName, pickRoamers, roamerCount, unlockFloorOf } from '../../core/rules/island';
+import { actionUnlockFloor, islandStageName, unlockFloorOf } from '../../core/rules/island';
+import { EXP, GOLD, isStation, STATION_BY_ID, STATION_CAP_HOURS, STATION_DEFS, STATION_SLOTS, stationOfHero, stationRate, stationView, StationView, suits } from '../../core/rules/stations';
+import { itemNameTh } from '../../core/rules/bag';
+import { CollectionHeaderComponent } from '../heroes/collection-header.component';
+import { DungeonRewardIconComponent } from '../dungeons/dungeon-reward-icon.component';
+import { CITY_SPOTS, CLASSIC_SPOTS, StationHero, StationSim } from '../../island/station-sim';
 import { IslandService } from '../../core/services/island.service';
 import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
 import { IslandHeroView } from '../../island/island-hero.component';
 import { IslandSceneComponent } from '../../island/island-scene.component';
 import { SkyCityComponent } from '../../island/sky-city.component';
-import { CityHero, CitySim } from '../../island/city-sim';
 import { SKY_PLOTS } from '../../core/data/sky-city';
-import { IslandSim, SimHero } from '../../island/island-sim';
 import { HeroPortraitComponent } from '../../shared/hero-portrait.component';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -52,9 +54,10 @@ const EVENT_TITLE: Record<IslandEvent['type'], string> = {
  */
 @Component({
   selector: 'app-island',
-  imports: [HeroStarsComponent, ProfilePortraitComponent, A11yModule, TowerOrnamentComponent, IslandDetailArtComponent, IslandSceneComponent, SkyCityComponent, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent, RouterLink],
+  imports: [HeroStarsComponent, CollectionHeaderComponent, DungeonRewardIconComponent, A11yModule, TowerOrnamentComponent, IslandDetailArtComponent, IslandSceneComponent, SkyCityComponent, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent, RouterLink],
   templateUrl: './island.component.html',
   styleUrl: './island.component.scss',
+  host: { '[style.--k]': 'uiScale()' },
 })
 export class IslandComponent implements OnInit, OnDestroy {
   private readonly save = inject(SaveService);
@@ -65,6 +68,14 @@ export class IslandComponent implements OnInit, OnDestroy {
   private readonly zone = inject(NgZone);
 
   readonly island = this.isl.island;
+  /** header / dock / station screens are authored at 1440 × 900 and shrink with the window (never grow) */
+  readonly uiScale = signal(this.measureScale());
+  private measureScale(): number {
+    if (typeof window === 'undefined') return 1;
+    return Math.max(0.5, Math.min(1, window.innerWidth / 1440, window.innerHeight / 900));
+  }
+  @HostListener('window:resize')
+  onResize(): void { this.uiScale.set(this.measureScale()); }
   /** browser full screen for the island view (desktop / Android; iPhone Safari has no element full screen) */
   private readonly stageEl = viewChild<ElementRef<HTMLElement>>('stage');
   readonly canFullscreen = typeof document !== 'undefined' && !!document.fullscreenEnabled;
@@ -92,10 +103,12 @@ export class IslandComponent implements OnInit, OnDestroy {
   readonly themeSheet = signal(false);
   readonly sheetsOpen = computed(() => !!this.selectedBuilding() || this.selectedHero() !== null || this.themeSheet());
   @HostListener('document:keydown.escape')
-  onSheetEscape(): void { if (this.sheetsOpen()) this.closeSheets(); }
+  onSheetEscape(): void {
+    if (this.picker()) this.closePicker();
+    else if (this.sheetsOpen() || this.drawer() || this.board()) this.closeSheets();
+  }
   openThemes(): void {
-    this.selectedBuilding.set(null);
-    this.selectedHero.set(null);
+    this.closeSheets();
     this.themeSheet.set(true);
   }
   /** picker preview: the theme's own sky + tower art */
@@ -166,7 +179,7 @@ export class IslandComponent implements OnInit, OnDestroy {
   // ---------------------------------------------------------------- heroes
   readonly mainUid = this.isl.mainHeroUid;
   readonly heroViews = signal<IslandHeroView[]>([]);
-  private sim: IslandSim | CitySim | null = null;
+  private sim: StationSim | null = null;
   private raf = 0;
   private last = 0;
   private acc = 0;
@@ -193,7 +206,8 @@ export class IslandComponent implements OnInit, OnDestroy {
     if (!h) return null;
     const t = HERO_BY_ID[h.templateId];
     return { h, t, cls: CLASS_NAME[t.cls], power: this.roster.power(h), isMain: this.mainUid() === h.uid,
-      level: this.roster.progress(h).level, star: this.roster.star(h), art: heroArt(t.id), skills: this.roster.skills(h) };
+      level: this.roster.progress(h).level, star: this.roster.star(h), art: heroArt(t.id), skills: this.roster.skills(h),
+      station: stationOfHero({ ...this.save.state(), island: this.island() }, h.uid) };
   });
 
   // ---------------------------------------------------------------- HUD
@@ -225,12 +239,16 @@ export class IslandComponent implements OnInit, OnDestroy {
         if (ev) this.eventTimer = setTimeout(() => this.phase.set('reveal'), ev.buildingId ? 750 : 50);
       });
     });
-    // roaming party follows the main hero / island stage / revealed buildings
+    // island heroes = the stationed heroes only, each by its own building (rebuilt when a line-up changes)
     effect(() => {
-      const main = this.mainUid();
-      const stage = this.island().islandProgressionStage;
+      const crew = this.crewKey();
       this.isCity();
-      untracked(() => this.buildSim(main, stage));
+      untracked(() => this.buildSim(crew));
+    });
+    // produce ticks on screen
+    effect(onCleanup => {
+      const id = setInterval(() => this.clock.set(Date.now()), 5000);
+      onCleanup(() => clearInterval(id));
     });
     effect(() => {
       const unlocked = Object.values(this.display()).filter(b => b.isUnlocked).map(b => b.buildingId);
@@ -247,15 +265,19 @@ export class IslandComponent implements OnInit, OnDestroy {
     cancelAnimationFrame(this.raf);
     clearTimeout(this.eventTimer);
     clearTimeout(this.entranceTimer);
+    clearTimeout(this.toastTimer);
   }
 
-  private buildSim(mainUid: number | null, stage: number): void {
-    const s = this.save.state();
-    const main = s.heroes.find(h => h.uid === mainUid);
-    const extra = pickRoamers(s.heroes, s.team, mainUid, roamerCount(stage, s.heroes.length), daySeed());
-    const list = [...(main ? [main] : []), ...extra].map(h => ({ uid: h.uid, templateId: h.templateId, cls: HERO_BY_ID[h.templateId].cls, isMain: h.uid === mainUid }));
-    const unlocked = Object.values(this.display()).filter(b => b.isUnlocked).map(b => b.buildingId);
-    this.sim = this.isCity() ? new CitySim(list, unlocked) : new IslandSim(list, unlocked);
+  /** who works where, as a stable key (the sim is rebuilt only when this changes) */
+  private readonly crewKey = computed(() => JSON.stringify(Object.entries(this.island().stations ?? {}).map(([id, st]) => [id, st.uids])));
+  private buildSim(key: string): void {
+    const heroes = this.save.state().heroes;
+    const crew = (JSON.parse(key) as [string, number[]][]).flatMap(([buildingId, uids]) => uids.flatMap((uid, slot) => {
+      const h = heroes.find(x => x.uid === uid);
+      const t = h && HERO_BY_ID[h.templateId];
+      return t ? [{ uid, templateId: t.id, cls: t.cls, buildingId, slot }] : [];
+    }));
+    this.sim = new StationSim(crew, this.isCity() ? CITY_SPOTS : CLASSIC_SPOTS);
     this.publish();
   }
 
@@ -277,28 +299,225 @@ export class IslandComponent implements OnInit, OnDestroy {
 
   private publish(): void {
     if (!this.sim) return;
-    const views = (this.sim.heroes as (SimHero | CityHero)[]).map((h, i) => ({
+    const views = (this.sim.heroes as StationHero[]).map((h, i) => ({
       uid: h.heroId, templateId: h.templateId, name: HERO_BY_ID[h.templateId]?.name ?? '', cls: h.cls,
       x: h.currentPosition.x, y: h.currentPosition.y, walking: h.walking, facingLeft: h.facingLeft, isMain: h.isMainHero,
       phase: (this.cycle * (h.walking ? 2.4 : 0.5) + i * 0.37) % 1, interacting: h.currentState === 'BUILDING_IDLE',
+      // in front of its own building even when standing inside the landmark's art box (training yard, forge yard)
+      ...(this.isCity() && SKY_PLOTS[h.buildingId]?.art ? { z: Math.max(10 + Math.round(h.currentPosition.y), 11 + SKY_PLOTS[h.buildingId].art!.z) } : {}),
     }));
     this.zone.run(() => this.heroViews.set(views));
+  }
+
+
+  // ---------------------------------------------------------------- hero stations (rules: core/rules/stations.ts)
+  readonly clock = signal(Date.now());
+  readonly slotsPerStation = STATION_SLOTS;
+  readonly capHours = STATION_CAP_HOURS;
+  private readonly stationGame = computed(() => ({ ...this.save.state(), island: this.island() }));
+  readonly stations = computed<Record<string, StationView>>(() => {
+    const g = this.stationGame(), now = this.clock();
+    return Object.fromEntries(STATION_DEFS.map(d => [d.buildingId, stationView(g, d.buildingId, now)]));
+  });
+  /** open stations with something to collect */
+  readonly readyIds = computed(() => Object.values(this.stations()).filter(v => v.open && v.ready).map(v => v.def.buildingId));
+  readonly stationedCount = computed(() => Object.values(this.stations()).reduce((n, v) => n + v.uids.length, 0));
+  readonly openSlots = computed(() => Object.values(this.stations()).filter(v => v.open).length * STATION_SLOTS);
+  readonly drawer = signal<string | null>(null);
+  readonly board = signal(false);
+  readonly picker = signal<{ buildingId: string; slot: number } | null>(null);
+  readonly pickFilter = signal<string>('suited');
+  readonly picked = signal<number | null>(null);
+  readonly toast = signal('');
+  private toastTimer?: ReturnType<typeof setTimeout>;
+
+  heroCard(uid: number) {
+    const h = this.save.state().heroes.find(x => x.uid === uid);
+    const t = h && HERO_BY_ID[h.templateId];
+    if (!h || !t) return null;
+    return { uid, id: t.id, name: t.name, cls: t.cls, className: CLASS_NAME[t.cls], level: this.roster.progress(h).level, portrait: heroArt(t.id)?.portrait };
+  }
+  bdef = (id: string) => BUILDING_BY_ID[id];
+  className = (c: string) => CLASS_NAME[c as keyof typeof CLASS_NAME];
+  pct = (f: number) => Math.round(f * 100) + '%';
+  buildingName = (id: string) => BUILDING_BY_ID[id]?.name ?? id;
+  thumb = (id: string) => SKY_PLOTS[id]?.art?.src ?? null;
+  matchNames = (id: string) => STATION_BY_ID[id].match.map(c => CLASS_NAME[c]).join(' · ');
+  suited = (id: string, uid: number) => {
+    const h = this.save.state().heroes.find(x => x.uid === uid);
+    return !!h && suits(STATION_BY_ID[id], HERO_BY_ID[h.templateId].cls);
+  };
+  /** product lines of a rate / store record (main product first) */
+  products(rec: Record<string, number>): { key: string; name: string; amount: number }[] {
+    return Object.entries(rec).filter(([, v]) => v > 1e-9).map(([key, amount]) => ({
+      key, amount, name: key === GOLD ? 'ทอง' : key === EXP ? 'EXP ฮีโร่' : itemNameTh(key),
+    }));
+  }
+  /** 1,234 · 12.5 · 1.25 · 0.042 */
+  num(v: number): string {
+    const trim = (t: string) => t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+    return v >= 100 ? Math.floor(v).toLocaleString('en-US') : v >= 10 ? trim(v.toFixed(1)) : v >= 1 ? trim(v.toFixed(2)) : v > 0 ? trim(v.toFixed(3)) : '0';
+  }
+  /** h:mm */
+  hm(hours: number | null): string {
+    if (hours == null) return '—';
+    const m = Math.round(hours * 60);
+    return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+  }
+  /** main product rate per hour as text (e.g. "EXP 24.5") */
+  mainRate(v: StationView): string {
+    const p = this.products(v.rate)[0];
+    return p ? this.num(p.amount) : '0';
+  }
+  collectLabel(v: StationView): string {
+    const p = this.products(v.stored)[0];
+    return p ? `${p.key === GOLD ? 'ทอง' : p.key === EXP ? 'EXP' : ''} ${this.num(p.amount)}`.trim() + (this.products(v.stored).length > 1 ? ' +' : '') : '';
+  }
+
+  // the C4 building dock (grouped like the design board)
+  private readonly dockGroups: [string, string[]][] = [
+    ['ฝึกฝน', ['training_ground', 'skill_shrine', 'ascension_shrine']],
+    ['ผลิต & พักผ่อน', ['equipment_workshop', 'hero_hall']],
+    ['ผจญภัย', ['challenge_board', 'expedition_dock', 'endgame_facility']],
+  ];
+  readonly dock = computed(() => {
+    const d = this.display(), c = this.cleared(), st = this.stations(), ruins = new Set(this.usableRuins());
+    return this.dockGroups.map(([title, ids]) => ({
+      title,
+      cards: ids.map(id => {
+        const def = BUILDING_BY_ID[id];
+        const open = !!d[id]?.isUnlocked;
+        const v = st[id];
+        let tag = '', sub = '';
+        if (!open && !ruins.has(id)) { tag = 'ล็อก'; sub = `ปลดที่ชั้น ${unlockFloorOf(def)}`; }
+        else if (def.future) { sub = 'เร็ว ๆ นี้'; }
+        else if (v && open) {
+          if (v.ready) { tag = 'เก็บได้'; sub = this.collectLabel(v) + ' พร้อมเก็บ'; }
+          else if (v.noSource) sub = `ปลด ${v.def.needs} ก่อน`;
+          else sub = `ประจำการ ${v.uids.length}/${STATION_SLOTS} · ${v.def.product}`;
+        } else sub = def.actions.find(a => c >= actionUnlockFloor(def, a))?.label ?? def.description;
+        return { id, name: def.name, thumb: this.thumb(id), tag, sub, locked: tag === 'ล็อก' };
+      }),
+    }));
+  });
+
+  readonly drawerView = computed(() => {
+    const id = this.drawer();
+    if (!id) return null;
+    const v = this.stations()[id];
+    const st = this.display()[id];
+    return { id, v, level: st?.progressionLevel ?? 0, name: this.buildingName(id), crew: v.uids.map(u => this.heroCard(u)).filter(x => !!x),
+      stored: this.products(v.stored), rate: this.products(v.rate), capMain: (this.products(v.rate)[0]?.amount ?? 0) * STATION_CAP_HOURS };
+  }
+  );
+  readonly boardRows = computed(() => STATION_DEFS.map(d => {
+    const v = this.stations()[d.buildingId];
+    return { id: d.buildingId, name: this.buildingName(d.buildingId), level: this.display()[d.buildingId]?.progressionLevel ?? 0, v,
+      crew: v.uids.map(u => this.heroCard(u)), rate: this.products(v.rate)[0] ?? null };
+  }));
+
+  readonly pickerView = computed(() => {
+    const p = this.picker();
+    if (!p) return null;
+    const g = this.stationGame();
+    const v = this.stations()[p.buildingId];
+    const def = STATION_BY_ID[p.buildingId];
+    const filter = this.pickFilter();
+    const all = g.heroes.map(h => {
+      const card = this.heroCard(h.uid)!;
+      const at = stationOfHero(g, h.uid);
+      return { ...card, at, here: at === p.buildingId, suits: suits(def, card.cls) };
+    });
+    const list = all.filter(h => filter === 'all' ? true : filter === 'suited' ? h.suits : filter === 'free' ? !h.at : h.cls === filter)
+      .sort((a, b) => Number(!!a.at) - Number(!!b.at) || Number(b.suits) - Number(a.suits) || b.level - a.level);
+    const uid = this.picked();
+    const cur = v.uids[p.slot] ?? null;
+    const next = uid == null ? null : (() => {
+      const uids = [...v.uids];
+      if (p.slot < uids.length) uids[p.slot] = uid; else uids.push(uid);
+      return [...new Set(uids)];
+    })();
+    const before = this.products(v.rate)[0]?.amount ?? 0;
+    const after = next ? this.products(stationRate(def, g, next))[0]?.amount ?? 0 : before;
+    const classes = [...new Set(all.map(h => h.cls))];
+    return { ...p, name: this.buildingName(p.buildingId), list, classes, chosen: uid == null ? null : all.find(h => h.uid === uid) ?? null,
+      current: cur == null ? null : this.heroCard(cur), before, after, product: v.def.product,
+      fullBefore: before > 0 ? STATION_CAP_HOURS : null, fullAfter: after > 0 ? STATION_CAP_HOURS * (before / after) : null };
+  });
+
+  openDrawer(id: string): void {
+    this.closeSheets();
+    this.drawer.set(id);
+  }
+  openBoard(): void {
+    this.closeSheets();
+    this.board.set(true);
+  }
+  openPicker(buildingId: string, slot: number): void {
+    this.picked.set(this.stations()[buildingId].uids[slot] ?? null);
+    this.pickFilter.set(this.save.state().heroes.some(h => suits(STATION_BY_ID[buildingId], HERO_BY_ID[h.templateId].cls)) ? 'suited' : 'all');
+    this.picker.set({ buildingId, slot });
+  }
+  closePicker(): void {
+    this.picker.set(null);
+    this.picked.set(null);
+  }
+  confirmPick(): void {
+    const p = this.picker(), uid = this.picked();
+    if (!p || uid == null) return;
+    const v = this.stations()[p.buildingId];
+    if (v.uids[p.slot] !== uid) this.isl.assignStation(p.buildingId, uid, p.slot < v.uids.length ? p.slot : undefined);
+    this.clock.set(Date.now());
+    this.closePicker();
+  }
+  unstation(buildingId: string, uid: number): void {
+    this.isl.removeStation(buildingId, uid);
+    this.clock.set(Date.now());
+  }
+  autoStation(): void {
+    this.isl.autoAssignStations();
+    this.clock.set(Date.now());
+  }
+  collect(ids: string[]): void {
+    if (!ids.length) return;
+    const r = this.isl.collectStations(ids);
+    this.clock.set(Date.now());
+    const parts = [
+      ...(r.exp ? [`EXP ${r.exp.toLocaleString('en-US')} (ฮีโร่ประจำการ)`] : []),
+      ...(r.gold ? [`ทอง ${r.gold.toLocaleString('en-US')}`] : []),
+      ...r.items.map(i => `${itemNameTh(i.itemId)} ×${i.count.toLocaleString('en-US')}`),
+    ];
+    // item fractions below one piece wait in the carry and join the next collection
+    const carry = r.partial && !r.items.length ? 'ของชิ้นย่อยสะสมไว้รวมกับรอบหน้า' : '';
+    this.toast.set(parts.length ? 'ได้รับ ' + parts.join(' · ') : carry || 'ยังไม่มีของให้เก็บ');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(''), 3600);
   }
 
   // ---------------------------------------------------------------- interactions
   tapBuilding(id: string): void {
     if (this.current()) return; // an event is playing
+    if (isStation(id) && this.display()[id]?.isUnlocked) return this.openDrawer(id);
+    this.drawer.set(null);
+    this.board.set(false);
     this.selectedHero.set(null);
     this.themeSheet.set(false);
     this.selectedBuilding.set(id);
   }
   tapHero(uid: number): void {
     if (this.current()) return;
-    this.selectedBuilding.set(null);
-    this.themeSheet.set(false);
+    this.closeSheets();
     this.selectedHero.set(uid);
   }
+  /** the building's own menu (its features), from the station drawer */
+  buildingMenu(id: string): void {
+    this.closeSheets();
+    this.selectedBuilding.set(id);
+  }
   closeSheets(): void {
+    this.drawer.set(null);
+    this.board.set(false);
+    this.closePicker();
     this.selectedBuilding.set(null);
     this.selectedHero.set(null);
     this.themeSheet.set(false);

@@ -1,5 +1,13 @@
 # Current Development State
 
+## Sky island C4 + hero stations — Claude, 2026-11-30
+
+- Branch `wip/claude-island-stations` stacked on `wip/claude-battle-layout` (0001–0004 unmerged); this adds 0005+. Not on master.
+- `/island` = canvas layout C4: own header (back + shared `app-island-profile` + wallet), island locked in the middle (`app-sky-city [locked]`), grouped building dock + collect box + tower CTA. Scales with `--k` from 1440×900.
+- Hero stations (user numbers): full station = 1 repeat run of the best unlocked matching dungeon per 8 h, ⅓ per hero, suited class +20 %, store 12 h; ศาลเสด็จขึ้น and โรงเตี๊ยม make gold. Rules `core/rules/stations.ts`, save `PlayerIsland.stations` (optional, normalized). Drawer / board / picker in `pages/island`.
+- Island heroes = stationed heroes only, standing by their building (`island/station-sim.ts`, spots in `sky-city-layout.json` `work`).
+- Open: phone layout for the island page; `IslandSim` / `CitySim` now unused by the page.
+
 ## Battle pause / victory / defeat: Phantom Slash (crimson) — Claude, 2026-11-30
 
 Tower and daily-dungeon fights use canvas design "Phantom Slash" (user picked crimson; no stars or shards) for the pause menu and the result screen; the lab keeps its old cards. `battle-slash.scss`, markup in `battle.component.html` (`.slash-overlay` > `.slash-stage`, a 1440×900 composition scaled to the window by `slashScale`). Pause: title plate, stage · wave · time left, เล่นต่อ / เริ่มใหม่ / ออกจากด่าน, speed x1/x2/x4 (`setSpeed`), auto-ult switch, team cards (HP, ULT). Victory: ชัยชนะ! plate, FLOOR n / DUNGEON CLEARED, time · deaths · mode score · farm stars, hero EXP cards from `expStrip` (party HP cards when no EXP was given), reward tiles (EXP, items with fractions, gold, equipment), next floor or play again, back. Defeat / timeout: grey band and silver title, reason · wave reached · time, fallen heroes grey with a ล้ม stamp, no-reward note, tips with links to /team, /heroes, /forge, retry and back. Classes `.menu` / `.result-card` kept for the specs. Phones get the same composition scaled down (small text) — a phone layout is still to do.

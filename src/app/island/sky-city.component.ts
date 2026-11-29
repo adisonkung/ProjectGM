@@ -46,6 +46,8 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   readonly towerStage = input(0);
   readonly enteringTower = input(false);
   readonly referenceLook = input(false);
+  /** the island stays put in its frame (no drag / wheel / zoom) — the sky island page (C4) */
+  readonly locked = input(false);
   readonly buildingTap = output<string>();
   readonly heroTap = output<number>();
 
@@ -127,7 +129,11 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   constructor() {
     effect(() => {
       const f = this.focus();
-      untracked(() => { if (f) this.panTo(f.x, f.y, true); });
+      untracked(() => {
+        if (f) this.panTo(f.x, f.y, true);
+        // a locked island goes back to the middle of its frame once an event is over
+        else if (this.locked() && this.fitted) this.panTo(SKY_BASE.w * .51, SKY_BASE.y + SKY_BASE.h / 2, true);
+      });
     });
   }
 
@@ -241,7 +247,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   suppressClick = false;
 
   onPointerDown(e: PointerEvent): void {
-    if (this.drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (this.locked() || this.drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
     cancelAnimationFrame(this.tween);
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, px: this.panX(), py: this.panY(), moved: false };
   }
@@ -275,6 +281,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   /** wheel / trackpad pans the city (ctrl / pinch = zoom when enabled); the page itself never scrolls */
   onWheel(e: WheelEvent): void {
     e.preventDefault();
+    if (this.locked()) return;
     this.zone.run(() => {
       if (e.ctrlKey) return this.setZoom(this.zoom() * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
       const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;

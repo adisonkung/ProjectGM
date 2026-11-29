@@ -150,3 +150,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 // At distant Home scales, show compact building emblems; the full name remains on the tap target and on focus.
 .reference-look.compact-labels .plate { padding:8px; b { gap:0; } .plate-name { display:none; } small { display:none; } }
 .reference-look.compact-labels .hit:is(:hover,:focus-visible,.sel) + .plate { padding:8px 14px; b { gap:7px; font-size:12px; } .plate-name { display:inline; } small { display:block; } }
+
+// sky island page (C4): the island is fixed in its frame
+.vp.locked { cursor: default; }
+.vp.locked ~ .fxq { top: auto; right: 22px; bottom: calc(var(--home-scene-bottom, 230px) - 4px); }
