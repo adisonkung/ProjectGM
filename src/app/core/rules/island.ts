@@ -1,3 +1,4 @@
+import { normalizeStations } from './stations';
 import { islandNameError, normalizeIslandName } from './account';
 import { DEFAULT_THEME_ID, ISLAND_THEMES, THEME_ALIASES } from '../data/island-themes';
 import { BUILDING_BY_ID, ISLAND_BUILDINGS, ISLAND_STAGES, MAX_EXTRA_ROAMERS } from '../data/island-layout';
@@ -72,7 +73,7 @@ const themeIdOf = (id?: string) => {
 };
 
 /** load-time repair: unknown theme → default, missing / sold main hero → default, missing buildings → derived */
-export function normalizeIsland(raw: Partial<PlayerIsland> | undefined, s: Pick<GameState, 'cleared' | 'heroes' | 'team'>): PlayerIsland {
+export function normalizeIsland(raw: Partial<PlayerIsland> | undefined, s: Pick<GameState, 'cleared' | 'heroes' | 'team'>, now = Date.now()): PlayerIsland {
   if (!raw || raw.version !== 1) return newIsland(s.cleared, s.heroes, s.team);
   const owned = new Set(s.heroes.map(h => h.uid));
   const base = newIsland(s.cleared, s.heroes, s.team);
@@ -92,8 +93,10 @@ export function normalizeIsland(raw: Partial<PlayerIsland> | undefined, s: Pick<
     islandProgressionStage: raw.islandProgressionStage ?? base.islandProgressionStage,
     pendingEvents: (raw.pendingEvents ?? []).filter(e => e.buildingId == null || !!BUILDING_BY_ID[e.buildingId]),
     ...(raw.buildingSkinOverrides ? { buildingSkinOverrides: raw.buildingSkinOverrides } : {}),
+    ...withStations(normalizeStations(raw.stations, s.heroes, now)),
   };
 }
+const withStations = (st: PlayerIsland['stations']) => (st && Object.keys(st).length ? { stations: st } : {});
 
 /**
  * Compare the saved island with the tower progress → updated island + NEW progression events (appended to the queue).

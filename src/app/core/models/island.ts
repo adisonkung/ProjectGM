@@ -297,6 +297,18 @@ export interface PlayerIsland {
   pendingEvents: IslandEvent[];
   /** future cosmetic store: building id → skin id (overrides the theme) */
   buildingSkinOverrides?: Record<string, string>;
+  /** hero stations: building id → who works there + produce waiting (rules: core/rules/stations.ts) */
+  stations?: Record<string, StationState>;
+}
+
+/** one building's hero station (saved) */
+export interface StationState {
+  /** stationed hero uids (≤ 3; a hero works in one building at a time and still fights) */
+  uids: number[];
+  /** epoch ms the store was last brought up to date */
+  since: number;
+  /** produce waiting to be collected (item id / 'gold' / 'exp' → amount, may be fractional) */
+  stored: Record<string, number>;
 }
 
 // ------------------------------------------------------------------ runtime (never saved)

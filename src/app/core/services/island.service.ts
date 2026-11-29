@@ -2,6 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { IslandVisitView, PlayerIsland } from '../models/island';
 import { islandVisitView, normalizeIsland, setMainHero, setTheme, syncIsland } from '../rules/island';
 import { SaveService } from './save.service';
+import { assignHero, autoAssign, collectStations, removeHero } from '../rules/stations';
 
 /** Home Island state on the saved game (rules in core/rules/island.ts) */
 @Injectable({ providedIn: 'root' })
@@ -57,6 +58,36 @@ export class IslandService {
     const next = setTheme(this.island(), themeId);
     if (next) this.save.update(st => ({ ...st, island: { ...next, map: 'classic' } }));
     return !!next;
+  }
+
+  // ---------------------------------------------------------------- hero stations (rules: core/rules/stations.ts)
+  /** island must exist in the save before a station changes */
+  private ensureIsland(): void {
+    if (!this.save.state().island) this.save.update(st => ({ ...st, island: this.island() }));
+  }
+  assignStation(buildingId: string, uid: number, slot?: number): boolean {
+    this.ensureIsland();
+    const next = assignHero(this.save.state(), buildingId, uid, Date.now(), slot);
+    if (next) this.save.update(() => next);
+    return !!next;
+  }
+  removeStation(buildingId: string, uid: number): void {
+    this.ensureIsland();
+    this.save.update(st => removeHero(st, buildingId, uid, Date.now()));
+  }
+  /** collect one / several buildings → what was gained (for the toast) */
+  collectStations(ids: string[]): { items: { itemId: string; count: number }[]; gold: number; exp: number; partial: boolean } {
+    this.ensureIsland();
+    const before = this.save.state().inventory;
+    const r = collectStations(this.save.state(), ids, Date.now());
+    this.save.update(() => r.state);
+    // what actually landed in the bag (whole items / fragments; smaller fractions wait in the carry)
+    const items = Object.entries(r.state.inventory).map(([itemId, n]) => ({ itemId, count: n - (before[itemId] ?? 0) })).filter(x => x.count > 0);
+    return { items, gold: r.gold, exp: r.exp, partial: r.gained.length > 0 };
+  }
+  autoAssignStations(): void {
+    this.ensureIsland();
+    this.save.update(st => autoAssign(st, Date.now()));
   }
 
   /** what a visitor would see (future online "Visit Island") */
