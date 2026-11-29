@@ -437,11 +437,11 @@ export class SpriteLabComponent implements OnDestroy {
     if (this.loop() && a === 'die') this.at(len + 1.2, () => (this.set(HERO_ID, 'idle'), this.play('die')));
   }
 
-  private monsterEffect(name:string,at:{r:number;c:number},owner?:number,track?:FxView['track']):void {
+  private monsterEffect(name:string,at:{r:number;c:number},owner?:number,track?:FxView['track'],pose?:Pick<FxView,'flip'|'follow'|'loop'>):void {
     const d=FX[name],m=this.actorMonster();if(!d)return;
-    const offset=fxOffset(name,owner===1?m?.animation.sheet:undefined),flip=this.faceLeft();
+    const offset=fxOffset(name,owner===1?m?.animation.sheet:undefined),flip=pose?.flip??this.faceLeft();
     const f:FxView={id:++this.id,...at,name,angle:0,flip,offset,under:d.layer==='under',owner,managed:!!track,track,
-      follow:fxAttached(name)?owner:undefined,stretch:d.toBoardEdge?edgeBeamStretch(d,at.c,flip,offset):undefined};
+      follow:pose?.follow??(fxAttached(name)?owner:undefined),loop:pose?.loop,stretch:d.toBoardEdge?edgeBeamStretch(d,at.c,flip,offset):undefined};
     this.fx.update(l=>[...l,f]);
     if(!track)this.at((fxDuration(name)+50)/1000,()=>this.fx.update(l=>l.filter(x=>x.id!==f.id)));
   }
@@ -517,15 +517,19 @@ export class SpriteLabComponent implements OnDestroy {
         }else if(e.type==='fx'&&id(e.src)===1){
           // cast FX (Alpha Howl, Mist Shift, Call of the Forest charge …) — the engine starts it so its activation frame lands on SKILL_ACTIVATE
           this.monsterEffect(e.name,current,1);
+        }else if(e.type==='buff'){
+          const target=this.units().find(u=>u.id===id(e.dst));
+          const name=appliedStatusFx(id(e.src)===1?m.animation.sheet:this.units().find(u=>u.id===id(e.src))?.sprite,e.buff);
+          if(name&&target)this.monsterEffect(name,target,undefined,undefined,{follow:fxAttached(name)?target.id:undefined});
         }else if(e.type==='summon'){
           this.note(sample.t,'อัญเชิญ '+(MONSTERS[this.reviewExtras().get(id(e.dst)??-1)??'']?.name??'มอนสเตอร์'));
         }else if(e.type==='groundWave'){
           const durationMs=e.duration*1000;
-          this.monsterEffect(e.fx,e.at,1,{durationMs,alpha:[[0,1],[durationMs-80,1],[durationMs,0]],motion:[[0,0,0],[durationMs,e.speed*e.duration*100,0]]});
+          this.monsterEffect(e.fx,e.at,1,{durationMs,alpha:[[0,1],[durationMs-80,1],[durationMs,0]],motion:[[0,0,0],[durationMs,e.speed*e.duration*100,0]]},{flip:e.left});
         }else if(e.type==='monsterGround'){
           if(e.replace)this.fx.update(l=>l.filter(f=>f.owner!==1));
           for(const at of e.cells){const follow=e.followTarget!=null?id(e.followTarget):undefined;const point=follow!=null?pos[follow]:at,duration=e.durationMs??fxDuration(e.fx);
-            this.monsterEffect(e.fx,point??at,1,{durationMs:duration,alpha:[[0,1],[Math.max(0,duration-90),1],[duration,0]]});
+            this.monsterEffect(e.fx,point??at,1,{durationMs:duration,alpha:[[0,1],[Math.max(0,duration-90),1],[duration,0]]},{flip:e.flip,follow,loop:e.loop});
           }
         }else if(e.type==='monsterBeam'){
           const d=FX[e.fx],offset=fxOffset(e.fx,m.animation.sheet),x=current.c+.5+offset[0]/100*(this.faceLeft()?-1:1),y=current.r+.5+offset[1]/100;

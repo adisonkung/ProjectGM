@@ -1137,6 +1137,17 @@ for (const name of ['wooden-disciple','training-wisp','spirit-examiner','grand-t
   }))];
 }
 
+SHEETS['enemy-grand-training-sentinel.png'].monsterFx = {
+  slam: { activate: ['training-slam-front', 'training-slam-back'] },
+};
+SHEETS['enemy-spirit-examiner.png'].monsterFx = {
+  chant: { cast: ['training-chant-staff'] },
+};
+SHEETS['enemy-spirit-examiner.png'].appliedStatusFx = { rally_haste: 'training-chant-buff' };
+SHEETS['enemy-ancient-forge-guardian.png'].monsterFx = {
+  core: { cast: ['forge-core-body-charge', 'forge-core-vent-rear', 'forge-core-vent-mid', 'forge-core-vent-front'] },
+};
+
 for (const name of ['young-treant', 'elder-treant', 'dark-shaman', 'corrupted-treant', 'mist-witch'] as const) {
   const sheet = `enemy-fa-${name}.png` as const;
   SHEETS[sheet].displayScale = approvedMonsterScale(sheet);

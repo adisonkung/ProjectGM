@@ -94,7 +94,7 @@ export type BattleEvent =
   /** CAST_PROGRESS: every 25% of the cast */
   | { type: 'castProgress'; src: number; skill: string; pct: number }
   /** Event-owned fixed ground warnings/releases; no sprite-frame gameplay checks. */
-  | { type: 'monsterGround'; src: number; skill: string; cells: Cell[]; fx: string; durationMs?: number; warning?: boolean; followTarget?: number; retainOnActivate?: boolean; replace?: boolean; flip?: boolean }
+  | { type: 'monsterGround'; src: number; skill: string; cells: Cell[]; fx: string; durationMs?: number; warning?: boolean; followTarget?: number; retainOnActivate?: boolean; replace?: boolean; flip?: boolean; loop?: boolean }
   | { type: 'monsterBeam'; src: number; skill: string; lane: number; fx: string; emitterFx: string; durationMs: number }
   /** SKILL_ACTIVATED: the cast reached its activation point (effects applied now). */
   | { type: 'skillActivated'; src: number; skill: string; name: string; targets: number[] }
@@ -398,6 +398,7 @@ export class BattleEngine {
   private listeners: ((e: BattleEvent) => void)[] = [];
 
   private readonly rng: () => number;
+  private readonly visualRng: () => number;
   private readonly stage: StageDef;
   private readonly templates: Record<string, EnemyTemplate>;
   private events = new EventQueue(e => this.listeners.forEach(l => l(e)));
@@ -429,7 +430,9 @@ export class BattleEngine {
       cfg = { ...cfg, stage: { ...cfg.stage, enemies: [], rounds: undefined,
         waveEvery: undefined, waves: undefined, waveDefs: [{ spawns }] } };
     }
-    this.rng = createRng(cfg.seed ?? Date.now());
+    const seed = cfg.seed ?? Date.now();
+    this.rng = createRng(seed);
+    this.visualRng = createRng(seed ^ 0x9e3779b9);
     this.stage = cfg.stage;
     this.templates = cfg.enemyTemplates;
     this.autoUlt = cfg.autoUlt ?? false;
@@ -1716,9 +1719,18 @@ export class BattleEngine {
           const left = u.actionFacing?.left ?? u.side === 'enemy';
           const t = aim ?? foes()[0];
           if (!t) break;
-          const endpoint = eff.straight ? { ...t, pos: { r: u.pos.r, c: u.pos.c + (left ? -1 : 1) * projectile.speed * projectile.maxLifetime } } : t;
-          this.fireProjectile(u, endpoint, { id: def.id, projectileId: eff.projectileId, delivery: 'PROJECTILE', damageMultiplier: eff.mul,
-            damageType: projectile.damageType, clip: def.clip ?? '', event: 'SKILL_ACTIVATE', hitTolerance: 0 }, !!eff.straight);
+          const attack: AttackDefinition = { id: def.id, projectileId: eff.projectileId, delivery: 'PROJECTILE',
+            damageMultiplier: eff.mul, damageType: projectile.damageType, clip: def.clip ?? '', event: 'SKILL_ACTIVATE', hitTolerance: 0 };
+          if (!eff.straight) {
+            this.fireProjectile(u, t, attack);
+            break;
+          }
+          const sides = eff.bothDirections ? [left ? -1 : 1, left ? 1 : -1] : [left ? -1 : 1];
+          const hitIds = eff.bothDirections ? new Set<number>() : undefined;
+          for (const side of sides) {
+            const endpoint = { ...t, pos: { r: u.pos.r, c: u.pos.c + side * projectile.speed * projectile.maxLifetime } };
+            this.fireProjectile(u, endpoint, attack, true, hitIds);
+          }
           break;
         }
         case 'KNOCKBACK':
@@ -1962,12 +1974,14 @@ export class BattleEngine {
       this.activateMonsterSkill(u, c.def, c.target, c.leapStarted, c.groundCells);
       const v = c.def.stagedFx;
       if (v?.residual) {
-        const cells = c.groundCells ?? [{ ...u.pos }], wave = this.flow.waveIndex;
-        const flip = u.actionFacing?.left;
+        const heroes = v.residualAtRandomHero ? this.units.filter(target => isPlayerUnit(target) && this.isValidTarget(u, target)) : [];
+        const chosen = heroes.length ? heroes[Math.floor(this.visualRng() * heroes.length)] : undefined;
+        const cells = v.residualAtRandomHero ? (chosen ? [{ ...chosen.pos }] : []) : c.groundCells ?? [{ ...u.pos }];
+        const wave = this.flow.waveIndex, flip = u.actionFacing?.left;
         this.later(v.mainDuration - v.hitLead, u, () => {
-          if (!u.alive || this.result || this.flow.waveIndex !== wave) return;
+          if (!cells.length || !u.alive || this.result || this.flow.waveIndex !== wave) return;
           this.events.push({ type: 'monsterGround', src: u.id, skill: c.def.id, cells, fx: v.residual!,
-            durationMs: (v.residualDuration ?? 1) * 1000, retainOnActivate: true, flip });
+            durationMs: (v.residualDuration ?? 1) * 1000, retainOnActivate: true, flip, loop: v.residualAtRandomHero });
         });
       }
       this.events.push({ type: 'castDone', src: u.id, skill: c.def.name });
@@ -2673,7 +2687,7 @@ export class BattleEngine {
 
   // ---------------------------------------------------------------- projectiles (colliding)
 
-  private fireProjectile(u: BattleUnit, t: BattleUnit, attack: AttackDefinition, groundWave = false): void {
+  private fireProjectile(u: BattleUnit, t: BattleUnit, attack: AttackDefinition, groundWave = false, hitIds?: Set<number>): void {
     const def = PROJECTILES[attack.projectileId ?? ''];
     if (!def) return;
     const dx = t.pos.c - u.pos.c;
@@ -2692,7 +2706,7 @@ export class BattleEngine {
       age: 0,
       damage: effectiveAttack(u) * attack.damageMultiplier * def.damageMultiplier,
       sourceId: attack.id,
-      ...(def.hits === 'PIERCING' ? { hitIds: new Set<number>(), wave: this.flow.waveIndex } : {}),
+      ...(def.hits === 'PIERCING' ? { hitIds: hitIds ?? new Set<number>(), wave: this.flow.waveIndex } : {}),
     };
     this.projectiles.push(p);
     if (groundWave) this.events.push({ type: 'groundWave', src: u.id, at: { ...u.pos }, fx: def.fx, speed: def.speed, duration: def.maxLifetime, left: dx < 0 });

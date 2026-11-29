@@ -16,6 +16,10 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Daily dungeon skill presentation (Codex, 2026-11-30)
+
+Grand Training Sentinel ใช้ Training Slam พื้นที่ 2×3 ด้านหน้าและด้านหลังพร้อม VFX ระดับเท้า ส่วน Trial Pulse ชาร์จรอบตัวแล้วส่งคลื่นทั้งสองทิศในเลนเดิม เป้าหมายหนึ่งตัวโดนได้ครั้งเดียวต่อการร่าย Spirit Examiner มีแสงที่ปลายคทาระหว่างร่าย Training Chant และแสงบนมอนสเตอร์ที่ได้บัฟ Ancient Forge Guardian ชาร์จ Furnace Breath ตรงปาก พ่น VFX ถึงขอบสนามด้วยจุดยึดรายเฟรม และมีไฟพื้นวน 1.8 วิ ณ ช่องฮีโร่หนึ่งตัวที่สุ่มตอนสกิลออก ส่วน Forge Core Detonation มีแสงชาร์จรอบตัว แสงช่องระบายด้านหลัง และระเบิดใหญ่ขึ้นที่ช่องเดิม
+
 ## Tower skill presentation pass (Codex, 2026-11-29)
 
 The desktop tower review request updates four monsters on top of the approved-size branch. Alpha Howl, Charge-Claw, and Spectral Slash use wider VFX. Mist Shift blinks to its preferred target and waits 0.4 s after landing before the follow-up can begin on that same target. Black Fog draws one foot-level effect centred on the existing 2×2. Elder Treant reserves each summon cell while a 0.64 s arrival effect plays, then spawns the adds. Bark Guard holds VFX frame 5 for the status lifetime. Entangling Roots hits and roots up to two targets in backline priority, and Heavy Root Slam draws a 3.65-cell effect in the centre of the existing 3×3. See the four desktop preview clips in the review ZIP.

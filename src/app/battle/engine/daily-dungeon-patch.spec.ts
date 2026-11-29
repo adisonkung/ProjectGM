@@ -86,11 +86,12 @@ describe('Daily dungeon Patch 1',()=>{
     expect(f.heroes.every(h=>h.buffs.length===0)).toBeTrue();expect(dead.buffs.length).toBe(0);
     expect(f.log.filter(e=>e.type==='skillActivated').length).toBe(1);
   });
-  it('Training Slam is one immediate frontal physical hit, with no traveling projectile',()=>{
+  it('Training Slam hits both 2×3 sides at once and skips enemies outside the footprint',()=>{
     const f=fixture('grand_training_sentinel');f.place(f.heroes[1],1,9);
     f.cast('training_slam');f.run(1.15);expect(f.heroes[0].hp).toBe(f.heroes[0].maxHp);
-    f.run(.1);expect(f.heroes[0].hp).toBeLessThan(f.heroes[0].maxHp);expect(f.heroes[1].hp).toBe(f.heroes[1].maxHp);
-    expect(f.e.projectiles.length).toBe(0);expect(f.log.filter(e=>e.type==='damage').length).toBe(1);
+    f.run(.1);expect(f.heroes[0].hp).toBeLessThan(f.heroes[0].maxHp);expect(f.heroes[1].hp).toBeLessThan(f.heroes[1].maxHp);
+    expect(f.heroes[2].hp).toBe(f.heroes[2].maxHp);
+    expect(f.e.projectiles.length).toBe(0);expect(f.log.filter(e=>e.type==='damage').length).toBe(2);
   });
   it('Trial Pulse sweeps toward the heroes and hits near/far targets at different actual travel times, once each',()=>{
     const f=fixture('grand_training_sentinel');f.cast('trial_pulse');f.run(1.05);
@@ -99,7 +100,14 @@ describe('Daily dungeon Patch 1',()=>{
     const hits=f.log.filter((e): e is Extract<typeof e,{type:'damage'}>=>e.type==='damage');
     expect(hits.map(h=>h.dst)).toEqual(f.heroes.map(h=>h.id));
     expect(hits[1].t-hits[0].t).toBeGreaterThan(.2);expect(hits[2].t-hits[1].t).toBeGreaterThan(.2);
-    expect(f.log.filter(e=>e.type==='groundWave').length).toBe(1);
+    expect(f.log.flatMap(e=>e.type==='groundWave'?[e.left]:[])).toEqual([true,false]);
+  });
+  it('Trial Pulse hits behind the boss and deals one hit to a target in both waves at the origin',()=>{
+    const f=fixture('grand_training_sentinel');
+    f.place(f.heroes[1],1,10);f.place(f.heroes[2],1,8);
+    f.cast('trial_pulse');f.run(2.5);
+    const hits=f.log.filter(e=>e.type==='damage');
+    for(const hero of f.heroes)expect(hits.filter(e=>e.dst===hero.id).length).toBe(1);
   });
   it('a released wave skips allies, dead/untargetable units and targets that move out of its lane',()=>{
     const f=fixture('grand_training_sentinel',['wooden_disciple']);
@@ -112,10 +120,14 @@ describe('Daily dungeon Patch 1',()=>{
     const f=fixture('ancient_forge_guardian');f.cast('furnace_breath');f.run(1.05);
     expect(f.heroes.every(h=>h.hp===h.maxHp)).toBeTrue();f.run(.1);
     const after=f.heroes.map(h=>h.hp);expect(after[0]).toBeLessThan(f.heroes[0].maxHp);
+    const heroCells=f.heroes.map(h=>({...h.pos})); f.heroes.forEach((h,i)=>f.place(h,0,i));
     f.run(3);expect(f.heroes.map(h=>h.hp)).toEqual(after);expect(f.e.fields.active.length).toBe(0);
     const main=f.log.find(e=>e.type==='monsterGround'&&e.fx==='furnace-main')!;
     const hit=f.log.find(e=>e.type==='skillActivated')!;expect(hit.t-main.t).toBeCloseTo(.3,4);
-    expect(f.log.some(e=>e.type==='monsterGround'&&e.fx==='furnace-residual')).toBeTrue();
+    const residual=f.log.find(e=>e.type==='monsterGround'&&e.fx==='furnace-residual');
+    if(residual?.type!=='monsterGround')throw new Error('Missing Furnace Breath residual');
+    expect(residual.cells.length).toBe(1);expect(heroCells).toContain(residual.cells[0]);
+    expect(residual.loop).toBeTrue();expect(residual.durationMs).toBe(1800);
   });
   it('Core warning and explosion share frozen cells; Main F3 hits all occupied warned nodes simultaneously',()=>{
     const f=fixture('ancient_forge_guardian');f.cast('forge_core_detonation');f.run(.95);
@@ -123,7 +135,7 @@ describe('Daily dungeon Patch 1',()=>{
     const warning=f.log.find((e):e is Extract<typeof e,{type:'monsterGround'}>=>e.type==='monsterGround'&&e.fx==='forge-core-warning')!;
     const main=f.log.find((e):e is Extract<typeof e,{type:'monsterGround'}>=>e.type==='monsterGround'&&e.fx==='forge-core-explosion')!;
     expect(main.cells).toEqual(warning.cells);expect(FX[main.fx].pivot).toEqual(FX[warning.fx].pivot);
-    expect(FX[main.fx].fitCells).toBe(FX[warning.fx].fitCells);
+    expect(FX[main.fx].fitCells!).toBeGreaterThan(FX[warning.fx].fitCells!);
     const hits=f.log.filter(e=>e.type==='damage');expect(hits.length).toBe(3);expect(new Set(hits.map(e=>e.t)).size).toBe(1);
     expect(hits[0].t-main.t).toBeCloseTo(.2,4);expect(f.e.projectiles.length).toBe(0);
   });

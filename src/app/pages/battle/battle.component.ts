@@ -1122,9 +1122,14 @@ export class BattleComponent implements OnDestroy {
     const left=u.actionFacing?.left??!!this.facing.get(u.id);
     const front=sk.effects.some(e=>e.type==='DAMAGE'&&e.center==='BODY_FRONT')?bodyFrontCell(u,left):u.pos;
     const caster={...u,pos:front,x:u.x+front.c-u.pos.c};
-    const z: ZoneView = { id: ++this.floatId, ...this.areaRect(sk.mockFx.area, center, caster), color: sk.mockFx.color, kind: 'telegraph', sec: castTime / this.speed() };
-    this.zones.update(l => [...l, z]);
-    this.zoneOwner.set(src, [...(this.zoneOwner.get(src) ?? []), z.id]);
+    const { area, color } = sk.mockFx;
+    const rects = area === 'FRONT_BACK_RECT_2X3'
+      ? [true, false].map(left => this.areaRect('FRONT_RECT_2X3', center, { ...caster, actionFacing: { left } }))
+      : [this.areaRect(area, center, caster)];
+    const zones: ZoneView[] = rects.map(rect => ({ id: ++this.floatId, ...rect, color,
+      kind: 'telegraph', sec: castTime / this.speed() }));
+    this.zones.update(l => [...l, ...zones]);
+    this.zoneOwner.set(src, [...(this.zoneOwner.get(src) ?? []), ...zones.map(z => z.id)]);
   }
 
   private dropZones(src: number): void {
@@ -1508,8 +1513,11 @@ export class BattleComponent implements OnDestroy {
           }
           for(const cell of e.cells){
             const duration=e.durationMs??fxDuration(e.fx),target=e.followTarget!=null?posOf(e.followTarget):null;
-            fx.push({id:++this.floatId,r:target?.r??cell.r,c:target?.c??cell.c+this.engine.formation.originPosition-this.engine.cameraX,name:e.fx,angle:0,follow:e.followTarget,
-              offset:fxOffset(e.fx),under:d.layer==='under',owner:e.src,managed:true,flip:e.flip,retainOnActivate:e.retainOnActivate,
+            const c = target?.c ?? cell.c + this.engine.formation.originPosition - this.engine.cameraX;
+            const offset = fxOffset(e.fx, unitOf(e.src).sprite);
+            fx.push({id:++this.floatId,r:target?.r??cell.r,c,name:e.fx,angle:0,follow:e.followTarget,
+              offset, stretch: d.toBoardEdge ? edgeBeamStretch(d, c, !!e.flip, offset) : undefined,
+              under:d.layer==='under',owner:e.src,managed:true,flip:e.flip,loop:e.loop,retainOnActivate:e.retainOnActivate,
               track:{durationMs:duration,alpha:[[0,1],[Math.max(0,duration-90),1],[duration,0]]}});
           }
           break;

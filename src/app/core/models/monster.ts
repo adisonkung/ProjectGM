@@ -228,7 +228,7 @@ export type SkillEffect =
    * empty; the zone ends with its duration or when the caster dies.
    */
   | { type: 'FIELD'; field: import('./combat').FieldDefinition }
-  | { type: 'PROJECTILE'; projectileId: string; mul: number; straight?: boolean };
+  | { type: 'PROJECTILE'; projectileId: string; mul: number; straight?: boolean; bothDirections?: boolean };
 
 /** Conditions a monster checks before starting a skill (all must pass) */
 export type SkillCondition =
@@ -269,7 +269,7 @@ export interface MonsterSkillDefinition {
   /** LEAP_BEHIND: seconds of committed travel before activation; other skills keep instant relocation. */
   leapTravel?: number;
   /** Main starts hitLead seconds before SKILL_ACTIVATE; charge/warning never deals damage. */
-  stagedFx?: { charge: string; main: string; hitLead: number; mainDuration: number; residual?: string; residualDuration?: number };
+  stagedFx?: { charge: string; main: string; hitLead: number; mainDuration: number; residual?: string; residualDuration?: number; residualAtRandomHero?: boolean };
   /** Opt-in ground warning: lock distinct enemy cells during wind-up; activation hits occupants of those cells. */
   groundTargets?: { count: number; lockAfter: number; markFx: string; impactFx: string; selection?: 'ROTATING_THREAT' };
   /** Target-owned warning through wind-up; landing itself is committed at takeoff. */

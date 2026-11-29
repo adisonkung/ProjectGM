@@ -8,14 +8,43 @@ const strip = (key: string, extra: Partial<FxDef> = {}): FxDef => ({ file: `fx-$
   w: 444, h: 444, frameMs: 100, at: 'self', pixelated: true, pivot: [.5,.95], fitCells: 2, dy: 40, ...extra });
 const forgeRatio = approvedMonsterScale('enemy-ancient-forge-guardian.png') / .48;
 const [breathX, breathY] = bossPoint([55, -15], forgeRatio);
-const [, chargeY] = bossPoint([0, -30], forgeRatio);
+// Register the floor and the flame nozzle across both rows of each original sheet.
+const waveGround = [423, 422, 422, 423, 372, 373, 372, 372];
+const slamSide = strip('trial-pulse-wave', {
+  fitCells: 4.3, fitRows: 2.2, ground: waveGround, dy: 29, frameMs: 85, layer: 'under',
+});
+const ventGlow = (dx: number, dy: number, delayMs: number): FxDef => strip('furnace-charge', {
+  fitCells: .88, fitRows: .82, pivot: [.5, .5], dx, dy, delayMs, attach: true, blend: 'add', opacity: .85,
+});
 export const DAILY_PATCH_FX: Record<string, FxDef> = {
   'relic-bolt': { file: 'fx-relic-bolt.png', frames: 1, w: 16, h: 6, frameMs: 60, at: 'target', angle0: 0, scale: 1, pixelated: true },
-  'trial-pulse-charge': strip('trial-pulse-charge', { frameMs: 125, fitCells: 1.8 }),
-  'trial-pulse-wave': strip('trial-pulse-wave', { fitCells: 2.4, repeat: 4, layer: 'under' }),
-  'furnace-charge': strip('furnace-charge', { fitCells: 1.3, pivot: [.5,.5], dy: chargeY }),
-  'furnace-main': strip('furnace-main', { fitCells: 3.2, pivot: [.06,.55], dx: breathX, dy: breathY }),
-  'furnace-residual': strip('furnace-residual', { frames: 6, w: 512, h: 512, fitCells: 3.2, pivot: [.06,.95], dx: 55, dy: 40, repeat: 3, layer: 'under' }),
+  'training-slam-front': { ...slamSide, dx: 142 },
+  'training-slam-back': { ...slamSide, dx: -142, mirror: true },
+  'trial-pulse-charge': strip('trial-pulse-charge', { frameMs: 125, fitCells: 3.35, fitRows: 2.15, dy: 29, layer: 'under' }),
+  'trial-pulse-wave': strip('trial-pulse-wave', {
+    fitCells: 4.15, fitRows: 2.05, ground: waveGround, dy: 29, repeat: 4, layer: 'under',
+  }),
+  'training-chant-staff': strip('trial-pulse-charge', {
+    fitCells: 1.28, fitRows: 1.08, frameMs: 80, repeat: 3, pivot: [.5, .53], dx: 32, dy: -108, attach: true, blend: 'add',
+  }),
+  'training-chant-buff': strip('trial-pulse-charge', {
+    at: 'target', fitCells: 1.85, fitRows: 1.5, frameMs: 85, repeat: 2, dy: 27, attach: true, layer: 'under',
+  }),
+  'furnace-charge': strip('furnace-charge', { fitCells: 1.65, fitRows: 1.4, pivot: [.5, .5], dx: breathX, dy: breathY, attach: true }),
+  'furnace-main': strip('furnace-main', {
+    fitCells: 1, fitRows: 2.35, pivot: [0, .55], dx: breathX, dy: breathY, toBoardEdge: true,
+    ground: [282, 275, 276, 278, 241, 238, 238, 233],
+  }),
+  'furnace-residual': strip('furnace-residual', {
+    frames: 6, w: 512, h: 512, fitCells: 2.5, fitRows: .95, pivot: [.5, .95], dy: 26,
+    ground: [474, 474, 474, 393, 393, 393], layer: 'under',
+  }),
+  'forge-core-body-charge': strip('furnace-charge', {
+    fitCells: 5.2, fitRows: 3.9, pivot: [.5, .5], dy: -78, attach: true, layer: 'under',
+  }),
+  'forge-core-vent-rear': ventGlow(-90, -106, 45),
+  'forge-core-vent-mid': ventGlow(-52, -133, 105),
+  'forge-core-vent-front': ventGlow(-15, -148, 165),
   'forge-core-warning': strip('forge-core-warning', { fitCells: 1.6, layer: 'under' }),
-  'forge-core-explosion': strip('forge-core-explosion', { fitCells: 1.6, layer: 'under' }),
+  'forge-core-explosion': strip('forge-core-explosion', { fitCells: 2.65, fitRows: 2.45, layer: 'under' }),
 };

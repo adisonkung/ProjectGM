@@ -1,5 +1,9 @@
 # Current Development State
 
+## Daily dungeon skill presentation (2026-11-30)
+
+Training Slam hits the two 2×3 areas in front of and behind Grand Training Sentinel, with two foot-level rock bursts. Trial Pulse charges on the boss and sends a piercing wave in each direction. Spirit Examiner lights the staff tip during Training Chant and the recipients on activation. Ancient Forge Guardian charges Furnace Breath at the mouth and draws the flame to the board edge. The remaining fire loops for 1.8 s at a hero's cell selected at activation. Forge Core Detonation adds body and vent glows before the enlarged explosions on the warned cells.
+
 ## Tower skill presentation pass (Codex, 2026-11-29)
 
 The desktop tower review request updates four monsters on top of the approved-size branch. Alpha Howl, Charge-Claw, and Spectral Slash use wider VFX. Mist Shift blinks to its preferred target and waits 0.4 s after landing before the follow-up can begin on that same target. Black Fog draws one foot-level effect centred on the existing 2×2. Elder Treant reserves each summon cell while a 0.64 s arrival effect plays, then spawns the adds. Bark Guard holds VFX frame 5 for the status lifetime. Entangling Roots hits and roots up to two targets in backline priority, and Heavy Root Slam draws a 3.65-cell effect in the centre of the existing 3×3. See the four desktop preview clips in the review ZIP.

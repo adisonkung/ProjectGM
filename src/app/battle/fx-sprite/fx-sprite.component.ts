@@ -66,7 +66,7 @@ export class FxSpriteComponent {
     const track = this.track();
     if (!track) return;
     const d = this.def(), el = this.el().nativeElement;
-    const pose = fxPoseAt(d, (elapsedMs - this.delayMs()) / 1000, false, track);
+    const pose = fxPoseAt(d, (elapsedMs - this.delayMs()) / 1000, this.loop(), track);
     const position = gridPosition(pose.frame, this.grid());
     const alpha = String(Math.round(pose.alpha * 1e5) / 1e5);
     const flip = outward && this.role() !== 'trail' ? outward.flip : this.flip();
