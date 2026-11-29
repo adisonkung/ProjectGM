@@ -1,0 +1,194 @@
+[
+  {
+    "frame": "idle_00",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 82,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "idle_01",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 58,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "idle_02",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 74,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "idle_03",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 75,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "hurt_00",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 86,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "hurt_01",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 81,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "hurt_02",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 91,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "hurt_03",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 62,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "walk_00",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 102,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "walk_01",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 107,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "walk_02",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 91,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "walk_03",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 66,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "walk_04",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 86,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "walk_05",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 64,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "walk_06",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 82,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "walk_07",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 97,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "attack_00",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 63,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "attack_01",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 76,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "attack_02",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 72,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "attack_03",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 55,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "attack_04",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 59,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "attack_05",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 70,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "attack_06",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 75,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "attack_07",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 97,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "death_00",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 76,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "death_01",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 76,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "death_02",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 61,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "death_03",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 65,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "death_04",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 59,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "death_05",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 57,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "death_06",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 57,
+    "targeted_effect_pixels_removed": 0
+  },
+  {
+    "frame": "death_07",
+    "pixels_removed": 0,
+    "edge_pixels_toned": 57,
+    "targeted_effect_pixels_removed": 0
+  }
+]

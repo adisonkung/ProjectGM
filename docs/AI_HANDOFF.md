@@ -1,5 +1,10 @@
 # Current Development State
 
+## Daily dungeon Patch 1 — work in progress (Codex, 2026-11-29)
+
+Task branch `wip/codex-daily-dungeon-patch-1` starts at fetched origin/master `7a9106c`. Approved cleaned 256px frames for all eight monsters and seven VFX source sheets are preserved under `assets/monsters/daily-patch-1`; reproducible cutter `tools/sprites/daily_dungeon_patch.py` preserves alpha and pixels, mirrors only for canonical facing, and pads the real 1774×887 VFX cells (no resizing). Runtime/data integration is in progress, not yet validated or complete. Check actual Git state; no newly confirmed canonical-local sync point.
+
+
 ## Desktop Dungeon Codex + sweep — Claude, 2026-11-29
 
 `/dungeons/:type` from 1024 px uses canvas design B (Dungeon Codex): Characters header (ดันเจี้ยนรายวัน / DAILY DUNGEONS), a left rail of the four dungeons (emblem from `dungeon-emblems.webp`, today's run pips, a "กวาดได้ถึง [tier]" badge on the highest 3★ open tier while runs are left), a middle panel (scene banner with the tier's three strongest monsters at equal size via `TowerMonsterComponent` — Echo Trial shows the team's portraits — rule chips, guardian / Hunt target pickers, enemy skill cards read from `MONSTER_SKILLS`: cast / cooldown and ขัดได้ / ขัดไม่ได้ / ต้องเบรก) and a right panel (tier list, "รอบวันนี้" box with the sweep stepper and preview, sweep + start buttons). Entering a dungeon selects the highest sweepable tier, else the highest open one. Below 1024 px the old layout stays and gets a "กวาด" button on sweepable tiers. Styles in `dungeon-codex.scss`; the app shell treats it like the tower (`dungeonCodexPage`, own header).

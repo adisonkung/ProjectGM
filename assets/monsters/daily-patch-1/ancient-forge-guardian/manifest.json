@@ -1,0 +1,475 @@
+{
+  "name": "Ancient Forge Guardian",
+  "frame_size": {
+    "width": 256,
+    "height": 256
+  },
+  "frame_count": 48,
+  "combined_sheet": "ancient_forge_guardian_all_sheet.png",
+  "columns": 8,
+  "input_frame_included": false,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frame_count": 4,
+      "frame_durations_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "loop": true,
+      "sheet": "sheets/idle_sheet.png",
+      "preview": "previews/idle.gif",
+      "frames": [
+        {
+          "file": "frames/idle/idle_00.png",
+          "x": 0,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_01.png",
+          "x": 256,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_02.png",
+          "x": 512,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_03.png",
+          "x": 768,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "hurt": {
+      "row": 1,
+      "frame_count": 4,
+      "frame_durations_ms": [
+        110,
+        110,
+        110,
+        110
+      ],
+      "loop": false,
+      "sheet": "sheets/hurt_sheet.png",
+      "preview": "previews/hurt.gif",
+      "frames": [
+        {
+          "file": "frames/hurt/hurt_00.png",
+          "x": 0,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_01.png",
+          "x": 256,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_02.png",
+          "x": 512,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_03.png",
+          "x": 768,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "walk": {
+      "row": 2,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "loop": true,
+      "sheet": "sheets/walk_sheet.png",
+      "preview": "previews/walk.gif",
+      "frames": [
+        {
+          "file": "frames/walk/walk_00.png",
+          "x": 0,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_01.png",
+          "x": 256,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_02.png",
+          "x": 512,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_03.png",
+          "x": 768,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_04.png",
+          "x": 1024,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_05.png",
+          "x": 1280,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_06.png",
+          "x": 1536,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/walk/walk_07.png",
+          "x": 1792,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "attack": {
+      "row": 3,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": false,
+      "sheet": "sheets/attack_sheet.png",
+      "preview": "previews/attack.gif",
+      "frames": [
+        {
+          "file": "frames/attack/attack_00.png",
+          "x": 0,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_01.png",
+          "x": 256,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_02.png",
+          "x": 512,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_03.png",
+          "x": 768,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_04.png",
+          "x": 1024,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_05.png",
+          "x": 1280,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_06.png",
+          "x": 1536,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_07.png",
+          "x": 1792,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "death": {
+      "row": 4,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150
+      ],
+      "loop": false,
+      "sheet": "sheets/death_sheet.png",
+      "preview": "previews/death.gif",
+      "frames": [
+        {
+          "file": "frames/death/death_00.png",
+          "x": 0,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_01.png",
+          "x": 256,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_02.png",
+          "x": 512,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_03.png",
+          "x": 768,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_04.png",
+          "x": 1024,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_05.png",
+          "x": 1280,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_06.png",
+          "x": 1536,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_07.png",
+          "x": 1792,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "roar": {
+      "row": 5,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        110,
+        130,
+        180,
+        300,
+        300,
+        200,
+        140,
+        160
+      ],
+      "loop": false,
+      "sheet": "sheets/roar_sheet.png",
+      "preview": "previews/roar.gif",
+      "frames": [
+        {
+          "file": "frames/roar/roar_00.png",
+          "x": 0,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/roar/roar_01.png",
+          "x": 256,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/roar/roar_02.png",
+          "x": 512,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/roar/roar_03.png",
+          "x": 768,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/roar/roar_04.png",
+          "x": 1024,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/roar/roar_05.png",
+          "x": 1280,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/roar/roar_06.png",
+          "x": 1536,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/roar/roar_07.png",
+          "x": 1792,
+          "y": 1280,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    },
+    "vent_charge": {
+      "row": 6,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        100,
+        100,
+        120,
+        220,
+        220,
+        130,
+        100,
+        140
+      ],
+      "loop": false,
+      "sheet": "sheets/vent_charge_sheet.png",
+      "preview": "previews/vent_charge.gif",
+      "frames": [
+        {
+          "file": "frames/vent_charge/vent_charge_00.png",
+          "x": 0,
+          "y": 1536,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/vent_charge/vent_charge_01.png",
+          "x": 256,
+          "y": 1536,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/vent_charge/vent_charge_02.png",
+          "x": 512,
+          "y": 1536,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/vent_charge/vent_charge_03.png",
+          "x": 768,
+          "y": 1536,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/vent_charge/vent_charge_04.png",
+          "x": 1024,
+          "y": 1536,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/vent_charge/vent_charge_05.png",
+          "x": 1280,
+          "y": 1536,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/vent_charge/vent_charge_06.png",
+          "x": 1536,
+          "y": 1536,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/vent_charge/vent_charge_07.png",
+          "x": 1792,
+          "y": 1536,
+          "w": 256,
+          "h": 256
+        }
+      ]
+    }
+  },
+  "recovery": "Recovered existing PixelLab Creator gallery pixels; no new artwork generated. Original generation grids retained in source_gallery. The prior deterministic cleanup and timing were reapplied."
+}

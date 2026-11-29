@@ -1,0 +1,373 @@
+{
+  "name": "Training Wisp",
+  "engine": "PixelLab Animate with text (PixMiniMax)",
+  "frame_size": {
+    "width": 256,
+    "height": 256
+  },
+  "input_frame_included": false,
+  "combined_sheet": "Training-Wisp-All-Sheet.png",
+  "columns": 8,
+  "projectiles_embedded": false,
+  "intentional_detached_features": "two floating cyan flame hands; retained",
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frame_count": 4,
+      "frame_durations_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "preview_durations_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "loop": true,
+      "sheet": "sheets/idle_sheet.png",
+      "preview": "previews/idle.gif",
+      "frames": [
+        {
+          "file": "frames/idle/idle_00.png",
+          "x": 0,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_01.png",
+          "x": 256,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_02.png",
+          "x": 512,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/idle/idle_03.png",
+          "x": 768,
+          "y": 0,
+          "w": 256,
+          "h": 256
+        }
+      ],
+      "prompt": "A seamless upright idle hover in place. Gently bob the small flame spirit up and down; let the tall flame crest curl slowly and the tapering tail sway softly. The two separate flame hands hover steadily at its sides with small matching motions. Keep the eyes, curved gold rune bands and pendant recognizable and steady. Return to the original hover phase. Animate the spirit body, its own flame strands, hands and ornaments against otherwise empty transparent surroundings."
+    },
+    "hurt": {
+      "row": 1,
+      "frame_count": 4,
+      "frame_durations_ms": [
+        110,
+        110,
+        110,
+        110
+      ],
+      "preview_durations_ms": [
+        110,
+        110,
+        110,
+        760
+      ],
+      "loop": false,
+      "sheet": "sheets/hurt_sheet.png",
+      "preview": "previews/hurt.gif",
+      "frames": [
+        {
+          "file": "frames/hurt/hurt_00.png",
+          "x": 0,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_01.png",
+          "x": 256,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_02.png",
+          "x": 512,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/hurt/hurt_03.png",
+          "x": 768,
+          "y": 256,
+          "w": 256,
+          "h": 256
+        }
+      ],
+      "prompt": "One brief recoil and recovery while hovering. Tilt the small spirit backward, curl the tall crest away, pull its two floating hands inward toward the face and tighten the lower tail. Let the gold bands and pendant follow the body naturally. Then straighten back into the original upright hover guard with the hands by its sides. Keep the entire spirit, crest, hands and tail inside the canvas. Animate only its own body, hands, flame strands and ornaments against otherwise empty transparent surroundings."
+    },
+    "float": {
+      "row": 2,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "preview_durations_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "loop": true,
+      "sheet": "sheets/float_sheet.png",
+      "preview": "previews/float.gif",
+      "frames": [
+        {
+          "file": "frames/float/float_00.png",
+          "x": 0,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/float/float_01.png",
+          "x": 256,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/float/float_02.png",
+          "x": 512,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/float/float_03.png",
+          "x": 768,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/float/float_04.png",
+          "x": 1024,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/float/float_05.png",
+          "x": 1280,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/float/float_06.png",
+          "x": 1536,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/float/float_07.png",
+          "x": 1792,
+          "y": 512,
+          "w": 256,
+          "h": 256
+        }
+      ],
+      "prompt": "A seamless active floating locomotion cycle toward the lower left, moving in place with the core centered. Lean the face slightly forward, make the crest stream gently backward and the tapering tail undulate in a smooth wave. The two small separate flame hands move to balance the forward-leaning glide. The gold rune bands and pendant stay aligned with the core. Return to the initial glide phase for looping. Preserve the eyes and all three distinct flame body parts. Keep the full crest, hands and tail inside the canvas. Animate only the spirit and its own flame strands against otherwise empty transparent surroundings."
+    },
+    "attack": {
+      "row": 3,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "preview_durations_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        750
+      ],
+      "loop": false,
+      "sheet": "sheets/attack_sheet.png",
+      "preview": "previews/attack.gif",
+      "frames": [
+        {
+          "file": "frames/attack/attack_00.png",
+          "x": 0,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_01.png",
+          "x": 256,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_02.png",
+          "x": 512,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_03.png",
+          "x": 768,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_04.png",
+          "x": 1024,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_05.png",
+          "x": 1280,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_06.png",
+          "x": 1536,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/attack/attack_07.png",
+          "x": 1792,
+          "y": 768,
+          "w": 256,
+          "h": 256
+        }
+      ],
+      "prompt": "One deliberate casting gesture using body and hand movement. First draw the two small floating flame hands close to the lower face and lean the core slightly backward. Then lean forward toward the lower left and push both hands outward in that direction, stretching the tail behind the core and curling the crest backward. Briefly hold the extended hands, then retract them to the original side positions and restore the upright hover guard. Keep each hand recognizable as part of the spirit. The eyes, gold rune bands and pendant remain visible. Animate only the spirit core, its own crest, tail, hands and ornaments; all surrounding space stays transparent."
+    },
+    "death": {
+      "row": 4,
+      "frame_count": 8,
+      "frame_durations_ms": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150
+      ],
+      "preview_durations_ms": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        800
+      ],
+      "loop": false,
+      "sheet": "sheets/death_sheet.png",
+      "preview": "previews/death.gif",
+      "frames": [
+        {
+          "file": "frames/death/death_00.png",
+          "x": 0,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_01.png",
+          "x": 256,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_02.png",
+          "x": 512,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_03.png",
+          "x": 768,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_04.png",
+          "x": 1024,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_05.png",
+          "x": 1280,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_06.png",
+          "x": 1536,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        },
+        {
+          "file": "frames/death/death_07.png",
+          "x": 1792,
+          "y": 1024,
+          "w": 256,
+          "h": 256
+        }
+      ],
+      "prompt": "One non-looping collapse of the flame spirit. The crest folds inward, the face lowers and the two floating hands curl toward the core. Pull the tail and flame strands inward as the whole spirit sinks and contracts into a small quiet curled blue flame near the gold pendant at the lower center. The rune bands settle inward beside the contracted core. Finish as a small still defeated ember-like body, remaining visible rather than recovering. Keep the entire changing body and ornaments inside the canvas. Animate only the spirit and its own flame material against otherwise empty transparent surroundings."
+    }
+  }
+}

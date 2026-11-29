@@ -1,0 +1,579 @@
+{
+  "ancient-forge-guardian": {
+    "rows": [
+      "idle",
+      "walk",
+      "hurt",
+      "death",
+      "attack",
+      "roar",
+      "vent_charge"
+    ],
+    "frames": [
+      4,
+      8,
+      4,
+      8,
+      8,
+      8,
+      8
+    ],
+    "sourceFacing": "left",
+    "runtimeFacing": "right",
+    "resampled": false
+  },
+  "cave-gnawer": {
+    "rows": [
+      "idle",
+      "walk",
+      "hurt",
+      "death",
+      "attack"
+    ],
+    "frames": [
+      4,
+      8,
+      4,
+      8,
+      8
+    ],
+    "sourceFacing": "left",
+    "runtimeFacing": "right",
+    "resampled": false
+  },
+  "grand-training-sentinel": {
+    "rows": [
+      "idle",
+      "walk",
+      "hurt",
+      "death",
+      "attack",
+      "ground_slam",
+      "stomp"
+    ],
+    "frames": [
+      4,
+      8,
+      4,
+      8,
+      8,
+      8,
+      8
+    ],
+    "sourceFacing": "left",
+    "runtimeFacing": "right",
+    "resampled": false
+  },
+  "ore-beetle": {
+    "rows": [
+      "idle",
+      "walk",
+      "hurt",
+      "death",
+      "attack"
+    ],
+    "frames": [
+      4,
+      8,
+      4,
+      8,
+      8
+    ],
+    "sourceFacing": "left",
+    "runtimeFacing": "right",
+    "resampled": false
+  },
+  "relic-scavenger": {
+    "rows": [
+      "idle",
+      "walk",
+      "hurt",
+      "death",
+      "attack"
+    ],
+    "frames": [
+      4,
+      8,
+      4,
+      8,
+      8
+    ],
+    "sourceFacing": "left",
+    "runtimeFacing": "right",
+    "resampled": false
+  },
+  "spirit-examiner": {
+    "rows": [
+      "idle",
+      "float",
+      "hurt",
+      "death",
+      "attack",
+      "attack_raise"
+    ],
+    "frames": [
+      4,
+      8,
+      4,
+      8,
+      8,
+      8
+    ],
+    "sourceFacing": "left",
+    "runtimeFacing": "right",
+    "resampled": false
+  },
+  "training-wisp": {
+    "rows": [
+      "idle",
+      "float",
+      "hurt",
+      "death",
+      "attack"
+    ],
+    "frames": [
+      4,
+      8,
+      4,
+      8,
+      8
+    ],
+    "sourceFacing": "left",
+    "runtimeFacing": "right",
+    "resampled": false
+  },
+  "wooden-disciple": {
+    "rows": [
+      "idle",
+      "walk",
+      "hurt",
+      "death",
+      "attack"
+    ],
+    "frames": [
+      4,
+      8,
+      4,
+      8,
+      8
+    ],
+    "sourceFacing": "left",
+    "runtimeFacing": "right",
+    "resampled": false
+  },
+  "forge-core-warning": {
+    "sourceSize": [
+      1774,
+      887
+    ],
+    "cell": [
+      444,
+      444
+    ],
+    "boxes": [
+      [
+        0,
+        0,
+        444,
+        444
+      ],
+      [
+        444,
+        0,
+        887,
+        444
+      ],
+      [
+        887,
+        0,
+        1330,
+        444
+      ],
+      [
+        1330,
+        0,
+        1774,
+        444
+      ],
+      [
+        0,
+        444,
+        444,
+        887
+      ],
+      [
+        444,
+        444,
+        887,
+        887
+      ],
+      [
+        887,
+        444,
+        1330,
+        887
+      ],
+      [
+        1330,
+        444,
+        1774,
+        887
+      ]
+    ],
+    "resampled": false
+  },
+  "forge-core-explosion": {
+    "sourceSize": [
+      1774,
+      887
+    ],
+    "cell": [
+      444,
+      444
+    ],
+    "boxes": [
+      [
+        0,
+        0,
+        444,
+        444
+      ],
+      [
+        444,
+        0,
+        887,
+        444
+      ],
+      [
+        887,
+        0,
+        1330,
+        444
+      ],
+      [
+        1330,
+        0,
+        1774,
+        444
+      ],
+      [
+        0,
+        444,
+        444,
+        887
+      ],
+      [
+        444,
+        444,
+        887,
+        887
+      ],
+      [
+        887,
+        444,
+        1330,
+        887
+      ],
+      [
+        1330,
+        444,
+        1774,
+        887
+      ]
+    ],
+    "resampled": false
+  },
+  "furnace-charge": {
+    "sourceSize": [
+      1774,
+      887
+    ],
+    "cell": [
+      444,
+      444
+    ],
+    "boxes": [
+      [
+        0,
+        0,
+        444,
+        444
+      ],
+      [
+        444,
+        0,
+        887,
+        444
+      ],
+      [
+        887,
+        0,
+        1330,
+        444
+      ],
+      [
+        1330,
+        0,
+        1774,
+        444
+      ],
+      [
+        0,
+        444,
+        444,
+        887
+      ],
+      [
+        444,
+        444,
+        887,
+        887
+      ],
+      [
+        887,
+        444,
+        1330,
+        887
+      ],
+      [
+        1330,
+        444,
+        1774,
+        887
+      ]
+    ],
+    "resampled": false
+  },
+  "furnace-main": {
+    "sourceSize": [
+      1774,
+      887
+    ],
+    "cell": [
+      444,
+      444
+    ],
+    "boxes": [
+      [
+        0,
+        0,
+        444,
+        444
+      ],
+      [
+        444,
+        0,
+        887,
+        444
+      ],
+      [
+        887,
+        0,
+        1330,
+        444
+      ],
+      [
+        1330,
+        0,
+        1774,
+        444
+      ],
+      [
+        0,
+        444,
+        444,
+        887
+      ],
+      [
+        444,
+        444,
+        887,
+        887
+      ],
+      [
+        887,
+        444,
+        1330,
+        887
+      ],
+      [
+        1330,
+        444,
+        1774,
+        887
+      ]
+    ],
+    "resampled": false
+  },
+  "furnace-residual": {
+    "sourceSize": [
+      1536,
+      1024
+    ],
+    "cell": [
+      512,
+      512
+    ],
+    "boxes": [
+      [
+        0,
+        0,
+        512,
+        512
+      ],
+      [
+        512,
+        0,
+        1024,
+        512
+      ],
+      [
+        1024,
+        0,
+        1536,
+        512
+      ],
+      [
+        0,
+        512,
+        512,
+        1024
+      ],
+      [
+        512,
+        512,
+        1024,
+        1024
+      ],
+      [
+        1024,
+        512,
+        1536,
+        1024
+      ]
+    ],
+    "resampled": false
+  },
+  "trial-pulse-charge": {
+    "sourceSize": [
+      1774,
+      887
+    ],
+    "cell": [
+      444,
+      444
+    ],
+    "boxes": [
+      [
+        0,
+        0,
+        444,
+        444
+      ],
+      [
+        444,
+        0,
+        887,
+        444
+      ],
+      [
+        887,
+        0,
+        1330,
+        444
+      ],
+      [
+        1330,
+        0,
+        1774,
+        444
+      ],
+      [
+        0,
+        444,
+        444,
+        887
+      ],
+      [
+        444,
+        444,
+        887,
+        887
+      ],
+      [
+        887,
+        444,
+        1330,
+        887
+      ],
+      [
+        1330,
+        444,
+        1774,
+        887
+      ]
+    ],
+    "resampled": false
+  },
+  "trial-pulse-wave": {
+    "sourceSize": [
+      1774,
+      887
+    ],
+    "cell": [
+      444,
+      444
+    ],
+    "boxes": [
+      [
+        0,
+        0,
+        444,
+        444
+      ],
+      [
+        444,
+        0,
+        887,
+        444
+      ],
+      [
+        887,
+        0,
+        1330,
+        444
+      ],
+      [
+        1330,
+        0,
+        1774,
+        444
+      ],
+      [
+        0,
+        444,
+        444,
+        887
+      ],
+      [
+        444,
+        444,
+        887,
+        887
+      ],
+      [
+        887,
+        444,
+        1330,
+        887
+      ],
+      [
+        1330,
+        444,
+        1774,
+        887
+      ]
+    ],
+    "resampled": false
+  }
+}
