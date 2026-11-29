@@ -16,6 +16,10 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Weapon tier finish — Codex, 2026-11-29
+
+The weapon-only Tier palette uses darker backgrounds and a quieter aura. The supplied T1–T5 files originally reached the lower-left canvas border with a flat blade end. T1 and T2 use a tip-shaped display mask on their existing art. T3–T5 use retouched sprites with visible tips and transparent clearance, matched to the previous preview scale. Weapon stats and the Forge background use the current Patch 1 implementation. [Desktop before and after](docs/reviews/weapon-tier-polish/index.html).
+
 ## Anvil integration for Equipment Patch 1 — Codex, 2026-11-29
 
 Branch `feature/equipment-patch-one-anvil` starts from fetched master `7a9106c` and integrates Patch 1 with the latest Anvil and Dungeon Codex. Crafting uses tier, real slot and set with atomic ×1/×10 costs. The Anvil and armory share the named tier weapon and helmet art. Weapon Tier 1–5 cards use charcoal backgrounds and muted aura colors. Sweep results display tiered equipment. [Desktop comparison and weapon previews](docs/reviews/equipment-patch-one-anvil/index.html).

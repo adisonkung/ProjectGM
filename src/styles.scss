@@ -14,12 +14,13 @@
 @use './app/shared/summon-information-reference';
 @use './app/shared/summon-classic-controls';
 @use './app/shared/fantasy-ui' as fantasy;
-/* Weapon cards use a dark tier aura behind the independent rarity frame. */
-[data-weapon-tier='1'] { --weapon-aura: #97928d; --weapon-shadow: #222124; }
-[data-weapon-tier='2'] { --weapon-aura: #70a797; --weapon-shadow: #0c2622; }
-[data-weapon-tier='3'] { --weapon-aura: #759dd3; --weapon-shadow: #101d35; }
-[data-weapon-tier='4'] { --weapon-aura: #a47ac4; --weapon-shadow: #241631; }
-[data-weapon-tier='5'] { --weapon-aura: #cf7561; --weapon-shadow: #331410; }
+/* Weapon cards use a dark tier aura behind the independent rarity frame.
+   The first two source sprites end at the lower-left canvas corner. Shape their visible steel to a point. */
+[data-weapon-tier='1'] { --weapon-aura: #97928d; --weapon-shadow: #141316; --weapon-tip-shape: polygon(0 0, 100% 0, 100% 100%, 25% 100%, 21% 92%, 7.5% 98%, 11.5% 81.5%, 0 79.5%); }
+[data-weapon-tier='2'] { --weapon-aura: #70a797; --weapon-shadow: #081916; --weapon-tip-shape: polygon(0 0, 100% 0, 100% 100%, 24% 100%, 20% 92%, 6.5% 98%, 10.5% 81.5%, 0 79.5%); }
+[data-weapon-tier='3'] { --weapon-aura: #759dd3; --weapon-shadow: #0a1425; }
+[data-weapon-tier='4'] { --weapon-aura: #a47ac4; --weapon-shadow: #170f21; }
+[data-weapon-tier='5'] { --weapon-aura: #cf7561; --weapon-shadow: #210e0d; }
 
 /* Eldervane — refined East Asian fantasy. Worlds carry light; controls carry contrast. */
 :root {

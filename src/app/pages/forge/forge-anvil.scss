@@ -134,7 +134,7 @@
 .anvil-kinds {
   display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px;
   button { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 5px; border: 1px solid #b5a1812e; border-radius: 12px; background: #1e1c19b3; color: var(--muted); font-size: 11px; cursor: pointer; }
-  img { width: 36px; height: 36px; object-fit: contain; }
+  img { width: 36px; height: 36px; object-fit: contain; clip-path: var(--weapon-tip-shape, none); }
   [aria-pressed='true'] { border-color: #f0ce96d9; background: linear-gradient(180deg, #f0ce9638, #28241fd9); color: #fff6e7; }
   button:disabled { opacity: .38; cursor: default; }
   &.compact img { width: 30px; height: 30px; }
@@ -155,10 +155,10 @@
   .locked-tier:not([aria-pressed='true']) { opacity: .55; }
   [data-weapon-tier] {
     --tone: var(--weapon-aura);
-    background: radial-gradient(ellipse at 50% 15%, color-mix(in srgb, var(--weapon-aura) 21%, var(--weapon-shadow)), #110f13 72%);
+    background: radial-gradient(ellipse at 50% 15%, color-mix(in srgb, var(--weapon-aura) 14%, var(--weapon-shadow)), #110f13 72%);
   }
-  [data-weapon-tier][aria-pressed='true'] { box-shadow: inset 0 0 14px var(--weapon-shadow), 0 0 13px color-mix(in srgb, var(--weapon-aura) 32%, transparent); }
-  [data-weapon-tier] i { background: radial-gradient(circle at 48% 30%, var(--weapon-aura), var(--weapon-shadow) 66%); box-shadow: 0 0 8px color-mix(in srgb, var(--weapon-aura) 36%, transparent); }
+  [data-weapon-tier][aria-pressed='true'] { box-shadow: inset 0 0 14px var(--weapon-shadow), 0 0 13px color-mix(in srgb, var(--weapon-aura) 24%, transparent); }
+  [data-weapon-tier] i { background: radial-gradient(circle at 48% 30%, color-mix(in srgb, var(--weapon-aura) 65%, var(--weapon-shadow)), var(--weapon-shadow) 66%); box-shadow: 0 0 8px color-mix(in srgb, var(--weapon-aura) 26%, transparent); }
 }
 .anvil-sets {
   display: flex; flex-wrap: wrap; gap: 5px;

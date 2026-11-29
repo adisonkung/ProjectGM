@@ -65,12 +65,13 @@ export function equipmentForeground(
     .medallion .foreground { inset: 11%; width: 78%; height: 78%; }
     .medallion .level { top: auto; bottom: -5px; right: 50%; transform: translateX(50%); border: 1px solid #c4ad8560; border-radius: 12px; background: #251f1b; padding: 2px 5px; color: #fdf0d9; line-height: 1; }
     .art[data-weapon-tier]:not(.showcase) {
-      background: radial-gradient(ellipse at 48% 74%, color-mix(in srgb, var(--weapon-aura) 35%, var(--weapon-shadow)) 0%, transparent 65%),
+      background: radial-gradient(ellipse at 48% 74%, color-mix(in srgb, var(--weapon-aura) 20%, var(--weapon-shadow)) 0%, transparent 65%),
         linear-gradient(145deg, #101014, var(--weapon-shadow) 72%, #100d10);
-      box-shadow: inset 0 0 0 2px #0a080bbc, inset 0 -6px 18px color-mix(in srgb, var(--weapon-aura) 22%, transparent);
+      box-shadow: inset 0 0 0 2px #0a080bbc, inset 0 -6px 18px color-mix(in srgb, var(--weapon-aura) 12%, transparent);
     }
-    .art[data-weapon-tier]:not(.showcase) app-equipment-aura { opacity: .5; }
-    .art[data-weapon-tier] .foreground { filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--weapon-aura) 52%, transparent)); }
+    .art[data-weapon-tier]:not(.showcase) app-equipment-aura { opacity: .32; }
+    .art[data-weapon-tier] :is(.foreground, .surface-glint) { clip-path: var(--weapon-tip-shape, none); }
+    .art[data-weapon-tier] .foreground { filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--weapon-aura) 35%, transparent)); }
     .tiered[data-rarity='EPIC'] { --ink: #ba8beb; }
     [data-rarity='LEGENDARY'] { --ink: #f17778; }
     .showcase { background: none; border: 0; box-shadow: none; }
