@@ -20,6 +20,10 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 
 The user explicitly requested deferring Mobile while pages are still being revised. Implement and visually verify Desktop only for current page/UI/flow work; collect responsive/Mobile layout and dedicated phone QA for one later pass after the main Desktop pages/flows are complete and stable, or when specifically requested. Mobile is not a completion blocker for Desktop tasks. Existing typechecks/automated regression suites still run normally. This current-phase policy is canonical in AGENTS.md, PROJECT_RULES §22 and UI_REFERENCE_RULES.md, and supersedes earlier per-task Mobile verification requirements. Mobile evidence already captured before this instruction may remain as historical evidence; do not continue dedicated Mobile work by default.
 
+## Monster size review (2026-11-29)
+
+Applied the approved visual sizes on a 78 CSS px desktop cell from the second comparison. M09 100, M10 180.5, M13 70.5, M14 107.5, M15 101.1, M16 205.8, M19 93.4, M20 160.5, M24 155, M25 335.7 and M26 283.7 px. The shared size table pairs each target with its first Idle frame alpha height. Existing battle geometry scales around the authored foot pivot and leaves combat data independent. Body-attached effects use rescaled anchors.
+
 ## Daily dungeon Patch 1 — Codex, 2026-11-29
 
 Approved cleaned source frames and actual-dimension VFX are retained in `assets/monsters/daily-patch-1`. `python3 tools/sprites/daily_dungeon_patch.py` packs canonical right-facing character sheets and separate effects; source alpha/outline/flame hands are preserved without color keying. Training and Hunt use the new four-monster rosters across five tiers each. Legacy IDs and three Hunt loot slots remain registered. See [implementation and validation](docs/DAILY_DUNGEON_PATCH_1.md) and [Desktop review](docs/reviews/daily-dungeon-patch-1/index.html).

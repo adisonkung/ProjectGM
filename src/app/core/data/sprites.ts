@@ -1,3 +1,4 @@
+import { approvedMonsterScale } from './monster-display-sizes';
 import { DAILY_PATCH_FX } from './daily-dungeon-presentation';
 import { bossPoint } from './boss-presentation-scale';
 import { SOLAR_FX, SOLAR_PRESENTATION } from './solar-presentation';
@@ -1132,6 +1133,10 @@ for (const name of ['wooden-disciple','training-wisp','spirit-examiner','grand-t
   }))];
 }
 
+for (const name of ['young-treant', 'elder-treant', 'dark-shaman', 'corrupted-treant', 'mist-witch'] as const) {
+  const sheet = `enemy-fa-${name}.png` as const;
+  SHEETS[sheet].displayScale = approvedMonsterScale(sheet);
+}
 Object.assign(SHEETS['enemy-jadecrest-guardian.png'], JADECREST_PRESENTATION);
 // Forest Arc (tools/sprites/forest_arc/art.py): the Elder Treant phase burst on Enraged Forest (VFX strips: after FX)
 SHEETS['enemy-fa-elder-treant.png'].appliedStatusFx = { enraged_forest: 'fa-enraged' };
@@ -1140,7 +1145,8 @@ SHEETS['enemy-fa-elder-treant.png'].appliedStatusFx = { enraged_forest: 'fa-enra
 // release). Root Eruption warning / roots come from `groundTargets`, the Dark Mist zone from `fieldFx` (Formation, then
 // the loop for the zone's life). Core = the chest crystal of the idle pose (atlas 106,103 in a 200 × 198 cell, feet 184).
 Object.assign(SHEETS['enemy-fa-forest-oblivion.png'], {
-  anchors: { core: [7.5, -72.75] },
+  displayScale: approvedMonsterScale('enemy-fa-forest-oblivion.png'),
+  anchors: { core: bossPoint([7.5, -72.75], approvedMonsterScale('enemy-fa-forest-oblivion.png')) },
   statusFx: {
     exposed_core: { start: 'fo-core-open', loop: 'fo-core-loop' },
     oblivion_awakening: { start: 'fo-p2-activate', loop: 'fo-p2-loop' },
@@ -1161,7 +1167,8 @@ for (const clip of new Set([...Object.values(SHEETS['enemy-solar-oculus.png'].an
   if (clip) clip.root=[[0,0,16]];
 }
 
-const AEGIS_VISUAL_SCALE=1.6;
+const AEGIS_VISUAL_SCALE = approvedMonsterScale('enemy-aegis-sentinel.png');
+const AEGIS_BARRIER_RATIO = AEGIS_VISUAL_SCALE / 1.6;
 // Aegis: all tiers share one source-pixel sheet, status-owned barrier and core effects.
 Object.assign(SHEETS['enemy-aegis-sentinel.png'], {
   displayScale:AEGIS_VISUAL_SCALE,pixelated: true, hitFlashStrength: .35,
@@ -1193,11 +1200,11 @@ export const FX: Record<string, FxDef> = {
   'ae-attack-thrust': { file: 'fx-aegis-thrust.png', frames: 6, w: 120, h: 48, frameMs: 35,
     at: 'self', anchor: 'weaponTip', delayMs: 270, scale: .55, pivot: [.15,.5], attach: true, blend: 'add' },
   'ae-s1-in': { file: 'fx-aegis-barrier-in.png', frames: 5, w: 300, h: 250, frameMs: 70,
-    at: 'self', fitCells: 6.496, pivot: [.5,.84], dy: 35, attach: true },
+    at: 'self', fitCells: 6.496 * AEGIS_BARRIER_RATIO, pivot: [.5,.84], dy: 35, attach: true },
   'ae-s1-loop': { file: 'fx-aegis-barrier-loop.png', frames: 64, w: 340, h: 280, frameMs: 40,
-    at: 'self', fitCells: 7.36, pivot: [.5,.77], dy: 35, delayMs: 350, attach: true },
+    at: 'self', fitCells: 7.36 * AEGIS_BARRIER_RATIO, pivot: [.5,.77], dy: 35, delayMs: 350, attach: true },
   'ae-s1-hit': { file: 'fx-aegis-barrier-hit.png', frames: 8, w: 128, h: 128, frameMs: 40,
-    at: 'self', fitCells: 1.65, dy: bossPoint([0,-65],1.6)[1], dx: 120, attach: true, blend: 'add' },
+    at: 'self', fitCells: 1.65, dy: bossPoint([0,-65],AEGIS_VISUAL_SCALE)[1], dx: 120 * AEGIS_BARRIER_RATIO, attach: true, blend: 'add' },
   'ae-s2-charge': { file: 'fx-aegis-s2-charge.png', frames: 32, w: 180, h: 180, frameMs: 200/3,
     at: 'self', anchor: 'weaponTip', delayMs: 1250, fitCells: 2.1, attach: true, repeat: 2, blend: 'add' },
   'ae-s2-muzzle': { file: 'fx-aegis-beam-muzzle.png', frames: 8, w: 256, h: 256, frameMs: 100, repeat: 3,

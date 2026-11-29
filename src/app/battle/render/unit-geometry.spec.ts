@@ -3,8 +3,8 @@ import { bossPoint } from '../../core/data/boss-presentation-scale';
 import { unitGeometry } from './unit-geometry';
 
 describe('feet-anchored character scale', () => {
-  it('enlarges both guardians without moving their feet at desktop or mobile cell sizes', () => {
-    for(const [id,previous,scale]of [['aegis',1,1.6],['jadecrest',1.25,1.8]] as const){
+  it('scales both guardians without moving their feet at desktop or mobile cell sizes', () => {
+    for(const [id,previous,scale]of [['aegis',1,335.7/(228*.975)],['jadecrest',1.25,283.7/(173*.975)]] as const){
       const def=SHEETS[`enemy-${id==='aegis'?'aegis-sentinel':'jadecrest-guardian'}.png`];
       for(const cell of [44,80,100]){
         const old=unitGeometry({...def,displayScale:previous},cell),scaled=unitGeometry(def,cell);

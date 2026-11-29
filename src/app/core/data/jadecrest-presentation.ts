@@ -1,13 +1,16 @@
+import { approvedMonsterScale } from './monster-display-sizes';
 import { bossPoint } from './boss-presentation-scale';
 import type { FxDef, SheetDef } from './sprites';
 
+const visualScale = approvedMonsterScale('enemy-jadecrest-guardian.png');
+const anchorRatio = visualScale / 1.25;
 const ground = ['jc-charge-under', 'jc-charge-front'];
 const tracks = (durationMs: number) => Object.fromEntries(ground.map(n => [n, {
   durationMs, alpha: [[0,0],[120,1],[durationMs-90,1],[durationMs,0]] as [number,number][],
 }]));
 export const JADECREST_PRESENTATION: Partial<SheetDef> = {
-  displayScale: 1.8, pixelated: true, hitFlashStrength: .3, preloadFx: ['jc-contact'],
-  anchors: { mouth: bossPoint([165,-196.8125],1.44), roarCharge: bossPoint([131.25,-150.5625],1.44), jadeCore: bossPoint([-12.5,-150.5625],1.44) },
+  displayScale: visualScale, pixelated: true, hitFlashStrength: .3, preloadFx: ['jc-contact'],
+  anchors: { mouth: bossPoint([165,-196.8125], anchorRatio), roarCharge: bossPoint([131.25,-150.5625], anchorRatio), jadeCore: bossPoint([-12.5,-150.5625], anchorRatio) },
   statusFx: { broken: { loop: 'jc-core' } }, deathFx: 'jc-death', attackFx: ['jc-claw'],
   monsterFx: {
     stomp: { cast: ground, activate: ['jc-s1-paw','jc-s1-front'], tracks: tracks(1300) },
@@ -33,7 +36,7 @@ export const JADECREST_FX: Record<string,FxDef> = {
   'jc-s1-front': { file: 'fx-jadecrest-s1-front.png',frames: 5,w: 384,h: 308,frameMs: 160,
     at: 'self',groundFromBodyFront:true,dx: 100,dy: 43,fitCells: 5.8,pivot: [110/640,410/512],mirror: true,attach: false },
   'jc-s2-trail': { file: 'fx-jadecrest-s2-trail.png',frames: 8,w: 280,h: 170,frameMs: 75,
-    at: 'self',fitCells: 2.8,pivot: [.85,.5],dy: bossPoint([0,-113.0625],1.44)[1],attach: true,blend: 'add' },
+    at: 'self',fitCells: 2.8,pivot: [.85,.5],dy: bossPoint([0,-113.0625], anchorRatio)[1],attach: true,blend: 'add' },
   'jc-s2-land': { file: 'fx-jadecrest-s2-land.png',frames: 8,w: 480,h: 360,frameMs: 100,
     at: 'self',fitCells: 6.8,pivot: [.5,430/600],dy: 35,attach: false,layer: 'under' },
   'jc-s2-rim': { file: 'fx-jadecrest-s2-rim.png',frames: 8,w: 480,h: 360,frameMs: 100,
@@ -47,9 +50,9 @@ export const JADECREST_FX: Record<string,FxDef> = {
   'jc-contact': { file: 'fx-jadecrest-hit.png',frames: 8,w: 110,h: 110,frameMs: 40,
     at: 'target',fitCells: 1,dy: -30,blend: 'add' },
   'jc-claw': { file: 'fx-jadecrest-hit.png',frames: 8,w: 110,h: 110,frameMs: 35,
-    at: 'self',dx: 198,dy: bossPoint([0,-25.5625],1.44)[1],delayMs: 380,fitCells: .65,blend: 'add' },
+    at: 'self',dx: 198 * visualScale / 1.8,dy: bossPoint([0,-25.5625], anchorRatio)[1],delayMs: 380,fitCells: .65,blend: 'add' },
   'jc-core': { file: 'fx-jadecrest-break.png',frames: 8,w: 160,h: 160,frameMs: 100,
     at: 'self',anchor: 'jadeCore',fitCells: 1.6,attach: true,blend: 'add' },
   'jc-death': { file: 'fx-jadecrest-death.png',frames: 8,w: 240,h: 260,frameMs: 130,
-    at: 'self',dy: bossPoint([0,-63.0625],1.44)[1],delayMs: 950,fitCells: 2.4,attach: true },
+    at: 'self',dy: bossPoint([0,-63.0625], anchorRatio)[1],delayMs: 950,fitCells: 2.4,attach: true },
 };

@@ -1,3 +1,4 @@
+import { approvedMonsterScale } from './monster-display-sizes';
 import { AnimationConfig, AnimClip, MonsterDefinition, MonsterSkillDefinition } from '../models/monster';
 import { LEGACY_TOWER_MONSTERS } from './legacy-tower-monsters';
 import { FARM_SKILLS } from './monsters-farm';
@@ -23,8 +24,13 @@ function art(id: string, ranged: boolean, extra: string[] = []): AnimationConfig
     clips['attack'].events = [mark(3, 'PROJECTILE_SPAWN')];
     // 8 source poses retain the old total lock; the approved bolt frame is earlier (127.5ms).
   }
+  const scale = {
+    spirit_examiner: approvedMonsterScale('enemy-spirit-examiner.png'),
+    grand_training_sentinel: approvedMonsterScale('enemy-grand-training-sentinel.png'),
+    ancient_forge_guardian: approvedMonsterScale('enemy-ancient-forge-guardian.png'),
+  } as Record<string, number>;
   return { sheet: `enemy-${id.replaceAll('_', '-')}.png`, cellW: 256, cellH: 272,
-    displayScale: id.includes('guardian') || id.includes('sentinel') ? .48 : .36, clips };
+    displayScale: scale[id] ?? .36, clips };
 }
 
 export function dailyPatchMonsters(old: Record<string, MonsterDefinition>): Record<string, MonsterDefinition> {

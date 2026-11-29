@@ -1,5 +1,9 @@
 # Current Development State
 
+## Approved monster sizes (2026-11-29)
+
+Task branch `fix/battle-approved-monster-sizes` builds on the reviewed daily-dungeon sprite baseline at `558e352`. The 11 approved Idle heights are in `src/app/core/data/monster-display-sizes.ts`. The renderer keeps its authored foot pivot. Forge breath and Ascension/Forest Oblivion body effects follow the new scale. Battle cells, hit ranges and damage are independent of this presentation change.
+
 ## Daily dungeon Patch 1 (Codex, 2026-11-29)
 
 Task branch `wip/codex-daily-dungeon-patch-1` starts at fetched origin/master `7a9106c`. Approved cleaned 256px frames for all eight monsters and seven VFX source sheets are preserved under `assets/monsters/daily-patch-1`; reproducible cutter `tools/sprites/daily_dungeon_patch.py` preserves alpha and pixels, mirrors only for canonical facing, and pads the real 1774×887 VFX cells (no resizing). Runtime/data integration is implemented; app/spec typechecks and full Karma passed 1141 specs after final preload/follow fixes. Optimized production build passed with font inlining disabled temporarily (normal Google Fonts request returned 403; angular.json restored). The final presentation adjustments passed 51 focused specs. Desktop review includes all eight monsters and both bosses’ effects. See `docs/DAILY_DUNGEON_PATCH_1.md`. Check actual Git state; no newly confirmed canonical-local sync point.
