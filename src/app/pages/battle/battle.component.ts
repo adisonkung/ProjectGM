@@ -515,7 +515,9 @@ export class BattleComponent implements OnDestroy {
         untracked(() => setTimeout(() => {
           if (!this.directEntry()) return;
           this.enter();
-          this.skippedPlacement.set(!!this.loading());
+          // no usable team yet: build one on the team page instead of the old placement screen (user 2026-11-30)
+          if (!this.loading()) { void this.router.navigate(['/team']); return; }
+          this.skippedPlacement.set(true);
           this.directEntry.set(false);
         }));
       });

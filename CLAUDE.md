@@ -18,6 +18,7 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 
 ## Tower → battle skips the placement screen — Claude, 2026-11-30
 
+Tower links (desktop climb CTA, mobile list, island "ท้าชิงชั้นถัดไป") add `go=1`. `BattleComponent.directEntry` hides the placement screen and calls `enter()` once the board is mounted, using the saved team and positions; with no usable team it goes to the team page (`/team`) instead of the placement screen. After a direct entry (`skippedPlacement`) the pause menu's "ออกจากด่าน" returns to the tower, and "ชั้นถัดไป" on the result card starts the next floor straight away. Defeat's "จัดทัพ" still opens the placement screen. Dungeon runs still show placement.
 Tower links (desktop climb CTA, mobile list, island "ท้าชิงชั้นถัดไป") add `go=1`. `BattleComponent.directEntry` hides the placement screen and calls `enter()` once the board is mounted, using the saved team and positions; with no usable team the placement screen shows as before. After a direct entry (`skippedPlacement`) the pause menu's "ออกจากด่าน" returns to the tower, and "ชั้นถัดไป" on the result card starts the next floor straight away. Defeat's "จัดทัพ" still opens the placement screen. Dungeon runs still show placement.
 ## Daily dungeon skill presentation (Codex, 2026-11-30)
 
