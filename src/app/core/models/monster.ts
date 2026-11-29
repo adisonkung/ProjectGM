@@ -179,7 +179,7 @@ export type SkillTargetSelector =
   /** the hero whose `area` (on that hero) covers the most heroes — at least `min`, else the current target */
   | { type: 'HERO_CLUSTER'; area: import('./combat').AreaPattern; min: number }
   /** a back-row hero by class priority (falls back to any back-row hero, then any hero) */
-  | { type: 'HERO_PRIORITY'; classes: HeroClass[]; backRowOnly: boolean }
+  | { type: 'HERO_PRIORITY'; classes: HeroClass[]; backRowOnly: boolean; maxTargets?: number }
   /** the living hero with the highest ATK */
   | { type: 'HIGHEST_ATK_HERO'; preferBackRow?: boolean }
   /** every living hero */
@@ -201,16 +201,18 @@ export type SkillEffect =
   | {
       type: 'APPLY_STATUS'; status: string; to: 'HIT' | 'TARGET' | 'ALL_HEROES' | 'SELF' | 'AREA'; duration?: number;
       area?: import('./combat').AreaPattern; center?: 'TARGET' | 'SELF';
+      /** Single footprint visual, currently used for SQUARE_2 areas. */
+      groundFx?: string;
     }
   /** heal: `pct` of each recipient's max HP (`excludeSummons`: summoned / non-combat units are skipped) */
   | { type: 'HEAL_PCT'; pct: number; to: 'TARGET' | 'ALL_ALLIES'; excludeSummons?: boolean }
   /** land on the nearest free cell behind the aimed hero (never overlapping a unit) */
-  | { type: 'LEAP_BEHIND' }
+  | { type: 'LEAP_BEHIND'; motion?: 'blink' }
   /**
    * summon monsters next to the caster, never more than `maxActive` alive from this skill ·
    * `grantWhileAlive`: status on the caster while any add of this skill lives (Ancient Protection)
    */
-  | { type: 'SUMMON'; monsters: { id: string; count: number }[]; maxActive: number; grantWhileAlive?: string }
+  | { type: 'SUMMON'; monsters: { id: string; count: number }[]; maxActive: number; grantWhileAlive?: string; arrival?: { fx: string; delay: number } }
   /** link the caster to the aimed ally: `transfer` of the caster's final damage goes to that ally */
   | { type: 'SOUL_LINK'; status: string }
   /** self-destruct: the caster dies, every boss ally heals `bossHealPct` and gains `buffId` */
@@ -274,7 +276,7 @@ export interface MonsterSkillDefinition {
   /** Target-owned warning through wind-up; landing itself is committed at takeoff. */
   targetWarningFx?: string;
   /** Optional successful-cast combo; cooldown remains data driven. */
-  followUp?: { skill: string; delay: number };
+  followUp?: { skill: string; delay: number; afterLanding?: boolean };
   /** Stopping this cast can remove protection and expose a timed weak point. */
   onStopped?: { removeStatuses?: string[]; status?: string };
   /** Team-wide recovery pulses, cancelled if the source dies or the wave ends. */

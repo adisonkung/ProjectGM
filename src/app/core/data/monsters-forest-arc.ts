@@ -82,10 +82,10 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     fx: { id: 'fa-phase', activationFrame: 8, frameMs: 100 },
     castTime: 0.8, cooldown: 10, interruptible: false, untargetableWhileCasting: true, firstCastDelay: 3,
     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true },
-    effects: [{ type: 'LEAP_BEHIND' }],
+    effects: [{ type: 'LEAP_BEHIND', motion: 'blink' }],
     // the slash follows right after re-forming
-    followUp: { skill: 'spectral_slash', delay: 0.3 },
-    conditions: [{ type: 'SELF_LACKS_STATUS', status: 'untargetable' }], recovery: 0.2, interruptRecovery: 0.3,
+    followUp: { skill: 'spectral_slash', delay: 0.4, afterLanding: true },
+    conditions: [{ type: 'SELF_LACKS_STATUS', status: 'untargetable' }], recovery: 0.4, interruptRecovery: 0.3,
   },
   spectral_slash: {
     id: 'spectral_slash', name: 'ฟันวิญญาณ', label: 'SPECTRAL SLASH', type: 'ATTACK',
@@ -125,10 +125,10 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   /** zone: Slow + attack speed ↓ on the heroes inside a 2 × 2 at cast time (persistent zone = later) */
   black_fog: {
     id: 'black_fog', name: 'หมอกดำ', label: 'BLACK FOG', type: 'ATTACK',
-    clip: 'fog', hitFx: 'fa-black-fog',
+    clip: 'fog',
     castTime: 1.5, cooldown: 12, interruptible: true, interruptPriority: 'MEDIUM', firstCastDelay: 3,
     target: { type: 'HERO_CLUSTER', area: 'SQUARE_2', min: 1 },
-    effects: [{ type: 'APPLY_STATUS', status: 'black_fog', to: 'AREA', area: 'SQUARE_2', center: 'TARGET' }],
+    effects: [{ type: 'APPLY_STATUS', status: 'black_fog', to: 'AREA', area: 'SQUARE_2', center: 'TARGET', groundFx: 'fa-black-fog' }],
     mockFx: { color: '#4b3a6b', area: 'SQUARE_2' },
     conditions: [], recovery: 0.3, interruptRecovery: 0.6,
   },
@@ -145,21 +145,21 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   // ---- Elder Treant — Stage 7 boss (spec §6)
   heavy_root_slam: {
     id: 'heavy_root_slam', name: 'รากกระแทกหนัก', label: 'HEAVY ROOT SLAM', type: 'ATTACK',
-    clip: 'slam', fx: { id: 'fa-root-slam', activationFrame: 1, frameMs: 70 }, hitFx: 'fa-root-slam-hit',
+    clip: 'slam', hitFx: 'fa-root-slam-hit',
     castTime: 1.5, cooldown: 8, interruptible: false, range: 2,
     target: { type: 'CURRENT_TARGET' },
-    effects: [{ type: 'DAMAGE', mul: 1.7, area: 'FRONT_ARC', center: 'SELF' }],
-    mockFx: { color: '#a0703a', area: 'FRONT_ARC' },
+    effects: [{ type: 'DAMAGE', mul: 1.7, area: 'FRONT_3X3', center: 'SELF' }],
+    mockFx: { color: '#a0703a', area: 'FRONT_3X3' },
     conditions: [{ type: 'ENEMY_WITHIN', range: 2 }], recovery: 0.4, interruptRecovery: 0.6,
   },
   entangling_roots: {
     id: 'entangling_roots', name: 'รากพันธนาการ', label: 'ENTANGLING ROOTS', type: 'ATTACK',
     clip: 'roots', hitFx: 'fa-roots',
     castTime: 2, cooldown: 10, interruptible: true, interruptPriority: 'MEDIUM',
-    target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true },
+    target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true, maxTargets: 2 },
     effects: [
       { type: 'DAMAGE', mul: 1, area: 'SINGLE', center: 'TARGET', damageType: 'MAGIC' },
-      { type: 'APPLY_STATUS', status: 'root', to: 'TARGET', duration: 3 },
+      { type: 'APPLY_STATUS', status: 'root', to: 'HIT', duration: 3 },
     ],
     mockFx: { color: '#6b8f3a', area: 'SINGLE' },
     conditions: [], recovery: 0.3, interruptRecovery: 0.6,
@@ -167,16 +167,16 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   /** summon pool (spec candidates): Forest Wolf + Mushroom Creature, at most 2 alive */
   call_of_the_forest: {
     id: 'call_of_the_forest', name: 'เสียงเรียกแห่งพงไพร', label: 'CALL OF THE FOREST', type: 'SUMMON',
-    clip: 'call', fx: { id: 'fa-call-charge', activationFrame: 33, frameMs: 94 }, hitFx: 'fa-call-summon',
+    clip: 'call', fx: { id: 'fa-call-charge', activationFrame: 33, frameMs: 94 },
     castTime: 3, cooldown: 12, interruptible: true, interruptPriority: 'CRITICAL', firstCastDelay: 5,
     target: { type: 'SELF' },
-    effects: [{ type: 'SUMMON', monsters: [{ id: 'forest_wolf', count: 1 }, { id: 'mushroom_creature', count: 1 }], maxActive: 2 }],
+    effects: [{ type: 'SUMMON', monsters: [{ id: 'forest_wolf', count: 1 }, { id: 'mushroom_creature', count: 1 }], maxActive: 2, arrival: { fx: 'fa-call-summon', delay: 0.64 } }],
     mockFx: { color: '#5ec8e0', area: 'RADIUS_2' },
     conditions: [{ type: 'SUMMON_SLOTS_FREE' }], recovery: 0.4, interruptRecovery: 0.6,
   },
   bark_guard: {
     id: 'bark_guard', name: 'เกราะเปลือกไม้', label: 'BARK GUARD', type: 'BUFF',
-    clip: 'bark', hitFx: 'fa-bark-guard',
+    clip: 'bark',
     castTime: 1, cooldown: 15, interruptible: false,
     target: { type: 'SELF' },
     effects: [{ type: 'APPLY_STATUS', status: 'bark_guard', to: 'SELF' }],

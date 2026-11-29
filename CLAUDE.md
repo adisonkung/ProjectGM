@@ -16,6 +16,10 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Tower skill presentation pass (Codex, 2026-11-29)
+
+The desktop tower review request updates four monsters on top of the approved-size branch. Alpha Howl, Charge-Claw, and Spectral Slash use wider VFX. Mist Shift blinks to its preferred target and waits 0.4 s after landing before the follow-up can begin on that same target. Black Fog draws one foot-level effect centred on the existing 2×2. Elder Treant reserves each summon cell while a 0.64 s arrival effect plays, then spawns the adds. Bark Guard holds VFX frame 5 for the status lifetime. Entangling Roots hits and roots up to two targets in backline priority, and Heavy Root Slam draws a 3.65-cell effect in the centre of the existing 3×3. See the four desktop preview clips in the review ZIP.
+
 ## Current UI phase — Desktop first (user instruction, 2026-11-22)
 
 The user explicitly requested deferring Mobile while pages are still being revised. Implement and visually verify Desktop only for current page/UI/flow work; collect responsive/Mobile layout and dedicated phone QA for one later pass after the main Desktop pages/flows are complete and stable, or when specifically requested. Mobile is not a completion blocker for Desktop tasks. Existing typechecks/automated regression suites still run normally. This current-phase policy is canonical in AGENTS.md, PROJECT_RULES §22 and UI_REFERENCE_RULES.md, and supersedes earlier per-task Mobile verification requirements. Mobile evidence already captured before this instruction may remain as historical evidence; do not continue dedicated Mobile work by default.

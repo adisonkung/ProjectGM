@@ -160,6 +160,87 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
 });
 
 describe('Forest Arc — mechanics', () => {
+  it('Mist Wraith lands and finishes reappearing before casting Slash on its original backline target', () => {
+    const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 4, 1, TOUGH)], [mon('mist_wraith', 0, 1)]);
+    b.lockHeroes();
+    const wraith = b.monsters('mist_wraith')[0], target = b.hero('sylvie');
+    wraith.monster!.attackCooldownRemaining = Infinity;
+    const order: { key: string; at: number }[] = [];
+    b.e.subscribe(e => {
+      if (e.type === 'blink' && e.src === wraith.id) order.push({key: 'blink', at: b.e.time});
+      if (e.type === 'castStart' && e.label === 'SPECTRAL SLASH') {
+        expect(e.dst).toBe(target.id);
+        expect(wraith.x).toBe(b.e.formation.originPosition + wraith.pos.c);
+        order.push({key: 'slash', at: b.e.time});
+      }
+    });
+    b.cast(wraith, 'mist_shift', target);
+    b.run(2.0);
+    expect(order.map(e => e.key)).toEqual(['blink', 'slash']);
+    expect(order[1].at - order[0].at).toBeGreaterThanOrEqual(0.39);
+    expect(wraith.pos.c).toBeLessThan(target.pos.c);
+    expect(target.hp).toBeLessThan(target.maxHp);
+    expect(b.hero('aurel').hp).toBe(b.hero('aurel').maxHp);
+  });
+
+  it('Call of the Forest reserves one entrance per add and spawns both after the effects play', () => {
+    const b = battle([H('aurel', 0, 1, TOUGH)], [mon('elder_treant', 0, 1)]);
+    b.lockHeroes();
+    const treant = b.monsters('elder_treant')[0];
+    treant.monster!.attackCooldownRemaining = Infinity;
+    for (const slot of treant.castSkills) slot.cd = Infinity;
+    b.cast(treant, 'call_of_the_forest');
+    b.run(3.0);
+    const cue = b.log.find(e => e.type === 'monsterGround' && e.fx === 'fa-call-summon');
+    expect(cue?.type).toBe('monsterGround');
+    if (cue?.type !== 'monsterGround') return;
+    expect(cue.cells.length).toBe(2);
+    expect(cue.cells.every(cell => !b.e.grid.canEnter(cell))).toBeTrue();
+    b.run(.6);
+    expect(b.e.units.filter(u => u.summonedBy === treant.id)).toEqual([]);
+    b.run(.05);
+    const adds = b.e.units.filter(u => u.summonedBy === treant.id);
+    expect(adds.map(u => u.monster?.definitionId)).toEqual(['forest_wolf', 'mushroom_creature']);
+    expect(adds.map(u => u.pos)).toEqual(cue.cells);
+  });
+
+  it('Entangling Roots prefers two backline heroes and reports only those recipients to the VFX', () => {
+    const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 4, 1, TOUGH), H('bron', 5, 2, TOUGH)], [mon('elder_treant', 0, 1)]);
+    b.lockHeroes();
+    const boss = b.monsters('elder_treant')[0];
+    boss.monster!.attackCooldownRemaining = Infinity;
+    for (const slot of boss.castSkills) slot.cd = Infinity;
+    const roots = boss.castSkills.find(slot => slot.def.id === 'entangling_roots')!;
+    roots.cd = 0;
+    expect(b.e.requestMonsterSkill(boss.id, 'entangling_roots')).toBeTrue();
+    b.run(2.1);
+    expect(hasStatus(b.hero('sylvie'), 'root')).toBeTrue();
+    expect(hasStatus(b.hero('bron'), 'root')).toBeTrue();
+    expect(hasStatus(b.hero('aurel'), 'root')).toBeFalse();
+    const hit = b.log.find(e => e.type === 'skillActivated' && e.skill === 'entangling_roots');
+    if (hit?.type === 'skillActivated') expect(hit.targets).toEqual([b.hero('sylvie').id, b.hero('bron').id]);
+    else fail('Entangling Roots never activated');
+  });
+
+  it('Heavy Root Slam hits the existing 3×3 centred one cell in front of the Treant', () => {
+    const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 4, 0, TOUGH), H('bron', 4, 2, TOUGH)], [mon('elder_treant', 0, 1)]);
+    b.lockHeroes();
+    const boss = b.monsters('elder_treant')[0];
+    boss.monster!.attackCooldownRemaining = Infinity;
+    for (const slot of boss.castSkills) slot.cd = Infinity;
+    const center = b.hero('aurel'), corner = b.hero('sylvie'), outside = b.hero('bron');
+    for (const [hero, dc] of [[center, -1], [corner, -2], [outside, -3]] as const) {
+      const pos = {r: hero.pos.r, c: boss.pos.c + dc};
+      b.e.grid.move(hero.id, hero.pos, pos);
+      hero.pos = pos;
+    }
+    b.cast(boss, 'heavy_root_slam', center);
+    b.run(1.6);
+    expect(center.hp).toBeLessThan(center.maxHp);
+    expect(corner.hp).toBeLessThan(corner.maxHp);
+    expect(outside.hp).toBe(outside.maxHp);
+  });
+
   it('Forest Oblivion never moves: no chase, knockback refused, position fixed through a fight', () => {
     const b = battle([H('aurel', 1, 1, TOUGH), H('sylvie', 4, 0, TOUGH)], [mon('forest_oblivion', 1, 1)]);
     const boss = b.monsters('forest_oblivion')[0];

@@ -12,7 +12,15 @@ export function monsterReview(monsterId:string,skillId:string,at:Cell,targets:{i
  const h=HERO_BY_ID['bailong'],definition=MONSTERS[monsterId],skill=MONSTER_SKILLS[skillId];
  const engine=new BattleEngine({allies:targets.map((t,i)=>({name:'เป้าฝึก',heroId:h.id,cls:h.cls,pos:{r:i,c:0},stats:{...heroStats(h,{uid:i+1,templateId:h.id,level:1,potential:'B'}),hp:100000,footprint:MONSTERS[targetMonsterId??'']?.stats.footprint}})),
  stage:{floor:1,mode:'eliminate',timeLimit:999,enemies:[{enemy:monsterId,r:0,c:1}]},enemyTemplates:ENEMIES,monsters:MONSTERS,seed:7});
- const freeze=()=>engine.units.forEach(u=>{u.castLock=1e6;u.moveCd=1e6;u.cd1=u.cd2=1e6;if(u.monster){u.monster.attackCooldownRemaining=1e6;for(const cs of u.castSkills)cs.cd=Infinity;}});
+ const combo = skill.followUp?.afterLanding ? skill.followUp.skill : undefined;
+ const freeze = () => engine.units.forEach(u => {
+   const reviewActor = !!combo && u.monster?.definitionId === monsterId;
+   if (!reviewActor) u.castLock = 1e6;
+   u.moveCd = u.cd1 = u.cd2 = 1e6;
+   if (!u.monster) return;
+   u.monster.attackCooldownRemaining = 1e6;
+   for (const cs of u.castSkills) if (!reviewActor || cs.def.id !== combo) cs.cd = Infinity;
+ });
  freeze();engine.step(.05);const caster=engine.units.find(u=>u.monster)!,allies=engine.units.filter(u=>!u.monster);
  const place=(u:typeof caster,c:Cell)=>{engine.grid.move(u.id,u.pos,c);u.pos={...c};u.x=c.c;u.y=c.r;};
  place(caster,at);caster.monster!.facingDirection=left?-1:1;caster.monster!.state='IDLE';

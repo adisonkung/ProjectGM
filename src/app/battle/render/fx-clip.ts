@@ -13,6 +13,9 @@ export function edgeBeamStretch(d: FxDef, column: number, left: boolean, offset:
 
 /** Ground footprint placement uses logical cells, never the art bounds or number of occupants. */
 export function groundFxCell(d: FxDef, caster: Cell, target: Cell, left?: boolean): Cell {
+  if (d.groundArea === 'FRONT_3X3') {
+    return { r: caster.r, c: caster.c + ((left ?? target.c < caster.c) ? -1 : 1) };
+  }
   if (d.groundArea === 'FRONT_RECT_3X2') {
     const direction = (left ?? target.c < caster.c) ? -1 : 1;
     // Lower middle anchor: a three-cell image spans the left/right half-cells of all three columns.

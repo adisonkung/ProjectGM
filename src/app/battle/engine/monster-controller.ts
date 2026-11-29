@@ -2,6 +2,7 @@ import { inBasicAttackRange } from './melee-contact';
 import { unitDistance } from './footprint';
 import { attackEventName, attackWindupOf, clipDuration, MONSTER_SKILLS, MONSTERS } from '../../core/data/monsters';
 import { AttackDefinition, isBossRank, MonsterDefinition, MonsterSkillDefinition, SkillCondition } from '../../core/models/monster';
+import type { HeroClass } from '../../core/models/hero';
 import { Cell } from '../../core/models/unit';
 import type { BattleEvent, BattleUnit } from './battle-engine';
 import { resolveArea } from './area';
@@ -422,9 +423,11 @@ export class MonsterController {
       const skill = this.skills[id];
       const cs = u.castSkills.find(c => c.def.id === id);
       if (!skill || !cs || cs.cd > 0) continue;
+      const followTarget = cs.followTargetId;
+      delete cs.followTargetId;
       if (!skill.conditions.every(c => this.conditionHolds(u, skill, c))) continue;
-      const aim = this.aimTarget(u, skill);
-      if (aim === null) continue;
+      const aim = followTarget == null ? this.aimTarget(u, skill) : this.ctx.unit(followTarget);
+      if (!aim || (followTarget != null && (!this.ctx.isValidTarget(u, aim) || unitDistance(aim, u) > (skill.range ?? Infinity)))) continue;
       s.currentSkillId = id;
       s.castTimer = skill.castTime;
       if (aim !== u && aim.pos.c !== u.pos.c) s.facingDirection = aim.pos.c < u.pos.c ? -1 : 1;
@@ -482,6 +485,17 @@ export class MonsterController {
     return ids.map(id => this.ctx.unit(id)).filter((x): x is BattleUnit => !!x && x.alive);
   }
 
+  private prioritizedHeroes(u: BattleUnit, classes: HeroClass[], range: number): BattleUnit[] {
+    const heroes = this.ctx.opponentsOf(u).filter(h => unitDistance(h, u) <= range);
+    const pct = (h: BattleUnit) => h.maxHp > 0 ? h.hp / h.maxHp : 0;
+    const rank = (h: BattleUnit) => {
+      const i = classes.indexOf(h.cls);
+      return i < 0 ? classes.length : i;
+    };
+    return heroes.sort((a, b) => Number(b.line === 'back') - Number(a.line === 'back')
+      || rank(a) - rank(b) || pct(a) - pct(b) || unitDistance(a, u) - unitDistance(b, u) || a.id - b.id);
+  }
+
   /**
    * The unit a skill is aimed at when the cast starts: `u` itself for self / team-wide skills,
    * null = no valid aim (the skill is skipped for now).
@@ -520,13 +534,7 @@ export class MonsterController {
         return current() ?? best ?? null;
       }
       case 'HERO_PRIORITY': {
-        const rank = (h: BattleUnit) => {
-          const i = sel.classes.indexOf(h.cls);
-          return i < 0 ? sel.classes.length : i;
-        };
-        const back = heroes.filter(h => h.line === 'back');
-        const pool = back.length ? back : heroes; // backRowOnly: back row first, then anyone in range
-        return [...pool].sort((a, b) => rank(a) - rank(b) || pct(a) - pct(b) || near(a, b))[0] ?? null;
+        return this.prioritizedHeroes(u, sel.classes, range)[0] ?? null;
       }
       case 'HIGHEST_ATK_HERO': {
         const back = sel.preferBackRow ? heroes.filter(h => h.line === 'back') : [];
@@ -550,6 +558,12 @@ export class MonsterController {
         return this.ctx.alliesOf(u);
       case 'ALL_HEROES':
         return this.ctx.opponentsOf(u);
+      case 'HERO_PRIORITY':
+        if (sel.maxTargets != null) {
+          const ordered = this.prioritizedHeroes(u, sel.classes, skill.range ?? Infinity);
+          return (aimed ? [aimed, ...ordered.filter(t => t !== aimed)] : ordered).slice(0, sel.maxTargets);
+        }
+        return aimed && aimed.alive ? [aimed] : [];
       default:
         return aimed && aimed.alive ? [aimed] : [];
     }

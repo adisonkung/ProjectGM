@@ -12,9 +12,9 @@ import { EnemyTemplate, StageDef } from '../../core/models/stage';
 import { Cell, Side, UnitSpec, UnitFootprint } from '../../core/models/unit';
 import { bodyFrontCell, occupiesCell, unitDistance } from './footprint';
 import { BUFFS, castTimeline, MONSTER_SKILLS, MONSTERS, PROJECTILES } from '../../core/data/monsters';
-import { AttackDefinition, isBossRank, MonsterDefinition, MonsterSkillDefinition, SemanticEvent } from '../../core/models/monster';
+import { AttackDefinition, isBossRank, MonsterDefinition, MonsterSkillDefinition, SemanticEvent, SkillEffect } from '../../core/models/monster';
 import { enemyStats } from '../../core/rules/stats';
-import { resolveArea } from './area';
+import { resolveArea, square2Center } from './area';
 import { ActiveBuff, applyBuff, dodgeChance, effectiveMoveSpeed, hasFlag, hasStatus, modifier, tauntSource, tickStatuses, walkCadence } from './buffs';
 import { breakRequiredOf, canStopCast, priorityOf, rankOf, SkillHost, SkillSystem, StatusApplyOptions } from './skill-system';
 import type { AreaPattern, DamageKind, InterruptPriority, SkillSlot, SkillUseMode } from '../../core/models/combat';
@@ -222,7 +222,7 @@ export interface BattleUnit {
   /** ผู้เล่นสั่งท่าไม้ตายแล้ว รอจังหวะร่าย */
   ultQueued: boolean;
   /** ศัตรู: สกิลร่ายที่มี + คูลดาวน์ที่เหลือ */
-  castSkills: { def: CastSkillDef; cd: number }[];
+  castSkills: { def: CastSkillDef; cd: number; followTargetId?: number }[];
   /** ล็อกเป้าถึงเวลานี้ (กันเปลี่ยนเป้าทุกเฟรม) และรอบคิดของ AI (ทุก THINK วิ) */
   lockUntil: number;
   thinkCd: number;
@@ -547,6 +547,7 @@ export class BattleEngine {
     this.released = true;
     this.listeners = [];
     this.pending = [];
+    this.grid.clearReservations();
     this.solo = null;
     this.fields.clear();
     this.skills.dispose();
@@ -758,10 +759,12 @@ export class BattleEngine {
   /** drop everything in flight: pending hits, projectiles, casts, focus */
   private quiesce(reason: 'advance' | 'end'): void {
     this.pending = [];
+    this.grid.clearReservations();
     this.projectiles.length = 0;
     this.fields.clear();
     for (const u of this.units) {
       if (u.casting) this.cancelCast(u, 'end');
+      for (const slot of u.castSkills) delete slot.followTargetId;
       if (u.dashMotion || u.actionFacing?.motion) this.events.push({ type: 'animEvent', src: u.id, kind: u.actionFacing?.kind, event: 'DASH_END', name: 'DASH_CANCELLED' });
       delete u.skillAction;
       delete u.dashMotion;
@@ -1631,6 +1634,8 @@ export class BattleEngine {
     const foes = () => this.units.filter(t => this.isValidTarget(u, t));
     const allies = () => this.units.filter(a => a.alive && a.side === u.side && (a.wave < 0 || a.wave === this.flow.waveIndex));
     const isDive = def.effects.some(e => e.type === 'LEAP_BEHIND');
+    const multiAim = def.target.type === 'HERO_PRIORITY' && (def.target.maxTargets ?? 1) > 1;
+    let landed = leaped;
     let hits: BattleUnit[] = [];
     for (const eff of def.effects) {
       if (!u.alive && eff.type !== 'SACRIFICE') break;
@@ -1647,7 +1652,7 @@ export class BattleEngine {
         case 'DAMAGE': {
           const pool = foes();
           const single = eff.area === 'SINGLE';
-          if (eff.center === 'TARGET' && !aim && !def.groundTargets && !def.laneSweep) {
+          if (eff.center === 'TARGET' && !aim && !multiAim && !def.groundTargets && !def.laneSweep) {
             hits = [];
             break;
           }
@@ -1687,6 +1692,7 @@ export class BattleEngine {
           const bodyRadius=eff.center==='BODY'?(eff.area==='RADIUS_3'?3:2):null;
           const list = bodyRadius!=null ? pool.filter(t=>unitDistance(u,t)<=bodyRadius)
             : def.groundTargets ? pool.filter(t=>(groundCells??[]).some(c=>occupiesCell(t,c)))
+            : single && multiAim ? targets
             : eff.area === 'ALL_ENEMIES' ? pool : resolveArea({ pattern: eff.area, caster: areaCaster, primary: aim, center: eff.center==='BODY_FRONT'||eff.center==='BODY'?'SELF':eff.center, candidates: pool });
           hits = [];
           for (const t of list) {
@@ -1732,6 +1738,13 @@ export class BattleEngine {
               : [])
             : foes();
           for (const t of to) if (t.alive) this.applyStatus(t, eff.status, u, eff.duration);
+          if (eff.groundFx && eff.area === 'SQUARE_2' && aim && to.length) {
+            const pool = foes();
+            const facing = !pool.length || pool.some(t => t.pos.c > u.pos.c) ? 1 : -1;
+            const cell = square2Center(u.pos, aim.pos, facing);
+            this.events.push({ type: 'monsterGround', src: u.id, skill: def.id, cells: [cell],
+              fx: eff.groundFx, retainOnActivate: true });
+          }
           break;
         }
         case 'HEAL_PCT': {
@@ -1743,7 +1756,10 @@ export class BattleEngine {
           if (!aim) break;
           // never overlap: land on a free cell next to the target, on its far side from the caster
           const cell = leaped ? null : this.freeCellNear(aim.pos, u.pos, u);
-          if (cell) this.relocate(u, cell, 'dash');
+          if (cell) {
+            this.relocate(u, cell, eff.motion ?? 'dash');
+            landed = u.pos === cell;
+          }
           if (u.monster) {
             u.monster.currentTargetId = aim.id;
             u.monster.targetLockUntil = this.time + 1.5;
@@ -1752,6 +1768,10 @@ export class BattleEngine {
           break;
         }
         case 'SUMMON': {
+          if (eff.arrival) {
+            this.stageSummons(u, def.id, eff, eff.arrival);
+            break;
+          }
           const adds = this.summon(u, def.id, eff.monsters, eff.maxActive);
           // Ancient Protection: while any add of this skill lives (never stacks)
           if (eff.grantWhileAlive && adds.length) this.applyStatus(u, eff.grantWhileAlive, u);
@@ -1811,7 +1831,15 @@ export class BattleEngine {
     });
     if (def.followUp) {
       const next=u.castSkills.find(cs=>cs.def.id===def.followUp!.skill);
-      if(next && next.cd!==Infinity) next.cd=Math.min(next.cd,def.followUp.delay);
+      if (next && def.followUp.afterLanding) {
+        if (landed && aim) {
+          next.cd = def.followUp.delay;
+          next.followTargetId = aim.id;
+          this.plantFor(u, def.followUp.delay);
+        }
+      } else if (next && next.cd !== Infinity) {
+        next.cd = Math.min(next.cd, def.followUp.delay);
+      }
     }
     if (def.groundTargets && !def.stagedFx) this.events.push({type:'monsterGround',src:u.id,skill:def.id,cells:groundCells??[],fx:def.groundTargets.impactFx});
   }
@@ -1837,16 +1865,50 @@ export class BattleEngine {
       for (let i = 0; i < m.count && room > 0; i++) {
         const cell = this.summonCell(u);
         if (!cell) return out;
-        const s = this.spawnMonsterAt(m.id, cell, u);
+        const s = this.summonAt(u, skillId, m.id, cell);
         if (!s) continue;
         room--;
         out.push(s);
-        if (u.monster) (u.monster.summons[skillId] ??= []).push(s.id);
-        this.events.push({ type: 'spawn', dst: s.id });
-        this.events.push({ type: 'summon', src: u.id, dst: s.id, skill: skillId });
       }
     }
     return out;
+  }
+
+  /** Play an arrival at each reserved cell; adds only enter combat once those effects end. */
+  private stageSummons(u: BattleUnit, skill: string, effect: Extract<SkillEffect, { type: 'SUMMON' }>,
+    arrival: NonNullable<Extract<SkillEffect, { type: 'SUMMON' }>['arrival']>): void {
+    const placements: { id: string; cell: Cell }[] = [];
+    const room = effect.maxActive - this.monsterAI.liveSummons(u, skill).length;
+    for (const monster of effect.monsters) {
+      for (let i = 0; i < monster.count && placements.length < room; i++) {
+        const cell = this.summonCell(u);
+        if (!cell) break;
+        this.grid.reserve(cell);
+        placements.push({ id: monster.id, cell });
+      }
+    }
+    if (!placements.length) return;
+    this.events.push({ type: 'monsterGround', src: u.id, skill, cells: placements.map(p => p.cell),
+      fx: arrival.fx, durationMs: arrival.delay * 1000, retainOnActivate: true });
+    const wave = this.flow.waveIndex;
+    this.pending.push({ at: this.time + arrival.delay, fn: () => {
+      for (const { cell } of placements) this.grid.release(cell);
+      if (!u.alive || this.result || this.flow.waveIndex !== wave) return;
+      const slots = effect.maxActive - this.monsterAI.liveSummons(u, skill).length;
+      for (const { id, cell } of placements.slice(0, Math.max(0, slots))) {
+        const spawned = this.summonAt(u, skill, id, cell);
+        if (spawned && effect.grantWhileAlive) this.applyStatus(u, effect.grantWhileAlive, u);
+      }
+    } });
+  }
+
+  private summonAt(u: BattleUnit, skill: string, id: string, cell: Cell): BattleUnit | null {
+    const spawned = this.spawnMonsterAt(id, cell, u);
+    if (!spawned) return null;
+    if (u.monster) (u.monster.summons[skill] ??= []).push(spawned.id);
+    this.events.push({ type: 'spawn', dst: spawned.id });
+    this.events.push({ type: 'summon', src: u.id, dst: spawned.id, skill });
+    return spawned;
   }
 
   /** a free cell near `u` (own side of it first, then anywhere) */
@@ -2240,7 +2302,7 @@ export class BattleEngine {
 
   /** Multi-cell bodies reserve all their cells for both teams; the owner may occupy its own anchor. */
   private reservedBodyCell(cell: Cell, owner?: BattleUnit): boolean {
-    return this.units.some(b => b !== owner && b.alive && b.bodyBlock && b.footprint && occupiesCell(b,cell));
+    return this.grid.isReserved(cell) || this.units.some(b => b !== owner && b.alive && b.bodyBlock && b.footprint && occupiesCell(b,cell));
   }
 
   // ---------------------------------------------------------------- boss phases
@@ -2342,7 +2404,7 @@ export class BattleEngine {
 
   /** move a unit on the combat grid: blink = instant (fade in), dash = fast visible slide */
   private relocate(u: BattleUnit, cell: Cell, how: 'blink' | 'dash', duration?: number): void {
-    if (this.reservedBodyCell(cell,u)) return;
+    if (!this.grid.canEnter(cell) || this.reservedBodyCell(cell,u)) return;
     this.grid.move(u.id, u.pos, cell);
     u.pos = cell;
     if (how === 'blink') {

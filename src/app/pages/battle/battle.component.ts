@@ -1225,10 +1225,12 @@ export class BattleComponent implements OnDestroy {
         const flip = u.actionFacing?.left ?? !!this.facing.get(src);
         const offset = fxOffset(name, u.sprite);
         // An edge beam is horizontal and starts at the weapon tip; only its separate shaft changes length.
-        const p = d.groundFromBodyFront?this.screenOf(u):posOf(src);
+        const p = d.groundFromBodyFront ? this.screenOf(u) : posOf(src);
         const origin=d.groundFromBodyFront?bodyFrontCell(u,flip):u.pos;
         const at = d.groundArea ? groundFxCell(d,origin,origin,flip) : origin;
-        const position = { r: p.r+at.r-u.pos.r,c: p.c+at.c-u.pos.c };
+        const position = d.groundArea === 'FRONT_3X3'
+          ? { r: at.r, c: at.c + this.engine.formation.originPosition - this.engine.cameraX }
+          : { r: p.r + at.r - u.pos.r, c: p.c + at.c - u.pos.c };
         const stretch = d.toBoardEdge ? edgeBeamStretch(d, position.c, flip, offset) : undefined;
         const angle = d.at === 'self' && d.orient === 'rotate'
           ? Math.atan2(-.25 - offset[1] / 100, fxWidthCells(d) * (flip ? -1 : 1)) * 180 / Math.PI - (flip ? 180 : 0) : 0;
@@ -1466,8 +1468,9 @@ export class BattleComponent implements OnDestroy {
           this.telegraph(e.src, e.skill, e.castTime, e.dst);
           monsterFx(e.src, this.skillByName(unitOf(e.src), e.skill)?.clip, 'cast');
           // monster cast clip (e.g. Alpha Howl): frames stretched over the cast time; sheets without one fall back
-          if (SHEETS[unitOf(e.src).sprite ?? '']?.anims.cast) {
-            const sk = this.skillByName(unitOf(e.src), e.skill);
+          const sk = this.skillByName(unitOf(e.src), e.skill);
+          if (e.hidden && !sk?.clip) set(e.src, 'idle');
+          else if (SHEETS[unitOf(e.src).sprite ?? '']?.anims.cast) {
             set(e.src, 'cast', { castTime: e.castTime, castClip: sk?.clip });
           }
           const p = posOf(e.src);

@@ -491,18 +491,24 @@ export class SpriteLabComponent implements OnDestroy {
       this.fx.update(list=>list.map(f=>FX[f.name]?.toBoardEdge?{...f,stretch:edgeBeamStretch(FX[f.name],current.c,!!f.flip,f.offset??[0,0])}:f));
       this.statusVisuals.sync(Object.entries(sample.statuses).flatMap(([target,buffs])=>buffs.filter(b=>b.left>0).map(b=>({target:+target,source:b.sourceId,status:b.id,sprite:+target===1?m.animation.sheet:this.units().find(u=>u.id===+target)?.sprite,at:pos[+target]??current}))),sample.t);
       for(const e of sample.events){
-        if(e.type==='castStart'){this.set(1,'cast',{castTime:e.castTime,castClip:def.clip,force:true});this.note(sample.t,def.name+' · เริ่มร่าย');
-          for(const name of binding?.cast??[])this.monsterEffect(name,current,1,binding?.tracks?.[name]);
+        if(e.type==='castStart'){
+          const cast = m.skills.map(key => MONSTER_SKILLS[key]).find(s => s.label === e.label) ?? def;
+          if (e.hidden && !cast.clip) this.set(1,'idle',{force:true});
+          else this.set(1,'cast',{castTime:e.castTime,castClip:cast.clip,force:true});
+          this.note(sample.t,cast.name+' · เริ่มร่าย');
+          const castBinding = sheet?.monsterFx?.[cast.clip ?? ''];
+          for(const name of castBinding?.cast??[])this.monsterEffect(name,current,1,castBinding?.tracks?.[name]);
         }else if(e.type==='skillActivated'){
-          this.set(1,'cast',{castTime:0,castClip:def.clip,force:true});
+          const active = MONSTER_SKILLS[e.skill] ?? def;
+          if (!active.untargetableWhileCasting || active.clip) this.set(1,'cast',{castTime:0,castClip:active.clip,force:true});
           if(def.clip==='lance'&&m.id.startsWith('aegis')){released=sample.t;this.set(1,'cast',{castTime:0,castClip:'lance_firing',force:true});}
           this.fx.update(l=>l.filter(f=>!(binding?.cast??[]).includes(f.name)));
           for(const name of binding?.activate??[]){const d=FX[name],logical=actor??me,origin=d.groundFromBodyFront?bodyFrontCell({pos:{r:Math.round(logical.r),c:Math.round(logical.c)},footprint:m.stats.footprint},this.faceLeft()):logical;
-            const p=d.groundFromBodyFront?groundFxCell(d,origin,origin,this.faceLeft()):current;
+            const p=d.groundArea?groundFxCell(d,origin,origin,this.faceLeft()):current;
             this.monsterEffect(name,p,1);
           }
-          for(const target of e.targets){const u=this.units().find(u=>u.id===id(target));if(u&&def.hitFx)this.monsterEffect(def.hitFx,u);}
-          this.note(sample.t,def.name+' · ออกสกิลจริง');
+          for(const target of e.targets){const u=this.units().find(u=>u.id===id(target));if(u&&active.hitFx)this.monsterEffect(active.hitFx,u);}
+          this.note(sample.t,active.name+' · ออกสกิลจริง');
         }else if(e.type==='FIELD_STARTED'||e.type==='FIELD_ENDED'||e.type==='FIELD_PULSED'){
           // monster zones (Forest Oblivion Dark Mist): the same FieldFxPlayback as hero fields, keyed by the caster's sheet
           if(id(e.src)===1)this.fieldVisuals.handle(e,m.animation.sheet,0,sample.t);
