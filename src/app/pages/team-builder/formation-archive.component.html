@@ -11,6 +11,7 @@
         <div class="preset-list">
           @for (saved of team.presets(); track $index; let index = $index) {
             <div class="preset" [class.active]="preset() === index">
+              @if (preset() === index) { <i class="sheen" aria-hidden="true"></i> }
               @if (editingPreset() === index) {
                 <input #name [value]="saved.name" maxlength="16" aria-label="ชื่อทีม"
                   (keydown.enter)="renamePreset(index, name.value)" (keydown.escape)="editingPreset.set(null)"
@@ -48,6 +49,10 @@
 
     <section class="field" #field aria-label="สนามจัดทีม">
       <span class="field-light" aria-hidden="true"></span>
+      <span class="field-shafts" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="field-motes" aria-hidden="true">
+        @for (m of motes; track $index) { <i [style.left.%]="m.x" [style.bottom.%]="m.y" [style.animation-delay.s]="m.d" [style.animation-duration.s]="m.t" [style.--s]="m.s"></i> }
+      </span>
       <div class="zones" aria-hidden="true">
         @for (zone of zones; track zone; let index = $index) { <span [attr.data-zone]="index"><i></i>{{ zone }}<i></i></span> }
       </div>
@@ -79,6 +84,7 @@
                   @for (pulse of landingPulses(); track pulse.id) {
                     @if (pulse.cell === index) {
                       <span class="standee-landing" aria-hidden="true"></span>
+                      <span class="standee-burst" aria-hidden="true">@for (k of burst; track k) { <i [style.--a]="k * 30 + 'deg'"></i> }</span>
                     }
                   }
                   <button type="button" class="standee-card" [attr.data-card-cell]="index" [attr.aria-label]="'การ์ด ' + hero.name"
@@ -88,6 +94,7 @@
                     <span class="class-badge"><app-collection-icon [name]="hero.cls" [size]="17" /></span>
                     <b>{{ hero.shortName }}</b>
                     <i class="class-line" aria-hidden="true"></i>
+                    <i class="shine" aria-hidden="true"></i>
                   </button>
                   @if (selected() === uid) {
                     <button type="button" class="remove" [attr.aria-label]="'ถอด ' + hero.name + ' ออกจากทีม'"
@@ -147,6 +154,7 @@
             <span class="hero-identity"><b>{{ hero.shortName }}</b><app-hero-stars [count]="hero.star" /></span>
             <span class="hero-level"><small>Lv</small><b>{{ hero.level }}</b></span>
             <i class="class-line" aria-hidden="true"></i>
+            <i class="shine" aria-hidden="true"></i>
           </button>
         } @empty {
           <p class="roster-empty">ไม่มีฮีโร่คลาสนี้ในรายชื่อ</p>

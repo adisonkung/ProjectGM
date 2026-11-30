@@ -1,6 +1,7 @@
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
+import { FormationMiniComponent } from '../../shared/formation-mini.component';
 import { IconComponent } from '../../shared/icon.component';
 import { ITEMS, TOWER_REWARDS } from '../../core/data/economy';
 import { FLOOR_BANDS } from '../../core/data/progression';
@@ -30,7 +31,7 @@ export interface TowerRewardTile { icon: string; label: string; count: string }
 /** Tower floors (locked until the previous floor is cleared) — farm dungeons have their own menu (/dungeons) */
 @Component({
   selector: 'app-tower',
-  imports: [RouterLink, IconComponent, TowerOrnamentComponent, CollectionHeaderComponent, TowerMonsterComponent, SheetFxComponent],
+  imports: [RouterLink, IconComponent, TowerOrnamentComponent, CollectionHeaderComponent, TowerMonsterComponent, SheetFxComponent, FormationMiniComponent],
   templateUrl: './tower.component.html',
   styleUrls: ['./tower.component.scss', './tower-climb.scss'],
 })

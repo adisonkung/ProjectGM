@@ -44,6 +44,7 @@
 
       @let f = selected();
       @let d = detail();
+      @let r = rewards();
       <div class="climb-cards">
         <section class="pp detail" aria-labelledby="detail-title">
           <span class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -61,40 +62,27 @@
           </div>
           <dl class="facts">
             <div><dt>เลเวลแนะนำ</dt><dd class="num">{{ bandLabel(f.band.levels) }}</dd></div>
-            <div><dt>ช่วง</dt><dd>{{ roleLabel[f.band.role] }}</dd></div>
             <div><dt>เวลา</dt><dd class="num">{{ f.timeLimit }} วิ</dd></div>
             <div><dt>เป้าหมาย</dt><dd>{{ d.goal }}</dd></div>
           </dl>
-          <h3 class="ornate">มอนสเตอร์ · {{ d.waves.length }} เวฟ</h3>
-          <ol class="waves">
-            @for (w of d.waves; track $index) {
-              <li class="wave" [class.boss]="w.boss" [style.animation-delay.ms]="160 + $index * 80"><span class="wave-tag">{{ w.label }}</span>
-                <span class="wave-mons">@for (m of w.mons; track m.id) { <span class="mon"><app-tower-monster [id]="m.id" [height]="46" /><span class="mon-name" [class]="'rank-' + m.rank">{{ m.name }}</span><b>×{{ m.count }}</b></span> }</span>
-              </li>
+          <h3 class="ornate">{{ r.title }}</h3>
+          <p class="reward-note">{{ r.note }}</p>
+          <ul class="reward-tiles">
+            @for (it of r.tiles; track it.label) {
+              <li [style.animation-delay.ms]="80 + $index * 90"><span class="reward-icon"><app-icon [name]="it.icon" [size]="56" /></span><b>{{ it.count }}</b><small>{{ it.label }}</small></li>
             }
-          </ol>
+          </ul>
           </div>
           }
         </section>
 
-        @let r = rewards();
         @let t = team();
         <section class="pp prep" aria-labelledby="prep-title">
           <span class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <h2 class="cartouche" id="prep-title"><span class="dm" aria-hidden="true"></span>เตรียมออกรบ<span class="dm" aria-hidden="true"></span></h2>
-          <h3 class="ornate">{{ r.title }}</h3>
-          <p class="reward-note">{{ r.note }}</p>
-          @for (t of [fxTick()]; track t) {
-          <ul class="reward-tiles">
-            @for (it of r.tiles; track it.label) { <li [style.animation-delay.ms]="80 + $index * 90"><span class="gtile"><app-icon [name]="it.icon" [size]="50" /><b>{{ it.count }}</b></span><small>{{ it.label }}</small></li> }
-          </ul>
-          }
           <h3 class="ornate">ทีมของคุณ</h3>
           <p class="team-fit">เฉลี่ย <b>Lv {{ t.avg }}</b> · แนะนำ {{ t.band }}<span class="fit" [class]="'fit fit-' + t.fit">{{ t.fitLabel }}</span></p>
-          <ul class="team-rows">
-            @for (h of t.rows; track h.uid) { <li><span class="gtile portrait"><img [src]="h.portrait" alt="" loading="lazy" /></span><span class="team-name"><b>{{ h.name }}</b><small>{{ h.cls }} · <em>{{ stars(h.star) }}</em></small></span><span class="lv">Lv {{ h.level }}</span></li> }
-            @empty { <li class="team-empty">ยังไม่ได้จัดทีม</li> }
-          </ul>
+          @if (t.rows.length) { <app-formation-mini class="team-board" /> } @else { <p class="team-empty">ยังไม่ได้จัดทีม</p> }
           <nav class="prep-links" aria-label="ทางลัดเตรียมทีม"><a routerLink="/team"><app-icon name="team" [size]="16" />เปลี่ยนทีม</a><a routerLink="/dungeons"><app-icon name="scroll" [size]="16" />ดันเจี้ยน</a></nav>
           <div class="cta-row">
             @if (f.floor <= cleared() + 1) {

@@ -84,29 +84,32 @@ describe('Tower desktop Milestone Climb', () => {
   });
 
   it('shows first-clear rewards until the floor is cleared, then the repeat rewards', () => {
-    expect(el.querySelector('.prep .ornate')!.textContent).toContain('รางวัลผ่านครั้งแรก');
+    // the rewards moved into the floor-detail panel (user 2026-11-30)
+    expect(el.querySelector('.detail .ornate')!.textContent).toContain('รางวัลผ่านครั้งแรก');
     expect(el.querySelectorAll('.reward-tiles li').length).toBe(1 + (TOWER_REWARDS[4].firstClear.items?.length ?? 0));
     (el.querySelector('[data-floor="2"] .plate') as HTMLButtonElement).click(); fixture.detectChanges();
     expect(component.selected().floor).toBe(2);
-    expect(el.querySelector('.prep .ornate')!.textContent).toContain('รางวัลลงซ้ำ');
+    expect(el.querySelector('.detail .ornate')!.textContent).toContain('รางวัลลงซ้ำ');
     expect(el.querySelectorAll('.reward-tiles li').length).toBe(1);
     expect(el.querySelector('.reward-tiles b')!.textContent).toContain('+' + TOWER_REWARDS[2].clear.heroExp);
     expect(el.querySelector('.climb-cta')!.getAttribute('href')).toBe('/battle?floor=2&mode=tower&go=1');
   });
 
-  it('lists every wave with its monsters and marks the boss wave', () => {
+  it('no wave list (user 2026-11-30); a locked floor shows what to clear first', () => {
     component.focusedFloor.set(10); fixture.detectChanges();
-    const waves = el.querySelectorAll('.wave');
-    expect(waves.length).toBe(component.detail().waves.length);
-    expect(el.querySelector('.wave.boss .wave-tag')!.textContent).toContain('บอส');
-    expect(el.querySelectorAll('.wave .mon').length).toBeGreaterThan(3);
+    expect(el.querySelector('.wave')).toBeNull();
+    expect(el.querySelectorAll('.facts > div').length).toBe(3);
     expect(el.querySelector('.climb-cta')).toBeNull();
     expect(el.querySelector('.locked-note')!.textContent).toContain('พิชิตชั้น 9');
   });
 
-  it('shows the saved team with levels against the recommended band', () => {
+  it('shows the saved team on a read-only mini formation board, against the recommended band', () => {
     const team = save.state().team;
-    expect(el.querySelectorAll('.team-rows li:not(.team-empty)').length).toBe(team.length);
+    const board = el.querySelector('app-formation-mini')!;
+    expect(board.querySelectorAll('.unit').length).toBe(team.length);
+    expect(board.querySelector('button, a, [tabindex]')).toBeNull();
+    expect(getComputedStyle(board).pointerEvents).toBe('none');
+    expect(el.querySelector('.prep-links a[href="/team"]')).not.toBeNull();
     expect(component.team().rows.every(r => r.portrait.startsWith('/portraits/'))).toBeTrue();
     expect(el.querySelector('.team-fit .fit')!.textContent!.trim().length).toBeGreaterThan(0);
   });

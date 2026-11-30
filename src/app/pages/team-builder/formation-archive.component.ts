@@ -62,6 +62,12 @@ export class FormationArchiveComponent {
   readonly columns = SIDE_DEPTH;
   readonly rosterSize = signal(MIN_PAGE_SIZE);
   readonly rosterGap = CARD_GAP;
+  /** VFX (user 2026-11-30): rising embers over the field (fixed pattern so it never jumps between renders) */
+  readonly motes = Array.from({ length: 22 }, (_, i) => ({
+    x: (i * 37 + 11) % 96 + 2, y: (i * 23) % 30, d: -((i * 1.7) % 9), t: 7 + (i % 5) * 1.3, s: 0.6 + (i % 4) * 0.25,
+  }));
+  /** twelve sparks of the placement burst */
+  readonly burst = Array.from({ length: 12 }, (_, i) => i);
 
   readonly heroes = computed(() => this.roster.heroes().map(owned => {
     const hero = this.roster.template(owned);

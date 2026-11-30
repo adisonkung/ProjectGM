@@ -656,3 +656,49 @@ $frame-sh: inset 0 0 0 1px rgba(240,200,142,.75), inset 0 0 0 5px rgba(12,11,10,
 .drag-ghost { border: 2px solid #f6d58e; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { .sheen, .field { height: clamp(290px, calc(100dvh - 470px), 560px); }
 .field-light { animation: none; } .roster-card { transition: none; } .roster-card:hover { transform: none; } }
+
+// ---------------------------------------------------------------- VFX (user 2026-11-30: "เพิ่ม vfx หรือเอฟเฟค")
+// rising embers + soft light shafts over the formation floor, a sheen on the active preset, a shine sweep on cards,
+// a spark burst when a hero lands. No rotating rays (user disliked them on the battle screens).
+@keyframes ember-rise {
+  0% { transform: translate(0, 0) scale(var(--s, 1)); opacity: 0; }
+  12% { opacity: .9; }
+  70% { opacity: .55; }
+  100% { transform: translate(18px, -340px) scale(var(--s, 1)); opacity: 0; }
+}
+@keyframes shaft-breathe { 0%, 100% { opacity: .25; } 50% { opacity: .55; } }
+@keyframes card-shine { 0% { transform: translateX(-130%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
+@keyframes burst-out { 0% { transform: rotate(var(--a)) translateY(0) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translateY(-46px) scale(.3); opacity: 0; } }
+@keyframes diamond-twinkle { 0%, 100% { opacity: .7; filter: none; } 50% { opacity: 1; filter: drop-shadow(0 0 5px var(--lane)); } }
+
+.field-motes { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none;
+  i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #ffe2a8; box-shadow: 0 0 8px 2px rgba(255, 196, 110, .75);
+    animation: ember-rise 8s linear infinite; } }
+.field-shafts { position: absolute; inset: -8% 8% 10%; z-index: -1; pointer-events: none;
+  i { position: absolute; top: 0; bottom: 0; width: 16%; transform: skewX(-14deg);
+    background: linear-gradient(180deg, rgba(255, 220, 160, .34), rgba(255, 200, 130, .08) 60%, transparent);
+    filter: blur(6px); animation: shaft-breathe 7s ease-in-out infinite;
+    &:nth-child(1) { left: 18%; } &:nth-child(2) { left: 46%; width: 12%; animation-delay: -2.4s; } &:nth-child(3) { left: 70%; animation-delay: -4.6s; } } }
+.zones span i { animation: diamond-twinkle 2.8s ease-in-out infinite; }
+.zones span:nth-child(2) i { animation-delay: -.9s; } .zones span:nth-child(3) i { animation-delay: -1.8s; }
+
+.preset { overflow: hidden; }
+.preset .sheen { z-index: 0; }
+.preset-select, .rename { position: relative; z-index: 1; }
+
+.shine { position: absolute; top: 0; bottom: 0; left: 0; width: 34%; z-index: 2; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 200, .45), transparent); transform: translateX(-130%) skewX(-18deg); }
+.standee-card:hover .shine, .roster-card:hover .shine, .standee-card[aria-pressed='true'] .shine, .roster-card[aria-pressed='true'] .shine {
+  opacity: 1; animation: card-shine .9s ease-out; }
+.roster-card[aria-pressed='true'] { animation: pick-glow 1.6s ease-in-out infinite; }
+@keyframes pick-glow { 50% { box-shadow: 0 0 26px rgba(255, 205, 120, .8); } }
+
+.standee-burst { position: absolute; left: 50%; bottom: 6px; z-index: 4; width: 0; height: 0; pointer-events: none;
+  i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #fff3c4;
+    box-shadow: 0 0 8px 2px var(--aura-light, #ffd79a); animation: burst-out .7s cubic-bezier(.2, .7, .3, 1) both; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .field-motes, .standee-burst { display: none; }
+  .field-shafts i, .zones span i, .roster-card[aria-pressed='true'] { animation: none; }
+  .standee-card:hover .shine, .roster-card:hover .shine, .standee-card[aria-pressed='true'] .shine, .roster-card[aria-pressed='true'] .shine { animation: none; opacity: 0; }
+}

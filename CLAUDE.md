@@ -16,6 +16,24 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Tower prep panel + team page VFX — Claude, 2026-11-30
+
+User asked for VFX on the team page and several tower changes.
+
+**Team page VFX** (end of `formation-archive.component.scss`)
+- Rising embers (`motes`, 22, fixed pattern) and three breathing light shafts over the floor.
+- Twinkling lane diamonds and a sheen across the active preset.
+- A shine sweep on hovered or selected cards, and a pulsing glow on the selected roster card.
+- A 12-spark burst when a hero lands.
+- Reduced motion turns all of it off. No rotating rays.
+
+**Tower (desktop climb)**
+- The wave/monster list is gone. The "ช่วง" fact is gone, leaving 3 facts.
+- First-clear / repeat rewards moved into the floor-detail panel. The tiles lost their square frame, which hid the count: the icon sits on a soft glow with the count underneath.
+- The detail column is narrower (`1.1fr` vs `minmax(360px, 1fr)`), and panels keep their content height.
+- "ทีมของคุณ" is now `app-formation-mini` (`shared/formation-mini.component.ts`): a read-only 3 × 6 board with the same lanes, zones and cell order as /team. It has `pointer-events: none` and no focusable parts, and the existing "เปลี่ยนทีม" link goes to /team.
+- Specs updated (`tower.component.spec.ts`).
+
 ## Team page premium pass — Claude, 2026-11-30
 
 User: "หน้าจัดทีมปรับให้พรีเมี่ยมกว่านี้". Branch `wip/claude-team-premium` on top of `wip/claude-island-stations-v2`. Style only, in the gilded language of the sky island C4 and the Phantom Slash screens. Layout, drag/drop and behaviour are unchanged.
