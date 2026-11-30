@@ -1,62 +1,68 @@
-// Tower: dark red-black theme + Normal / Nightmare switch (user 2026-11-30: "ปรับให้หอคอยเป็นโทนมืดแดงดำ").
-// Loaded after tower-climb.scss and overrides its gold-on-charcoal palette. `.climb.nightmare` deepens it.
+// Tower: Normal / Nightmare switch + the dark red-black Nightmare theme. Normal keeps the gold-on-charcoal palette
+// of tower-climb.scss; everything that recolours the page lives under `.climb.nightmare` (user 2026-11-30).
 $blood: #b3202b; $crim: #e0434c; $crim-hi: #ff6a62; $ember: #ff9a62; $rose: #f2bcae; $ink: #f8e7e1; $mute: #b39a96;
 $edge: rgba(224, 67, 76, .55); $edge-soft: rgba(224, 67, 76, .24);
 $ease: cubic-bezier(.2, .8, .2, 1);
 
-.climb { color: $ink; background-color: #22060a;
-  background-image: radial-gradient(ellipse 80% 45% at 50% -8%, rgba(170, 24, 34, .4), transparent 65%), linear-gradient(rgba(12, 4, 6, .78), rgba(5, 2, 3, .93)), url('/ui/tower/climb-loop.webp');
-  background-size: auto, auto, 640px auto; background-blend-mode: normal, normal, luminosity; }
+// Nightmare only (user 2026-11-30: Normal keeps the earlier gold palette, the dark red-black theme comes with Nightmare)
+.climb.nightmare {
+  & { color: $ink; background-color: #22060a;
+    background-image: radial-gradient(ellipse 80% 45% at 50% -8%, rgba(170, 24, 34, .4), transparent 65%), linear-gradient(rgba(12, 4, 6, .78), rgba(5, 2, 3, .93)), url('/ui/tower/climb-loop.webp');
+    background-size: auto, auto, 640px auto; background-blend-mode: normal, normal, luminosity; }
 
-// frames, cartouches, ornaments
-.climb-panel, .pp {
-  background: radial-gradient(120% 60% at 50% 0%, rgba(200, 40, 50, .16), transparent 60%), linear-gradient(180deg, rgba(34, 12, 14, .95), rgba(10, 5, 6, .97));
-  box-shadow: inset 0 0 0 1px $edge, inset 0 0 0 6px rgba(8, 3, 4, .88), inset 0 0 0 7px $edge-soft, 0 24px 60px rgba(0, 0, 0, .6), 0 0 40px rgba(150, 20, 30, .12); }
-.cartouche { color: $ink; background: linear-gradient(180deg, #34100f, #120405); border-color: $crim;
-  box-shadow: 0 0 0 3px rgba(8, 3, 4, .92), 0 0 0 4px $edge-soft, 0 6px 18px rgba(0, 0, 0, .6), 0 0 18px rgba(224, 67, 76, .25); }
-.dm { background: $crim-hi; box-shadow: 0 0 8px $crim-hi; }
-.ornate { color: $rose; &::before, &::after { background: linear-gradient(90deg, transparent, $edge, transparent); } }
-.corners i { border-color: $crim; &::after { background: $crim; } }
-.climb-cap { color: $rose; .climb-count b { color: $crim-hi; } }
+  // frames, cartouches, ornaments
+  .climb-panel, .pp {
+    background: radial-gradient(120% 60% at 50% 0%, rgba(200, 40, 50, .16), transparent 60%), linear-gradient(180deg, rgba(34, 12, 14, .95), rgba(10, 5, 6, .97));
+    box-shadow: inset 0 0 0 1px $edge, inset 0 0 0 6px rgba(8, 3, 4, .88), inset 0 0 0 7px $edge-soft, 0 24px 60px rgba(0, 0, 0, .6), 0 0 40px rgba(150, 20, 30, .12); }
+  .cartouche { color: $ink; background: linear-gradient(180deg, #34100f, #120405); border-color: $crim;
+    box-shadow: 0 0 0 3px rgba(8, 3, 4, .92), 0 0 0 4px $edge-soft, 0 6px 18px rgba(0, 0, 0, .6), 0 0 18px rgba(224, 67, 76, .25); }
+  .dm { background: $crim-hi; box-shadow: 0 0 8px $crim-hi; }
+  .ornate { color: $rose; &::before, &::after { background: linear-gradient(90deg, transparent, $edge, transparent); } }
+  .corners i { border-color: $crim; &::after { background: $crim; } }
+  .climb-cap { color: $rose; .climb-count b { color: $crim-hi; } }
 
-// climb column: the celestial art turned to a blood-dark spire
-.climb-loop, .climb-base { filter: grayscale(.9) sepia(.55) hue-rotate(-32deg) saturate(3.2) brightness(.42) contrast(1.2); transition: filter .8s $ease; }
-.plate { border-color: rgba(224, 67, 76, .42); background: linear-gradient(180deg, rgba(30, 10, 12, .92), rgba(10, 4, 5, .94));
-  &.selected { border-color: $crim-hi; background: linear-gradient(90deg, rgba(178, 28, 38, .95), rgba(60, 10, 14, .92)); box-shadow: 0 0 26px rgba(255, 80, 80, .45), 0 8px 20px rgba(0, 0, 0, .55); } }
-.seal { .done & { border-color: $crim; background: radial-gradient(circle, #5a1a1c, #1d0a0b); } .next & { border-color: $crim-hi; box-shadow: 0 0 14px rgba(255, 106, 98, .7); } }
-.here { background: $crim-hi; color: #2a0608; }
-.plate-state { color: $crim-hi; }
-.pulse-dot { background: $crim-hi; box-shadow: 0 0 10px $crim-hi; }
-.motes i { background: #ffb08a; box-shadow: 0 0 8px 2px rgba(255, 90, 60, .7); }
-.warp-glow { background: radial-gradient(circle, rgba(255, 90, 80, .5), rgba(170, 20, 30, .2) 45%, transparent 70%);
-  &.active { background: radial-gradient(circle, rgba(255, 220, 200, .85), rgba(220, 40, 50, .5) 40%, transparent 72%); } }
+  // climb column: the celestial art turned to a blood-dark spire
+  .climb-loop, .climb-base { filter: grayscale(.9) sepia(.55) hue-rotate(-32deg) saturate(3.2) brightness(.42) contrast(1.2); }
+  .plate { border-color: rgba(224, 67, 76, .42); background: linear-gradient(180deg, rgba(30, 10, 12, .92), rgba(10, 4, 5, .94));
+    &.selected { border-color: $crim-hi; background: linear-gradient(90deg, rgba(178, 28, 38, .95), rgba(60, 10, 14, .92)); box-shadow: 0 0 26px rgba(255, 80, 80, .45), 0 8px 20px rgba(0, 0, 0, .55); } }
+  .done .seal { border-color: $crim; background: radial-gradient(circle, #5a1a1c, #1d0a0b); } .next .seal { border-color: $crim-hi; box-shadow: 0 0 14px rgba(255, 106, 98, .7); }
+  .here { background: $crim-hi; color: #2a0608; }
+  .plate-state { color: $crim-hi; }
+  .pulse-dot { background: $crim-hi; box-shadow: 0 0 10px $crim-hi; }
+  .motes i { background: #ffb08a; box-shadow: 0 0 8px 2px rgba(255, 90, 60, .7); }
+  .warp-glow { background: radial-gradient(circle, rgba(255, 90, 80, .5), rgba(170, 20, 30, .2) 45%, transparent 70%);
+    &.active { background: radial-gradient(circle, rgba(255, 220, 200, .85), rgba(220, 40, 50, .5) 40%, transparent 72%); } }
 
-// right side
-.milestone-bar { background: linear-gradient(180deg, rgba(34, 12, 14, .92), rgba(10, 5, 6, .94));
-  box-shadow: inset 0 0 0 1px $edge, inset 0 0 0 4px rgba(8, 3, 4, .85), inset 0 0 0 5px $edge-soft; }
-.milestone-title { color: $rose; } .milestone-count { color: $crim-hi; }
-.milestone-track { .track-fill { background: linear-gradient(90deg, #6e0f16, $crim-hi); }
-  .tick { &.done { background: $crim-hi; box-shadow: 0 0 6px $crim-hi; } &.next { border-color: $crim-hi; } }
-  .chest { .c-body { stroke: $crim; } .c-lid { stroke: $crim; } .c-band { stroke: $crim; } .c-lock { fill: $crim-hi; } } }
-.banner { box-shadow: inset 0 0 0 1px $edge, 0 8px 20px rgba(0, 0, 0, .5); }
-.banner-shade { background: linear-gradient(90deg, rgba(14, 3, 5, .94), rgba(40, 6, 10, .4) 55%, rgba(14, 3, 5, .15)), linear-gradient(0deg, rgba(10, 2, 4, .8), transparent 50%); }
-.banner-text { small { color: $rose; } em { color: $crim-hi; } }
-.lineup-glow { background: radial-gradient(ellipse, rgba(255, 80, 70, .45), transparent 70%); }
-.facts div { background: linear-gradient(180deg, rgba(224, 67, 76, .1), rgba(14, 5, 6, .35)); border-color: $edge-soft; }
-.reward-tiles { .reward-icon::before { background: radial-gradient(circle, rgba(255, 110, 90, .4), transparent 68%); }
-  b { color: #ffd6c4; text-shadow: 0 0 10px rgba(255, 90, 70, .5); } }
-.prep-links a { color: $rose; border-color: $edge; background: rgba(224, 67, 76, .06); &:hover { background: rgba(224, 67, 76, .15); } }
-.cta-row::before, .cta-row::after { background: $crim-hi; box-shadow: 0 0 8px $crim-hi; }
-.climb-cta { border-color: $crim-hi; background: linear-gradient(180deg, #a8161f, #4a070b); }
-.warp-out { background: radial-gradient(circle at 50% 50%, rgba(90, 10, 16, .25), rgba(8, 2, 3, .92) 70%);
-  b { text-shadow: 0 0 16px rgba(255, 80, 70, .9), 0 2px 6px #000; } }
-.warp-ring { border-color: rgba(255, 190, 170, .9); box-shadow: 0 0 30px rgba(220, 40, 50, .8), inset 0 0 30px rgba(220, 40, 50, .6); &.r2 { border-color: rgba(255, 90, 80, .9); } }
-.warp-flash { background: radial-gradient(circle, rgba(255, 240, 230, .95), rgba(230, 60, 60, .6) 35%, transparent 70%); }
+  // right side
+  .milestone-bar { background: linear-gradient(180deg, rgba(34, 12, 14, .92), rgba(10, 5, 6, .94));
+    box-shadow: inset 0 0 0 1px $edge, inset 0 0 0 4px rgba(8, 3, 4, .85), inset 0 0 0 5px $edge-soft; }
+  .milestone-title { color: $rose; } .milestone-count { color: $crim-hi; }
+  .milestone-track { .track-fill { background: linear-gradient(90deg, #6e0f16, $crim-hi); }
+    .tick { &.done { background: $crim-hi; box-shadow: 0 0 6px $crim-hi; } &.next { border-color: $crim-hi; } }
+    .chest { .c-body { stroke: $crim; } .c-lid { stroke: $crim; } .c-band { stroke: $crim; } .c-lock { fill: $crim-hi; } } }
+  .banner { box-shadow: inset 0 0 0 1px $edge, 0 8px 20px rgba(0, 0, 0, .5); }
+  .banner-shade { background: linear-gradient(90deg, rgba(14, 3, 5, .94), rgba(40, 6, 10, .4) 55%, rgba(14, 3, 5, .15)), linear-gradient(0deg, rgba(10, 2, 4, .8), transparent 50%); }
+  .banner-text { small { color: $rose; } em { color: $crim-hi; } }
+  .lineup-glow { background: radial-gradient(ellipse, rgba(255, 80, 70, .45), transparent 70%); }
+  .facts div { background: linear-gradient(180deg, rgba(224, 67, 76, .1), rgba(14, 5, 6, .35)); border-color: $edge-soft; }
+  .reward-tiles { .reward-icon::before { background: radial-gradient(circle, rgba(255, 110, 90, .4), transparent 68%); }
+    b { color: #ffd6c4; text-shadow: 0 0 10px rgba(255, 90, 70, .5); } }
+  .prep-links a { color: $rose; border-color: $edge; background: rgba(224, 67, 76, .06); &:hover { background: rgba(224, 67, 76, .15); } }
+  .cta-row::before, .cta-row::after { background: $crim-hi; box-shadow: 0 0 8px $crim-hi; }
+  .climb-cta { border-color: $crim-hi; background: linear-gradient(180deg, #a8161f, #4a070b); }
+  .warp-out { background: radial-gradient(circle at 50% 50%, rgba(90, 10, 16, .25), rgba(8, 2, 3, .92) 70%);
+    b { text-shadow: 0 0 16px rgba(255, 80, 70, .9), 0 2px 6px #000; } }
+  .warp-ring { border-color: rgba(255, 190, 170, .9); box-shadow: 0 0 30px rgba(220, 40, 50, .8), inset 0 0 30px rgba(220, 40, 50, .6); &.r2 { border-color: rgba(255, 90, 80, .9); } }
+  .warp-flash { background: radial-gradient(circle, rgba(255, 240, 230, .95), rgba(230, 60, 60, .6) 35%, transparent 70%); }
+}
+
+// the climb art eases between the two palettes on a switch
+.climb-loop, .climb-base { transition: filter .8s $ease; }
 
 // ---------------------------------------------------------------- Normal / Nightmare switch
 .mode-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
 .mode-switch { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 30px;
-  background: linear-gradient(180deg, #1c0809, #0a0304); box-shadow: inset 0 0 0 1px $edge, 0 6px 18px rgba(0, 0, 0, .5);
+  background: linear-gradient(180deg, #1c1712, #0a0807); box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .5), 0 6px 18px rgba(0, 0, 0, .5);
   .mode { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; min-width: 140px; height: 46px; padding: 0 16px 0 6px; border: 0; border-radius: 24px;
     background: none; color: $mute; font: inherit; cursor: pointer; transition: color .25s;
     &:hover:not(.on) { color: $ink; } &:focus-visible { outline: 2px solid $crim-hi; outline-offset: 2px; }
@@ -64,7 +70,7 @@ $ease: cubic-bezier(.2, .8, .2, 1);
   .mode-sigil { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle, rgba(224, 67, 76, .25), transparent 70%); box-shadow: inset 0 0 0 1px $edge-soft; }
   .mode-txt { display: grid; line-height: 1.15; text-align: left; b { font: 600 15px 'Noto Serif Thai', serif; } small { font: 600 9.5px Georgia, serif; letter-spacing: .3em; opacity: .7; } }
   .mode-thumb { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 24px;
-    background: linear-gradient(180deg, #7d1a1f, #3a0a0d); box-shadow: inset 0 0 0 1px $crim, 0 0 16px rgba(224, 67, 76, .35); transition: translate .45s $ease, background .45s, box-shadow .45s; }
+    background: linear-gradient(180deg, #6a4c1f, #2e2110); box-shadow: inset 0 0 0 1px #e6c88a, 0 0 16px rgba(230, 200, 138, .3); transition: translate .45s $ease, background .45s, box-shadow .45s; }
   .nm-ember { position: absolute; right: 10px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: $crim-hi; box-shadow: 0 0 8px $crim-hi; animation: ember-blink 1.6s ease-in-out infinite; }
 }
 .climb.nightmare .mode-switch .mode-thumb { translate: 100% 0; background: linear-gradient(180deg, #c3202c, #4c0509); box-shadow: inset 0 0 0 1px $crim-hi, 0 0 26px rgba(255, 60, 60, .6); }

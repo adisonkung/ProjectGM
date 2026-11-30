@@ -123,7 +123,9 @@ User spec `docs/TOWER_DIFFICULTY_SPEC.md` (copied as given, status Draft). Also 
 - In Nightmare: progress, rewards (gold) and the CTA link follow the mode, plus an enemy-scale line under the facts.
 - Narrow layout: a compact switch.
 
-**Theme** (`tower-crimson.scss`, loaded last)
+**Theme update (user 2026-11-30, later):** the dark red-black palette is now Nightmare-only. Every recolouring rule sits under `.climb.nightmare`, so Normal looks exactly as before (gold / purple); the switch itself is gold in Normal. The art filter eases over .8 s on a switch.
+
+**Theme** (`tower-crimson.scss`, loaded last) — original note
 - Dark red-black over the desktop climb: crimson trims, blood-dark climb art (CSS filter on the existing webp), red embers, red warp.
 - `.climb.nightmare` deepens it: pulsing red vignette, more saturated art, hotter glows, a darker banner scene.
 - Reduced motion turns the animations off.
