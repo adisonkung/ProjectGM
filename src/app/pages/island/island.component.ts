@@ -59,7 +59,7 @@ const EVENT_TITLE: Record<IslandEvent['type'], string> = {
   selector: 'app-island',
   imports: [HeroStarsComponent, CollectionHeaderComponent, DungeonRewardIconComponent, A11yModule, TowerOrnamentComponent, IslandDetailArtComponent, IslandSceneComponent, SkyCityComponent, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent, RouterLink],
   templateUrl: './island.component.html',
-  styleUrl: './island.component.scss',
+  styleUrls: ['./island.component.scss', './island-stations.scss'],
   host: { '[style.--k]': 'uiScale()' },
 })
 export class IslandComponent implements OnInit, OnDestroy {

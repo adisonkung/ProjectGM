@@ -1,5 +1,9 @@
 # Current Development State
 
+## Production build recovery — Codex, 2026-11-30
+
+Reproduced a production build failure on fetched `master` `dc7b9ee`. Angular's Google Fonts inliner receives HTTP 403 in the workspace. When inlining is disabled, the island stylesheet is 29.50 kB against the 24 kB hard limit. The build fix disables build-time font inlining while retaining the browser stylesheet link. It separates station and airship rules into a second component stylesheet in the original cascade order. Sass output before and after the split is byte-for-byte equivalent when concatenated. The standard production build, both TypeScript checks and all 1,176 Karma tests passed. A production browser smoke test opened the airship merchant with both stylesheets applied. Cloudflare deployment logs were unavailable during diagnosis.
+
 ## Sky island C4 + hero stations — Claude, 2026-11-30
 
 - Branch `wip/claude-island-stations-v2` rebased on master bcb4a22; battle patches 0001–0004 + island 0005–0008. Not on master.
