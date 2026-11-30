@@ -1782,16 +1782,16 @@ export const FX: Record<string, FxDef> = {
   // (peak f3 = DAMAGE, full decay + fade; the ground hex is gone with it) — all on the ground layer, under the units
   'mo-s2-spawn': {
     file: 'fx-mordrienne-s2-spawn.png', frames: 9, w: 274, h: 336, frameMs: 27.78, at: 'target', groundArea: 'SQUARE_2',
-    event: 'VFX_SPAWN', eventIndex: 0, pivot: [0.5, 0.723214], dy: 27.25, scale: 0.5, layer: 'under', attach: false,
+    event: 'VFX_SPAWN', eventIndex: 0, orient: 'flip', pivot: [0.5, 0.723214], dy: 27.25, scale: 0.5, layer: 'under', attach: false,
     pixelated: true,
   },
   'mo-s2-loop': {
     file: 'fx-mordrienne-s2-loop.png', frames: 8, w: 286, h: 291, frameMs: 77.5, at: 'target', groundArea: 'SQUARE_2',
-    event: 'CHARGE_START', pivot: [0.5, 0.67354], dy: 27.25, scale: 0.5, layer: 'under', attach: false, pixelated: true,
+    event: 'CHARGE_START', orient: 'flip', pivot: [0.5, 0.67354], dy: 27.25, scale: 0.5, layer: 'under', attach: false, pixelated: true,
   },
   'mo-s2-burst': {
     file: 'fx-mordrienne-s2-burst.png', frames: 8, w: 384, h: 457, frameMs: 50, fadeOutMs: 150, at: 'target',
-    groundArea: 'SQUARE_2', event: 'VFX_SPAWN', eventIndex: 1, pivot: [0.5, 0.85558], dy: 27.25, scale: 0.4,
+    groundArea: 'SQUARE_2', event: 'VFX_SPAWN', eventIndex: 1, orient: 'flip', pivot: [0.5, 0.85558], dy: 27.25, scale: 0.4,
     layer: 'under', attach: false, pixelated: true,
   },
   // S2 wand-tip strike flash (user 2026-10-27: green light on the wand tip, the skill's emerald): the S1 CastCharge
@@ -1823,22 +1823,19 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-mordrienne-ult-charge.png', frames: 40, w: 154, h: 154, frameMs: 30, at: 'self',
     event: 'CHARGE_START', dx: 7.5, dy: -106.5, scale: 1 / 3, attach: true, pixelated: true,
   },
-  // FieldActivationBurst → House of Ashes loop → end fade: ONE canvas / pivot (star on the ground ring) / scale (ring
-  // 240 atlas px = 3 cells, revision #2), loop artist pixels unresampled · the burst frames are split along a seam (no
-  // shaved sides) and erupt at a smaller ring (180) that widens into the field in f7 → f10 · burst on the activation frame at the target's field
-  // cell, peak f6 (+250 ms) = DAMAGE = FIELD_STARTED · the loop waits for the burst's last frame (250 ms), its 6
-  // cycles (95.83 ms frames) end on f10 exactly as the 6 s field expires → the end strip fades from f1
+  // House of Ashes: the upright castle rises on activation and shares its ground pivot with the serpent loop and expiry.
+  // The opening peaks as FIELD_STARTED fires. The loop waits for the remaining 250 ms of the opening, then circles six times.
   'mo-ult-burst': {
     file: 'fx-mordrienne-ult-burst.png', frames: 10, w: 260, h: 338, frameMs: 50, at: 'target', event: 'VFX_SPAWN',
-    pivot: [0.5, 0.627219], dy: 27.25, scale: 0.914286, layer: 'under', attach: false, pixelated: true,
+    orient: 'flip', pivot: [0.5, 212 / 338], dy: 27.25, scale: 0.914286, layer: 'under', attach: false,
   },
   'mo-ult-field': {
-    file: 'fx-mordrienne-ult-field.png', frames: 10, w: 260, h: 338, frameMs: 95.83, delayMs: 250, at: 'target',
-    pivot: [0.5, 0.627219], dy: 27.25, scale: 0.914286, layer: 'under', attach: false, pixelated: true,
+    file: 'fx-mordrienne-ult-field.png', frames: 24, w: 260, h: 338, frameMs: 5750 / 144, delayMs: 250, at: 'target',
+    pivot: [0.5, 212 / 338], dy: 27.25, scale: 0.914286, layer: 'under', attach: false,
   },
   'mo-ult-field-end': {
     file: 'fx-mordrienne-ult-field-end.png', frames: 8, w: 260, h: 338, frameMs: 90, fadeOutMs: 120, at: 'target',
-    pivot: [0.5, 0.627219], dy: 27.25, scale: 0.914286, layer: 'under', attach: false, pixelated: true,
+    pivot: [0.5, 212 / 338], dy: 27.25, scale: 0.914286, layer: 'under', attach: false,
   },
   // Lucien Valthorne (tools/sprites/lucien_vfx.py, baked at 2 × atlas px → scale 1/3, painted, not pixelated).
   // Staff-tracked strips (s1-cross, ult-staff, atk-glow) sit on a canvas anchored on his feet (pivot = root) and carry

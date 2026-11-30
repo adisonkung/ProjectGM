@@ -13,6 +13,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).parent))
+from mordrienne_ult_castle import PERIOD_FRAMES  # noqa: E402
 from mordrienne_ult_vfx import STEPS  # noqa: E402
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else 'tmp/mordrienne-ult-lane')
@@ -48,7 +49,7 @@ AURA = strip('fx-mordrienne-ult-aura.png', 49, 1 / RES)
 CIRC = strip('fx-mordrienne-ult-circle.png', 10, 1 / RES)
 CHG = strip('fx-mordrienne-ult-charge.png', 40, 1 / RES)
 BURST = strip('fx-mordrienne-ult-burst.png', 10, FK)
-FIELD = strip('fx-mordrienne-ult-field.png', 10, FK)
+FIELD = strip('fx-mordrienne-ult-field.png', PERIOD_FRAMES, FK)
 bg = Image.open('public/backgrounds/forest-1.webp').convert('RGBA')
 BG = bg.resize((int(bg.width * BOARD_H / bg.height * 1.19), int(BOARD_H * 1.19)))
 BG = BG.crop((0, BG.height - BOARD_H, W, BG.height))
@@ -87,7 +88,7 @@ def render(t):
         f = BURST[int((t - ACT) / 0.05)]
         put(c, f, FX_X - f.width / 2, FY - PIV * f.height)
     if t >= FIELD_LOOP:
-        f = FIELD[int((t - FIELD_LOOP) / 0.09583) % 10]
+        f = FIELD[int((t - FIELD_LOOP) / (5.75 / (6 * PERIOD_FRAMES))) % PERIOD_FRAMES]
         put(c, f, FX_X - f.width / 2, FY - PIV * f.height)
     dt = t - CAST
     if 0 <= dt < 49 * 0.05 + 0.08:

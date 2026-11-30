@@ -428,6 +428,8 @@ branch `wip/claude-hero-sylas` (ฐาน origin/master ecf539b, ยังไม
 
 ## Mordrienne Vale — Mage (Control / Debuff) · Phase A (2026-10-26, Claude)
 
+- **VFX update (2026-11-30, Codex):** House of Ashes เปิดเป็นปราสาทต้องสาปสีเขียว จากนั้นงูเลื้อยผ่านหน้า–หลังหอคอยแบบ Loop 24 เฟรมในสนาม 6 วินาที · `tools/sprites/mordrienne_ult_castle.py` ใช้ภาพใน `assets/generated/mordrienne-ult/` · Ground VFX ของ S2 และ Ult opening ใช้ `orient: 'flip'` เพื่อคงแนวตั้งตอนร่ายข้ามเลน · จังหวะร่ายและกลไกสกิลตาม Timeline Sync เดิม
+
 branch `wip/claude-hero-mordrienne` (ฐาน origin/master 43b1099, merge เข้า master แล้ว 2026-10-27) · ฮีโร่ #13 `mordrienne` / มอร์เดรียนน์ เวล · คลาส **mage** เดิม · 3★ ชั่วคราว · ไม่แจก starter/bench · ธีม aristocratic dark-fantasy academy witch · VFX ธีม Deep Emerald Curse + Black Ash + Broken Hex Geometry · identity = คำสาป/Hex/Slow/Root/ลด ATK + Cast Speed/คุมพื้นที่ ไม่ใช่ระเบิดดาเมจ
 - Kit (id/คูลดาวน์คลาส mage, ตัวเลข provisional): S1 **Ashen Mark** ตราเถ้าธุลี = กระสุนเดี่ยว 130 % MAGIC + `hex_mark` 8 วิ · S2 **Cinderbind Hex** พันธนาการเถ้าถ่าน = CLUSTER SQUARE_2 100 % + slow 3 วิ + `cinder_hex` (ATK ×0.85, cast ×0.8, 4 วิ) + root 1.5 วิ เฉพาะตัวที่ติด Hex Mark อยู่ก่อน · Ult **House of Ashes** เรือนแห่งเถ้าธุลี = burst 120 % เฉพาะตัวที่ติด Hex (ADJACENT_8 รอบเป้า) + FIELD 3×3 6 วิ pulse 1 วิ 25 % + `ash_curse` (DEF ×0.85, ATK ×0.85, cast ×0.8) · สกิลของเธอโดนเป้าที่ติด Hex ×1.2
 - เอนจินใหม่ (ทั่วไป): `DAMAGE.bonusVsStatus` {status, mul} · `DAMAGE.requireStatus` (ตีเฉพาะตัวที่มีสถานะก่อนผลของการร่ายนี้ — ใช้ `before` เดียวกับ `APPLY_STATUS.when`) · `StatusModifiers.castSpeedMultiplier` (ร่ายแบบ channel เดินช้าลง: `updateCast` `left -= dt × mod`) · เทสต์ `battle/engine/ashen-hex.spec.ts`

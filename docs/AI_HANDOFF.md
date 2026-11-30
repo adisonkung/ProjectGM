@@ -1,5 +1,11 @@
 # Current Development State
 
+## Mordrienne House of Ashes VFX and cast orientation — Codex, 2026-11-30
+
+The House of Ashes now raises an upright obsidian castle lit by emerald windows. The field holds the castle at a fixed ground pivot while a textured serpent passes behind and in front of the towers in a 24-frame loop. The original six-second field and spell markers still drive the opening, sustained field, and expiry fade. Cinderbind's ground spawn, loop and burst, and House of Ashes' opening use flip orientation so diagonal casts keep their original art angle.
+
+ImageGen sources in `assets/generated/mordrienne-ult/` depict a cursed Gothic keep and separate serpent head, torso scales and emerald glint. Rebuild the field using `python3 tools/sprites/mordrienne_ult_castle.py` (Pillow and NumPy), then `npm run sprites:optimize`. The full ultimate baker delegates field output to this script. Desktop Sprite Lab Pixi captures at 1440×900, DPR 2 and the [sprite-loop preview](reviews/mordrienne-castle/serpent-loop.gif) accompany the [reference comparison](reviews/mordrienne-castle/desktop-reference-comparison.webp). App and spec typechecks passed. Karma passed all 1,177 tests, including the off-lane cast regression.
+
 ## Mirelle Glassbind and Winterglass VFX — Codex, 2026-11-30
 
 Integrated the selected ImageGen Glassbind and persistent-crystal Winterglass Field previews on `wip/codex-mirelle-vfx`. Glassbind uses the existing 2×2 activation and confirmed-Root overlay. Winterglass retains the formation's final crystal silhouette during the managed field loop, cycles moving glints and snow every 800 ms, and shatters on natural expiry. Cast markers, field duration, and combat rules still follow Final Sync. Source sheets are under `assets/generated/mirelle-vfx/`. Rebuild with `python3 tools/sprites/mirelle_vfx.py` (Pillow and NumPy) and `npm run sprites:optimize`.

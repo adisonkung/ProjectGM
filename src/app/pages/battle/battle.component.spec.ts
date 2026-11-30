@@ -217,6 +217,32 @@ describe('BattleComponent', () => {
     discardPeriodicTasks();
   }));
 
+  it('keeps Mordrienne ground effects upright against targets in other lanes', fakeAsync(() => {
+    component.start();
+    component.openMenu();
+    const host = component as unknown as { engine: BattleEngine; handleEvents(events: BattleEvent[]): void };
+    const caster = host.engine.units.find(u => u.side === 'ally')!;
+    const target = host.engine.units.find(u => u.side === 'enemy')!;
+    caster.sprite = 'hero-mordrienne.png';
+    caster.pos = { r: 0, c: 5 };
+    target.pos = { r: 2, c: 9 };
+    const source = { src: caster.id, dst: target.id };
+    host.handleEvents([
+      { ...source, type: 'cast', kind: 'skill2', skill: 'Cinderbind Hex' },
+      { ...source, type: 'animEvent', kind: 'skill2', event: 'VFX_SPAWN', name: 'HEX_SPAWN', index: 0 },
+      { ...source, type: 'animEvent', kind: 'skill2', event: 'CHARGE_START', name: 'HEX_LOOP' },
+      { ...source, type: 'animEvent', kind: 'skill2', event: 'VFX_SPAWN', name: 'HEX_BURST', index: 1 },
+      { ...source, type: 'cast', kind: 'ult', skill: 'House of Ashes' },
+      { ...source, type: 'animEvent', kind: 'ult', event: 'VFX_SPAWN', name: 'CASTLE_RISE' },
+      { type: 'FIELD_STARTED', fieldId: 1, src: caster.id, at: target.pos, area: 'ADJACENT_8', duration: 6 },
+    ]);
+    for (const name of ['mo-s2-spawn', 'mo-s2-loop', 'mo-s2-burst', 'mo-ult-burst', 'mo-ult-field']) {
+      expect(component.fx().find(f => f.name === name)?.angle).withContext(name).toBe(0);
+    }
+    component.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
   it('cleans all pending/lingering execution layers on cancel, death, interrupt, normal end and wave transitions', fakeAsync(() => {
     component.start();component.openMenu();
     const host=component as unknown as {engine:BattleEngine;handleEvents(events:BattleEvent[]):void};

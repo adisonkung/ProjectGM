@@ -210,7 +210,7 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-mordrienne-ult-charge.png': { url: 'opt/fx-mordrienne-ult-charge.webp', cols: 26, rows: 2 },
   'fx-mordrienne-ult-circle.png': { url: 'opt/fx-mordrienne-ult-circle.webp' },
   'fx-mordrienne-ult-field-end.png': { url: 'opt/fx-mordrienne-ult-field-end.png' },
-  'fx-mordrienne-ult-field.png': { url: 'opt/fx-mordrienne-ult-field.webp' },
+  'fx-mordrienne-ult-field.png': { url: 'opt/fx-mordrienne-ult-field.webp', cols: 15, rows: 2 },
   'fx-moye-s1-impact1.png': { url: 'opt/fx-moye-s1-impact1.webp' },
   'fx-moye-s1-impact2.png': { url: 'opt/fx-moye-s1-impact2.webp' },
   'fx-moye-s1-main.png': { url: 'opt/fx-moye-s1-main.webp' },
