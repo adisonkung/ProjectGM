@@ -1484,7 +1484,7 @@ export const FX: Record<string, FxDef> = {
     pivot: [0.6333, 0.5345], dx: -12.5, dy: -27.75, scale: 1 / 1.5,
   },
   // Tang Xun Ult Heaven-Snaring Blade Array (painted VFX, 30 FPS strips in timeline order — not pixelated):
-  // Charge stays with Tang Xun. The knives circle the target from T064 and spiral down as wind forms at T094.
+  // Charge stays with Tang Xun. The wind and knives start together at T064. The knives spiral down while the wind holds its size.
   // The separate ground-level burst and shockwave fire only on the fifth hit (T154).
   'tx-ult-charge': {
     file: 'fx-tangxun-ult-charge.png', frames: 26, w: 155, h: 152, frameMs: 38.33, at: 'self', orient: 'flip', event: 'CHARGE_START', layer: 'under',
@@ -1493,7 +1493,7 @@ export const FX: Record<string, FxDef> = {
     particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a] }, { name: 'ember-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], scale: 0.9 }],
   },
   'tx-ult-main': {
-    file: 'fx-tangxun-ult-main.png', frames: 30, w: 248, h: 244, frameMs: 115 / 3, at: 'target', orient: 'flip', on: 'vfx', delayMs: 575,
+    file: 'fx-tangxun-ult-main.png', frames: 45, w: 248, h: 244, frameMs: 115 / 3, at: 'target', orient: 'flip', on: 'vfx',
     pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3, layer: 'under',
     particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], duration: 1.6 }],
   },

@@ -51,7 +51,7 @@ TCY = GROUND - 40                       # target body centre
 # ------------------------------------------------------------------ character (atlas row 7, game scale)
 atlas = np.array(Image.open('public/sprites/hero-tangxun.png').convert('RGBA'))
 ROW = atlas[7 * CELL_H:8 * CELL_H]
-# user 2026-10: the charge LOOPS and holds (C03 held T018–T063) → orbit starts at release (C04 T064), descends into the wind (T094), and tightens into the finisher
+# user 2026-10: the charge LOOPS and holds (C03 held T018–T063) → orbit starts at release (C04 T064), with the wind and descends into the finisher
 CHAR = [(0, 9, 1), (10, 17, 2), (18, 63, 3), (64, 75, 4), (76, 83, 5), (84, 91, 6), (92, 101, 7), (102, 107, 8), (108, 119, 9),
         (120, 127, 10), (128, 135, 11), (136, 143, 12), (144, 147, 13), (148, 151, 14), (152, 163, 15), (164, 169, 16),
         (170, 173, 17)]
@@ -61,7 +61,7 @@ POSES = {1: ('READY', 'ยืนพร้อม', 'CAST_START T000'),
          4: ('RELEASE', 'ปามีดออกครั้งเดียว', 'BLADES_THROWN T064'),
          5: ('CONTROL', 'ย่อตัว มือคุมมีดล้อมเป้า', 'BLADES_SURROUND T076'),
          6: ('RAISE', 'ยกมือคุมวงโคจร', 'ORBIT T084'),
-         7: ('RAISE', 'ยกมีดสูง (กระโดดเบา)', 'ORBIT_DESCENT → STORM T094'),
+         7: ('RAISE', 'ยกมีดสูง (กระโดดเบา)', 'ORBIT_DESCENT'),
          8: ('LOCK', 'ลงพื้น มือยังชู', 'TARGET_LOCK T104'),
          9: ('COMMAND', 'ชี้สั่งบีบค่าย', 'COMPRESSION T108'),
          10: ('COMMAND', 'ค้างแขนชี้', 'ARRAY_TIGHT T120'),
@@ -193,7 +193,6 @@ CHARGE_PLAN = {}
 for (t0, f), (t1, _) in zip(CH_BUILD, CH_BUILD[1:] + [(CH_END, None)]):
     for t in range(t0, t1):
         CHARGE_PLAN[t] = (f, 1.0 if t < THROW else 1 - (t - THROW + 1) / (CH_END - THROW + 1), 1.0 if t < THROW else 1 - 0.04 * (t - THROW + 1))
-MAIN0 = 94                               # the storm forms where the blades dived in
 STORM = render_layers()
 RES_PLAN = {}
 for k, f in enumerate([1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6]):
@@ -307,8 +306,8 @@ def tracks_at(t):
         (img, px, py), f = charge_tile(t)
         a = CHARGE_PLAN[t][1]
         out.append(('charge', f, img, px, py, feet, a, 'under'))
-    if MAIN0 <= t < FINAL:
-        slot = (t - MAIN0) // 2
+    if THROW <= t < FINAL:
+        slot = (t - THROW) // 2
         out.append(('main', slot + 1, np.asarray(STORM['main'][slot]), *STORM_PIVOT, (TX, GROUND - 2), 1., 'under'))
     if THROW <= t < FINAL:
         slot = t - THROW
@@ -475,13 +474,13 @@ for t in range(N):
 meta = {
     'name': 'tangxun_ult_sync_sheet',
     'readme': ['Timeline Sync Sheet — Ultimate Heaven-Snaring Blade Array · Tang Xun', '',
-               '60 FPS, 174 เฟรม (T000–T173) = 2.90 วินาที (ในเกม ×1.15) · ตัวละคร 17 ท่า + Charge f1–f10 (ลูป f8–f10) + มีดล้อม/ดิ่ง + Wind 30 + Knives 90 + Impact 12 + Residual 6 เฟรม',
+               '60 FPS, 174 เฟรม (T000–T173) = 2.90 วินาที (ในเกม ×1.15) · ตัวละคร 17 ท่า + Charge f1–f10 (ลูป f8–f10) + มีดล้อม/ดิ่ง + Wind 45 + Knives 90 + Impact 12 + Residual 6 เฟรม',
                'Frames = ทุกเฟรม · Character = ท่า C01–C17 + ความยาวในเกม · VFX Tracks / Events / Layers',
                'หน่วย: px = พิกเซลของแผ่นเกม (canvas 430×200, พื้น y = 168) · 80 px = 1 ช่อง · เป้าล็อกห่าง 2.75 ช่อง',
                'ที่มา: tools/sprites/tangxun_ult.py → tangxun_ult_timeline.json → tools/sprites/ult_sync_sheet.py'],
     'gameNote': 'Game ms = steps ของท่า ult ใน SHEETS hero-tangxun.png (รวม 2500 ms) · ซูม 4 % = preview เท่านั้น',
     'title': 'Timeline Sync Sheet — Ultimate Heaven-Snaring Blade Array  ·  Tang Xun · Whispering Blade',
-    'subtitle': '60 FPS · 174 frames (T000–T173) = 2.90 s · charge loop T040–T063 · throw T064 · dive T094 · hits T132 / T136 / T140 / T144 · finisher T154',
+    'subtitle': '60 FPS · 174 frames (T000–T173) = 2.90 s · charge loop T040–T063 · orbit and wind T064 · hits T132 / T136 / T140 / T144 · finisher T154',
     'phases': [[0, 17, 'A', 'CAST / PREPARE', [120, 130, 150], 'ร่าย / เตรียม'],
                [18, 39, 'B', 'CHARGE BUILD', [90, 110, 170], 'ชาร์จ'],
                [40, 63, 'B2', 'CHARGE LOOP', [110, 100, 190], 'ชาร์จค้าง (ลูป)'],
@@ -499,7 +498,7 @@ meta = {
     'hits': HITS + [FINAL],
     'events': [[0, 'CAST_START', 'C01'], [10, 'PREPARE_ARRAY', 'C02'], [18, 'CHARGE_VFX_START', 'C03'], [40, 'CHARGE_LOOP', 'f8–f10'],
                [60, 'CHARGE_PEAK', ''], [64, 'BLADES_THROWN', 'C04 ปามีด 8 เล่ม ครั้งเดียว'], [76, 'BLADES_SURROUND', 'มีดล้อมเป้า'],
-               [88, 'ORBIT_DESCENT', 'มีดลดระดับและบีบวง'], [94, 'STORM_FORMS', 'พายุค่ายมีด'],
+               [88, 'ORBIT_DESCENT', 'มีดลดระดับและบีบวง'],
                [104, 'TARGET_LOCK', 'C08'], [108, 'ARRAY_COMPRESSION_START', 'C09'], [120, 'ARRAY_TIGHT', ''],
                [132, 'MULTI_HIT_1', '10 %'], [136, 'MULTI_HIT_2', '10 %'], [140, 'MULTI_HIT_3', '10 %'], [144, 'MULTI_HIT_4', '15 %'],
                [148, 'FINAL_ALIGNMENT', 'C14'], [152, 'FINAL_BLADE_CONVERGENCE', 'C15'], [154, 'FINAL_DAMAGE', '55 % คริ'],
@@ -508,8 +507,8 @@ meta = {
     'lanes': 9,
     'tracks': [['charge', 'L3 Ultimate Charge VFX', [150, 120, 210], 'fx-tangxun-ult-charge (ult_charge.png f1–f10)', 'L3 · หลังตัว',
                 'เท้าถังซวิ่น (วงพื้น)', 'T018 ก่อตัว f1–f8 → T040 ลูปค้าง f8 → f9 → f10 → f9 (cross-fade) → T064 ปามีด วงยุบจางถึง T069'],
-               ['main', 'L4 Jade Wind', [80, 200, 150], 'fx-tangxun-ult-main (30 poses)', 'L4 · ใต้ตัว',
-                'ตราบนพื้นใต้เป้า', 'T094–T153 ลมก่อตัว บีบวง แล้วสลาย'],
+               ['main', 'L4 Jade Wind', [80, 200, 150], 'fx-tangxun-ult-main (45 poses)', 'L4 · ใต้ตัว',
+                'ตราบนพื้นใต้เป้า', 'T064–T153 พายุหมุนเต็มขนาดจนถึงแรงระเบิด'],
                ['blades-rear', 'L4 Rear Knives', [106, 175, 160], 'fx-tangxun-ult-blades-rear (90 poses)', 'L4 · หลังเป้า',
                 'ตราบนพื้นใต้เป้า', 'T064–T153 วงโคจรฝั่งไกล'],
                ['blades-front', 'L4 Front Knives', [173, 237, 216], 'fx-tangxun-ult-blades-front (90 poses)', 'L4 · หน้าเป้า',
@@ -534,13 +533,13 @@ meta = {
                [11, 'สั่นกล้อง (L11)'], [12, 'ซูม (L12)']],
     'shake': {str(k): list(v) for k, v in SHAKE.items()},
     'thumbs': [0, 30, 52, 66, 78, 90, 95, 120, 132, 157, 164, 170],
-    'thumbLabels': {0: 'READY', 30: 'CHARGE BUILD', 52: 'CHARGE LOOP', 66: 'THROW ONCE', 78: 'SURROUND', 90: 'DESCENT', 95: 'WIND',
+    'thumbLabels': {0: 'READY', 30: 'CHARGE BUILD', 52: 'CHARGE LOOP', 66: 'THROW ONCE', 78: 'SURROUND', 90: 'DESCENT', 95: 'ORBIT',
                     120: 'STORM', 132: 'HIT 1', 157: 'IMPACT PEAK', 164: 'RESIDUAL', 170: 'RECOVERY'},
     'thumbCrop': [20 * UP, 40 * UP, 420 * UP, 185 * UP],
     'travelLabel': 'L2 Root X (px) — ไม่เกิน 12 px ยืนที่เดิม', 'heightLabel': 'Y movement (px) — ยืนพื้น',
     'notes': [
         'ถังซวิ่นยืนที่เดิมตลอด (root ไม่เกิน 12 px) ไม่เข้าระยะประชิด — พลังมาจากค่ายมีด ไม่ใช่การเคลื่อนที่',
-        'ลำดับ (ผู้ใช้ 2026-10): ชาร์จก่อตัว T018 > ลูปค้าง T040–T063 > มีดเริ่มโคจรวงนอก T064 > ลดระดับและบีบเข้าด้านใน > พายุหยกร่วม T094 > ฟันย่อย > ระเบิดที่พื้น T154',
+        'ลำดับ (ผู้ใช้ 2026-10): ชาร์จก่อตัว T018 > ลูปค้าง T040–T063 > พายุหยกและมีดเริ่มพร้อมกัน T064 > มีดลดระดับและบีบวง ขณะที่พายุหมุนเต็มขนาด > ระเบิดที่พื้น T154',
         'ชาร์จไม่ใช้เฟรมมีดพุ่งออก f11–f13 แล้ว (ดูเหมือนปาซ้ำ) — ลูป f8 → f9 → f10 → f9 แบบ cross-fade ต่อเนื่อง ไม่ขยับขนาด',
         'เลือกเป้า: โฟกัสของผู้เล่น แล้ว แผลเปิด (Open Wound จาก S2) แล้ว แถวหลัง แล้ว ผู้ร่าย แล้ว เป้าปัจจุบัน',
         'ครั้งย่อย T132 / T136 / T140 / T144 = 10 / 10 / 10 / 15 % ใช้ประกายหยกเล็ก · hit-stop 1 เฟรม สั่น 1-2 px',

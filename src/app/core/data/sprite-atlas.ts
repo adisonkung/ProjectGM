@@ -284,7 +284,7 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-tangxun-ult-blades-rear.png': { url: 'opt/fx-tangxun-ult-blades-rear.webp', cols: 16, rows: 6 },
   'fx-tangxun-ult-charge.png': { url: 'opt/fx-tangxun-ult-charge.webp' },
   'fx-tangxun-ult-impact.png': { url: 'opt/fx-tangxun-ult-impact.webp' },
-  'fx-tangxun-ult-main.png': { url: 'opt/fx-tangxun-ult-main.webp', cols: 16, rows: 2 },
+  'fx-tangxun-ult-main.png': { url: 'opt/fx-tangxun-ult-main.webp', cols: 16, rows: 3 },
   'fx-tangxun-ult-residual.png': { url: 'opt/fx-tangxun-ult-residual.webp' },
   'fx-tangxun-ult-shock.png': { url: 'opt/fx-tangxun-ult-shock.png' },
   'fx-trial-pulse-charge.png': { url: 'opt/fx-trial-pulse-charge.webp' },
