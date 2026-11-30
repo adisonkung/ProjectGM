@@ -1,0 +1,89 @@
+// Mailbox layout: letters left, the open letter right.
+@use 'inbox-theme' as *;
+
+.win-head .stat { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 14px; font-size: 13px; color: $ink-soft;
+  background: rgba(255, 241, 207, .05); box-shadow: inset 0 0 0 1px rgba($gold, .25);
+  b { font: 700 15px $cap; color: $cream; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: $red; box-shadow: 0 0 8px $red; }
+  &.gift b { color: $acc-hi; } }
+.win-head .cap { font: 700 13px $cap; letter-spacing: .08em; color: $gold-dim; }
+
+.win-body { grid-template-columns: 400px minmax(0, 1fr); }
+
+// ---------------------------------------------------------------- list
+.mail-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding: 4px 8px 4px 2px; scrollbar-width: thin; scrollbar-color: rgba($gold, .4) transparent;
+  li { transition: opacity .38s, translate .38s, filter .38s, height .38s; } }
+.row { position: relative; width: 100%; box-sizing: border-box; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 14px 10px 10px; border-radius: 8px; text-align: left;
+  background: linear-gradient(180deg, rgba(255, 241, 207, .045), rgba(255, 241, 207, .015)); box-shadow: inset 0 0 0 1px rgba($gold, .2);
+  transition: box-shadow .18s, background .18s, translate .18s;
+  &:hover { translate: 3px 0; box-shadow: inset 0 0 0 1px rgba($gold, .45); }
+  &.on { background: linear-gradient(90deg, rgba($acc, .2), rgba($acc, .04) 70%); box-shadow: inset 0 0 0 1px $acc, 0 0 18px rgba($acc, .22); }
+  &.unread::before { content: ''; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: linear-gradient($gold-hi, $acc); box-shadow: 0 0 8px $acc; }
+  .env { position: relative; display: grid; place-items: center; width: 62px; height: 48px;
+    img { width: 62px; height: 62px; object-fit: contain; filter: drop-shadow(0 2px 3px #000); } }
+  &:not(.unread) .env img { opacity: .78; filter: grayscale(.25) drop-shadow(0 2px 3px #000); }
+  .meta { min-width: 0; display: grid; gap: 3px;
+    b { font: 600 15.5px $sans; color: $cream; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    small { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12.5px; color: $mute; white-space: nowrap;
+      em { flex: none; } span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } } }
+  &:not(.unread) .meta b { color: $ink-soft; font-weight: 500; }
+  .side { display: grid; justify-items: end; gap: 4px; }
+  .new { padding: 1px 8px; border-radius: 9px; font: 700 11px $sans; font-style: normal; color: #2a1804; background: linear-gradient(90deg, $gold-hi, $acc); }
+  .done { font: 600 11px $sans; font-style: normal; color: $mute; }
+  .gift-ico { width: 24px; height: 24px; svg { width: 100%; height: 100%; fill: none; stroke: $acc-hi; stroke-width: 1.6; stroke-linejoin: round; } }
+  .exp { font-size: 11.5px; color: $mute; &.soon { color: #ff9a7c; } }
+}
+em[data-tone], .chip { padding: 0 7px; border-radius: 4px; font: 600 11px/18px $sans; font-style: normal; color: var(--t); background: color-mix(in srgb, var(--t) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 45%, transparent); }
+[data-tone='gold'] { --t: #{$gold-hi}; } [data-tone='jade'] { --t: #{$jade}; } [data-tone='steel'] { --t: #{$steel}; } [data-tone='rose'] { --t: #{$rose}; }
+.win-body.none { grid-template-columns: minmax(0, 1fr); .mail-list { display: none; } }
+
+// ---------------------------------------------------------------- letter
+.letter { position: relative; min-width: 0; min-height: 0; display: flex; }
+.paper { position: relative; overflow: hidden; flex: 1; display: flex; flex-direction: column; padding: 26px 34px 22px; border-radius: 10px;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba($gold, .1), transparent 70%), linear-gradient(180deg, #1f1b16, #14110e);
+  box-shadow: inset 0 0 0 1px rgba($gold, .35), inset 0 0 40px rgba(0, 0, 0, .5);
+  > header { text-align: center; padding-bottom: 14px; border-bottom: 1px solid rgba($gold, .18);
+    h3 { margin: 10px 0 6px; font: 600 26px/1.3 $serif; color: $cream; text-shadow: 0 0 16px rgba($gold, .25); }
+    .from { margin: 0; font-size: 13.5px; color: $mute; b { color: $gold-hi; font-weight: 600; } }
+    .exp.soon { color: #ff9a7c; } }
+  .text { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 4px 6px; scrollbar-width: thin;
+    p { margin: 0 0 12px; font-size: 16px; line-height: 1.8; color: $ink; }
+    .sign { margin-top: 4px; text-align: right; font: 600 15px $serif; color: $gold-hi; } }
+}
+.attach { position: relative; margin-top: 8px; padding: 14px 16px 16px; border-radius: 8px; background: linear-gradient(180deg, rgba(0, 0, 0, .28), rgba(0, 0, 0, .1)); box-shadow: inset 0 0 0 1px rgba($gold, .22);
+  h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font: 600 13px $sans; letter-spacing: .1em; color: $gold-dim;
+    i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba($gold, .45), transparent); } }
+  ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; }
+  li { display: grid; justify-items: center; gap: 2px; min-width: 78px; text-align: center;
+    .ico { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+      background: radial-gradient(circle, rgba($gold, .26), rgba($gold, .05) 55%, transparent 70%);
+      app-dungeon-reward-icon { width: 54px; height: 54px; } }
+    b { font: 700 18px $cap; color: $cream; text-shadow: 0 0 8px rgba($gold, .5), 0 1px 2px #000; }
+    small { font-size: 12px; color: $ink-soft; } }
+  &.claimed li { opacity: .55; filter: grayscale(.4); }
+}
+.stamp { position: absolute; right: 18px; top: 50%; padding: 4px 16px; border-radius: 6px; rotate: -12deg; translate: 0 -50%;
+  font: 700 22px $serif; letter-spacing: .1em; color: #ff8d6e; border: 3px double #ff8d6e; text-shadow: 0 0 10px rgba(255, 110, 70, .5); opacity: .85; }
+.claim-row { display: flex; justify-content: center; margin-top: 14px; min-height: 46px; align-items: center;
+  .claim { min-width: 220px; height: 46px; font-size: 17px; }
+  .claimed-note { margin: 0; color: $mute; font-size: 14px; } }
+.empty-box { flex: 1; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba($gold, .2);
+  img { width: 150px; height: 150px; object-fit: contain; opacity: .85; }
+  h3 { margin: 6px 0 0; font: 600 22px $serif; color: $cream; } p { margin: 0; color: $mute; } }
+
+.win-foot .confirm { flex: 1; margin: 0; display: flex; flex-direction: column; font-size: 16px; color: $cream; b { color: #ff9a7c; } small { color: $mute; font-size: 13px; } }
+
+// ---------------------------------------------------------------- claim-all popup
+.gain { position: absolute; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center;
+  background: radial-gradient(circle at 50% 45%, rgba(40, 26, 8, .9), rgba(6, 5, 4, .94) 70%); cursor: pointer;
+  h3 { position: relative; display: grid; margin: 0; font: 600 34px $serif; color: $cream; text-shadow: 0 0 24px rgba($gold, .6), 0 2px 2px #000;
+    small { font: 700 12px $cap; letter-spacing: .5em; color: $gold-dim; } }
+  > p { position: relative; margin: 0; color: $ink-soft; }
+  ul { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; max-width: 760px; margin: 14px 0 18px; }
+  li { display: grid; justify-items: center; gap: 2px; width: 96px; padding: 12px 6px 10px; border-radius: 10px;
+    background: linear-gradient(180deg, rgba($gold, .14), rgba($gold, .03)); box-shadow: inset 0 0 0 1px rgba($gold, .45), 0 0 18px rgba($gold, .15);
+    .ico app-dungeon-reward-icon { width: 58px; height: 58px; }
+    b { font: 700 18px $cap; color: $cream; } small { font-size: 12px; color: $ink-soft; } }
+  .btn { position: relative; min-width: 180px; }
+}

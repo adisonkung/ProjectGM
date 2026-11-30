@@ -48,7 +48,8 @@ a { text-decoration: none; }
 .menu-btn { z-index: 30; width: 48px; height: 48px; color: $cream; background: radial-gradient(circle at 50% 30%, $acc, $acc-deep 72%);
   box-shadow: 0 0 0 1.5px $gold, 0 0 0 4px rgba(8,8,10,.7), 0 0 0 5px rgba(230,200,138,.35), 0 0 18px rgba($acc, .4); }
 .dot { position: absolute; right: -2px; top: -2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; display: grid; place-items: center;
-  font: 700 11px $tech; color: #fff; background: $red; box-shadow: 0 0 0 2px #120D0A; }
+  font: 700 11px $tech; color: #fff; background: $red; box-shadow: 0 0 0 2px #120D0A;
+  &.pip { min-width: 12px; width: 12px; height: 12px; padding: 0; right: 2px; top: 2px; } }
 
 // ---------------------------------------------------------------- event banner
 .events { position: absolute; left: 34px; bottom: 132px; width: 380px; }

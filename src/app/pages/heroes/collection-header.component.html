@@ -14,13 +14,15 @@
       <div class="resource" [attr.title]="'เพชร ' + gemsFull()"><app-collection-icon name="gem" [size]="19" /><b>{{ gems() }}</b><button type="button" (click)="soon()" aria-label="เติมเพชร">+</button></div>
       <div class="resource" [attr.title]="'ทอง ' + goldFull()"><i class="gold-coin" aria-hidden="true"></i><b>{{ gold() }}</b><button type="button" (click)="soon()" aria-label="เติมทอง">+</button></div>
       <button type="button" class="round" aria-label="กระเป๋า" aria-haspopup="dialog" (click)="bagOpen.set(true)"><app-line-icon name="bag" [size]="23" /></button>
-      <button type="button" class="round" aria-label="ประกาศ" (click)="soon()"><app-collection-icon name="news" [size]="23" /></button>
-      <button type="button" class="round" aria-label="จดหมาย" (click)="soon()"><app-line-icon name="mail" [size]="23" /><span class="badge">{{ mail }}</span></button>
+      <button type="button" class="round" aria-label="ประกาศ" aria-haspopup="dialog" (click)="panel.set('news')"><app-collection-icon name="news" [size]="23" />@if (inbox.unreadNews()) { <span class="badge pip" aria-label="มีประกาศใหม่"></span> }</button>
+      <button type="button" class="round" aria-label="จดหมาย" aria-haspopup="dialog" (click)="panel.set('mail')"><app-line-icon name="mail" [size]="23" />@if (inbox.unread(); as n) { <span class="badge" [attr.aria-label]="'ยังไม่อ่าน ' + n + ' ฉบับ'">{{ n }}</span> }</button>
       <button type="button" class="round" aria-label="เมนู" aria-haspopup="dialog" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(true)"><app-line-icon name="grid" [size]="23" /><span class="badge">{{ menuBadge }}</span></button>
     </div>
   </header>
 
   @if (bagOpen()) { <app-home-bag (closed)="bagOpen.set(false)" /> }
+  @if (panel() === 'mail') { <app-mail-window (closed)="panel.set(null)" /> }
+  @if (panel() === 'news') { <app-news-window (closed)="panel.set(null)" (openMail)="panel.set('mail')" /> }
   @if (menuOpen()) {
     <div class="panel-veil" (click)="menuOpen.set(false)" aria-hidden="true"></div>
     <section class="collection-menu" role="dialog" aria-modal="true" aria-labelledby="collection-menu-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">

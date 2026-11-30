@@ -2,6 +2,7 @@ import { DailyState } from './economy';
 import { EquipmentInstance, HuntTarget } from './equipment';
 import { OwnedHero } from './hero';
 import { PlayerIsland } from './island';
+import { MailBoxState, NewsState } from './mail';
 
 /** ตำแหน่งฮีโร่ในทีม: พิกัดในฝั่งเรา (r = ความลึก 0-4, 0 = หน้าสุด; c = เลน 0-6) */
 export interface TeamSlot {
@@ -58,4 +59,8 @@ export interface GameState {
   island?: PlayerIsland;
   /** Hero Memory per hero template (duplicates) — spent on star-ups; Universal Memory lives in the inventory */
   heroMemory?: Record<string, number>;
+  /** mailbox progress by mail id (letters are data: core/data/mail.ts) — optional, missing = nothing read */
+  mail?: MailBoxState;
+  /** announcements already opened (core/data/announcements.ts) */
+  news?: NewsState;
 }

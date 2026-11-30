@@ -14,7 +14,10 @@ import { IslandService } from '../../core/services/island.service';
 import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
 import { formatCurrency } from '../../shared/format-currency';
-import { HOME_EVENTS, HomeEvent, MENU_TILES, MenuTile, MOCK_MAIL, WORLD_BOSS } from './home-mock';
+import { HOME_EVENTS, HomeEvent, MENU_TILES, MenuTile, WORLD_BOSS } from './home-mock';
+import { InboxService } from '../../core/services/inbox.service';
+import { MailWindowComponent } from '../inbox/mail-window.component';
+import { NewsWindowComponent } from '../inbox/news-window.component';
 import { HomeBagComponent } from './home-bag.component';
 import { HomeCardArtComponent } from './home-card-art.component';
 import { HomeIconComponent } from './home-icon.component';
@@ -35,11 +38,11 @@ export const HOME_NAV = [
 
 /**
  * K7 home (user 2026-11-19): banner-led lobby, black glass + amber selection.
- * The Sky Isle moved to its own page (`/island`). Events / world boss / mail are mock (home-mock.ts).
+ * The Sky Isle moved to its own page (`/island`). Events / world boss are mock (home-mock.ts); mail + news are real (pages/inbox).
  */
 @Component({
   selector: 'app-home',
-  imports: [A11yModule, RouterLink, IslandProfileComponent, LineIconComponent, HomeCardArtComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, LineIconComponent, HomeCardArtComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, MailWindowComponent, NewsWindowComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -67,7 +70,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly nav = HOME_NAV;
   readonly tiles = MENU_TILES;
   readonly events = HOME_EVENTS;
-  readonly mail = MOCK_MAIL;
+  readonly inbox = inject(InboxService);
   readonly boss = WORLD_BOSS;
   readonly menuBadge = MENU_TILES.filter(t => t.badge || t.dot).length;
 
@@ -109,6 +112,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   openBanners(): void { this.menuOpen.set(false); this.bannerOpen.set(true); }
   readonly bagOpen = signal(false);
   openBag(): void { this.menuOpen.set(false); this.bannerOpen.set(false); this.bagOpen.set(true); }
+  /** mailbox / announcements window (user 2026-11-30) */
+  readonly panel = signal<'mail' | 'news' | null>(null);
+  openPanel(p: 'mail' | 'news'): void { this.menuOpen.set(false); this.bannerOpen.set(false); this.panel.set(p); }
   pickBanner(id: string): void { this.account.setBanner(id); }
 
   readonly readyCount = computed(() => this.save.state().heroes.filter(h => {
@@ -161,7 +167,10 @@ export class HomeComponent implements OnInit, OnDestroy {
   private noticeTimer?: ReturnType<typeof setTimeout>;
   toggleMenu(): void { this.menuOpen.update(v => !v); }
   @HostListener('document:keydown.escape')
-  closeMenu(): void { this.menuOpen.set(false); this.bannerOpen.set(false); this.bagOpen.set(false); }
+  closeMenu(): void {
+    if (this.panel()) return; // the mail / news window handles its own Esc
+    this.menuOpen.set(false); this.bannerOpen.set(false); this.bagOpen.set(false);
+  }
   /** real page if the entry has one, otherwise the feature is still mock → short notice */
   open(route?: string): void {
     if (route) { this.menuOpen.set(false); void this.router.navigateByUrl(route); return; }

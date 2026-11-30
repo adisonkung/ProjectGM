@@ -6,7 +6,10 @@ import { IslandProfileComponent } from '../../shared/island-profile.component';
 import { formatCurrency } from '../../shared/format-currency';
 import { HomeBagComponent } from '../home/home-bag.component';
 import { LineIconComponent } from '../home/line-icon.component';
-import { MOCK_MAIL, MENU_TILES } from '../home/home-mock';
+import { MENU_TILES } from '../home/home-mock';
+import { InboxService } from '../../core/services/inbox.service';
+import { MailWindowComponent } from '../inbox/mail-window.component';
+import { NewsWindowComponent } from '../inbox/news-window.component';
 import { CollectionIconComponent } from './collection-icon.component';
 
 /** optional page-specific currency shown before gems (e.g. summon seals on /gacha) */
@@ -14,7 +17,7 @@ export interface HeaderResource { icon: string; label: string; value: string | n
 
 @Component({
   selector: 'app-collection-header',
-  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeBagComponent, LineIconComponent, CollectionIconComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeBagComponent, LineIconComponent, CollectionIconComponent, MailWindowComponent, NewsWindowComponent],
   templateUrl: './collection-header.component.html',
   styleUrl: './collection-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +35,9 @@ export class CollectionHeaderComponent {
   readonly menuOpen = signal(false);
   readonly bagOpen = signal(false);
   readonly notice = signal('');
-  readonly mail = MOCK_MAIL;
+  readonly inbox = inject(InboxService);
+  /** mailbox / announcements window (user 2026-11-30) */
+  readonly panel = signal<'mail' | 'news' | null>(null);
   readonly menuBadge = MENU_TILES.filter(t => t.badge || t.dot).length;
   readonly gems = computed(() => formatCurrency(this.save.state().gems));
   readonly gold = computed(() => formatCurrency(this.save.state().gold));
@@ -48,5 +53,8 @@ export class CollectionHeaderComponent {
   ];
   soon(): void { this.notice.set('ฟังก์ชันนี้จะเปิดให้ใช้งานเร็ว ๆ นี้'); }
   @HostListener('document:keydown.escape')
-  closePanels(): void { this.menuOpen.set(false); this.bagOpen.set(false); this.notice.set(''); }
+  closePanels(): void {
+    if (this.panel()) return; // the mail / news window handles its own Esc
+    this.menuOpen.set(false); this.bagOpen.set(false); this.notice.set('');
+  }
 }

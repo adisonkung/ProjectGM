@@ -1,0 +1,76 @@
+// Mailbox VFX (user 2026-11-30: "เพิ่ม vfx effect ด้วยนะ"). Reduced motion turns all of it off.
+@use 'inbox-theme' as *;
+
+// unread letters: the wax seal breathes; letters with gifts shimmer
+.row.unread .env::after { content: ''; position: absolute; left: 50%; top: 52%; width: 22px; height: 22px; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 207, 141, .9), rgba($acc, 0) 70%); mix-blend-mode: screen; animation: seal-breathe 2.2s ease-in-out infinite; }
+.row .new { background-size: 200% 100%; background-image: linear-gradient(90deg, $gold-hi, $acc, $gold-hi); animation: chip-flow 2.4s linear infinite; }
+.row.gift .gift-ico { animation: gift-wiggle 3s ease-in-out infinite; svg { filter: drop-shadow(0 0 4px $acc); } }
+.row.on .env img { animation: env-lift .5s ease-out; }
+
+// a deleted letter fades into dust before it is gone
+.mail-list li.vanish { opacity: 0; translate: -40px 0; filter: blur(4px) brightness(1.8); pointer-events: none; }
+
+// opening a letter: the paper unfolds from the top, a light sweep passes, lines fade in
+.paper { transform-origin: 50% 0; animation: paper-unfold .42s cubic-bezier(.2, .8, .2, 1); }
+.paper-sheen { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 236, 190, .14) 48%, transparent 60%) no-repeat; background-size: 250% 100%;
+  animation: paper-sweep 1.1s .1s ease-out both; }
+.paper > * { position: relative; z-index: 1; }
+.paper .text p { animation: line-in .45s ease-out both; }
+
+// attachments idle-glow, and pop when claimed
+.attach:not(.claimed) li .ico { animation: ico-glow 2.6s ease-in-out infinite; }
+.attach:not(.claimed) li:nth-child(2) .ico { animation-delay: -.8s; } .attach:not(.claimed) li:nth-child(3) .ico { animation-delay: -1.6s; }
+.attach li.pop { animation: tile-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.stamp.slam { animation: stamp-slam .45s .25s cubic-bezier(.3, 1.6, .5, 1) both; }
+
+// claim burst: flash, two rings, sparks flying out
+.burst { position: absolute; left: 50%; top: 50%; z-index: 4; width: 0; height: 0; pointer-events: none;
+  i { position: absolute; left: 0; top: 0; }
+  .flash { width: 260px; height: 120px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 240, 200, .85), rgba($acc, .3) 40%, transparent 70%); animation: flash .55s ease-out forwards; }
+  .ring { width: 30px; height: 30px; translate: -50% -50%; border-radius: 50%; border: 2px solid $gold-hi; box-shadow: 0 0 14px $acc, inset 0 0 10px $acc; animation: ring-out .7s ease-out forwards; }
+  .ring.r2 { animation-delay: .12s; border-color: $acc-hi; opacity: 0; }
+  .spark { width: 4px; height: 14px; margin: -7px 0 0 -2px; border-radius: 2px; background: linear-gradient($cream, $acc); box-shadow: 0 0 6px $acc;
+    rotate: var(--a); animation: spark-fly .75s ease-out forwards; }
+  &.big .ring { animation-duration: 1.1s; } &.big .spark { width: 5px; height: 22px; animation-duration: 1.2s; }
+}
+
+// buttons: a light sweep across the gold
+.btn.gold .sheen { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%) no-repeat; background-size: 220% 100%; animation: btn-sheen 3.4s ease-in-out infinite; }
+.btn.gold:not(:disabled) { animation: gold-pulse 2.6s ease-in-out infinite; }
+
+// claim-all popup
+.gain { animation: gain-in .3s ease-out; }
+.gain-glow { position: absolute; left: 50%; top: 42%; width: 760px; height: 420px; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse, rgba($acc, .35), rgba($gold, .08) 45%, transparent 70%); animation: glow-breathe 2.4s ease-in-out infinite; }
+.gain .burst { top: 42%; }
+.gain h3 { animation: title-drop .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+.gain li { animation: reward-rise .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+
+@keyframes seal-breathe { 50% { opacity: .2; scale: 1.5; } }
+@keyframes chip-flow { to { background-position: -200% 0; } }
+@keyframes gift-wiggle { 0%, 80%, 100% { rotate: 0deg; } 84% { rotate: -12deg; } 88% { rotate: 10deg; } 92% { rotate: -6deg; } }
+@keyframes env-lift { 40% { translate: 0 -4px; scale: 1.08; } }
+@keyframes paper-unfold { from { opacity: 0; scale: 1 .9; translate: 0 -6px; filter: brightness(1.5); } }
+@keyframes paper-sweep { from { background-position: 130% 0; } to { background-position: -60% 0; } }
+@keyframes line-in { from { opacity: 0; translate: 0 6px; } }
+@keyframes ico-glow { 50% { box-shadow: 0 0 22px rgba($acc, .35); } }
+@keyframes tile-pop { 0% { scale: 1; } 35% { scale: 1.28; translate: 0 -12px; filter: brightness(1.8) drop-shadow(0 0 10px $acc); } 100% { scale: 1; } }
+@keyframes stamp-slam { from { opacity: 0; scale: 2.6; rotate: -30deg; } to { opacity: .85; scale: 1; rotate: -12deg; } }
+@keyframes flash { from { opacity: 1; scale: .4; } to { opacity: 0; scale: 1.4; } }
+@keyframes ring-out { 0% { opacity: 1; scale: .4; } 100% { opacity: 0; scale: 9; border-width: .5px; } }
+@keyframes spark-fly { 0% { opacity: 1; translate: 0 0; transform: rotate(0) translateY(0); } 100% { opacity: 0; transform: translateY(calc(-1 * var(--d))) scaleY(.3); } }
+@keyframes btn-sheen { 0%, 55% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+@keyframes gold-pulse { 50% { box-shadow: inset 0 1px 0 #fff6d8, inset 0 0 0 1px #8b5b19, 0 0 0 1px #000, 0 4px 26px rgba($acc, .55); } }
+@keyframes gain-in { from { opacity: 0; } }
+@keyframes glow-breathe { 50% { opacity: .65; scale: 1.06; } }
+@keyframes title-drop { from { opacity: 0; translate: 0 -20px; scale: 1.2; } }
+@keyframes reward-rise { from { opacity: 0; translate: 0 26px; scale: .7; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .burst, .gain-glow, .row.unread .env::after { display: none; }
+  .row .new, .row.gift .gift-ico, .row.on .env img, .paper, .paper-sheen, .paper .text p, .attach li .ico, .attach li.pop, .stamp.slam,
+  .btn.gold, .btn.gold .sheen, .gain, .gain h3, .gain li { animation: none !important; }
+  .mail-list li { transition: none; }
+}

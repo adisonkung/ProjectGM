@@ -16,6 +16,44 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Mailbox + announcements — Claude, 2026-11-30
+
+User asked for a mail screen with sample letters and a badge that disappears once everything is read; รับของ / รับของทั้งหมด / ลบทั้งหมด / ลบเฉพาะที่อ่าน; an announcements screen (patch / bug fix / emergency) with titles left and details right; VFX on both.
+
+**Data + rules**
+- Letters `core/data/mail.ts` (`MAILS`, 7 samples) and notices `core/data/announcements.ts` (`ANNOUNCEMENTS`, 6 samples) stand in for server data. Reward amounts in the sample letters are placeholders: edit them there.
+- Save keeps only ids: `GameState.mail { read, claimed, deleted }` and `GameState.news { read }` (both optional; v6 saves load unchanged).
+- Pure rules in `core/rules/mail.ts` (time injected):
+  - `mailbox`: sent, not expired, not deleted, newest first.
+  - Claim marks the letter read; gems / gold go to the wallet, items through `grantItems`.
+  - **Delete all keeps letters that still hold rewards.** Delete read removes read letters with nothing left to claim.
+  - Notices: pinned first, then newest.
+- `InboxService` wraps it. Its `clock` can be pinned in specs.
+
+**UI** (`pages/inbox/`)
+- `app-mail-window` and `app-news-window` are fixed overlays opened from the home buttons and from `app-collection-header`, so they work on every page. `MOCK_MAIL` is gone: the badges show real unread counts, and the news button gets a dot while a notice is unread.
+- The layer undoes `html.ui-zoom` (`zoom: calc(1 / var(--ui-zoom))`), so the window is 1180 × 728 on collection pages. Home scales it with its own board.
+- Esc steps back: popup → delete confirm → window. Hosts skip their own Esc while a window is open.
+- A notice with `mailId` has a "ไปรับของชดเชยที่จดหมาย" button that switches to the mailbox.
+- Styles are split to stay under the budgets: `inbox-window.scss` (shared frame), `mail-window.component.scss`, `mail-fx.scss`, `news-window.component.scss`, `news-fx.scss`, and `_inbox-theme.scss` (palette).
+
+**VFX**
+- Shared: gold motes drifting up.
+- Mailbox:
+  - Unread letters: the wax seal breathes and the "ใหม่" chip shimmers; letters with gifts wiggle.
+  - Opening a letter: the paper unfolds with a light sweep and its lines fade in.
+  - Claiming: flash, rings and 14 sparks, the tiles pop, and a "รับแล้ว" stamp slams down.
+  - Claim all: a reward popup with glow, rings and rising tiles.
+  - Deleted rows fade into dust for 380 ms before the delete lands.
+- Notices:
+  - Emergencies pulse red in the list.
+  - Patch banner: rising sparks and a shimmering version number.
+  - Fix banner: a blueprint grid with a scan line.
+  - Emergency banner: crawling hazard tape, a red siren sweep and a pulse.
+- Reduced motion turns it all off (and deletes land at once).
+
+**Specs**: `core/rules/mail.spec.ts`, `pages/inbox/*.spec.ts`, and two cases in `home.component.spec.ts`.
+
 ## Tower prep panel + team page VFX — Claude, 2026-11-30
 
 User asked for VFX on the team page and several tower changes.

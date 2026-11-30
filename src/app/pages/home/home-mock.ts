@@ -1,6 +1,6 @@
 /**
  * Placeholder content for the K7 home screen (user 2026-11-19: "จำลองใส่มาก่อน").
- * Events, world boss, missions, mail … do not exist in the game yet — every entry here is mock data.
+ * Events, world boss, missions … do not exist in the game yet — every entry here is mock data.
  * An entry with a `route` opens a real page; one without shows "coming soon".
  */
 export interface HomeEvent { tag: string; title: string; sub: string; time: string; banner: string; pos: string; route?: string }
@@ -26,6 +26,4 @@ export const MENU_TILES: MenuTile[] = [
   { icon: 'settings', th: 'ตั้งค่า', en: 'SETTINGS', route: '/account' },
 ];
 
-/** mock counters on the top-right buttons */
-export const MOCK_MAIL = 3;
 export const WORLD_BOSS = { title: 'บอสโลก', ends: '02:14:30' };

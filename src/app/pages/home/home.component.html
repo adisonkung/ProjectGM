@@ -25,8 +25,8 @@
       </span>
     </div>
     <button type="button" class="rb" appHomeMotion #bagMotion="homeMotion" aria-label="กระเป๋า" title="กระเป๋า" aria-haspopup="dialog" (click)="openBag()"><app-home-icon name="bag" [size]="30" [active]="bagMotion.active()" [short]="bagMotion.short()" /></button>
-    <button type="button" class="rb" appHomeMotion #newsMotion="homeMotion" aria-label="ประกาศ" title="ประกาศ" (click)="soon()"><app-home-icon name="news" [size]="30" [active]="newsMotion.active()" [short]="newsMotion.short()" /></button>
-    <button type="button" class="rb" appHomeMotion #mailMotion="homeMotion" aria-label="จดหมาย" title="จดหมาย" (click)="soon()"><app-home-icon name="mail" [size]="30" [active]="mailMotion.active()" [short]="mailMotion.short()" /><span class="dot">{{ mail }}</span></button>
+    <button type="button" class="rb" appHomeMotion #newsMotion="homeMotion" aria-label="ประกาศ" title="ประกาศ" aria-haspopup="dialog" (click)="openPanel('news')"><app-home-icon name="news" [size]="30" [active]="newsMotion.active()" [short]="newsMotion.short()" />@if (inbox.unreadNews()) { <span class="dot pip" aria-label="มีประกาศใหม่"></span> }</button>
+    <button type="button" class="rb" appHomeMotion #mailMotion="homeMotion" aria-label="จดหมาย" title="จดหมาย" aria-haspopup="dialog" (click)="openPanel('mail')"><app-home-icon name="mail" [size]="30" [active]="mailMotion.active()" [short]="mailMotion.short()" />@if (inbox.unread(); as n) { <span class="dot" [attr.aria-label]="'ยังไม่อ่าน ' + n + ' ฉบับ'">{{ n }}</span> }</button>
     <button type="button" class="menu-btn" appHomeMotion #menuMotion="homeMotion" [class.open]="menuOpen()" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-controls="home-menu" [attr.aria-label]="menuOpen() ? 'ปิดเมนู' : 'เปิดเมนู'">
       <app-home-icon [name]="menuOpen() ? 'close' : 'grid'" [size]="27" [active]="menuMotion.active()" [short]="menuMotion.short()" />
       @if (!menuOpen()) { <span class="dot">{{ menuBadge }}</span> }
@@ -174,6 +174,8 @@
   }
 
   @if (bagOpen()) { <app-home-bag (closed)="bagOpen.set(false)" /> }
+  @if (panel() === 'mail') { <app-mail-window (closed)="panel.set(null)" /> }
+  @if (panel() === 'news') { <app-news-window (closed)="panel.set(null)" (openMail)="panel.set('mail')" /> }
 
   @if (notice(); as n) { <div class="notice" role="status">{{ n }}</div> }
 </div>

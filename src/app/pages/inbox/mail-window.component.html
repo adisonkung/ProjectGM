@@ -1,0 +1,138 @@
+<div class="layer">
+  <div class="veil" (click)="close()" aria-hidden="true"></div>
+  <section class="win mail-win" role="dialog" aria-modal="true" aria-labelledby="mail-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+    <span class="win-motes" aria-hidden="true">
+      @for (p of motes; track $index) { <i [style.left.%]="p.x" [style.animation-delay.s]="p.delay" [style.animation-duration.s]="p.dur" [style.width.px]="p.size" [style.height.px]="p.size"></i> }
+    </span>
+    <i class="corner tl" aria-hidden="true"></i><i class="corner tr" aria-hidden="true"></i><i class="corner bl" aria-hidden="true"></i><i class="corner br" aria-hidden="true"></i>
+
+    <header class="win-head">
+      <img class="crest" src="ui/home-k7/btn_mail_closed.webp" alt="" aria-hidden="true" />
+      <div class="title"><small>MAILBOX</small><h2 id="mail-title">จดหมาย</h2></div>
+      <span class="stat">@if (inbox.unread()) { <i class="dot" aria-hidden="true"></i> }ยังไม่อ่าน <b>{{ inbox.unread() }}</b></span>
+      <span class="stat gift">มีของรอรับ <b>{{ inbox.claimable() }}</b></span>
+      <i class="rule" aria-hidden="true"></i>
+      <span class="cap" title="ความจุกล่องจดหมาย">{{ mails().length }} / {{ capacity }}</span>
+      <button type="button" class="x" aria-label="ปิดจดหมาย" (click)="closed.emit()">✕</button>
+    </header>
+
+    <div class="win-body" [class.none]="!mails().length">
+      <ul class="mail-list" aria-label="รายการจดหมาย" (keydown)="listKey($event)">
+        @for (m of mails(); track m.id) {
+          <li [class.vanish]="vanishing().includes(m.id)">
+            <button type="button" class="row" [class.on]="selected()?.id === m.id" [class.unread]="!m.read" [class.gift]="m.claimable"
+              [attr.aria-current]="selected()?.id === m.id ? 'true' : null" [attr.tabindex]="selected()?.id === m.id ? 0 : -1" (click)="pick(m)"
+              [attr.aria-label]="(m.read ? '' : 'ยังไม่อ่าน · ') + m.title + ' จาก ' + m.from + (m.claimable ? ' · มีของรอรับ' : '')">
+              <span class="env"><img [src]="m.read ? 'ui/home-k7/btn_mail_open.webp' : 'ui/home-k7/btn_mail_closed.webp'" alt="" /></span>
+              <span class="meta">
+                <b>{{ m.title }}</b>
+                <small><em [attr.data-tone]="kind[m.kind].tone">{{ kind[m.kind].label }}</em><span>{{ m.from }} · {{ date(m.sent) }}</span></small>
+              </span>
+              <span class="side">
+                @if (!m.read) { <i class="new">ใหม่</i> }
+                @if (m.claimable) { <i class="gift-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18v4H3zM5 14h14v7H5zM12 10v11M12 10c-3-5-8-4-6-1 1 1 6 1 6 1zm0 0c3-5 8-4 6-1-1 1-6 1-6 1z" /></svg></i> }
+                @else if (m.rewards.length) { <i class="done">รับแล้ว</i> }
+                @if (m.daysLeft !== null) { <small class="exp" [class.soon]="m.daysLeft <= 3">เหลือ {{ m.daysLeft }} วัน</small> }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+
+      <article class="letter" aria-live="polite">
+        @if (selected(); as m) {
+          @for (k of [m.id]; track k) {
+            <div class="paper">
+              <i class="paper-sheen" aria-hidden="true"></i>
+              <header>
+                <em class="chip" [attr.data-tone]="kind[m.kind].tone">{{ kind[m.kind].label }}</em>
+                <h3>{{ m.title }}</h3>
+                <p class="from">จาก <b>{{ m.from }}</b> · {{ date(m.sent) }} @if (m.daysLeft !== null) { <span class="exp" [class.soon]="m.daysLeft <= 3">· หมดอายุใน {{ m.daysLeft }} วัน</span> }</p>
+              </header>
+              <div class="text">
+                @for (p of m.body; track $index) { <p [style.animation-delay.ms]="120 + $index * 90">{{ p }}</p> }
+                <p class="sign">— {{ m.from }}</p>
+              </div>
+
+              @if (m.rewards.length) {
+                <section class="attach" [class.claimed]="m.claimed" aria-label="ของแนบ">
+                  <h4><i aria-hidden="true"></i>ของแนบ<i aria-hidden="true"></i></h4>
+                  <ul>
+                    @for (r of m.rewards; track r.id) {
+                      <li [class.pop]="justClaimed()?.id === m.id" [style.animation-delay.ms]="$index * 70">
+                        <span class="ico"><app-dungeon-reward-icon [itemId]="icon(r.id)" /></span>
+                        <b>{{ rcount(r.count) }}</b><small>{{ rname(r.id) }}</small>
+                      </li>
+                    }
+                  </ul>
+                  @if (justClaimed(); as j) {
+                    @if (j.id === m.id) {
+                      @for (k2 of [j.key]; track k2) {
+                        <span class="burst" aria-hidden="true">
+                          <i class="ring"></i><i class="ring r2"></i><i class="flash"></i>
+                          @for (s of sparks; track $index) { <i class="spark" [style.--a]="s.a + 'deg'" [style.--d]="s.d + 'px'"></i> }
+                        </span>
+                      }
+                    }
+                  }
+                  @if (m.claimed) { <span class="stamp" [class.slam]="justClaimed()?.id === m.id" aria-hidden="true">รับแล้ว</span> }
+                </section>
+                <div class="claim-row">
+                  @if (m.claimed) {
+                    <p class="claimed-note" role="status">รับของในจดหมายนี้แล้ว</p>
+                  } @else {
+                    <button type="button" class="btn gold claim" (click)="claim(m)"><span>รับของ</span><i class="sheen" aria-hidden="true"></i></button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        } @else {
+          <div class="empty-box">
+            <img src="ui/home-k7/btn_mail_open.webp" alt="" aria-hidden="true" />
+            <h3>กล่องจดหมายว่างเปล่า</h3>
+            <p>จดหมายใหม่จากทีมงานและเหล่าฮีโร่จะมาส่งที่นี่</p>
+          </div>
+        }
+      </article>
+    </div>
+
+    <footer class="win-foot">
+      @if (confirming()) {
+        <p class="confirm" role="alert">
+          <span>ลบจดหมาย <b>{{ deletable().length }}</b> ฉบับ?</span>
+          @if (inbox.claimable()) { <small>ฉบับที่ยังไม่ได้รับของ {{ inbox.claimable() }} ฉบับจะถูกเก็บไว้</small> }
+        </p>
+        <button type="button" class="btn ghost" (click)="confirming.set(false)">ยกเลิก</button>
+        <button type="button" class="btn danger" cdkFocusInitial (click)="deleteAll()">ยืนยันลบ</button>
+      } @else {
+        <button type="button" class="btn ghost" [disabled]="!readDeletable()" (click)="deleteRead()">ลบที่อ่านแล้ว</button>
+        <button type="button" class="btn ghost" [disabled]="!deletable().length" (click)="askDeleteAll()">ลบทั้งหมด</button>
+        <p class="msg" role="status">{{ message() }}</p>
+        <button type="button" class="btn gold big" [disabled]="!inbox.claimable()" (click)="claimAll()">
+          <span>รับของทั้งหมด @if (inbox.claimable()) { <em>{{ inbox.claimable() }}</em> }</span><i class="sheen" aria-hidden="true"></i>
+        </button>
+      }
+    </footer>
+
+    @if (gain(); as g) {
+      <div class="gain" role="dialog" aria-modal="true" aria-labelledby="gain-title" (click)="gain.set(null)" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+        <span class="gain-glow" aria-hidden="true"></span>
+        <span class="burst big" aria-hidden="true">
+          <i class="ring"></i><i class="ring r2"></i>
+          @for (s of sparks; track $index) { <i class="spark" [style.--a]="s.a + 'deg'" [style.--d]="(s.d * 2.4) + 'px'"></i> }
+        </span>
+        <h3 id="gain-title"><small>REWARDS</small>ได้รับของรางวัล</h3>
+        <p>จากจดหมาย {{ g.count }} ฉบับ</p>
+        <ul>
+          @for (r of g.rewards; track r.id) {
+            <li [style.animation-delay.ms]="200 + $index * 80">
+              <span class="ico"><app-dungeon-reward-icon [itemId]="icon(r.id)" /></span><b>{{ rcount(r.count) }}</b><small>{{ rname(r.id) }}</small>
+            </li>
+          }
+        </ul>
+        <button type="button" class="btn gold" (click)="gain.set(null)"><span>ตกลง</span></button>
+      </div>
+    }
+  </section>
+</div>

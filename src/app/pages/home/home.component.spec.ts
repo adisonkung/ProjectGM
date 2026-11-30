@@ -4,6 +4,8 @@ import { Component } from '@angular/core';
 import { HomeComponent, HOME_NAV } from './home.component';
 import { HOME_EVENTS } from './home-mock';
 import { SaveService } from '../../core/services/save.service';
+import { InboxService } from '../../core/services/inbox.service';
+import { MAILS } from '../../core/data/mail';
 
 /** the test roster is the legacy fixture → give the save three shipped heroes with banner art */
 function ownShipped(): void {
@@ -203,5 +205,32 @@ describe('HomeComponent (K7)', () => {
     expect(el.querySelectorAll('app-home-bag [role="tab"]').length).toBe(3);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); f.detectChanges();
     expect(el.querySelector('app-home-bag')).toBeNull();
+  });
+
+  it('mail button shows the unread count, opens the mailbox, and the badge goes once everything is read', () => {
+    TestBed.inject(InboxService).clock = () => Date.parse('2026-11-30T14:00:00+07:00');
+    TestBed.inject(InboxService).refresh();
+    const f = TestBed.createComponent(HomeComponent); f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const mailBtn = el.querySelector('button[aria-label="จดหมาย"]') as HTMLButtonElement;
+    expect(mailBtn.querySelector('.dot')!.textContent!.trim()).toBe(String(MAILS.length));
+    mailBtn.click(); f.detectChanges();
+    expect(el.querySelector('app-mail-window [role="dialog"]')).not.toBeNull();
+    el.querySelectorAll<HTMLButtonElement>('app-mail-window .row').forEach(r => { r.click(); f.detectChanges(); });
+    expect(mailBtn.querySelector('.dot')).toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); f.detectChanges();
+    expect(el.querySelector('app-mail-window')).toBeNull();
+  });
+
+  it('news button opens the announcements; its compensation link switches to the mailbox', () => {
+    const f = TestBed.createComponent(HomeComponent); f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const newsBtn = el.querySelector('button[aria-label="ประกาศ"]') as HTMLButtonElement;
+    expect(newsBtn.querySelector('.dot.pip')).not.toBeNull();
+    newsBtn.click(); f.detectChanges();
+    expect(el.querySelector('app-news-window .banner')).not.toBeNull();
+    (el.querySelector('app-news-window .to-mail') as HTMLButtonElement).click(); f.detectChanges();
+    expect(el.querySelector('app-news-window')).toBeNull();
+    expect(el.querySelector('app-mail-window')).not.toBeNull();
   });
 });

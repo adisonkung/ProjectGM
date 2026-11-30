@@ -1,0 +1,97 @@
+<ng-template #glyph let-kind>
+  @switch (kind) {
+    @case ('patch') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.3L21 9l-5 4.3L17.5 20 12 16.6 6.5 20 8 13.3 3 9l6.4-.7z" /></svg> }
+    @case ('fix') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.6 17a2 2 0 0 0 2.8 2.8l5.6-5.6a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.3-.5-.5-2.3z" /></svg> }
+    @default { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" /></svg> }
+  }
+</ng-template>
+
+<div class="layer">
+  <div class="veil" (click)="closed.emit()" aria-hidden="true"></div>
+  <section class="win news-win" role="dialog" aria-modal="true" aria-labelledby="news-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+    <span class="win-motes" aria-hidden="true">
+      @for (p of motes; track $index) { <i [style.left.%]="p.x" [style.animation-delay.s]="p.delay" [style.animation-duration.s]="p.dur" [style.width.px]="p.size" [style.height.px]="p.size"></i> }
+    </span>
+    <i class="corner tl" aria-hidden="true"></i><i class="corner tr" aria-hidden="true"></i><i class="corner bl" aria-hidden="true"></i><i class="corner br" aria-hidden="true"></i>
+
+    <header class="win-head">
+      <img class="crest horn" src="ui/home-k7/btn_news_horn.webp" alt="" aria-hidden="true" />
+      <div class="title"><small>ANNOUNCEMENTS</small><h2 id="news-title">ประกาศ</h2></div>
+      <div class="filters" role="tablist" aria-label="หมวดประกาศ" (keydown)="filterKey($event)">
+        @for (f of filters; track f.id) {
+          <button type="button" role="tab" [attr.data-kind]="f.id" [class.on]="filter() === f.id" [attr.aria-selected]="filter() === f.id" [attr.tabindex]="filter() === f.id ? 0 : -1" (click)="setFilter(f.id)">
+            {{ f.label }}<em>{{ counts()[f.id].n }}</em>@if (counts()[f.id].unread) { <i class="pip" aria-label="มีประกาศใหม่"></i> }
+          </button>
+        }
+      </div>
+      <i class="rule" aria-hidden="true"></i>
+      <button type="button" class="x" aria-label="ปิดประกาศ" (click)="closed.emit()">✕</button>
+    </header>
+
+    <div class="win-body">
+      <ul class="news-list" role="tabpanel" aria-label="หัวข้อประกาศ" (keydown)="listKey($event)">
+        @for (a of list(); track a.id) {
+          <li>
+            <button type="button" class="item" [attr.data-kind]="a.kind" [class.on]="selected()?.id === a.id" [class.unread]="!a.read"
+              [attr.aria-current]="selected()?.id === a.id ? 'true' : null" [attr.tabindex]="selected()?.id === a.id ? 0 : -1" (click)="pick(a)">
+              <span class="glyph"><ng-container *ngTemplateOutlet="glyph; context: { $implicit: a.kind }" /></span>
+              <span class="txt">
+                <small><b>{{ kinds[a.kind].label }}</b>@if (a.pinned) { <span class="pin">ปักหมุด</span> }<span class="when">{{ date(a.time, false) }}</span></small>
+                <strong>{{ a.title }}</strong>
+              </span>
+              @if (!a.read) { <i class="new" aria-label="ยังไม่อ่าน">NEW</i> }
+            </button>
+          </li>
+        } @empty {
+          <li class="empty">ยังไม่มีประกาศในหมวดนี้</li>
+        }
+      </ul>
+
+      <article class="notice" aria-live="polite">
+        @if (selected(); as a) {
+          @for (k of [a.id]; track k) {
+            <div class="sheet" [attr.data-kind]="a.kind">
+              <div class="banner" [attr.data-kind]="a.kind">
+                <span class="banner-fx" aria-hidden="true">
+                  @switch (a.kind) {
+                    @case ('patch') { @for (p of motes; track $index) { <i class="rise" [style.left.%]="p.x" [style.animation-delay.s]="p.delay / 3" [style.animation-duration.s]="p.dur / 3"></i> } <b class="ver">{{ a.version }}</b> }
+                    @case ('fix') { <i class="grid"></i><i class="scan"></i> }
+                    @default { <i class="siren"></i><i class="tape top"></i><i class="tape bottom"></i> }
+                  }
+                </span>
+                <span class="big-glyph"><ng-container *ngTemplateOutlet="glyph; context: { $implicit: a.kind }" /></span>
+                <div class="banner-text">
+                  <small>{{ kinds[a.kind].en }}@if (a.version) { · {{ a.version }} }</small>
+                  <h3>{{ a.title }}</h3>
+                  <p>{{ kinds[a.kind].label }} · {{ date(a.time) }} น.</p>
+                </div>
+              </div>
+
+              <div class="content">
+                <p class="lead">{{ a.summary }}</p>
+                @if (a.facts?.length) {
+                  <dl class="facts">
+                    @for (f of a.facts; track f.label) { <div [style.animation-delay.ms]="120 + $index * 80"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div> }
+                  </dl>
+                }
+                @for (s of a.sections; track s.heading; let si = $index) {
+                  <section [style.animation-delay.ms]="160 + si * 110">
+                    <h4><i aria-hidden="true"></i>{{ s.heading }}</h4>
+                    <ul>@for (line of s.lines; track $index) { <li>{{ line }}</li> }</ul>
+                  </section>
+                }
+                @if (a.mailId) {
+                  <button type="button" class="to-mail" (click)="openMail.emit()">
+                    <img src="ui/home-k7/btn_mail_closed.webp" alt="" aria-hidden="true" /><span>ไปรับของชดเชยที่จดหมาย</span><i class="sheen" aria-hidden="true"></i>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="empty-sheet">ยังไม่มีประกาศ</div>
+        }
+      </article>
+    </div>
+  </section>
+</div>
