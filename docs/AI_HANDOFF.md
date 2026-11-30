@@ -4,7 +4,7 @@
 
 User asked for VFX on the team page and several tower changes.
 
-**Team page VFX** (end of `formation-archive.component.scss`)
+**Team page VFX** (in `formation-archive-premium.scss`)
 - Rising embers (`motes`, 22, fixed pattern) and three breathing light shafts over the floor.
 - Twinkling lane diamonds and a sheen across the active preset.
 - A shine sweep on hovered or selected cards, and a pulsing glow on the selected roster card.
@@ -17,6 +17,9 @@ User asked for VFX on the team page and several tower changes.
 - The detail column is narrower (`1.1fr` vs `minmax(360px, 1fr)`), and panels keep their content height.
 - "ทีมของคุณ" is now `app-formation-mini` (`shared/formation-mini.component.ts`): a read-only 3 × 6 board with the same lanes, zones and cell order as /team. It has `pointer-events: none` and no focusable parts, and the existing "เปลี่ยนทีม" link goes to /team.
 - Specs updated (`tower.component.spec.ts`).
+
+**Production build**
+- `formation-archive.component.scss` went over the 24 kB error budget (25.8 kB). The premium pass and VFX now live in `formation-archive-premium.scss`, loaded second via `styleUrls`. `npx ng build` (prod) passes with warnings only. Check the prod build, not only the dev build, after style changes.
 
 ## Team page premium pass — Claude, 2026-11-30
 

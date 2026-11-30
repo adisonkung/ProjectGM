@@ -42,7 +42,7 @@ interface DragState {
   selector: 'app-formation-archive',
   imports: [NgTemplateOutlet, CollectionHeaderComponent, CollectionIconComponent, HeroStarsComponent, IconComponent, UnitSpriteComponent],
   templateUrl: './formation-archive.component.html',
-  styleUrl: './formation-archive.component.scss',
+  styleUrls: ['./formation-archive.component.scss', './formation-archive-premium.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormationArchiveComponent {
