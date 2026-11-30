@@ -417,8 +417,8 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, base sheet)', () => {
     // every ult FX slowed by the same factor as the clip (stays in sync)
     expect(FX['tx-ult-main'].frameMs / K).toBeCloseTo(33.33, 1);
     const wind = FX['tx-ult-main'], rear = FX['tx-ult-blades-rear'], front = FX['tx-ult-blades-front'];
-    expect([wind.layer, rear.layer, front.layer]).toEqual(['under', 'under', undefined]);
-    expect(wind.fitCells).toBe(3.55);
+    expect([wind.layer, rear.layer, front.layer]).toEqual([undefined, 'under', undefined]);
+    expect(wind.fitCells).toBe(3.3);
     for (const layer of [rear, front]) {
       expect(layer.delayMs ?? 0).toBe(0);
       expect(layer.frames * layer.frameMs).toBeCloseTo(wind.frames * wind.frameMs, 6);

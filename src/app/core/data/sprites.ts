@@ -1494,7 +1494,7 @@ export const FX: Record<string, FxDef> = {
   },
   'tx-ult-main': {
     file: 'fx-tangxun-ult-main.png', frames: 45, w: 248, h: 244, frameMs: 115 / 3, at: 'target', orient: 'flip', on: 'vfx',
-    pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3.55, layer: 'under',
+    pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3.3,
     particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], duration: 1.6 }],
   },
   // Both halves trace one continuous orbit from the release cue through the inward collapse.

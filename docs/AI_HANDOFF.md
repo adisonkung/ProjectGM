@@ -2,11 +2,11 @@
 
 ## Tang Xun layered Blade Array — Codex, 2026-11-30
 
-The Ultimate uses wind ribbons behind the target and 13 independently animated jade-steel knives passing behind and in front of it. The two 90-frame knife strips start high and wide, then descend and tighten toward the shared ground pivot. On the same release marker, the wind starts a 15-frame loop interpolated from six painted poses. The latest ImageGen prompt asked for a more aggressive dark-emerald funnel with bright, tapered jade edges and a transparent eye. Its render box increased from 3 to 3.55 cells, with the same size throughout all three rotations. The knife paths and 12-frame finisher blast retain their previous setup. Hit markers and combat rules retain their prior timing. [Selected wind atlas](../assets/generated/tangxun-ult/wind-tempest.png).
+The Ultimate draws wind ribbons in front of the target, with 13 independently animated jade-steel knives passing behind and in front of it. The two 90-frame knife strips start high and wide, then descend and tighten toward the shared ground pivot. On the same release marker, the wind starts a 15-frame loop interpolated from six painted poses. The latest ImageGen prompt asked for a more aggressive dark-emerald funnel with bright, tapered jade edges and a transparent eye. After comparing both layer orders on a Forest Goblin, the user chose the foreground wind and reduced its render box from 3.55 to 3.3 cells. The size holds throughout all three rotations. The knife paths and 12-frame finisher blast retain their previous setup. Hit markers and combat rules retain their prior timing. [Selected wind atlas](../assets/generated/tangxun-ult/wind-tempest.png).
 
-Bake with `python3 tools/sprites/tangxun_ult_storm.py` (Pillow and NumPy), then `npm run sprites:optimize`. The full Ultimate baker uses the same three tracks. [Layered sprite preview](reviews/tangxun-blade-storm/storm-layers.gif).
+Bake with `python3 tools/sprites/tangxun_ult_storm.py` (Pillow and NumPy), then `npm run sprites:optimize`. The full Ultimate baker uses the same three tracks. [Earlier layered sprite preview](reviews/tangxun-blade-storm/storm-layers.gif).
 
-Desktop Sprite Lab at 1440×900, DPR 2 verified the three layers in Pixi on a marked target and their cleanup. Both TypeScript checks and all 1,176 Karma tests passed. [Sprite reference and game capture](reviews/tangxun-blade-storm/desktop-reference-comparison.webp).
+Desktop Sprite Lab at 1440×900, DPR 2 compares the 3.55-cell reference with the 3.3-cell game render on one Forest Goblin at the same point in the orbit. Both TypeScript checks and all 1,176 Karma tests passed. [Foreground size comparison](reviews/tangxun-blade-storm/desktop-reference-comparison.webp).
 
 ## Production build recovery — Codex, 2026-11-30
 
