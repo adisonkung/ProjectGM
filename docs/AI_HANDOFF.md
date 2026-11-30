@@ -49,6 +49,10 @@ User asked for a missions page with daily, weekly and monthly missions and rewar
 
 **Specs**: `core/rules/missions.spec.ts`, `pages/missions/missions.component.spec.ts`, home tile, app chrome.
 
+**Row alignment fix** (user: "align ให้พอดีๆ ไม่ยึกยือ"): rows use fixed columns, so every bar, count, points chip, reward and button lines up across rows and tabs:
+`56px icon | 1fr title + bar | 64px count | 132px points + reward | 110px action`.
+The gauge's points block is a fixed 170 px wide, so the hint starts at the same place on every tab.
+
 ## Hero detail: shared top bar — Claude, 2026-11-30
 
 The user asked that the hero page's top menu match the other pages.

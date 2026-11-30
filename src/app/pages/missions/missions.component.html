@@ -61,8 +61,8 @@
             <div class="m-main">
               <b>{{ m.title }}</b>
               <div class="m-bar" role="progressbar" [attr.aria-valuenow]="m.count" aria-valuemin="0" [attr.aria-valuemax]="m.target" [attr.aria-label]="m.title"><i [style.width.%]="m.count / m.target * 100"></i></div>
-              <small class="num">{{ m.count }} / {{ m.target }}</small>
             </div>
+            <span class="m-count">{{ m.count }} / {{ m.target }}</span>
             <div class="m-rewards">
               <span class="pts-chip" [attr.aria-label]="'แต้มกิจกรรม ' + m.points">+{{ m.points }}</span>
               @for (r of m.rewards; track r.id) { <span class="rw" [attr.title]="rname(r.id)"><app-dungeon-reward-icon [itemId]="icon(r.id)" /><b>{{ rcount(r.count) }}</b></span> }
