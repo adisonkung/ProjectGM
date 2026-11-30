@@ -200,7 +200,7 @@ describe('projectilePoseAt / projectilePlacement (one-clock projectiles)', () =>
 });
 
 describe('FxDef.mirror (art drawn facing left)', () => {
-  it('the Bai Long ult pillar head faces the enemy: image mirrored, placement unchanged', async () => {
+  it('the Bai Long ult water crest follows the caster facing around a fixed impact point', async () => {
     const d = FX['bl3-impact'];
     expect(d.mirror).toBeTrue();
     for (const flip of [false, true]) {

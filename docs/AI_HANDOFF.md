@@ -1,5 +1,11 @@
 # Current Development State
 
+## Bai Long Nine Dragon Sequence ImageGen VFX — Codex, 2026-11-30
+
+The seven preview phases are integrated on Bai Long’s existing Ultimate cues: charge (12 frames), thrust (9), sweep (10), ascent (12), air coil (16, split around the hero), dive (12), and water impact (16). The dive runs from the second VFX cue to final damage at 2.84 s. The dive and water burst share the ground pivot one cell ahead of Bai Long. The hero sheet, hit weights, and combat areas use the existing data.
+
+Rebuild the strips from `assets/generated/bailong-ult/` with `python3 tools/sprites/bailong_ult.py` (Pillow and NumPy), then run `npm run sprites:optimize`. This integration brings together the Bai Long, Mirelle, Mordrienne, and Tang Xun VFX. Both TypeScript checks and all 1,177 Karma tests passed. The Bai Long simulator completed. Desktop Sprite Lab at 1440×900, DPR 2 captured all seven phases, including both coil layers and the shared dive and impact pivot. [Sprite reference and game captures](reviews/bailong-ultimate/desktop-reference-comparison.webp).
+
 ## Tang Xun layered Blade Array — Codex, 2026-11-30
 
 The Ultimate draws wind ribbons in front of the target, with 13 independently animated jade-steel knives passing behind and in front of it. The two 90-frame knife strips start high and wide, then descend and tighten toward the shared ground pivot. On the same release marker, the wind starts a 15-frame loop interpolated from six painted poses. The latest ImageGen prompt asked for a more aggressive dark-emerald funnel with bright, tapered jade edges and a transparent eye. After comparing both layer orders on a Forest Goblin, the user chose the foreground wind and reduced its render box from 3.55 to 3.3 cells. The size holds throughout all three rotations. The knife paths and 12-frame finisher blast retain their previous setup. Hit markers and combat rules retain their prior timing. [Selected wind atlas](../assets/generated/tangxun-ult/wind-tempest.png).

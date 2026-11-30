@@ -301,14 +301,22 @@ describe('Bai Long — Nine Dragon Sequence (Ultimate) visuals', () => {
     expect(one({ on: 'event', event: 'STRIKE_START', index: 0 })).toEqual(['bl3-hint']);
     expect(one({ on: 'event', event: 'STRIKE_START', index: 1 })).toEqual(['bl3-emerge']);
     expect(one({ on: 'event', event: 'STRIKE_START', index: 2 })).toEqual(['bl3-ascent']);
-    expect(one({ on: 'event', event: 'VFX_SPAWN', index: 0 })).toEqual(['bl3-coil']);
+    expect(one({ on: 'event', event: 'VFX_SPAWN', index: 0 })).toEqual(['bl3-coil', 'bl3-coil-front']);
+    const parts = ['bl-ult-charge', 'bl3-hint', 'bl3-emerge', 'bl3-ascent', 'bl3-coil', 'bl3-dive', 'bl3-impact'];
+    expect(parts.map(name => FX[name].frames)).toEqual([12, 9, 10, 12, 16, 12, 16]);
+    const [rear, front] = [FX['bl3-coil'], FX['bl3-coil-front']];
+    expect(rear.layer).toBe('under');
+    expect(front.layer ?? 'over').toBe('over');
+    expect([front.frames, front.frameMs, front.fitCells, front.anchor])
+      .toEqual([rear.frames, rear.frameMs, rear.fitCells, rear.anchor]);
     expect(one({ on: 'event', event: 'VFX_SPAWN', index: 1 })).toEqual(['bl3-dive']);
     expect(FX['bl3-ascent'].layer).toBe('under');
     const d = FX['bl3-dive'];
     expect([d.at, d.dx]).toEqual(['self', 100]); // ground-targeted: the cell in front
     // the dive finishes as the spear lands (within one held contact pose)
     const end = at('VFX_SPAWN', 1).t + (d.frames * d.frameMs) / 1000;
-    expect(Math.abs(end - at('DAMAGE', 2).t)).toBeLessThan(0.1);
+    expect(end).toBeCloseTo(at('DAMAGE', 2).t, 6);
+    expect([d.dx, d.dy]).toEqual([FX['bl3-impact'].dx, FX['bl3-impact'].dy]);
   });
 
   it('final impact FX only on the last hit; hit-stop / shake escalate (+ flash on the last)', () => {

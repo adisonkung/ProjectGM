@@ -1078,7 +1078,7 @@ export const SHEETS: Record<string, SheetDef> = {
     fx: {
       skill: 'bailong-dragon-thrust',
       skill2: ['bailong-sweeping-moon', 'bailong-sweeping-moon-hit'],
-      ult: ['bl-ult-charge', 'bl3-hint', 'bl3-emerge', 'bl3-ascent', 'bl3-coil', 'bl3-dive', 'bl3-impact', 'bl3-residual'],
+      ult: ['bl-ult-charge', 'bl3-hint', 'bl3-emerge', 'bl3-ascent', 'bl3-coil', 'bl3-coil-front', 'bl3-dive', 'bl3-impact', 'bl3-residual'],
     },
   },
 };
@@ -2036,45 +2036,47 @@ export const FX: Record<string, FxDef> = {
   },
   // ---- Bai Long ult charge aura (user 2026-10-27, tools/sprites/bailong_ult_charge.py from
   // assets/heroes/BaiLong/vfx/Bailong_ULT_ChargeAura_VFX.png): ground ring + white dragon rising F1 → F10 around his
-  // feet while he holds the charge stance; F10 held 2 frames, fades as the dash starts · painted (not pixelated) ·
-  // ring ≈ 1.7 cells (263 strip px × 0.345 × 1.5 = 136 atlas px), dragon ≈ 1.4 × his body
+  // feet while he holds the charge stance. The rising dragon fades as the dash starts.
   'bl-ult-charge': {
-    file: 'fx-bailong-ult-charge.png', frames: 12, w: 292, h: 233, frameMs: 80, fadeOutMs: 300, at: 'self',
-    event: 'CHARGE_START', anchor: 'feet', pivot: [0.5, 0.901288], scale: 0.345, layer: 'under',
+    file: 'fx-bailong-ult-charge-dragon.png', frames: 12, w: 362, h: 362, frameMs: 80, fadeOutMs: 170, at: 'self',
+    event: 'CHARGE_START', anchor: 'feet', pivot: [0.5, 311 / 362], fitCells: 1.75, layer: 'under',
     particles: [{ name: 'spirit-rise', duration: 0.95 }],
   },
-  // ---- Bai Long ult v3 dragons (bailong.py VFX_SHEETS 'v3_*', strips cut at 0.5 of the 2172 × 724 sources) ----
-  // thrust: thin dragon launches from the spear tip forward (tail = left pivot)
+  // Nine Dragon Sequence ImageGen layers from tools/sprites/bailong_ult.py.
   'bl3-hint': {
-    file: 'fx-bailong-v3-hint.png', frames: 6, w: 174, h: 238, frameMs: 45, at: 'self', orient: 'flip',
-    event: 'STRIKE_START', eventIndex: 0, anchor: 'ultTip1', pivot: [0.011, 0.5], dy: -6, scale: 0.48, pixelated: true,
+    file: 'fx-bailong-ult-thrust.png', frames: 9, w: 480, h: 220, frameMs: 30, at: 'self', orient: 'flip',
+    event: 'STRIKE_START', eventIndex: 0, anchor: 'ultTip1', pivot: [44 / 480, 0.5], dy: -6, fitCells: 2.03,
     particles: [{ name: 'sparks', colors: [0xe8fdff, 0x8fe8ff, 0x3ab8e0], count: 8, scale: 0.8 }],
   },
   // sweep: swirl unfurls into the S dragon ahead of the sweep
   'bl3-emerge': {
-    file: 'fx-bailong-v3-emerge.png', frames: 8, w: 144, h: 205, frameMs: 50, at: 'self', orient: 'flip',
-    event: 'STRIKE_START', eventIndex: 1, anchor: 'ultTip2', pivot: [0.014, 0.5], scale: 0.56, pixelated: true,
+    file: 'fx-bailong-ult-sweep.png', frames: 10, w: 440, h: 340, frameMs: 40, at: 'self', orient: 'flip',
+    event: 'STRIKE_START', eventIndex: 1, anchor: 'ultTip2', pivot: [70 / 440, 230 / 340], fitCells: 2.03, layer: 'under',
     particles: [{ name: 'sparks', colors: [0xe8fdff, 0x8fe8ff, 0x3ab8e0], count: 10 }],
   },
   // leap: dragon spirals up from his feet, under the unit
   'bl3-ascent': {
-    file: 'fx-bailong-v3-ascent.png', frames: 8, w: 116, h: 308, frameMs: 55, at: 'self', orient: 'flip',
-    event: 'STRIKE_START', eventIndex: 2, anchor: 'feet', pivot: [0.5, 0.994], scale: 0.52, layer: 'under', pixelated: true,
+    file: 'fx-bailong-ult-ascent.png', frames: 12, w: 392, h: 428, frameMs: 440 / 12, at: 'self', orient: 'flip',
+    event: 'STRIKE_START', eventIndex: 2, anchor: 'feet', pivot: [0.5, 363 / 428], fitCells: 1.96, layer: 'under',
     particles: [{ name: 'dust', count: 8 }, { name: 'spirit-rise', duration: 0.5 }],
   },
   // air: the dragon coils around the airborne body
   'bl3-coil': {
-    file: 'fx-bailong-v3-core.png', frames: 12, w: 100, h: 130, frameMs: 45, at: 'self', orient: 'flip',
-    event: 'VFX_SPAWN', eventIndex: 0, anchor: 'ultAir', scale: 0.76, layer: 'under', pixelated: true,
+    file: 'fx-bailong-ult-coil-rear.png', frames: 16, w: 380, h: 310, frameMs: 540 / 16, at: 'self', orient: 'flip',
+    event: 'VFX_SPAWN', eventIndex: 0, anchor: 'ultAir', fitCells: 2.14, layer: 'under',
     particles: ['spirit-rise'],
+  },
+  'bl3-coil-front': {
+    file: 'fx-bailong-ult-coil-front.png', frames: 16, w: 380, h: 310, frameMs: 540 / 16, at: 'self', orient: 'flip',
+    event: 'VFX_SPAWN', eventIndex: 0, anchor: 'ultAir', fitCells: 2.14,
   },
   // ground-targeted (the ult hits fixed cells): dive / impact / residual land on the cell in front (dx 100 % = 1 cell)
   // dive: dragon plunges head-first onto the front cell, lands with the spear (F15 → F17)
   'bl3-dive': {
-    file: 'fx-bailong-v3-dive.png', frames: 8, w: 112, h: 334, frameMs: 30, at: 'self', orient: 'flip',
-    event: 'VFX_SPAWN', eventIndex: 1, pivot: [0.5, 0.994], dx: 100, dy: 27.25, scale: 0.5, pixelated: true,
+    file: 'fx-bailong-ult-dive.png', frames: 12, w: 520, h: 500, frameMs: 200 / 12, at: 'self', orient: 'flip',
+    event: 'VFX_SPAWN', eventIndex: 1, pivot: [320 / 520, 330 / 500], dx: 100, dy: 27.25, fitCells: 520 / 128, layer: 'under',
   },
-  // final hit: roaring dragon pillar on the target (only the 3rd strike) + scattering residue after it
+  // Final hit: water erupts at the dive's ground pivot on the third strike.
   'bl3-impact': {
     particles: [
       { name: 'sparks', colors: [0xe8fdff, 0x8fe8ff, 0x3ab8e0], count: 36, scale: 1.35 },
@@ -2082,9 +2084,9 @@ export const FX: Record<string, FxDef> = {
       { name: 'debris', count: 20, scale: 1.3 },
       { name: 'dust', count: 16, scale: 1.4 },
     ],
-    file: 'fx-bailong-v3-impact.png', frames: 10, w: 145, h: 354, frameMs: 55, at: 'self', orient: 'flip', on: 'impact',
-    hitIndex: 2, pivot: [0.5, 0.994], dx: 100, dy: 27.25, scale: 0.58, pixelated: true,
-    // the roaring head in the art looks left (back at Bai Long) — mirror it to face the enemy
+    file: 'fx-bailong-ult-impact.png', frames: 16, w: 392, h: 320, frameMs: 550 / 16, at: 'self', orient: 'flip', on: 'impact',
+    hitIndex: 2, pivot: [0.5, 274 / 320], dx: 100, dy: 27.25, fitCells: 2.94,
+    // Keep the dominant side of the water crest aimed in the caster's direction.
     mirror: true,
   },
   // Yue Zheng S1 Iron Wall Taunt (tools/sprites/yuezheng_s1.py): both tracks baked in sync-sheet order at 30 FPS
