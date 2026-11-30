@@ -30,6 +30,9 @@ export class CollectionHeaderComponent {
   /** show the player's profile (same as the home page) instead of the page title — the sky island */
   readonly profile = input(false);
   readonly profileSize = input(70);
+  /** where the back arrow goes (hero detail → the roster) */
+  readonly backLink = input('/home');
+  readonly backLabel = input('กลับหน้าหลัก');
   private readonly save = inject(SaveService);
 
   readonly menuOpen = signal(false);

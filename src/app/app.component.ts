@@ -72,6 +72,8 @@ export class AppComponent {
   readonly onAccount = computed(() => this.url().startsWith('/account'));
   /** The roster owns an internal scroll area; the other immersive scenes size themselves. */
   readonly rosterPage = computed(() => /^\/heroes([?#]|$)/.test(this.url()));
+  /** One hero (user 2026-11-30): the same top bar as the other pages (back / wallet / bag / news / mail / menu), still under the 75 % zoom. */
+  readonly heroDetailPage = computed(() => /^\/heroes\/[^/?#]+/.test(this.url()));
   private readonly desktopTeam = inject(TeamBuilderLayout).desktop;
   readonly teamArchivePage = computed(() => this.desktopTeam() && /^\/team([?#]|$)/.test(this.url()));
   private readonly desktopArmory = inject(ArmoryLayout).desktop;
@@ -85,9 +87,9 @@ export class AppComponent {
   /** Desktop Dungeon Codex (daily dungeons): own header like the tower. */
   readonly dungeonCodexPage = computed(() => this.desktopTower() && /^\/dungeons(\/|[?#]|$)/.test(this.url()));
   private readonly sealChrome = computed(() => this.armorySealPage() || this.forgeAnvilPage() || this.towerClimbPage() || this.dungeonCodexPage());
-  readonly immersive = computed(() => this.rosterPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
-  /** These exact routes draw their own headers; hero-detail retains the shared app bar. */
-  readonly ownChrome = computed(() => this.rosterPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
+  readonly immersive = computed(() => this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
+  /** These exact routes draw their own headers (the account page keeps the shared app bar). */
+  readonly ownChrome = computed(() => this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
 
   /** Collection, formation and adventure share the lobby chrome but keep normal document scrolling. */
   readonly forgePage = computed(() => /^\/forge([?#]|$)/.test(this.url()) && !this.forgeAnvilPage());
@@ -105,7 +107,7 @@ export class AppComponent {
     inject(PreloadService).warmCity();
     // taps on buttons + dialogs opening/closing, app-wide (settings: /account)
     inject(SoundService).install();
-    effect(() => document.documentElement.classList.toggle('lock-screen', this.immersive() && !this.teamArchivePage() && !this.sealChrome()));
+    effect(() => document.documentElement.classList.toggle('lock-screen', this.immersive() && !this.teamArchivePage() && !this.sealChrome() && !this.heroDetailPage()));
     // UI scale (user 2026-11-18): menu pages render at 75 % on desktop (styles.scss `html.ui-zoom`).
     // Summon cutscene, battle and the K7 home size themselves from the window.
     // The sky island (C4) draws its own header and scales itself like the K7 home.

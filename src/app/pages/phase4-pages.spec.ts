@@ -51,7 +51,12 @@ describe('Phase 4 pages', () => {
     f.detectChanges();
     const el: HTMLElement = f.nativeElement;
     const h = TestBed.inject(SaveService).state().heroes[0];
-    expect(el.querySelector('h1')!.textContent).toContain(HERO_BY_ID[h.templateId].name);
+    expect(el.querySelector('.hero-name')!.textContent).toContain(HERO_BY_ID[h.templateId].name);
+    // the shared top bar (user 2026-11-30): page title + back to the roster + wallet / bag / news / mail / menu
+    const head = el.querySelector('app-collection-header.hero-head')!;
+    expect(head.querySelector('h1')!.textContent).toContain('ฮีโร่');
+    expect(head.querySelector('a.back')!.getAttribute('href')).toBe('/heroes');
+    expect(head.querySelectorAll('button[aria-label="จดหมาย"], button[aria-label="ประกาศ"], button[aria-label="กระเป๋า"], button[aria-label="เมนู"]').length).toBe(4);
     // Key art remains intact; overview includes the actual gear slots.
     expect(el.querySelectorAll('.art img.key').length).toBe(heroArt(h.templateId)?.banner ? 1 : 0);
     expect(el.querySelectorAll('.skill').length).toBe(0);

@@ -1,3 +1,4 @@
+import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { ORDINARY_SLOTS, SLOT_NAMES, SLOT_ICONS } from '../../core/data/equipment-patch-one';
 import { StateEmblemComponent } from '../../shared/state-emblem.component';
 import { EquipmentArtComponent } from '../../shared/equipment-art.component';
@@ -49,7 +50,7 @@ const SLOT_ICON = SLOT_ICONS;
 /** Hero detail (Gilded Ember): fixed key art, vertical tabs, floating identity + panel, roster strip. */
 @Component({
   selector: 'app-hero-detail',
-  imports: [AwakenedStarComponent, HeroStarsComponent, StateEmblemComponent, EquipmentArtComponent, SheetFxComponent, RouterLink, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent],
+  imports: [CollectionHeaderComponent, AwakenedStarComponent, HeroStarsComponent, StateEmblemComponent, EquipmentArtComponent, SheetFxComponent, RouterLink, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent],
   templateUrl: './hero-detail.component.html',
   styleUrl: './hero-detail.component.scss',
 })

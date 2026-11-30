@@ -1,5 +1,18 @@
 # Current Development State
 
+## Hero detail: shared top bar — Claude, 2026-11-30
+
+The user asked that the hero page's top menu match the other pages.
+- `/heroes/:uid` now draws `app-collection-header` (back, wallet, bag, news, mail, menu) instead of the old app bar.
+- `AppComponent.heroDetailPage` is in `ownChrome` and `immersive`, kept out of `lock-screen` (the page still scrolls) and kept under the 75 % `ui-zoom`.
+- The header counter-zooms (`zoom: calc(1 / var(--ui-zoom))`) so it is the same size as on the other pages.
+- The header spans the full top row (`'head head head'`). The key art now starts at the top of the screen, with a darker top scrim so the header stays readable.
+- `.detail` height is `100dvh / zoom` (there is no app bar any more).
+- `app-collection-header` gained `backLink` / `backLabel` inputs (default `/home`). Hero detail sends the back arrow to `/heroes`.
+- Heading outline: the page title "ฮีโร่" is the `h1`; the hero name became `h2.hero-name` (the not-found message is an `h2` as well).
+- Specs: `app.component.spec.ts` (account keeps the app bar; hero detail owns its chrome) and `phase4-pages.spec.ts`.
+- `hero-detail.component.scss` is 23.1 kB, close to the 24 kB error budget: split it before adding more.
+
 ## Tower Nightmare + dark red-black tower — Claude, 2026-11-30
 
 User spec `docs/TOWER_DIFFICULTY_SPEC.md` (copied as given, status Draft). Also asked for a switch on the tower page and a dark red-black tower theme.

@@ -78,15 +78,24 @@ describe('AppComponent', () => {
     }
   });
 
-  it('retains the six destinations and scrolling when opening a hero or account', async () => {
+  it('retains the six destinations and scrolling on the account page', async () => {
     const fixture = TestBed.createComponent(AppComponent); fixture.detectChanges();
-    for (const route of ['/heroes/1', '/account']) {
-      await TestBed.inject(Router).navigateByUrl(route); fixture.detectChanges();
-      expect(fixture.componentInstance.collection()).toBeTrue();
-      expect(fixture.componentInstance.immersive()).toBeFalse();
-      expect(fixture.nativeElement.querySelectorAll('nav.menu a').length).toBe(6);
-      expect(fixture.componentInstance.active()).toBe(route.startsWith('/heroes') ? '/heroes' : null);
-    }
+    await TestBed.inject(Router).navigateByUrl('/account'); fixture.detectChanges();
+    expect(fixture.componentInstance.collection()).toBeTrue();
+    expect(fixture.componentInstance.immersive()).toBeFalse();
+    expect(fixture.nativeElement.querySelectorAll('nav.menu a').length).toBe(6);
+  });
+
+  it('one hero draws the shared top bar itself (user 2026-11-30), keeps the 75 % zoom and page scrolling', async () => {
+    const fixture = TestBed.createComponent(AppComponent); fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/heroes/1'); fixture.detectChanges();
+    const c = fixture.componentInstance;
+    expect(c.heroDetailPage()).toBeTrue();
+    expect(c.rosterPage()).toBeFalse();
+    expect(c.ownChrome()).toBeTrue();
+    expect(fixture.nativeElement.querySelector('header.bar')).toBeNull();
+    expect(document.documentElement.classList).toContain('ui-zoom');
+    expect(document.documentElement.classList).not.toContain('lock-screen');
   });
 
   it('every page removed from the menu is still reachable from an island building', () => {

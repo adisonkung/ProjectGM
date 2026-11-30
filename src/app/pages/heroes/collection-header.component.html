@@ -1,6 +1,6 @@
   <header class="collection-header">
     <div class="page-heading">
-      <a class="back" routerLink="/home" aria-label="กลับหน้าหลัก"><app-collection-icon name="back" [size]="28" /></a>
+      <a class="back" [routerLink]="backLink()" [attr.aria-label]="backLabel()"><app-collection-icon name="back" [size]="28" /></a>
       @if (profile()) {
         <h1 class="sr-title" [id]="headingId()">{{ heading() }}</h1>
         <app-island-profile [size]="profileSize()" />

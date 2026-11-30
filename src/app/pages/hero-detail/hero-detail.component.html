@@ -23,10 +23,7 @@
   </div>
 
   <section class="detail" [attr.data-tab]="tab()">
-    <header class="show">
-      <a routerLink="/heroes" class="back" aria-label="กลับหอวีรชน"><app-icon name="back" [size]="20" /></a>
-      <span class="page-title"><b>ฮีโร่</b><small>CHARACTER</small></span>
-    </header>
+    <app-collection-header class="hero-head" heading="ฮีโร่" subtitle="CHARACTER" headingId="hero-title" backLink="/heroes" backLabel="กลับหน้าตัวละคร" />
 
     <nav class="tabs" role="tablist" aria-label="รายละเอียดฮีโร่" aria-orientation="vertical" (keydown)="onTabKey($event)">
       @for (item of tabs; track item.id; let i = $index) {
@@ -38,7 +35,7 @@
 
     <div class="info">
       <div class="identity">
-        <h1><span class="latin">{{ latinName() }}</span><span class="th">{{ tp.name }}</span></h1>
+        <h2 class="hero-name"><span class="latin">{{ latinName() }}</span><span class="th">{{ tp.name }}</span></h2>
         @if (tab() === 'overview') {
         <div class="class-row">
           <span class="class-badge">
@@ -315,5 +312,6 @@
     }
   </section>
 } @else {
-  <section class="missing-hero reference-empty" role="status"><app-state-emblem icon="heroes" /><h1>ไม่พบฮีโร่</h1><p>ฮีโร่ที่เลือกไม่มีอยู่ในคอลเลกชันนี้<br>กลับไปเลือกฮีโร่อีกครั้ง</p><a class="gm-btn" routerLink="/heroes"><app-citadel-frame shape="hex" [cut]="18" [crimson]="true" [lacquer]="true" /><app-citadel-icon name="heroes" [size]="27" />ดูฮีโร่ทั้งหมด <span aria-hidden="true">›</span></a></section>
+  <app-collection-header class="hero-head solo" heading="ฮีโร่" subtitle="CHARACTER" headingId="hero-title" backLink="/heroes" backLabel="กลับหน้าตัวละคร" />
+  <section class="missing-hero reference-empty" role="status"><app-state-emblem icon="heroes" /><h2>ไม่พบฮีโร่</h2><p>ฮีโร่ที่เลือกไม่มีอยู่ในคอลเลกชันนี้<br>กลับไปเลือกฮีโร่อีกครั้ง</p><a class="gm-btn" routerLink="/heroes"><app-citadel-frame shape="hex" [cut]="18" [crimson]="true" [lacquer]="true" /><app-citadel-icon name="heroes" [size]="27" />ดูฮีโร่ทั้งหมด <span aria-hidden="true">›</span></a></section>
 }
