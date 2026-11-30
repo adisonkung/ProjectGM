@@ -28,34 +28,34 @@ def opacity(image, amount):
 
 def wind_frames():
     sheet = Image.open(SOURCE / 'wind.png').convert('RGBA')
-    # The fourth drawing already has the full funnel and a clear eye.
-    tile = sheet.crop((round(3*sheet.width/4), 0, sheet.width, 428))
-    alpha = np.array(tile.getchannel('A'), dtype=np.float32)
-    yy, xx = np.indices(alpha.shape)
-    edge = np.minimum.reduce((xx, yy, tile.width-1-xx, tile.height-1-yy))
-    alpha *= np.clip(edge/9, 0, 1)*np.clip((alpha-12)/52, 0, 1)
-    tile.putalpha(Image.fromarray(np.uint8(alpha)))
-    tile = ImageEnhance.Color(tile).enhance(1.30)
-    tile = tile.resize((229, 210), Image.Resampling.LANCZOS)
-    base = Image.new('RGBA', SIZE)
-    base.alpha_composite(tile, (PIVOT[0]-tile.width//2, PIVOT[1]-194))
+    keys = []
+    for index in (3, 4, 5):
+        row, col = divmod(index, 4)
+        top, bottom, ground = ((0, 428, 395), (441, sheet.height, 833))[row]
+        left, right = round(col*sheet.width/4), round((col+1)*sheet.width/4)
+        tile = sheet.crop((left, top, right, bottom))
+        alpha = np.array(tile.getchannel('A'), dtype=np.float32)
+        yy, xx = np.indices(alpha.shape)
+        edge = np.minimum.reduce((xx, yy, tile.width-1-xx, tile.height-1-yy))
+        alpha *= np.clip(edge/9, 0, 1)*np.clip((alpha-12)/52, 0, 1)
+        tile.putalpha(Image.fromarray(alpha.astype(np.uint8)))
 
-    pixels = np.array(base)
-    rgb = pixels[..., :3].astype(np.float32)
-    yy, xx = np.indices(pixels.shape[:2])
-    # Let traveling light bands define the rotation. Retain the full alpha mask
-    # and ground pivot in every frame so the funnel cannot breathe or collapse.
-    direction = np.arctan2((yy-105)/67, (xx-PIVOT[0])/102)
-    helix = direction - yy*.051
+        # Register the three original peak poses at the same size and ground line.
+        visible = tile.getchannel('A').point(lambda value: 255 if value >= 54 else 0).getbbox()
+        scale_y = 192/(ground-top-visible[1])
+        tile = ImageEnhance.Color(tile).enhance(1.30)
+        tile = tile.resize((229, round(tile.height*scale_y)), Image.Resampling.LANCZOS)
+        key = Image.new('RGBA', SIZE)
+        key.alpha_composite(tile, (PIVOT[0]-tile.width//2, PIVOT[1]-round((ground-top)*scale_y)))
+        keys.append(opacity(key, .90).convert('RGBa'))
+
+    # Three cycles of the original painted ribbon poses, including the wrap to the first.
+    # Premultiply before blending so the moving translucent edges keep their color.
+    frames_per_key = 5
     for i in range(WIND_FRAMES):
-        phase = 2*pi*(i/WIND_FRAMES)*3.5
-        wave = .5 + .5*np.cos(helix*2-phase)
-        highlight = wave**4
-        frame = pixels.copy()
-        frame[..., :3] = np.uint8(np.clip(rgb*(.77+.23*wave[..., None]) +
-                                          highlight[..., None]*[35, 77, 55], 0, 255))
-        frame[pixels[..., 3] == 0, :3] = 0
-        yield Image.fromarray(frame)
+        index = (i//frames_per_key) % len(keys)
+        weight = smooth((i % frames_per_key)/frames_per_key)
+        yield Image.blend(keys[index], keys[(index+1) % len(keys)], weight).convert('RGBA')
 
 
 def blade_texture():
