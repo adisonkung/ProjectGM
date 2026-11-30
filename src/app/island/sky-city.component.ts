@@ -117,7 +117,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
       const locked = !s?.isUnlocked;
       return {
         id: p.id, name: def?.name ?? p.id, hit: p.hit, plate: p.plate, locked, usable: locked && use.has(p.id),
-        future: !!def?.future, level: s?.progressionLevel ?? 0, requirement: def ? unlockFloorOf(def) : 0, icon: def?.actions[0]?.icon ?? 'lock',
+        future: !!def?.future, level: s?.progressionLevel ?? 0, requirement: def ? unlockFloorOf(def) : 0, icon: def?.actions[0]?.icon ?? (def && !def.future ? 'compass' : 'lock'),
       };
     });
   });

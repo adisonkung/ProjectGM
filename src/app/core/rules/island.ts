@@ -1,4 +1,5 @@
 import { normalizeStations } from './stations';
+import { normalizeAirship } from '../../island/airship-art';
 import { islandNameError, normalizeIslandName } from './account';
 import { DEFAULT_THEME_ID, ISLAND_THEMES, THEME_ALIASES } from '../data/island-themes';
 import { BUILDING_BY_ID, ISLAND_BUILDINGS, ISLAND_STAGES, MAX_EXTRA_ROAMERS } from '../data/island-layout';
@@ -95,6 +96,7 @@ export function normalizeIsland(raw: Partial<PlayerIsland> | undefined, s: Pick<
     ...(raw.buildingSkinOverrides ? { buildingSkinOverrides: raw.buildingSkinOverrides } : {}),
     ...withStations(normalizeStations(raw.stations, s.heroes, now)),
     ...(validMerchant(raw.merchant) ? { merchant: raw.merchant } : {}),
+    ...(raw.airship ? { airship: normalizeAirship(raw.airship) } : {}),
   };
 }
 const validMerchant = (m: unknown): m is NonNullable<PlayerIsland['merchant']> =>

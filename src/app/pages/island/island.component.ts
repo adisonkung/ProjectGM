@@ -10,6 +10,7 @@ import { IslandBuildingState, IslandEvent, IslandThemeDefinition } from '../../c
 import { actionUnlockFloor, islandStageName, unlockFloorOf } from '../../core/rules/island';
 import { EXP, GOLD, isStation, STATION_BY_ID, STATION_DEFS, STATION_MAX_LEVEL, capHoursOf, outputMultOf, slotsOf, stationOfHero, stationRate, stationView, StationView, suits } from '../../core/rules/stations';
 import { ALCHEMY_GROUPS, ALCHEMY_RECIPES, AlchemyGroup, maxCrafts, recipeOpen } from '../../core/rules/alchemy';
+import { AIRSHIP_COLOR_SLOTS, AIRSHIP_COLORS, AIRSHIP_PARTS, AIRSHIP_SLOTS, AirshipLook, AirshipSlot, airshipDataUrl, normalizeAirship } from '../../island/airship-art';
 import { boughtSlots, merchantNew, merchantSeed, merchantStock, merchantWindow, msToRestock } from '../../core/rules/merchant';
 import { itemNameTh } from '../../core/rules/bag';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
@@ -107,7 +108,7 @@ export class IslandComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   onSheetEscape(): void {
     if (this.picker()) this.closePicker();
-    else if (this.sheetsOpen() || this.drawer() || this.board() || this.merchantOpen() || this.alchemyOpen()) this.closeSheets();
+    else if (this.sheetsOpen() || this.drawer() || this.board() || this.merchantOpen() || this.alchemyOpen() || this.dockPage()) this.closeSheets();
   }
   openThemes(): void {
     this.closeSheets();
@@ -398,6 +399,7 @@ export class IslandComponent implements OnInit, OnDestroy {
           else if (v.noSource) sub = `ปลด ${v.def.needs} ก่อน`;
           else sub = `ประจำการ ${v.uids.length}/${v.slots} · ${v.def.product}`;
         } else if (id === 'ascension_shrine' && open) sub = 'แปรธาตุวัสดุ';
+        else if (id === 'expedition_dock' && open) sub = 'เกาะกิจกรรม · แต่งเรือ';
         else sub = def.actions.find(a => c >= actionUnlockFloor(def, a))?.label ?? def.description;
         return { id, name: def.name, thumb: this.thumb(id), tag, sub, locked: tag === 'ล็อก' };
       }),
@@ -540,6 +542,51 @@ export class IslandComponent implements OnInit, OnDestroy {
     return t.uid === uid && now < t.until ? t.text : undefined;
   }
 
+
+  // ---------------------------------------------------------------- airship station (island/airship-art.ts)
+  /** null = closed · home = the two big choices · event = event islands · decor = decorate the airship */
+  readonly dockPage = signal<null | 'home' | 'event' | 'decor'>(null);
+  readonly dockOpen = computed(() => !!this.display()['expedition_dock']?.isUnlocked);
+  readonly airship = computed(() => normalizeAirship(this.island().airship));
+  readonly airshipUrl = computed(() => airshipDataUrl(this.airship()));
+  readonly airshipSlots = AIRSHIP_SLOTS;
+  readonly airshipColorSlots = AIRSHIP_COLOR_SLOTS;
+  readonly airshipColors = AIRSHIP_COLORS;
+  readonly draft = signal<AirshipLook>(normalizeAirship(undefined));
+  readonly draftUrl = computed(() => airshipDataUrl(this.draft()));
+  readonly decorSlot = signal<AirshipSlot | 'color'>('envelope');
+  readonly draftDirty = computed(() => JSON.stringify(this.draft()) !== JSON.stringify(this.airship()));
+  /** every part of the open slot, each drawn on the current draft */
+  readonly partChoices = computed(() => {
+    const slot = this.decorSlot();
+    if (slot === 'color') return [];
+    const d = this.draft();
+    return AIRSHIP_PARTS[slot].map(p => ({ ...p, on: d[slot] === p.id, url: airshipDataUrl({ ...d, [slot]: p.id }) }));
+  });
+  openDock(): void {
+    this.closeSheets();
+    this.dockPage.set('home');
+  }
+  openDecor(): void {
+    this.draft.set(this.airship());
+    this.decorSlot.set('envelope');
+    this.dockPage.set('decor');
+  }
+  setPart(slot: AirshipSlot, id: string): void { this.draft.update(d => ({ ...d, [slot]: id })); }
+  setColor(key: 'main' | 'accent' | 'hullColor', id: string): void { this.draft.update(d => ({ ...d, [key]: id })); }
+  randomAirship(): void {
+    const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+    this.draft.set({
+      envelope: pick(AIRSHIP_PARTS.envelope).id, hull: pick(AIRSHIP_PARTS.hull).id, wings: pick(AIRSHIP_PARTS.wings).id, deco: pick(AIRSHIP_PARTS.deco).id,
+      main: pick(AIRSHIP_COLORS).id, accent: pick(AIRSHIP_COLORS).id, hullColor: pick(AIRSHIP_COLORS).id,
+    });
+  }
+  saveAirship(): void {
+    this.isl.setAirship(this.draft());
+    this.showToast('บันทึกเรือเหาะแล้ว');
+    this.dockPage.set('home');
+  }
+
   // ---------------------------------------------------------------- airship merchant (core/rules/merchant.ts)
   readonly merchantOpen = signal(false);
   readonly wallet = computed(() => ({ gold: this.save.state().gold, gems: this.save.state().gems }));
@@ -596,6 +643,7 @@ export class IslandComponent implements OnInit, OnDestroy {
     if (this.current()) return; // an event is playing
     if (isStation(id) && this.display()[id]?.isUnlocked) return this.openDrawer(id);
     if (id === 'ascension_shrine' && this.display()[id]?.isUnlocked) return this.openAlchemy();
+    if (id === 'expedition_dock' && this.display()[id]?.isUnlocked) return this.openDock();
     this.drawer.set(null);
     this.board.set(false);
     this.selectedHero.set(null);
@@ -613,6 +661,7 @@ export class IslandComponent implements OnInit, OnDestroy {
     this.selectedBuilding.set(id);
   }
   closeSheets(): void {
+    this.dockPage.set(null);
     this.merchantOpen.set(false);
     this.alchemyOpen.set(false);
     this.drawer.set(null);

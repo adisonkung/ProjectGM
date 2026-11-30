@@ -9,6 +9,12 @@
           <img src="island/sky_city/merchant_airship.svg" alt="" draggable="false" />
           <span class="ship-sign"><b>พ่อค้าเรือเหาะ</b>@if (merchantIsNew()) { <em>ของใหม่!</em> }</span>
         </button>
+        <!-- the player's own airship, moored at the airship station once it is built -->
+        @if (dockOpen()) {
+          <button skyWorld type="button" class="airship mine" (click)="openDock()" aria-label="เรือเหาะของคุณ — สถานีเรือเหาะ">
+            <img [src]="airshipUrl()" alt="" draggable="false" />
+          </button>
+        }
       </app-sky-city>
     } @else {
       <app-island-scene [theme]="theme()" [buildings]="display()" [usable]="usableRuins()" [skinOverrides]="island().buildingSkinOverrides ?? {}" [heroes]="heroViews()"
@@ -418,6 +424,87 @@
             </div>
           }
         </div>
+      </section>
+    }
+
+    <!-- ── airship station: event islands · decorate your airship ── -->
+    @if (dockPage(); as page) {
+      <div class="st-veil blur" (click)="closeSheets()" aria-hidden="true"></div>
+      <section class="st-frame st-dock" role="dialog" aria-modal="true" aria-labelledby="dock-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+        <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
+        <header class="bd-head">
+          @if (page !== 'home') { <button type="button" class="x back" (click)="dockPage.set('home')" aria-label="กลับ">‹</button> }
+          <div><small class="eyebrow">AIRSHIP STATION</small><h2 id="dock-title">{{ page === 'decor' ? 'ตกแต่งเรือเหาะ' : page === 'event' ? 'เกาะกิจกรรม' : 'สถานีเรือเหาะ' }}</h2></div>
+          <div class="bd-acts"><button type="button" class="x" cdkFocusInitial (click)="closeSheets()" aria-label="ปิด">✕</button></div>
+        </header>
+
+        @if (page === 'home') {
+          <div class="dock-home">
+            <button type="button" class="dock-card dc-event" (click)="dockPage.set('event')">
+              <span class="dc-art sky"><img class="far" src="island/sky_city/bg_far_islands.webp" alt="" /><img class="cloud" src="island/sky_city/bg_cloud_bank.webp" alt="" /><img class="ship" [src]="airshipUrl()" alt="" /></span>
+              <span class="dc-copy"><b>ไปเกาะกิจกรรม</b><small>ออกเรือไปยังเกาะที่จัดกิจกรรมร่วมกัน</small></span>
+              <span class="sheen" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="dock-card dc-decor" (click)="openDecor()">
+              <span class="dc-art"><img class="ship big" [src]="airshipUrl()" alt="" /></span>
+              <span class="dc-copy"><b>ตกแต่งเรือเหาะ</b><small>เปลี่ยนบอลลูน ตัวเรือ ปีก ของประดับ และสี</small></span>
+              <span class="sheen" aria-hidden="true"></span>
+            </button>
+          </div>
+        }
+
+        @if (page === 'event') {
+          <div class="dock-event">
+            <div class="ev-sky sky"><img class="far" src="island/sky_city/bg_far_islands.webp" alt="" /><img class="cloud" src="island/sky_city/bg_cloud_bank.webp" alt="" /><img class="ship sail" [src]="airshipUrl()" alt="" /></div>
+            <div class="ev-copy">
+              <b>ยังไม่มีเกาะกิจกรรมในตอนนี้</b>
+              <small>เมื่อเปิดกิจกรรม เกาะกลางจะปรากฏที่นี่ — ผู้เล่นทุกคนนำเรือเหาะที่แต่งไว้ไปร่วมกิจกรรมได้</small>
+              <span class="ev-soon">เร็ว ๆ นี้</span>
+            </div>
+          </div>
+        }
+
+        @if (page === 'decor') {
+          <div class="dock-decor">
+            <div class="dd-preview">
+              <img class="ship sail" [src]="draftUrl()" alt="ตัวอย่างเรือเหาะ" />
+              <div class="dd-acts">
+                <button type="button" class="ghost" (click)="randomAirship()">สุ่ม</button>
+                <button type="button" class="ghost" [disabled]="!draftDirty()" (click)="draft.set(airship())">คืนค่า</button>
+                <button type="button" class="gold-btn" [disabled]="!draftDirty()" (click)="saveAirship()"><span>บันทึกเรือเหาะ<i class="sheen"></i></span></button>
+              </div>
+            </div>
+            <div class="dd-panel">
+              <div class="pk-filters" role="tablist" aria-label="ส่วนของเรือ">
+                @for (sl of airshipSlots; track sl.id) {
+                  <button type="button" role="tab" [attr.aria-selected]="decorSlot() === sl.id" [class.on]="decorSlot() === sl.id" (click)="decorSlot.set(sl.id)">{{ sl.name }}</button>
+                }
+                <button type="button" role="tab" [attr.aria-selected]="decorSlot() === 'color'" [class.on]="decorSlot() === 'color'" (click)="decorSlot.set('color')">สี</button>
+              </div>
+              @if (decorSlot() === 'color') {
+                <div class="dd-colors">
+                  @for (cs of airshipColorSlots; track cs.id) {
+                    <div class="head-line"><i></i><b>{{ cs.name }}</b><span></span></div>
+                    <div class="swatches" role="radiogroup" [attr.aria-label]="cs.name">
+                      @for (c of airshipColors; track c.id) {
+                        <button type="button" role="radio" class="sw" [class.on]="draft()[cs.key] === c.id" [attr.aria-checked]="draft()[cs.key] === c.id"
+                                [style.background]="c.hex" [title]="c.name" [attr.aria-label]="c.name" (click)="setColor(cs.key, c.id)"></button>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="dd-parts">
+                  @for (pt of partChoices(); track pt.id) {
+                    <button type="button" class="part" [class.on]="pt.on" [attr.aria-pressed]="pt.on" (click)="setPart($any(decorSlot()), pt.id)">
+                      <img [src]="pt.url" alt="" /><b>{{ pt.name }}</b>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
       </section>
     }
   </div>

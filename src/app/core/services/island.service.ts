@@ -4,6 +4,7 @@ import { islandVisitView, normalizeIsland, setMainHero, setTheme, syncIsland } f
 import { SaveService } from './save.service';
 import { assignHero, autoAssign, collectStations, removeHero, upgradeStation } from '../rules/stations';
 import { craft } from '../rules/alchemy';
+import { AirshipLook, normalizeAirship } from '../../island/airship-art';
 import { buyOffer, markMerchantSeen } from '../rules/merchant';
 
 /** Home Island state on the saved game (rules in core/rules/island.ts) */
@@ -109,6 +110,11 @@ export class IslandService {
   markMerchantSeen(): void {
     this.ensureIsland();
     this.save.update(st => markMerchantSeen(st, Date.now()));
+  }
+  /** the player's airship look (สถานีเรือเหาะ) */
+  setAirship(look: AirshipLook): void {
+    this.ensureIsland();
+    this.save.update(st => (st.island ? { ...st, island: { ...st.island, airship: normalizeAirship(look) } } : st));
   }
   autoAssignStations(): void {
     this.ensureIsland();

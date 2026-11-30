@@ -245,3 +245,45 @@ button:disabled { cursor: default; }
 .fee { display: flex; align-items: center; gap: 6px; font-size: 14px; small { font-size: 11px; color: $dim; } }
 .go { display: flex; gap: 8px; justify-content: flex-end; .ghost { height: 36px; } }
 @media (prefers-reduced-motion: reduce) { .airship { animation: none; } }
+
+// ---------------------------------------------------------------- airship station
+.airship.mine { left: 3330px; top: 250px; width: 360px; height: 278px; z-index: 2; animation-duration: 8.5s; animation-delay: -3s; }
+.st-dock { left: 120px; right: 120px; top: 104px; bottom: 28px; padding: 22px 28px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+.x.back { font-size: 24px; line-height: 1; }
+@keyframes sail { 0%, 100% { transform: translate(0, 0) rotate(-1deg); } 50% { transform: translate(-10px, 10px) rotate(1deg); } }
+.ship.sail { animation: sail 6s ease-in-out infinite; }
+.dock-home { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.dock-card { position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 0; border-radius: 22px; border: 2px solid transparent; color: $cream; text-align: left;
+  background: linear-gradient(#1a1612, #1a1612) padding-box, $foil border-box; transition: transform .2s, filter .2s;
+  &:hover { transform: translateY(-4px); filter: brightness(1.1); }
+  .dc-art { position: relative; flex: 1; min-height: 0; overflow: hidden; background: linear-gradient(180deg, #7fb8e6, #d9ecf8 70%, #f6e2c6); }
+  &.dc-decor .dc-art { background: radial-gradient(circle at 50% 60%, #ffe9b8, #7fb8e6 70%); }
+  .ship { position: absolute; left: 10%; top: 6%; width: 80%; height: 88%; object-fit: contain; animation: sail 6s ease-in-out infinite; }
+  .dc-copy { display: flex; flex-direction: column; gap: 4px; padding: 18px 24px 22px; b { font: 700 26px $serif; color: #ffe7b0; } small { font-size: 13px; color: $muted; } } }
+.dock-card.dc-event .ship { left: 8%; top: 4%; width: 44%; height: 56%; }
+.dock-event { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr auto; gap: 16px; }
+.ev-sky { position: relative; overflow: hidden; border-radius: 18px; background: linear-gradient(180deg, #6fa8d8, #d4e8f6 65%, #f3dcc0); box-shadow: inset 0 0 0 1px rgba(240,200,142,.4);
+  .ship { position: absolute; left: 8%; top: 8%; width: 32%; height: 60%; object-fit: contain; } }
+.ev-copy { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; b { font: 700 22px $serif; color: #ffe7b0; } small { font-size: 13px; color: $muted; max-width: 640px; } }
+.ev-soon { margin-top: 4px; padding: 2px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; color: #2a1d0c; background: #ffd79a; }
+.dock-decor { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; }
+.dd-preview { position: relative; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: radial-gradient(circle at 50% 45%, #fff1cf, #8cc2ea 62%, #5d93c8); box-shadow: inset 0 0 0 1px rgba(240,200,142,.45);
+  .ship { flex: 1; min-height: 0; width: 100%; object-fit: contain; padding: 20px 30px 0; box-sizing: border-box; }
+  .dd-acts { display: flex; gap: 10px; padding: 14px; background: linear-gradient(0deg, rgba(10,9,8,.85), rgba(10,9,8,0)); .ghost { height: 50px; border-radius: 25px; padding: 0 20px; font-size: 14px; } .gold-btn { flex: 1; } } }
+.dd-panel { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.dd-parts { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; padding: 2px; }
+.part { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 8px 10px; border-radius: 14px; color: $cream; border: 1.5px solid transparent;
+  background: linear-gradient(180deg, #2a3f58, #1a1612) padding-box, linear-gradient(135deg, #6e5226, #3a2c18) border-box;
+  img { width: 100%; aspect-ratio: 480 / 370; object-fit: contain; } b { font-size: 13px; font-weight: 600; }
+  &.on { background: linear-gradient(180deg, #2a3f58, #1a1612) padding-box, $foil border-box; box-shadow: 0 0 0 3px rgba(255,215,140,.4), 0 0 18px rgba(255,205,120,.45); }
+  &:hover:not(.on) { filter: brightness(1.15); } }
+.dd-colors { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.swatches { display: grid; grid-template-columns: repeat(8, 40px); gap: 10px; }
+.sw { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); box-shadow: inset 0 -6px 10px rgba(0,0,0,.25);
+  &.on { border-color: #ffe7b0; box-shadow: 0 0 0 3px #b8812f, 0 0 14px rgba(255,205,120,.7); } }
+@media (prefers-reduced-motion: reduce) { .ship.sail, .dock-card .ship { animation: none; } }
+
+// painted sky behind the event island views (sky city backdrop layers)
+.sky { background: url('/island/sky_city/bg_sky_dusk.webp') center 35% / cover no-repeat;
+  .far { position: absolute; left: -10%; width: 120%; top: 22%; opacity: .95; }
+  .cloud { position: absolute; left: -5%; width: 110%; bottom: -12%; } }

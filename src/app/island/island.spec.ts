@@ -174,7 +174,9 @@ describe('Home Island — unlocks and visual stages', () => {
     expect(r.island.pendingEvents.length).toBe(r.events.length);
     expect(syncIsland(r.island, 5).events.length).toBe(0); // nothing new → nothing queued
     const f10 = syncIsland(r.island, 10).events;
-    expect(f10.filter(e => e.type === 'STRUCTURE_REVEALED').map(e => e.buildingId).sort()).toEqual(['endgame_facility', 'expedition_dock']);
+    expect(f10.filter(e => e.type === 'STRUCTURE_REVEALED').map(e => e.buildingId).sort()).toEqual(['endgame_facility']);
+    // the airship station is a real building now (user 2026-11-30)
+    expect(f10.some(e => e.type === 'BUILDING_UNLOCKED' && e.buildingId === 'expedition_dock')).toBeTrue();
     expect(f10.some(e => e.type === 'BUILDING_UPGRADED' && e.buildingId === 'training_ground' && e.stage === 3)).toBeTrue();
     expect(f10.some(e => e.type === 'BUILDING_UNLOCKED' && e.buildingId === 'equipment_workshop' && e.stage === 3)).toBeTrue(); // skipped floors: one event, final look
   });
