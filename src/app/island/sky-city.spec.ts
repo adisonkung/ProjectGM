@@ -5,7 +5,7 @@ import { ISLAND_BUILDINGS } from '../core/data/island-layout';
 import { SKY_EDGES, SKY_NODES, SKY_PLOTS, SKY_SPAWN, SKY_WORLD } from '../core/data/sky-city';
 import { newGameState } from '../core/data/starter';
 import { normalizeIsland } from '../core/rules/island';
-import { STATION_DEFS, STATION_SLOTS } from '../core/rules/stations';
+import { slotsOf, STATION_DEFS, STATION_MAX_LEVEL } from '../core/rules/stations';
 import { IslandService } from '../core/services/island.service';
 import { SaveService } from '../core/services/save.service';
 import { IslandComponent } from '../pages/island/island.component';
@@ -24,7 +24,7 @@ describe('Sky City — data', () => {
   it('every hero-station building has one work spot per slot, near its own landmark', () => {
     for (const d of STATION_DEFS) {
       const p = SKY_PLOTS[d.buildingId];
-      expect(p.work.length).withContext(d.buildingId).toBe(STATION_SLOTS);
+      expect(p.work.length).withContext(d.buildingId).toBe(slotsOf(STATION_MAX_LEVEL));
       const f = SKY_NODES[p.front];
       for (const w of p.work) expect(Math.hypot(w.x - f.x, w.y - f.y)).withContext(d.buildingId).toBeLessThan(320);
     }

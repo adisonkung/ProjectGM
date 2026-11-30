@@ -60,6 +60,8 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   readonly towerPlot = SKY_PLOTS['tower'];
   readonly masks = SKY_MASKS;
   readonly heroScale = SKY_HERO_SCALE;
+  /** speech bubbles sit this far (world px) above a hero's feet */
+  readonly emoteLift = 128 * SKY_HERO_SCALE;
   readonly vp = viewChild.required<ElementRef<HTMLElement>>('vp');
   private readonly backCv = viewChild.required<ElementRef<HTMLCanvasElement>>('back');
   private readonly frontCv = viewChild.required<ElementRef<HTMLCanvasElement>>('front');
@@ -361,6 +363,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
       this.uiWorldEl().nativeElement.style.transform = worldTf;
       // Keep labels at readable CSS-pixel size across map fit/focus scales.
       this.uiWorldEl().nativeElement.style.setProperty('--label-scale', (1 / s).toFixed(5));
+      this.worldEl().nativeElement.style.setProperty('--label-scale', (1 / s).toFixed(5)); // hero speech bubbles, airship sign
     }
     // the island bobs as one piece (driven here so the canvas FX on it stay glued)
     const bob = this.still ? 0 : -7 * (1 - Math.cos((2 * Math.PI * t) / 9));

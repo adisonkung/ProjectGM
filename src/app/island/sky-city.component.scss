@@ -154,3 +154,12 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 // sky island page (C4): the island is fixed in its frame
 .vp.locked { cursor: default; }
 .vp.locked ~ .fxq { top: auto; right: 22px; bottom: calc(var(--home-scene-bottom, 230px) - 4px); }
+
+// stationed heroes' speech bubbles (screen-sized like the name plates)
+.emote { position: absolute; z-index: 4000; pointer-events: none; transform: scale(var(--label-scale, 1)) translate(-50%, -100%); transform-origin: 0 0;
+  animation: emote-in .25s ease-out;
+  span { display: block; padding: 4px 10px; border-radius: 12px; white-space: nowrap; font: 600 12px 'IBM Plex Sans Thai', sans-serif; color: #2a1d0c;
+    background: #fff6e2; box-shadow: 0 0 0 1.5px #c99a52, 0 4px 10px rgba(0,0,0,.35); }
+  &::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; margin-left: -5px; transform: rotate(45deg); background: #fff6e2; box-shadow: 1.5px 1.5px 0 #c99a52; } }
+@keyframes emote-in { from { opacity: 0; transform: scale(var(--label-scale, 1)) translate(-50%, -80%); } }
+@media (prefers-reduced-motion: reduce) { .emote { animation: none; } }

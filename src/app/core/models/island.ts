@@ -299,6 +299,8 @@ export interface PlayerIsland {
   buildingSkinOverrides?: Record<string, string>;
   /** hero stations: building id → who works there + produce waiting (rules: core/rules/stations.ts) */
   stations?: Record<string, StationState>;
+  /** the airship merchant: which 8 h stock window was last seen and which of its slots were bought (rules: core/rules/merchant.ts) */
+  merchant?: { window: number; bought: number[]; seen?: number };
 }
 
 /** one building's hero station (saved) */
@@ -309,6 +311,8 @@ export interface StationState {
   since: number;
   /** produce waiting to be collected (item id / 'gold' / 'exp' → amount, may be fractional) */
   stored: Record<string, number>;
+  /** upgrade level 1–5 (absent = 1) */
+  level?: number;
 }
 
 // ------------------------------------------------------------------ runtime (never saved)

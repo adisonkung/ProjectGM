@@ -8,7 +8,9 @@ import { CLASS_NAME } from '../../core/data/classes';
 import { STAGES } from '../../core/data/stages';
 import { IslandBuildingState, IslandEvent, IslandThemeDefinition } from '../../core/models/island';
 import { actionUnlockFloor, islandStageName, unlockFloorOf } from '../../core/rules/island';
-import { EXP, GOLD, isStation, STATION_BY_ID, STATION_CAP_HOURS, STATION_DEFS, STATION_SLOTS, stationOfHero, stationRate, stationView, StationView, suits } from '../../core/rules/stations';
+import { EXP, GOLD, isStation, STATION_BY_ID, STATION_DEFS, STATION_MAX_LEVEL, capHoursOf, outputMultOf, slotsOf, stationOfHero, stationRate, stationView, StationView, suits } from '../../core/rules/stations';
+import { ALCHEMY_GROUPS, ALCHEMY_RECIPES, AlchemyGroup, maxCrafts, recipeOpen } from '../../core/rules/alchemy';
+import { boughtSlots, merchantNew, merchantSeed, merchantStock, merchantWindow, msToRestock } from '../../core/rules/merchant';
 import { itemNameTh } from '../../core/rules/bag';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { DungeonRewardIconComponent } from '../dungeons/dungeon-reward-icon.component';
@@ -105,7 +107,7 @@ export class IslandComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   onSheetEscape(): void {
     if (this.picker()) this.closePicker();
-    else if (this.sheetsOpen() || this.drawer() || this.board()) this.closeSheets();
+    else if (this.sheetsOpen() || this.drawer() || this.board() || this.merchantOpen() || this.alchemyOpen()) this.closeSheets();
   }
   openThemes(): void {
     this.closeSheets();
@@ -303,6 +305,7 @@ export class IslandComponent implements OnInit, OnDestroy {
       uid: h.heroId, templateId: h.templateId, name: HERO_BY_ID[h.templateId]?.name ?? '', cls: h.cls,
       x: h.currentPosition.x, y: h.currentPosition.y, walking: h.walking, facingLeft: h.facingLeft, isMain: h.isMainHero,
       phase: (this.cycle * (h.walking ? 2.4 : 0.5) + i * 0.37) % 1, interacting: h.currentState === 'BUILDING_IDLE',
+      emote: this.emoteOf(h.heroId, h.buildingId),
       // in front of its own building even when standing inside the landmark's art box (training yard, forge yard)
       ...(this.isCity() && SKY_PLOTS[h.buildingId]?.art ? { z: Math.max(10 + Math.round(h.currentPosition.y), 11 + SKY_PLOTS[h.buildingId].art!.z) } : {}),
     }));
@@ -312,8 +315,7 @@ export class IslandComponent implements OnInit, OnDestroy {
 
   // ---------------------------------------------------------------- hero stations (rules: core/rules/stations.ts)
   readonly clock = signal(Date.now());
-  readonly slotsPerStation = STATION_SLOTS;
-  readonly capHours = STATION_CAP_HOURS;
+  readonly maxLevel = STATION_MAX_LEVEL;
   private readonly stationGame = computed(() => ({ ...this.save.state(), island: this.island() }));
   readonly stations = computed<Record<string, StationView>>(() => {
     const g = this.stationGame(), now = this.clock();
@@ -322,7 +324,7 @@ export class IslandComponent implements OnInit, OnDestroy {
   /** open stations with something to collect */
   readonly readyIds = computed(() => Object.values(this.stations()).filter(v => v.open && v.ready).map(v => v.def.buildingId));
   readonly stationedCount = computed(() => Object.values(this.stations()).reduce((n, v) => n + v.uids.length, 0));
-  readonly openSlots = computed(() => Object.values(this.stations()).filter(v => v.open).length * STATION_SLOTS);
+  readonly openSlots = computed(() => Object.values(this.stations()).filter(v => v.open).reduce((n, v) => n + v.slots, 0));
   readonly drawer = signal<string | null>(null);
   readonly board = signal(false);
   readonly picker = signal<{ buildingId: string; slot: number } | null>(null);
@@ -394,8 +396,9 @@ export class IslandComponent implements OnInit, OnDestroy {
         else if (v && open) {
           if (v.ready) { tag = 'เก็บได้'; sub = this.collectLabel(v) + ' พร้อมเก็บ'; }
           else if (v.noSource) sub = `ปลด ${v.def.needs} ก่อน`;
-          else sub = `ประจำการ ${v.uids.length}/${STATION_SLOTS} · ${v.def.product}`;
-        } else sub = def.actions.find(a => c >= actionUnlockFloor(def, a))?.label ?? def.description;
+          else sub = `ประจำการ ${v.uids.length}/${v.slots} · ${v.def.product}`;
+        } else if (id === 'ascension_shrine' && open) sub = 'แปรธาตุวัสดุ';
+        else sub = def.actions.find(a => c >= actionUnlockFloor(def, a))?.label ?? def.description;
         return { id, name: def.name, thumb: this.thumb(id), tag, sub, locked: tag === 'ล็อก' };
       }),
     }));
@@ -407,13 +410,29 @@ export class IslandComponent implements OnInit, OnDestroy {
     const v = this.stations()[id];
     const st = this.display()[id];
     return { id, v, level: st?.progressionLevel ?? 0, name: this.buildingName(id), crew: v.uids.map(u => this.heroCard(u)).filter(x => !!x),
-      stored: this.products(v.stored), rate: this.products(v.rate), capMain: (this.products(v.rate)[0]?.amount ?? 0) * STATION_CAP_HOURS };
+      stored: this.products(v.stored), rate: this.products(v.rate), capMain: (this.products(v.rate)[0]?.amount ?? 0) * v.capHours,
+      slotList: Array.from({ length: v.slots }, (_, i) => i), upgrade: this.upgradeInfo(v) };
+  });
+  /** next upgrade of a station: what it adds, what it costs, whether the player can pay */
+  upgradeInfo(v: StationView) {
+    if (!v.next) return null;
+    const lv = v.level + 1;
+    const g = this.save.state();
+    const ore = g.inventory['enhancement_ore'] ?? 0;
+    const adds = [`ผลิตรวม +${Math.round((outputMultOf(lv) - 1) * 100)}%`, ...(capHoursOf(lv) > v.capHours ? [`คลัง ${capHoursOf(lv)} ชม.`] : []),
+      ...(slotsOf(lv) > v.slots ? [`ช่องที่ ${slotsOf(lv)}`] : [])];
+    return { lv, adds, gold: v.next.gold, ore: v.next.ore, haveGold: g.gold, haveOre: ore, ok: g.gold >= v.next.gold && ore >= v.next.ore };
   }
-  );
+  upgrade(id: string): void {
+    if (this.isl.upgradeStation(id)) {
+      this.clock.set(Date.now());
+      this.showToast(`อัปเกรด${this.buildingName(id)}เป็นขั้น ${this.stations()[id].level} แล้ว`);
+    }
+  }
   readonly boardRows = computed(() => STATION_DEFS.map(d => {
     const v = this.stations()[d.buildingId];
     return { id: d.buildingId, name: this.buildingName(d.buildingId), level: this.display()[d.buildingId]?.progressionLevel ?? 0, v,
-      crew: v.uids.map(u => this.heroCard(u)), rate: this.products(v.rate)[0] ?? null };
+      crew: v.uids.map(u => this.heroCard(u)), rate: this.products(v.rate)[0] ?? null, slotList: Array.from({ length: v.slots }, (_, i) => i) };
   }));
 
   readonly pickerView = computed(() => {
@@ -438,11 +457,10 @@ export class IslandComponent implements OnInit, OnDestroy {
       return [...new Set(uids)];
     })();
     const before = this.products(v.rate)[0]?.amount ?? 0;
-    const after = next ? this.products(stationRate(def, g, next))[0]?.amount ?? 0 : before;
+    const after = next ? this.products(stationRate(def, g, next, v.level))[0]?.amount ?? 0 : before;
     const classes = [...new Set(all.map(h => h.cls))];
     return { ...p, name: this.buildingName(p.buildingId), list, classes, chosen: uid == null ? null : all.find(h => h.uid === uid) ?? null,
-      current: cur == null ? null : this.heroCard(cur), before, after, product: v.def.product,
-      fullBefore: before > 0 ? STATION_CAP_HOURS : null, fullAfter: after > 0 ? STATION_CAP_HOURS * (before / after) : null };
+      current: cur == null ? null : this.heroCard(cur), before, after, product: v.def.product, capHours: v.capHours };
   });
 
   openDrawer(id: string): void {
@@ -489,15 +507,95 @@ export class IslandComponent implements OnInit, OnDestroy {
     ];
     // item fractions below one piece wait in the carry and join the next collection
     const carry = r.partial && !r.items.length ? 'ของชิ้นย่อยสะสมไว้รวมกับรอบหน้า' : '';
-    this.toast.set(parts.length ? 'ได้รับ ' + parts.join(' · ') : carry || 'ยังไม่มีของให้เก็บ');
+    this.showToast(parts.length ? 'ได้รับ ' + parts.join(' · ') : carry || 'ยังไม่มีของให้เก็บ');
+  }
+  showToast(text: string): void {
+    this.toast.set(text);
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this.toast.set(''), 3600);
+  }
+
+  // ---------------------------------------------------------------- stationed heroes talk (one bubble per building at a time)
+  private static pickLine(lines: string[]): string { return lines[Math.floor(Math.random() * lines.length)]; }
+  private static readonly LINES: Record<string, string[]> = {
+    training_ground: ['ฮึบ!', 'อีกสักยก!', 'เหงื่อท่วมเลย…', 'ไม่ไหวแล้ว… อีกนิด!'],
+    skill_shrine: ['อ่านต่ออีกบท…', 'อ๋อ เข้าใจแล้ว!', 'ตำราเล่มนี้ยากจัง', 'คาถานี้น่าลอง ✦'],
+    equipment_workshop: ['ตีเหล็กตอนร้อน!', 'ต๊อง ต๊อง ต๊อง', 'แร่ก้อนนี้ดีนะ', 'ร้อนชะมัด!'],
+    hero_hall: ['ขออีกแก้ว~', 'วันนี้ทิปดีจัง', 'ใครสั่งเครื่องดื่ม?', '♪ ฮัมเพลง ♪'],
+  };
+  /** building → who talks, what, until when (ms) */
+  private talk = new Map<string, { uid: number; text: string; until: number; next: number }>();
+  private emoteOf(uid: number, buildingId: string): string | undefined {
+    const now = performance.now();
+    let t = this.talk.get(buildingId);
+    if (!t || now > t.next) {
+      const crew = this.stations()[buildingId]?.uids ?? [];
+      const v = this.stations()[buildingId];
+      if (!crew.length || !v) return undefined;
+      // a full store nags more often; a store with something in it says so now and then
+      const lines = IslandComponent.pickLine(v.full ? ['คลังเต็มแล้ว! 💤', 'มาเก็บของหน่อย~'] : v.ready && Math.random() < 0.4 ? ['มีของให้เก็บนะ!'] : IslandComponent.LINES[buildingId] ?? ['…']);
+      t = { uid: crew[Math.floor(Math.random() * crew.length)], text: lines, until: now + 3200, next: now + (v.full ? 6000 : 9000 + Math.random() * 9000) };
+      this.talk.set(buildingId, t);
+    }
+    return t.uid === uid && now < t.until ? t.text : undefined;
+  }
+
+  // ---------------------------------------------------------------- airship merchant (core/rules/merchant.ts)
+  readonly merchantOpen = signal(false);
+  readonly wallet = computed(() => ({ gold: this.save.state().gold, gems: this.save.state().gems }));
+  readonly merchantIsNew = computed(() => merchantNew(this.stationGame(), this.clock()));
+  readonly merchantView = computed(() => {
+    const g = this.stationGame(), now = this.clock();
+    const bought = boughtSlots(g, now);
+    const offers = merchantStock(merchantSeed(g), merchantWindow(now), g.cleared).map(o => ({
+      ...o, name: itemNameTh(o.itemId), sold: bought.includes(o.slot), afford: (o.currency === 'gold' ? g.gold : g.gems) >= o.price,
+    }));
+    return { gold: offers.filter(o => o.currency === 'gold'), gems: offers.filter(o => o.currency === 'gems'), restock: this.hm(msToRestock(now) / 3_600_000) };
+  });
+  openMerchant(): void {
+    this.closeSheets();
+    this.clock.set(Date.now());
+    this.merchantOpen.set(true);
+    this.isl.markMerchantSeen();
+  }
+  buy(slot: number): void {
+    const o = [...this.merchantView().gold, ...this.merchantView().gems].find(x => x.slot === slot);
+    if (o && this.isl.buyOffer(slot)) {
+      this.clock.set(Date.now());
+      this.showToast(`ซื้อ ${o.name} ×${o.count} แล้ว`);
+    }
+  }
+
+  // ---------------------------------------------------------------- alchemy altar (core/rules/alchemy.ts)
+  readonly alchemyOpen = signal(false);
+  readonly alchemyGroups = ALCHEMY_GROUPS;
+  readonly alchemyGroup = signal<AlchemyGroup>('potion');
+  readonly alchemyView = computed(() => {
+    const g = this.save.state(), grp = this.alchemyGroup();
+    return ALCHEMY_RECIPES.filter(x => x.group === grp).map(x => ({
+      ...x, open: recipeOpen(x, g.cleared), max: maxCrafts(g, x), have: g.inventory[x.from.itemId] ?? 0, haveTo: g.inventory[x.to.itemId] ?? 0,
+      fromName: itemNameTh(x.from.itemId), toName: itemNameTh(x.to.itemId),
+    }));
+  });
+  openAlchemy(): void {
+    this.closeSheets();
+    this.alchemyOpen.set(true);
+  }
+  alchemize(id: string, times: number): void {
+    const x = ALCHEMY_RECIPES.find(r => r.id === id);
+    if (x && times > 0 && this.isl.craft(id, times)) this.showToast(`แปรธาตุได้ ${itemNameTh(x.to.itemId)} ×${x.to.count * times}`);
+  }
+  /** open the building's own old menu (Ascension Trial) from the altar */
+  ascensionTrial(): void {
+    this.closeSheets();
+    this.selectedBuilding.set('ascension_shrine');
   }
 
   // ---------------------------------------------------------------- interactions
   tapBuilding(id: string): void {
     if (this.current()) return; // an event is playing
     if (isStation(id) && this.display()[id]?.isUnlocked) return this.openDrawer(id);
+    if (id === 'ascension_shrine' && this.display()[id]?.isUnlocked) return this.openAlchemy();
     this.drawer.set(null);
     this.board.set(false);
     this.selectedHero.set(null);
@@ -515,6 +613,8 @@ export class IslandComponent implements OnInit, OnDestroy {
     this.selectedBuilding.set(id);
   }
   closeSheets(): void {
+    this.merchantOpen.set(false);
+    this.alchemyOpen.set(false);
     this.drawer.set(null);
     this.board.set(false);
     this.closePicker();

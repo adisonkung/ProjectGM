@@ -94,8 +94,12 @@ export function normalizeIsland(raw: Partial<PlayerIsland> | undefined, s: Pick<
     pendingEvents: (raw.pendingEvents ?? []).filter(e => e.buildingId == null || !!BUILDING_BY_ID[e.buildingId]),
     ...(raw.buildingSkinOverrides ? { buildingSkinOverrides: raw.buildingSkinOverrides } : {}),
     ...withStations(normalizeStations(raw.stations, s.heroes, now)),
+    ...(validMerchant(raw.merchant) ? { merchant: raw.merchant } : {}),
   };
 }
+const validMerchant = (m: unknown): m is NonNullable<PlayerIsland['merchant']> =>
+  !!m && typeof m === 'object' && Number.isFinite((m as { window: number }).window) && Array.isArray((m as { bought: unknown[] }).bought)
+  && (m as { bought: unknown[] }).bought.every(x => typeof x === 'number');
 const withStations = (st: PlayerIsland['stations']) => (st && Object.keys(st).length ? { stations: st } : {});
 
 /**

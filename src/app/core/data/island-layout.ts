@@ -125,10 +125,11 @@ export const ISLAND_BUILDINGS: IslandBuildingDefinition[] = [
     actions: [{ label: 'ฮีโร่', route: '/heroes', icon: 'heroes', unlockFloor: 0 }, { label: 'จัดทัพ', route: '/team', icon: 'team', unlockFloor: 0 }, { label: 'อัญเชิญ', route: '/gacha', icon: 'summon', unlockFloor: 0 }],
   },
   {
-    id: 'ascension_shrine', plotId: 'PLOT_B', buildingType: 'ASCENSION_SHRINE', name: 'ศาลเสด็จขึ้น', interactionType: 'ASCENSION',
-    description: 'ดวลผู้พิทักษ์เพื่อหิน Breakthrough — Ascension Trial',
+    id: 'ascension_shrine', plotId: 'PLOT_B', buildingType: 'ASCENSION_SHRINE', name: 'แท่นแปรธาตุ', interactionType: 'ASCENSION',
+    // user 2026-11-30: the old ascension shrine became the alchemy altar (core/rules/alchemy.ts); Ascension Trial stays here
+    description: 'แปรวัสดุที่เหลือใช้เป็นวัสดุที่ต้องการ · ดวลผู้พิทักษ์ Ascension Trial',
     unlockRequirement: { type: 'TOWER_FLOOR', floor: 5 }, navigationTarget: 'b_front', availableThemeSkins: ['forest_ascension'],
-    visualStages: [st(0, 0, 'ศาลที่ถูกผนึก', 0), st(1, 5, 'ศาลเสด็จขึ้น', 1), st(2, 8, 'ศาลเรืองรอง', 2)],
+    visualStages: [st(0, 0, 'แท่นที่ถูกผนึก', 0), st(1, 5, 'แท่นแปรธาตุ', 1), st(2, 8, 'แท่นแปรธาตุเรืองรอง', 2)],
     actions: [{ label: 'Ascension Trial', route: '/dungeons/ascension', icon: 'crown', unlockFloor: 5 }],
   },
   {

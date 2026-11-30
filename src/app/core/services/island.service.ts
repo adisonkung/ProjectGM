@@ -2,7 +2,9 @@ import { computed, inject, Injectable } from '@angular/core';
 import { IslandVisitView, PlayerIsland } from '../models/island';
 import { islandVisitView, normalizeIsland, setMainHero, setTheme, syncIsland } from '../rules/island';
 import { SaveService } from './save.service';
-import { assignHero, autoAssign, collectStations, removeHero } from '../rules/stations';
+import { assignHero, autoAssign, collectStations, removeHero, upgradeStation } from '../rules/stations';
+import { craft } from '../rules/alchemy';
+import { buyOffer, markMerchantSeen } from '../rules/merchant';
 
 /** Home Island state on the saved game (rules in core/rules/island.ts) */
 @Injectable({ providedIn: 'root' })
@@ -84,6 +86,29 @@ export class IslandService {
     // what actually landed in the bag (whole items / fragments; smaller fractions wait in the carry)
     const items = Object.entries(r.state.inventory).map(([itemId, n]) => ({ itemId, count: n - (before[itemId] ?? 0) })).filter(x => x.count > 0);
     return { items, gold: r.gold, exp: r.exp, partial: r.gained.length > 0 };
+  }
+  upgradeStation(buildingId: string): boolean {
+    this.ensureIsland();
+    const next = upgradeStation(this.save.state(), buildingId, Date.now());
+    if (next) this.save.update(() => next);
+    return !!next;
+  }
+  /** alchemy altar (core/rules/alchemy.ts) */
+  craft(recipeId: string, times: number): boolean {
+    const next = craft(this.save.state(), recipeId, times);
+    if (next) this.save.update(() => next);
+    return !!next;
+  }
+  /** airship merchant (core/rules/merchant.ts) */
+  buyOffer(slot: number): boolean {
+    this.ensureIsland();
+    const next = buyOffer(this.save.state(), slot, Date.now());
+    if (next) this.save.update(() => next);
+    return !!next;
+  }
+  markMerchantSeen(): void {
+    this.ensureIsland();
+    this.save.update(st => markMerchantSeen(st, Date.now()));
   }
   autoAssignStations(): void {
     this.ensureIsland();

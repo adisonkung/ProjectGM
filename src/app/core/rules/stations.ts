@@ -5,8 +5,10 @@
  * Numbers (user, 2026-11-30): a FULL station (3 heroes) makes the REPEAT-run reward (base × repeatRewardMultiplier)
  * of the highest unlocked tier of the matching daily dungeon once every 8 h. Each hero adds a third of that; a hero
  * whose class suits the building adds 20 % more. The store holds 12 h of output, then production stops until collected.
+ * Upgrades (user 2026-11-30, the doubled price list): 5 levels, +10 % output per level, store 12/14/16/20/24 h, a 4th
+ * slot from level 3; costs gold + enhancement ore (STATION_UPGRADES).
  *   ลานฝึก → Training hero EXP (each stationed hero gets it on collect) + potions · โรงช่าง → Hunt ore + equipment fragments · ศาลวิชา → Skill Trial tomes (fragments) ·
- *   โรงเตี๊ยม → Hunt gold · ศาลเสด็จขึ้น → Skill Trial gold.
+ *   โรงเตี๊ยม → Hunt gold. (The ascension shrine became the alchemy altar — no station — user 2026-11-30.)
  */
 import { FARM_DUNGEONS } from '../data/economy';
 import { HERO_BY_ID } from '../data/heroes';
@@ -17,7 +19,18 @@ import { StationState } from '../models/island';
 import { addExp } from './leveling';
 import { grantItems } from './rewards';
 
+/** slots at level 1–2 (level 3+ adds a 4th, see slotsOf); a crew of 3 = the base rate */
 export const STATION_SLOTS = 3;
+export const STATION_MAX_LEVEL = 5;
+/** level n → [gold, enhancement ore] to reach n+1 (index = current level) */
+export const STATION_UPGRADES: Record<number, { gold: number; ore: number }> = {
+  1: { gold: 4000, ore: 40 }, 2: { gold: 10000, ore: 100 }, 3: { gold: 20000, ore: 200 }, 4: { gold: 40000, ore: 400 },
+};
+const CAP_HOURS = [12, 12, 14, 16, 20, 24];
+export const levelOf = (st: { level?: number } | undefined) => Math.min(STATION_MAX_LEVEL, Math.max(1, Math.floor(st?.level ?? 1)));
+export const slotsOf = (level: number) => (level >= 3 ? 4 : STATION_SLOTS);
+export const capHoursOf = (level: number) => CAP_HOURS[Math.min(STATION_MAX_LEVEL, Math.max(1, level))];
+export const outputMultOf = (level: number) => 1 + 0.1 * (Math.min(STATION_MAX_LEVEL, Math.max(1, level)) - 1);
 /** hours a full station needs for one repeat-run reward */
 export const STATION_RUN_HOURS = 8;
 /** hours of output the store holds */
@@ -46,7 +59,6 @@ export interface StationDef {
 export const STATION_DEFS: StationDef[] = [
   { buildingId: 'training_ground', source: 'TRAINING', output: 'items', product: 'EXP ฮีโร่ + ยาฝึกฝน', icon: 'exp_potion_s', match: ['tank', 'fighter', 'archer'], needs: 'Training Ground' },
   { buildingId: 'skill_shrine', source: 'SKILL', output: 'items', product: 'เศษ Skill Tome', icon: 'skill_tome_1', match: ['mage', 'healer'], needs: 'Skill Trial' },
-  { buildingId: 'ascension_shrine', source: 'SKILL', output: 'gold', product: 'ทอง', icon: GOLD, match: ['healer'], needs: 'Skill Trial' },
   { buildingId: 'equipment_workshop', source: 'EQUIPMENT', output: 'items', product: 'แร่ & เศษอุปกรณ์', icon: 'enhancement_ore', match: ['tank'], needs: 'Equipment Hunt' },
   { buildingId: 'hero_hall', source: 'EQUIPMENT', output: 'gold', product: 'ทอง', icon: GOLD, match: ['assassin'], needs: 'Equipment Hunt' },
 ];
@@ -86,9 +98,9 @@ export function crewFactor(def: StationDef, heroes: OwnedHero[], uids: number[])
 
 export const suits = (def: StationDef, cls: HeroClass) => def.match.includes(cls);
 
-/** output per hour of each product for a line-up */
-export function stationRate(def: StationDef, s: Pick<GameState, 'cleared' | 'heroes'>, uids: number[]): Record<string, number> {
-  const f = crewFactor(def, s.heroes, uids) / STATION_RUN_HOURS;
+/** output per hour of each product for a line-up (at a station level) */
+export function stationRate(def: StationDef, s: Pick<GameState, 'cleared' | 'heroes'>, uids: number[], level = 1): Record<string, number> {
+  const f = crewFactor(def, s.heroes, uids) * outputMultOf(level) / STATION_RUN_HOURS;
   return Object.fromEntries(Object.entries(runYield(def, s.cleared)).map(([k, v]) => [k, v * f]));
 }
 
@@ -99,19 +111,27 @@ export const buildingOpen = (s: StationGame, id: string) => !!s.island?.building
 /** bring one station's store up to `now` (capped at 12 h of the current rate; a store above the cap is never cut) */
 export function settleStation(def: StationDef, s: Pick<GameState, 'cleared' | 'heroes'>, st: StationState, now: number): StationState {
   const hours = Math.max(0, (now - st.since) / 3_600_000);
-  const rate = stationRate(def, s, st.uids);
+  const level = levelOf(st);
+  const rate = stationRate(def, s, st.uids, level);
   const stored = { ...st.stored };
   for (const [k, r] of Object.entries(rate)) {
-    const cap = r * STATION_CAP_HOURS;
+    const cap = r * capHoursOf(level);
     const cur = stored[k] ?? 0;
     stored[k] = Math.max(cur, Math.min(cap, cur + r * hours));
   }
-  return { uids: st.uids, since: Math.max(st.since, now), stored };
+  return { ...st, since: Math.max(st.since, now), stored };
 }
 
 export interface StationView {
   def: StationDef;
   open: boolean;
+  level: number;
+  slots: number;
+  capHours: number;
+  /** cost of the next level (null = max) */
+  next: { gold: number; ore: number } | null;
+  /** the store is full (production stopped) */
+  full: boolean;
   uids: number[];
   rate: Record<string, number>;
   stored: Record<string, number>;
@@ -129,14 +149,16 @@ export interface StationView {
 export function stationView(s: StationGame, id: string, now: number): StationView {
   const def = STATION_BY_ID[id];
   const st = settleStation(def, s, stationOf(s, id, now), now);
-  const rate = stationRate(def, s, st.uids);
+  const level = levelOf(st);
+  const rate = stationRate(def, s, st.uids, level);
   const main = Object.keys(runYield(def, s.cleared))[0];
   const r = main ? rate[main] ?? 0 : 0;
   const have = main ? st.stored[main] ?? 0 : 0;
-  const cap = r * STATION_CAP_HOURS;
+  const cap = r * capHoursOf(level);
   const fill = cap > 0 ? Math.min(1, have / cap) : have > 0 ? 1 : 0;
   return {
-    def, open: buildingOpen(s, id), uids: st.uids, rate, stored: st.stored, fill,
+    def, open: buildingOpen(s, id), level, slots: slotsOf(level), capHours: capHoursOf(level), next: STATION_UPGRADES[level] ?? null,
+    full: cap > 0 && have >= cap - 1e-9, uids: st.uids, rate, stored: st.stored, fill,
     hoursToFull: r > 0 ? Math.max(0, (cap - have) / r) : null,
     ready: Object.values(st.stored).some(v => v >= 1 - 1e-9) || (def.output === 'items' && Object.values(st.stored).some(v => v >= 0.1)),
     noSource: !sourceDungeon(def, s.cleared),
@@ -163,7 +185,7 @@ export function assignHero(s: GameState, buildingId: string, uid: number, now: n
   const cur = stations[buildingId] ?? emptyStation(now);
   const uids = [...cur.uids];
   if (slot != null && slot >= 0 && slot < uids.length) uids[slot] = uid;
-  else if (uids.length < STATION_SLOTS) uids.push(uid);
+  else if (uids.length < slotsOf(levelOf(cur))) uids.push(uid);
   else return null;
   stations[buildingId] = { ...cur, uids };
   return withStations(s, stations);
@@ -226,9 +248,10 @@ export function autoAssign(s: GameState, now: number): GameState {
   const reach = (cls: HeroClass) => openDefs.filter(d => suits(d, cls)).length;
   const free = () => s.heroes.filter(h => !stationOfHero(out, h.uid));
   for (const pass of ['match', 'any'] as const) {
-    for (let round = 0; round < STATION_SLOTS; round++) {
+    for (let round = 0; round < 4; round++) {
       for (const def of openDefs) {
-        if (stationOf(out, def.buildingId, now).uids.length > round) continue;
+        const cur = stationOf(out, def.buildingId, now);
+        if (cur.uids.length > round || round >= slotsOf(levelOf(cur))) continue;
         const pool = free().filter(x => pass === 'any' || suits(def, HERO_BY_ID[x.templateId]?.cls));
         pool.sort((a, b) => (pass === 'match' ? reach(HERO_BY_ID[a.templateId].cls) - reach(HERO_BY_ID[b.templateId].cls) : 0) || b.level - a.level || a.uid - b.uid);
         const next = pool[0] && assignHero(out, def.buildingId, pool[0].uid, now);
@@ -247,16 +270,29 @@ export function normalizeStations(raw: unknown, heroes: OwnedHero[], now: number
   const out: Record<string, StationState> = {};
   for (const [id, v] of Object.entries(raw as Record<string, Partial<StationState>>)) {
     if (!isStation(id) || !v || typeof v !== 'object') continue;
+    const level = typeof v.level === 'number' ? levelOf(v) : 1;
     const uids: number[] = [];
     for (const u of Array.isArray(v.uids) ? v.uids : []) {
-      if (typeof u !== 'number' || !owned.has(u) || seen.has(u) || uids.length >= STATION_SLOTS) continue;
+      if (typeof u !== 'number' || !owned.has(u) || seen.has(u) || uids.length >= slotsOf(level)) continue;
       seen.add(u);
       uids.push(u);
     }
     const since = typeof v.since === 'number' && Number.isFinite(v.since) ? Math.min(v.since, now) : now;
     const stored: Record<string, number> = {};
     for (const [k, n] of Object.entries(v.stored ?? {})) if (typeof n === 'number' && Number.isFinite(n) && n > 0) stored[k] = n;
-    out[id] = { uids, since, stored };
+    out[id] = { uids, since, stored, ...(level > 1 ? { level } : {}) };
   }
   return out;
+}
+
+/** upgrade a station one level (gold + enhancement ore); stores are settled at the old rate first */
+export function upgradeStation(s: GameState, buildingId: string, now: number): GameState | null {
+  if (!isStation(buildingId) || !buildingOpen(s, buildingId)) return null;
+  const stations = settleAll(s, now);
+  const cur = stations[buildingId] ?? emptyStation(now);
+  const level = levelOf(cur);
+  const cost = STATION_UPGRADES[level];
+  if (!cost || s.gold < cost.gold || (s.inventory['enhancement_ore'] ?? 0) < cost.ore) return null;
+  stations[buildingId] = { ...cur, level: level + 1 };
+  return withStations({ ...s, gold: s.gold - cost.gold, inventory: { ...s.inventory, enhancement_ore: (s.inventory['enhancement_ore'] ?? 0) - cost.ore } }, stations);
 }

@@ -3,7 +3,13 @@
     @if (isCity()) {
       <app-sky-city [buildings]="display()" [usable]="usableRuins()" [heroes]="heroViews()" [towerStage]="towerStage()"
                     [focus]="focus()" [fxBuilding]="fxBuilding()" [selected]="selectedBuilding() ?? drawer()" [enteringTower]="enteringTower()" [referenceLook]="true" [locked]="true"
-                    (buildingTap)="tapBuilding($event)" (heroTap)="tapHero($event)" />
+                    (buildingTap)="tapBuilding($event)" (heroTap)="tapHero($event)">
+        <!-- the airship merchant hovers in the open sky beside the spire (world px) -->
+        <button skyWorld type="button" class="airship" [class.fresh]="merchantIsNew()" (click)="openMerchant()" aria-label="พ่อค้าเรือเหาะ — เปิดร้าน">
+          <img src="island/sky_city/merchant_airship.svg" alt="" draggable="false" />
+          <span class="ship-sign"><b>พ่อค้าเรือเหาะ</b>@if (merchantIsNew()) { <em>ของใหม่!</em> }</span>
+        </button>
+      </app-sky-city>
     } @else {
       <app-island-scene [theme]="theme()" [buildings]="display()" [usable]="usableRuins()" [skinOverrides]="island().buildingSkinOverrides ?? {}" [heroes]="heroViews()"
                         [focus]="focus()" [fxBuilding]="fxBuilding()" [selected]="selectedBuilding()"
@@ -182,10 +188,10 @@
           <button type="button" class="x" cdkFocusInitial (click)="closeSheets()" aria-label="ปิด">✕</button>
         </div>
         <div class="dr-title">
-          <b>{{ d.name }}</b>@if (d.level) { <small class="num">Lv {{ d.level }}</small> }
+          <b>{{ d.name }}</b><small class="num">ขั้น {{ d.v.level }}/{{ maxLevel }}</small>
           <span class="dr-product">@if (d.v.def.icon === 'gold') { <i class="coin"></i> } @else { <app-dungeon-reward-icon [itemId]="d.v.def.icon" /> }ผลิต{{ d.v.def.product }}</span>
         </div>
-        <div class="head-line"><i></i><b>ฮีโร่ประจำการ <small>{{ d.v.uids.length }} / {{ slotsPerStation }}</small></b><span></span></div>
+        <div class="head-line"><i></i><b>ฮีโร่ประจำการ <small>{{ d.v.uids.length }} / {{ d.v.slots }}</small></b><span></span></div>
         <div class="dr-slots">
           @for (h of d.crew; track h!.uid; let i = $index) {
             <div class="dr-slot">
@@ -197,7 +203,7 @@
               <button type="button" class="dr-out" (click)="unstation(d.id, h!.uid)" [attr.aria-label]="'ถอน ' + h!.name + ' ออก'">✕</button>
             </div>
           }
-          @if (d.v.uids.length < slotsPerStation) {
+          @if (d.v.uids.length < d.v.slots) {
             <button type="button" class="dr-add" (click)="openPicker(d.id, d.v.uids.length)">＋ เลือกฮีโร่มาประจำการ</button>
           }
         </div>
@@ -207,13 +213,23 @@
           <div><small>อัตราผลิต</small><b class="num">{{ mainRate(d.v) }}</b><small> / ชม.</small>
             @if (d.rate.length > 1) { <em>@for (r of d.rate.slice(1); track r.key) { <span>{{ r.name }} {{ num(r.amount) }}</span> }</em> }
           </div>
-          <div><small>คลังเต็มใน</small><b class="num">{{ hm(d.v.hoursToFull) }}</b><small> ชม.</small><em><span>เก็บได้นานสุด {{ capHours }} ชม.</span></em></div>
+          <div><small>คลังเต็มใน</small><b class="num">{{ hm(d.v.hoursToFull) }}</b><small> ชม.</small><em><span>เก็บได้นานสุด {{ d.v.capHours }} ชม.</span></em></div>
         </div>
         <div class="dr-store">
           <div class="bar-head"><span>สะสมอยู่</span><span class="num">@if (d.stored[0]; as m) { {{ num(m.amount) }} / {{ num(d.capMain) }} } @else { 0 }</span></div>
           <div class="bar" [class.full]="d.v.fill >= 1"><i [style.width.%]="d.v.fill * 100"></i></div>
           @if (d.stored.length) { <em class="dr-list">@for (p of d.stored; track p.key) { <span>{{ p.name }} {{ num(p.amount) }}</span> }</em> }
         </div>
+        @if (d.upgrade; as u) {
+          <div class="dr-up">
+            <div class="up-head"><b>อัปเกรดเป็นขั้น {{ u.lv }}</b><span>@for (a of u.adds; track a) { <em>{{ a }}</em> }</span></div>
+            <div class="up-row">
+              <span class="cost" [class.short]="u.haveGold < u.gold"><i class="coin"></i><b class="num">{{ u.gold.toLocaleString('en-US') }}</b></span>
+              <span class="cost" [class.short]="u.haveOre < u.ore"><app-dungeon-reward-icon itemId="enhancement_ore" /><b class="num">{{ u.ore }}</b><small>/ {{ u.haveOre }}</small></span>
+              <button type="button" class="ghost strong" [disabled]="!u.ok" (click)="upgrade(d.id)">อัปเกรด</button>
+            </div>
+          </div>
+        } @else { <small class="dr-note">อาคารนี้อัปเกรดเต็มขั้นแล้ว</small> }
         <div class="dr-acts">
           <button type="button" class="ghost" (click)="buildingMenu(d.id)">เมนูอาคาร</button>
           <button type="button" class="gold-btn" [disabled]="!d.v.ready" (click)="collect([d.id])"><span>{{ d.v.ready ? 'เก็บ ' + collectLabel(d.v) : 'ยังไม่มีของให้เก็บ' }}<i class="sheen"></i></span></button>
@@ -239,11 +255,11 @@
           @for (r of boardRows(); track r.id) {
             <div class="bd-row" [class.locked]="!r.v.open">
               <button type="button" class="bd-thumb" (click)="r.v.open && openDrawer(r.id)" [disabled]="!r.v.open" [attr.aria-label]="'เปิด ' + r.name">@if (thumb(r.id); as src) { <img [src]="src" alt="" /> }</button>
-              <div class="bd-name"><b>{{ r.name }}</b>@if (r.level) { <small class="num">Lv {{ r.level }}</small> }
+              <div class="bd-name"><b>{{ r.name }}</b><small class="num">ขั้น {{ r.v.level }}</small>
                 <span>@if (r.v.def.icon === 'gold') { <i class="coin"></i> } @else { <app-dungeon-reward-icon [itemId]="r.v.def.icon" /> }{{ r.v.def.product }}</span></div>
               <div class="bd-crew">
                 @if (r.v.open) {
-                  @for (i of [0, 1, 2]; track i) {
+                  @for (i of r.slotList; track i) {
                     @if (r.crew[i]; as h) {
                       <button type="button" class="face" [class.suit]="suited(r.id, h.uid)" (click)="openPicker(r.id, i)" [attr.aria-label]="'เปลี่ยน ' + h.name" [title]="h.name">
                         @if (h.portrait) { <img [src]="h.portrait" alt="" /> } @else { <app-hero-portrait [heroId]="h.id" [size]="46" /> }
@@ -288,7 +304,7 @@
           } @else { <div class="pk-chosen empty">แตะฮีโร่ทางขวาเพื่อเลือก</div> }
           <div class="pk-delta">
             <span>อัตราผลิต<b class="num">{{ num(p.before) }} → <em [class.up]="p.after > p.before">{{ num(p.after) }}</em> / ชม.</b></span>
-            <span>{{ p.product }}<b>เก็บได้นานสุด {{ capHours }} ชม.</b></span>
+            <span>{{ p.product }}<b>เก็บได้นานสุด {{ p.capHours }} ชม.</b></span>
           </div>
           <div class="pk-acts">
             <button type="button" class="ghost" (click)="closePicker()">ยกเลิก</button>
@@ -318,6 +334,89 @@
             } @empty { <p class="muted">ไม่มีฮีโร่ในตัวกรองนี้</p> }
           </div>
           <small class="muted">ฮีโร่ที่ประจำการอาคารอื่นอยู่จะเป็นสีเทา แตะเพื่อย้ายมาที่นี่ได้</small>
+        </div>
+      </section>
+    }
+
+    <!-- ── airship merchant shop ── -->
+    @if (merchantOpen()) {
+      <div class="st-veil blur" (click)="closeSheets()" aria-hidden="true"></div>
+      <section class="st-frame st-shop" role="dialog" aria-modal="true" aria-labelledby="shop-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+        <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
+        @let m = merchantView();
+        <header class="bd-head">
+          <img class="shop-ship" src="island/sky_city/merchant_airship.svg" alt="" />
+          <div><small class="eyebrow">SKY MERCHANT</small><h2 id="shop-title">พ่อค้าเรือเหาะ</h2></div>
+          <small class="bd-count">ของชุดใหม่ใน <b class="num">{{ m.restock }}</b> ชม. · แต่ละรายการซื้อได้ครั้งเดียว</small>
+          <div class="bd-acts">
+            <span class="wallet"><i class="coin"></i><b class="num">{{ wallet().gold.toLocaleString('en-US') }}</b></span>
+            <span class="wallet"><i class="gemi"></i><b class="num">{{ wallet().gems.toLocaleString('en-US') }}</b></span>
+            <button type="button" class="x" cdkFocusInitial (click)="closeSheets()" aria-label="ปิด">✕</button>
+          </div>
+        </header>
+        <div class="head-line"><i></i><b>สินค้าทั่วไป</b><span></span></div>
+        <div class="shop-grid">
+          @for (o of m.gold; track o.slot) {
+            <div class="offer" [class.sold]="o.sold">
+              @if (o.sale) { <span class="sale">ลด 20%</span> }
+              <app-dungeon-reward-icon [itemId]="o.itemId" />
+              <b>{{ o.name }}</b><small>×{{ o.count }}</small>
+              <button type="button" class="buy" [disabled]="o.sold || !o.afford" (click)="buy(o.slot)">
+                @if (o.sold) { ขายแล้ว } @else { <i class="coin"></i>{{ o.price.toLocaleString('en-US') }} @if (o.sale) { <s>{{ o.base.toLocaleString('en-US') }}</s> } }
+              </button>
+            </div>
+          }
+        </div>
+        <div class="head-line"><i></i><b>ของพิเศษ <small>ใช้เพชร</small></b><span></span></div>
+        <div class="shop-grid special">
+          @for (o of m.gems; track o.slot) {
+            <div class="offer premium" [class.sold]="o.sold">
+              <app-dungeon-reward-icon [itemId]="o.itemId" />
+              <b>{{ o.name }}</b><small>×{{ o.count }}</small>
+              <button type="button" class="buy" [disabled]="o.sold || !o.afford" (click)="buy(o.slot)">
+                @if (o.sold) { ขายแล้ว } @else { <i class="gemi"></i>{{ o.price }} }
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- ── alchemy altar (former ascension shrine) ── -->
+    @if (alchemyOpen()) {
+      <div class="st-veil blur" (click)="closeSheets()" aria-hidden="true"></div>
+      <section class="st-frame st-alchemy" role="dialog" aria-modal="true" aria-labelledby="alc-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+        <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
+        <header class="bd-head">
+          @if (thumb('ascension_shrine'); as src) { <img class="shop-ship" [src]="src" alt="" /> }
+          <div><small class="eyebrow">ALCHEMY ALTAR</small><h2 id="alc-title">แท่นแปรธาตุ</h2></div>
+          <small class="bd-count">แปรวัสดุที่เหลือใช้เป็นของที่ต้องการ · แปรขึ้นใช้ 4 ชิ้น แปรลงได้ 2 ชิ้น · มีค่าทองต่อครั้ง</small>
+          <div class="bd-acts">
+            <span class="wallet"><i class="coin"></i><b class="num">{{ wallet().gold.toLocaleString('en-US') }}</b></span>
+            <button type="button" class="ghost" (click)="ascensionTrial()">Ascension Trial</button>
+            <button type="button" class="x" cdkFocusInitial (click)="closeSheets()" aria-label="ปิด">✕</button>
+          </div>
+        </header>
+        <div class="pk-filters" role="tablist" aria-label="หมวดวัสดุ">
+          @for (gp of alchemyGroups; track gp.id) {
+            <button type="button" role="tab" [attr.aria-selected]="alchemyGroup() === gp.id" [class.on]="alchemyGroup() === gp.id" (click)="alchemyGroup.set(gp.id)">{{ gp.name }}</button>
+          }
+        </div>
+        <div class="alc-list">
+          @for (x of alchemyView(); track x.id) {
+            <div class="recipe" [class.locked]="!x.open">
+              <span class="ing"><app-dungeon-reward-icon [itemId]="x.from.itemId" /><span><b>{{ x.fromName }} ×{{ x.from.count }}</b><small>มี {{ x.have.toLocaleString('en-US') }}</small></span></span>
+              <span class="arrow" aria-hidden="true">➜</span>
+              <span class="ing"><app-dungeon-reward-icon [itemId]="x.to.itemId" /><span><b>{{ x.toName }} ×{{ x.to.count }}</b><small>มี {{ x.haveTo.toLocaleString('en-US') }}</small></span></span>
+              <span class="fee"><i class="coin"></i>{{ x.gold.toLocaleString('en-US') }}<small>/ ครั้ง</small></span>
+              @if (x.open) {
+                <span class="go">
+                  <button type="button" class="ghost" [disabled]="x.max < 1" (click)="alchemize(x.id, 1)">×1</button>
+                  <button type="button" class="ghost strong" [disabled]="x.max < 2" (click)="alchemize(x.id, x.max)">สูงสุด{{ x.max > 1 ? ' ×' + x.max : '' }}</button>
+                </span>
+              } @else { <small class="muted go">ปลดที่ชั้น {{ x.unlockFloor }}</small> }
+            </div>
+          }
         </div>
       </section>
     }

@@ -5,6 +5,7 @@ import { newGameState } from '../data/starter';
 import { GameState } from '../models/game-state';
 import { normalizeIsland, syncIsland } from './island';
 import {
+  STATION_UPGRADES, upgradeStation, capHoursOf, slotsOf, isStation,
   assignHero, autoAssign, collectStations, EXP, GOLD, normalizeStations, removeHero, runYield, STATION_BY_ID, STATION_CAP_HOURS,
   stationOfHero, stationRate, stationView, suits,
 } from './stations';
@@ -120,5 +121,37 @@ describe('hero stations', () => {
     // the saved island keeps them
     const isl = normalizeIsland({ ...s.island!, stations: out }, s, T0);
     expect(isl.stations!['hero_hall'].uids).toEqual([a.uid]);
+  });
+
+  it('the ascension shrine is no station any more (it became the alchemy altar)', () => {
+    expect(isStation('ascension_shrine')).toBeFalse();
+  });
+
+  it('upgrades: gold + ore, +10 % per level, longer store, a 4th slot from level 3', () => {
+    let s = game({ gold: 100000, inventory: { ...newGameState().inventory, enhancement_ore: 1000 } });
+    const def = STATION_BY_ID['hero_hall'];
+    for (const h of s.heroes.slice(0, 3)) s = assignHero(s, 'hero_hall', h.uid, T0)!;
+    const base = stationRate(def, s, s.island!.stations!['hero_hall'].uids)[GOLD];
+    expect(assignHero(s, 'hero_hall', s.heroes[3].uid, T0)).toBeNull();
+    s = upgradeStation(s, 'hero_hall', T0)!;
+    expect(s.gold).toBe(100000 - STATION_UPGRADES[1].gold);
+    expect(s.inventory['enhancement_ore']).toBe(1000 - STATION_UPGRADES[1].ore);
+    s = upgradeStation(s, 'hero_hall', T0)!;
+    const v = stationView(s, 'hero_hall', T0);
+    expect(v.level).toBe(3);
+    expect(v.slots).toBe(slotsOf(3));
+    expect(v.slots).toBe(4);
+    expect(v.capHours).toBe(capHoursOf(3));
+    expect(v.capHours).toBe(16);
+    expect(v.rate[GOLD]).toBeCloseTo(base * 1.2);
+    s = assignHero(s, 'hero_hall', s.heroes[3].uid, T0)!;
+    expect(s.island!.stations!['hero_hall'].uids.length).toBe(4);
+    s = upgradeStation(s, 'hero_hall', T0)!;
+    s = upgradeStation(s, 'hero_hall', T0)!;
+    expect(stationView(s, 'hero_hall', T0).level).toBe(5);
+    expect(upgradeStation(s, 'hero_hall', T0)).toBeNull();
+    // not enough gold → nothing
+    const poor = game({ gold: 10 });
+    expect(upgradeStation(poor, 'hero_hall', T0)).toBeNull();
   });
 });
