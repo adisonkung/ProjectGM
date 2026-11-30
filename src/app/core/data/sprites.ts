@@ -1386,36 +1386,35 @@ export const FX: Record<string, FxDef> = {
     at: 'self', pixelated: true,
   },
   'mf-ult-charge': {
-    // User readability revision (2026-10-17): about 40% larger, using a higher-resolution source cut.
-    file: 'fx-mirelle-ult-charge.png', frames: 10, w: 148, h: 335, frameMs: 100,
-    at: 'self', event: 'CHARGE_START', pivot: [0.5, 0.928358], dy: 27.25, fitCells: 1.3, layer: 'under',
+    file: 'fx-mirelle-ult-charge.png', frames: 8, w: 166, h: 214, frameMs: 125,
+    at: 'self', event: 'CHARGE_START', pivot: [0.5, 174 / 214], dy: 27.25, fitCells: 1.3, layer: 'under',
   },
   'mf-ult-main': {
-    file: 'fx-mirelle-ult-main.png', frames: 8, w: 204, h: 283, frameMs: 100,
-    at: 'target', fitCells: 3, pivot: [0.5, 0.883392], dy: 27.25, layer: 'under', attach: false,
+    file: 'fx-mirelle-ult-main.png', frames: 8, w: 304, h: 252, frameMs: 100,
+    at: 'target', fitCells: 3, pivot: [0.5, 190 / 252], dy: 27.25, layer: 'under', attach: false,
   },
   'mf-ult-field': {
-    // Final Sync: supplied8-pose loop,0.8s cycle after0.8s formation; lifetime belongs to FIELD events.
-    file: 'fx-mirelle-ult-field.png', frames: 8, w: 204, h: 270, frameMs: 100, delayMs: 800,
-    at: 'target', fitCells: 3, pivot: [0.5, 0.892593], dy: 27.25, layer: 'under', attach: false,
+    // Keep the formation's final crystal silhouette until the field ends.
+    file: 'fx-mirelle-ult-field.png', frames: 16, w: 304, h: 252, frameMs: 50, delayMs: 800,
+    at: 'target', fitCells: 3, pivot: [0.5, 190 / 252], dy: 27.25, layer: 'under', attach: false,
   },
   'mf-ult-shatter': {
     // User-requested larger visual finisher; gameplay remains the fixed 3x3 control field.
-    file: 'fx-mirelle-ult-shatter.png', frames: 8, w: 364, h: 267, frameMs: 80,
-    at: 'target', fitCells: 4.2, pivot: [0.5, 0.808989], dy: 27.25, attach: false,
+    file: 'fx-mirelle-ult-shatter.png', frames: 8, w: 376, h: 268, frameMs: 80,
+    at: 'target', fitCells: 4.2, pivot: [0.5, 199 / 268], dy: 27.25, attach: false,
   },
   'mf-ult-residual': {
-    file: 'fx-mirelle-ult-residual.png', frames: 4, w: 154, h: 121, frameMs: 100, fadeOutMs: 250,
-    at: 'target', fitCells: 3, pivot: [0.5, 0.785124], dy: 27.25, layer: 'under', attach: false,
+    file: 'fx-mirelle-ult-residual.png', frames: 4, w: 304, h: 252, frameMs: 100, fadeOutMs: 250,
+    at: 'target', fitCells: 3, pivot: [0.5, 190 / 252], dy: 27.25, layer: 'under', attach: false,
   },
   'mf-s2-main': {
-    file: 'fx-mirelle-s2-main.png', frames: 8, w: 148, h: 193, frameMs: 100,
+    file: 'fx-mirelle-s2-main.png', frames: 8, w: 256, h: 224, frameMs: 100,
     at: 'target', groundArea: 'SQUARE_2', on: 'vfx', fitCells: 2,
-    orient: 'flip', pivot: [0.5, 0.870466], dy: 27.25, layer: 'under', attach: false,
+    orient: 'flip', pivot: [0.5, 160 / 224], dy: 27.25, layer: 'under', attach: false,
   },
   'mf-s2-bind': {
-    file: 'fx-mirelle-s2-bind.png', frames: 8, w: 64, h: 84, frameMs: 100,
-    at: 'target', orient: 'flip', pivot: [0.5, 0.869048], dy: 27.25, scale: 0.65, attach: true,
+    file: 'fx-mirelle-s2-bind.png', frames: 8, w: 96, h: 82, frameMs: 100,
+    at: 'target', orient: 'flip', pivot: [0.5, 61 / 82], dy: 27.25, scale: 0.58, attach: true,
   },
   // Mirelle S1 final Sync: reviewed source cuts/sizes; impact starts on actual contact, never on release.
   'mf-s1-projectile': {

@@ -191,7 +191,7 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-mirelle-s2-bind.png': { url: 'opt/fx-mirelle-s2-bind.webp' },
   'fx-mirelle-s2-main.png': { url: 'opt/fx-mirelle-s2-main.webp' },
   'fx-mirelle-ult-charge.png': { url: 'opt/fx-mirelle-ult-charge.webp' },
-  'fx-mirelle-ult-field.png': { url: 'opt/fx-mirelle-ult-field.webp' },
+  'fx-mirelle-ult-field.png': { url: 'opt/fx-mirelle-ult-field.png', cols: 13, rows: 2 },
   'fx-mirelle-ult-main.png': { url: 'opt/fx-mirelle-ult-main.webp' },
   'fx-mirelle-ult-residual.png': { url: 'opt/fx-mirelle-ult-residual.webp' },
   'fx-mirelle-ult-shatter.png': { url: 'opt/fx-mirelle-ult-shatter.webp' },
