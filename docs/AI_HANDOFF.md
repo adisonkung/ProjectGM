@@ -1,5 +1,16 @@
 # Current Development State
 
+## Team page premium pass — Claude, 2026-11-30
+
+User: "หน้าจัดทีมปรับให้พรีเมี่ยมกว่านี้". Branch `wip/claude-team-premium` on top of `wip/claude-island-stations-v2`. Style only, in the gilded language of the sky island C4 and the Phantom Slash screens. Layout, drag/drop and behaviour are unchanged.
+- **Stage:** warmer hall with a vignette and a light pool on the formation floor, plus a gold rule and gem under the header.
+- **Presets:** gold-framed plaques; the active one has a foil border and a crimson fill. The team readout is now an "ACTIVE TEAM" plaque with diamond pips.
+- **Field:** lane names are ribbons with diamonds; tiles are gilded.
+- **Cards:** standee cards have foil frames, round gold class badges and crimson "ถอด" pills.
+- **Roster:** sits in the C4 dock frame (corner ornaments, top gem, title pill, round filter buttons). Hero cards have foil borders on hover/selection and an "ในทีม" tag.
+- **Footer:** gold ghost "จัดทีมอัตโนมัติ" and a crimson foil "บันทึกทีม" with a sheen.
+- **Height:** the field is 26 px shorter (`calc(100dvh - 470px)`), so the footer still fits at 900 px tall.
+- **Code:** all in the "premium pass" block at the end of `formation-archive.component.scss`, plus small markup hooks (header gem, field light, ornaments, save button inner span).
 ## Bai Long Nine Dragon Sequence ImageGen VFX — Codex, 2026-11-30
 
 The seven preview phases are integrated on Bai Long’s existing Ultimate cues: charge (12 frames), thrust (9), sweep (10), ascent (12), air coil (16, split around the hero), dive (12), and water impact (16). The dive runs from the second VFX cue to final damage at 2.84 s. The dive and water burst share the ground pivot one cell ahead of Bai Long. The hero sheet, hit weights, and combat areas use the existing data.

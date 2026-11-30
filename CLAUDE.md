@@ -16,6 +16,17 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Team page premium pass — Claude, 2026-11-30
+
+User: "หน้าจัดทีมปรับให้พรีเมี่ยมกว่านี้". Branch `wip/claude-team-premium` on top of `wip/claude-island-stations-v2`. Style only, in the gilded language of the sky island C4 and the Phantom Slash screens. Layout, drag/drop and behaviour are unchanged.
+- **Stage:** warmer hall with a vignette and a light pool on the formation floor, plus a gold rule and gem under the header.
+- **Presets:** gold-framed plaques; the active one has a foil border and a crimson fill. The team readout is now an "ACTIVE TEAM" plaque with diamond pips.
+- **Field:** lane names are ribbons with diamonds; tiles are gilded.
+- **Cards:** standee cards have foil frames, round gold class badges and crimson "ถอด" pills.
+- **Roster:** sits in the C4 dock frame (corner ornaments, top gem, title pill, round filter buttons). Hero cards have foil borders on hover/selection and an "ในทีม" tag.
+- **Footer:** gold ghost "จัดทีมอัตโนมัติ" and a crimson foil "บันทึกทีม" with a sheen.
+- **Height:** the field is 26 px shorter (`calc(100dvh - 470px)`), so the footer still fits at 900 px tall.
+- **Code:** all in the "premium pass" block at the end of `formation-archive.component.scss`, plus small markup hooks (header gem, field light, ornaments, save button inner span).
 ## Production build recovery — Codex, 2026-11-30
 
 Reproduced a production build failure on fetched `master` `dc7b9ee`. Angular's Google Fonts inliner receives HTTP 403 in the workspace. When inlining is disabled, the island stylesheet is 29.50 kB against the 24 kB hard limit. The build fix disables build-time font inlining while retaining the browser stylesheet link. It separates station and airship rules into a second component stylesheet in the original cascade order. Sass output before and after the split is byte-for-byte equivalent when concatenated. The standard production build, both TypeScript checks and all 1,176 Karma tests passed. A production browser smoke test opened the airship merchant with both stylesheets applied. Cloudflare deployment logs were unavailable during diagnosis.

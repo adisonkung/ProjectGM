@@ -1,6 +1,7 @@
 <section class="archive" aria-labelledby="formation-title" [class.dragging]="draggingHero() !== null">
   <div class="archive-header">
     <app-collection-header heading="จัดทีม" subtitle="FORMATION" headingId="formation-title" />
+    <i class="header-gem" aria-hidden="true"></i>
   </div>
 
   <div class="archive-content">
@@ -36,6 +37,7 @@
         </div>
       </section>
       <div class="team-readout">
+        <small class="readout-eyebrow" aria-hidden="true">ACTIVE TEAM</small>
         <span class="team-name">{{ team.presets()[preset()].name }}</span>
         <span class="pips" aria-hidden="true">
           @for (pip of teamPips; track pip) { <i [class.filled]="pip < team.slots().length"></i> }
@@ -45,8 +47,9 @@
     </div>
 
     <section class="field" #field aria-label="สนามจัดทีม">
+      <span class="field-light" aria-hidden="true"></span>
       <div class="zones" aria-hidden="true">
-        @for (zone of zones; track zone; let index = $index) { <span [attr.data-zone]="index">{{ zone }}</span> }
+        @for (zone of zones; track zone; let index = $index) { <span [attr.data-zone]="index"><i></i>{{ zone }}<i></i></span> }
       </div>
       <div class="ground" role="group" aria-label="ช่องวางฮีโร่">
         @for (cell of cells; track $index; let index = $index) {
@@ -99,6 +102,8 @@
     </section>
 
     <section class="roster" aria-labelledby="formation-roster-title">
+      <i class="orn tl" aria-hidden="true"></i><i class="orn tr" aria-hidden="true"></i><i class="orn bl" aria-hidden="true"></i><i class="orn br" aria-hidden="true"></i>
+      <span class="roster-gem" aria-hidden="true"></span>
       <div class="roster-heading">
         <div class="roster-start">
           <h2 id="formation-roster-title"><app-icon name="heroes" [size]="17" />รายชื่อฮีโร่</h2>
@@ -138,7 +143,7 @@
             (click)="selectHero(hero.uid)" (pointerdown)="beginDrag($event, hero.uid, false)">
             <ng-container [ngTemplateOutlet]="portrait" [ngTemplateOutletContext]="{ $implicit: hero }" />
             <span class="class-badge"><app-collection-icon [name]="hero.cls" [size]="16" /></span>
-            @if (deployed().has(hero.uid)) { <i class="deployed" aria-hidden="true"></i> }
+            @if (deployed().has(hero.uid)) { <i class="deployed" aria-hidden="true">ในทีม</i> }
             <span class="hero-identity"><b>{{ hero.shortName }}</b><app-hero-stars [count]="hero.star" /></span>
             <span class="hero-level"><small>Lv</small><b>{{ hero.level }}</b></span>
             <i class="class-line" aria-hidden="true"></i>
@@ -153,7 +158,7 @@
       <span class="formation-notice" role="status">{{ notice() }}</span>
       <div class="actions">
         <button type="button" class="auto" (click)="auto()"><app-icon name="team" [size]="18" />จัดทีมอัตโนมัติ</button>
-        <button type="button" class="save" (click)="savePreset()"><app-icon name="save" [size]="18" />บันทึกทีม</button>
+        <button type="button" class="save" (click)="savePreset()"><span class="save-in"><app-icon name="save" [size]="18" />บันทึกทีม<i class="sheen" aria-hidden="true"></i></span></button>
       </div>
     </footer>
   </div>
