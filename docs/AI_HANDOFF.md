@@ -1,5 +1,11 @@
 # Current Development State
 
+## Mirelle Glassbind and Winterglass VFX — Codex, 2026-11-30
+
+Integrated the selected ImageGen Glassbind and persistent-crystal Winterglass Field previews on `wip/codex-mirelle-vfx`. Glassbind uses the existing 2×2 activation and confirmed-Root overlay. Winterglass retains the formation's final crystal silhouette during the managed field loop, cycles moving glints and snow every 800 ms, and shatters on natural expiry. Cast markers, field duration, and combat rules still follow Final Sync. Source sheets are under `assets/generated/mirelle-vfx/`. Rebuild with `python3 tools/sprites/mirelle_vfx.py` (Pillow and NumPy) and `npm run sprites:optimize`.
+
+App and spec TypeScript checks and 1,176 Karma tests passed. Desktop Sprite Lab at 1440×900, DPR 2 confirmed the Pixi renderer, the pre-Chilled target's Bind, the sustained field, the shatter on expiry, and cleanup. [Reference and game captures](reviews/mirelle-vfx/desktop-reference-comparison.webp).
+
 ## Production build recovery — Codex, 2026-11-30
 
 Reproduced a production build failure on fetched `master` `dc7b9ee`. Angular's Google Fonts inliner receives HTTP 403 in the workspace. When inlining is disabled, the island stylesheet is 29.50 kB against the 24 kB hard limit. The build fix disables build-time font inlining while retaining the browser stylesheet link. It separates station and airship rules into a second component stylesheet in the original cascade order. Sass output before and after the split is byte-for-byte equivalent when concatenated. The standard production build, both TypeScript checks and all 1,176 Karma tests passed. A production browser smoke test opened the airship merchant with both stylesheets applied. Cloudflare deployment logs were unavailable during diagnosis.

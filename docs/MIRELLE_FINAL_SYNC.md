@@ -2,6 +2,8 @@
 
 2026-10-17, Codex. The user authorized Final Timeline Sync from the previously supplied workbooks, then explicitly allowed slightly longer motion for smoother playback. Final character/action and VFX timing is now authored for all three skills. Gameplay coefficients/status values remain provisional pending the roster balance pass.
 
+2026-11-30 visual revision: Glassbind and Winterglass Field now use ImageGen sheets baked by `tools/sprites/mirelle_vfx.py`. This document and the checked-in Sync Sheets record the original approved timing. Runtime uses 8 charge frames at 125 ms and 16 field-loop frames at 50 ms. The formation's last silhouette persists throughout the managed field loop. Cast markers, the 800 ms formation and loop durations, and the 6 s field lifetime still match Final Sync.
+
 ## Source reconciliation
 
 The supplied workbooks are the design sequence/event reference, not a literal copy of every draft frame number. Original XLSX files remain unchanged under read-only `art/incoming/mirelle/{s1,s2,ult}/`.
