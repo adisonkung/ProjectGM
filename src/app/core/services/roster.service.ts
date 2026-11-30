@@ -5,6 +5,7 @@ import { heroStats, power } from '../rules/stats';
 import { breakthrough, BreakthroughFail, heroProgressView, useAllPotionsToCap, useExpPotion } from '../rules/leveling';
 import { TRAINING_SLOTS } from '../data/economy';
 import { SaveService } from './save.service';
+import { MissionService } from './mission.service';
 import { SoundService } from './sound.service';
 import { SkillKind } from '../models/progression';
 import { SkillRankView, SkillUpgradeError } from '../models/skill-rank';
@@ -15,6 +16,7 @@ import { heroStar, starUp, starUpView } from '../rules/stars';
 @Injectable({ providedIn: 'root' })
 export class RosterService {
   private readonly save = inject(SaveService);
+  private readonly missions = inject(MissionService);
   private readonly sound = inject(SoundService);
 
   readonly heroes = computed(() => this.save.state().heroes);
@@ -46,6 +48,7 @@ export class RosterService {
     const next = starUp(this.save.state(), uid);
     if (!next) return false;
     this.save.update(() => next);
+    this.missions.record('HERO_GROWTH');
     return true;
   }
 
@@ -55,7 +58,10 @@ export class RosterService {
     const h = s.heroes.find(x => x.uid === uid);
     if (!h) return 0;
     const r = useExpPotion(h, s.inventory, itemId, count);
-    if (r.used) this.save.update(st => ({ ...st, inventory: r.inventory, heroes: st.heroes.map(x => (x.uid === uid ? r.hero : x)) }));
+    if (r.used) {
+      this.save.update(st => ({ ...st, inventory: r.inventory, heroes: st.heroes.map(x => (x.uid === uid ? r.hero : x)) }));
+      this.missions.record('POTION', r.used);
+    }
     this.levelSound(h, r.hero);
     return r.used;
   }
@@ -67,6 +73,8 @@ export class RosterService {
     if (!h) return;
     const r = useAllPotionsToCap(h, s.inventory);
     this.save.update(st => ({ ...st, inventory: r.inventory, heroes: st.heroes.map(x => (x.uid === uid ? r.hero : x)) }));
+    const used = Object.entries(s.inventory).reduce((a, [id, n]) => a + Math.max(0, n - (r.inventory[id] ?? 0)), 0);
+    if (used) this.missions.record('POTION', used);
     this.levelSound(h, r.hero);
   }
 
@@ -78,6 +86,7 @@ export class RosterService {
     const r = breakthrough(h, s.inventory);
     if ('error' in r) return r.error;
     this.save.update(st => ({ ...st, inventory: r.inventory, heroes: st.heroes.map(x => (x.uid === uid ? r.hero : x)) }));
+    this.missions.record('HERO_GROWTH');
     this.levelSound(h, r.hero);
     return null;
   }
@@ -111,6 +120,7 @@ export class RosterService {
     const r = upgradeSkill(this.save.state(), uid, slot);
     if ('error' in r) return r.error;
     this.save.update(() => r.state);
+    this.missions.record('SKILL_UP');
     return null;
   }
 

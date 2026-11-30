@@ -5,6 +5,7 @@ import { completeFarmRun, completeTowerRun, dailyBonusLeft, ensureDaily, HeroExp
 import { completeNightmareRun, modeCleared, TowerMode } from '../rules/tower-modes';
 import { RosterService } from './roster.service';
 import { SaveService } from './save.service';
+import { MissionService } from './mission.service';
 
 /** result of a tower / farm run for the result screen */
 export interface RunReward {
@@ -18,6 +19,7 @@ export interface RunReward {
 export class ProgressionService {
   private readonly save = inject(SaveService);
   private readonly roster = inject(RosterService);
+  private readonly missions = inject(MissionService);
 
   /** the saved game (read-only snapshot for rules that need several fields) */
   readonly state = this.save.state.asReadonly();
@@ -40,6 +42,11 @@ export class ProgressionService {
   completeTower(floor: number, run: RunOutcome, mode: TowerMode = 'normal'): RunReward {
     const r = mode === 'nightmare' ? completeNightmareRun(this.save.state(), floor, run) : completeTowerRun(this.save.state(), floor, run);
     this.save.update(() => r.state);
+    if (r.breakdown) {
+      this.missions.record('BATTLE_WIN');
+      this.missions.record(mode === 'nightmare' ? 'NIGHTMARE_WIN' : 'TOWER_WIN');
+      if (mode === 'nightmare') this.missions.record('TOWER_WIN');
+    }
     return { breakdown: r.breakdown, exp: r.exp };
   }
 
@@ -48,6 +55,7 @@ export class ProgressionService {
     const def = FARM_BY_ID[farmId];
     const r = completeFarmRun(this.save.state(), def, run, rng, now);
     this.save.update(() => r.state);
+    if (run.win) { this.missions.record('BATTLE_WIN'); this.missions.record('DUNGEON_RUN'); }
     return { breakdown: r.breakdown, exp: r.exp, rating: r.rating };
   }
 
@@ -62,7 +70,7 @@ export class ProgressionService {
     const def = FARM_BY_ID[farmId];
     if (!def) return [];
     const r = sweepFarm(this.save.state(), def, count, rng, now);
-    if (r.runs.length) this.save.update(() => r.state);
+    if (r.runs.length) { this.save.update(() => r.state); this.missions.record('DUNGEON_RUN', r.runs.length); }
     return r.runs;
   }
 }

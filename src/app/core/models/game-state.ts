@@ -3,6 +3,7 @@ import { EquipmentInstance, HuntTarget } from './equipment';
 import { OwnedHero } from './hero';
 import { PlayerIsland } from './island';
 import { MailBoxState, NewsState } from './mail';
+import { MissionsState } from './mission';
 
 /** ตำแหน่งฮีโร่ในทีม: พิกัดในฝั่งเรา (r = ความลึก 0-4, 0 = หน้าสุด; c = เลน 0-6) */
 export interface TeamSlot {
@@ -65,4 +66,6 @@ export interface GameState {
   mail?: MailBoxState;
   /** announcements already opened (core/data/announcements.ts) */
   news?: NewsState;
+  /** daily / weekly / monthly mission progress (rules: core/rules/missions.ts) — optional, missing = nothing done */
+  missions?: MissionsState;
 }

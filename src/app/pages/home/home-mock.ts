@@ -16,7 +16,8 @@ export interface MenuTile { icon: string; th: string; en: string; badge?: string
 
 export const MENU_TILES: MenuTile[] = [
   { icon: 'event', th: 'กิจกรรม', en: 'EVENTS', badge: '3' },
-  { icon: 'mission', th: 'ภารกิจ', en: 'MISSIONS', badge: '2/5' },
+  // real page (user 2026-11-30): the badge is the number of missions / chests ready to claim (set by the menus)
+  { icon: 'mission', th: 'ภารกิจ', en: 'MISSIONS', route: '/missions' },
   { icon: 'achieve', th: 'ความสำเร็จ', en: 'ACHIEVEMENTS', badge: 'NEW' },
   { icon: 'login', th: 'ล็อกอินรายวัน', en: 'LOGIN BONUS', dot: true },
   { icon: 'forge', th: 'ตีเหล็ก', en: 'FORGE', route: '/forge' },
@@ -25,5 +26,9 @@ export const MENU_TILES: MenuTile[] = [
   { icon: 'banner', th: 'แบนเนอร์', en: 'BANNER', action: 'banners' },
   { icon: 'settings', th: 'ตั้งค่า', en: 'SETTINGS', route: '/account' },
 ];
+
+/** the missions tile shows how many missions / chests are ready to claim (nothing = no badge) */
+export const withMissionBadge = (tiles: MenuTile[], ready: number): MenuTile[] =>
+  tiles.map(t => (t.route === '/missions' ? { ...t, badge: ready ? String(ready) : undefined } : t));
 
 export const WORLD_BOSS = { title: 'บอสโลก', ends: '02:14:30' };

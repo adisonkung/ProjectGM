@@ -29,7 +29,7 @@
     <button type="button" class="rb" appHomeMotion #mailMotion="homeMotion" aria-label="จดหมาย" title="จดหมาย" aria-haspopup="dialog" (click)="openPanel('mail')"><app-home-icon name="mail" [size]="30" [active]="mailMotion.active()" [short]="mailMotion.short()" />@if (inbox.unread(); as n) { <span class="dot" [attr.aria-label]="'ยังไม่อ่าน ' + n + ' ฉบับ'">{{ n }}</span> }</button>
     <button type="button" class="menu-btn" appHomeMotion #menuMotion="homeMotion" [class.open]="menuOpen()" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-controls="home-menu" [attr.aria-label]="menuOpen() ? 'ปิดเมนู' : 'เปิดเมนู'">
       <app-home-icon [name]="menuOpen() ? 'close' : 'grid'" [size]="27" [active]="menuMotion.active()" [short]="menuMotion.short()" />
-      @if (!menuOpen()) { <span class="dot">{{ menuBadge }}</span> }
+      @if (!menuOpen() && menuBadge()) { <span class="dot">{{ menuBadge() }}</span> }
     </button>
   </div>
 
@@ -133,7 +133,7 @@
           <span class="join">เข้าร่วม ›</span>
         </button>
         <div class="tiles">
-          @for (t of tiles; track t.th) {
+          @for (t of tiles(); track t.th) {
             <button type="button" class="tile" appHomeMotion #tileMotion="homeMotion" (click)="tile(t)">
               @if (t.badge) { <span class="pill" [class.soft]="t.badge.includes('/')">{{ t.badge }}</span> }
               @if (t.dot) { <i class="pill dot-only" aria-hidden="true"></i> }

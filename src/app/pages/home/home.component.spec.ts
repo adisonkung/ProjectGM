@@ -5,6 +5,7 @@ import { HomeComponent, HOME_NAV } from './home.component';
 import { HOME_EVENTS } from './home-mock';
 import { SaveService } from '../../core/services/save.service';
 import { InboxService } from '../../core/services/inbox.service';
+import { MissionService } from '../../core/services/mission.service';
 import { MAILS } from '../../core/data/mail';
 
 /** the test roster is the legacy fixture → give the save three shipped heroes with banner art */
@@ -232,5 +233,17 @@ describe('HomeComponent (K7)', () => {
     (el.querySelector('app-news-window .to-mail') as HTMLButtonElement).click(); f.detectChanges();
     expect(el.querySelector('app-news-window')).toBeNull();
     expect(el.querySelector('app-mail-window')).not.toBeNull();
+  });
+
+  it('the missions tile opens /missions and shows how many missions are ready', () => {
+    const f = TestBed.createComponent(HomeComponent); f.detectChanges();
+    const tile = () => f.componentInstance.tiles().find(t => t.route === '/missions')!;
+    const ready = TestBed.inject(MissionService).ready();
+    expect(tile().badge).toBe(ready ? String(ready) : undefined);
+    TestBed.inject(MissionService).record('SUMMON'); f.detectChanges();
+    expect(tile().badge).toBe(String(TestBed.inject(MissionService).ready()));
+    const nav = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    f.componentInstance.tile(tile());
+    expect(nav).toHaveBeenCalledWith('/missions');
   });
 });

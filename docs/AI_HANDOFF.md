@@ -1,5 +1,54 @@
 # Current Development State
 
+## Missions: daily / weekly / monthly — Claude, 2026-11-30
+
+User asked for a missions page with daily, weekly and monthly missions and rewards, modelled on other games (Seven Knights Re:BIRTH, Epic Seven …).
+
+**Design (7K Re:BIRTH pattern)**
+- Every mission is worth 20 activity points. A period's gauge has chests at 20 / 40 / 60 / 80 / 100, and any 5 missions fill it.
+- Each mission also pays a small reward of its own. Unfinished missions have a "ไป" shortcut.
+- Weekly "log in on 5 days" follows Epic Seven.
+- Periods roll over on local time: daily at midnight, weekly on Monday 00:00, monthly on the 1st. Unclaimed rewards are lost on reset.
+- Points count on claim, so the gauge fills as you press รับ.
+
+**Data / rules**
+- Data: `core/data/missions.ts`. ⚠ Reward amounts are a first pass scaled to this economy; tune them there.
+  - Daily 100 pts → 50 gems + 1 astral seal.
+  - Weekly 100 → 300 gems + 3 seals.
+  - Monthly 100 → 1,000 gems + 1 golden seal + 2 BT stone II.
+- Rules: `core/rules/missions.ts` (pure, time injected): `periodKey`, `msToReset`, `recordMission`, `missionBoard`, `claimMission`, `claimChest`, `claimAllMissions`, `missionsReady`.
+- Save: `GameState.missions { daily | weekly | monthly: { key, counts, claimed, chests } }` (optional).
+- LOGIN counts once a day, so weekly / monthly LOGIN = login days.
+
+**Event hooks**
+- `MissionService.record(event, n)` is called by the services after a real action:
+  - ProgressionService: BATTLE_WIN, TOWER_WIN, NIGHTMARE_WIN (also counts as TOWER_WIN), DUNGEON_RUN (sweeps count per run).
+  - GachaService: SUMMON (heroes pulled).
+  - RosterService: POTION (bottles used), SKILL_UP, HERO_GROWTH (breakthrough / star-up).
+  - EquipmentService: GEAR_ENHANCE (each successful enhance call), GEAR_CRAFT (items made).
+  - IslandService: STATION_COLLECT, MERCHANT_BUY, ALCHEMY (times).
+- AppComponent records LOGIN on start. The page records it again after midnight.
+
+**UI** (`/missions`, `pages/missions/`)
+- Own header (collection header) at full size, page scrolling (`AppComponent.missionsPage` is in the seal-chrome group).
+- Left: period tabs with an emblem, reset countdown, mini gauge and ready badge.
+- Right:
+  - Gauge card: points, hint, รับทั้งหมด, chest track with reward previews.
+  - Mission rows: icon, progress bar, +points, reward, then ไป / รับ / สำเร็จ. Ready rows sort first and claimed rows last.
+- Accent per period: daily gold, weekly crimson, monthly violet.
+- Entry points:
+  - The home menu tile "ภารกิจ" now routes to `/missions`, and its badge is the live ready count (`withMissionBadge`; the menu-button badge counts it).
+  - The collection-header menu gained "ภารกิจ" with a count pill.
+
+**VFX** (`missions-fx.scss`)
+- Ambient motes, tabs and rows rising in, emblem glow, a sheen running along the gauge fill.
+- Chests: ready ones bob and glow with a twinkle; the lid opens with light.
+- Ready rows pulse their border. A claim plays a row flash and a floating "+20".
+- Chest / claim-all: a burst plus a reward popup.
+- Reduced motion turns it all off.
+
+**Specs**: `core/rules/missions.spec.ts`, `pages/missions/missions.component.spec.ts`, home tile, app chrome.
+
 ## Hero detail: shared top bar — Claude, 2026-11-30
 
 The user asked that the hero page's top menu match the other pages.

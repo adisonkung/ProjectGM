@@ -21,6 +21,7 @@ const GAME_ROUTES: Routes = [
   { path: 'armory', loadComponent: () => import('./pages/armory/armory.component').then(m => m.ArmoryComponent), title: 'คลังอุปกรณ์ · Eldervane' },
   { path: 'forge', loadComponent: () => import('./pages/forge/forge.component').then(m => m.ForgeComponent), title: 'โรงตีเหล็ก · Eldervane' },
   { path: 'team', loadComponent: () => import('./pages/team-builder/team-builder.component').then(m => m.TeamBuilderComponent), title: 'จัดทีม · Eldervane' },
+  { path: 'missions', loadComponent: () => import('./pages/missions/missions.component').then(m => m.MissionsComponent), title: 'ภารกิจ · Eldervane' },
   { path: 'tower', loadComponent: () => import('./pages/tower/tower.component').then(m => m.TowerComponent), title: 'หอคอย · Eldervane' },
   { path: 'dungeons', pathMatch: 'full', redirectTo: 'dungeons/training' },
   { path: 'dungeons/:type', loadComponent: () => import('./pages/dungeons/dungeons.component').then(m => m.DungeonsComponent), title: 'ดันเจี้ยน · Eldervane' },

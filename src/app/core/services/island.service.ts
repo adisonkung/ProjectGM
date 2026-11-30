@@ -2,6 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { IslandVisitView, PlayerIsland } from '../models/island';
 import { islandVisitView, normalizeIsland, setMainHero, setTheme, syncIsland } from '../rules/island';
 import { SaveService } from './save.service';
+import { MissionService } from './mission.service';
 import { assignHero, autoAssign, collectStations, removeHero, upgradeStation } from '../rules/stations';
 import { craft } from '../rules/alchemy';
 import { AirshipLook, normalizeAirship } from '../../island/airship-art';
@@ -11,6 +12,7 @@ import { buyOffer, markMerchantSeen } from '../rules/merchant';
 @Injectable({ providedIn: 'root' })
 export class IslandService {
   private readonly save = inject(SaveService);
+  private readonly missions = inject(MissionService);
 
   readonly island = computed<PlayerIsland>(() => {
     const s = this.save.state();
@@ -86,6 +88,7 @@ export class IslandService {
     this.save.update(() => r.state);
     // what actually landed in the bag (whole items / fragments; smaller fractions wait in the carry)
     const items = Object.entries(r.state.inventory).map(([itemId, n]) => ({ itemId, count: n - (before[itemId] ?? 0) })).filter(x => x.count > 0);
+    if (r.gained.length || r.gold > 0 || r.exp > 0) this.missions.record('STATION_COLLECT');
     return { items, gold: r.gold, exp: r.exp, partial: r.gained.length > 0 };
   }
   upgradeStation(buildingId: string): boolean {
@@ -97,14 +100,14 @@ export class IslandService {
   /** alchemy altar (core/rules/alchemy.ts) */
   craft(recipeId: string, times: number): boolean {
     const next = craft(this.save.state(), recipeId, times);
-    if (next) this.save.update(() => next);
+    if (next) { this.save.update(() => next); this.missions.record('ALCHEMY', times); }
     return !!next;
   }
   /** airship merchant (core/rules/merchant.ts) */
   buyOffer(slot: number): boolean {
     this.ensureIsland();
     const next = buyOffer(this.save.state(), slot, Date.now());
-    if (next) this.save.update(() => next);
+    if (next) { this.save.update(() => next); this.missions.record('MERCHANT_BUY'); }
     return !!next;
   }
   markMerchantSeen(): void {

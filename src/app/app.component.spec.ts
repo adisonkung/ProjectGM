@@ -14,7 +14,7 @@ describe('AppComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
-      providers: [provideRouter([{ path: 'home', component: NavigationTestPage }, { path: 'island', component: NavigationTestPage }, { path: 'heroes', component: NavigationTestPage }, { path: 'heroes/:uid', component: NavigationTestPage }, { path: 'account', component: NavigationTestPage }, { path: 'gacha', component: NavigationTestPage }, { path: 'tower', component: NavigationTestPage }, { path: 'dungeons/:type', component: NavigationTestPage }])],
+      providers: [provideRouter([{ path: 'home', component: NavigationTestPage }, { path: 'island', component: NavigationTestPage }, { path: 'heroes', component: NavigationTestPage }, { path: 'heroes/:uid', component: NavigationTestPage }, { path: 'account', component: NavigationTestPage }, { path: 'gacha', component: NavigationTestPage }, { path: 'tower', component: NavigationTestPage }, { path: 'dungeons/:type', component: NavigationTestPage }, { path: 'missions', component: NavigationTestPage }])],
     }).compileComponents();
   });
 
@@ -76,6 +76,15 @@ describe('AppComponent', () => {
       expect(fixture.componentInstance.immersive()).toBeFalse();
       expect(fixture.nativeElement.querySelector('nav a[aria-current="page"]').getAttribute('href')).toBe('/tower');
     }
+  });
+
+  it('missions draw their own header at full size and keep page scrolling', async () => {
+    const fixture = TestBed.createComponent(AppComponent); fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/missions'); fixture.detectChanges();
+    expect(fixture.componentInstance.missionsPage()).toBeTrue();
+    expect(fixture.componentInstance.ownChrome()).toBeTrue();
+    expect(document.documentElement.classList).not.toContain('ui-zoom');
+    expect(document.documentElement.classList).not.toContain('lock-screen');
   });
 
   it('retains the six destinations and scrolling on the account page', async () => {

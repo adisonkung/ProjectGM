@@ -6,7 +6,8 @@ import { IslandProfileComponent } from '../../shared/island-profile.component';
 import { formatCurrency } from '../../shared/format-currency';
 import { HomeBagComponent } from '../home/home-bag.component';
 import { LineIconComponent } from '../home/line-icon.component';
-import { MENU_TILES } from '../home/home-mock';
+import { MENU_TILES, withMissionBadge } from '../home/home-mock';
+import { MissionService } from '../../core/services/mission.service';
 import { InboxService } from '../../core/services/inbox.service';
 import { MailWindowComponent } from '../inbox/mail-window.component';
 import { NewsWindowComponent } from '../inbox/news-window.component';
@@ -41,7 +42,9 @@ export class CollectionHeaderComponent {
   readonly inbox = inject(InboxService);
   /** mailbox / announcements window (user 2026-11-30) */
   readonly panel = signal<'mail' | 'news' | null>(null);
-  readonly menuBadge = MENU_TILES.filter(t => t.badge || t.dot).length;
+  private readonly missions = inject(MissionService);
+  readonly menuBadge = computed(() => withMissionBadge(MENU_TILES, this.missions.ready()).filter(t => t.badge || t.dot).length);
+  readonly missionsReady = this.missions.ready;
   readonly gems = computed(() => formatCurrency(this.save.state().gems));
   readonly gold = computed(() => formatCurrency(this.save.state().gold));
   readonly gemsFull = computed(() => this.save.state().gems.toLocaleString('en-US'));
@@ -52,6 +55,7 @@ export class CollectionHeaderComponent {
     { path: '/gacha', name: 'อัญเชิญ', icon: 'summon' },
     { path: '/armory', name: 'อุปกรณ์', icon: 'gear' },
     { path: '/tower', name: 'ผจญภัย', icon: 'daily' },
+    { path: '/missions', name: 'ภารกิจ', icon: 'mission' },
     { path: '/account', name: 'ตั้งค่าและบัญชี', icon: 'settings' },
   ];
   soon(): void { this.notice.set('ฟังก์ชันนี้จะเปิดให้ใช้งานเร็ว ๆ นี้'); }

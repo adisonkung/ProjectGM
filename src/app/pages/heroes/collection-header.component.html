@@ -16,7 +16,7 @@
       <button type="button" class="round" aria-label="กระเป๋า" aria-haspopup="dialog" (click)="bagOpen.set(true)"><app-line-icon name="bag" [size]="23" /></button>
       <button type="button" class="round" aria-label="ประกาศ" aria-haspopup="dialog" (click)="panel.set('news')"><app-collection-icon name="news" [size]="23" />@if (inbox.unreadNews()) { <span class="badge pip" aria-label="มีประกาศใหม่"></span> }</button>
       <button type="button" class="round" aria-label="จดหมาย" aria-haspopup="dialog" (click)="panel.set('mail')"><app-line-icon name="mail" [size]="23" />@if (inbox.unread(); as n) { <span class="badge" [attr.aria-label]="'ยังไม่อ่าน ' + n + ' ฉบับ'">{{ n }}</span> }</button>
-      <button type="button" class="round" aria-label="เมนู" aria-haspopup="dialog" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(true)"><app-line-icon name="grid" [size]="23" /><span class="badge">{{ menuBadge }}</span></button>
+      <button type="button" class="round" aria-label="เมนู" aria-haspopup="dialog" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(true)"><app-line-icon name="grid" [size]="23" />@if (menuBadge()) { <span class="badge">{{ menuBadge() }}</span> }</button>
     </div>
   </header>
 
@@ -27,7 +27,7 @@
     <div class="panel-veil" (click)="menuOpen.set(false)" aria-hidden="true"></div>
     <section class="collection-menu" role="dialog" aria-modal="true" aria-labelledby="collection-menu-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
       <header><h2 id="collection-menu-title">เมนู</h2><button type="button" aria-label="ปิดเมนู" (click)="menuOpen.set(false)">×</button></header>
-      <nav aria-label="เมนูหลัก">@for (d of destinations; track d.path) { <a [routerLink]="d.path"><app-line-icon [name]="d.icon" [size]="25" />{{ d.name }}</a> }</nav>
+      <nav aria-label="เมนูหลัก">@for (d of destinations; track d.path) { <a [routerLink]="d.path"><app-line-icon [name]="d.icon" [size]="25" />{{ d.name }}@if (d.path === '/missions' && missionsReady()) { <span class="menu-pill">{{ missionsReady() }}</span> }</a> }</nav>
     </section>
   }
   @if (notice()) { <div class="collection-notice" role="status">{{ notice() }}<button type="button" aria-label="ปิดข้อความ" (click)="notice.set('')">×</button></div> }

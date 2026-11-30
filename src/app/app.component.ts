@@ -4,6 +4,7 @@ import { filter, map } from 'rxjs';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AccountService } from './core/services/account.service';
 import { PreloadService } from './core/services/preload.service';
+import { MissionService } from './core/services/mission.service';
 import { SaveService } from './core/services/save.service';
 import { SoundService } from './core/services/sound.service';
 import { IconComponent } from './shared/icon.component';
@@ -86,7 +87,9 @@ export class AppComponent {
   readonly towerClimbPage = computed(() => this.desktopTower() && /^\/tower([?#]|$)/.test(this.url()));
   /** Desktop Dungeon Codex (daily dungeons): own header like the tower. */
   readonly dungeonCodexPage = computed(() => this.desktopTower() && /^\/dungeons(\/|[?#]|$)/.test(this.url()));
-  private readonly sealChrome = computed(() => this.armorySealPage() || this.forgeAnvilPage() || this.towerClimbPage() || this.dungeonCodexPage());
+  /** Missions (user 2026-11-30): own header like the tower, full size, page scrolling. */
+  readonly missionsPage = computed(() => /^\/missions([?#]|$)/.test(this.url()));
+  private readonly sealChrome = computed(() => this.armorySealPage() || this.forgeAnvilPage() || this.towerClimbPage() || this.dungeonCodexPage() || this.missionsPage());
   readonly immersive = computed(() => this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
   /** These exact routes draw their own headers (the account page keeps the shared app bar). */
   readonly ownChrome = computed(() => this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
@@ -105,6 +108,8 @@ export class AppComponent {
   constructor() {
     // start decoding the island art right away (the home screen is the island)
     inject(PreloadService).warmCity();
+    // daily mission "เข้าสู่เกม" (once per local day; the missions page records it again after midnight)
+    inject(MissionService).login();
     // taps on buttons + dialogs opening/closing, app-wide (settings: /account)
     inject(SoundService).install();
     effect(() => document.documentElement.classList.toggle('lock-screen', this.immersive() && !this.teamArchivePage() && !this.sealChrome() && !this.heroDetailPage()));

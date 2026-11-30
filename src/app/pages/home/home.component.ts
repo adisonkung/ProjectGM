@@ -16,6 +16,8 @@ import { SaveService } from '../../core/services/save.service';
 import { formatCurrency } from '../../shared/format-currency';
 import { HOME_EVENTS, HomeEvent, MENU_TILES, MenuTile, WORLD_BOSS } from './home-mock';
 import { InboxService } from '../../core/services/inbox.service';
+import { MissionService } from '../../core/services/mission.service';
+import { withMissionBadge } from './home-mock';
 import { MailWindowComponent } from '../inbox/mail-window.component';
 import { NewsWindowComponent } from '../inbox/news-window.component';
 import { HomeBagComponent } from './home-bag.component';
@@ -68,11 +70,13 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   // ---------------------------------------------------------------- data
   readonly nav = HOME_NAV;
-  readonly tiles = MENU_TILES;
+  private readonly missions = inject(MissionService);
+  /** menu tiles with the live mission badge */
+  readonly tiles = computed<MenuTile[]>(() => withMissionBadge(MENU_TILES, this.missions.ready()));
   readonly events = HOME_EVENTS;
   readonly inbox = inject(InboxService);
   readonly boss = WORLD_BOSS;
-  readonly menuBadge = MENU_TILES.filter(t => t.badge || t.dot).length;
+  readonly menuBadge = computed(() => this.tiles().filter(t => t.badge || t.dot).length);
 
   readonly gems = computed(() => formatCurrency(this.save.state().gems));
   readonly gold = computed(() => formatCurrency(this.save.state().gold));
