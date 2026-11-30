@@ -15,6 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).parent))
+from mordrienne_ult_castle import PERIOD_FRAMES  # noqa: E402
 from mordrienne_ult_vfx import STEPS  # noqa: E402
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else 'tmp/mordrienne-ult-sync')
@@ -49,7 +50,7 @@ CHG = strip('fx-mordrienne-ult-charge.png', 40, 1 / RES)
 AURA = strip('fx-mordrienne-ult-aura.png', 49, 1 / RES)
 AURA_PIV = 0.851449
 BURST = strip('fx-mordrienne-ult-burst.png', 10, FK)
-FIELD = strip('fx-mordrienne-ult-field.png', 10, FK)
+FIELD = strip('fx-mordrienne-ult-field.png', PERIOD_FRAMES, FK)
 PIV = 0.627219
 CIRCLE_X = 171   # atlas x of the circle (166 + 5, revision #2)
 
@@ -82,7 +83,7 @@ def render(t):
         put(c, f, FIELD_X - f.width / 2, GROUND - PIV * f.height)
         log.append(('burst', i + 1, 1.0))
     if t >= FIELD_LOOP:
-        i = int((t - FIELD_LOOP) / 0.09583) % 10
+        i = int((t - FIELD_LOOP) / (5.75 / (6 * PERIOD_FRAMES))) % PERIOD_FRAMES
         f = FIELD[i]
         put(c, f, FIELD_X - f.width / 2, GROUND - PIV * f.height)
         log.append(('field', i + 1, 1.0))
@@ -189,7 +190,7 @@ def main():
                     'ปลายคทาท่ายก (atlas 136,48)', f'T{T(CHARGE):03d} หมุน + โต → วนลูป f5–f6–f5–f4 → ยุบ T{T(RELEASE):03d}'],
                    ['burst', 'L4 FieldActivationBurst', [40, 235, 140], 'fx-mordrienne-ult-burst (10 × 50 ms)', 'under',
                     'กลางสนาม 3 × 3 บนพื้น', f'T{T(ACT):03d} เปิด → peak f6 T{T(HIT):03d} = ดาเมจ → คลายเป็นลูป'],
-                   ['field', 'L5 HouseOfAshes Loop', [30, 160, 90], 'fx-mordrienne-ult-field (10 × 95.8 ms, 6 รอบ)', 'under',
+                   ['field', 'L5 HouseOfAshes Loop', [30, 160, 90], 'fx-mordrienne-ult-field (24 × 39.9 ms, 6 รอบ)', 'under',
                     'จุดเดียวกัน', 'ลูปจนสนามหมด (6 วิ) แล้วจางด้วย field-end'],
                    ['events', 'L6 Gameplay Events', [200, 200, 200], 'engine', '-', '-',
                     'ดาเมจเปิดสนาม + Hex Mark burst + ดีบัฟ · pulse ทุก 1 วิ']],

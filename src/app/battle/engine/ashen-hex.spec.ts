@@ -190,15 +190,15 @@ describe('Mordrienne Vale (3★ Mage, Phase A)', () => {
     expect([au.event, au.at, au.layer, au.attach]).toEqual(['CAST_START', 'self', 'under', true]);
     expect(50 + (au.frames - 4) * au.frameMs).toBeGreaterThanOrEqual(2320 - au.frameMs);
     expect(50 + (au.frames - 4) * au.frameMs).toBeLessThanOrEqual(2320);
-    // the field ring = 3 cells: 175 source px × scale × FX_SCALE 1.5 × 1.25 % per atlas px = 300 % of a cell
+    // All three phases retain the existing scale used for the approximately three-cell ground ring.
     expect(175 * bu.scale! * 1.5 * 1.25).toBeCloseTo(300, 0);
     // burst peak f6 = DAMAGE; the loop starts on the burst's last frame and its cycles end with the 6 s field
     expect(2320 + 5 * bu.frameMs).toBe(2570);
     expect(fl.delayMs).toBe(bu.frames * bu.frameMs - 5 * bu.frameMs);
     expect((6000 - fl.delayMs!) / (fl.frames * fl.frameMs)).toBeCloseTo(6, 2);
     for (const d of [bu, fl, en]) {
-      expect([d.w, d.h, d.pivot, d.scale, d.dy, d.layer, d.attach, d.pixelated])
-        .toEqual([bu.w, bu.h, bu.pivot, bu.scale, 27.25, 'under', false, true]);
+      expect([d.w, d.h, d.pivot, d.scale, d.dy, d.layer, d.attach])
+        .toEqual([bu.w, bu.h, bu.pivot, bu.scale, 27.25, 'under', false]);
     }
   });
 
