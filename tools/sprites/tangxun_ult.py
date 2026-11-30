@@ -4,8 +4,7 @@ Inputs (art/incoming/tangxun, not committed):
   ult_char.png    character, 2 rows 9 + 8 = 17 frames → public/sprites/hero-tangxun.png row 7 (tools/sprites/tangxun.py)
   ult_charge.png  Charge VFX around Tang Xun, 7 + 6 = 13 frames (wisps → dark-green / shadow vortex with blades → stable
                   star → the blades stream out to the right = release toward the target)
-  ult_main.png    Main VFX = the Heaven-Snaring Blade Array at the target, 6 + 6 = 12 frames (ground sigil → orbit →
-                  wider formation → lock pillar → tightening spiral)
+  The wind and orbiting knife layers come from tools/sprites/tangxun_ult_storm.py.
   ult_impact.png  row 1 (5 frames) = Ultimate Impact (all blades converge → burst → spiral) · row 2 (6 frames) = Residual
                   (broken ribbons, last blades, particles fading) — the user's 4th sheet carries both
   public/sprites/fx-tangxun-s1-impact3.png = the small jade contact spark of the 4 minor hits (reused)
@@ -26,6 +25,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -34,6 +34,7 @@ from scipy import ndimage
 sys.path.insert(0, os.path.dirname(__file__))
 import bailong as B  # noqa: E402
 from jade import jadeify  # noqa: E402
+from tangxun_ult_storm import PIVOT as STORM_PIVOT, bake as bake_storm, render_layers  # noqa: E402
 
 B.SRC = 'art/incoming/tangxun'
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/tangxun_ult'
@@ -160,10 +161,6 @@ CH2 = [190, 560, 928, 1310, 1660, 1995]
 # start at his throwing hand at chest height and travel out toward the target (pivot left of their left end)
 CHARGE = cut('ult_charge', [(0, 338, CH1, [(x, 300) for x in CH1]),
                             (346, 679, CH2, [(x, 625) for x in CH2[:3]] + [(1121 - 65, 665), (1500 - 125, 665), (1835 - 205, 665)])])
-MA1 = mids([(70, 229), (309, 553), (588, 845), (880, 1147), (1165, 1445), (1460, 1756)])
-MA2 = mids([(20, 290), (309, 576), (595, 896), (907, 1176), (1203, 1472), (1494, 1742)])
-# main pivot = the ground sigil under the target (ring centre)
-MAIN = cut('ult_main', [(132, 398, MA1, [(x, 362) for x in MA1]), (481, 806, MA2, [(x, 752) for x in MA2])])
 IM1 = [278, 791, 1240, 1620, 1985]
 IM2 = [202, 625, 1026, 1385, 1700, 2000]
 IMPACT = cut('ult_impact', [(68, 365, IM1, [(x, 216) for x in IM1])])
@@ -176,11 +173,11 @@ def size(fr, thr=60):
 
 
 # sizes (game px) — "more spectacular" pass (user 2026-10): charge peak (f7) ≈ 1.6 body tall around Tang Xun · array at
-# its widest (main f9) ≈ 1.95 body tall · impact f1 = 2.0 body wide (top of the spec's 1.5–2 character heights) ·
+# its widest, the new storm spans about 3 cells · impact f1 = 2.0 body wide (top of the spec's 1.5–2 character heights) ·
 # residual at the impact's scale · every painted layer gets a soft jade bloom (GLOW)
-SC = {'charge': 1.6 * BODY / size(CHARGE[6])[1], 'main': 1.95 * BODY / size(MAIN[8])[1],
+SC = {'charge': 1.6 * BODY / size(CHARGE[6])[1],
       'impact': 2.0 * BODY / size(IMPACT[0])[0]}
-GLOW = {'charge': (3, 0.45), 'main': (3, 0.6), 'impact': (4, 0.85), 'residual': (2, 0.4)}
+GLOW = {'charge': (3, 0.45), 'impact': (4, 0.85), 'residual': (2, 0.4)}
 SC['residual'] = SC['impact']
 
 # ------------------------------------------------------------------ plans: T → (frame 1-based, alpha, scale mul)
@@ -198,13 +195,7 @@ for (t0, f), (t1, _) in zip(CH_BUILD, CH_BUILD[1:] + [(CH_END, None)]):
     for t in range(t0, t1):
         CHARGE_PLAN[t] = (f, 1.0 if t < THROW else 1 - (t - THROW + 1) / (CH_END - THROW + 1), 1.0 if t < THROW else 1 - 0.04 * (t - THROW + 1))
 MAIN0 = 94                               # the storm forms where the blades dived in
-MAIN_KEYS = [(94, 1), (97, 2), (100, 3), (103, 4), (106, 5), (109, 6), (112, 7), (116, 8), (122, 9), (128, 10), (136, 11),
-             (144, 12), (154, None)]
-MAIN_PLAN = {}
-for (t0, f), (t1, _) in zip(MAIN_KEYS, MAIN_KEYS[1:]):
-    for t in range(t0, t1):
-        a = (min(1.0, 0.35 + 0.13 * (t - MAIN0)) if t < 148 else [0.85, 0.7, 0.55, 0.4, 0.3, 0.2][t - 148])
-        MAIN_PLAN[t] = (f, a, 1.0)
+STORM = render_layers()
 IMP_KEYS = [(154, 1, 0.8), (155, 1, 0.88), (156, 1, 0.95), (157, 1, 1.0), (158, 1, 1.0), (159, 2, 1.0), (160, 2, 1.0),
             (161, 3, 1.0), (162, 4, 1.0), (163, 5, 1.0)]
 IMP_PLAN = {t: (f, 1.0, s) for t, f, s in IMP_KEYS}
@@ -383,24 +374,6 @@ def blend_tiles(t0, t1, w):
     return np.array(out), l, u
 
 
-MAIN_HOLD = {}
-for (t0, f), (t1, _) in zip(MAIN_KEYS, MAIN_KEYS[1:]):
-    for t in range(t0, t1):
-        MAIN_HOLD[t] = (t - t0, t1 - t0)
-
-
-def main_tile(t):
-    f, a, m = MAIN_PLAN[t]
-    cur = tile(MAIN[f - 1], SC['main'] * m, a, GLOW['main'])
-    i, n = MAIN_HOLD[t]
-    fade = min(4, n - 1)                                  # last ≤ 4 T of each hold dissolve into the next frame
-    if f < len(MAIN) and t + 1 in MAIN_PLAN and i >= n - fade:
-        w = (i - (n - fade) + 1) / (fade + 1)
-        nxt = tile(MAIN[f], SC['main'] * m, a, GLOW['main'])
-        return blend_tiles(cur, nxt, w)
-    return cur
-
-
 def charge_tile(t):
     """build: each frame dissolves into the next (≤ 2 T) · loop from T040: continuous cross-fade f8 → f9 → f10 → f9 …"""
     f, a, m = CHARGE_PLAN[t]
@@ -428,10 +401,11 @@ def tracks_at(t):
         (img, px, py), f = charge_tile(t)
         a = CHARGE_PLAN[t][1]
         out.append(('charge', f, img, px, py, feet, a, 'under'))
-    if t in MAIN_PLAN:
-        f, a, m = MAIN_PLAN[t]
-        img, px, py = main_tile(t)
-        out.append(('main', f, img, px, py, (TX, GROUND - 2), a, 'over'))
+    if MAIN0 <= t < MAIN0 + len(STORM['blades-front']):
+        elapsed = t - MAIN0
+        for name, layer in (('main', 'under'), ('blades-rear', 'under'), ('blades-front', 'over')):
+            i = elapsed // 2 if name == 'main' else elapsed
+            out.append((name, i + 1, np.asarray(STORM[name][i]), *STORM_PIVOT, (TX, GROUND - 2), 1., layer))
     for i, k in SPARK_PLAN.get(t, []):
         img = spark[:, k * SPARK_W:(k + 1) * SPARK_W]
         out.append(('spark', i + 1, img, SPARK_W / 2, img.shape[0] / 2, (TX + SPARK_AT[i][0], TCY + SPARK_AT[i][1]), 1.0, 'over'))
@@ -569,8 +543,7 @@ def bake_tiles(name, tiles, frame_ms=2000 / 60):
 
 game_fx = {
     'charge': {**bake_tiles('charge', [charge_tile(t)[0] for t in sorted(CHARGE_PLAN)[::2]]), 'dy': 27.25},
-    'main': {**bake_tiles('main', [main_tile(t) for t in sorted(MAIN_PLAN)[::2]]), 'dy': round(27.25 - 2 * 1.25, 2),
-             'delayMs': round((min(MAIN_PLAN) - SUR_T0) * 1000 / FPS)},
+    **bake_storm(Path('public/sprites'), STORM),
     'impact': {**bake('impact', IMP_PLAN, SC['impact'], IMPACT, sorted(IMP_PLAN), GLOW['impact']), 'dy': round(27.25 + (TCY - GROUND) * 1.25, 2)},
     'residual': {**bake('residual', RES_PLAN, SC['residual'], RESIDUAL, sorted(RES_PLAN), GLOW['residual']), 'dy': round(27.25 + (TCY - GROUND) * 1.25, 2),
                  'delayMs': round((min(RES_PLAN) - FINAL) * 1000 / FPS)},
@@ -600,7 +573,7 @@ for t in range(N):
 meta = {
     'name': 'tangxun_ult_sync_sheet',
     'readme': ['Timeline Sync Sheet — Ultimate Heaven-Snaring Blade Array · Tang Xun', '',
-               '60 FPS, 174 เฟรม (T000–T173) = 2.90 วินาที (ในเกม ×1.15) · ตัวละคร 17 ท่า + Charge f1–f10 (ลูป f8–f10) + มีดล้อม/ดิ่ง + Main 12 + Impact 5 + Residual 6 เฟรม',
+               '60 FPS, 174 เฟรม (T000–T173) = 2.90 วินาที (ในเกม ×1.15) · ตัวละคร 17 ท่า + Charge f1–f10 (ลูป f8–f10) + มีดล้อม/ดิ่ง + Wind 30 + Knives 60 + Impact 5 + Residual 6 เฟรม',
                'Frames = ทุกเฟรม · Character = ท่า C01–C17 + ความยาวในเกม · VFX Tracks / Events / Layers',
                'หน่วย: px = พิกเซลของแผ่นเกม (canvas 430×200, พื้น y = 168) · 80 px = 1 ช่อง · เป้าล็อกห่าง 2.75 ช่อง',
                'ที่มา: tools/sprites/tangxun_ult.py → tangxun_ult_timeline.json → tools/sprites/ult_sync_sheet.py'],
@@ -635,8 +608,12 @@ meta = {
                 'เท้าถังซวิ่น (วงพื้น)', 'T018 ก่อตัว f1–f8 → T040 ลูปค้าง f8 → f9 → f10 → f9 (cross-fade) → T064 ปามีด วงยุบจางถึง T069'],
                ['surround', 'L3b Blade Surround / Dive', [140, 255, 215], 'fx-tangxun-ult-surround (มีด S2 × 8, 60 FPS)', 'L4 · หน้า',
                 'กลางตัวเป้า (ปล่อยจากฝั่งถังซวิ่น)', 'T064 ปามีด 8 เล่ม → T076 ล้อมเป้า → โคจรเร็วขึ้น → T088 พุ่งเข้าเป้า → T094 แสงวาบ → T099'],
-               ['main', 'L4 Ultimate Main VFX', [80, 200, 150], 'fx-tangxun-ult-main (ult_main.png 12 fr)', 'L4 · หน้า',
-                'ตราบนพื้นใต้เป้า', 'T094 พายุเกิดตรงที่มีดพุ่งเข้า → ค่ายก่อตัว → T112 เสาล็อก → T122 บีบแน่น → จาง T148–T153'],
+               ['main', 'L4 Jade Wind', [80, 200, 150], 'fx-tangxun-ult-main (30 poses)', 'L4 · ใต้ตัว',
+                'ตราบนพื้นใต้เป้า', 'T094–T153 ลมก่อตัว บีบวง แล้วสลาย'],
+               ['blades-rear', 'L4 Rear Knives', [106, 175, 160], 'fx-tangxun-ult-blades-rear (60 poses)', 'L4 · หลังเป้า',
+                'ตราบนพื้นใต้เป้า', 'T094–T153 วงโคจรฝั่งไกล'],
+               ['blades-front', 'L4 Front Knives', [173, 237, 216], 'fx-tangxun-ult-blades-front (60 poses)', 'L4 · หน้าเป้า',
+                'ตราบนพื้นใต้เป้า', 'T094–T153 วงโคจรฝั่งใกล้'],
                ['mark', 'L5 Target / Mark State', [240, 150, 220], 'TargetRule FOCUS → MARKED (open_wound)', '-', '-',
                 'T092 สแกน · T098 เช็กแผลเปิด · T104 ล็อก'],
                ['spark', 'L6 Minor Hit Events', [120, 230, 200], 'fx-tangxun-s1-impact3 (ประกายหยกเล็ก ใช้ซ้ำ)', 'L6 · หน้า',
@@ -650,7 +627,7 @@ meta = {
                ['residual', 'L9 Residual FX', [170, 130, 200], 'fx-tangxun-ult-residual (ult_impact.png แถว 2, 6 fr)', 'L9 · หน้า',
                 'กลางตัวเป้า', 'T164 → T181 ไม่มีดาเมจ'],
                ['hitstop', 'L10 Hitstop', [255, 255, 255], 'AnimDef.impact', '-', '-', 'ครั้งย่อย 1 เฟรม · ปิดฉาก 6 เฟรม']],
-    'trackNames': {'charge': 'ชาร์จ', 'main': 'ค่ายมีด', 'mark': 'สแกน / ล็อก', 'spark': 'ประกายย่อย', 'minor': 'ดาเมจย่อย',
+    'trackNames': {'charge': 'ชาร์จ', 'main': 'พายุหยก', 'blades-rear': 'มีดด้านหลัง', 'blades-front': 'มีดด้านหน้า', 'mark': 'สแกน / ล็อก', 'spark': 'ประกายย่อย', 'minor': 'ดาเมจย่อย',
                    'final': 'ดาเมจปิด', 'surround': 'มีดล้อม / ดิ่ง', 'shock': 'คลื่นพื้น', 'impact': 'ระเบิด', 'residual': 'เศษค่าย', 'hitstop': 'หยุดเฟรม'},
     'layers': [[1, 'ตัวละคร (L1)'], [2, 'Root X (L2)'], [3, 'ชาร์จ (L3)'], [4, 'ค่ายมีด (L4)'], [5, 'ล็อกเป้า (L5)'],
                [6, 'ดาเมจย่อย (L6)'], [7, 'ดาเมจปิด (L7)'], [8, 'Impact (L8)'], [9, 'Residual (L9)'], [10, 'Hitstop (L10)'],

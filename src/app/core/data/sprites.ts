@@ -833,7 +833,8 @@ export const SHEETS: Record<string, SheetDef> = {
     fx: {
       skill: ['tx-s1-impact1', 'tx-s1-impact2', 'tx-s1-impact3'],
       skill2: ['tx-s2-impact1', 'tx-s2-impact2', 'tx-s2-impact3'],
-      ult: ['tx-ult-charge', 'tx-ult-surround', 'tx-ult-main', 'tx-ult-spark0', 'tx-ult-spark1', 'tx-ult-spark2', 'tx-ult-spark3', 'tx-ult-impact', 'tx-ult-shock', 'tx-ult-residual'],
+      ult: ['tx-ult-charge', 'tx-ult-surround', 'tx-ult-main', 'tx-ult-blades-rear', 'tx-ult-blades-front',
+        'tx-ult-spark0', 'tx-ult-spark1', 'tx-ult-spark2', 'tx-ult-spark3', 'tx-ult-impact', 'tx-ult-shock', 'tx-ult-residual'],
     },
   },
   'hero-garrick.png': {
@@ -1492,9 +1493,18 @@ export const FX: Record<string, FxDef> = {
     particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a] }, { name: 'ember-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], scale: 0.9 }],
   },
   'tx-ult-main': {
-    file: 'fx-tangxun-ult-main.png', frames: 30, w: 162, h: 175, frameMs: 38.33, at: 'target', orient: 'flip', on: 'vfx', delayMs: 575,
-    pivot: [0.4994, 0.7819], dy: 24.75, scale: 1.25 / 1.5,
+    file: 'fx-tangxun-ult-main.png', frames: 30, w: 248, h: 244, frameMs: 38.33, at: 'target', orient: 'flip', on: 'vfx', delayMs: 575,
+    pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3, layer: 'under',
     particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], duration: 1.6 }],
+  },
+  // Two halves of the same orbit share the wind's pivot, start and end. Knives sample twice per wind frame.
+  'tx-ult-blades-rear': {
+    file: 'fx-tangxun-ult-blades-rear.png', frames: 60, w: 248, h: 244, frameMs: 19.165, at: 'target',
+    orient: 'flip', on: 'vfx', delayMs: 575, pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3, layer: 'under',
+  },
+  'tx-ult-blades-front': {
+    file: 'fx-tangxun-ult-blades-front.png', frames: 60, w: 248, h: 244, frameMs: 19.165, at: 'target',
+    orient: 'flip', on: 'vfx', delayMs: 575, pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3,
   },
   'tx-ult-spark0': {
     file: 'fx-tangxun-s1-impact3.png', frames: 3, w: 37, h: 26, frameMs: 38.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 0,

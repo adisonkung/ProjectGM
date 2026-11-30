@@ -404,7 +404,8 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, base sheet)', () => {
     expect([fin.area, fin.guaranteedCrit]).toEqual(['ADJACENT_8', true]);
     expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['tx-ult-charge']);
     // blades thrown at T040 surround the target first; the array storm follows after they land
-    expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['tx-ult-surround', 'tx-ult-main']);
+    expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'VFX_SPAWN' }))
+      .toEqual(['tx-ult-surround', 'tx-ult-main', 'tx-ult-blades-rear', 'tx-ult-blades-front']);
     // charge holds until the throw (CHARGE_START T018 → fades by T070) · storm starts after the blades dive in (T094)
     expect(Math.round((FX['tx-ult-charge'].frames * FX['tx-ult-charge'].frameMs / K) * 60 / 1000) + 18).toBeCloseTo(70, -1);
     expect(Math.round(FX['tx-ult-main'].delayMs! / K * 60 / 1000) + 64).toBe(94);
@@ -415,6 +416,14 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, base sheet)', () => {
     expect(FX['tx-ult-residual'].delayMs! / K).toBeCloseTo(167, -1);
     // every ult FX slowed by the same factor as the clip (stays in sync)
     expect(FX['tx-ult-main'].frameMs / K).toBeCloseTo(33.33, 1);
+    const wind = FX['tx-ult-main'], rear = FX['tx-ult-blades-rear'], front = FX['tx-ult-blades-front'];
+    expect([wind.layer, rear.layer, front.layer]).toEqual(['under', 'under', undefined]);
+    for (const layer of [rear, front]) {
+      expect(layer.delayMs).toBe(wind.delayMs);
+      expect(layer.frames * layer.frameMs).toBeCloseTo(wind.frames * wind.frameMs, 6);
+      expect(layer.pivot).toEqual(wind.pivot);
+      expect(layer.fitCells).toBe(wind.fitCells);
+    }
     expect(FX['tx-ult-charge'].frameMs / K).toBeCloseTo(33.33, 1);
     const imp = clip.impact as { hitStopMs?: number; shakePx?: number; zoomPct?: number }[];
     expect(imp.slice(0, 4).every(i => (i.hitStopMs ?? 0) <= 25)).toBeTrue();

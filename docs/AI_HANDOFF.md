@@ -1,5 +1,13 @@
 # Current Development State
 
+## Tang Xun layered Blade Array — Codex, 2026-11-30
+
+Replaced the main Ultimate effect with wind ribbons behind the target and 13 independently animated jade-steel knives passing behind and in front of it. The wind has 30 frames and each knife strip has 60. All three tracks use one ground pivot, start 575 ms after the throw marker and finish together before the existing finisher. The initial throw, hit markers, impact, and combat rules retain their prior timing. Source prompts depict a transparent eight-pose jade wind funnel with an open eye, and an isolated silver wuxia knife with a dark jade handle. Source PNGs are in `assets/generated/tangxun-ult/`.
+
+Bake with `python3 tools/sprites/tangxun_ult_storm.py` (Pillow and NumPy), then `npm run sprites:optimize`. The full Ultimate baker uses the same three tracks. [Layered sprite preview](reviews/tangxun-blade-storm/storm-layers.gif).
+
+Desktop Sprite Lab at 1440×900, DPR 2 verified the three layers in Pixi on a marked target and their cleanup. Both TypeScript checks and all 1,176 Karma tests passed. [Sprite reference and game capture](reviews/tangxun-blade-storm/desktop-reference-comparison.webp).
+
 ## Production build recovery — Codex, 2026-11-30
 
 Reproduced a production build failure on fetched `master` `dc7b9ee`. Angular's Google Fonts inliner receives HTTP 403 in the workspace. When inlining is disabled, the island stylesheet is 29.50 kB against the 24 kB hard limit. The build fix disables build-time font inlining while retaining the browser stylesheet link. It separates station and airship rules into a second component stylesheet in the original cascade order. Sass output before and after the split is byte-for-byte equivalent when concatenated. The standard production build, both TypeScript checks and all 1,176 Karma tests passed. A production browser smoke test opened the airship merchant with both stylesheets applied. Cloudflare deployment logs were unavailable during diagnosis.
