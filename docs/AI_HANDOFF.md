@@ -2,7 +2,7 @@
 
 ## Tang Xun layered Blade Array — Codex, 2026-11-30
 
-Replaced the main Ultimate effect with wind ribbons behind the target and 13 independently animated jade-steel knives passing behind and in front of it. The wind has 30 frames and each knife strip has 60. All three tracks use one ground pivot, start 575 ms after the throw marker and finish together before the existing finisher. The initial throw, hit markers, impact, and combat rules retain their prior timing. Source prompts depict a transparent eight-pose jade wind funnel with an open eye, and an isolated silver wuxia knife with a dark jade handle. Source PNGs are in `assets/generated/tangxun-ult/`.
+Replaced the main Ultimate effect with wind ribbons behind the target and 13 independently animated jade-steel knives passing behind and in front of it. The revised attack uses two 90-frame strips for a continuous orbit: the knives begin high and wide at the release marker, then descend and tighten toward the shared ground pivot. The 30-frame wind joins 575 ms after release. Both end at the finisher, which now uses a 12-frame standalone emerald blast with the existing ground shockwave. Hit markers and combat rules retain their prior timing. Sources in `assets/generated/tangxun-ult/` depict a transparent jade wind funnel, an isolated silver wuxia knife, and a ground-level burst of jade pressure and steel fragments.
 
 Bake with `python3 tools/sprites/tangxun_ult_storm.py` (Pillow and NumPy), then `npm run sprites:optimize`. The full Ultimate baker uses the same three tracks. [Layered sprite preview](reviews/tangxun-blade-storm/storm-layers.gif).
 
