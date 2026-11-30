@@ -5,12 +5,15 @@ import { BATTLE_ENTRY_ART, BattleEntryState } from '../../battle/render/battle-e
 @Component({
   selector: 'app-battle-entry',
   templateUrl: './battle-entry.component.html',
-  styleUrl: './battle-entry.component.scss',
+  styleUrls: ['./battle-entry.component.scss', './battle-entry-nightmare.scss'],
+  host: { '[class.nightmare]': 'nightmare()' },
 })
 export class BattleEntryComponent implements OnDestroy {
   readonly state = input.required<BattleEntryState>();
   readonly mapName = input.required<string>();
   readonly stageLabel = input.required<string>();
+  /** Tower Nightmare: red-black loading screen and opening (user 2026-11-30) */
+  readonly nightmare = input(false);
   readonly completed = output<number>();
   readonly retry = output<void>();
   readonly cancelled = output<void>();

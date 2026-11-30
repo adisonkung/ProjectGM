@@ -44,6 +44,20 @@
         <app-board [groundExtraRows]="mode() === 'lab' ? 0 : fieldLayout().groundRows" [sceneryExtraRows]="sceneryExtraRows()" (finishedFx)="onFxFinished($event)" [units]="views()" [floats]="floats()" [fx]="fx()" [zones]="zones()" [projectiles]="projectiles()" [anims]="anims()" [speed]="speed()"
                    [scroll]="scroll()" [tickMs]="tickMs" [tick]="simTick()" [alpha]="alpha" [renderer]="renderer()" [frozen]="boardFrozen" [ultimate]="ultimate()" [gameTime]="result() || ending() ? undefined : gameClock()" [background]="background()" [debug]="debug()" [world]="worldDebug()" (pick)="pickEnemy($event)" />
 
+        @if (nightmare()) {
+          <!-- Tower Nightmare (user 2026-11-30): dark-red tint, heartbeat vignette, rising embers — under the HUD -->
+          <div class="nm-tint" aria-hidden="true"></div>
+          <div class="nm-veil" aria-hidden="true"></div>
+          <span class="nm-embers" aria-hidden="true">@for (e of embers; track $index) { <i [style.left.%]="e.x" [style.animation-delay.s]="e.delay" [style.animation-duration.s]="e.dur" [style.--s]="e.size + 'px'"></i> }</span>
+        }
+        @if (ringHud()) {
+          <!-- desktop tower / dungeon: design "C · Cinematic Ring" (user 2026-11-30) -->
+          <app-ring-hud [style.--ring]="ringSize() + 'px'" [units]="party()" [floorTag]="floorTag()" [stageName]="farmId() ? runTitle() : (stage().name ?? '')" [survive]="stage().mode === 'survive'"
+            [wave]="wave()" [totalWaves]="totalWaves()" [timeLeft]="timeLeft()" [timeLimit]="stage().timeLimit" [boss]="bossBar()" [goal]="modeHud()" [enemiesLeft]="enemiesLeft()"
+            [autoUlt]="autoUlt()" [speed]="speed()" [specialName]="specialDef.name" [specialDescription]="specialDef.description" [specialCharge]="specialCharge()" [specialReady]="specialReady()"
+            [actionsLocked]="ultimateLocked()" [alert]="cuttable()" [running]="running()" [nightmare]="nightmare()"
+            (ult)="useUlt($event)" (skill)="useSkill($event)" (modeChange)="cycleMode($event)" (auto)="toggleAuto()" (speedCycle)="cycleSpeed()" (menu)="openMenu()" (special)="useSpecial()" />
+        } @else {
         <!-- top HUD (scenery rows only — never over the lanes' units) -->
         <div class="hud-top">
           <div class="wave-group">
@@ -93,6 +107,7 @@
             <small>{{ specialReady() ? specialDef.name : (specialCharge() * 100).toFixed(0) + '%' }}</small>
           </button>
         </app-party-bar>
+        }
         @if (focusCard(); as f) {
           <!-- one compact line in the scenery band (top-left) — never over the lanes -->
           <div class="focus-card" [class.on]="f.isFocus" role="group" aria-label="เป้าหมาย">
@@ -135,7 +150,7 @@
         }
       }
       @for (ld of entryStates(); track ld.id) {
-        <app-battle-entry [state]="ld" [mapName]="entryMapName()" [stageLabel]="entryStageLabel()" (completed)="entryFinished($event)" (retry)="retryEntry()" (cancelled)="cancelEntry()" />
+        <app-battle-entry [nightmare]="nightmare()" [state]="ld" [mapName]="entryMapName()" [stageLabel]="entryStageLabel()" (completed)="entryFinished($event)" (retry)="retryEntry()" (cancelled)="cancelEntry()" />
       }
       @if (portraitPhone()) {
         <!-- phone held upright: the fight waits (paused) until it is turned sideways -->
@@ -159,7 +174,7 @@
         </div>
       }
       @if (menuOpen() && mode() !== 'lab') {
-        <div class="overlay slash-overlay" (click)="resume()">
+        <div class="overlay slash-overlay" [class.nm]="nightmare()" (click)="resume()">
           <div class="slash-bg" aria-hidden="true"></div>
           <div class="slash-stage" [style.--k]="slashScale()">
             <div class="slash-band" style="top:300px;height:300px;transform:rotate(-9deg)" aria-hidden="true"><i class="foil"></i><i class="ink"></i><i class="fill"><span class="sheen"></span></i><i class="stripes"></i><i class="rule t"></i><i class="rule b"></i></div>
@@ -210,7 +225,7 @@
 
       <!-- tower / farm result: Phantom Slash (crimson) victory / defeat -->
       @if (mode() !== 'lab' && result() && outcome(); as o) {
-        <div class="overlay slash-overlay" [class.lost]="!o.win">
+        <div class="overlay slash-overlay" [class.nm]="nightmare()" [class.lost]="!o.win">
           <div class="slash-bg" aria-hidden="true"></div>
           <div class="slash-stage" [style.--k]="slashScale()">
             <div class="slash-band" [class.grey]="!o.win" style="top:70px;height:250px;transform:rotate(-7deg)" aria-hidden="true"><i class="foil"></i><i class="ink"></i><i class="fill"><span class="sheen"></span></i><i class="stripes"></i><i class="rule t"></i><i class="rule b"></i></div>

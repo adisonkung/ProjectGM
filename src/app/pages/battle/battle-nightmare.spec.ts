@@ -50,4 +50,14 @@ describe('battle: Tower Nightmare', () => {
     expect(save.state().nightmareCleared).toBe(1);
     expect(save.state().cleared).toBe(10);
   });
+
+  it('desktop fights use the ring HUD; Nightmare adds the red field layers', () => {
+    const c = make({ mode: 'tower', floor: '3', difficulty: 'nightmare' }, 10, 2);
+    c.viewport.set({ width: 1440, height: 900 });
+    expect(c.fullscreen()).toBeFalse(); // still on the entry screen until the fight starts
+    expect(c.floorTag()).toBe('NIGHTMARE · FLOOR 3');
+    expect(c.embers.length).toBeGreaterThan(10);
+    c.viewport.set({ width: 800, height: 600 });
+    expect(c.ringHud()).toBeFalse();
+  });
 });

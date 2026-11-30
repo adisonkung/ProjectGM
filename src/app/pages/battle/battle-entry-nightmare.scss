@@ -1,0 +1,19 @@
+// Tower Nightmare loading screen + opening (user 2026-11-30): red-black over the normal entry styles.
+:host(.nightmare) {
+  .shade { background: radial-gradient(ellipse at 50% 45%, rgba(70, 4, 10, .92), rgba(2, 0, 1, .97) 70%); }
+  .black { background: radial-gradient(ellipse at 50% 40%, #2a0408, #050102 70%); }
+  .brand { color: #d98f88; span { color: #b86a63; } }
+  .load-copy { color: #c9a19c; b { color: #ff8f82; } }
+  .track i { background: linear-gradient(90deg, #6e0a12, #ff5a4e) !important; box-shadow: 0 0 10px rgba(255, 80, 70, .7); }
+  .runner i { filter: brightness(0) drop-shadow(0 -1px 0 #ff6a6288) drop-shadow(0 0 6px #ff3a3a77); }
+  .preparing { color: #d4a29d; i { background: #ff6a62; } }
+  .intro header { color: #e2a29b; }
+  .panel { background: linear-gradient(121deg, #5a0a12 1%, #c3343c 14%, #ffb3a8 27%, #ffe0d8 47%, #a1141e 70%, #3a0206 100%) !important; }
+  .surface { background: radial-gradient(ellipse at 60% 10%, rgba(200, 30, 40, .35), transparent 75%), linear-gradient(118deg, #14040a, #3a0910 45%, #120306 90%) !important; }
+  .panel strong { background-image: linear-gradient(180deg, #fff0ec, #ff7a70 50%, #8a0f18) !important; }
+  .seam { background: linear-gradient(transparent, #ff6a62, #ffd0c8, #ff6a62, transparent); box-shadow: 0 0 14px #ff3a3a99; }
+  .friction b { background: #ffe0d8; box-shadow: 0 0 4px #ffb3a8, 0 0 10px #ff3a3a; }
+  .friction i { background: #ff9a7a !important; box-shadow: 0 0 6px #ff3a3a; }
+  .aura { filter: hue-rotate(-40deg) saturate(2.2); }
+  .chapter { b { color: #ffd6cf; text-shadow: 0 0 14px rgba(255, 70, 60, .6); } span { color: #ff8f82; } > i { background: linear-gradient(90deg, transparent, #ff6a6288); } }
+}

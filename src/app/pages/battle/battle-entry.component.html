@@ -9,7 +9,7 @@
   </div>
   <p class="preparing"><i></i>กำลังเตรียมสนามรบ</p>
   <div class="intro" aria-hidden="true">
-    <header><span>ELDERVANE</span><span>{{ stageLabel() }}</span></header>
+    <header><span>{{ nightmare() ? 'ELDERVANE · NIGHTMARE' : 'ELDERVANE' }}</span><span>{{ stageLabel() }}</span></header>
     <div class="kick">
       <img class="aura" [src]="art.aura" alt="" draggable="false">
       <div class="crest"></div>

@@ -1,0 +1,34 @@
+// Tower Nightmare in battle (user 2026-11-30): dark-red tint over the field, a heartbeat vignette like the tower
+// page, rising embers, and the Phantom Slash pause / result screens in red-black. Normal fights are untouched.
+
+// ---------------------------------------------------------------- field (z under the HUD at 230–240)
+.nm-tint, .nm-veil, .nm-embers { position: absolute; inset: 0; z-index: 200; pointer-events: none; }
+.nm-tint { mix-blend-mode: multiply;
+  background: linear-gradient(180deg, rgba(70, 8, 16, .82) 0%, rgba(150, 40, 48, .7) 45%, rgba(120, 30, 38, .72) 70%, rgba(40, 4, 8, .85) 100%); }
+.nm-veil { background: radial-gradient(ellipse 115% 90% at 50% 50%, transparent 52%, rgba(120, 0, 10, .6)), radial-gradient(ellipse 70% 30% at 50% 105%, rgba(170, 20, 30, .3), transparent 70%);
+  animation: nm-heartbeat 3.2s ease-in-out infinite; }
+.nm-embers { overflow: hidden;
+  i { position: absolute; bottom: -12px; width: var(--s, 3px); height: var(--s, 3px); border-radius: 50%; background: #ff8a5c; box-shadow: 0 0 8px 2px rgba(255, 50, 30, .8);
+    opacity: 0; animation: nm-ember linear infinite; } }
+
+@keyframes nm-heartbeat { 0%, 100% { opacity: .8; } 12% { opacity: 1; } 24% { opacity: .85; } 36% { opacity: 1; } }
+@keyframes nm-ember { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 1; } 70% { opacity: .7; } 100% { opacity: 0; translate: 40px -78vh; } }
+
+// ---------------------------------------------------------------- Phantom Slash pause / victory / defeat
+.slash-overlay.nm {
+  --band: linear-gradient(180deg, #5c040b, #2a0105 55%, #0e0002); --shadow: #3a0206; --btn: linear-gradient(180deg, #a1121e, #3a0307);
+  .slash-bg { background: radial-gradient(circle at 30% 35%, rgba(130, 8, 18, .55), rgba(2, 1, 1, .97) 65%);
+    &::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 120% 90% at 50% 50%, transparent 55%, rgba(140, 0, 12, .55)); animation: nm-heartbeat 3.2s ease-in-out infinite; } }
+  .foil { background: linear-gradient(135deg, #ffd9d0, #d23a40 30%, #ffb6aa 48%, #7a0d14 66%, #f0857a); }
+  .gold { background-image: linear-gradient(180deg, #ffe6df, #ff6f66 55%, #8e1219); }
+  .slash-ghost { -webkit-text-stroke-color: rgba(255, 90, 90, .25); }
+  .slash-tag { background: linear-gradient(90deg, #ffb6aa, #d23a40 60%, #ff8f82); color: #1a0204; }
+  .slash-band .rule { background: rgba(255, 150, 140, .5); }
+  .slash-band .stripes { background: repeating-linear-gradient(115deg, rgba(0, 0, 0, .4) 0 16px, transparent 16px 42px); }
+}
+.slash-overlay.nm.lost .slash-bg::before { background: radial-gradient(ellipse 120% 90% at 50% 50%, rgba(0, 0, 0, .35) 50%, rgba(110, 0, 10, .6)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-veil, .slash-overlay.nm .slash-bg::before { animation: none; }
+  .nm-embers { display: none; }
+}

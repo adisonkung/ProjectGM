@@ -1,5 +1,29 @@
 # Current Development State
 
+## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
+
+The user had picked layout C on the battle canvas (`BattleCinema.dc.html`) earlier, but it had never been built. It is built now. The user also asked for the Nightmare battle look proposed earlier.
+
+**HUD** (`src/app/battle/ring-hud/`, `app-ring-hud`)
+- Used for desktop tower and dungeon fights: `BattleComponent.ringHud()` is `fullscreen()` with a window of at least 1024 × 600. Phones and the lab keep the old card dock (`app-party-bar`, `.hud-top`, `.hud-right`), so the old specs still hold.
+- Layout:
+  - Top centre: floor plate (`floorTag`, e.g. "NIGHTMARE · FLOOR 3"), a wave track with a diamond marker, wave + mm:ss (red pulse at ≤ 10 s).
+  - Under it: a boss plate (name, phase, HP, half mark), else the mode goal, else "กำจัดศัตรู · เหลือ N".
+  - Pause: round button top-right (opens the existing Phantom Slash pause menu).
+  - Bottom centre: round portraits. Each has a ULT conic gauge, rays and halo plus "ULT พร้อม" when full, S1 / S2 skill buttons on both sides with a cooldown sweep and seconds, a number diamond, a crimson name ribbon and HP.
+  - The Blade Trace ring (charge %) sits right of the heroes. AUTO + speed are bottom-right.
+- `--ring` = `clamp(64, foot − 52, 96)` px from `fieldLayout().foot`, so the dock stays under the lanes.
+- AI modes: the per-slot AUTO / เก็บไว้ / กดเอง chips are gone from the dock. Right-click or Shift-click a skill or portrait cycles the mode, and a small R / M / C tag shows on any non-AUTO slot.
+- Classes that clash with global battle styles are prefixed `rh-`.
+
+**Nightmare battle** (only when `nightmare()`; Normal is untouched)
+- Field: `.nm-tint` (multiply dark-red gradient), `.nm-veil` (heartbeat red vignette like the tower page) and `.nm-embers` (22 rising embers). All three sit at z 200, under the HUD. Styles in `battle-nightmare.scss`.
+- Ring HUD trims turn red (`:host(.nightmare)`).
+- Loading screen + BATTLE START opening: `app-battle-entry [nightmare]` → `battle-entry-nightmare.scss`, covering the red-black shade, loader, panels, title text, seam, sparks and chapter. The header reads "ELDERVANE · NIGHTMARE".
+- Pause / victory / defeat: `.slash-overlay.nm` gives a darker band, red foil and text, a red tag and a heartbeat vignette.
+
+**Specs**: `ring-hud.component.spec.ts`, plus one case in `battle-nightmare.spec.ts`.
+
 ## Missions: daily / weekly / monthly — Claude, 2026-11-30
 
 User asked for a missions page with daily, weekly and monthly missions and rewards, modelled on other games (Seven Knights Re:BIRTH, Epic Seven …).

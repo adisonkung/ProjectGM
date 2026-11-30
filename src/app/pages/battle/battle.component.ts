@@ -60,6 +60,7 @@ import { isBossRank, MonsterSkillDefinition } from '../../core/models/monster';
 import { AreaPattern } from '../../core/models/combat';
 import { hasFlag } from '../../battle/engine/buffs';
 import { isPlayerUnit, PLAYER_TEAM } from '../../battle/engine/stage/party';
+import { RingHudComponent } from '../../battle/ring-hud/ring-hud.component';
 import { expToNext } from '../../core/rules/leveling';
 import { HeroPortraitComponent } from '../../shared/hero-portrait.component';
 import { SlashTraceComponent } from '../../battle/slash-trace/slash-trace.component';
@@ -77,9 +78,9 @@ import { EquipmentArtComponent } from '../../shared/equipment-art.component';
 import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
-  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent],
+  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
   templateUrl: './battle.component.html',
-  styleUrls: ['./battle.component.scss', './battle-slash.scss'],
+  styleUrls: ['./battle.component.scss', './battle-slash.scss', './battle-nightmare.scss'],
 })
 export class BattleComponent implements OnDestroy {
   onFxFinished(ids: number[]): void {
@@ -300,6 +301,14 @@ export class BattleComponent implements OnDestroy {
    * the loading screen and cut-in only.)
    */
   readonly fullscreen = computed(() => !this.placing() && this.mode() !== 'lab');
+  /** desktop tower / dungeon fights use the "C · Cinematic Ring" HUD (user 2026-11-30); phones and the lab keep the card dock */
+  readonly ringHud = computed(() => this.fullscreen() && this.viewport().width >= 1024 && this.viewport().height >= 600);
+  /** ring portrait diameter, from the party dock height */
+  readonly ringSize = computed(() => Math.round(Math.max(64, Math.min(96, this.fieldLayout().foot - 52))));
+  readonly floorTag = computed(() => (this.farmId() ? 'DUNGEON' : `${this.nightmare() ? 'NIGHTMARE · ' : ''}FLOOR ${this.floor()}`));
+  /** Nightmare embers (fixed scatter) */
+  readonly embers = Array.from({ length: 22 }, (_, i) => ({ x: (i * 37 + 5) % 100, delay: -((i * 7) % 13) * .7, dur: 6 + (i % 5) * 1.3, size: 2 + (i % 3) }));
+  readonly enemiesLeft = computed(() => this.views().filter(v => v.side === 'enemy' && v.alive).length);
 
   // ---------------------------------------------------------------- pre-battle loading screen
   readonly loading = signal<BattleEntryState | null>(null);
