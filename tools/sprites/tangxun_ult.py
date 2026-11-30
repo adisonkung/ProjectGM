@@ -34,7 +34,7 @@ from scipy import ndimage
 sys.path.insert(0, os.path.dirname(__file__))
 import bailong as B  # noqa: E402
 from jade import jadeify  # noqa: E402
-from tangxun_ult_storm import IMPACT_PIVOT, PIVOT as STORM_PIVOT, bake as bake_storm, render_layers  # noqa: E402
+from tangxun_ult_storm import IMPACT_PIVOT, PIVOT as STORM_PIVOT, WIND_FIT_CELLS, bake as bake_storm, render_layers  # noqa: E402
 
 B.SRC = 'art/incoming/tangxun'
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/tangxun_ult'
@@ -172,7 +172,7 @@ def size(fr, thr=60):
 
 
 # sizes (game px) — "more spectacular" pass (user 2026-10): charge peak (f7) ≈ 1.6 body tall around Tang Xun · array at
-# its widest, the new storm spans about 3 cells · impact f1 = 2.0 body wide (top of the spec's 1.5–2 character heights) ·
+# its widest, the new storm spans about 3.55 cells · impact f1 = 2.0 body wide (top of the spec's 1.5–2 character heights) ·
 # residual at the impact's scale · every painted layer gets a soft jade bloom (GLOW)
 SC = {'charge': 1.6 * BODY / size(CHARGE[6])[1],
       'impact': 2.0 * BODY / size(IMPACT[0])[0]}
@@ -308,7 +308,11 @@ def tracks_at(t):
         out.append(('charge', f, img, px, py, feet, a, 'under'))
     if THROW <= t < FINAL:
         slot = (t - THROW) // 2
-        out.append(('main', slot + 1, np.asarray(STORM['main'][slot]), *STORM_PIVOT, (TX, GROUND - 2), 1., 'under'))
+        ratio = WIND_FIT_CELLS / 3
+        wind = STORM['main'][slot]
+        wind = wind.resize((round(wind.width * ratio), round(wind.height * ratio)), Image.Resampling.LANCZOS)
+        px, py = (n * ratio for n in STORM_PIVOT)
+        out.append(('main', slot + 1, np.asarray(wind), px, py, (TX, GROUND - 2), 1., 'under'))
     if THROW <= t < FINAL:
         slot = t - THROW
         for name, layer in (('blades-rear', 'under'), ('blades-front', 'over')):

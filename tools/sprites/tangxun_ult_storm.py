@@ -11,6 +11,7 @@ SIZE = 248, 244
 PIVOT = 124, 203
 KNIFE_FRAMES = 90
 WIND_FRAMES = KNIFE_FRAMES // 2
+WIND_FIT_CELLS = 3.55
 IMPACT_SIZE = (280, 264)
 IMPACT_PIVOT = (140, 225)
 
@@ -27,12 +28,12 @@ def opacity(image, amount):
 
 
 def wind_frames():
-    sheet = Image.open(SOURCE / 'wind.png').convert('RGBA')
+    sheet = Image.open(SOURCE / 'wind-tempest.png').convert('RGBA')
     keys = []
-    for index in (3, 4, 5):
-        row, col = divmod(index, 4)
-        top, bottom, ground = ((0, 428, 395), (441, sheet.height, 833))[row]
-        left, right = round(col*sheet.width/4), round((col+1)*sheet.width/4)
+    for index in range(6):
+        row, col = divmod(index, 3)
+        top, bottom, ground = ((0, 512, 453), (512, 1024, 966))[row]
+        left, right = round(col*sheet.width/3), round((col+1)*sheet.width/3)
         tile = sheet.crop((left, top, right, bottom))
         alpha = np.array(tile.getchannel('A'), dtype=np.float32)
         yy, xx = np.indices(alpha.shape)
@@ -40,21 +41,22 @@ def wind_frames():
         alpha *= np.clip(edge/9, 0, 1)*np.clip((alpha-12)/52, 0, 1)
         tile.putalpha(Image.fromarray(alpha.astype(np.uint8)))
 
-        # Register the three original peak poses at the same size and ground line.
+        # Register all painted wind poses to one full-size envelope and ground line.
         visible = tile.getchannel('A').point(lambda value: 255 if value >= 54 else 0).getbbox()
         scale_y = 192/(ground-top-visible[1])
-        tile = ImageEnhance.Color(tile).enhance(1.30)
+        tile = ImageEnhance.Color(tile).enhance(1.10)
         tile = tile.resize((229, round(tile.height*scale_y)), Image.Resampling.LANCZOS)
         key = Image.new('RGBA', SIZE)
         key.alpha_composite(tile, (PIVOT[0]-tile.width//2, PIVOT[1]-round((ground-top)*scale_y)))
         keys.append(opacity(key, .90).convert('RGBa'))
 
-    # Three cycles of the original painted ribbon poses, including the wrap to the first.
+    # Three cycles through the six painted ribbon poses, including the wrap to the first.
     # Premultiply before blending so the moving translucent edges keep their color.
-    frames_per_key = 5
+    frames_per_cycle = 15
     for i in range(WIND_FRAMES):
-        index = (i//frames_per_key) % len(keys)
-        weight = smooth((i % frames_per_key)/frames_per_key)
+        phase = (i % frames_per_cycle)*len(keys)/frames_per_cycle
+        index = int(phase)
+        weight = smooth(phase-index)
         yield Image.blend(keys[index], keys[(index+1) % len(keys)], weight).convert('RGBA')
 
 
@@ -138,6 +140,8 @@ def bake(out, layers=None):
         result[name] = {'frames': len(frames), 'w': width, 'h': height,
                         'frameMs': 1000/(60 if name.startswith('blades-') else 30),
                         'pivot': [pivot[0]/width,pivot[1]/height], 'dy': 24.75}
+        if name == 'main':
+            result[name]['fitCells'] = WIND_FIT_CELLS
     return result
 
 

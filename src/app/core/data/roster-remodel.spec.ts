@@ -418,12 +418,13 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, base sheet)', () => {
     expect(FX['tx-ult-main'].frameMs / K).toBeCloseTo(33.33, 1);
     const wind = FX['tx-ult-main'], rear = FX['tx-ult-blades-rear'], front = FX['tx-ult-blades-front'];
     expect([wind.layer, rear.layer, front.layer]).toEqual(['under', 'under', undefined]);
+    expect(wind.fitCells).toBe(3.55);
     for (const layer of [rear, front]) {
       expect(layer.delayMs ?? 0).toBe(0);
       expect(layer.frames * layer.frameMs).toBeCloseTo(wind.frames * wind.frameMs, 6);
       expect(layer.frames).toBe(90);
       expect(layer.pivot).toEqual(wind.pivot);
-      expect(layer.fitCells).toBe(wind.fitCells);
+      expect(layer.fitCells).toBe(3);
     }
     expect(FX['tx-ult-impact'].hitIndex).toBe(4);
     expect(FX['tx-ult-impact'].frames).toBe(12);
