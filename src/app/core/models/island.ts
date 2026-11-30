@@ -297,6 +297,24 @@ export interface PlayerIsland {
   pendingEvents: IslandEvent[];
   /** future cosmetic store: building id → skin id (overrides the theme) */
   buildingSkinOverrides?: Record<string, string>;
+  /** hero stations: building id → who works there + produce waiting (rules: core/rules/stations.ts) */
+  stations?: Record<string, StationState>;
+  /** the airship merchant: which 8 h stock window was last seen and which of its slots were bought (rules: core/rules/merchant.ts) */
+  merchant?: { window: number; bought: number[]; seen?: number };
+  /** the player's own airship look (island/airship-art.ts: 4 part ids + 3 colour ids) */
+  airship?: { envelope: string; hull: string; wings: string; deco: string; main: string; accent: string; hullColor: string };
+}
+
+/** one building's hero station (saved) */
+export interface StationState {
+  /** stationed hero uids (≤ 3; a hero works in one building at a time and still fights) */
+  uids: number[];
+  /** epoch ms the store was last brought up to date */
+  since: number;
+  /** produce waiting to be collected (item id / 'gold' / 'exp' → amount, may be fractional) */
+  stored: Record<string, number>;
+  /** upgrade level 1–5 (absent = 1) */
+  level?: number;
 }
 
 // ------------------------------------------------------------------ runtime (never saved)

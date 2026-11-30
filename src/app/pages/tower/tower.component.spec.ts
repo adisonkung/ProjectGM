@@ -39,10 +39,10 @@ describe('TowerComponent', () => {
     TestBed.inject(SaveService).update(s => ({ ...s, cleared: 3 })); fixture.detectChanges();
     expect(component.selected().floor).toBe(4);
     let enter = (fixture.nativeElement as HTMLElement).querySelector('.floor-preview a')!;
-    expect(enter.getAttribute('href')).toBe('/battle?floor=4&mode=tower');
+    expect(enter.getAttribute('href')).toBe('/battle?floor=4&mode=tower&go=1');
     component.focusedFloor.set(1); fixture.detectChanges();
     enter = (fixture.nativeElement as HTMLElement).querySelector('.floor-preview a')!;
-    expect(enter.getAttribute('href')).toBe('/battle?floor=1&mode=tower');
+    expect(enter.getAttribute('href')).toBe('/battle?floor=1&mode=tower&go=1');
     expect(enter.textContent).toContain('สู้อีกครั้ง');
   });
 
@@ -91,7 +91,7 @@ describe('Tower desktop Milestone Climb', () => {
     expect(el.querySelector('.prep .ornate')!.textContent).toContain('รางวัลลงซ้ำ');
     expect(el.querySelectorAll('.reward-tiles li').length).toBe(1);
     expect(el.querySelector('.reward-tiles b')!.textContent).toContain('+' + TOWER_REWARDS[2].clear.heroExp);
-    expect(el.querySelector('.climb-cta')!.getAttribute('href')).toBe('/battle?floor=2&mode=tower');
+    expect(el.querySelector('.climb-cta')!.getAttribute('href')).toBe('/battle?floor=2&mode=tower&go=1');
   });
 
   it('lists every wave with its monsters and marks the boss wave', () => {
@@ -122,7 +122,7 @@ describe('Tower desktop Milestone Climb', () => {
     expect(el.querySelector('.warp-out')!.textContent).toContain('ชั้น 2');
     expect(nav).not.toHaveBeenCalled();
     tick(820);
-    expect(nav).toHaveBeenCalledWith(['/battle'], { queryParams: { floor: 2, mode: 'tower' } });
+    expect(nav).toHaveBeenCalledWith(['/battle'], { queryParams: { floor: 2, mode: 'tower', go: 1 } });
     tick(3000);
   }));
 });

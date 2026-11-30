@@ -71,11 +71,14 @@ const TICK = 0.05;
  * ห้องทดลองต่อสู้: เลือกชั้น จัดตำแหน่งบนกระดาน แล้วดูทีมปัจจุบันสู้กับศัตรูบนกระดาน 5×16 (สองแถวบนเป็นฉาก)
  * ผลการต่อสู้ไม่มีผลกับเซฟ (แต่การจัดตำแหน่งบันทึกลงทีม) ใช้ทดสอบเอนจินและปรับสมดุล
  */
+import { DungeonRewardIconComponent } from '../dungeons/dungeon-reward-icon.component';
+import { EquipmentArtComponent } from '../../shared/equipment-art.component';
+import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
-  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent],
+  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent],
   templateUrl: './battle.component.html',
-  styleUrl: './battle.component.scss',
+  styleUrls: ['./battle.component.scss', './battle-slash.scss'],
 })
 export class BattleComponent implements OnDestroy {
   onFxFinished(ids: number[]): void {
@@ -281,7 +284,12 @@ export class BattleComponent implements OnDestroy {
   });
   readonly background = computed(() => BACKGROUNDS[this.stage().background ?? ''] ?? null);
   /** ก่อนกดเริ่ม: แสดงกระดานจัดตำแหน่ง */
-  readonly placing = computed(() => !this.running() && !this.result() && !this.loading());
+  readonly placing = computed(() => !this.running() && !this.result() && !this.loading() && !this.directEntry());
+  /**
+   * Entered from the tower or a daily dungeon (`?go=1`): skip the placement screen and go straight to the loading screen with the saved
+   * team and positions (user 2026-11-30). Cleared once loading starts; with no usable team the placement screen shows.
+   */
+  readonly directEntry = signal(false);
   /**
    * The fight owns the whole window (mobile-landscape style on every screen): from the loading screen through the
    * result popup. The app's menu bar is covered and the page does not scroll. (The lab keeps its tool layout — it gets
@@ -501,6 +509,21 @@ export class BattleComponent implements OnDestroy {
     if (this.mode() === 'tower') {
       const top = Math.min(this.progression.cleared() + 1, STAGES.length);
       if (!(q >= 1) || q > top) this.floor.set(top);
+    }
+    if ((this.mode() === 'tower' || this.mode() === 'farm') && qp.get('go') === '1') {
+      this.directEntry.set(true);
+      // the board must be mounted before enter() can prepare its renderer
+      effect(() => {
+        if (!this.directEntry() || !this.battleBoard()) return;
+        untracked(() => setTimeout(() => {
+          if (!this.directEntry()) return;
+          this.enter();
+          // no usable team yet: build one on the team page instead of the old placement screen (user 2026-11-30)
+          if (!this.loading()) { void this.router.navigate(['/team']); return; }
+          this.skippedPlacement.set(true);
+          this.directEntry.set(false);
+        }));
+      });
     }
     // full-screen fight: the window belongs to the battle (no page scroll, menu bar covered)
     effect(() => { const on = this.fullscreen(); if (typeof document !== 'undefined') document.documentElement.classList.toggle('battle-full', on); });
@@ -755,8 +778,11 @@ export class BattleComponent implements OnDestroy {
     this.prepare();
     this.enter();
   }
-  /** leave the stage → back to the pre-fight placement screen (no rewards, nothing saved) */
+  /** entered straight from the tower / a dungeon: leaving goes back there, not to a placement screen the player never saw */
+  readonly skippedPlacement = signal(false);
+  /** leave the stage → back to the pre-fight placement screen, or the tower after a direct entry (no rewards, nothing saved) */
   exitStage(): void {
+    if (this.skippedPlacement()) { this.backToTower(); return; }
     this.prepare();
   }
 
@@ -868,8 +894,10 @@ export class BattleComponent implements OnDestroy {
   goNext(): void {
     const n = this.nextFloor();
     if (n == null) return;
-    this.router.navigate([], { queryParams: { floor: n, mode: 'tower' } });
+    this.router.navigate([], { queryParams: { floor: n, mode: 'tower', go: this.skippedPlacement() ? 1 : null } });
     this.selectFloorKeepMode(n);
+    // came straight from the tower: the next floor starts straight away too
+    if (this.skippedPlacement()) this.enter();
   }
 
   /** where "back" goes: the tower, or this dungeon's own menu */
@@ -1648,4 +1676,29 @@ export class BattleComponent implements OnDestroy {
       this.laterVisual(900, Math.max(...ids), () => this.floats.update(f => f.filter(x => !ids.has(x.id))));
     }
   }
+
+  // ---------------------------------------------------------------- Phantom Slash (crimson) pause / victory / defeat — design 2026-11-30
+  /** the 1440×900 composition scaled to fit the window */
+  readonly slashScale = computed(() => Math.min(this.viewport().width / 1440, this.viewport().height / 900));
+  readonly rarityName = RARITY_NAME;
+  readonly portraitOf = (heroId: string | undefined) => (heroId && heroArt(heroId)?.portrait ? '/' + heroArt(heroId)!.portrait : '');
+  readonly clockText = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+  readonly slashTag = computed(() => (this.mode() === 'farm' ? 'DUNGEON' : `FLOOR ${this.floor()}`));
+  readonly rewardLabel = computed(() => {
+    const b = this.reward()?.breakdown;
+    if (!b) return '';
+    return b.kind === 'DAILY_BONUS' ? 'โบนัสรายวัน ×' + b.multiplier : b.kind === 'REPEAT' ? 'รอบซ้ำ ×' + b.multiplier : b.kind === 'TOWER_FIRST' ? 'ครั้งแรก' : 'เคลียร์ซ้ำ';
+  });
+  /** the mode's own score line (kills / carriers / strikes / enrage) */
+  readonly modeFact = computed(() => {
+    const m = this.outcome()?.mode;
+    if (!m) return '';
+    switch (m.kind) {
+      case 'SURVIVAL': return `ฆ่า ${m.kills} ตัว`;
+      case 'TREASURE': return `จับก็อบลินขนสมบัติ ${m.carriersKilled}/${m.carriersTotal}`;
+      case 'CHALLENGE': return m.maxStrikes ? `ร่ายสำเร็จ ${m.strikes}/${m.maxStrikes}` : '';
+      case 'BOSS_DUEL': return m.enraged ? 'บอสคลั่งแล้ว' : 'ล้มก่อนบอสคลั่ง';
+      default: return '';
+    }
+  });
 }

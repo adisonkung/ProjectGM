@@ -30,19 +30,7 @@ a { text-decoration: none; }
   box-shadow: inset 0 1px 0 rgba(255,241,207,.16), inset 0 0 0 1px rgba(230,200,138,.34), 0 10px 28px rgba(0,0,0,.5); }
 
 // ---------------------------------------------------------------- profile
-.profile { position: absolute; left: 34px; top: 30px; display: flex; align-items: center; gap: 20px; }
-.frame { position: relative; width: 96px; height: 96px; box-shadow: inset 0 0 0 1px rgba(230,200,138,.55);
-  .stud { position: absolute; width: 6px; height: 6px; background: $gold-hi; box-shadow: 0 0 6px rgba(243,220,164,.8);
-    &.tl { left: -3px; top: -3px; } &.tr { right: -3px; top: -3px; } &.bl { left: -3px; bottom: -3px; } &.br { right: -3px; bottom: -3px; } }
-  .well { position: absolute; inset: 6px; padding: 2px; background: linear-gradient(135deg, $cream, #C99A52 45%, #7A5424 70%, #E9CC8C); }
-  img { width: 100%; height: 100%; object-fit: cover; display: block; box-shadow: 0 0 0 1px #120D0A; }
-}
-.profile:hover .frame { box-shadow: inset 0 0 0 1px $acc, 0 0 18px rgba($acc, .35); }
-.who { display: flex; flex-direction: column; gap: 2px;
-  small { display: flex; align-items: center; gap: 8px; font: 700 11px $tech; letter-spacing: .34em; color: #C9AE7A; }
-  b { font: 600 24px/1.25 $thai; color: #F7F1E6; }
-  .rule { width: 150px; height: 1px; background: linear-gradient(90deg, $gold, rgba(230,200,138,0)); }
-}
+.profile { position: absolute; left: 34px; top: 30px; }
 
 // ---------------------------------------------------------------- top right
 .top-right { position: absolute; right: 32px; top: 32px; display: flex; align-items: center; gap: 14px; }

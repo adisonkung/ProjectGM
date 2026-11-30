@@ -108,7 +108,7 @@ export const ISLAND_BUILDINGS: IslandBuildingDefinition[] = [
       st(0, 0, 'หอคอยถูกผนึก', 1), st(1, 3, 'ประตูหอคอยตื่น', 2), st(2, 5, 'โครงหอคอยปรากฏ', 3),
       st(3, 7, 'เวทมนตร์ไหลเวียน', 4), st(4, 9, 'ออร่าแห่งจุดสูงสุด', 5), st(5, 10, 'หอคอยถูกพิชิต', 6),
     ],
-    actions: [{ label: 'ดูชั้นหอคอย', route: '/tower', icon: 'tower', unlockFloor: 0 }, { label: 'ท้าชิงชั้นถัดไป', route: '/battle', query: { mode: 'tower' }, icon: 'sword', unlockFloor: 0 }],
+    actions: [{ label: 'ดูชั้นหอคอย', route: '/tower', icon: 'tower', unlockFloor: 0 }, { label: 'ท้าชิงชั้นถัดไป', route: '/battle', query: { mode: 'tower', go: '1' }, icon: 'sword', unlockFloor: 0 }],
   },
   {
     id: 'training_ground', plotId: 'PLOT_A', buildingType: 'TRAINING_GROUND', name: 'ลานฝึก', interactionType: 'TRAINING',
@@ -125,10 +125,11 @@ export const ISLAND_BUILDINGS: IslandBuildingDefinition[] = [
     actions: [{ label: 'ฮีโร่', route: '/heroes', icon: 'heroes', unlockFloor: 0 }, { label: 'จัดทัพ', route: '/team', icon: 'team', unlockFloor: 0 }, { label: 'อัญเชิญ', route: '/gacha', icon: 'summon', unlockFloor: 0 }],
   },
   {
-    id: 'ascension_shrine', plotId: 'PLOT_B', buildingType: 'ASCENSION_SHRINE', name: 'ศาลเสด็จขึ้น', interactionType: 'ASCENSION',
-    description: 'ดวลผู้พิทักษ์เพื่อหิน Breakthrough — Ascension Trial',
+    id: 'ascension_shrine', plotId: 'PLOT_B', buildingType: 'ASCENSION_SHRINE', name: 'แท่นแปรธาตุ', interactionType: 'ASCENSION',
+    // user 2026-11-30: the old ascension shrine became the alchemy altar (core/rules/alchemy.ts); Ascension Trial stays here
+    description: 'แปรวัสดุที่เหลือใช้เป็นวัสดุที่ต้องการ · ดวลผู้พิทักษ์ Ascension Trial',
     unlockRequirement: { type: 'TOWER_FLOOR', floor: 5 }, navigationTarget: 'b_front', availableThemeSkins: ['forest_ascension'],
-    visualStages: [st(0, 0, 'ศาลที่ถูกผนึก', 0), st(1, 5, 'ศาลเสด็จขึ้น', 1), st(2, 8, 'ศาลเรืองรอง', 2)],
+    visualStages: [st(0, 0, 'แท่นที่ถูกผนึก', 0), st(1, 5, 'แท่นแปรธาตุ', 1), st(2, 8, 'แท่นแปรธาตุเรืองรอง', 2)],
     actions: [{ label: 'Ascension Trial', route: '/dungeons/ascension', icon: 'crown', unlockFloor: 5 }],
   },
   {
@@ -163,10 +164,11 @@ export const ISLAND_BUILDINGS: IslandBuildingDefinition[] = [
     actions: [],
   },
   {
-    id: 'expedition_dock', plotId: 'PLOT_G', buildingType: 'EXPEDITION_DOCK', name: 'ท่าเรือเหาะ', interactionType: 'FUTURE', future: true,
-    description: 'เรือเหาะที่พังอยู่ริมเกาะ — ซ่อมใน Patch 1.1 แล้วใช้เดินทางสู่เกาะใหม่ใน Patch 2',
+    // user 2026-11-30: the island's airship station — event islands (later) + decorate your own airship (island/airship-art.ts)
+    id: 'expedition_dock', plotId: 'PLOT_G', buildingType: 'EXPEDITION_DOCK', name: 'สถานีเรือเหาะ', interactionType: 'FUTURE',
+    description: 'จอดเรือเหาะของเกาะ — ตกแต่งเรือของคุณ และออกเดินทางไปเกาะกิจกรรม',
     unlockRequirement: { type: 'TOWER_FLOOR', floor: 10 }, navigationTarget: 'g_front', availableThemeSkins: ['forest_dock'],
-    visualStages: [st(0, 0, 'ซากเรือเหาะ', 0), st(1, 10, 'จุดซ่อมเรือเหาะ', 1)],
+    visualStages: [st(0, 0, 'ซากเรือเหาะ', 0), st(1, 10, 'สถานีเรือเหาะ', 1)],
     actions: [],
   },
 ];

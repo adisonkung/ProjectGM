@@ -60,7 +60,7 @@
       </div>
       <div class="cta-row">
         <button type="button" class="btn-sweep" [disabled]="sweepMax() < 1" (click)="sweep()"><app-icon name="fast" [size]="19" />กวาด@if (sweepMax() > 0) { ×{{ sweepN() }} }</button>
-        @if (open(d)) { <a class="btn-start" [routerLink]="['/battle']" [queryParams]="{farm: d.id, boss: t.id === 'ascension' ? selectedGuardian() : null}"><app-icon name="sword" [size]="19" />เริ่มท้าทาย</a> }
+        @if (open(d)) { <a class="btn-start" [routerLink]="['/battle']" [queryParams]="{farm: d.id, boss: t.id === 'ascension' ? selectedGuardian() : null, go: 1}"><app-icon name="sword" [size]="19" />เริ่มท้าทาย</a> }
         @else { <span class="btn-start off"><app-icon name="lock" [size]="17" />ชั้น {{ d.unlockFloor }}</span> }
       </div>
     </section>
@@ -102,7 +102,7 @@
             @for (it of (d.baseRewards.items ?? []).slice(0,d.equipmentDrops ? 2 : 3); track it.itemId) { <span class="reward-tile" [attr.title]="itemName(it.itemId) + ' ×' + it.count" role="img" [attr.aria-label]="itemName(it.itemId) + ' ×' + it.count"><app-dungeon-reward-icon [itemId]="it.itemId" /><b>×{{ it.count }}</b></span> }
             @if (d.equipmentDrops) { <span class="reward-tile" role="img" [attr.aria-label]="'โอกาสอุปกรณ์ ' + pct(d.equipmentDrops.itemChance) + '%'" [attr.title]="'โอกาสอุปกรณ์ ' + pct(d.equipmentDrops.itemChance) + '%'"><app-icon name="armory" [size]="27" /><b>{{ pct(d.equipmentDrops.itemChance) }}%</b></span> } @else if (d.baseRewards.gold) { <span class="reward-tile" role="img" [attr.aria-label]="'ทอง ' + d.baseRewards.gold" [attr.title]="'ทอง ' + d.baseRewards.gold"><app-icon name="coin" [size]="27" /><b>{{ d.baseRewards.gold }}</b></span> }
           </div>
-          <div class="side">@if (farm()[d.id]; as rec) { <app-hero-stars class="stars" [count]="rec.bestRating" [total]="3" /><small>ผ่าน {{ rec.clears }} ครั้ง</small> }@if (canSweepTier(d)) { <button type="button" class="m-sweep" (click)="sweepTier(d)" [attr.aria-label]="'กวาด ' + d.name">กวาด</button> }@if (open(d)) { <a class="enter" [routerLink]="['/battle']" [queryParams]="{farm:d.id, boss:t.id === 'ascension' ? selectedGuardian() : null}" [attr.aria-label]="'เริ่ม ' + d.name"><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="true" [challenge]="true" /><span>เริ่ม</span><span aria-hidden="true">&gt;</span></a> } @else { <span class="lock"><app-icon name="lock" [size]="18" /><span>ผ่านหอคอย<small>ชั้น {{ d.unlockFloor }}</small></span></span> }</div>
+          <div class="side">@if (farm()[d.id]; as rec) { <app-hero-stars class="stars" [count]="rec.bestRating" [total]="3" /><small>ผ่าน {{ rec.clears }} ครั้ง</small> }@if (canSweepTier(d)) { <button type="button" class="m-sweep" (click)="sweepTier(d)" [attr.aria-label]="'กวาด ' + d.name">กวาด</button> }@if (open(d)) { <a class="enter" [routerLink]="['/battle']" [queryParams]="{farm: d.id, boss: t.id === 'ascension' ? selectedGuardian() : null, go: 1}" [attr.aria-label]="'เริ่ม ' + d.name"><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="true" [challenge]="true" /><span>เริ่ม</span><span aria-hidden="true">&gt;</span></a> } @else { <span class="lock"><app-icon name="lock" [size]="18" /><span>ผ่านหอคอย<small>ชั้น {{ d.unlockFloor }}</small></span></span> }</div>
         </li>
       }</ul>
       <p class="repeat-note"><app-icon name="scroll" [size]="16" /> หลังโบนัสประจำวัน: รับรางวัลพื้นฐาน {{ repeatPct() }}% · ยังเล่นซ้ำได้</p>

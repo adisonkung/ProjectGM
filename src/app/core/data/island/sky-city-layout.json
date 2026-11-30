@@ -1,17 +1,17 @@
 {
- "comment": "Sky City (image-based home island). World = the art's pixel size. Plots: hit/plate/focus per building id; nodes/edges = hero walking graph on the city roads; fx = effect anchors. Preview: python3 tools/island/sky_city/preview_layout.py",
+ "comment": "Sky City (image-based home island). World = the art's pixel size. Plots: hit/plate/focus per building id; work = one spot per station slot (4) where stationed heroes stand (they only potter about there); nodes/edges = the old hero walking graph on the city roads; fx = effect anchors. Preview: python3 tools/island/sky_city/preview_layout.py",
  "world": { "w": 3740, "h": 1682 },
  "spawn": "plaza_s",
  "plots": {
   "tower": { "hit": [2150, 60, 330, 640], "plate": [2265, 690], "focus": [2265, 420], "front": "tower_steps" },
   "ascension_shrine": { "hit": [300, 120, 320, 300], "plate": [450, 430], "focus": [450, 300], "front": "temple_c" },
-  "skill_shrine": { "hit": [1220, 120, 480, 380], "plate": [1470, 500], "focus": [1460, 330], "front": "academy_front" },
-  "hero_hall": { "hit": [680, 540, 520, 340], "plate": [940, 890], "focus": [940, 700], "front": "hall_front" },
-  "equipment_workshop": { "hit": [2600, 360, 460, 440], "plate": [2830, 800], "focus": [2830, 590], "front": "forge_front" },
+  "skill_shrine": { "hit": [1220, 120, 480, 380], "plate": [1470, 500], "focus": [1460, 330], "front": "academy_front", "work": [[1680,565],[1715,585],[1750,605],[1785,625]] },
+  "hero_hall": { "hit": [680, 540, 520, 340], "plate": [940, 890], "focus": [940, 700], "front": "hall_front", "work": [[1155,898],[1185,922],[1215,948],[1245,972]] },
+  "equipment_workshop": { "hit": [2600, 360, 460, 440], "plate": [2830, 800], "focus": [2830, 590], "front": "forge_front", "work": [[2700,775],[2760,770],[2830,772],[2645,780]] },
   "expedition_dock": { "hit": [3200, 290, 470, 220], "plate": [3440, 520], "focus": [3440, 420], "front": "harbor_c" },
   "endgame_facility": { "hit": [1800, 740, 200, 220], "plate": [1820, 985], "focus": [1900, 860], "front": "plaza_e" },
   "challenge_board": { "hit": [2050, 900, 110, 120], "plate": [2215, 1045], "focus": [2105, 960], "front": "plaza_e" },
-  "training_ground": { "hit": [2300, 860, 580, 280], "plate": [2590, 1150], "focus": [2590, 1000], "front": "training_front" }
+  "training_ground": { "hit": [2300, 860, 580, 280], "plate": [2590, 1150], "focus": [2590, 1000], "front": "training_front", "work": [[2575,1035],[2635,1005],[2690,1040],[2745,1012]] }
  },
  "nodes": {
   "gate": [1900, 1150],

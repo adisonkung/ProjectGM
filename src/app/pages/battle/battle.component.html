@@ -143,7 +143,7 @@
       }
 
       <!-- settings popup (fight paused) -->
-      @if (menuOpen()) {
+      @if (menuOpen() && mode() === 'lab') {
         <div class="overlay" (click)="resume()">
           <div class="menu gm-panel citadel-surface" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="หยุดชั่วคราว" (click)="$event.stopPropagation()"><app-citadel-frame shape="panel" [cut]="22" [crimson]="false" [lacquer]="false" />
             @if (mode() !== 'lab') { <app-tower-ornament [grooved]="true" [ornate]="true" /><button type="button" class="result-close" (click)="resume()" aria-label="ปิดหน้าพักรบ"><app-citadel-frame shape="hex" [cut]="10" /><app-icon name="close" [size]="22" /></button><app-battle-emblem kind="pause" /> }
@@ -154,7 +154,41 @@
             @if (mode() === 'lab') {
             <button type="button" class="gm-btn small citadel-surface citadel-control" (click)="toggleRenderer()"><app-citadel-frame shape="hex" [cut]="14" [crimson]="false" [lacquer]="false" />ตัววาดตัวละคร: {{ renderer() === 'pixi' ? 'Pixi (WebGL)' : 'DOM (เดิม)' }} — กดเพื่อสลับ</button>
             }
-            <small>ออกจากด่าน = กลับไปจัดทีม/ตำแหน่งใหม่ (ไม่ได้รางวัล)</small>
+            <small>ออกจากด่าน = {{ skippedPlacement() ? (mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย') : 'กลับไปจัดทีม/ตำแหน่งใหม่' }} (ไม่ได้รางวัล)</small>
+          </div>
+        </div>
+      }
+      @if (menuOpen() && mode() !== 'lab') {
+        <div class="overlay slash-overlay" (click)="resume()">
+          <div class="slash-bg" aria-hidden="true"></div>
+          <div class="slash-stage" [style.--k]="slashScale()">
+            <div class="slash-band" style="top:300px;height:300px;transform:rotate(-9deg)" aria-hidden="true"><i class="foil"></i><i class="ink"></i><i class="fill"><span class="sheen"></span></i><i class="stripes"></i><i class="rule t"></i><i class="rule b"></i></div>
+            <div class="slash-ghost" aria-hidden="true">PAUSE</div>
+            <div class="menu slash-menu" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="หยุดชั่วคราว" (click)="$event.stopPropagation()">
+              <div class="slash-head" style="left:100px;top:110px;transform:rotate(-9deg)">
+                <div class="slash-title"><i class="foil"></i><h2><span class="gold">หยุดชั่วคราว</span><span class="sheen"></span></h2></div>
+                <p class="slash-sub" style="margin-left:24px">{{ runTitle() }} · เวฟ {{ wave() + 1 }}/{{ totalWaves() }} · <span class="num">{{ clockText(timeLeft()) }}</span></p>
+              </div>
+              <nav class="slash-nav" aria-label="เมนูหยุดชั่วคราว">
+                <button type="button" class="slash-btn primary big" (click)="resume()"><i class="foil"></i><span class="face"><span>▸ เล่นต่อ</span><span class="sheen"></span></span></button>
+                <button type="button" class="slash-btn dark" style="margin-left:40px" (click)="restart()">เริ่มใหม่</button>
+                <button type="button" class="slash-btn dark" style="margin-left:80px" (click)="exitStage()">ออกจากด่าน</button>
+                <small style="margin-left:100px">ออกจากด่าน = {{ skippedPlacement() ? (mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย') : 'กลับไปจัดทีม/ตำแหน่งใหม่' }} · ไม่ได้รางวัล</small>
+              </nav>
+              <div class="slash-settings">
+                <div class="slash-chip"><div class="un"><span>ความเร็ว</span><div class="seg" role="group" aria-label="ความเร็ว">@for (v of [1, 2, 4]; track v) { <button type="button" class="num" [class.on]="speed() === v" [attr.aria-pressed]="speed() === v" (click)="setSpeed(v)">x{{ v }}</button> }</div></div></div>
+                <div class="slash-chip"><div class="un"><span>อัลติอัตโนมัติ</span><button type="button" class="switch" role="switch" [attr.aria-checked]="autoUlt()" aria-label="อัลติอัตโนมัติ" (click)="toggleAuto()"><i class="foil"></i></button></div></div>
+              </div>
+              <div class="slash-team">
+                @for (u of party(); track u.id) {
+                  <div class="slash-card" [class.down]="!u.alive" style="width:132px;height:156px"><i class="foil"></i>
+                    <div class="pic">@if (portraitOf(u.heroId); as src) { <img [src]="src" alt="" /> }
+                      <div class="cap"><div class="un"><b>{{ u.name }}</b><div class="bar"><i [style.width.%]="u.hpPct"></i></div><small class="num">ULT {{ u.manaPct >= 100 ? 'พร้อม' : (u.manaPct | number:'1.0-0') + '%' }}</small></div></div><span class="sheen"></span></div>
+                    @if (u.manaPct >= 100 && u.alive) { <b class="foil ult-tag">ULT!</b> }
+                  </div>
+                }
+              </div>
+            </div>
           </div>
         </div>
       }
@@ -174,67 +208,76 @@
         </div>
       }
 
-      <!-- tower / farm result: centred on the battle screen -->
+      <!-- tower / farm result: Phantom Slash (crimson) victory / defeat -->
       @if (mode() !== 'lab' && result() && outcome(); as o) {
-        <div class="overlay">
-          <div class="result-card citadel-surface" [class.win]="o.win" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="ผลการต่อสู้"><app-tower-ornament [grooved]="true" [ornate]="true" />
-            <button type="button" class="result-close" (click)="backToTower()" [attr.aria-label]="mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย'"><app-citadel-frame shape="hex" [cut]="10" /><app-icon name="close" [size]="22" /></button><div class="result-hero" [class.victory]="o.win">@if (o.win) { <img class="victory-mark" src="/ui/eldervane/victory-title.webp" alt="" aria-hidden="true" draggable="false" /> } @else { <app-battle-emblem kind="defeat" /> }
-              <h2><span class="result-title" [class.art-title]="o.win">{{ o.win ? 'ชัยชนะ' : o.result === 'timeout' ? 'หมดเวลา' : 'พ่ายแพ้' }}</span>@if (o.win) { <small>{{ mode() === 'tower' ? 'ชั้นที่ ' + floor() + ' สำเร็จ' : runTitle() }}</small> }</h2>
-            </div>
-            @if (o.failReason) { <p class="fail">ภารกิจล้มเหลว: {{ o.failReason }}</p> }
-            @if (reward()?.rating; as st) { <app-hero-stars class="stars" [count]="st" [total]="3" /> }
-
-            @if (reward(); as rw) {
-              @if (rw.breakdown; as b) {
-                <div class="loot"><app-citadel-frame [cut]="14" />
-                  <header class="reward-heading"><svg class="reward-ribbon-chrome" viewBox="0 0 500 40" preserveAspectRatio="none" aria-hidden="true"><path d="M15 1H485L499 20 485 39H15L1 20Z" fill="#080f14" stroke="#b38a42" stroke-width="1.5"/><path d="M17 4H483L495 20 483 36H17L5 20Z" fill="none" stroke="#eed18a" stroke-width=".7"/><path d="M20 7 8 20 20 33M480 7 492 20 480 33" fill="none" stroke="#8d682e" stroke-width=".6"/></svg><b>{{ b.kind === 'DAILY_BONUS' ? 'โบนัสรายวัน ×' + b.multiplier : b.kind === 'REPEAT' ? 'รางวัลรอบซ้ำ ×' + b.multiplier : b.kind === 'TOWER_FIRST' ? 'รางวัลที่ได้รับ (ครั้งแรก)' : 'เคลียร์ซ้ำ' }}</b>@if (b.kind === 'TOWER_FIRST') { <span class="first-clear-badge"><svg class="first-clear-chrome" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="first-clear-red" x2="0" y2="1"><stop stop-color="#b91810"/><stop offset=".45" stop-color="#8b0507"/><stop offset="1" stop-color="#490305"/></linearGradient></defs><path d="M14 1H86L99 20 86 39H14L1 20Z" fill="url(#first-clear-red)" stroke="#efce7d" stroke-width="1.5"/><path d="M16 4H84L95 20 84 36H16L5 20Z" fill="none" stroke="#ba8c3f" stroke-width=".8"/><path d="M18 6H82M19 34H81" fill="none" stroke="#ffbd86" stroke-width=".6"/></svg>ครั้งแรก</span> }</header>
-                  @for (it of b.final.items; track $index) { <span class="loot-item" [attr.title]="itemName(it.itemId)"><app-icon [name]="itemIcon(it.itemId)" [size]="28" /><span>{{ itemName(it.itemId) }}</span><strong>×{{ it.count | number:'1.0-6' }}</strong></span> }
-                  @if (totalHeroExp()) { <span class="loot-item" title="EXP รวมฮีโร่"><app-icon name="exp" [size]="38" /><span>EXP รวมฮีโร่</span><strong>+{{ totalHeroExp() }}</strong></span> }
-                  @if (b.final.gold) { <span class="loot-item"><app-citadel-icon name="coin" [size]="30" /><span>ทอง</span><strong>+{{ b.final.gold }}</strong></span> }
-                  @for (eq of b.equipment ?? []; track eq.instanceId) { <span class="drop {{ eq.rarity.toLowerCase() }}"><app-icon name="armory" [size]="24" />{{ gearName(eq) }}</span> }
+        <div class="overlay slash-overlay" [class.lost]="!o.win">
+          <div class="slash-bg" aria-hidden="true"></div>
+          <div class="slash-stage" [style.--k]="slashScale()">
+            <div class="slash-band" [class.grey]="!o.win" style="top:70px;height:250px;transform:rotate(-7deg)" aria-hidden="true"><i class="foil"></i><i class="ink"></i><i class="fill"><span class="sheen"></span></i><i class="stripes"></i><i class="rule t"></i><i class="rule b"></i></div>
+            <div class="result-card slash-result" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" [attr.aria-label]="o.win ? 'ชัยชนะ' : 'ผลการต่อสู้'">
+              <button type="button" class="slash-x" (click)="backToTower()" [attr.aria-label]="mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย'"><app-icon name="close" [size]="20" /></button>
+              <div class="slash-head" style="left:120px;top:84px;transform:rotate(-7deg)">
+                <div class="slash-title big" [class.grey]="!o.win"><i class="foil"></i><h2><span class="gold">{{ o.win ? 'ชัยชนะ!' : o.result === 'timeout' ? 'หมดเวลา' : 'พ่ายแพ้' }}</span><span class="sheen"></span></h2></div>
+                <div class="slash-side">
+                  <span class="slash-tag" [class.fail]="!o.win">{{ slashTag() }} {{ o.win ? 'CLEARED' : 'FAILED' }}</span>
+                  <p class="slash-sub" [class.fail]="!o.win">
+                    @if (o.win) { {{ mode() === 'tower' ? 'ชั้นที่ ' + floor() + ' สำเร็จ' : runTitle() }} }
+                    @else { {{ o.failReason || (o.result === 'timeout' ? 'หมดเวลาก่อนเคลียร์เวฟสุดท้าย' : 'ทีมล้มทั้งหมด') }} · ถึงเวฟ {{ wave() + 1 }}/{{ totalWaves() }} }
+                    · <span class="num">{{ clockText(o.time) }}</span> · ฮีโร่ล้ม {{ o.deaths }}@if (modeFact()) { · {{ modeFact() }} }
+                    @if (reward()?.rating; as st) { <app-hero-stars class="stars" [count]="st" [total]="3" /> }
+                  </p>
                 </div>
-                @if (expStrip().length) {
-                  <details class="hero-experience"><summary>รายละเอียด EXP ฮีโร่ ({{ expStrip().length }})</summary><ul class="exp-strip" aria-label="EXP ที่ได้รับ">
-                    @for (x of expStrip(); track x.uid) {
-                      <li [class.up]="x.up" [attr.title]="x.name + ' +' + x.gained + ' EXP' + (x.share < 1 ? ' (ช่องฝึก ' + x.share * 100 + '%)' : '')">
-                        <span class="pf">
-                          @if (x.heroId) { <app-hero-portrait [heroId]="x.heroId" [size]="52" /> }
-                          <span class="lv">Lv{{ x.after }}</span>
-                          @if (x.up) { <span class="lvup">LV UP!</span> }
-                        </span>
-                        <span class="xbar" [class.max]="x.max"><i class="old" [style.width.%]="x.from"></i><i class="new" [style.left.%]="x.from" [style.width.%]="x.to - x.from"></i></span>
-                        <b class="gain">+{{ x.gained }}</b>
-                        <small>{{ x.max ? 'MAX' : x.exp + '/' + x.need }}</small>
-                      </li>
-                    }
-                  </ul></details>
+              </div>
+
+              <div class="slash-team" style="top:410px">
+                @if (o.win && expStrip().length) {
+                  @for (x of expStrip(); track x.uid) {
+                    <div class="slash-card rise" style="width:150px;height:236px"><i class="foil"></i>
+                      <div class="pic">@if (portraitOf(x.heroId); as src) { <img [src]="src" alt="" /> }
+                        <div class="cap"><div class="un"><b>{{ x.name }}</b><span class="rule"></span><small class="num">Lv {{ x.after }} · <em>+{{ x.gained }}</em></small>
+                          <div class="xbar" [class.max]="x.max"><i class="old" [style.width.%]="x.from"></i><i class="new" [style.left.%]="x.from" [style.width.%]="x.to - x.from"></i></div></div></div><span class="sheen"></span></div>
+                      @if (x.up) { <div class="foil lvup"><b>LEVEL UP!</b></div> }
+                    </div>
+                  }
+                } @else {
+                  @for (u of party(); track u.id) {
+                    <div class="slash-card rise" [class.down]="!u.alive" style="width:150px;height:236px"><i class="foil"></i>
+                      <div class="pic">@if (portraitOf(u.heroId); as src) { <img [src]="src" alt="" /> }
+                        @if (!u.alive) { <b class="fallen">ล้ม</b> }
+                        <div class="cap"><div class="un"><b>{{ u.name }}</b><span class="rule" [class.fail]="!o.win"></span><small class="num">HP {{ u.hpPct | number:'1.0-0' }}%</small></div></div><span class="sheen"></span></div>
+                    </div>
+                  }
                 }
-              } @else { <p class="facts defeat-guidance">ลองจัดทัพให้สมดุลยิ่งขึ้น<br />และอัปเกรดอุปกรณ์ของฮีโร่เพื่อเพิ่มพลังต่อสู้</p> }
-            }
-            <div class="actions reference-result-actions">
-              @if (o.win) {
-                <button type="button" (click)="backToTower()" class="citadel-surface citadel-control"><app-citadel-frame shape="hex" [cut]="18" /><app-citadel-icon name="tower" [size]="24" />{{ mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย' }}</button>
-                @if (nextFloor(); as n) { <button type="button" class="primary citadel-surface citadel-control" (click)="goNext()"><app-citadel-frame shape="hex" [cut]="18" [crimson]="true" [lacquer]="true" /><app-citadel-icon name="tower" [size]="24" />ชั้นถัดไป ({{ n }}) <app-citadel-icon name="arrow" [size]="17" /></button> }
-                @else { <button type="button" class="primary citadel-surface citadel-control" (click)="enter()"><app-citadel-frame shape="hex" [cut]="18" [crimson]="true" [lacquer]="true" /><app-icon name="restart" [size]="20" />เล่นอีกครั้ง <app-citadel-icon name="arrow" [size]="17" /></button> }
-              } @else {
-                <button type="button" (click)="prepare()" class="citadel-surface citadel-control"><app-citadel-frame shape="hex" [cut]="18" /><app-citadel-icon name="team" [size]="24" />จัดทัพ</button>
-                <button type="button" (click)="enter()" class="primary citadel-surface citadel-control"><app-citadel-frame shape="hex" [cut]="18" [crimson]="true" [lacquer]="true" /><app-icon name="restart" [size]="22" />ลองอีกครั้ง <app-citadel-icon name="arrow" [size]="17" /></button>
-              }
+              </div>
+
+              <div class="slash-right">
+                @if (o.win) {
+                  @if (reward()?.breakdown; as b) {
+                    <div class="slash-labels"><b class="foil">รางวัล</b>@if (rewardLabel()) { <b class="lbl">{{ rewardLabel() }}</b> }</div>
+                    <div class="slash-loot">
+                      @if (totalHeroExp()) { <div class="prize rise"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-icon name="exp" [size]="56" /><b class="num">+{{ totalHeroExp() }}</b><small>EXP ฮีโร่</small></div></div></div> }
+                      @for (it of b.final.items; track $index) { <div class="prize rise" [attr.title]="itemName(it.itemId)"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-dungeon-reward-icon class="ri" [itemId]="it.itemId" /><b class="num">×{{ it.count | number:'1.0-2' }}</b><small>{{ itemName(it.itemId) }}</small></div></div></div> }
+                      @if (b.final.gold) { <div class="prize rise"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-icon name="coin" [size]="52" /><b class="num">+{{ b.final.gold }}</b><small>ทอง</small></div></div></div> }
+                      @for (eq of b.equipment ?? []; track eq.instanceId) { <div class="prize rise gear {{ eq.rarity.toLowerCase() }}"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-equipment-art class="ri" [definitionId]="eq.definitionId" [rarity]="eq.rarity" [instanceId]="eq.instanceId" context="medallion" /><b class="num">×1</b><small>{{ gearName(eq) }}</small></div></div></div> }
+                    </div>
+                  }
+                  @if (nextFloor(); as n) {
+                    <button type="button" class="slash-btn primary" (click)="goNext()"><i class="foil"></i><span class="face"><span>ชั้นถัดไป ({{ n }}) ▸▸</span><span class="sheen"></span></span></button>
+                  } @else {
+                    <button type="button" class="slash-btn primary" (click)="enter()"><i class="foil"></i><span class="face"><span>เล่นอีกครั้ง ↻</span><span class="sheen"></span></span></button>
+                  }
+                  <button type="button" class="slash-btn dark" (click)="backToTower()">{{ mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย' }}</button>
+                } @else {
+                  <div class="slash-labels"><b class="lbl">ไม่ได้รับรางวัล</b><small>ฮีโร่ที่ล้มไม่มีผลค้าง</small></div>
+                  <div class="slash-tips"><i class="foil"></i><div class="in"><div class="un">
+                    <b>แนะนำ</b><p>ลองจัดทัพให้สมดุลยิ่งขึ้น และอัปเกรดอุปกรณ์ของฮีโร่เพื่อเพิ่มพลังต่อสู้</p>
+                    <div class="links"><a routerLink="/team">จัดทีม</a><a routerLink="/heroes">ฮีโร่</a><a routerLink="/forge">โรงตีเหล็ก</a></div>
+                  </div></div></div>
+                  <button type="button" class="slash-btn primary" (click)="enter()"><i class="foil"></i><span class="face"><span>ลองอีกครั้ง ↻</span><span class="sheen"></span></span></button>
+                  <button type="button" class="slash-btn dark" (click)="backToTower()">{{ mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย' }}</button>
+                }
+              </div>
             </div>
-            <details class="result-options"><summary aria-label="ตัวเลือกเพิ่มเติม"><app-icon name="gear" [size]="18" /></summary><div><p class="result-stage">{{ runTitle() }}</p>@if (!o.win) { <p class="result-stage">ไม่ได้รับรางวัล · ฮีโร่ที่ล้มไม่มีผลค้าง</p> }            <p class="facts">
-              เวลาสู้ {{ o.time.toFixed(1) }} วิ · ฮีโร่ล้ม {{ o.deaths }}
-              @if (o.mode; as m) {
-                @switch (m.kind) {
-                  @case ('SURVIVAL') { · ฆ่า {{ m.kills }} ตัว }
-                  @case ('TREASURE') { · จับก็อบลินขนสมบัติ {{ m.carriersKilled }}/{{ m.carriersTotal }} (หนี {{ m.escaped }}) }
-                  @case ('CHALLENGE') { @if (m.maxStrikes) { · ร่ายสำเร็จ {{ m.strikes }}/{{ m.maxStrikes }} } }
-                  @case ('BOSS_DUEL') { · {{ m.enraged ? 'บอสคลั่งแล้ว' : 'ล้มก่อนบอสคลั่ง' }} }
-                }
-              }
-            </p>
-              @if (o.win) { <button type="button" (click)="prepare()">จัดตำแหน่งใหม่</button>@if (nextFloor()) { <button type="button" (click)="start()">เล่นอีกครั้ง</button> } }
-              @else { <button type="button" (click)="backToTower()">{{ mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย' }}</button> }
-            </div></details>
           </div>
         </div>
       }

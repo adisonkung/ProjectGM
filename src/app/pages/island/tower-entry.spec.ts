@@ -23,7 +23,7 @@ describe('Home tower entrance acknowledgement', () => {
     expect(navigate).not.toHaveBeenCalled();
     save.update(s => ({ ...s, cleared: 7 }));
     tick(1);
-    expect(navigate).toHaveBeenCalledOnceWith(['/battle'], { queryParams: { floor: 1, mode: 'tower' } });
+    expect(navigate).toHaveBeenCalledOnceWith(['/battle'], { queryParams: { floor: 1, mode: 'tower', go: 1 } });
     fixture.destroy();
   }));
 
@@ -42,7 +42,7 @@ describe('Home tower entrance acknowledgement', () => {
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(false);
     const fixture = TestBed.createComponent(IslandComponent);
     fixture.componentInstance.enterTower();
-    expect(navigate).toHaveBeenCalledOnceWith(['/battle'], { queryParams: { floor: 1, mode: 'tower' } });
+    expect(navigate).toHaveBeenCalledOnceWith(['/battle'], { queryParams: { floor: 1, mode: 'tower', go: 1 } });
     tick();
     expect(fixture.componentInstance.enteringTower()).toBeFalse();
     fixture.destroy();

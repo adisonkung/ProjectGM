@@ -2,6 +2,8 @@
 :host { display: block; }
 .collection-header { height: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .page-heading { display: flex; align-items: center; gap: 23px; }
+.sr-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+app-island-profile { margin-left: -6px; }
 .back { width: 44px; height: 46px; display: grid; place-items: center; color: #f6ead6; text-decoration: none; }
 .page-title { border-left: 1px solid #e7d4b9a6; padding-left: 23px; h1 { margin: -6px 0 0; font: 600 33px/1.45 'Collection Title', serif; color: #fff6e7; } > span { display: block; margin-top: -4px; font: 11px/1.4 Georgia, serif; letter-spacing: .34em; color: #eddfcd; } }
 .collection-wallet { display: flex; align-items: center; gap: 12px; padding-top: 0; }

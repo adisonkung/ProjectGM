@@ -153,7 +153,7 @@ export class TowerComponent {
   readonly motes = Array.from({ length: 18 }, (_, i) => ({ left: (i * 37 + 11) % 100, delay: (i * 0.73) % 9, dur: 7 + (i * 1.9) % 6, size: 2 + (i * 5) % 4 }));
   /** where the warp portal sits in the climb column (source px of the base art: centre y 1330) */
   readonly portalPct = ((CLIMB_ART.baseHeight - 1330) / climbHeight(STAGES.length)) * 100;
-  readonly battleHref = (floor: number) => this.router.serializeUrl(this.router.createUrlTree(['/battle'], { queryParams: { floor, mode: 'tower' } }));
+  readonly battleHref = (floor: number) => this.router.serializeUrl(this.router.createUrlTree(['/battle'], { queryParams: { floor, mode: 'tower', go: 1 } }));
   private timers: ReturnType<typeof setTimeout>[] = [];
   private raf = 0;
 
@@ -166,7 +166,7 @@ export class TowerComponent {
   enterBattle(event: MouseEvent, floor: number): void {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const go = () => this.router.navigate(['/battle'], { queryParams: { floor, mode: 'tower' } });
+    const go = () => this.router.navigate(['/battle'], { queryParams: { floor, mode: 'tower', go: 1 } });
     if (this.reduceMotion) { go(); return; }
     if (this.warping() !== null) return;
     this.warping.set(floor);

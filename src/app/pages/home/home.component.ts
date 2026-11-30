@@ -1,5 +1,8 @@
+import { STATION_DEFS, stationView } from '../../core/rules/stations';
+import { merchantNew } from '../../core/rules/merchant';
+import { IslandProfileComponent } from '../../shared/island-profile.component';
 import { A11yModule } from '@angular/cdk/a11y';
-import { Component, computed, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DAILY_BONUS } from '../../core/data/economy';
 import { HERO_ART, heroArt } from '../../core/data/hero-art';
@@ -36,7 +39,7 @@ export const HOME_NAV = [
  */
 @Component({
   selector: 'app-home',
-  imports: [A11yModule, RouterLink, LineIconComponent, HomeCardArtComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, LineIconComponent, HomeCardArtComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -112,7 +115,17 @@ export class HomeComponent implements OnInit, OnDestroy {
     const p = this.roster.progress(h);
     return p.state === 'BREAKTHROUGH_READY' || this.roster.skills(h).some(v => v.next && !v.blocked);
   }).length);
-  readonly islandNews = computed(() => this.isl.island().pendingEvents.length);
+  /** island badge (user 2026-11-30): new island events, a station with produce to collect, or a new airship stock */
+  private readonly clock = signal(Date.now());
+  private readonly clockTick = effect(onCleanup => {
+    const id = setInterval(() => this.clock.set(Date.now()), 30_000);
+    onCleanup(() => clearInterval(id));
+  });
+  readonly islandNews = computed(() => {
+    const now = this.clock(), g = { ...this.save.state(), island: this.isl.island() };
+    const ready = STATION_DEFS.filter(d => { const v = stationView(g, d.buildingId, now); return v.open && v.ready; }).length;
+    return this.isl.island().pendingEvents.length + ready + (merchantNew(g, now) && g.cleared > 0 ? 1 : 0);
+  });
   readonly dailyLeft = computed(() => {
     const daily = ensureDaily(this.save.state().daily, new Date());
     return Object.keys(DAILY_BONUS).reduce((sum, pool) => sum + dailyBonusLeft(daily, pool), 0);

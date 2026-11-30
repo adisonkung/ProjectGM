@@ -1,8 +1,10 @@
-<div class="vp" #vp [class.loading]="!ready()" [class.lite]="lite()" [class.reference-look]="referenceLook()" [class.compact-labels]="referenceLook() && k() < 0.22" (pointerdown)="onPointerDown($event)">
+<div class="vp" #vp [class.locked]="locked()" [class.loading]="!ready()" [class.lite]="lite()" [class.reference-look]="referenceLook()" [class.compact-labels]="referenceLook() && k() < 0.22" (pointerdown)="onPointerDown($event)">
   <!-- sky, clouds, far islands, whale, dragon: drawn on a screen-sized canvas (see sky-canvas.ts) -->
   <canvas class="cv" #back aria-hidden="true"></canvas>
   <div class="stage">
     <div class="world" #world [style.width.px]="W" [style.height.px]="H" [class.gold]="gold()" [class.entering]="enteringTower()">
+      <!-- things the page floats beside the island, in world px (the airship merchant) -->
+      <ng-content select="[skyWorld]" />
       <!-- ── the island (bobs gently as one piece) ── -->
       <div class="isle" #isle>
         <i class="isle-shadow" [style.top.px]="base.y + base.h * 0.62" [style.height.px]="base.h * 0.5"></i>
@@ -62,9 +64,12 @@
           }
         }
         @for (h of heroes(); track h.uid) {
-          <div class="hero" [style.z-index]="zi(h.y)" [style.transform]="'translate3d(' + h.x + 'px,' + h.y + 'px,0) scale(' + heroScale + ')'">
+          <div class="hero" [style.z-index]="h.z ?? zi(h.y)" [style.transform]="'translate3d(' + h.x + 'px,' + h.y + 'px,0) scale(' + heroScale + ')'">
             <app-island-hero [hero]="h" (click)="tapHero(h.uid)" role="button" [attr.aria-label]="h.name" />
           </div>
+          @if (h.emote) {
+            <div class="emote" [style.left.px]="h.x" [style.top.px]="h.y - emoteLift" aria-hidden="true"><span>{{ h.emote }}</span></div>
+          }
         }
 
         <!-- forge smoke + fire, fountains, temple halo -->
@@ -113,7 +118,7 @@
   </div>
 </div>
 
-@if (zoomMax > zoomMin) {
+@if (zoomMax > zoomMin && !locked()) {
   <div class="zoom" role="group" aria-label="ซูมแผนที่">
     <button type="button" (click)="setZoom(zoom() * 1.25)" [disabled]="zoom() >= zoomMax" aria-label="ซูมเข้า">+</button>
     <button type="button" (click)="setZoom(zoom() / 1.25)" [disabled]="zoom() <= zoomMin" aria-label="ซูมออก">−</button>

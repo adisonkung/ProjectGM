@@ -87,7 +87,7 @@ export class AppComponent {
   private readonly sealChrome = computed(() => this.armorySealPage() || this.forgeAnvilPage() || this.towerClimbPage() || this.dungeonCodexPage());
   readonly immersive = computed(() => this.rosterPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
   /** These exact routes draw their own headers; hero-detail retains the shared app bar. */
-  readonly ownChrome = computed(() => this.rosterPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|gacha)([?#]|$)/.test(this.url()));
+  readonly ownChrome = computed(() => this.rosterPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
 
   /** Collection, formation and adventure share the lobby chrome but keep normal document scrolling. */
   readonly forgePage = computed(() => /^\/forge([?#]|$)/.test(this.url()) && !this.forgeAnvilPage());
@@ -106,8 +106,9 @@ export class AppComponent {
     // taps on buttons + dialogs opening/closing, app-wide (settings: /account)
     inject(SoundService).install();
     effect(() => document.documentElement.classList.toggle('lock-screen', this.immersive() && !this.teamArchivePage() && !this.sealChrome()));
-    // UI scale (user 2026-11-18): menu pages + the Sky Isle render at 75 % on desktop (styles.scss `html.ui-zoom`).
+    // UI scale (user 2026-11-18): menu pages render at 75 % on desktop (styles.scss `html.ui-zoom`).
     // Summon cutscene, battle and the K7 home size themselves from the window.
-    effect(() => document.documentElement.classList.toggle('ui-zoom', (this.collection() && !this.rosterPage() && !this.teamArchivePage() && !this.sealChrome()) || /^\/island([?#]|$)/.test(this.url())));
+    // The sky island (C4) draws its own header and scales itself like the K7 home.
+    effect(() => document.documentElement.classList.toggle('ui-zoom', this.collection() && !this.rosterPage() && !this.teamArchivePage() && !this.sealChrome()));
   }
 }

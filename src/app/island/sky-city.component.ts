@@ -46,6 +46,8 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   readonly towerStage = input(0);
   readonly enteringTower = input(false);
   readonly referenceLook = input(false);
+  /** the island stays put in its frame (no drag / wheel / zoom) — the sky island page (C4) */
+  readonly locked = input(false);
   readonly buildingTap = output<string>();
   readonly heroTap = output<number>();
 
@@ -58,6 +60,8 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   readonly towerPlot = SKY_PLOTS['tower'];
   readonly masks = SKY_MASKS;
   readonly heroScale = SKY_HERO_SCALE;
+  /** speech bubbles sit this far (world px) above a hero's feet */
+  readonly emoteLift = 128 * SKY_HERO_SCALE;
   readonly vp = viewChild.required<ElementRef<HTMLElement>>('vp');
   private readonly backCv = viewChild.required<ElementRef<HTMLCanvasElement>>('back');
   private readonly frontCv = viewChild.required<ElementRef<HTMLCanvasElement>>('front');
@@ -113,7 +117,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
       const locked = !s?.isUnlocked;
       return {
         id: p.id, name: def?.name ?? p.id, hit: p.hit, plate: p.plate, locked, usable: locked && use.has(p.id),
-        future: !!def?.future, level: s?.progressionLevel ?? 0, requirement: def ? unlockFloorOf(def) : 0, icon: def?.actions[0]?.icon ?? 'lock',
+        future: !!def?.future, level: s?.progressionLevel ?? 0, requirement: def ? unlockFloorOf(def) : 0, icon: def?.actions[0]?.icon ?? (def && !def.future ? 'compass' : 'lock'),
       };
     });
   });
@@ -127,7 +131,11 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   constructor() {
     effect(() => {
       const f = this.focus();
-      untracked(() => { if (f) this.panTo(f.x, f.y, true); });
+      untracked(() => {
+        if (f) this.panTo(f.x, f.y, true);
+        // a locked island goes back to the middle of its frame once an event is over
+        else if (this.locked() && this.fitted) this.panTo(SKY_BASE.w * .51, SKY_BASE.y + SKY_BASE.h / 2, true);
+      });
     });
   }
 
@@ -241,7 +249,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   suppressClick = false;
 
   onPointerDown(e: PointerEvent): void {
-    if (this.drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (this.locked() || this.drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
     cancelAnimationFrame(this.tween);
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, px: this.panX(), py: this.panY(), moved: false };
   }
@@ -275,6 +283,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   /** wheel / trackpad pans the city (ctrl / pinch = zoom when enabled); the page itself never scrolls */
   onWheel(e: WheelEvent): void {
     e.preventDefault();
+    if (this.locked()) return;
     this.zone.run(() => {
       if (e.ctrlKey) return this.setZoom(this.zoom() * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
       const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
@@ -354,6 +363,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
       this.uiWorldEl().nativeElement.style.transform = worldTf;
       // Keep labels at readable CSS-pixel size across map fit/focus scales.
       this.uiWorldEl().nativeElement.style.setProperty('--label-scale', (1 / s).toFixed(5));
+      this.worldEl().nativeElement.style.setProperty('--label-scale', (1 / s).toFixed(5)); // hero speech bubbles, airship sign
     }
     // the island bobs as one piece (driven here so the canvas FX on it stay glued)
     const bob = this.still ? 0 : -7 * (1 - Math.cos((2 * Math.PI * t) / 9));

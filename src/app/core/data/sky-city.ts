@@ -14,7 +14,7 @@ type XY = [number, number];
 interface LayoutJson {
   world: { w: number; h: number };
   spawn: string;
-  plots: Record<string, { hit: [number, number, number, number]; plate: XY; focus: XY; front: string }>;
+  plots: Record<string, { hit: [number, number, number, number]; plate: XY; focus: XY; front: string; work?: XY[] }>;
   nodes: Record<string, XY>;
   edges: [string, string][];
   fx: {
@@ -36,6 +36,8 @@ export interface SkyCityPlot {
   plate: { x: number; y: number };
   focus: { x: number; y: number };
   front: string;
+  /** where stationed heroes stand (one spot per station slot, clear of the name plate) */
+  work: { x: number; y: number }[];
   /** landmark art (absent for the tower: it is part of the base art) */
   art: (SkyArtLayer & { z: number }) | null;
 }
@@ -51,6 +53,7 @@ export const SKY_PLOTS: Record<string, SkyCityPlot> = Object.fromEntries(Object.
     plate: { x: p.plate[0], y: y(p.plate[1]) },
     focus: { x: p.focus[0], y: y(p.focus[1]) },
     front: p.front,
+    work: (p.work ?? []).map(([wx, wy]) => ({ x: wx, y: y(wy) })),
     // depth = the landmark's ground line (bottom of its plot box)
     art: a ? { src: a.src, x: a.x, y: y(a.y), w: a.w, h: a.h, z: y(a.box[3]) } : null,
   }];
