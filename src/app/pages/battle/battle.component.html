@@ -6,9 +6,9 @@
     </div>
   } @else if (placing()) {
     <header class="run-head gm-panel citadel-surface"><app-citadel-frame shape="chapter" [cut]="22" />
-      <a class="reference-back" [routerLink]="backLink()"><app-citadel-icon name="tower" [size]="45" /><h1>{{ mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย' }}</h1></a>
+      <a class="reference-back" [routerLink]="backLink()" [queryParams]="backQuery()"><app-citadel-icon name="tower" [size]="45" /><h1>{{ mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย' }}</h1></a>
       @if (stage().special?.echo) { <p class="echo-prebattle">{{ stage().special?.goal }}</p> }
-      <div class="run-title" [attr.title]="runTitle()"><b>{{ mode() === 'farm' ? runTitle() : 'ชั้นที่ ' + floor() }}</b><small>{{ stage().mode === 'eliminate' ? totalWaves() + ' เวฟ' : 'เอาตัวรอด' }} · {{ stage().timeLimit }} วิ</small></div>
+      <div class="run-title" [attr.title]="runTitle()"><b>{{ mode() === 'farm' ? runTitle() : (nightmare() ? 'ฝันร้าย · ' : '') + 'ชั้นที่ ' + floor() }}</b><small>{{ stage().mode === 'eliminate' ? totalWaves() + ' เวฟ' : 'เอาตัวรอด' }} · {{ stage().timeLimit }} วิ</small></div>
       <div class="power"><app-citadel-icon name="armory" [size]="24" /><span>พลังทีม</span><b>{{ teamPower() }}</b></div>
     </header>
   }
@@ -221,7 +221,7 @@
                 <div class="slash-side">
                   <span class="slash-tag" [class.fail]="!o.win">{{ slashTag() }} {{ o.win ? 'CLEARED' : 'FAILED' }}</span>
                   <p class="slash-sub" [class.fail]="!o.win">
-                    @if (o.win) { {{ mode() === 'tower' ? 'ชั้นที่ ' + floor() + ' สำเร็จ' : runTitle() }} }
+                    @if (o.win) { {{ mode() === 'tower' ? (nightmare() ? 'ฝันร้าย · ' : '') + 'ชั้นที่ ' + floor() + ' สำเร็จ' : runTitle() }} }
                     @else { {{ o.failReason || (o.result === 'timeout' ? 'หมดเวลาก่อนเคลียร์เวฟสุดท้าย' : 'ทีมล้มทั้งหมด') }} · ถึงเวฟ {{ wave() + 1 }}/{{ totalWaves() }} }
                     · <span class="num">{{ clockText(o.time) }}</span> · ฮีโร่ล้ม {{ o.deaths }}@if (modeFact()) { · {{ modeFact() }} }
                     @if (reward()?.rating; as st) { <app-hero-stars class="stars" [count]="st" [total]="3" /> }

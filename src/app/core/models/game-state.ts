@@ -39,6 +39,8 @@ export interface GameState {
   team: TeamSlot[];
   /** ชั้นสูงสุดที่ผ่านแล้ว (unlocks Training / Ascension difficulties) */
   cleared: number;
+  /** Tower Nightmare: highest cleared floor (opens after Normal F10) — optional, missing = 0 */
+  nightmareCleared?: number;
   /** EXP potions, breakthrough stones / fragments … (item id → count) */
   inventory: Record<string, number>;
   /** daily bonus usage per pool (TRAINING / ASCENSION) — reset at the local day change, nothing else resets */

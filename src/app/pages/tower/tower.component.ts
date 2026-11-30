@@ -1,5 +1,5 @@
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
 import { FormationMiniComponent } from '../../shared/formation-mini.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -16,6 +16,8 @@ import { HERO_BY_ID } from '../../core/data/heroes';
 import { CLASS_NAME } from '../../core/data/classes';
 import { heroArt } from '../../core/data/hero-art';
 import { RewardBundle } from '../../core/models/economy';
+import { NIGHTMARE_FLOORS, NIGHTMARE_LEVEL, NIGHTMARE_UNLOCK_FLOOR } from '../../core/data/tower-nightmare';
+import { isTowerMode, modeCleared, nightmareUnlocked, TowerMode } from '../../core/rules/tower-modes';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { CLIMB_ART, climbHeight, climbRail } from './tower-climb-art';
 import { TowerLayout } from './tower-layout';
@@ -33,21 +35,39 @@ export interface TowerRewardTile { icon: string; label: string; count: string }
   selector: 'app-tower',
   imports: [RouterLink, IconComponent, TowerOrnamentComponent, CollectionHeaderComponent, TowerMonsterComponent, SheetFxComponent, FormationMiniComponent],
   templateUrl: './tower.component.html',
-  styleUrls: ['./tower.component.scss', './tower-climb.scss'],
+  styleUrls: ['./tower.component.scss', './tower-climb.scss', './tower-crimson.scss'],
 })
 export class TowerComponent {
   private readonly save = inject(SaveService);
   /** Desktop (≥ 1024 px): Milestone Climb layout; below it the earlier layout */
   readonly desktop = inject(TowerLayout).desktop;
-  readonly cleared = computed(() => this.save.state().cleared);
-  readonly floors = STAGES.map(s => ({
-    floor: s.floor, name: s.name ?? `Floor ${s.floor}`,
-    band: FLOOR_BANDS[s.floor], reward: TOWER_REWARDS[s.floor],
-    mode: s.mode, timeLimit: s.timeLimit,
-    thumbnail: '/' + (BACKGROUNDS[s.background ?? 'forest-1'] ?? BACKGROUNDS['forest-1']).file,
-  }));
+  // ------------------------------------------------------------------ difficulty (spec ELDERVANE_TOWER_DIFFICULTY_SPEC)
+  /** Normal / Nightmare (`?difficulty=nightmare`); Nightmare opens after Normal F10 */
+  readonly towerMode = signal<TowerMode>('normal');
+  readonly nightmare = computed(() => this.towerMode() === 'nightmare');
+  readonly nightmareOpen = computed(() => nightmareUnlocked(this.save.state()));
+  readonly unlockFloor = NIGHTMARE_UNLOCK_FLOOR;
+  /** "locked" hint under the switch after a tap on the locked mode */
+  readonly modeHint = signal('');
+  /** bumps on every mode switch (switch shockwave replays) */
+  readonly modeTick = signal(0);
+  /** highest cleared floor of the shown mode */
+  readonly cleared = computed(() => modeCleared(this.save.state(), this.towerMode()));
+  readonly floors = computed(() => {
+    const nm = this.nightmare();
+    return STAGES.map(s => ({
+      floor: s.floor, name: s.name ?? `Floor ${s.floor}`,
+      band: nm ? { ...FLOOR_BANDS[s.floor], levels: [NIGHTMARE_LEVEL, NIGHTMARE_LEVEL] as const } : FLOOR_BANDS[s.floor],
+      reward: nm ? { clear: { gold: NIGHTMARE_FLOORS[s.floor].repeatGold }, firstClear: { gold: NIGHTMARE_FLOORS[s.floor].firstGold } } as typeof TOWER_REWARDS[number] : TOWER_REWARDS[s.floor],
+      mode: s.mode, timeLimit: s.timeLimit,
+      thumbnail: '/' + (BACKGROUNDS[s.background ?? 'forest-1'] ?? BACKGROUNDS['forest-1']).file,
+    }));
+  });
   readonly focusedFloor = signal<number | null>(null);
-  readonly selected = computed(() => this.floors.find(f => f.floor === (this.focusedFloor() ?? Math.min(this.cleared() + 1, this.floors.length))) ?? this.floors[0]);
+  readonly selected = computed(() => {
+    const list = this.floors();
+    return list.find(f => f.floor === (this.focusedFloor() ?? Math.min(this.cleared() + 1, list.length))) ?? list[0];
+  });
   readonly itemName = (id: string) => ITEMS[id]?.name ?? id;
   readonly roleLabel: Record<string, string> = { ONBOARDING: 'เริ่มต้น', EARLY: 'ช่วงต้น', TRANSITION: 'เปลี่ยนผ่าน', WALL: 'บททดสอบ', ENDGAME: 'ช่วงท้าย' };
 
@@ -59,22 +79,22 @@ export class TowerComponent {
   readonly isBoss = (floor: number) => this.bossFloors.has(floor);
   readonly climb = {
     base: `url(${CLIMB_ART.base})`, loop: `url(${CLIMB_ART.loop})`,
-    ratio: `${CLIMB_ART.width} / ${climbHeight(this.floors.length)}`,
-    basePct: (CLIMB_ART.baseHeight / climbHeight(this.floors.length)) * 100,
+    ratio: `${CLIMB_ART.width} / ${climbHeight(STAGES.length)}`,
+    basePct: (CLIMB_ART.baseHeight / climbHeight(STAGES.length)) * 100,
   };
   /** floor plates bottom → top, each on its balcony rail */
   readonly climbFloors = computed(() => {
-    const total = climbHeight(this.floors.length), cleared = this.cleared(), sel = this.selected().floor;
-    return this.floors.map(f => ({
+    const total = climbHeight(STAGES.length), cleared = this.cleared(), sel = this.selected().floor;
+    return this.floors().map(f => ({
       ...f, num: this.pad(f.floor), boss: this.isBoss(f.floor),
       done: f.floor <= cleared, next: f.floor === cleared + 1, locked: f.floor > cleared + 1, selected: f.floor === sel,
       bottom: (climbRail(f.floor) / total) * 100,
       bossId: this.keyEnemy(f.floor),
     }));
   });
-  readonly milestones = computed(() => MILESTONES.filter(m => m <= this.floors.length).map(m => ({ floor: m, reached: this.cleared() >= m, left: ((m - 0.5) / this.floors.length) * 100 })));
-  readonly progressTicks = computed(() => this.floors.map(f => ({ floor: f.floor, done: f.floor <= this.cleared(), next: f.floor === this.cleared() + 1, left: ((f.floor - 0.5) / this.floors.length) * 100 })));
-  readonly progressPct = computed(() => (Math.max(0, Math.min(this.cleared(), this.floors.length) - 0.5) / this.floors.length) * 100);
+  readonly milestones = computed(() => MILESTONES.filter(m => m <= STAGES.length).map(m => ({ floor: m, reached: this.cleared() >= m, left: ((m - 0.5) / STAGES.length) * 100 })));
+  readonly progressTicks = computed(() => this.floors().map(f => ({ floor: f.floor, done: f.floor <= this.cleared(), next: f.floor === this.cleared() + 1, left: ((f.floor - 0.5) / STAGES.length) * 100 })));
+  readonly progressPct = computed(() => (Math.max(0, Math.min(this.cleared(), STAGES.length) - 0.5) / STAGES.length) * 100);
 
   /** the strongest monster of a floor (boss / elite first) */
   keyEnemy(floor: number): string {
@@ -120,9 +140,12 @@ export class TowerComponent {
     return {
       first, tiles,
       title: first ? 'รางวัลผ่านครั้งแรก' : 'รางวัลลงซ้ำ',
-      note: first ? 'ได้รับครั้งเดียวเมื่อผ่านชั้นนี้' : 'รับรางวัลครั้งแรกแล้ว · ลงซ้ำได้ไม่จำกัด',
+      note: (first ? 'ได้รับครั้งเดียวเมื่อผ่านชั้นนี้' : 'รับรางวัลครั้งแรกแล้ว · ลงซ้ำได้ไม่จำกัด') + (this.nightmare() ? ' · ทองเป็นรางวัลชั่วคราว' : ''),
     };
   });
+
+  /** Nightmare: the enemy multipliers of the selected floor (shown under the facts) */
+  readonly scale = computed(() => (this.nightmare() ? NIGHTMARE_FLOORS[this.selected().floor]?.scale ?? null : null));
 
   /** the saved battle team with levels against the floor's recommended band */
   readonly team = computed(() => {
@@ -154,9 +177,27 @@ export class TowerComponent {
   readonly motes = Array.from({ length: 18 }, (_, i) => ({ left: (i * 37 + 11) % 100, delay: (i * 0.73) % 9, dur: 7 + (i * 1.9) % 6, size: 2 + (i * 5) % 4 }));
   /** where the warp portal sits in the climb column (source px of the base art: centre y 1330) */
   readonly portalPct = ((CLIMB_ART.baseHeight - 1330) / climbHeight(STAGES.length)) * 100;
-  readonly battleHref = (floor: number) => this.router.serializeUrl(this.router.createUrlTree(['/battle'], { queryParams: { floor, mode: 'tower', go: 1 } }));
+  /** battle query: floor + mode (+ difficulty on Nightmare) */
+  readonly battleQuery = (floor: number) => ({ floor, mode: 'tower', ...(this.nightmare() ? { difficulty: 'nightmare' } : {}), go: 1 });
+  readonly battleHref = (floor: number) => this.router.serializeUrl(this.router.createUrlTree(['/battle'], { queryParams: this.battleQuery(floor) }));
   private timers: ReturnType<typeof setTimeout>[] = [];
   private raf = 0;
+
+  /** Normal ⇄ Nightmare (locked Nightmare only shows how to open it) */
+  setMode(mode: TowerMode): void {
+    if (mode === 'nightmare' && !this.nightmareOpen()) {
+      this.modeHint.set(`ผ่านชั้น ${NIGHTMARE_UNLOCK_FLOOR} โหมดปกติเพื่อปลดล็อกโหมดฝันร้าย`);
+      return;
+    }
+    this.modeHint.set('');
+    if (mode === this.towerMode()) return;
+    this.towerMode.set(mode);
+    this.focusedFloor.set(null);
+    this.modeTick.update(t => t + 1);
+    this.fxTick.update(t => t + 1);
+    void this.router.navigate([], { queryParams: { difficulty: mode === 'nightmare' ? 'nightmare' : null }, replaceUrl: true });
+    this.timers.push(setTimeout(() => this.scrollToFloor(this.selected().floor, this.reduceMotion ? 'instant' : 'smooth'), 0));
+  }
 
   pickFloor(floor: number): void {
     this.focusedFloor.set(floor);
@@ -167,7 +208,7 @@ export class TowerComponent {
   enterBattle(event: MouseEvent, floor: number): void {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const go = () => this.router.navigate(['/battle'], { queryParams: { floor, mode: 'tower', go: 1 } });
+    const go = () => this.router.navigate(['/battle'], { queryParams: this.battleQuery(floor) });
     if (this.reduceMotion) { go(); return; }
     if (this.warping() !== null) return;
     this.warping.set(floor);
@@ -176,6 +217,8 @@ export class TowerComponent {
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('climbScroll');
   constructor() {
+    const want = inject(ActivatedRoute).snapshot.queryParamMap.get('difficulty');
+    if (isTowerMode(want) && (want === 'normal' || this.nightmareOpen())) this.towerMode.set(want);
     // entrance: start at the warp gate and climb to the selected floor (instant with reduced motion)
     afterNextRender(() => {
       if (this.reduceMotion) { this.scrollToFloor(this.selected().floor, 'instant'); return; }

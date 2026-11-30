@@ -323,6 +323,11 @@ export function monsterTuningReview(stage: StageDef): string[] {
   return out;
 }
 
+/** difficulty-mode scale (Nightmare) on a legacy template's stats */
+function scaled<T extends { hp: number; atk: number; def: number }>(s: T, d: StageDef['difficultyScale']): T {
+  return d ? { ...s, hp: Math.round(s.hp * (d.hp ?? 1)), atk: Math.round(s.atk * (d.atk ?? 1)), def: Math.round(s.def * (d.def ?? 1)) } : s;
+}
+
 /** CAST_PROGRESS granularity */
 const CAST_PROGRESS_STEP = 0.25;
 /** hero collision radius (cells) for projectiles */
@@ -917,7 +922,7 @@ export class BattleEngine {
       cls: t.cls,
       boss: t.boss,
       sprite: t.sprite,
-      stats: enemyStats(t, this.stage),
+      stats: scaled(enemyStats(t, this.stage), this.stage.difficultyScale),
       pos,
     });
     if (u) {
@@ -938,6 +943,7 @@ export class BattleEngine {
     const kHp = clamp(t.hp, MONSTER_TUNING_LIMITS.hp);
     const kAtk = clamp(t.atk, MONSTER_TUNING_LIMITS.atk);
     const kDef = clamp(t.def, MONSTER_TUNING_LIMITS.def);
+    const d = this.stage.difficultyScale ?? {};
     const st = def.stats;
     const u = this.addUnit('enemy', {
       name: def.name,
@@ -945,9 +951,9 @@ export class BattleEngine {
       boss: isBossRank(def.rank),
       sprite: def.animation.sheet,
       stats: {
-        hp: Math.round(st.maxHp * kHp),
-        atk: Math.round(st.attack * kAtk),
-        def: Math.round(st.defense * kDef),
+        hp: Math.round(st.maxHp * kHp * (d.hp ?? 1)),
+        atk: Math.round(st.attack * kAtk * (d.atk ?? 1)),
+        def: Math.round(st.defense * kDef * (d.def ?? 1)),
         atkSpeed: 1 / st.attackCooldown,
         moveSpeed: st.moveSpeed,
         range: st.attackRange,

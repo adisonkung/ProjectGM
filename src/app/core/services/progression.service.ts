@@ -2,6 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { FARM_BY_ID } from '../data/economy';
 import { RewardBreakdown } from '../models/economy';
 import { completeFarmRun, completeTowerRun, dailyBonusLeft, ensureDaily, HeroExpResult, isUnlocked, RunOutcome, sweepableRuns, sweepFarm, SweepRun } from '../rules/rewards';
+import { completeNightmareRun, modeCleared, TowerMode } from '../rules/tower-modes';
 import { RosterService } from './roster.service';
 import { SaveService } from './save.service';
 
@@ -18,7 +19,11 @@ export class ProgressionService {
   private readonly save = inject(SaveService);
   private readonly roster = inject(RosterService);
 
+  /** the saved game (read-only snapshot for rules that need several fields) */
+  readonly state = this.save.state.asReadonly();
   readonly cleared = computed(() => this.save.state().cleared);
+  readonly nightmareCleared = computed(() => this.save.state().nightmareCleared ?? 0);
+  clearedIn(mode: TowerMode): number { return modeCleared(this.save.state(), mode); }
   readonly inventory = computed(() => this.save.state().inventory);
 
   /** daily bonus clears left today (the day rolls over at local midnight) */
@@ -31,9 +36,9 @@ export class ProgressionService {
     return !!d && isUnlocked(d, this.save.state().cleared);
   }
 
-  /** tower: clear EXP (+ first clear) on a win — heroes that fell have no lasting penalty (injury system removed) */
-  completeTower(floor: number, run: RunOutcome): RunReward {
-    const r = completeTowerRun(this.save.state(), floor, run);
+  /** tower: Normal = clear EXP (+ first clear), Nightmare = gold — on a win — heroes that fell have no lasting penalty (injury system removed) */
+  completeTower(floor: number, run: RunOutcome, mode: TowerMode = 'normal'): RunReward {
+    const r = mode === 'nightmare' ? completeNightmareRun(this.save.state(), floor, run) : completeTowerRun(this.save.state(), floor, run);
     this.save.update(() => r.state);
     return { breakdown: r.breakdown, exp: r.exp };
   }

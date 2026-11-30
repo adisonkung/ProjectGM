@@ -30,6 +30,7 @@ import { STAGES } from '../../core/data/stages';
 import { ascensionSelection, FARM_BY_ID } from '../../core/data/economy';
 import { ITEMS } from '../../core/data/economy';
 import { ProgressionService, RunReward } from '../../core/services/progression.service';
+import { isTowerMode, nightmareStage, topFloor, TowerMode } from '../../core/rules/tower-modes';
 import { power } from '../../core/rules/stats';
 import { TeamService } from '../../core/services/team.service';
 import { AnimState, BoardComponent, FloatText, FxView, ProjectileView, UnitView, WorldDebug, ZoneView } from '../../battle/board/board.component';
@@ -90,6 +91,9 @@ export class BattleComponent implements OnDestroy {
   readonly progression = inject(ProgressionService);
   /** sandbox (no rewards), a tower run (clear EXP) or a farm dungeon run (?farm=training_1) */
   readonly mode = signal<'lab' | 'tower' | 'farm'>('lab');
+  /** tower difficulty (`?difficulty=nightmare`), Normal unless Nightmare is open */
+  readonly towerMode = signal<TowerMode>('normal');
+  readonly nightmare = computed(() => this.mode() === 'tower' && this.towerMode() === 'nightmare');
   readonly farmId = signal<string | null>(null);
   readonly guardianChoice = signal<string | null>(null);
   readonly reward = signal<RunReward | null>(null);
@@ -100,10 +104,10 @@ export class BattleComponent implements OnDestroy {
   /** tower: the next floor exists and is now reachable */
   readonly nextFloor = computed(() => {
     const n = this.floor() + 1;
-    return this.mode() === 'tower' && n <= STAGES.length && this.progression.cleared() >= n - 1 ? n : null;
+    return this.mode() === 'tower' && n <= STAGES.length && this.progression.clearedIn(this.towerMode()) >= n - 1 ? n : null;
   });
   /** dungeon name / floor name for the result card */
-  readonly runTitle = computed(() => (this.farmId() ? FARM_BY_ID[this.farmId()!].name : `ชั้น ${this.floor()} · ${this.stage().name ?? ''}`));
+  readonly runTitle = computed(() => (this.farmId() ? FARM_BY_ID[this.farmId()!].name : `${this.nightmare() ? 'ฝันร้าย · ' : ''}ชั้น ${this.floor()} · ${this.stage().name ?? ''}`));
   /** hero uid → name (EXP lines on the result card) */
   heroName(uid: number): string {
     return this.engine?.units.find(u => u.heroUid === uid)?.name ?? `#${uid}`;
@@ -280,7 +284,7 @@ export class BattleComponent implements OnDestroy {
   readonly stage = computed(() => {
     const d = this.farmId() ? FARM_BY_ID[this.farmId()!] : null;
     return d?.type === 'ASCENSION' ? ascensionSelection(Number(d.id.split('_')[1]), this.guardianChoice())
-      : d?.stage ?? STAGES[this.floor() - 1];
+      : d?.stage ?? (this.nightmare() ? nightmareStage(this.floor()) : STAGES[this.floor() - 1]);
   });
   readonly background = computed(() => BACKGROUNDS[this.stage().background ?? ''] ?? null);
   /** ก่อนกดเริ่ม: แสดงกระดานจัดตำแหน่ง */
@@ -302,7 +306,7 @@ export class BattleComponent implements OnDestroy {
   /** A retry owns fresh DOM images and animation callbacks, including when an earlier image failed. */
   readonly entryStates = computed(() => { const entry = this.loading(); return entry ? [entry] : []; });
   readonly entryMapName = computed(() => this.farmId() ? FARM_BY_ID[this.farmId()!].name : this.stage().name ?? 'สนามรบ');
-  readonly entryStageLabel = computed(() => `${this.mode() === 'lab' ? 'ห้องทดลอง · ' : this.mode() === 'farm' ? 'ดันเจี้ยน · ' : ''}ชั้นที่ ${this.stage().floor}`);
+  readonly entryStageLabel = computed(() => `${this.mode() === 'lab' ? 'ห้องทดลอง · ' : this.mode() === 'farm' ? 'ดันเจี้ยน · ' : this.nightmare() ? 'ฝันร้าย · ' : ''}ชั้นที่ ${this.stage().floor}`);
   private readonly preload = inject(BattlePreloadService);
   private readonly battleBoard = viewChild(BoardComponent);
   private loadToken: BattleLoadToken | null = null;
@@ -505,9 +509,12 @@ export class BattleComponent implements OnDestroy {
       this.guardianChoice.set(qp.get('boss'));
       this.mode.set('farm');
     } else if (qp.get('mode') === 'tower' || !route.data['lab']) this.mode.set('tower');
-    // real tower runs: never past the next unlocked floor (default = the next floor to clear)
+    // real tower runs: never past the next unlocked floor of the mode (default = the next floor to clear)
     if (this.mode() === 'tower') {
-      const top = Math.min(this.progression.cleared() + 1, STAGES.length);
+      const want = qp.get('difficulty');
+      const state = this.progression.state();
+      if (isTowerMode(want) && topFloor(state, want) > 0) this.towerMode.set(want);
+      const top = topFloor(state, this.towerMode());
       if (!(q >= 1) || q > top) this.floor.set(top);
     }
     if ((this.mode() === 'tower' || this.mode() === 'farm') && qp.get('go') === '1') {
@@ -887,14 +894,14 @@ export class BattleComponent implements OnDestroy {
     if (this.mode() === 'lab') return;
     const run = { win: out.win, deaths: out.deaths, time: out.time, participants: out.participants, mode: out.mode };
     if (this.mode() === 'farm' && this.farmId()) this.reward.set(this.progression.completeFarm(this.farmId()!, run));
-    else if (this.mode() === 'tower') this.reward.set(this.progression.completeTower(this.floor(), run));
+    else if (this.mode() === 'tower') this.reward.set(this.progression.completeTower(this.floor(), run, this.towerMode()));
   }
 
   /** result card: go to the next tower floor */
   goNext(): void {
     const n = this.nextFloor();
     if (n == null) return;
-    this.router.navigate([], { queryParams: { floor: n, mode: 'tower', go: this.skippedPlacement() ? 1 : null } });
+    this.router.navigate([], { queryParams: { floor: n, mode: 'tower', difficulty: this.nightmare() ? 'nightmare' : null, go: this.skippedPlacement() ? 1 : null } });
     this.selectFloorKeepMode(n);
     // came straight from the tower: the next floor starts straight away too
     if (this.skippedPlacement()) this.enter();
@@ -907,9 +914,11 @@ export class BattleComponent implements OnDestroy {
     return t ? ['/dungeons', t.id] : ['/tower'];
   });
 
+  /** back to the tower keeps the difficulty it came from */
+  readonly backQuery = computed(() => (this.nightmare() ? { difficulty: 'nightmare' } : {}));
   /** result card: back to the tower / dungeon screen */
   backToTower(): void {
-    this.router.navigate(this.backLink());
+    this.router.navigate(this.backLink(), { queryParams: this.backQuery() });
   }
 
   private selectFloorKeepMode(n: number): void {
@@ -1683,11 +1692,12 @@ export class BattleComponent implements OnDestroy {
   readonly rarityName = RARITY_NAME;
   readonly portraitOf = (heroId: string | undefined) => (heroId && heroArt(heroId)?.portrait ? '/' + heroArt(heroId)!.portrait : '');
   readonly clockText = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
-  readonly slashTag = computed(() => (this.mode() === 'farm' ? 'DUNGEON' : `FLOOR ${this.floor()}`));
+  readonly slashTag = computed(() => (this.mode() === 'farm' ? 'DUNGEON' : `${this.nightmare() ? 'NIGHTMARE ' : ''}FLOOR ${this.floor()}`));
   readonly rewardLabel = computed(() => {
     const b = this.reward()?.breakdown;
     if (!b) return '';
-    return b.kind === 'DAILY_BONUS' ? 'โบนัสรายวัน ×' + b.multiplier : b.kind === 'REPEAT' ? 'รอบซ้ำ ×' + b.multiplier : b.kind === 'TOWER_FIRST' ? 'ครั้งแรก' : 'เคลียร์ซ้ำ';
+    return b.kind === 'DAILY_BONUS' ? 'โบนัสรายวัน ×' + b.multiplier : b.kind === 'REPEAT' ? 'รอบซ้ำ ×' + b.multiplier
+      : b.kind === 'TOWER_FIRST' || b.kind === 'NIGHTMARE_FIRST' ? 'ครั้งแรก' : 'เคลียร์ซ้ำ';
   });
   /** the mode's own score line (kills / carriers / strikes / enrage) */
   readonly modeFact = computed(() => {

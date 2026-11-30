@@ -10,6 +10,7 @@
  *   --stats  print the team's final stats per floor
  *   --lv=+1  every floor one level above its recommendation (does a wall open with one more level?)
  *   --html  เขียนรายงาน dist/sim-report/hero-sim.html (+ .json)
+ *   --nightmare  Tower Nightmare floors (core/data/tower-nightmare.ts) with the F10 (endgame) development on every floor
  */
 import { BattleEngine } from '../../src/app/battle/engine/battle-engine';
 import { TacticalBot, tacticalFormation } from '../../src/app/battle/engine/bots/tactical-bot';
@@ -22,6 +23,7 @@ import { StageDef } from '../../src/app/core/models/stage';
 import { OwnedHero } from '../../src/app/core/models/hero';
 import { applyProfile } from '../../src/app/core/rules/progression';
 import { autoPlace, teamToUnits } from '../../src/app/core/rules/team';
+import { nightmareStage } from '../../src/app/core/rules/tower-modes';
 
 declare const process: { argv: string[]; hrtime: { bigint(): bigint } };
 declare function require(m: string): { mkdirSync(p: string, o: object): void; writeFileSync(p: string, d: string): void };
@@ -30,9 +32,10 @@ const args = process.argv.slice(2);
 const opt = (k: string) => args.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const runs = Number(args.find(a => !a.startsWith('--')) ?? 30);
 const bots: Bot[] = (opt('bot') ?? 'both') === 'both' ? ['AUTO', 'TACTICAL'] : [opt('bot') as Bot];
+const NIGHTMARE = args.includes('--nightmare');
 const range = (s: string) => {
   const [a, b] = s.split('-').map(Number);
-  return STAGES.filter(st => st.floor >= a && st.floor <= (b ?? a));
+  return STAGES.filter(st => st.floor >= a && st.floor <= (b ?? a)).map(st => (NIGHTMARE ? nightmareStage(st.floor) : st));
 };
 type Bot = 'AUTO' | 'TACTICAL';
 
@@ -61,7 +64,8 @@ export interface Batch {
 
 /** the floor's development (level / gear / skill ranks) — the same 'rec' rule as `npm run balance` */
 function developed(stage: StageDef, ids: string[]): { heroes: OwnedHero[]; level: number; profile: string } {
-  const band = FLOOR_BANDS[stage.floor];
+  // Nightmare: every floor with the Normal F10 (endgame) development
+  const band = FLOOR_BANDS[NIGHTMARE ? 10 : stage.floor];
   const profile = POWER_PROFILES[band?.simProfile ?? 'A'];
   const lvArg = opt('lv');
   const rec = band?.simLevel ?? Math.min(band?.levels[1] ?? profile.level, Math.max(band?.levels[0] ?? 1, profile.level));
@@ -136,7 +140,7 @@ const teamIds = opt('team')?.split(',') ?? state.team.map(s => state.heroes.find
 for (const id of [...teamIds, ...ROSTER]) if (!HERO_BY_ID[id]) throw new Error(`unknown hero ${id}`);
 
 // 1) floor sweep
-const floors = opt('floors') ? range(opt('floors')!) : STAGES.filter(s => s.floor >= 1 && s.floor <= 10);
+const floors = range(opt('floors') ?? '1-10');
 const rows: FloorRow[] = [];
 const heroTotals: Record<string, HeroAgg & { teamDealt: number; teamHealed: number }> = {};
 console.log(`\nทีม: ${teamIds.map(name).join(', ')} · ${runs} รอบ/ชั้น/บอท\n`);

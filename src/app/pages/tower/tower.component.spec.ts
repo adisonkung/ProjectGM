@@ -7,6 +7,7 @@ import { TowerComponent } from './tower.component';
 import { TowerLayout } from './tower-layout';
 import { climbHeight, climbRail } from './tower-climb-art';
 import { TOWER_REWARDS } from '../../core/data/economy';
+import { NIGHTMARE_FLOORS } from '../../core/data/tower-nightmare';
 
 describe('TowerComponent', () => {
   let component: TowerComponent;
@@ -79,7 +80,7 @@ describe('Tower desktop Milestone Climb', () => {
     const bottom = (f: number) => parseFloat(el.querySelector<HTMLElement>(`[data-floor="${f}"]`)!.style.bottom);
     expect(bottom(1)).toBeLessThan(bottom(2));
     expect(bottom(10)).toBeGreaterThan(bottom(9));
-    expect(el.querySelector('.plate.selected .plate-name b')!.textContent).toContain(component.floors[3].name);
+    expect(el.querySelector('.plate.selected .plate-name b')!.textContent).toContain(component.floors()[3].name);
     expect(el.querySelector('.plate.next .here')).not.toBeNull();
   });
 
@@ -128,4 +129,37 @@ describe('Tower desktop Milestone Climb', () => {
     expect(nav).toHaveBeenCalledWith(['/battle'], { queryParams: { floor: 2, mode: 'tower', go: 1 } });
     tick(3000);
   }));
+
+  it('Nightmare is locked until Normal F10: the switch only explains how to open it', () => {
+    const nm = el.querySelector('.climb .mode.nm') as HTMLButtonElement;
+    expect(nm.getAttribute('aria-disabled')).toBe('true');
+    nm.click(); fixture.detectChanges();
+    expect(component.nightmare()).toBeFalse();
+    expect(el.querySelector('.mode-hint')!.textContent).toContain('ผ่านชั้น 10');
+    expect(el.querySelector('.climb.nightmare')).toBeNull();
+  });
+
+  it('switching to Nightmare shows its own progress, Lv 10, gold rewards, the enemy scale and a Nightmare battle link', () => {
+    save.update(s => ({ ...s, cleared: 10, nightmareCleared: 2 })); fixture.detectChanges();
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    (el.querySelector('.climb .mode.nm') as HTMLButtonElement).click(); fixture.detectChanges();
+    expect(component.nightmare()).toBeTrue();
+    expect(nav).toHaveBeenCalledWith([], { queryParams: { difficulty: 'nightmare' }, replaceUrl: true });
+    expect(el.querySelector('.climb.nightmare')).not.toBeNull();
+    expect(el.querySelector('.mode-wave.to-nm')).not.toBeNull();
+    expect(component.cleared()).toBe(2);
+    expect(component.selected().floor).toBe(3);
+    expect(el.querySelector('.milestone-count')!.textContent).toContain('2 / 10');
+    expect(el.querySelector('.facts dd')!.textContent).toContain('Lv 10');
+    expect(el.querySelector('.banner-text small')!.textContent).toContain('NIGHTMARE');
+    expect(el.querySelector('.nm-scale')!.textContent).toContain('HP ×' + NIGHTMARE_FLOORS[3].scale.hp);
+    const tiles = component.rewards().tiles;
+    expect(tiles).toEqual([{ icon: 'coin', label: 'ทอง', count: '+' + NIGHTMARE_FLOORS[3].firstGold }]);
+    expect((el.querySelector('.climb-cta') as HTMLAnchorElement).getAttribute('href')).toBe('/battle?floor=3&mode=tower&difficulty=nightmare&go=1');
+    expect(el.querySelector('[data-floor="4"] .plate')!.classList).toContain('locked');
+    // and back
+    (el.querySelector('.climb .mode.normal') as HTMLButtonElement).click(); fixture.detectChanges();
+    expect(component.cleared()).toBe(10);
+    expect(el.querySelector('.climb.nightmare')).toBeNull();
+  });
 });

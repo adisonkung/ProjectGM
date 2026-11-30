@@ -1,5 +1,54 @@
 # Current Development State
 
+## Tower Nightmare + dark red-black tower — Claude, 2026-11-30
+
+User spec `docs/TOWER_DIFFICULTY_SPEC.md` (copied as given, status Draft). Also asked for a switch on the tower page and a dark red-black tower theme.
+
+**Modes**
+- Normal = unchanged: `STAGES`, `TOWER_REWARDS`, `cleared`.
+- Nightmare = the same F1–F10 scenes and waves with a per-floor enemy scale.
+  - Opens after Normal F10 (`NIGHTMARE_UNLOCK_FLOOR`); its floors then open one by one.
+  - Own progress: `GameState.nightmareCleared` (optional; v6 saves load).
+  - Recommended level is 10 on every floor.
+- Rules: `core/rules/tower-modes.ts` (`topFloor`, `nightmareStage`, `completeNightmareRun`, `nightmareRewardBreakdown`).
+- Data: `core/data/tower-nightmare.ts`.
+
+**Enemy scale**
+- New `StageDef.difficultyScale` multiplies every enemy (data-driven monsters and legacy templates) on top of `monsterTuning`.
+- It is a mode layer, so `MONSTER_TUNING_LIMITS` do not cap it. Note for review: PROJECT_RULES §337 caps stage tuning, and this is deliberately a separate field, so canonical docs were not edited.
+
+**⚠ Provisional values**
+- The spec locks neither scale nor gold. Placeholders were picked with `npm run hero-sim -- 20 --nightmare` (new flag: Nightmare floors, F10 development on every floor). Default team, AUTO / TACTICAL win rates:
+  - F1–F6: 100 / 100 %
+  - F7: 65 / 85 %
+  - F8: 0 / 85 %
+  - F9: 30 / 90 %
+  - F10: 0 / 0 % (Normal F10 is already a wall at this development)
+- Scale is highest on F1 (×3.6 HP), because Normal F1 monsters are built for Lv 1.
+- Gold-only rewards for now: first 3,000 → 13,000, repeat 300 → 800. No EXP and no gear.
+- Composition / AI / boss mechanics are not changed yet.
+- The spec §4 TODO list stays open for the First Major Balance Pass.
+- Normal tower rewards are unchanged (still no gold).
+
+**Battle**
+- `?difficulty=nightmare` → `towerMode` / `nightmare()`. It uses `nightmareStage(floor)`, caps the floor at the next Nightmare floor, and falls back to Normal when Nightmare is locked.
+- Labels "ฝันร้าย · ชั้นที่ N" and the slash tag "NIGHTMARE FLOOR N".
+- Next floor, back and the result card keep the difficulty. `ProgressionService.completeTower(floor, run, mode)`.
+
+**Tower page**
+- Switch ปกติ / ฝันร้าย next to the progress bar. Locked Nightmare only shows how to open it. The choice is kept in `?difficulty=`.
+- On switch: a shockwave, then the scroll moves to the mode's next floor.
+- In Nightmare: progress, rewards (gold) and the CTA link follow the mode, plus an enemy-scale line under the facts.
+- Narrow layout: a compact switch.
+
+**Theme** (`tower-crimson.scss`, loaded last)
+- Dark red-black over the desktop climb: crimson trims, blood-dark climb art (CSS filter on the existing webp), red embers, red warp.
+- `.climb.nightmare` deepens it: pulsing red vignette, more saturated art, hotter glows, a darker banner scene.
+- Reduced motion turns the animations off.
+- The narrow (<1024 px) layout keeps its old look apart from the switch.
+
+**Specs**: `core/rules/tower-modes.spec.ts` (including the engine scaling), `pages/battle/battle-nightmare.spec.ts`, and two cases in `tower.component.spec.ts`.
+
 ## Mailbox + announcements — Claude, 2026-11-30
 
 User asked for a mail screen with sample letters and a badge that disappears once everything is read; รับของ / รับของทั้งหมด / ลบทั้งหมด / ลบเฉพาะที่อ่าน; an announcements screen (patch / bug fix / emergency) with titles left and details right; VFX on both.

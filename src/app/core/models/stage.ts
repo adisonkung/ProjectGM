@@ -104,6 +104,11 @@ export interface StageDef {
    * mechanics — the engine clamps these to HP ≤ 1.40, ATK ≤ 1.25, DEF ≤ 1.30 (MONSTER_TUNING_LIMITS)
    */
   monsterTuning?: { hp?: number; atk?: number; def?: number };
+  /**
+   * difficulty-mode scale (Tower Nightmare, user spec 2026-11-30): multiplies every enemy on top of `monsterTuning`.
+   * It is a mode layer, not a stage nudge, so MONSTER_TUNING_LIMITS do not cap it. Values: core/data/tower-nightmare.ts
+   */
+  difficultyScale?: { hp?: number; atk?: number; def?: number };
   /** recommended hero level (UI / balance sims) */
   recommendedLevel?: number;
   mode: WinCondition;
