@@ -833,7 +833,8 @@ export const SHEETS: Record<string, SheetDef> = {
     fx: {
       skill: ['tx-s1-impact1', 'tx-s1-impact2', 'tx-s1-impact3'],
       skill2: ['tx-s2-impact1', 'tx-s2-impact2', 'tx-s2-impact3'],
-      ult: ['tx-ult-charge', 'tx-ult-surround', 'tx-ult-main', 'tx-ult-spark0', 'tx-ult-spark1', 'tx-ult-spark2', 'tx-ult-spark3', 'tx-ult-impact', 'tx-ult-shock', 'tx-ult-residual'],
+      ult: ['tx-ult-charge', 'tx-ult-main', 'tx-ult-blades-rear', 'tx-ult-blades-front',
+        'tx-ult-spark0', 'tx-ult-spark1', 'tx-ult-spark2', 'tx-ult-spark3', 'tx-ult-impact', 'tx-ult-shock', 'tx-ult-residual'],
     },
   },
   'hero-garrick.png': {
@@ -1482,8 +1483,8 @@ export const FX: Record<string, FxDef> = {
     pivot: [0.6333, 0.5345], dx: -12.5, dy: -27.75, scale: 1 / 1.5,
   },
   // Tang Xun Ult Heaven-Snaring Blade Array (painted VFX, 30 FPS strips in timeline order — not pixelated):
-  // charge around him (CHARGE_START T018, behind: builds f1–f8 then LOOPS f8 → f9 → f10 → f9 cross-faded until the throw at
-  // T064, then pulls in and fades — no stream-out frames) · the array at the locked target's feet (after the blades dive, T094 → fades T148–T153) · small jade sparks on the 4 minor cuts · impact (hit 5, peak T133) · residual (T140)
+  // Charge stays with Tang Xun. The wind and knives start together at T064. The knives spiral down while the wind holds its size.
+  // The separate ground-level burst and shockwave fire only on the fifth hit (T154).
   'tx-ult-charge': {
     file: 'fx-tangxun-ult-charge.png', frames: 26, w: 155, h: 152, frameMs: 38.33, at: 'self', orient: 'flip', event: 'CHARGE_START', layer: 'under',
     pivot: [0.4981, 0.7945], dy: 27.25, scale: 1.35 / 1.5,
@@ -1491,9 +1492,18 @@ export const FX: Record<string, FxDef> = {
     particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a] }, { name: 'ember-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], scale: 0.9 }],
   },
   'tx-ult-main': {
-    file: 'fx-tangxun-ult-main.png', frames: 30, w: 162, h: 175, frameMs: 38.33, at: 'target', orient: 'flip', on: 'vfx', delayMs: 575,
-    pivot: [0.4994, 0.7819], dy: 24.75, scale: 1.25 / 1.5,
+    file: 'fx-tangxun-ult-main.png', frames: 45, w: 248, h: 244, frameMs: 115 / 3, at: 'target', orient: 'flip', on: 'vfx',
+    pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3.3,
     particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], duration: 1.6 }],
+  },
+  // Both halves trace one continuous orbit from the release cue through the inward collapse.
+  'tx-ult-blades-rear': {
+    file: 'fx-tangxun-ult-blades-rear.png', frames: 90, w: 248, h: 244, frameMs: 115 / 6, at: 'target',
+    orient: 'flip', on: 'vfx', pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3, layer: 'under',
+  },
+  'tx-ult-blades-front': {
+    file: 'fx-tangxun-ult-blades-front.png', frames: 90, w: 248, h: 244, frameMs: 115 / 6, at: 'target',
+    orient: 'flip', on: 'vfx', pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3,
   },
   'tx-ult-spark0': {
     file: 'fx-tangxun-s1-impact3.png', frames: 3, w: 37, h: 26, frameMs: 38.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 0,
@@ -1515,21 +1525,15 @@ export const FX: Record<string, FxDef> = {
     dx: 12.5, dy: -32.75, scale: 1.3 / 1.5, pixelated: true,
     particles: [{ name: 'sparks', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], count: 9, scale: 0.85 }],
   },
-  // the 8 blades (S2 single-blade art) are thrown ONCE at T064 (VFX_SPAWN), ring the target (T076), orbit faster and faster, dive
-  // into it together (T088–T094) with a contact flash (60 FPS, 36 fr) — the storm / array ('tx-ult-main') forms only then
-  // (+500 ms × 1.15 = T094, frames cross-fade) · jade ground shockwave from the finisher
-  'tx-ult-surround': {
-    file: 'fx-tangxun-ult-surround.png', frames: 36, w: 333, h: 154, frameMs: 19.17, at: 'target', orient: 'flip', on: 'vfx',
-    pivot: [0.6667, 0.5649], dy: -22.75, scale: 1.25 / 1.5,
-  },
+  // Jade ground shockwave under the finisher burst.
   'tx-ult-shock': {
     file: 'fx-tangxun-ult-shock.png', frames: 6, w: 296, h: 115, frameMs: 38.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 4, layer: 'under',
     pivot: [0.5, 0.5], dy: 24.75, scale: 1.5 / 1.5,
     particles: [{ name: 'dust', colors: [0xcfe8d8, 0x9cc4ac], count: 14, scale: 1.3 }],
   },
   'tx-ult-impact': {
-    file: 'fx-tangxun-ult-impact.png', frames: 5, w: 182, h: 117, frameMs: 38.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 4,
-    pivot: [0.5008, 0.4943], dy: -22.75, scale: 1.4 / 1.5,
+    file: 'fx-tangxun-ult-impact.png', frames: 12, w: 280, h: 264, frameMs: 115 / 3, at: 'target', orient: 'flip', on: 'impact', hitIndex: 4,
+    pivot: [0.5, 225 / 264], dy: 24.75, fitCells: 3.45,
     particles: [
       { name: 'sparks', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], count: 36, scale: 1.35 },
       { name: 'embers', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], count: 26 },

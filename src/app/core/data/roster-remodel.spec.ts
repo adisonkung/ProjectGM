@@ -403,18 +403,31 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, base sheet)', () => {
     const fin = ult.effects.find(e => e.onHits?.includes(4))! as { guaranteedCrit?: boolean; area: string };
     expect([fin.area, fin.guaranteedCrit]).toEqual(['ADJACENT_8', true]);
     expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['tx-ult-charge']);
-    // blades thrown at T040 surround the target first; the array storm follows after they land
-    expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['tx-ult-surround', 'tx-ult-main']);
-    // charge holds until the throw (CHARGE_START T018 → fades by T070) · storm starts after the blades dive in (T094)
+    // The wind and both halves of the orbit start on the release cue and finish together.
+    expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'VFX_SPAWN' }))
+      .toEqual(['tx-ult-main', 'tx-ult-blades-rear', 'tx-ult-blades-front']);
+    // Charge holds until release (T018–T070); the wind starts at release.
     expect(Math.round((FX['tx-ult-charge'].frames * FX['tx-ult-charge'].frameMs / K) * 60 / 1000) + 18).toBeCloseTo(70, -1);
-    expect(Math.round(FX['tx-ult-main'].delayMs! / K * 60 / 1000) + 64).toBe(94);
-    expect(Math.round(FX['tx-ult-surround'].frames * FX['tx-ult-surround'].frameMs / K * 60 / 1000) + 64).toBe(100);
+    expect(FX['tx-ult-main'].delayMs ?? 0).toBe(0);
+    expect(FX['tx-ult-main'].frames).toBe(45);
     for (const i of [0, 1, 2, 3]) expect(fxFor('hero-tangxun.png', 'ult', { on: 'impact', hit: i })).toEqual([`tx-ult-spark${i}`]);
     expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'FINAL_ANTICIPATION' })).toEqual([]);
     expect(fxFor('hero-tangxun.png', 'ult', { on: 'impact', hit: 4 })).toEqual(['tx-ult-impact', 'tx-ult-shock', 'tx-ult-residual']);
     expect(FX['tx-ult-residual'].delayMs! / K).toBeCloseTo(167, -1);
     // every ult FX slowed by the same factor as the clip (stays in sync)
     expect(FX['tx-ult-main'].frameMs / K).toBeCloseTo(33.33, 1);
+    const wind = FX['tx-ult-main'], rear = FX['tx-ult-blades-rear'], front = FX['tx-ult-blades-front'];
+    expect([wind.layer, rear.layer, front.layer]).toEqual([undefined, 'under', undefined]);
+    expect(wind.fitCells).toBe(3.3);
+    for (const layer of [rear, front]) {
+      expect(layer.delayMs ?? 0).toBe(0);
+      expect(layer.frames * layer.frameMs).toBeCloseTo(wind.frames * wind.frameMs, 6);
+      expect(layer.frames).toBe(90);
+      expect(layer.pivot).toEqual(wind.pivot);
+      expect(layer.fitCells).toBe(3);
+    }
+    expect(FX['tx-ult-impact'].hitIndex).toBe(4);
+    expect(FX['tx-ult-impact'].frames).toBe(12);
     expect(FX['tx-ult-charge'].frameMs / K).toBeCloseTo(33.33, 1);
     const imp = clip.impact as { hitStopMs?: number; shakePx?: number; zoomPct?: number }[];
     expect(imp.slice(0, 4).every(i => (i.hitStopMs ?? 0) <= 25)).toBeTrue();
