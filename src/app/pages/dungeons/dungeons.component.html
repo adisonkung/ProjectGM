@@ -20,7 +20,7 @@
 
     <section class="cx-panel cx-main" [attr.aria-label]="t.label"><span class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <h2 class="cartouche"><span class="dm" aria-hidden="true"></span>{{ t.label }}<span class="dm" aria-hidden="true"></span></h2>
-      <div class="banner" [class.has-art]="!!t.lobbyArt">
+      <div class="banner" [class.has-art]="!!t.lobbyArt" [class.echo-art]="t.id === 'trial'">
         <div class="banner-bg" [style.background-image]="'url(' + (t.lobbyArt?.banner ?? sceneOf(d)) + ')'" aria-hidden="true"></div>
         <span class="emblem big" [style.background-position]="emblemPos[t.id]" aria-hidden="true"></span>
         <div class="banner-title"><small>{{ t.name }}</small><b>{{ t.label }} {{ roman(d) }}</b><span>{{ t.mode }} · {{ t.reward }}</span></div>

@@ -574,7 +574,7 @@ export const CARRIER_DROP_SCALE = 0.5;
 /** Echo templates are filled dynamically by BattleEngine from deployed hero instances. */
 const TRIAL_STAGES: StageDef[] = [1, 2, 3, 4].map(n => ({
   id: `trial_${n}`, floor: n, name: `Hall of Reflection ${n}`, mode: 'eliminate',
-  enemies: [], waveDefs: [{ spawns: [] }], timeLimit: 180, background: 'misty-1',
+  enemies: [], waveDefs: [{ spawns: [] }], timeLimit: 180, background: 'skill-trial-library',
   rules: { firstWaveStartDuration: .65 },
 }));
 

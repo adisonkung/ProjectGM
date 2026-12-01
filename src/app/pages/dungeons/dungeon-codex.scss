@@ -101,6 +101,15 @@ $serif: 'Noto Serif Thai', serif;
   &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 12, 10, .85), rgba(14, 12, 10, .2) 40%, rgba(14, 12, 10, .15) 70%, rgba(14, 12, 10, .7)); }
 }
 .banner.has-art .banner-bg::after { background: linear-gradient(90deg, rgba(5, 16, 14, .32), transparent 66%); }
+@media (1024px <= width <= 1350px) {
+  .banner.echo-art .banner-bg {
+    background-color: #130d19;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+    background-size: contain;
+    &::after { background: linear-gradient(#130d19, transparent 72%); }
+  }
+}
 .emblem.big { position: absolute; left: 12px; top: 10px; width: 90px; height: 90px; z-index: 1; }
 .banner-title {
   position: absolute; left: 116px; right: 14px; top: 16px; z-index: 1; display: flex; flex-direction: column;
