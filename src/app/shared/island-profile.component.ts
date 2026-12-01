@@ -1,3 +1,4 @@
+import { HomeGlyphComponent } from './home-glyph.component';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AccountService } from '../core/services/account.service';
@@ -8,7 +9,7 @@ import { AccountService } from '../core/services/account.service';
  */
 @Component({
   selector: 'app-island-profile',
-  imports: [RouterLink],
+  imports: [HomeGlyphComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="profile" routerLink="/account" aria-label="บัญชีและรูปโปรไฟล์" [style.--pf.px]="size()">
@@ -17,7 +18,7 @@ import { AccountService } from '../core/services/account.service';
         <span class="well"><img [src]="account.portrait()" alt="รูปโปรไฟล์" /></span>
       </span>
       <span class="who">
-        <small><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path class="spark" d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z" /></svg>SKY ISLAND</small>
+        <small><app-home-glyph name="spark" [size]="12" />SKY ISLAND</small>
         <b>{{ account.islandName() }}</b>
         <i class="rule" aria-hidden="true"></i>
       </span>
@@ -34,7 +35,6 @@ import { AccountService } from '../core/services/account.service';
     .profile:hover .frame { box-shadow: inset 0 0 0 1px #FFA830, 0 0 18px rgba(255,168,48,.35); }
     .who { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
     small { display: flex; align-items: center; gap: 8px; font: 700 11px 'Rajdhani', 'IBM Plex Sans Thai', sans-serif; letter-spacing: .34em; color: #C9AE7A; }
-    .spark { fill: #F3DCA4; }
     b { font: 600 calc(var(--pf) * .25)/1.25 'IBM Plex Sans Thai', sans-serif; color: #F7F1E6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rule { width: 150px; height: 1px; background: linear-gradient(90deg, #E6C88A, rgba(230,200,138,0)); }
   `,

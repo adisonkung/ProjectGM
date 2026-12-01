@@ -1,9 +1,7 @@
 @let base = primary();
 <span [class]="'icon ' + name()" [class.spin]="spin()" [class.active]="active()" [class.short]="short()">
-  @if (name() === 'grid') {
-    <span class="squares">
-      @for (corner of squares; track corner) { <i [class]="corner"></i> }
-    </span>
+  @if (glyph(); as newIcon) {
+    <app-home-glyph [name]="newIcon" [size]="size()" />
   } @else if (base) {
     <span class="layer primary">
       <img [src]="base" alt="" (error)="markMissing(base)" />

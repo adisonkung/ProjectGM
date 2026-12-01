@@ -6,7 +6,6 @@ $thai: 'IBM Plex Sans Thai', sans-serif;
 :host { display: contents; }
 button { all: unset; cursor: pointer; box-sizing: border-box; }
 button:focus-visible { outline: 2px solid $acc; outline-offset: 3px; }
-.spark { fill: $gold-hi; }
 
 .veil { position: absolute; inset: 0; z-index: 24; background: rgba(4,4,6,.55); animation: fade .2s ease-out; }
 .bag { position: absolute; z-index: 25; left: 50%; top: 50%; width: 1000px; height: 640px; translate: -50% -50%; box-sizing: border-box;

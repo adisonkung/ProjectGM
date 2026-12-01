@@ -91,14 +91,6 @@
 .spin.active { animation: icon-spin var(--spin-run) cubic-bezier(.33,.72,.3,1); }
 @keyframes icon-spin { 48% { rotate: 200deg; } to { rotate: 0deg; } }
 
-.squares {
-  position: relative; display: grid; grid-template: repeat(2, 1fr) / repeat(2, 1fr); gap: 13%;
-  width: 75%; height: 75%;
-  i { border: 1.4px solid currentColor; border-radius: 1px; transition: rotate .27s, translate .27s; }
-  .tl { --x: -20%; --y: -20%; } .tr { --x: 20%; --y: -20%; }
-  .bl { --x: -20%; --y: 20%; } .br { --x: 20%; --y: 20%; }
-}
-
 .event {
   .primary { transform-origin: 50% 8%; }
   .light { position: absolute; inset: 28%; border-radius: 50%; background: radial-gradient(#ffe2a0, #ffa83080 40%, transparent 68%); opacity: .25; mix-blend-mode: screen; }

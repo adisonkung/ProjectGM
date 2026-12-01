@@ -1,3 +1,4 @@
+import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 import { A11yModule } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnDestroy, output, signal, untracked } from '@angular/core';
 import { MailReward } from '../../core/models/mail';
@@ -15,7 +16,7 @@ export const VANISH_MS = 380;
  */
 @Component({
   selector: 'app-mail-window',
-  imports: [A11yModule, DungeonRewardIconComponent],
+  imports: [HomeGlyphComponent, A11yModule, DungeonRewardIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mail-window.component.html',
   styleUrls: ['./inbox-window.scss', './mail-window.component.scss', './mail-fx.scss'],

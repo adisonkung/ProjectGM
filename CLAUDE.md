@@ -16,6 +16,10 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Illustrated Home icons — Codex, 2026-12-01
+
+Replaces the remaining functional Home glyphs with a 16-piece generated icon set matched to the existing K7 materials and palette. The asset-backed menu, profile ornaments, wallet, activity badges, bag, news and mailbox share the Home glyph component. Its one-shot sheen plays on pointer or keyboard interaction and respects reduced motion. The original generated atlas is under `assets/ui/home-k7/glyphs/` and individual WebPs can be restored with `python tools/ui/export_home_glyphs.py`. Existing Home button and dialog behavior is preserved. [Desktop before and after](docs/reviews/home-glyphs/index.html).
+
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 
 The user had picked layout C on the battle canvas (`BattleCinema.dc.html`) earlier, but it had never been built. It is built now. The user also asked for the Nightmare battle look proposed earlier.

@@ -1,5 +1,5 @@
 import { A11yModule } from '@angular/cdk/a11y';
-import { NgTemplateOutlet } from '@angular/common';
+import { HomeGlyph, HomeGlyphComponent } from '../../shared/home-glyph.component';
 import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, output, signal, untracked } from '@angular/core';
 import { NewsKind } from '../../core/models/mail';
 import { NewsView } from '../../core/rules/mail';
@@ -14,7 +14,7 @@ export type NewsFilter = 'all' | NewsKind;
  */
 @Component({
   selector: 'app-news-window',
-  imports: [A11yModule, NgTemplateOutlet],
+  imports: [A11yModule, HomeGlyphComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './news-window.component.html',
   styleUrls: ['./inbox-window.scss', './news-window.component.scss', './news-fx.scss'],
@@ -26,6 +26,7 @@ export class NewsWindowComponent {
   readonly openMail = output<void>();
 
   readonly kinds = NEWS_KIND;
+  readonly newsGlyph: Record<NewsKind, HomeGlyph> = { patch: 'news-patch', fix: 'news-fix', emergency: 'news-emergency' };
   readonly motes = MOTES.slice(0, 12);
   readonly date = thaiDate;
   readonly hazard = Array.from({ length: 6 }, (_, i) => i);

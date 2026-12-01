@@ -24,7 +24,7 @@ import { HomeBagComponent } from './home-bag.component';
 import { HomeCardArtComponent } from './home-card-art.component';
 import { HomeIconComponent } from './home-icon.component';
 import { HomeMotionDirective } from './home-motion.directive';
-import { LineIconComponent } from './line-icon.component';
+import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 
 /** layout is authored on a 1600 × 900 board and scaled to the window (landscape only) */
 const BOARD_W = 1600, BOARD_H = 900, MIN_SCALE = 0.55, MAX_SCALE = 1.2;
@@ -44,7 +44,7 @@ export const HOME_NAV = [
  */
 @Component({
   selector: 'app-home',
-  imports: [A11yModule, RouterLink, IslandProfileComponent, LineIconComponent, HomeCardArtComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, MailWindowComponent, NewsWindowComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeGlyphComponent, HomeCardArtComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, MailWindowComponent, NewsWindowComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })

@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
 import { HOME_ART } from './home-art';
-import { LineIconComponent } from './line-icon.component';
+import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 
 /** Independent decorative layers on the right side of each K7 function card. */
 @Component({
   selector: 'app-home-card-art',
-  imports: [LineIconComponent, SheetFxComponent],
+  imports: [HomeGlyphComponent, SheetFxComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true', '[class.active]': 'active()' },
   templateUrl: './home-card-art.component.html',
