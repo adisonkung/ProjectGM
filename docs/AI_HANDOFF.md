@@ -1,5 +1,9 @@
 # Current Development State
 
+## Missions emblem and chest art — Codex, 2026-12-01
+
+The desktop Missions page uses new illustrations for the three period emblems and the locked, ready and opened chest states. The ready halo uses the period color, and collecting the chest plays a pulse and particle burst. Summon-page rewards use the canonical page artwork through the shared reward renderer. [Desktop review](reviews/mission-icon-art/comparison.jpg). The original art sheet is in `assets/ui/missions/master.png`.
+
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 
 The user had picked layout C on the battle canvas (`BattleCinema.dc.html`) earlier, but it had never been built. It is built now. The user also asked for the Nightmare battle look proposed earlier.

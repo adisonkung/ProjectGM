@@ -9,11 +9,7 @@
         <button type="button" role="tab" [id]="'ms-tab-' + p.id" aria-controls="ms-panel" [attr.data-period]="p.id" [class.on]="period() === p.id"
           [attr.aria-selected]="period() === p.id" [attr.tabindex]="period() === p.id ? 0 : -1" (click)="setPeriod(p.id)">
           <span class="emblem" aria-hidden="true">
-            @switch (p.id) {
-              @case ('daily') { <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="7" /><path d="M20 4v6M20 30v6M4 20h6M30 20h6M8.7 8.7l4.2 4.2M27.1 27.1l4.2 4.2M8.7 31.3l4.2-4.2M27.1 12.9l4.2-4.2" /></svg> }
-              @case ('weekly') { <svg viewBox="0 0 40 40"><path d="M20 3l4.2 10.8L35 14.6l-8.5 7.2 2.8 11.2L20 27l-9.3 6 2.8-11.2L5 14.6l10.8-.8z" /></svg> }
-              @default { <svg viewBox="0 0 40 40"><path d="M26 5a15 15 0 1 0 9 22A13 13 0 0 1 26 5z" /><path d="M29 12l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" /></svg> }
-            }
+            <img [src]="'/ui/missions/' + p.id + '.webp'" alt="" width="48" height="48" />
           </span>
           <span class="t-txt"><b>{{ p.label }}</b><small>{{ p.en }}</small><em>รีเซ็ตใน {{ resetIn(p.id) }}</em></span>
           <span class="t-pts" [attr.aria-label]="'แต้ม ' + tb.points + ' จาก ' + tb.max"><i [style.height.%]="tb.points / tb.max * 100"></i></span>
@@ -37,13 +33,11 @@
             <button type="button" class="chest" [class.ready]="c.claimable" [class.opened]="c.opened" [style.--p]="c.at / b.max" (click)="openChest(c)"
               [attr.aria-label]="'กล่อง ' + c.at + ' แต้ม · ' + (c.opened ? 'รับแล้ว' : c.claimable ? 'กดเพื่อรับ' : 'ยังไม่ถึง') + ' · ' + rname(c.rewards[0].id) + ' ' + rcount(c.rewards[0].count)">
               <span class="c-glow" aria-hidden="true"></span>
-              <svg class="c-art" viewBox="0 0 64 56" aria-hidden="true">
-                <path class="c-body" d="M8 26h48v22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" />
-                <path class="c-band" d="M8 34h48M20 26v26M44 26v26" />
-                <g class="c-lid"><path class="c-top" d="M8 26c0-10 8-16 24-16s24 6 24 16z" /><path class="c-band" d="M20 26c0-8 4-13 12-14M44 26c0-8-4-13-12-14" /></g>
-                <rect class="c-lock" x="28" y="23" width="8" height="10" rx="2" />
-                <path class="c-light" d="M14 26 32 2 50 26z" />
-              </svg>
+              <span class="c-art" aria-hidden="true">
+                <img class="c-locked-art" src="/ui/missions/chest-locked.webp" alt="" width="76" height="76" />
+                <img class="c-ready-art" src="/ui/missions/chest-ready.webp" alt="" width="76" height="76" />
+                <img class="c-opened-art" src="/ui/missions/chest-opened.webp" alt="" width="76" height="76" />
+              </span>
               <span class="c-at">{{ c.at }}</span>
               <span class="c-prize"><app-dungeon-reward-icon [itemId]="icon(c.rewards[0].id)" /><b>{{ rcount(c.rewards[0].count) }}</b></span>
               @if (justOpened(); as j) { @if (j.at === c.at) { @for (k of [j.key]; track k) {
