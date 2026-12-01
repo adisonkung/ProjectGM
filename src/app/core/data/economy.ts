@@ -559,7 +559,10 @@ const huntDef = (t: HuntTier): FarmDungeonDefinition => ({
   firstClearBonus: { items: [{ itemId: 'enhancement_ore', count: 20 }] },
   dailyBonusPool: 'HUNT', dailyBonusMultiplier: 1.5, repeatRewardMultiplier: 0.6, deathRule: 'EVENT_KO', targetTime: HUNT_TARGET_TIME[t.n - 1],
   equipmentTier: t.n, equipmentDrops: t.drops, firstClearItem: t.first,
-  stage: toTreasure(reskin(stageOf(HUNT_STAGES, `hunt_${t.n}`), 'hunt'), 'relic_scavenger@coin_kobold'),
+  stage: {
+    ...toTreasure(reskin(stageOf(HUNT_STAGES, `hunt_${t.n}`), 'hunt'), 'relic_scavenger@coin_kobold'),
+    background: 'equipment-hunt',
+  },
 });
 
 /** TREASURE: each carrier caught rolls the tier's drop table at itemChance × this (≈ the old one roll per clear) */

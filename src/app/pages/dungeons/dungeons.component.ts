@@ -40,6 +40,7 @@ export interface DungeonType {
   mode: string;
   icon: string;
   tone: string;
+  lobbyArt?: { banner: string; tile: string };
   blurb: string;
   rules: string[];
   reward: string;
@@ -48,6 +49,7 @@ export interface DungeonType {
 export const DUNGEON_TYPES: DungeonType[] = [
   {
     id: 'training', pool: 'TRAINING', name: 'Training Ground', label: 'สนามฝึก', mode: 'ต้านคลื่น', icon: 'training', tone: 'survival',
+    lobbyArt: { banner: '/ui/eldervane/training-banner.webp', tile: '/ui/eldervane/training-tile.webp' },
     blurb: 'ศัตรูเดินเข้ามาไม่หยุด — ยืนให้รอดจนหมดเวลา ยิ่งล้มศัตรูได้มากยิ่งได้ดาวมาก',
     rules: ['ชนะเมื่อรอดครบเวลา', 'ดาวตามจำนวนที่ฆ่า (3★ ต้องไม่มีใครล้ม)', 'ฮีโร่ในช่องฝึกได้ EXP ส่วนแบ่ง'],
     reward: 'EXP ฮีโร่ + ยา EXP',
@@ -60,6 +62,7 @@ export const DUNGEON_TYPES: DungeonType[] = [
   },
   {
     id: 'hunt', pool: 'HUNT', name: 'Equipment Hunt', label: 'ล่าอุปกรณ์', mode: 'ล่าสมบัติ', icon: 'hunt', tone: 'treasure',
+    lobbyArt: { banner: '/ui/eldervane/hunt-banner.webp', tile: '/ui/eldervane/hunt-tile.webp' },
     blurb: 'บุกถ้ำแร่ ฝ่าฝูงสัตว์และผู้คุ้มกันสมบัติ — กำจัด Relic Scavenger ที่ขนสมบัติให้ครบเพื่อรับอุปกรณ์',
     rules: ['กำจัดผู้ขนสมบัติเพื่อดรอปอุปกรณ์', 'ผู้ขนสมบัติ 3 ตัวต่อรอบ', 'ดาวตามจำนวนผู้ขนสมบัติที่กำจัดได้'],
     reward: 'อุปกรณ์ + Ore + เศษอุปกรณ์',

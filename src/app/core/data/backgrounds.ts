@@ -26,6 +26,7 @@ export const BACKGROUNDS: Record<string, BackgroundDef> = {
   'ascension-jadecrest': {file:'backgrounds/ascension-jadecrest.webp',w:1672,h:941,cut:.48,zoom:1,arena:true},
   'ascension-solar': {file:'backgrounds/ascension-solar.webp',w:1672,h:941,cut:.52,zoom:1,arena:true,skyRows:.35,groundRows:.45},
   'training-ground': { file: 'backgrounds/training-ground.webp', w: 1672, h: 941, cut: .515, zoom: 1, arena: true, battlefieldCut: .515 },
+  'equipment-hunt': { file: 'backgrounds/equipment-hunt.webp', w: 1672, h: 941, cut: .505, zoom: 1, arena: true, battlefieldCut: .505 },
   /** ป่าดอกซากุระกลางวัน — ภาพเต็มจอจากผู้ใช้ 2026-11-18 */
   'forest-1': { file: 'backgrounds/forest-1.webp', w: 1672, h: 941, cut: .57, zoom: 1, arena: true, battlefieldCut: .57 },
   /** ป่าสนธยา พระจันทร์ เห็ดเรืองแสง ตะเกียง — ภาพเต็มจอจากผู้ใช้ */

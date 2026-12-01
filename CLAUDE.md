@@ -21,6 +21,11 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 - The Daily Dungeon Codex uses the dedicated Training banner and rail artwork. The Training banner shows the environment with the existing title and emblem. The enemy skill section remains available below it.
 - Training I–V use `training-ground` from the battle background registry. Its grass edge is at 51.5% and the authored-map viewport fits all three lanes above the party HUD.
 
+### Equipment Hunt art · Desktop
+
+- Equipment Hunt uses volcanic-mine lobby artwork for the banner and rail card, with the existing emblem and tier label. Both it and Training configure scenery-only banners through `DUNGEON_TYPES`.
+- Hunt I–V share the authored `equipment-hunt` arena. The empty slate floor supports all three combat lanes and the existing treasure carriers still spawn through Hunt rules.
+
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 
 The user had picked layout C on the battle canvas (`BattleCinema.dc.html`) earlier, but it had never been built. It is built now. The user also asked for the Nightmare battle look proposed earlier.

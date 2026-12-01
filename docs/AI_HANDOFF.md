@@ -1,5 +1,9 @@
 # Current Development State
 
+## Equipment Hunt art — Codex, 2026-12-01
+
+Equipment Hunt uses a volcanic-mine banner, rail tile and authored arena throughout Hunt I–V. The Codex retains target selection and enemy skill details, and the live arena keeps the floor clear for all three lanes. [Desktop lobby comparison](reviews/equipment-hunt-art/lobby-comparison.jpg). [Desktop Hunt III battle comparison](reviews/equipment-hunt-art/battle-comparison.jpg).
+
 ## Training Ground art — Codex, 2026-12-01
 
 The Desktop Daily Dungeon Codex uses the approved woodland banner and left tile for Training. The banner presents the environment without monster previews. Training I–V share the approved battle map via the regular authored-arena renderer and battle preloader. [Desktop lobby comparison](reviews/training-ground-art/lobby-comparison.jpg). [Desktop Training III battle comparison](reviews/training-ground-art/battle-comparison.jpg).
