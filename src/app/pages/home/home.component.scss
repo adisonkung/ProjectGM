@@ -32,21 +32,7 @@ a { text-decoration: none; }
 .profile { position: absolute; left: 34px; top: 30px; }
 
 // ---------------------------------------------------------------- top right
-.top-right { position: absolute; right: 32px; top: 32px; display: flex; align-items: center; gap: 14px; }
-.wallet { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 8px; }
-.res { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 6px 0 14px; font: 700 19px $tech; color: $cream; letter-spacing: .04em; }
-.add { width: 26px; height: 26px; border-radius: 4px; display: grid; place-items: center; font: 700 18px $tech; color: #120D0A;
-  background: linear-gradient(180deg, #F6E0AA, #C99A52); box-shadow: inset 0 1px 0 #FFF6DD; }
-.vr { width: 1px; height: 24px; background: rgba(230,200,138,.3); }
-.rb, .menu-btn { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: $gold-hi;
-  background: radial-gradient(circle at 50% 30%, #2E2E33, #0C0C0E 72%);
-  box-shadow: 0 0 0 1px rgba(230,200,138,.7), 0 0 0 3px rgba(8,8,10,.75), 0 6px 16px rgba(0,0,0,.5); transition: box-shadow .2s, color .2s;
-  &:hover { color: $acc-hi; box-shadow: 0 0 0 1px $acc, 0 0 0 3px rgba(8,8,10,.75), 0 0 16px rgba($acc, .45); } }
-.menu-btn { z-index: 30; width: 48px; height: 48px; color: $cream; background: radial-gradient(circle at 50% 30%, $acc, $acc-deep 72%);
-  box-shadow: 0 0 0 1.5px $gold, 0 0 0 4px rgba(8,8,10,.7), 0 0 0 5px rgba(230,200,138,.35), 0 0 18px rgba($acc, .4); }
-.dot { position: absolute; right: -2px; top: -2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; display: grid; place-items: center;
-  font: 700 11px $tech; color: #fff; background: $red; box-shadow: 0 0 0 2px #120D0A;
-  &.pip { min-width: 12px; width: 12px; height: 12px; padding: 0; right: 2px; top: 2px; } }
+.top-right { position: absolute; right: 32px; top: 32px; }
 
 // ---------------------------------------------------------------- event banner
 .events { position: absolute; left: 34px; bottom: 132px; width: 380px; }
@@ -201,6 +187,6 @@ a { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   .sweep, .ember { display: none; }
   .deco, .veil, .menu-panel, .banner-panel, .notice { animation: none; }
-  .slide, .card, .card .bg, .rb, .mn, .tile, .tile .ring, .dots button { transition: none; }
+  .slide, .card, .card .bg, .mn, .tile, .tile .ring, .dots button { transition: none; }
   .card:is(.art-active, :focus-visible), .card:is(.art-active, :focus-visible) .bg { transform: none; }
 }

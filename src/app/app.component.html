@@ -20,25 +20,31 @@
         }
       </nav>
 
-      <div class="purse">
-        <span class="treasury" aria-label="ทรัพย์สิน">
-          <span class="coin-row" [attr.title]="'เพชร ' + gemsFull()" [attr.aria-label]="'เพชร ' + gemsFull()">
-            @if (homeChrome()) { <app-citadel-frame shape="hex" [cut]="12" /><app-citadel-icon name="gem" class="gem" [size]="24" /> }
-            @else { <app-icon name="gem" class="gem" [size]="15" /> }
-            <b>{{ gems() }}</b>
+      @if (desktopToolbar()) {
+        <div class="shared-toolbar-slot">
+          @defer (on immediate) { <app-collection-header [toolbarOnly]="true" /> }
+        </div>
+      } @else {
+        <div class="purse">
+          <span class="treasury" aria-label="ทรัพย์สิน">
+            <span class="coin-row" [attr.title]="'เพชร ' + gemsFull()" [attr.aria-label]="'เพชร ' + gemsFull()">
+              @if (homeChrome()) { <app-citadel-frame shape="hex" [cut]="12" /><app-citadel-icon name="gem" class="gem" [size]="24" /> }
+              @else { <app-icon name="gem" class="gem" [size]="15" /> }
+              <b>{{ gems() }}</b>
+            </span>
+            <i class="sep" aria-hidden="true"></i>
+            <span class="coin-row" [attr.title]="'ทอง ' + goldFull()" [attr.aria-label]="'ทอง ' + goldFull()">
+              @if (homeChrome()) { <app-citadel-frame shape="hex" [cut]="12" /><app-citadel-icon name="coin" class="gold" [size]="24" /> }
+              @else { <app-icon name="coin" class="gold" [size]="15" /> }
+              <b>{{ gold() }}</b>
+            </span>
           </span>
-          <i class="sep" aria-hidden="true"></i>
-          <span class="coin-row" [attr.title]="'ทอง ' + goldFull()" [attr.aria-label]="'ทอง ' + goldFull()">
-            @if (homeChrome()) { <app-citadel-frame shape="hex" [cut]="12" /><app-citadel-icon name="coin" class="gold" [size]="24" /> }
-            @else { <app-icon name="coin" class="gold" [size]="15" /> }
-            <b>{{ gold() }}</b>
-          </span>
-        </span>
-        <a class="acct" routerLink="/account" [class.on]="onAccount()" aria-label="บัญชี & ย้ายเซฟ" title="บัญชี & ย้ายเซฟ">
-          @if (homeChrome()) { <app-citadel-frame shape="hex" [cut]="12" /><app-citadel-icon name="gear" [size]="23" /> }
-          @else { <app-icon name="gear" [size]="18" /> }
-        </a>
-      </div>
+          <a class="acct" routerLink="/account" [class.on]="onAccount()" aria-label="บัญชี & ย้ายเซฟ" title="บัญชี & ย้ายเซฟ">
+            @if (homeChrome()) { <app-citadel-frame shape="hex" [cut]="12" /><app-citadel-icon name="gear" [size]="23" /> }
+            @else { <app-icon name="gear" [size]="18" /> }
+          </a>
+        </div>
+      }
     </header>
   }
   <main id="game-content" tabindex="-1"><router-outlet /></main>

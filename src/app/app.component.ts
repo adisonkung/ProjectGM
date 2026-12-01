@@ -15,6 +15,7 @@ import { ForgeLayout } from './pages/forge/forge-layout';
 import { TowerLayout } from './pages/tower/tower-layout';
 import { TeamBuilderLayout } from './pages/team-builder/team-builder-layout';
 import { formatCurrency } from './shared/format-currency';
+import { CollectionHeaderComponent } from './pages/heroes/collection-header.component';
 
 export interface NavItem {
   path: string;
@@ -48,7 +49,7 @@ export const LOBBY_NAV: NavItem[] = [
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent],
+  imports: [RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
@@ -83,6 +84,7 @@ export class AppComponent {
   /** Desktop Anvil forge: own header like the armory, normal document scrolling. */
   readonly forgeAnvilPage = computed(() => this.desktopForge() && /^\/forge([?#]|$)/.test(this.url()));
   private readonly desktopTower = inject(TowerLayout).desktop;
+  readonly desktopToolbar = this.desktopTower;
   /** Desktop Milestone Climb tower: own header like the armory, normal document scrolling. */
   readonly towerClimbPage = computed(() => this.desktopTower() && /^\/tower([?#]|$)/.test(this.url()));
   /** Desktop Dungeon Codex (daily dungeons): own header like the tower. */

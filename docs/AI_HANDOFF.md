@@ -1,5 +1,9 @@
 # Current Development State
 
+## Shared Home toolbar — Codex, 2026-12-01
+
+The K7 Home wallet, bag, news, mail and menu button now render from one component across Home, all collection headers and the desktop app shell. Island tools and the summon seal balance remain available. [Desktop toolbar comparison](reviews/shared-home-toolbar/comparison.jpg).
+
 ## Ascension guardian art — Codex, 2026-12-01
 
 The Desktop Ascension Codex uses one illustrated temple tile and swaps between three guardian banners with the existing guardian selection. Aegis uses the approved upright blue-barrier concept. The three existing arena backgrounds still come from the battle stage data. [Desktop guardian comparison](reviews/ascension-guardian-art/guardian-comparison.jpg).

@@ -1,0 +1,18 @@
+<div class="wallet">
+  <span class="balance" [attr.title]="'เพชร ' + gemsFull()" [attr.aria-label]="'เพชร ' + gemsFull()">
+    <app-home-glyph name="gem" [size]="20" />{{ gems() }}
+    <button type="button" class="add" aria-label="เติมเพชร" (click)="addCurrency.emit()"><app-home-glyph name="plus" [size]="15" /></button>
+  </span>
+  <i class="vr" aria-hidden="true"></i>
+  <span class="balance" [attr.title]="'ทอง ' + goldFull()" [attr.aria-label]="'ทอง ' + goldFull()">
+    <app-home-glyph name="coin" [size]="19" />{{ gold() }}
+    <button type="button" class="add" aria-label="เติมทอง" (click)="addCurrency.emit()"><app-home-glyph name="plus" [size]="15" /></button>
+  </span>
+</div>
+<button type="button" class="rb" appHomeMotion #bagMotion="homeMotion" aria-label="กระเป๋า" title="กระเป๋า" aria-haspopup="dialog" (click)="openBag.emit()"><app-home-icon name="bag" [size]="30" [active]="bagMotion.active()" [short]="bagMotion.short()" /></button>
+<button type="button" class="rb" appHomeMotion #newsMotion="homeMotion" aria-label="ประกาศ" title="ประกาศ" aria-haspopup="dialog" (click)="openPanel.emit('news')"><app-home-icon name="news" [size]="30" [active]="newsMotion.active()" [short]="newsMotion.short()" />@if (inbox.unreadNews()) { <span class="dot pip" aria-label="มีประกาศใหม่"></span> }</button>
+<button type="button" class="rb" appHomeMotion #mailMotion="homeMotion" aria-label="จดหมาย" title="จดหมาย" aria-haspopup="dialog" (click)="openPanel.emit('mail')"><app-home-icon name="mail" [size]="30" [active]="mailMotion.active()" [short]="mailMotion.short()" />@if (inbox.unread(); as n) { <span class="dot" [attr.aria-label]="'ยังไม่อ่าน ' + n + ' ฉบับ'">{{ n }}</span> }</button>
+<button type="button" class="menu-btn" appHomeMotion #menuMotion="homeMotion" [class.open]="menuOpen()" (click)="toggleMenu.emit()" [attr.aria-expanded]="menuOpen()" [attr.aria-controls]="menuId()" aria-haspopup="dialog" [attr.aria-label]="menuOpen() ? 'ปิดเมนู' : menuLabel()">
+  <app-home-icon [name]="menuOpen() ? 'close' : 'grid'" [size]="27" [active]="menuMotion.active()" [short]="menuMotion.short()" />
+  @if (!menuOpen() && menuBadge()) { <span class="dot">{{ menuBadge() }}</span> }
+</button>

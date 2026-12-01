@@ -1,0 +1,26 @@
+$gold: #E6C88A; $gold-hi: #F3DCA4; $cream: #FFF1CF;
+$acc: #FFA830; $acc-hi: #FFCF8D; $acc-deep: #33220A;
+$red: #C8322B;
+$tech: 'Rajdhani', 'IBM Plex Sans Thai', sans-serif;
+
+:host { display: flex; flex: none; align-items: center; gap: 14px; }
+button { all: unset; cursor: pointer; box-sizing: border-box; }
+button:focus-visible { outline: 2px solid $acc; outline-offset: 3px; }
+.wallet { background: linear-gradient(180deg, rgba(30,30,34,.5), rgba(8,8,10,.72)); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: inset 0 1px 0 rgba(255,241,207,.16), inset 0 0 0 1px rgba(230,200,138,.34), 0 10px 28px rgba(0,0,0,.5); }
+.wallet { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 8px; }
+.balance { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 6px 0 14px; font: 700 19px $tech; color: $cream; letter-spacing: .04em; }
+.add { width: 26px; height: 26px; border-radius: 4px; display: grid; place-items: center; font: 700 18px $tech; color: #120D0A;
+  background: linear-gradient(180deg, #F6E0AA, #C99A52); box-shadow: inset 0 1px 0 #FFF6DD; }
+.vr { width: 1px; height: 24px; background: rgba(230,200,138,.3); }
+.rb, .menu-btn { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: $gold-hi;
+  background: radial-gradient(circle at 50% 30%, #2E2E33, #0C0C0E 72%);
+  box-shadow: 0 0 0 1px rgba(230,200,138,.7), 0 0 0 3px rgba(8,8,10,.75), 0 6px 16px rgba(0,0,0,.5); transition: box-shadow .2s, color .2s;
+  &:hover { color: $acc-hi; box-shadow: 0 0 0 1px $acc, 0 0 0 3px rgba(8,8,10,.75), 0 0 16px rgba($acc, .45); } }
+.menu-btn { z-index: 30; width: 48px; height: 48px; color: $cream; background: radial-gradient(circle at 50% 30%, $acc, $acc-deep 72%);
+  box-shadow: 0 0 0 1.5px $gold, 0 0 0 4px rgba(8,8,10,.7), 0 0 0 5px rgba(230,200,138,.35), 0 0 18px rgba($acc, .4); }
+.dot { position: absolute; right: -2px; top: -2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; display: grid; place-items: center;
+  font: 700 11px $tech; color: #fff; background: $red; box-shadow: 0 0 0 2px #120D0A;
+  &.pip { min-width: 12px; width: 12px; height: 12px; padding: 0; right: 2px; top: 2px; } }
+
+@media (prefers-reduced-motion: reduce) { .rb, .menu-btn { transition: none; } }

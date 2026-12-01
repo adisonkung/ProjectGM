@@ -13,9 +13,7 @@ import { AccountService } from '../../core/services/account.service';
 import { IslandService } from '../../core/services/island.service';
 import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
-import { formatCurrency } from '../../shared/format-currency';
 import { HOME_EVENTS, HomeEvent, MENU_TILES, MenuTile, WORLD_BOSS } from './home-mock';
-import { InboxService } from '../../core/services/inbox.service';
 import { MissionService } from '../../core/services/mission.service';
 import { withMissionBadge } from './home-mock';
 import { MailWindowComponent } from '../inbox/mail-window.component';
@@ -25,6 +23,7 @@ import { HomeCardArtComponent } from './home-card-art.component';
 import { HomeIconComponent } from './home-icon.component';
 import { HomeMotionDirective } from './home-motion.directive';
 import { HomeGlyphComponent } from '../../shared/home-glyph.component';
+import { HomeToolbarComponent } from './home-toolbar.component';
 
 /** layout is authored on a 1600 × 900 board and scaled to the window (landscape only) */
 const BOARD_W = 1600, BOARD_H = 900, MIN_SCALE = 0.55, MAX_SCALE = 1.2;
@@ -44,7 +43,7 @@ export const HOME_NAV = [
  */
 @Component({
   selector: 'app-home',
-  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeGlyphComponent, HomeCardArtComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, MailWindowComponent, NewsWindowComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeGlyphComponent, HomeCardArtComponent, HomeToolbarComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, MailWindowComponent, NewsWindowComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -74,15 +73,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   /** menu tiles with the live mission badge */
   readonly tiles = computed<MenuTile[]>(() => withMissionBadge(MENU_TILES, this.missions.ready()));
   readonly events = HOME_EVENTS;
-  readonly inbox = inject(InboxService);
   readonly boss = WORLD_BOSS;
-  readonly menuBadge = computed(() => this.tiles().filter(t => t.badge || t.dot).length);
-
-  readonly gems = computed(() => formatCurrency(this.save.state().gems));
-  readonly gold = computed(() => formatCurrency(this.save.state().gold));
-  readonly gemsFull = computed(() => this.save.state().gems.toLocaleString('en-US'));
-  readonly goldFull = computed(() => this.save.state().gold.toLocaleString('en-US'));
-
   readonly totalFloors = STAGES.length;
   readonly cleared = computed(() => this.save.state().cleared);
   readonly nextFloor = computed(() => Math.min(this.cleared() + 1, this.totalFloors));

@@ -41,7 +41,7 @@ describe('Charcoal hero collection', () => {
     expect(first.getAttribute('href')).toBe('/heroes/1');
     expect(first.querySelector('app-hero-stars')?.getAttribute('aria-label')).toBe('6 ดาว');
     expect(first.querySelector('.hero-level b')?.textContent).toBe('10');
-    expect(root.querySelector('.resource b')?.textContent).toBe('1,500');
+    expect(root.querySelector('app-home-toolbar [aria-label="เพชร 1,500"]')?.textContent?.trim()).toBe('1,500');
     for (const [index, hero] of HEROES.entries()) {
       expect((root.querySelectorAll('.hero-card')[index] as HTMLElement).style.getPropertyValue('--class-color')).toBe(component.classColor[hero.cls]);
     }

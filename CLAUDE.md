@@ -16,6 +16,10 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+### Shared Home toolbar · Desktop
+
+- `HomeToolbarComponent` renders the same wallet, illustrated controls and notification badges on Home, collection headers and the desktop app shell. Each page keeps its modal handlers. The collection header still accepts island tools and the summon seal balance. The root shell loads its toolbar on demand and hides with the rest of the shell during full-screen combat.
+
 ### Training Ground art · Desktop
 
 - The Daily Dungeon Codex uses the dedicated Training banner and rail artwork. The Training banner shows the environment with the existing title and emblem. The enemy skill section remains available below it.

@@ -27,6 +27,7 @@ main { margin: 0; outline: none; }
   }
 }
 .purse { display: flex; align-items: center; gap: 10px; justify-self: end; min-width: 0; }
+.shared-toolbar-slot { justify-self: end; min-width: 480px; }
 .treasury { display: flex; align-items: center; gap: 13px; }
 .coin-row { display: flex; align-items: center; gap: 6px; b { font: 500 13px var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; color: #f1e8d7; } }
 .sep { width: 1px; height: 22px; background: #d4b67a40; }

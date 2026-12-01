@@ -12,26 +12,8 @@
   <!-- profile + island name -->
   <app-island-profile class="profile" />
   <!-- top right: currencies + bag, news, mail, menu (banner + settings live in the menu panel) -->
-  <div class="top-right">
-    <div class="glass wallet">
-      <span class="res" [attr.title]="'เพชร ' + gemsFull()" [attr.aria-label]="'เพชร ' + gemsFull()">
-        <app-home-glyph name="gem" [size]="20" />{{ gems() }}
-        <button type="button" class="add" aria-label="เติมเพชร" (click)="soon()"><app-home-glyph name="plus" [size]="15" /></button>
-      </span>
-      <i class="vr" aria-hidden="true"></i>
-      <span class="res" [attr.title]="'ทอง ' + goldFull()" [attr.aria-label]="'ทอง ' + goldFull()">
-        <app-home-glyph name="coin" [size]="19" />{{ gold() }}
-        <button type="button" class="add" aria-label="เติมทอง" (click)="soon()"><app-home-glyph name="plus" [size]="15" /></button>
-      </span>
-    </div>
-    <button type="button" class="rb" appHomeMotion #bagMotion="homeMotion" aria-label="กระเป๋า" title="กระเป๋า" aria-haspopup="dialog" (click)="openBag()"><app-home-icon name="bag" [size]="30" [active]="bagMotion.active()" [short]="bagMotion.short()" /></button>
-    <button type="button" class="rb" appHomeMotion #newsMotion="homeMotion" aria-label="ประกาศ" title="ประกาศ" aria-haspopup="dialog" (click)="openPanel('news')"><app-home-icon name="news" [size]="30" [active]="newsMotion.active()" [short]="newsMotion.short()" />@if (inbox.unreadNews()) { <span class="dot pip" aria-label="มีประกาศใหม่"></span> }</button>
-    <button type="button" class="rb" appHomeMotion #mailMotion="homeMotion" aria-label="จดหมาย" title="จดหมาย" aria-haspopup="dialog" (click)="openPanel('mail')"><app-home-icon name="mail" [size]="30" [active]="mailMotion.active()" [short]="mailMotion.short()" />@if (inbox.unread(); as n) { <span class="dot" [attr.aria-label]="'ยังไม่อ่าน ' + n + ' ฉบับ'">{{ n }}</span> }</button>
-    <button type="button" class="menu-btn" appHomeMotion #menuMotion="homeMotion" [class.open]="menuOpen()" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-controls="home-menu" [attr.aria-label]="menuOpen() ? 'ปิดเมนู' : 'เปิดเมนู'">
-      <app-home-icon [name]="menuOpen() ? 'close' : 'grid'" [size]="27" [active]="menuMotion.active()" [short]="menuMotion.short()" />
-      @if (!menuOpen() && menuBadge()) { <span class="dot">{{ menuBadge() }}</span> }
-    </button>
-  </div>
+  <app-home-toolbar class="top-right" menuId="home-menu" [menuOpen]="menuOpen()"
+    (toggleMenu)="toggleMenu()" (openBag)="openBag()" (openPanel)="openPanel($event)" (addCurrency)="soon()" />
 
   <!-- event banner carousel (mock events) -->
   <section class="events" aria-label="กิจกรรม" aria-roledescription="carousel">
