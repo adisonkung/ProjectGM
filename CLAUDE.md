@@ -96,7 +96,7 @@ User asked for a missions page with daily, weekly and monthly missions and rewar
 
 **UI** (`/missions`, `pages/missions/`)
 - Own header (collection header) at full size, page scrolling (`AppComponent.missionsPage` is in the seal-chrome group).
-- Left: period tabs with an emblem, reset countdown, mini gauge and ready badge.
+- Left: period tabs with illustrated sun, crimson star and violet crescent emblems, reset countdown, mini gauge and ready badge.
 - Right:
   - Gauge card: points, hint, รับทั้งหมด, chest track with reward previews.
   - Mission rows: icon, progress bar, +points, reward, then ไป / รับ / สำเร็จ. Ready rows sort first and claimed rows last.
@@ -107,7 +107,8 @@ User asked for a missions page with daily, weekly and monthly missions and rewar
 
 **VFX** (`missions-fx.scss`)
 - Ambient motes, tabs and rows rising in, emblem glow, a sheen running along the gauge fill.
-- Chests: ready ones bob and glow with a twinkle; the lid opens with light.
+- Chests: three illustrated states share one baseline. Ready chests bob with a period-colored halo and twinkle. Claiming switches to the open art with a brief pulse and burst.
+- Source sheet: `assets/ui/missions/master.png`. Transparent WebP exports are under `public/ui/missions/`. Summoning-page rewards use their canonical page illustrations.
 - Ready rows pulse their border. A claim plays a row flash and a floating "+20".
 - Chest / claim-all: a burst plus a reward popup.
 - Reduced motion turns it all off.

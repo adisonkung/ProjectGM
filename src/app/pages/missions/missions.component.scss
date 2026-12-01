@@ -29,7 +29,7 @@ ul { list-style: none; margin: 0; padding: 0; }
       box-shadow: inset 0 0 0 1px var(--k), 0 0 26px color-mix(in srgb, var(--k) 28%, transparent), 0 10px 24px rgba(0, 0, 0, .4); } } }
 .emblem { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--k) 30%, transparent), rgba(0, 0, 0, .3) 70%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k) 70%, transparent);
-  svg { width: 34px; height: 34px; fill: color-mix(in srgb, var(--k) 25%, transparent); stroke: var(--k); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px var(--k)); } }
+  img { display: block; filter: drop-shadow(0 2px 2px #100b09) drop-shadow(0 0 5px color-mix(in srgb, var(--k) 45%, transparent)); } }
 .t-txt { display: grid; min-width: 0; line-height: 1.25;
   b { font: 600 19px $serif; color: $cream; } small { font: 700 10px $cap; letter-spacing: .32em; color: var(--k); }
   em { margin-top: 4px; font-style: normal; font-size: 12px; color: $mute; white-space: nowrap; } }
@@ -62,17 +62,16 @@ ul { list-style: none; margin: 0; padding: 0; }
   .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; overflow: hidden; background: linear-gradient(90deg, var(--kd), var(--k) 70%, var(--k2)); box-shadow: 0 0 14px var(--k); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
   .fill-head { position: absolute; right: 0; top: -6px; bottom: -6px; width: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 12px 4px var(--k2); } }
 .chest { position: absolute; left: calc(var(--pl) + (100% - var(--pl) - var(--pr)) * var(--p)); top: 0; width: 78px; translate: -50% 0; display: grid; justify-items: center; gap: 2px;
-  .c-art { position: relative; z-index: 1; width: 70px; height: 62px; overflow: visible; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .6)); }
-  .c-body { fill: #7a4520; stroke: #f3d08c; stroke-width: 1.8; } .c-top { fill: #9a5a28; stroke: #f3d08c; stroke-width: 1.8; } .c-band { fill: none; stroke: #f3d08c; stroke-width: 2.4; }
-  .c-lock { fill: $gold-hi; stroke: #5b3a12; } .c-light { fill: var(--k2); opacity: 0; }
-  .c-lid { transform-origin: 8px 26px; transition: transform .45s cubic-bezier(.3, 1.5, .5, 1); }
+  .c-art { position: relative; z-index: 1; display: grid; width: 76px; height: 76px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .6));
+    img { grid-area: 1 / 1; display: block; opacity: 0; }
+    .c-locked-art { opacity: 1; } }
   .c-at { position: absolute; top: 80px; font: 700 12px $cap; color: $soft; padding: 1px 8px; border-radius: 9px; background: #120f0c; box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .35); }
   .c-prize { position: absolute; top: 108px; display: flex; align-items: center; gap: 2px; app-dungeon-reward-icon { width: 26px; height: 26px; } b { font: 600 12px $cap; color: $soft; } }
-  .c-glow { position: absolute; left: 50%; top: 28px; width: 90px; height: 90px; translate: -50% -50%; border-radius: 50%; opacity: 0; background: radial-gradient(circle, var(--k2), color-mix(in srgb, var(--k) 40%, transparent) 40%, transparent 70%); }
-  &:not(.ready):not(.opened) .c-art { filter: grayscale(.35) brightness(.72) drop-shadow(0 4px 6px rgba(0, 0, 0, .6)); }
+  .c-glow { position: absolute; left: 50%; top: 40px; width: 100px; height: 100px; translate: -50% -50%; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(circle, var(--k2), color-mix(in srgb, var(--k) 40%, transparent) 40%, transparent 70%); }
+  &:not(.ready):not(.opened) .c-art { filter: saturate(.75) brightness(.85) drop-shadow(0 4px 6px rgba(0, 0, 0, .6)); }
   &:not(.ready) { cursor: default; }
-  &.ready { .c-glow { opacity: .8; } .c-at { color: #1d1204; background: var(--k); } }
-  &.opened { .c-lid { transform: rotate(-24deg) translate(-2px, -6px); } .c-light { opacity: .55; } .c-lock { display: none; } .c-art { filter: saturate(.75) brightness(.9) drop-shadow(0 0 10px color-mix(in srgb, var(--k) 50%, transparent)); }
+  &.ready { .c-art .c-locked-art { opacity: 0; } .c-art .c-ready-art { opacity: 1; } .c-glow { opacity: .8; } .c-at { color: #1d1204; background: var(--k); } }
+  &.opened { .c-art { .c-locked-art, .c-ready-art { opacity: 0; } .c-opened-art { opacity: 1; } } .c-glow { opacity: .28; }
     .c-at { color: var(--k); } .c-prize { opacity: .45; } } }
 
 // ---------------------------------------------------------------- mission rows

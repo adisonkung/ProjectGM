@@ -1,6 +1,7 @@
 import { GENERATED_ICONS } from '../../core/data/generated-art';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ITEMS } from '../../core/data/economy';
+import { SUMMON_SEALS } from '../../core/data/summon-seals';
 
 /** Uses generated art by real item ID; keeps neutral fallback for unproduced hero stones. */
 @Component({
@@ -38,7 +39,10 @@ import { ITEMS } from '../../core/data/economy';
 })
 export class DungeonRewardIconComponent {
   readonly itemId = input.required<string>();
-  readonly art = computed(() => GENERATED_ICONS[this.itemId()]);
+  readonly art = computed(() => {
+    const id = this.itemId();
+    return Object.values(SUMMON_SEALS).find(seal => seal.id === id)?.icon ?? GENERATED_ICONS[id];
+  });
   readonly kind = computed(() => ITEMS[this.itemId()]?.kind);
   readonly color = computed(() => {
     const id = this.itemId();

@@ -22,6 +22,9 @@ The Desktop Daily Dungeon Codex uses the approved woodland banner and left tile 
 ## Illustrated Home icons — Codex, 2026-12-01
 
 Replaces the remaining functional Home glyphs with a 16-piece generated icon set matched to the existing K7 materials and palette. The asset-backed menu, profile ornaments, wallet, activity badges, bag, news and mailbox share the Home glyph component. Its one-shot sheen plays on pointer or keyboard interaction and respects reduced motion. The original generated atlas is under `assets/ui/home-k7/glyphs/` and individual WebPs can be restored with `python tools/ui/export_home_glyphs.py`. Existing Home button and dialog behavior is preserved. [Desktop before and after](reviews/home-glyphs/index.html).
+## Missions emblem and chest art — Codex, 2026-12-01
+
+The desktop Missions page uses new illustrations for the three period emblems and the locked, ready and opened chest states. The ready halo uses the period color, and collecting the chest plays a pulse and particle burst. Summon-page rewards use the canonical page artwork through the shared reward renderer. [Desktop review](reviews/mission-icon-art/comparison.jpg). The original art sheet is in `assets/ui/missions/master.png`.
 
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 
