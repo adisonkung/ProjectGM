@@ -54,7 +54,7 @@
         <div class="today-head"><span>รอบวันนี้</span><span class="pips" aria-hidden="true">@for (on of bonus().pips; track $index) { <i [class.on]="on"></i> }</span><b>{{ bonus().left }}/{{ bonus().max }}</b></div>
         @if (sweepMax() > 0) {
           <div class="stepper"><span>กวาด {{ t.label }} {{ roman(d) }}</span><button type="button" (click)="stepSweep(-1)" [disabled]="sweepN() <= 1" aria-label="ลดรอบกวาด">−</button><b>×{{ sweepN() }}</b><button type="button" (click)="stepSweep(1)" [disabled]="sweepN() >= sweepMax()" aria-label="เพิ่มรอบกวาด">+</button><button type="button" class="all" (click)="sweepPick.set(sweepMax())">ทั้งหมด</button></div>
-          <div class="preview"><small>ได้รับ</small>@for (x of sweepPreview(); track x.id) { <span class="rt" [attr.title]="x.name + ' ' + x.count">@switch (x.kind) { @case ('exp') { <app-icon name="exp" [size]="20" /> } @case ('gold') { <i class="coin"></i> } @default { <app-dungeon-reward-icon [itemId]="x.id" /> } }<b>{{ x.count }}</b></span> }@if (d.equipmentDrops || d.baseRewards.bonusDrops?.length) { <small class="muted">+ สุ่มดรอปทุกรอบ</small> }</div>
+          <div class="preview"><small>ได้รับ</small>@for (x of sweepPreview(); track x.id) { <span class="rt" [attr.title]="x.name + ' ' + x.count">@switch (x.kind) { @case ('exp') { <app-icon name="exp" [size]="20" /> } @default { <app-dungeon-reward-icon [itemId]="x.id" /> } }<b>{{ x.count }}</b></span> }@if (d.equipmentDrops || d.baseRewards.bonusDrops?.length) { <small class="muted">+ สุ่มดรอปทุกรอบ</small> }</div>
         } @else { <p class="why">{{ sweepWhy() }}</p> }
         <small class="muted">กวาดได้เฉพาะรอบวันนี้ · หมดแล้วยังเล่นเองได้ รับ {{ repeatPct() }}%</small>
       </div>
@@ -122,12 +122,12 @@
     <p class="sweep-sub"><b>{{ res.title }}</b> · ×{{ res.runs.length }} รอบ · ทุกรอบได้รางวัล ×{{ bonusMultiplier() }} และสุ่มดรอปแยกกัน</p>
     <ol class="sweep-runs">@for (r of res.runs; track r.no) {
       <li class="sweep-run" [style.animation-delay.ms]="200 + r.no * 160"><span class="gtile run-no"><small>RUN</small><b>{{ r.no }}</b></span>
-        <span class="run-items">@for (x of r.tiles; track x.id) { <span class="pt" [class.lucky]="x.lucky"><span class="gtile pt-ic">@switch (x.kind) { @case ('exp') { <app-icon name="exp" [size]="28" /> } @case ('gold') { <i class="coin"></i> } @default { <app-dungeon-reward-icon [itemId]="x.id" /> } }@if (x.lucky) { <em>โชคดี</em> }<b>{{ x.count }}</b></span><small>{{ x.name }}</small></span> }
+        <span class="run-items">@for (x of r.tiles; track x.id) { <span class="pt" [class.lucky]="x.lucky"><span class="gtile pt-ic">@switch (x.kind) { @case ('exp') { <app-icon name="exp" [size]="28" /> } @default { <app-dungeon-reward-icon [itemId]="x.id" /> } }@if (x.lucky) { <em>โชคดี</em> }<b>{{ x.count }}</b></span><small>{{ x.name }}</small></span> }
           @for (g of r.gear; track g.instanceId) { <span class="pt gear {{ g.rarity.toLowerCase() }}"><span class="gtile pt-ic"><app-equipment-art [definitionId]="g.definitionId" [tier]="g.tier ?? null" [rarity]="g.rarity" [instanceId]="g.instanceId" context="medallion" /><b>×1</b></span><small>{{ equipmentName(g) }}</small></span> }</span>
       </li>
     }</ol>
     <h3 class="ornate">รวมทั้งหมด</h3>
-    <div class="sweep-total">@for (x of res.total; track x.id) { <span class="pt big"><span class="gtile pt-ic">@switch (x.kind) { @case ('exp') { <app-icon name="exp" [size]="36" /> } @case ('gold') { <i class="coin"></i> } @default { <app-dungeon-reward-icon [itemId]="x.id" /> } }<b>{{ x.count }}</b></span><small>{{ x.name }}</small></span> }
+    <div class="sweep-total">@for (x of res.total; track x.id) { <span class="pt big"><span class="gtile pt-ic">@switch (x.kind) { @case ('exp') { <app-icon name="exp" [size]="36" /> } @default { <app-dungeon-reward-icon [itemId]="x.id" /> } }<b>{{ x.count }}</b></span><small>{{ x.name }}</small></span> }
       @for (g of res.gear; track g.instanceId) { <span class="pt big gear {{ g.rarity.toLowerCase() }}"><span class="gtile pt-ic"><app-equipment-art [definitionId]="g.definitionId" [tier]="g.tier ?? null" [rarity]="g.rarity" [instanceId]="g.instanceId" context="medallion" /><b>×1</b></span><small>{{ equipmentName(g) }}</small></span> }</div>
     @if (res.carry) { <p class="carry">เศษที่ยังไม่ครบ 1 สะสมไว้รอบหน้า · {{ res.carry }}</p> }
     <div class="pop-foot"><span>รอบวันนี้เหลือ <b>{{ res.left }}</b></span><button type="button" class="btn-claim" (click)="closeSweep()">รับรางวัล</button></div>

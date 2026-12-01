@@ -2,7 +2,15 @@ import { GENERATED_ICONS } from '../../core/data/generated-art';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ITEMS } from '../../core/data/economy';
 
-/** Uses generated art by real item ID; keeps neutral fallback for unproduced hero stones. */
+const ADVENTURE_REWARD_ART: Readonly<Partial<Record<string, string>>> = {
+  bt_stone_1: '/ui/adventure/breakthrough-stone-i.webp',
+  bt_stone_2: '/ui/adventure/breakthrough-stone-ii.webp',
+  bt_stone_3: '/ui/adventure/breakthrough-stone-iii.webp',
+  equip_frag_refined_iron: '/ui/adventure/refined-iron-fragment.webp',
+  gold: '/ui/adventure/gold-coins.webp',
+};
+
+/** Uses illustrated art by item ID with a fallback for rewards without artwork. */
 @Component({
   selector: 'app-dungeon-reward-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,7 +46,7 @@ import { ITEMS } from '../../core/data/economy';
 })
 export class DungeonRewardIconComponent {
   readonly itemId = input.required<string>();
-  readonly art = computed(() => GENERATED_ICONS[this.itemId()]);
+  readonly art = computed(() => ADVENTURE_REWARD_ART[this.itemId()] ?? GENERATED_ICONS[this.itemId()]);
   readonly kind = computed(() => ITEMS[this.itemId()]?.kind);
   readonly color = computed(() => {
     const id = this.itemId();

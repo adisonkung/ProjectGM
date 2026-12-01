@@ -16,6 +16,11 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+### Adventure icon art · Desktop
+
+- Tower floor labels use illustrated Normal and Nightmare seals, with live floor numbers rendered as text. Milestone chests use locked and reached illustrations at the existing thresholds.
+- The Daily Dungeon Codex and sweep results use illustrated Breakthrough Stones I–III, Refined Iron Fragment and sweep gold. Runtime WebPs are in `public/ui/adventure/`. Source: `assets/ui/adventure/master.png`.
+
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 
 The user had picked layout C on the battle canvas (`BattleCinema.dc.html`) earlier, but it had never been built. It is built now. The user also asked for the Nightmare battle look proposed earlier.

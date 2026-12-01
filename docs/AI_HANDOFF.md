@@ -1,5 +1,9 @@
 # Current Development State
 
+## Adventure icons — Codex, 2026-12-01
+
+The desktop tower uses illustrated floor seals for Normal and Nightmare, plus locked and reached milestone chests. The dungeon reward renderer uses illustrated Breakthrough Stones I–III, Refined Iron Fragment and sweep gold. [Desktop tower comparison](reviews/adventure-icon-art/tower-comparison.jpg). [Desktop dungeon comparison](reviews/adventure-icon-art/ascension-comparison.jpg). The art source is `assets/ui/adventure/master.png`.
+
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 
 The user had picked layout C on the battle canvas (`BattleCinema.dc.html`) earlier, but it had never been built. It is built now. The user also asked for the Nightmare battle look proposed earlier.
