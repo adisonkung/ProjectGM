@@ -7,12 +7,12 @@ import { EquipmentService } from '../../core/services/equipment.service';
 import { SaveService } from '../../core/services/save.service';
 import { EquipmentArtComponent } from '../../shared/equipment-art.component';
 import { DungeonRewardIconComponent } from '../dungeons/dungeon-reward-icon.component';
-import { LineIconComponent } from './line-icon.component';
+import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 
 /** Home bag (user 2026-11-24): tabs อุปกรณ์ / วัตถุดิบ / อัญเชิญ, 999 per slot, tap → detail with Use / Sell. */
 @Component({
   selector: 'app-home-bag',
-  imports: [A11yModule, LineIconComponent, EquipmentArtComponent, DungeonRewardIconComponent],
+  imports: [A11yModule, HomeGlyphComponent, EquipmentArtComponent, DungeonRewardIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-bag.component.html',
   styleUrl: './home-bag.component.scss',

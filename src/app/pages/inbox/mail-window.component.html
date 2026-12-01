@@ -13,7 +13,7 @@
       <span class="stat gift">มีของรอรับ <b>{{ inbox.claimable() }}</b></span>
       <i class="rule" aria-hidden="true"></i>
       <span class="cap" title="ความจุกล่องจดหมาย">{{ mails().length }} / {{ capacity }}</span>
-      <button type="button" class="x" aria-label="ปิดจดหมาย" (click)="closed.emit()">✕</button>
+      <button type="button" class="x" aria-label="ปิดจดหมาย" (click)="closed.emit()"><app-home-glyph name="close" [size]="20" /></button>
     </header>
 
     <div class="win-body" [class.none]="!mails().length">
@@ -30,7 +30,7 @@
               </span>
               <span class="side">
                 @if (!m.read) { <i class="new">ใหม่</i> }
-                @if (m.claimable) { <i class="gift-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18v4H3zM5 14h14v7H5zM12 10v11M12 10c-3-5-8-4-6-1 1 1 6 1 6 1zm0 0c3-5 8-4 6-1-1 1-6 1-6 1z" /></svg></i> }
+                @if (m.claimable) { <app-home-glyph name="gift" [size]="24" /> }
                 @else if (m.rewards.length) { <i class="done">รับแล้ว</i> }
                 @if (m.daysLeft !== null) { <small class="exp" [class.soon]="m.daysLeft <= 3">เหลือ {{ m.daysLeft }} วัน</small> }
               </span>

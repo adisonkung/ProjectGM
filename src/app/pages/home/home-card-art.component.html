@@ -2,7 +2,7 @@
   @case ('adventure') {
     <span class="emblem compass">
       @if (failed()) {
-        <app-line-icon name="summon" [size]="100" [weight]="0.7" />
+        <app-home-glyph name="spark" [size]="92" />
       } @else {
         <span class="outer">
           <img [src]="art + 'adv_ring_outer.webp'" alt="" (error)="failed.set(true)" />

@@ -1,13 +1,15 @@
+import { HomeGlyph, HomeGlyphComponent } from '../../shared/home-glyph.component';
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
 import { HOME_ART, HOME_ICONS } from './home-art';
 import { LineIconComponent } from './line-icon.component';
 
+const GLYPHS: Readonly<Partial<Record<string, HomeGlyph>>> = { bag: 'bag', grid: 'grid', close: 'close', banner: 'banner' };
 const SPIN_ICONS = new Set(['grid', 'summon', 'settings']);
 
 @Component({
   selector: 'app-home-icon',
-  imports: [LineIconComponent, SheetFxComponent],
+  imports: [HomeGlyphComponent, LineIconComponent, SheetFxComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true', '[style.--icon-size]': 'size() + "px"' },
   templateUrl: './home-icon.component.html',
@@ -20,7 +22,7 @@ export class HomeIconComponent {
   readonly short = input(false);
   readonly art = HOME_ART;
   readonly spark = HOME_ART + 'fx_small_spark.webp';
-  readonly squares = ['tl', 'tr', 'bl', 'br'];
+  readonly glyph = computed(() => GLYPHS[this.name()]);
   readonly missing = signal<ReadonlySet<string>>(new Set());
   readonly layers = computed(() => HOME_ICONS[this.name()]);
   readonly primary = computed(() => this.url(this.layers()?.[0]));

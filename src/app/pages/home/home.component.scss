@@ -20,7 +20,6 @@ $thai: 'IBM Plex Sans Thai', sans-serif;
 
 .board { position: absolute; left: 0; top: 0; }
 .sh, .who, .copy, .adv-copy, .tc { text-shadow: 0 1px 3px rgba(0,0,0,.9); }
-.spark { fill: $gold-hi; }
 a, button { color: inherit; font: inherit; }
 button { all: unset; cursor: pointer; box-sizing: border-box; }
 a { text-decoration: none; }
@@ -36,8 +35,6 @@ a { text-decoration: none; }
 .top-right { position: absolute; right: 32px; top: 32px; display: flex; align-items: center; gap: 14px; }
 .wallet { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 8px; }
 .res { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 6px 0 14px; font: 700 19px $tech; color: $cream; letter-spacing: .04em; }
-.gem path { fill: $gold-hi; } .gem .cut { fill: none; stroke: #8C622A; stroke-width: .8; }
-.coin { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #FFF8E6, #E0B871 50%, #8C622A); }
 .add { width: 26px; height: 26px; border-radius: 4px; display: grid; place-items: center; font: 700 18px $tech; color: #120D0A;
   background: linear-gradient(180deg, #F6E0AA, #C99A52); box-shadow: inset 0 1px 0 #FFF6DD; }
 .vr { width: 1px; height: 24px; background: rgba(230,200,138,.3); }

@@ -15,13 +15,13 @@
   <div class="top-right">
     <div class="glass wallet">
       <span class="res" [attr.title]="'เพชร ' + gemsFull()" [attr.aria-label]="'เพชร ' + gemsFull()">
-        <svg class="gem" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" /><path class="cut" d="M2 9h20M9 3l3 18 3-18" /></svg>{{ gems() }}
-        <button type="button" class="add" aria-label="เติมเพชร" (click)="soon()">+</button>
+        <app-home-glyph name="gem" [size]="20" />{{ gems() }}
+        <button type="button" class="add" aria-label="เติมเพชร" (click)="soon()"><app-home-glyph name="plus" [size]="15" /></button>
       </span>
       <i class="vr" aria-hidden="true"></i>
       <span class="res" [attr.title]="'ทอง ' + goldFull()" [attr.aria-label]="'ทอง ' + goldFull()">
-        <i class="coin" aria-hidden="true"></i>{{ gold() }}
-        <button type="button" class="add" aria-label="เติมทอง" (click)="soon()">+</button>
+        <app-home-glyph name="coin" [size]="19" />{{ gold() }}
+        <button type="button" class="add" aria-label="เติมทอง" (click)="soon()"><app-home-glyph name="plus" [size]="15" /></button>
       </span>
     </div>
     <button type="button" class="rb" appHomeMotion #bagMotion="homeMotion" aria-label="กระเป๋า" title="กระเป๋า" aria-haspopup="dialog" (click)="openBag()"><app-home-icon name="bag" [size]="30" [active]="bagMotion.active()" [short]="bagMotion.short()" /></button>
@@ -84,11 +84,11 @@
       <i class="fr" aria-hidden="true"></i><i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br bb"></i>
       <span class="ghost" aria-hidden="true">ADVENTURE</span>
       <span class="adv-copy">
-        <small><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path class="spark" d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z" /></svg>ADVENTURE</small>
+        <small><app-home-glyph name="spark" [size]="12" />ADVENTURE</small>
         <b>ผจญภัย</b>
         <span class="floor">หอคอย · ชั้น {{ nextFloor() }}<em>{{ cleared() }} / {{ totalFloors }}</em></span>
         <span class="rail" role="progressbar" aria-label="ชั้นหอคอยที่พิชิตแล้ว" aria-valuemin="0" [attr.aria-valuemax]="totalFloors" [attr.aria-valuenow]="cleared()"><i [style.width.%]="cleared() / totalFloors * 100"></i></span>
-        <span class="go">เข้าสู่หอคอย ›</span>
+        <span class="go">เข้าสู่หอคอย <app-home-glyph name="chevron" [size]="12" /></span>
       </span>
     </a>
     <div class="pair">
@@ -98,7 +98,7 @@
         <app-home-card-art card="arena" [active]="arenaMotion.active()" />
         <i class="fr" aria-hidden="true"></i><i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br bb"></i>
         <span class="tc">
-          <span class="head"><span class="orb"><app-line-icon name="arena" [size]="18" [weight]="1.6" /></span><small>ARENA</small></span>
+          <span class="head"><span class="orb"><app-home-glyph name="arena" [size]="21" /></span><small>ARENA</small></span>
           <b>ประลอง</b><span class="sub">ฤดูกาล 1 · เร็ว ๆ นี้</span>
         </span>
       </button>
@@ -108,7 +108,7 @@
         <app-home-card-art card="daily" [active]="dailyMotion.active()" />
         <i class="fr" aria-hidden="true"></i><i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br bb"></i>
         <span class="tc">
-          <span class="head"><span class="orb"><app-line-icon name="daily" [size]="18" [weight]="1.6" /></span><small>DAILY DUNGEON</small></span>
+          <span class="head"><span class="orb"><app-home-glyph name="daily" [size]="21" /></span><small>DAILY DUNGEON</small></span>
           <b>ดันเจี้ยนรายวัน</b><span class="sub">โบนัสวันนี้ {{ dailyLeft() }}</span>
         </span>
         @if (dailyLeft()) { <span class="tag">{{ dailyLeft() }}</span> }
@@ -123,7 +123,7 @@
       <div class="panel-in">
         <svg class="deco" viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="120" /><circle cx="130" cy="130" r="104" class="dash" /></svg>
         <header>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path class="spark" d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z" /></svg>
+          <app-home-glyph name="spark" [size]="20" />
           <small>MENU</small><h2>เมนู</h2><i aria-hidden="true"></i>
         </header>
         <button type="button" class="boss" appHomeMotion #bossMotion="homeMotion" (click)="soon()">
@@ -153,13 +153,13 @@
     <section class="banner-panel" role="dialog" aria-modal="true" aria-labelledby="banner-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
       <div class="panel-in">
         <header>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path class="spark" d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z" /></svg>
+          <app-home-glyph name="spark" [size]="20" />
           <small>BANNER</small><h2 id="banner-title">เปลี่ยนแบนเนอร์</h2><i aria-hidden="true"></i>
-          <button type="button" class="x" aria-label="ปิด" (click)="closeMenu()"><app-line-icon name="close" [size]="20" [weight]="1.8" /></button>
+          <button type="button" class="x" aria-label="ปิด" (click)="closeMenu()"><app-home-glyph name="close" [size]="20" /></button>
         </header>
         <div class="banners" role="radiogroup" aria-labelledby="banner-title">
           <button type="button" class="bn auto" role="radio" [attr.aria-checked]="account.bannerId() === 'auto'" [class.on]="account.bannerId() === 'auto'" (click)="pickBanner('auto')">
-            <span class="thumb"><img [src]="background()" alt="" /><i class="auto-mark"><app-line-icon name="isle" [size]="22" [weight]="1.6" /></i></span>
+            <span class="thumb"><img [src]="background()" alt="" /><i class="auto-mark"><app-home-glyph name="isle" [size]="24" /></i></span>
             <b>อัตโนมัติ</b><small>ตามฮีโร่หลักบนเกาะ</small>
           </button>
           @for (o of ownedBanners(); track o.id) {

@@ -31,7 +31,6 @@
   .side { display: grid; justify-items: end; gap: 4px; }
   .new { padding: 1px 8px; border-radius: 9px; font: 700 11px $sans; font-style: normal; color: #2a1804; background: linear-gradient(90deg, $gold-hi, $acc); }
   .done { font: 600 11px $sans; font-style: normal; color: $mute; }
-  .gift-ico { width: 24px; height: 24px; svg { width: 100%; height: 100%; fill: none; stroke: $acc-hi; stroke-width: 1.6; stroke-linejoin: round; } }
   .exp { font-size: 11.5px; color: $mute; &.soon { color: #ff9a7c; } }
 }
 em[data-tone], .chip { padding: 0 7px; border-radius: 4px; font: 600 11px/18px $sans; font-style: normal; color: var(--t); background: color-mix(in srgb, var(--t) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 45%, transparent); }
