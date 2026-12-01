@@ -1,5 +1,9 @@
 # Current Development State
 
+## Ascension guardian art — Codex, 2026-12-01
+
+The Desktop Ascension Codex uses one illustrated temple tile and swaps between three guardian banners with the existing guardian selection. Aegis uses the approved upright blue-barrier concept. The three existing arena backgrounds still come from the battle stage data. [Desktop guardian comparison](reviews/ascension-guardian-art/guardian-comparison.jpg).
+
 ## Skill Trial art — Codex, 2026-12-01
 
 The Desktop Codex depicts five purple-black shadows in a cursed castle library. The rail tile and the shared Skill Trial I–IV arena use matching library art. The stage still mirrors deployed heroes through the existing Echo rules and rendering. [Desktop lobby comparison](reviews/skill-trial-art/lobby-comparison.jpg). [Desktop Trial III battle comparison](reviews/skill-trial-art/battle-comparison.jpg).

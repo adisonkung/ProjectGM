@@ -30,6 +30,10 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 
 - The Skill Trial Codex uses a cursed library banner with five illustrated Echo silhouettes and a matching bookshelves tile. Trials I–IV use the authored `skill-trial-library` arena. In battle, the shadows and aura use the existing Echo units and renderer based on the deployed team.
 
+### Ascension guardian art · Desktop
+
+- The Ascension Codex switches between the three left-facing guardian illustrations as the player changes guardian. Aegis uses the standing pose with the blue barrier. The Ascension rail uses a shared temple illustration, and the arena comes from the existing guardian-specific stage data.
+
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 
 The user had picked layout C on the battle canvas (`BattleCinema.dc.html`) earlier, but it had never been built. It is built now. The user also asked for the Nightmare battle look proposed earlier.

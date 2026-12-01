@@ -40,7 +40,7 @@ export interface DungeonType {
   mode: string;
   icon: string;
   tone: string;
-  lobbyArt?: { banner: string; tile: string };
+  lobbyArt?: { banner?: string; tile: string };
   blurb: string;
   rules: string[];
   reward: string;
@@ -56,6 +56,7 @@ export const DUNGEON_TYPES: DungeonType[] = [
   },
   {
     id: 'ascension', pool: 'ASCENSION', name: 'Ascension Trial', label: 'บททดสอบเลื่อนขั้น', mode: 'ตีบอสเดี่ยว', icon: 'ascension', tone: 'boss_duel',
+    lobbyArt: { tile: '/ui/eldervane/ascension-tile.webp' },
     blurb: 'ดวลผู้พิทักษ์ศาลเทพตัวเดียว (เลือกผู้พิทักษ์ได้ทุกวัน) ล้มให้ได้ก่อนมันคลั่ง — เกินเวลาแล้วบอสแรงขึ้นมาก',
     rules: ['บอสตัวเดียว เลือดหนา', 'ถึงเวลาที่กำหนดบอสจะคลั่ง', '3★ = ไม่มีใครล้ม + ทันเวลา'],
     reward: 'หิน Breakthrough',
@@ -75,6 +76,12 @@ export const DUNGEON_TYPES: DungeonType[] = [
     reward: 'Skill Tome',
   },
 ];
+
+const GUARDIAN_BANNERS: Record<(typeof ASCENSION_BOSSES)[number], string> = {
+  aegis_sentinel: '/ui/eldervane/ascension-aegis-banner.webp',
+  jadecrest_guardian: '/ui/eldervane/ascension-jadecrest-banner.webp',
+  solar_oculus: '/ui/eldervane/ascension-solar-banner.webp',
+};
 
 const RANK_ORDER: Record<MonsterRank, number> = { COMMON: 1, SPECIAL: 2, ELITE: 3, BOSS: 4, FINAL_BOSS: 5 };
 const SKILL_KIND: Record<MonsterSkillDefinition['type'], string> = { ATTACK: 'attack', BUFF: 'buff', SUPPORT: 'buff', SUMMON: 'summon', MOVEMENT: 'move', SPECIAL: 'attack' };
@@ -131,6 +138,9 @@ export class DungeonsComponent {
   readonly targets: HuntTarget[] = ['ANY', ...ORDINARY_SLOTS];
   readonly freeGuardians = DEV_FLAGS.ascensionFreeChoice;
   readonly selectedGuardian = signal(ascensionBossFor());
+  readonly bannerArt = computed(() => this.type().id === 'ascension'
+    ? GUARDIAN_BANNERS[this.selectedGuardian()]
+    : this.type().lobbyArt?.banner);
   /** Future calendar retained behind the temporary free-choice flag. */
   readonly guardians = ASCENSION_BOSSES.map(id => ({ id, name: DUNGEON_MONSTERS[id].name, days: DEV_FLAGS.ascensionFreeChoice ? 'ทุกวัน' : ASCENSION_DAY_LABEL[id] }));
   readonly equipmentName = equipmentName;

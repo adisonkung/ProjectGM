@@ -101,13 +101,18 @@ $serif: 'Noto Serif Thai', serif;
   &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 12, 10, .85), rgba(14, 12, 10, .2) 40%, rgba(14, 12, 10, .15) 70%, rgba(14, 12, 10, .7)); }
 }
 .banner.has-art .banner-bg::after { background: linear-gradient(90deg, rgba(5, 16, 14, .32), transparent 66%); }
+.banner.guardian-art .banner-bg { background-position: 74% center; }
 @media (1024px <= width <= 1350px) {
-  .banner.echo-art .banner-bg {
+  .banner.echo-art .banner-bg, .banner.guardian-art .banner-bg {
     background-color: #130d19;
     background-position: center bottom;
     background-repeat: no-repeat;
     background-size: contain;
     &::after { background: linear-gradient(#130d19, transparent 72%); }
+  }
+  .banner.guardian-art .banner-bg {
+    background-color: #101018;
+    &::after { background: linear-gradient(#101018, transparent 68%); }
   }
 }
 .emblem.big { position: absolute; left: 12px; top: 10px; width: 90px; height: 90px; z-index: 1; }
