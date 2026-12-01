@@ -3,7 +3,15 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { ITEMS } from '../../core/data/economy';
 import { SUMMON_SEALS } from '../../core/data/summon-seals';
 
-/** Uses generated art by real item ID; keeps neutral fallback for unproduced hero stones. */
+const ADVENTURE_REWARD_ART: Readonly<Partial<Record<string, string>>> = {
+  bt_stone_1: '/ui/adventure/breakthrough-stone-i.webp',
+  bt_stone_2: '/ui/adventure/breakthrough-stone-ii.webp',
+  bt_stone_3: '/ui/adventure/breakthrough-stone-iii.webp',
+  equip_frag_refined_iron: '/ui/adventure/refined-iron-fragment.webp',
+  gold: '/ui/adventure/gold-coins.webp',
+};
+
+/** Uses illustrated art by item ID with a fallback for rewards without artwork. */
 @Component({
   selector: 'app-dungeon-reward-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +49,7 @@ export class DungeonRewardIconComponent {
   readonly itemId = input.required<string>();
   readonly art = computed(() => {
     const id = this.itemId();
-    return Object.values(SUMMON_SEALS).find(seal => seal.id === id)?.icon ?? GENERATED_ICONS[id];
+    return ADVENTURE_REWARD_ART[id] ?? Object.values(SUMMON_SEALS).find(seal => seal.id === id)?.icon ?? GENERATED_ICONS[id];
   });
   readonly kind = computed(() => ITEMS[this.itemId()]?.kind);
   readonly color = computed(() => {

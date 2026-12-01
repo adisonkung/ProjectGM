@@ -40,6 +40,10 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 ## Illustrated Home icons — Codex, 2026-12-01
 
 Replaces the remaining functional Home glyphs with a 16-piece generated icon set matched to the existing K7 materials and palette. The asset-backed menu, profile ornaments, wallet, activity badges, bag, news and mailbox share the Home glyph component. Its one-shot sheen plays on pointer or keyboard interaction and respects reduced motion. The original generated atlas is under `assets/ui/home-k7/glyphs/` and individual WebPs can be restored with `python tools/ui/export_home_glyphs.py`. Existing Home button and dialog behavior is preserved. [Desktop before and after](docs/reviews/home-glyphs/index.html).
+### Adventure icon art · Desktop
+
+- Tower floor labels use illustrated Normal and Nightmare seals, with live floor numbers rendered as text. Milestone chests use locked and reached illustrations at the existing thresholds.
+- The Daily Dungeon Codex and sweep results use illustrated Breakthrough Stones I–III, Refined Iron Fragment and sweep gold. Runtime WebPs are in `public/ui/adventure/`. Source: `assets/ui/adventure/master.png`.
 
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 

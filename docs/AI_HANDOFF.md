@@ -25,6 +25,9 @@ Replaces the remaining functional Home glyphs with a 16-piece generated icon set
 ## Missions emblem and chest art — Codex, 2026-12-01
 
 The desktop Missions page uses new illustrations for the three period emblems and the locked, ready and opened chest states. The ready halo uses the period color, and collecting the chest plays a pulse and particle burst. Summon-page rewards use the canonical page artwork through the shared reward renderer. [Desktop review](reviews/mission-icon-art/comparison.jpg). The original art sheet is in `assets/ui/missions/master.png`.
+## Adventure icons — Codex, 2026-12-01
+
+The desktop tower uses illustrated floor seals for Normal and Nightmare, plus locked and reached milestone chests. The dungeon reward renderer uses illustrated Breakthrough Stones I–III, Refined Iron Fragment and sweep gold. [Desktop tower comparison](reviews/adventure-icon-art/tower-comparison.jpg). [Desktop dungeon comparison](reviews/adventure-icon-art/ascension-comparison.jpg). The art source is `assets/ui/adventure/master.png`.
 
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 
