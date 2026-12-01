@@ -14,7 +14,7 @@ import { BoardComponent } from '../../battle/board/board.component';
 
 describe('full-screen battle viewport', () => {
   it('fits three square-cell lanes on each authored clearing without overlapping the party dock', () => {
-    for (const id of ['forest-1', 'twilight-1', 'misty-1']) {
+    for (const id of ['forest-1', 'twilight-1', 'misty-1', 'training-ground']) {
       const art = BACKGROUNDS[id];
       for (const [w, h] of [[1440, 860], [844, 390], [1920, 1080], [2560, 900]]) {
         const v = artworkViewport(w, h, art);

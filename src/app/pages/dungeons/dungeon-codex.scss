@@ -82,6 +82,10 @@ $serif: 'Noto Serif Thai', serif;
   .emblem { width: 86px; height: 86px; }
   &:hover { filter: brightness(1.12); transform: translateX(2px); }
   &.on { border-color: #ffd79a; background: linear-gradient(90deg, rgba(160, 38, 46, .75), rgba(60, 18, 20, .55)); box-shadow: 0 0 26px rgba(255, 180, 120, .3), inset 0 1px 0 rgba(255, 240, 210, .15); }
+  &.training-art {
+    background: linear-gradient(90deg, rgba(10, 17, 15, .36), transparent), url('/ui/eldervane/training-tile.webp') center / cover no-repeat;
+    &.on { background-image: linear-gradient(90deg, rgba(93, 25, 28, .45), rgba(74, 25, 27, .12)), url('/ui/eldervane/training-tile.webp'); }
+  }
   &.locked { filter: saturate(.3) brightness(.75); }
 }
 .rail-txt .pips { align-self: flex-start; justify-content: flex-start; margin-left: 0; }
@@ -95,6 +99,10 @@ $serif: 'Noto Serif Thai', serif;
 .banner-bg {
   position: absolute; inset: 0; background: center / cover;
   &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 12, 10, .85), rgba(14, 12, 10, .2) 40%, rgba(14, 12, 10, .15) 70%, rgba(14, 12, 10, .7)); }
+}
+.banner.training-art .banner-bg {
+  background-image: url('/ui/eldervane/training-banner.webp');
+  &::after { background: linear-gradient(90deg, rgba(5, 16, 14, .32), transparent 66%); }
 }
 .emblem.big { position: absolute; left: 12px; top: 10px; width: 90px; height: 90px; z-index: 1; }
 .banner-title {

@@ -7,7 +7,7 @@
     <nav class="cx-panel cx-rail" aria-label="ประเภทดันเจี้ยน"><span class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <h2 class="cartouche"><span class="dm" aria-hidden="true"></span>ดันเจี้ยน<span class="dm" aria-hidden="true"></span></h2>
       @for (r of rail(); track r.t.id) {
-        <a class="rail-row" [routerLink]="['/dungeons', r.t.id]" [class.on]="r.t.id === t.id" [class.locked]="r.locked" [attr.aria-current]="r.t.id === t.id ? 'page' : null">
+        <a class="rail-row" [routerLink]="['/dungeons', r.t.id]" [class.on]="r.t.id === t.id" [class.training-art]="r.t.id === 'training'" [class.locked]="r.locked" [attr.aria-current]="r.t.id === t.id ? 'page' : null">
           <span class="emblem" [style.background-position]="emblemPos[r.t.id]" aria-hidden="true"></span>
           <span class="rail-txt"><b>{{ r.t.label }}</b><small>{{ r.t.mode }}</small>
             @if (r.locked) { <small class="lockline"><app-icon name="lock" [size]="13" /> ผ่านหอคอยชั้น {{ unlockOf(r.t) }}</small> }
@@ -20,14 +20,17 @@
 
     <section class="cx-panel cx-main" [attr.aria-label]="t.label"><span class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <h2 class="cartouche"><span class="dm" aria-hidden="true"></span>{{ t.label }}<span class="dm" aria-hidden="true"></span></h2>
-      <div class="banner">
-        <div class="banner-bg" [style.background-image]="'url(' + sceneOf(d) + ')'" aria-hidden="true"></div>
+      @let training = t.id === 'training';
+      <div class="banner" [class.training-art]="training">
+        <div class="banner-bg" [style.background-image]="training ? null : 'url(' + sceneOf(d) + ')'" aria-hidden="true"></div>
         <span class="emblem big" [style.background-position]="emblemPos[t.id]" aria-hidden="true"></span>
         <div class="banner-title"><small>{{ t.name }}</small><b>{{ t.label }} {{ roman(d) }}</b><span>{{ t.mode }} · {{ t.reward }}</span></div>
-        <div class="foes"><span class="foe-glow" aria-hidden="true"></span>
-          @if (echo()) { @for (h of squad(); track h.uid) { <span class="echo"><img [src]="h.portrait" [alt]="'Echo ' + h.name" /></span> } @empty { <small class="muted">จัดทีมก่อนเพื่อดู Echo</small> } }
-          @else { @for (m of foes(); track m.id) { <span class="foe" [attr.title]="m.name"><app-tower-monster [id]="m.id" [height]="foeHeight()" /><small>{{ m.name }}</small></span> } }
-        </div>
+        @if (!training) {
+          <div class="foes"><span class="foe-glow" aria-hidden="true"></span>
+            @if (echo()) { @for (h of squad(); track h.uid) { <span class="echo"><img [src]="h.portrait" [alt]="'Echo ' + h.name" /></span> } @empty { <small class="muted">จัดทีมก่อนเพื่อดู Echo</small> } }
+            @else { @for (m of foes(); track m.id) { <span class="foe" [attr.title]="m.name"><app-tower-monster [id]="m.id" [height]="foeHeight()" /><small>{{ m.name }}</small></span> } }
+          </div>
+        }
       </div>
       <ul class="rules-row">@for (r of t.rules; track r) { <li>{{ r }}</li> }</ul>
       @if (t.id === 'ascension') { <div class="pick-row" role="group" aria-label="เลือกผู้พิทักษ์">@for (g of guardians; track g.id) { <button type="button" class="chip" [class.on]="g.id === selectedGuardian()" [attr.aria-pressed]="g.id === selectedGuardian()" [disabled]="!freeGuardians && g.id !== selectedGuardian()" (click)="selectedGuardian.set(g.id)"><b>{{ g.name }}</b><small>{{ g.days }}</small></button> }</div> }

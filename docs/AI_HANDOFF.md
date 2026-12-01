@@ -1,5 +1,9 @@
 # Current Development State
 
+## Training Ground art — Codex, 2026-12-01
+
+The Desktop Daily Dungeon Codex uses the approved woodland banner and left tile for Training. The banner presents the environment without monster previews. Training I–V share the approved battle map via the regular authored-arena renderer and battle preloader. [Desktop lobby comparison](reviews/training-ground-art/lobby-comparison.jpg). [Desktop Training III battle comparison](reviews/training-ground-art/battle-comparison.jpg).
+
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 
 The user had picked layout C on the battle canvas (`BattleCinema.dc.html`) earlier, but it had never been built. It is built now. The user also asked for the Nightmare battle look proposed earlier.

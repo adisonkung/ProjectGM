@@ -356,7 +356,10 @@ const trainingDef = (n: number, unlockFloor: number, levels: [number, number], e
   id: `training_${n}`, type: 'TRAINING', name: `Training ${['I', 'II', 'III', 'IV', 'V'][n - 1]}`, unlockFloor, recommendedLevel: levels,
   baseRewards: { heroExp: exp, items: [{ itemId: potion, count }] },
   dailyBonusPool: 'TRAINING', dailyBonusMultiplier: 1.5, repeatRewardMultiplier: 0.55, deathRule: 'EVENT_KO', targetTime: TRAINING_TARGET_TIME[n - 1],
-  stage: toSurvival(reskin(stageOf(TRAINING_STAGES, `training_${n}`), 'training'), ...SURVIVAL_TUNING[n - 1]),
+  stage: {
+    ...toSurvival(reskin(stageOf(TRAINING_STAGES, `training_${n}`), 'training'), ...SURVIVAL_TUNING[n - 1]),
+    background: 'training-ground',
+  },
 });
 
 /** SURVIVAL per Training tier: [seconds, group every s, max alive, kills for 2★ / 3★] */
