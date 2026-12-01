@@ -23,8 +23,8 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 
 ### Equipment Hunt art · Desktop
 
-- Equipment Hunt uses volcanic-mine lobby artwork for the banner and rail card, with the existing emblem and tier label. Both it and Training configure scenery-only banners through `DUNGEON_TYPES`.
-- Hunt I–V share the authored `equipment-hunt` arena. Blue, violet, green and copper ore veins sit in the basalt walls above the slate floor. The floor supports all three combat lanes and the existing treasure carriers still spawn through Hunt rules.
+- Equipment Hunt uses volcanic-cavern lobby artwork for the banner and rail card, with the existing emblem and tier label. Both it and Training configure scenery-only banners through `DUNGEON_TYPES`.
+- Hunt I–V share the authored `equipment-hunt` arena. A natural lava cavern has visible cyan, violet, emerald, amber and ruby mineral deposits in the walls. The flat basalt floor supports all three combat lanes and the existing treasure carriers still spawn through Hunt rules.
 
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 

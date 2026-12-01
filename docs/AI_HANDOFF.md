@@ -2,7 +2,7 @@
 
 ## Equipment Hunt art — Codex, 2026-12-01
 
-Equipment Hunt uses a volcanic-mine banner, rail tile and authored arena throughout Hunt I–V. The basalt walls show blue, violet, green and copper ore veins by the lava cracks. The Codex retains target selection and enemy skill details, and the live arena keeps the floor clear for all three lanes. [Desktop lobby comparison](reviews/equipment-hunt-art/lobby-comparison.jpg). [Desktop Hunt III ore comparison](reviews/equipment-hunt-art/battle-comparison.jpg).
+Equipment Hunt uses a natural volcanic cavern for the banner, rail tile and Hunt I–V arena. Cyan, violet, emerald, amber and ruby deposits sit in the rock walls. The Codex retains target selection and enemy skill details, and the live arena keeps the floor clear for all three lanes. [Desktop lobby comparison](reviews/equipment-hunt-art/lobby-comparison.jpg). [Desktop Hunt III cavern comparison](reviews/equipment-hunt-art/battle-comparison.jpg).
 
 ## Training Ground art — Codex, 2026-12-01
 
