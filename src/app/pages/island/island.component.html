@@ -12,7 +12,7 @@
         <!-- the player's own airship, moored at the airship station once it is built -->
         @if (dockOpen()) {
           <button skyWorld type="button" class="airship mine" (click)="openDock()" aria-label="เรือเหาะของคุณ — สถานีเรือเหาะ">
-            <img [src]="airshipUrl()" alt="" draggable="false" />
+            <app-airship-preview [layers]="savedShipLayers()" />
           </button>
         }
       </app-sky-city>
@@ -441,12 +441,12 @@
         @if (page === 'home') {
           <div class="dock-home">
             <button type="button" class="dock-card dc-event" (click)="dockPage.set('event')">
-              <span class="dc-art sky"><img class="far" src="island/sky_city/bg_far_islands.webp" alt="" /><img class="cloud" src="island/sky_city/bg_cloud_bank.webp" alt="" /><img class="ship" [src]="airshipUrl()" alt="" /></span>
+              <span class="dc-art sky"><img class="far" src="island/sky_city/bg_far_islands.webp" alt="" /><img class="cloud" src="island/sky_city/bg_cloud_bank.webp" alt="" /><app-airship-preview class="ship" [layers]="savedShipLayers()" /></span>
               <span class="dc-copy"><b>ไปเกาะกิจกรรม</b><small>ออกเรือไปยังเกาะที่จัดกิจกรรมร่วมกัน</small></span>
               <span class="sheen" aria-hidden="true"></span>
             </button>
             <button type="button" class="dock-card dc-decor" (click)="openDecor()">
-              <span class="dc-art"><img class="ship big" [src]="airshipUrl()" alt="" /></span>
+              <span class="dc-art"><app-airship-preview class="ship big" [layers]="savedShipLayers()" /></span>
               <span class="dc-copy"><b>ตกแต่งเรือเหาะ</b><small>เปลี่ยนบอลลูน ตัวเรือ ปีก ของประดับ และสี</small></span>
               <span class="sheen" aria-hidden="true"></span>
             </button>
@@ -455,7 +455,7 @@
 
         @if (page === 'event') {
           <div class="dock-event">
-            <div class="ev-sky sky"><img class="far" src="island/sky_city/bg_far_islands.webp" alt="" /><img class="cloud" src="island/sky_city/bg_cloud_bank.webp" alt="" /><img class="ship sail" [src]="airshipUrl()" alt="" /></div>
+            <div class="ev-sky sky"><img class="far" src="island/sky_city/bg_far_islands.webp" alt="" /><img class="cloud" src="island/sky_city/bg_cloud_bank.webp" alt="" /><app-airship-preview class="ship sail" [layers]="savedShipLayers()" /></div>
             <div class="ev-copy">
               <b>ยังไม่มีเกาะกิจกรรมในตอนนี้</b>
               <small>เมื่อเปิดกิจกรรม เกาะกลางจะปรากฏที่นี่ — ผู้เล่นทุกคนนำเรือเหาะที่แต่งไว้ไปร่วมกิจกรรมได้</small>
@@ -467,7 +467,7 @@
         @if (page === 'decor') {
           <div class="dock-decor">
             <div class="dd-preview">
-              <img class="ship sail" [src]="draftUrl()" alt="ตัวอย่างเรือเหาะ" />
+              <app-airship-preview class="ship sail" [layers]="draftLayers()" label="ตัวอย่างเรือเหาะ" />
               <div class="dd-acts">
                 <button type="button" class="ghost" (click)="randomAirship()">สุ่ม</button>
                 <button type="button" class="ghost" [disabled]="!draftDirty()" (click)="draft.set(airship())">คืนค่า</button>
@@ -476,12 +476,23 @@
             </div>
             <div class="dd-panel">
               <div class="pk-filters" role="tablist" aria-label="ส่วนของเรือ">
+                <button type="button" role="tab" [attr.aria-selected]="decorSlot() === 'preset'" [class.on]="decorSlot() === 'preset'" (click)="decorSlot.set('preset')">ชุดเรือ</button>
                 @for (sl of airshipSlots; track sl.id) {
                   <button type="button" role="tab" [attr.aria-selected]="decorSlot() === sl.id" [class.on]="decorSlot() === sl.id" (click)="decorSlot.set(sl.id)">{{ sl.name }}</button>
                 }
                 <button type="button" role="tab" [attr.aria-selected]="decorSlot() === 'color'" [class.on]="decorSlot() === 'color'" (click)="decorSlot.set('color')">สี</button>
               </div>
-              @if (decorSlot() === 'color') {
+              @if (decorSlot() === 'preset') {
+                <div class="dd-parts">
+                  @for (preset of airshipPresets; track preset.id) {
+                    <button type="button" class="part" [class.on]="activeAirshipPreset() === preset.id"
+                            [attr.aria-pressed]="activeAirshipPreset() === preset.id" (click)="draft.set(preset.look)">
+                      <app-airship-preview [layers]="preset.layers" />
+                      <b>{{ preset.name }}</b>
+                    </button>
+                  }
+                </div>
+              } @else if (decorSlot() === 'color') {
                 <div class="dd-colors">
                   @for (cs of airshipColorSlots; track cs.id) {
                     <div class="head-line"><i></i><b>{{ cs.name }}</b><span></span></div>
@@ -496,8 +507,8 @@
               } @else {
                 <div class="dd-parts">
                   @for (pt of partChoices(); track pt.id) {
-                    <button type="button" class="part" [class.on]="pt.on" [attr.aria-pressed]="pt.on" (click)="setPart($any(decorSlot()), pt.id)">
-                      <img [src]="pt.url" alt="" /><b>{{ pt.name }}</b>
+                    <button type="button" class="part" [class.on]="pt.on" [attr.aria-pressed]="pt.on" (click)="setPart(pt.id)">
+                      <app-airship-preview [layers]="pt.layers" loading="lazy" /><b>{{ pt.name }}</b>
                     </button>
                   }
                 </div>

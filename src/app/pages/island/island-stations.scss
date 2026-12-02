@@ -12,8 +12,8 @@
 @keyframes ship-bob { 0%, 100% { transform: translate(0, 0) rotate(-1.2deg); } 50% { transform: translate(-18px, 14px) rotate(1deg); } }
 .airship { position: absolute; z-index: 3; left: 2490px; top: 110px; width: 420px; height: 308px; padding: 0; border: 0; background: none; cursor: pointer;
   animation: ship-bob 7s ease-in-out infinite; filter: drop-shadow(0 18px 18px rgba(20,30,60,.35));
-  img { width: 100%; height: 100%; display: block; pointer-events: none; }
-  &:hover img, &:focus-visible img { filter: brightness(1.12) drop-shadow(0 0 16px rgba(255,220,150,.8)); }
+  > img, > app-airship-preview { width: 100%; height: 100%; pointer-events: none; }
+  &:hover > :is(img, app-airship-preview), &:focus-visible > :is(img, app-airship-preview) { filter: brightness(1.12) drop-shadow(0 0 16px rgba(255,220,150,.8)); }
   &:focus-visible { outline: none; } }
 .ship-sign { position: absolute; left: 50%; top: 100%; transform: scale(var(--label-scale, 1)) translate(-50%, 4px); transform-origin: 0 0; display: flex; gap: 6px; align-items: center;
   padding: 5px 14px; border-radius: 12px; white-space: nowrap; background: #120e0ae6; box-shadow: 0 0 0 1.5px $gold, 0 6px 14px rgba(0,0,0,.4);
@@ -67,14 +67,14 @@
 .ev-copy { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; b { font: 700 22px $serif; color: #ffe7b0; } small { font-size: 13px; color: $muted; max-width: 640px; } }
 .ev-soon { margin-top: 4px; padding: 2px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; color: #2a1d0c; background: #ffd79a; }
 .dock-decor { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; }
-.dd-preview { position: relative; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: radial-gradient(circle at 50% 45%, #fff1cf, #8cc2ea 62%, #5d93c8); box-shadow: inset 0 0 0 1px rgba(240,200,142,.45);
+.dd-preview { position: relative; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 48% 48%, #3e506c, #202938 68%, #171a26); box-shadow: inset 0 0 0 1px rgba(240,200,142,.45);
   .ship { flex: 1; min-height: 0; width: 100%; object-fit: contain; padding: 20px 30px 0; box-sizing: border-box; }
   .dd-acts { display: flex; gap: 10px; padding: 14px; background: linear-gradient(0deg, rgba(10,9,8,.85), rgba(10,9,8,0)); .ghost { height: 50px; border-radius: 25px; padding: 0 20px; font-size: 14px; } .gold-btn { flex: 1; } } }
 .dd-panel { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .dd-parts { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; padding: 2px; }
 .part { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 8px 10px; border-radius: 14px; color: $cream; border: 1.5px solid transparent;
   background: linear-gradient(180deg, #2a3f58, #1a1612) padding-box, linear-gradient(135deg, #6e5226, #3a2c18) border-box;
-  img { width: 100%; aspect-ratio: 480 / 370; object-fit: contain; } b { font-size: 13px; font-weight: 600; }
+  app-airship-preview { width: 100%; aspect-ratio: 480 / 370; } b { font-size: 13px; font-weight: 600; }
   &.on { background: linear-gradient(180deg, #2a3f58, #1a1612) padding-box, $foil border-box; box-shadow: 0 0 0 3px rgba(255,215,140,.4), 0 0 18px rgba(255,205,120,.45); }
   &:hover:not(.on) { filter: brightness(1.15); } }
 .dd-colors { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }

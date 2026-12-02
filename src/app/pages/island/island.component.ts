@@ -10,7 +10,7 @@ import { IslandBuildingState, IslandEvent, IslandThemeDefinition } from '../../c
 import { actionUnlockFloor, islandStageName, unlockFloorOf } from '../../core/rules/island';
 import { EXP, GOLD, isStation, STATION_BY_ID, STATION_DEFS, STATION_MAX_LEVEL, capHoursOf, outputMultOf, slotsOf, stationOfHero, stationRate, stationView, StationView, suits } from '../../core/rules/stations';
 import { ALCHEMY_GROUPS, ALCHEMY_RECIPES, AlchemyGroup, maxCrafts, recipeOpen } from '../../core/rules/alchemy';
-import { AIRSHIP_COLOR_SLOTS, AIRSHIP_COLORS, AIRSHIP_PARTS, AIRSHIP_SLOTS, AirshipLook, AirshipSlot, airshipDataUrl, normalizeAirship } from '../../island/airship-art';
+import { AIRSHIP_COLOR_SLOTS, AIRSHIP_COLORS, AIRSHIP_PARTS, AIRSHIP_PRESETS, AIRSHIP_SLOTS, AirshipLook, AirshipSlot, airshipLayers, normalizeAirship } from '../../island/airship-art';
 import { boughtSlots, merchantNew, merchantSeed, merchantStock, merchantWindow, msToRestock } from '../../core/rules/merchant';
 import { itemNameTh } from '../../core/rules/bag';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
@@ -31,6 +31,7 @@ import { CitadelIconComponent } from '../../shared/citadel-icon.component';
 import { heroArt } from '../../core/data/hero-art';
 import { A11yModule } from '@angular/cdk/a11y';
 import { TowerOrnamentComponent } from '../tower/tower-ornament.component';
+import { AirshipPreviewComponent } from '../../island/airship-preview.component';
 import { IslandDetailArtComponent } from './island-detail-art.component';
 
 /** state a building showed before an event (pending events are revealed on screen one at a time) */
@@ -57,7 +58,7 @@ const EVENT_TITLE: Record<IslandEvent['type'], string> = {
  */
 @Component({
   selector: 'app-island',
-  imports: [HeroStarsComponent, CollectionHeaderComponent, DungeonRewardIconComponent, A11yModule, TowerOrnamentComponent, IslandDetailArtComponent, IslandSceneComponent, SkyCityComponent, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent, RouterLink],
+  imports: [AirshipPreviewComponent, HeroStarsComponent, CollectionHeaderComponent, DungeonRewardIconComponent, A11yModule, TowerOrnamentComponent, IslandDetailArtComponent, IslandSceneComponent, SkyCityComponent, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent, RouterLink],
   templateUrl: './island.component.html',
   styleUrls: ['./island.component.scss', './island-stations.scss'],
   host: { '[style.--k]': 'uiScale()' },
@@ -548,20 +549,25 @@ export class IslandComponent implements OnInit, OnDestroy {
   readonly dockPage = signal<null | 'home' | 'event' | 'decor'>(null);
   readonly dockOpen = computed(() => !!this.display()['expedition_dock']?.isUnlocked);
   readonly airship = computed(() => normalizeAirship(this.island().airship));
-  readonly airshipUrl = computed(() => airshipDataUrl(this.airship()));
+  readonly savedShipLayers = computed(() => airshipLayers(this.airship()));
   readonly airshipSlots = AIRSHIP_SLOTS;
+  readonly airshipPresets = AIRSHIP_PRESETS.map(preset => ({ ...preset, layers: airshipLayers(preset.look) }));
+  readonly activeAirshipPreset = computed(() => this.airshipPresets.find(preset =>
+    AIRSHIP_SLOTS.every(slot => this.draft()[slot.id] === preset.look[slot.id]) &&
+    AIRSHIP_COLOR_SLOTS.every(slot => this.draft()[slot.key] === preset.look[slot.key])
+  )?.id);
   readonly airshipColorSlots = AIRSHIP_COLOR_SLOTS;
   readonly airshipColors = AIRSHIP_COLORS;
   readonly draft = signal<AirshipLook>(normalizeAirship(undefined));
-  readonly draftUrl = computed(() => airshipDataUrl(this.draft()));
-  readonly decorSlot = signal<AirshipSlot | 'color'>('envelope');
+  readonly draftLayers = computed(() => airshipLayers(this.draft()));
+  readonly decorSlot = signal<AirshipSlot | 'preset' | 'color'>('preset');
   readonly draftDirty = computed(() => JSON.stringify(this.draft()) !== JSON.stringify(this.airship()));
   /** every part of the open slot, each drawn on the current draft */
   readonly partChoices = computed(() => {
     const slot = this.decorSlot();
-    if (slot === 'color') return [];
+    if (slot === 'color' || slot === 'preset') return [];
     const d = this.draft();
-    return AIRSHIP_PARTS[slot].map(p => ({ ...p, on: d[slot] === p.id, url: airshipDataUrl({ ...d, [slot]: p.id }) }));
+    return AIRSHIP_PARTS[slot].map(p => ({ ...p, on: d[slot] === p.id, layers: airshipLayers({ ...d, [slot]: p.id }) }));
   });
   openDock(): void {
     this.closeSheets();
@@ -569,10 +575,14 @@ export class IslandComponent implements OnInit, OnDestroy {
   }
   openDecor(): void {
     this.draft.set(this.airship());
-    this.decorSlot.set('envelope');
+    this.decorSlot.set('preset');
     this.dockPage.set('decor');
   }
-  setPart(slot: AirshipSlot, id: string): void { this.draft.update(d => ({ ...d, [slot]: id })); }
+  setPart(id: string): void {
+    const slot = this.decorSlot();
+    if (slot === 'color' || slot === 'preset') return;
+    this.draft.update(d => ({ ...d, [slot]: id }));
+  }
   setColor(key: 'main' | 'accent' | 'hullColor', id: string): void { this.draft.update(d => ({ ...d, [key]: id })); }
   randomAirship(): void {
     const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];

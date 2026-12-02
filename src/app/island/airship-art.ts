@@ -1,8 +1,6 @@
 /**
- * Player airship (สถานีเรือเหาะ, user 2026-11-30): four swappable parts + three colour slots, drawn as one SVG.
- * Pure TS, no Angular — `airshipSvg(look)` returns a complete <svg> string (use as an <img> data URL).
- * Side view, bow to the right, viewBox 0 0 480 340. A saved look is ~6 short ids, so it costs almost nothing to store
- * or send to other players later.
+ * Player airship with four swappable parts and three colour slots.
+ * Drawn and painted parts share the same side-view frame and rigging anchors.
  */
 
 export type AirshipSlot = 'envelope' | 'hull' | 'wings' | 'deco';
@@ -67,11 +65,31 @@ export const AIRSHIP_COLOR_SLOTS: { id: AirshipColorSlot; key: 'main' | 'accent'
 
 export const DEFAULT_AIRSHIP: AirshipLook = { envelope: 'cigar', hull: 'galleon', wings: 'bird', deco: 'bunting', main: 'sky', accent: 'pearl', hullColor: 'oak' };
 
+const FANTASY_SETS = [
+  { id: 'skyfarer', name: 'นักเดินทางฟ้าคราม', main: 'sky', accent: 'pearl', hullColor: 'oak', rigY: [111, 134, 132], parts: {
+    envelope: 'ใบเรือกระเบนเมฆ', hull: 'ลำเรือนักเดินทาง', wings: 'ปีกผ้าเมฆ', deco: 'เข็มทิศฟ้าคราม',
+  } },
+  { id: 'moon-court', name: 'ราชสำนักจันทรา', main: 'amethyst', accent: 'amethyst', hullColor: 'ebony', rigY: [145, 156, 148], parts: {
+    envelope: 'จันทร์เสี้ยวเวท', hull: 'ลำเรือราชสำนัก', wings: 'ปีกอีกาจันทรา', deco: 'โคมรูนจันทรา',
+  } },
+  { id: 'jade-dragon', name: 'มังกรหยก', main: 'teal', accent: 'teal', hullColor: 'emerald', rigY: [135, 141, 133], parts: {
+    envelope: 'ผลึกวิญญาณมังกร', hull: 'สำเภาศาลาหยก', wings: 'ครีบหยก', deco: 'กระดิ่งผูกชาด',
+  } },
+];
+
+export const AIRSHIP_PRESETS = FANTASY_SETS.map(({ id, name, main, accent, hullColor }) => ({
+  id, name, look: { envelope: id, hull: id, wings: id, deco: id, main, accent, hullColor },
+}));
+
+for (const { id: slot } of AIRSHIP_SLOTS) {
+  AIRSHIP_PARTS[slot].unshift(...FANTASY_SETS.map(({ id, parts }) => ({ id, name: parts[slot] })));
+}
+
 /** a saved look made safe: unknown ids fall back to the default */
 export function normalizeAirship(raw: unknown): AirshipLook {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<AirshipLook>;
   const part = (slot: AirshipSlot) => (AIRSHIP_PARTS[slot].some(p => p.id === r[slot]) ? r[slot]! : DEFAULT_AIRSHIP[slot]);
-  const col = (k: 'main' | 'accent' | 'hullColor') => (typeof r[k] === 'string' && COLOR_BY_ID[r[k]!] ? r[k]! : DEFAULT_AIRSHIP[k]);
+  const col = (k: 'main' | 'accent' | 'hullColor') => (typeof r[k] === 'string' && Object.hasOwn(COLOR_BY_ID, r[k]!) ? r[k]! : DEFAULT_AIRSHIP[k]);
   return { envelope: part('envelope'), hull: part('hull'), wings: part('wings'), deco: part('deco'), main: col('main'), accent: col('accent'), hullColor: col('hullColor') };
 }
 
@@ -355,28 +373,96 @@ function deco(id: string, h: Hull, e: Env, cols: { a: string }): { back: string;
 }
 
 /** the whole airship as an SVG string */
-export function airshipSvg(look: AirshipLook): string {
+function airshipDrawing(look: AirshipLook) {
   const l = normalizeAirship(look);
   const M = COLOR_BY_ID[l.main].hex, A = COLOR_BY_ID[l.accent].hex, H = COLOR_BY_ID[l.hullColor].hex;
-  const e = envelope(l.envelope), h = hull(l.hull), w = wings(l.wings, h, e), d = deco(l.deco, h, e, { a: A });
-  // rigging: four lines from the envelope's bottom to the deck
+  const painted: Record<string, typeof FANTASY_SETS[number] | undefined> = Object.fromEntries(AIRSHIP_SLOTS.map(({ id }) =>
+    [id, FANTASY_SETS.find(set => set.id === l[id])]));
+  const e = painted['envelope'] ? { svg: '', top: 24, bottom: 173, left: 75, right: 405 } : envelope(l.envelope);
+  const h = painted['hull'] ? { back: '', svg: '', deck: 230, left: 90, right: 390, bottom: 296 } : hull(l.hull);
+  const w = painted['wings'] ? { back: '', front: '' } : wings(l.wings, h, e);
+  const d = painted['deco'] ? { back: '', front: '' } : deco(l.deco, h, e, { a: A });
+  // Rigging starts at each painted sail's attachment points or the vector envelope base.
   const span = Math.min(h.right - h.left, e.right - e.left) - 60;
-  const rig = [-0.5, -0.17, 0.17, 0.5].map(t => {
-    const xb = CX + t * span, xt = CX + t * span * 0.8;
-    return `<path d="M${xt} ${e.bottom - 6} L${xb} ${h.deck + 2}" stroke="#5a3a1c" stroke-width="3"/>`;
+  const rigY = painted['envelope']?.rigY;
+  const paintedRig = rigY || painted['hull'];
+  const rig = (rigY ? [-0.34, 0, 0.34] : [-0.5, -0.17, 0.17, 0.5]).map((t, i) => {
+    const xb = CX + t * span;
+    const xt = rigY ? 168 + 72 * i : CX + t * span * 0.8;
+    const yt = rigY?.[i] ?? e.bottom - 6;
+    return `<path d="M${xt} ${yt} L${xb} ${h.deck + 2}" stroke="${paintedRig ? '#b9a184' : '#5a3a1c'}" stroke-width="${paintedRig ? 1.35 : 3}"/>`;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 480 370">
-<defs>
+  const defs = `<defs>
 <linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light(M, 0.4)}"/><stop offset=".5" stop-color="${M}"/><stop offset="1" stop-color="${dark(M, 0.35)}"/></linearGradient>
 <linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light(A, 0.25)}"/><stop offset=".55" stop-color="${A}"/><stop offset="1" stop-color="${dark(A, 0.4)}"/></linearGradient>
 <linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light(H, 0.2)}"/><stop offset=".55" stop-color="${H}"/><stop offset="1" stop-color="${dark(H, 0.45)}"/></linearGradient>
 <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c0"/><stop offset=".4" stop-color="#e2b25e"/><stop offset=".7" stop-color="#b8812f"/><stop offset="1" stop-color="#f6d58e"/></linearGradient>
 <radialGradient id="lamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#ffc24d" stop-opacity=".9"/><stop offset="1" stop-color="#ffc24d" stop-opacity="0"/></radialGradient>
 <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${light(A, 0.5)}" stop-opacity=".55"/><stop offset="1" stop-color="${A}" stop-opacity="0"/></radialGradient>
-</defs>
-${d.back}${w.back}${e.svg}${rig}${h.back}${h.svg}${w.front}${d.front}
-</svg>`;
+</defs>`;
+  return { l, painted, defs, e, h, w, d, rig };
 }
 
-/** data URL for an <img> */
-export const airshipDataUrl = (look: AirshipLook) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(airshipSvg(look));
+const shipSvg = (defs: string, body: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 480 370">${defs}${body}</svg>`;
+
+/** Standalone drawing for the original vector parts. */
+export function airshipSvg(look: AirshipLook): string {
+  const { defs, e, h, w, d, rig } = airshipDrawing(look);
+  return shipSvg(defs, d.back + w.back + e.svg + rig + h.back + h.svg + w.front + d.front);
+}
+
+export interface AirshipLayer { src: string; filter?: string }
+
+/** Paint and vector layers share a frame, so players can combine pieces from any set. */
+export function airshipLayers(look: AirshipLook): AirshipLayer[] {
+  const { l, painted, defs, e, h, w, d, rig } = airshipDrawing(look);
+  const vector = (body: string): AirshipLayer =>
+    ({ src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(shipSvg(defs, body)) });
+  if (!Object.values(painted).some(Boolean)) {
+    return [vector(d.back + w.back + e.svg + rig + h.back + h.svg + w.front + d.front)];
+  }
+
+  const layers: AirshipLayer[] = [];
+  let body = '';
+  const flush = () => {
+    if (body) layers.push(vector(body));
+    body = '';
+  };
+  const paint = (slot: AirshipSlot, color: 'main' | 'accent' | 'hullColor') => {
+    const set = painted[slot];
+    if (!set) return;
+    flush();
+    layers.push({
+      src: `island/airships/${set.id}-${slot}.webp`,
+      filter: paintFilter(set[color], l[color]),
+    });
+  };
+  body += d.back + w.back;
+  paint('wings', 'accent');
+  body += painted['envelope'] ? rig : e.svg + rig;
+  paint('envelope', 'main');
+  body += h.back + h.svg;
+  paint('hull', 'hullColor');
+  body += w.front + d.front;
+  paint('deco', 'accent');
+  flush();
+  return layers;
+}
+
+function paintFilter(original: string, chosen: string): string | undefined {
+  if (original === chosen) return undefined;
+  const hsl = (id: string) => {
+    const hex = COLOR_BY_ID[id].hex;
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), chroma = max - min;
+    const lightness = (max + min) / 2;
+    const hue = !chroma ? 0 : (max === r ? (g - b) / chroma :
+      max === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma) * 60;
+    const saturation = chroma ? chroma / (1 - Math.abs(2 * lightness - 1)) : 0;
+    return { hue, saturation, lightness };
+  };
+  const from = hsl(original), to = hsl(chosen);
+  const rotation = Math.round(to.hue - from.hue);
+  return `hue-rotate(${rotation}deg) saturate(${(0.33 + to.saturation * 1.4).toFixed(2)}) brightness(${(1 + (to.lightness - from.lightness) * 0.65).toFixed(2)})`;
+}
