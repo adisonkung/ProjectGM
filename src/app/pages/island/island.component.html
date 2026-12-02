@@ -487,7 +487,7 @@
                   @for (preset of airshipPresets; track preset.id) {
                     <button type="button" class="part" [class.on]="activeAirshipPreset() === preset.id"
                             [attr.aria-pressed]="activeAirshipPreset() === preset.id" (click)="draft.set(preset.look)">
-                      <app-airship-preview [layers]="preset.layers" />
+                      <app-airship-preview [layers]="preset.layers" loading="lazy" />
                       <b>{{ preset.name }}</b>
                     </button>
                   }

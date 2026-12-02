@@ -75,6 +75,24 @@ const FANTASY_SETS = [
   { id: 'jade-dragon', name: 'มังกรหยก', main: 'teal', accent: 'teal', hullColor: 'emerald', rigY: [135, 141, 133], parts: {
     envelope: 'ผลึกวิญญาณมังกร', hull: 'สำเภาศาลาหยก', wings: 'ครีบหยก', deco: 'กระดิ่งผูกชาด',
   } },
+  { id: 'copperwind', name: 'โจรสลัดลมทองแดง', main: 'amber', accent: 'amber', hullColor: 'oak', rigY: [157, 188, 186], parts: {
+    envelope: 'บอลลูนเกราะทองแดง', hull: 'ลำเรือโจรสลัดทองแดง', wings: 'กังหันไอน้ำคู่', deco: 'มาตรวัดไอน้ำ',
+  } },
+  { id: 'cloud-citadel', name: 'ปราการเหนือเมฆ', main: 'cream', accent: 'sapphire', hullColor: 'pearl', rigY: [165, 193, 166], parts: {
+    envelope: 'ป้อมหินลอยฟ้า', hull: 'ลำเรือกำแพงงาช้าง', wings: 'ปีกเกราะไพลิน', deco: 'ตราธงราชองครักษ์',
+  } },
+  { id: 'ember-phoenix', name: 'วิหคเพลิงชาด', main: 'crimson', accent: 'crimson', hullColor: 'ebony', rigY: [178, 177, 155], parts: {
+    envelope: 'วิญญาณฟีนิกซ์', hull: 'ลำเรือออบซิเดียน', wings: 'ปีกวิหคเพลิง', deco: 'โคมถ่านเพลิง',
+  } },
+  { id: 'abyssal-whale', name: 'วาฬแห่งห้วงลึก', main: 'teal', accent: 'sky', hullColor: 'ebony', rigY: [125, 174, 165], parts: {
+    envelope: 'วาฬกระดูกเรืองแสง', hull: 'ลำเรือแก้วสมุทร', wings: 'ครีบทะเลลึก', deco: 'ทุ่นโคมสมุทร',
+  } },
+  { id: 'blossom-caravan', name: 'คาราวานบุปผา', main: 'sakura', accent: 'teal', hullColor: 'mahogany', rigY: [173, 181, 191], parts: {
+    envelope: 'บัวชมพูลอยฟ้า', hull: 'เรือศาลาพ่อค้า', wings: 'พัดกลีบบัวหยก', deco: 'ระฆังบุปผา',
+  } },
+  { id: 'astral-surveyor', name: 'นักสำรวจดารา', main: 'amethyst', accent: 'silver', hullColor: 'silver', rigY: [175, 195, 163], parts: {
+    envelope: 'ปริซึมวงโคจร', hull: 'ลำเรือนักสำรวจดารา', wings: 'ใบปีกเงินอักขระ', deco: 'วงแหวนวัดดาว',
+  } },
 ];
 
 export const AIRSHIP_PRESETS = FANTASY_SETS.map(({ id, name, main, accent, hullColor }) => ({
