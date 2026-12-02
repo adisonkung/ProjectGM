@@ -10,7 +10,7 @@ import { IslandBuildingState, IslandEvent, IslandThemeDefinition } from '../../c
 import { actionUnlockFloor, islandStageName, unlockFloorOf } from '../../core/rules/island';
 import { EXP, GOLD, isStation, STATION_BY_ID, STATION_DEFS, STATION_MAX_LEVEL, capHoursOf, outputMultOf, slotsOf, stationOfHero, stationRate, stationView, StationView, suits } from '../../core/rules/stations';
 import { ALCHEMY_GROUPS, ALCHEMY_RECIPES, AlchemyGroup, maxCrafts, recipeOpen } from '../../core/rules/alchemy';
-import { AIRSHIP_COLOR_SLOTS, AIRSHIP_COLORS, AIRSHIP_GAPS, AIRSHIP_PRESETS, AIRSHIP_SLOTS, AirshipColorKey, AirshipGap, AirshipLook, AirshipMount, airshipLayers, normalizeAirship } from '../../island/airship-art';
+import { AIRSHIP_GAPS, AIRSHIP_INSIGNIA, AIRSHIP_PRESETS, AIRSHIP_SLOTS, AirshipGap, AirshipInsignia, AirshipLook, AirshipMount, airshipHasAdjustableMount, airshipLayers, normalizeAirship } from '../../island/airship-art';
 import { boughtSlots, merchantNew, merchantSeed, merchantStock, merchantWindow, msToRestock } from '../../core/rules/merchant';
 import { itemNameTh } from '../../core/rules/bag';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
@@ -560,11 +560,10 @@ export class IslandComponent implements OnInit, OnDestroy {
   readonly activeAirshipPreset = computed(() => AIRSHIP_PRESETS.find(preset =>
     AIRSHIP_SLOTS.every(slot => this.draft()[slot.id] === preset.look[slot.id])
   )?.id);
-  readonly airshipColorSlots = AIRSHIP_COLOR_SLOTS;
-  readonly airshipColors = AIRSHIP_COLORS;
+  readonly airshipInsignia = AIRSHIP_INSIGNIA;
+  readonly adjustableAirshipMount = computed(() => airshipHasAdjustableMount(this.draft()));
   readonly draft = signal<AirshipLook>(normalizeAirship(undefined));
   readonly draftLayers = computed(() => airshipLayers(this.draft()));
-  readonly decorTab = signal<'preset' | 'color'>('preset');
   readonly draftDirty = computed(() => JSON.stringify(this.draft()) !== JSON.stringify(this.airship()));
   openDock(): void {
     this.closeSheets();
@@ -572,15 +571,15 @@ export class IslandComponent implements OnInit, OnDestroy {
   }
   openDecor(): void {
     this.draft.set(this.airship());
-    this.decorTab.set('preset');
     this.dockPage.set('decor');
   }
   setMount(mount: AirshipMount): void { this.draft.update(d => ({ ...d, mount })); }
   setGap(gap: AirshipGap): void { this.draft.update(d => ({ ...d, gap })); }
-  setColor(key: AirshipColorKey, id: string): void { this.draft.update(d => ({ ...d, [key]: id })); }
+  setInsignia(insignia: AirshipInsignia): void { this.draft.update(d => ({ ...d, insignia })); }
+  selectAirshipPreset(look: AirshipLook): void { this.draft.set({ ...look, insignia: this.draft().insignia }); }
   randomAirship(): void {
     const choices = this.airshipPresets().filter(preset => preset.id !== this.activeAirshipPreset());
-    this.draft.set(choices[Math.floor(Math.random() * choices.length)].look);
+    this.selectAirshipPreset(choices[Math.floor(Math.random() * choices.length)].look);
   }
   saveAirship(): void {
     this.isl.setAirship(this.draft());

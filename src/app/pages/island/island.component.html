@@ -6,7 +6,7 @@
                     (buildingTap)="tapBuilding($event)" (heroTap)="tapHero($event)">
         <!-- the airship merchant hovers in the open sky beside the spire (world px) -->
         <button skyWorld type="button" class="airship" [class.fresh]="merchantIsNew()" (click)="openMerchant()" aria-label="พ่อค้าเรือเหาะ — เปิดร้าน">
-          <img src="island/sky_city/merchant_airship.svg" alt="" draggable="false" />
+          <img src="island/airships/merchant.webp" alt="" draggable="false" />
           <span class="ship-sign"><b>พ่อค้าเรือเหาะ</b>@if (merchantIsNew()) { <em>ของใหม่!</em> }</span>
         </button>
         <!-- the player's own airship, moored at the airship station once it is built -->
@@ -351,7 +351,7 @@
         <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
         @let m = merchantView();
         <header class="bd-head">
-          <img class="shop-ship" src="island/sky_city/merchant_airship.svg" alt="" />
+          <img class="shop-ship" src="island/airships/merchant.webp" alt="" />
           <div><small class="eyebrow">SKY MERCHANT</small><h2 id="shop-title">พ่อค้าเรือเหาะ</h2></div>
           <small class="bd-count">ของชุดใหม่ใน <b class="num">{{ m.restock }}</b> ชม. · แต่ละรายการซื้อได้ครั้งเดียว</small>
           <div class="bd-acts">
@@ -467,19 +467,23 @@
         @if (page === 'decor') {
           <div class="dock-decor">
             <div class="dd-preview">
-              <div class="dd-mount">
-                <div class="pk-filters" role="group" aria-labelledby="airship-mount-label">
-                  <span id="airship-mount-label">ทรงเรือ</span>
-                  <button type="button" [class.on]="airshipMount() === 'rigged'" [attr.aria-pressed]="airshipMount() === 'rigged'" (click)="setMount('rigged')">แขวนด้วยสาย</button>
-                  <button type="button" [class.on]="airshipMount() === 'flush'" [attr.aria-pressed]="airshipMount() === 'flush'" (click)="setMount('flush')">ประกบชิดลำเรือ</button>
+              @if (adjustableAirshipMount()) {
+                <div class="dd-mount">
+                  <div class="pk-filters" role="group" aria-labelledby="airship-mount-label">
+                    <span id="airship-mount-label">ทรงเรือ</span>
+                    <button type="button" [class.on]="airshipMount() === 'rigged'" [attr.aria-pressed]="airshipMount() === 'rigged'" (click)="setMount('rigged')">แขวนด้วยสาย</button>
+                    <button type="button" [class.on]="airshipMount() === 'flush'" [attr.aria-pressed]="airshipMount() === 'flush'" (click)="setMount('flush')">ประกบชิดลำเรือ</button>
+                  </div>
+                  <div class="pk-filters" role="group" aria-labelledby="airship-gap-label">
+                    <span id="airship-gap-label">ระยะห่าง</span>
+                    @for (gap of airshipGaps; track gap.id) {
+                      <button type="button" [class.on]="airshipGap() === gap.id" [attr.aria-pressed]="airshipGap() === gap.id" (click)="setGap(gap.id)">{{ gap.name }}</button>
+                    }
+                  </div>
                 </div>
-                <div class="pk-filters" role="group" aria-labelledby="airship-gap-label">
-                  <span id="airship-gap-label">ระยะห่าง</span>
-                  @for (gap of airshipGaps; track gap.id) {
-                    <button type="button" [class.on]="airshipGap() === gap.id" [attr.aria-pressed]="airshipGap() === gap.id" (click)="setGap(gap.id)">{{ gap.name }}</button>
-                  }
-                </div>
-              </div>
+              } @else {
+                <div class="dd-mount">ยานบินโครงสร้างชิ้นเดียว</div>
+              }
               <app-airship-preview class="ship sail" [layers]="draftLayers()" label="ตัวอย่างเรือเหาะ" />
               <div class="dd-acts">
                 <button type="button" class="ghost" (click)="randomAirship()">สุ่มชุดเรือ</button>
@@ -488,35 +492,22 @@
               </div>
             </div>
             <div class="dd-panel">
-              <div class="pk-filters" role="tablist" aria-label="ตกแต่งเรือเหาะ">
-                <button type="button" role="tab" [attr.aria-selected]="decorTab() === 'preset'" [class.on]="decorTab() === 'preset'" (click)="decorTab.set('preset')">ชุดเรือ</button>
-                <button type="button" role="tab" [attr.aria-selected]="decorTab() === 'color'" [class.on]="decorTab() === 'color'" (click)="decorTab.set('color')">สี</button>
+              <div class="pk-filters" role="group" aria-label="สัญลักษณ์เกาะ">
+                <span>สัญลักษณ์เกาะ</span>
+                @for (item of airshipInsignia; track item.id) {
+                  <button type="button" [class.on]="draft().insignia === item.id"
+                          [attr.aria-pressed]="draft().insignia === item.id" (click)="setInsignia(item.id)">{{ item.name }}</button>
+                }
               </div>
-              @if (decorTab() === 'preset') {
-                <div class="dd-parts">
-                  @for (preset of airshipPresets(); track preset.id) {
-                    <button type="button" class="part" [class.on]="activeAirshipPreset() === preset.id"
-                            [attr.aria-pressed]="activeAirshipPreset() === preset.id" (click)="draft.set(preset.look)">
-                      <app-airship-preview [layers]="preset.layers" loading="lazy" />
-                      <b>{{ preset.name }}</b>
-                    </button>
-                  }
-                </div>
-              } @else {
-                <div class="dd-colors">
-                  @for (cs of airshipColorSlots; track cs.key) {
-                    <div class="head-line"><i></i><b>{{ cs.name }}</b><span></span></div>
-                    <div class="swatches" role="radiogroup" [attr.aria-label]="cs.name">
-                      <button type="button" role="radio" class="sw original" [class.on]="draft()[cs.key] === 'original'"
-                              [attr.aria-checked]="draft()[cs.key] === 'original'" (click)="setColor(cs.key, 'original')">สีต้นฉบับ</button>
-                      @for (c of airshipColors; track c.id) {
-                        <button type="button" role="radio" class="sw" [class.on]="draft()[cs.key] === c.id" [attr.aria-checked]="draft()[cs.key] === c.id"
-                                [style.background]="c.hex" [title]="c.name" [attr.aria-label]="c.name" (click)="setColor(cs.key, c.id)"></button>
-                      }
-                    </div>
-                  }
-                </div>
-              }
+              <div class="dd-parts" role="group" aria-label="ชุดเรือ">
+                @for (preset of airshipPresets(); track preset.id) {
+                  <button type="button" class="part" [class.on]="activeAirshipPreset() === preset.id"
+                          [attr.aria-pressed]="activeAirshipPreset() === preset.id" (click)="selectAirshipPreset(preset.look)">
+                    <app-airship-preview [layers]="preset.layers" loading="lazy" />
+                    <b>{{ preset.name }}</b>
+                  </button>
+                }
+              </div>
             </div>
           </div>
         }

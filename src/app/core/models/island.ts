@@ -303,8 +303,8 @@ export interface PlayerIsland {
   stations?: Record<string, StationState>;
   /** the airship merchant: which 8 h stock window was last seen and which of its slots were bought (rules: core/rules/merchant.ts) */
   merchant?: { window: number; bought: number[]; seen?: number };
-  /** Older saves may omit newer mounting and color options. */
-  airship?: Omit<AirshipLook, 'mount' | 'gap' | 'directColors' | 'envelopeDetail'> & Partial<Pick<AirshipLook, 'mount' | 'gap' | 'directColors' | 'envelopeDetail'>>;
+  /** Older saves may omit newer mounting and insignia options. */
+  airship?: Omit<AirshipLook, 'mount' | 'gap' | 'insignia'> & Partial<Pick<AirshipLook, 'mount' | 'gap' | 'insignia'>>;
 }
 
 /** one building's hero station (saved) */
