@@ -183,6 +183,7 @@ describe('Special-dungeon monsters: mechanics', () => {
     expect(s.of('reflect').length).toBeGreaterThan(0);
     const r = s.of('reflect')[0];
     expect(r.src).toBe(boss.id);
+    expect(s.of('damage').find(d => d.dst === r.dst && d.origin?.kind === 'reflect')?.amount).toBe(r.amount);
     // stun breaks the stance
     const jin = s.e.units.find(u => u.heroId === 'jin')!;
     (s.e as unknown as { applyStatus(d: BattleUnit, id: string, src: BattleUnit): void }).applyStatus(boss, 'stun', jin);

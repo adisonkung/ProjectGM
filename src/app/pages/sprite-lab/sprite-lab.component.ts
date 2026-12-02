@@ -14,7 +14,7 @@ import { CitadelFrameComponent } from '../../shared/citadel-frame.component';
 import { sequenceFx } from '../../battle/render/sequence-fx';
 import { Component, computed, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AnimState, BoardComponent, FloatText, FxView, ProjectileView, UnitView } from '../../battle/board/board.component';
+import { AnimState, BoardComponent, damageFloat, FloatText, FxView, ProjectileView, UnitView } from '../../battle/board/board.component';
 import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
 import { projectileLife } from '../../battle/projectile/projectile.component';
 import { playImpactFeel } from '../../battle/impact-feel/impact-feel';
@@ -543,7 +543,8 @@ export class SpriteLabComponent implements OnDestroy {
           for(const name of[e.fx,e.emitterFx]){const duration=e.durationMs;this.fx.update(l=>[...l,{id:++this.id,r:y-.5,c:x-.5,name,angle,flip:false,offset:[0,0],stretch:name===e.fx?Math.hypot(tx-x,ty-y)/(d.fitCells??1):undefined,managed:true,track:{durationMs:duration,alpha:[[0,0],[70,1],[Math.max(70,duration-80),1],[duration,0]]}}]);}
         }else if(e.type==='damage'){
           const u=this.units().find(u=>u.id===id(e.dst));if(!u)continue;
-          const f:FloatText={id:++this.id,r:u.r,c:u.c,text:'-'+e.amount,kind:'dmg'};this.floats.update(l=>[...l,f]);this.set(u.id,'hurt',{force:true});this.at(.9,()=>this.floats.update(l=>l.filter(x=>x.id!==f.id)));
+          const f = damageFloat({ id: ++this.id, r: u.r, c: u.c }, e);
+          this.floats.update(l=>[...l,f]);this.set(u.id,'hurt',{force:true});this.at(.9,()=>this.floats.update(l=>l.filter(x=>x.id!==f.id)));
         }else if(e.type==='move'&&id(e.src)!==1){const u=id(e.src);if(u)this.set(u,'walk');}
       }
     });
@@ -597,7 +598,8 @@ export class SpriteLabComponent implements OnDestroy {
     const fl: FloatText[] = targets.map(id => {
       this.set(id, 'hurt', { force: true });
       const u = this.units().find(x => x.id === id)!;
-      return { id: ++this.id, r: u.r, c: u.c, text: kind === 'attack' ? '-38' : kind === 'ult' ? `-${[45, 54, 81][index] ?? 50}` : '-68', kind: 'dmg' as const };
+      const amount = kind === 'attack' ? 38 : kind === 'ult' ? [45, 54, 81][index] ?? 50 : 68;
+      return { id: ++this.id, r: u.r, c: u.c, amount, kind: 'dmg' };
     });
     this.floats.update(l => [...l, ...fl]);
     this.at(0.9, () => this.floats.update(l => l.filter(x => !fl.includes(x))));
@@ -667,20 +669,22 @@ export class SpriteLabComponent implements OnDestroy {
           this.spawn(kind, { on: 'impact', hit: e.index }, (e.hits ?? []).map(id), e.bonus?.map(id));
         } else if (e.type === 'shield') {
           const target = units.find(u => u.id === id(e.dst))!;
-          const f: FloatText = { id: ++this.id, r: target.r, c: target.c, text: `+โล่ ${e.amount}`, kind: 'shield' };
+          const f: FloatText = { id: ++this.id, r: target.r, c: target.c, amount: e.amount, kind: 'shield' };
           this.floats.update(l => [...l, f]);
           this.note(sample.t, `PROTECTION_APPLY → ${target.id} (+${e.amount})`);
           this.at(0.9, () => this.floats.update(l => l.filter(x => x.id !== f.id)));
         } else if (e.type === 'heal') {
           const target = units.find(u => u.id === id(e.dst))!;
-          const f: FloatText = { id: ++this.id, r: target.r, c: target.c, text: `+${e.amount}`, kind: 'heal' };
+          const f: FloatText = { id: ++this.id, r: target.r, c: target.c, amount: e.amount, kind: 'heal' };
           this.floats.update(l => [...l, f]);
           this.note(sample.t, `HEAL_APPLY → ${target.id} (+${e.amount})`);
           this.at(0.9, () => this.floats.update(l => l.filter(x => x.id !== f.id)));
         } else if (e.type === 'damage' || e.type === 'buff') {
           const target = units.find(u => u.id === id(e.dst))!;
-          const f: FloatText = { id: ++this.id, r: target.r, c: target.c,
-            text: e.type === 'damage' ? `-${e.amount}` : e.name, kind: e.type === 'damage' ? 'dmg' : 'buff' };
+          const anchor = { id: ++this.id, r: target.r, c: target.c };
+          const f: FloatText = e.type === 'damage'
+            ? damageFloat(anchor, e)
+            : { ...anchor, text: e.name, kind: 'buff' };
           this.floats.update(l => [...l, f]);
           this.at(0.9, () => this.floats.update(l => l.filter(x => x.id !== f.id)));
           if (e.type === 'damage') this.set(target.id, 'hurt', { force: true });

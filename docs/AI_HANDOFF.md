@@ -1,5 +1,9 @@
 # Current Development State
 
+## Battle numbers · คมทอง — Codex, 2026-12-03
+
+The battle board and Sprite Lab share compact condensed-italic damage numbers and borderless status labels. Critical hits use an orange-red fill and a local glint. Damage events carry DoT names and reflection or transfer provenance for display. The board gives simultaneous hits stable offsets, preserves the 900 ms visual lifetime, and respects reduced motion. [Desktop reference and game captures](reviews/battle-combat-text/comparison.jpg).
+
 ## Shared Home toolbar — Codex, 2026-12-01
 
 The K7 Home wallet, bag, news, mail and menu button now render from one component across Home, all collection headers and the desktop app shell. Island tools and the summon seal balance remain available. [Desktop toolbar comparison](reviews/shared-home-toolbar/comparison.jpg).

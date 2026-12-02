@@ -45,6 +45,10 @@ Replaces the remaining functional Home glyphs with a 16-piece generated icon set
 - Tower floor labels use illustrated Normal and Nightmare seals, with live floor numbers rendered as text. Milestone chests use locked and reached illustrations at the existing thresholds.
 - The Daily Dungeon Codex and sweep results use illustrated Breakthrough Stones I–III, Refined Iron Fragment and sweep gold. Runtime WebPs are in `public/ui/adventure/`. Source: `assets/ui/adventure/master.png`.
 
+## Battle combat text · คมทอง — Codex, 2026-12-03
+
+The selected A design ships on the shared battle board with a 20 px ordinary hit, 32 px orange-red critical and 19 px special amounts. Bold Thai event labels use a glyph outline and a slight slant. Damage events identify the actual ticking status and distinguish reflection and link transfer so the renderer can show one tagged amount after shield resolution. Same-cell text uses stable offsets until removal. Pixi and DOM share the text layer and its existing 900 ms clock, with a static presentation for reduced motion. [Desktop reference and game captures](docs/reviews/battle-combat-text/comparison.jpg).
+
 ## Battle HUD "C · Cinematic Ring" + Nightmare battle theme — Claude, 2026-11-30
 
 The user had picked layout C on the battle canvas (`BattleCinema.dc.html`) earlier, but it had never been built. It is built now. The user also asked for the Nightmare battle look proposed earlier.

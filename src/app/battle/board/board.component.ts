@@ -5,9 +5,10 @@ import { FxTrack } from '../../core/models/fx';
 import { FxAnchors } from '../render/fx-anchor';
 import { MockVisual } from '../../core/data/visuals';
 import { BackgroundDef } from '../../core/data/backgrounds';
-import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, NgZone, output, signal, untracked, viewChildren } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, linkedSignal, NgZone, output, signal, untracked, viewChildren } from '@angular/core';
 import { HeroClass } from '../../core/models/hero';
 import { Side } from '../../core/models/unit';
+import type { BattleEvent } from '../engine/battle-engine';
 import { BOARD_COLS, BOARD_ROWS, SCENERY_ROWS } from '../engine/grid';
 import { CastBarComponent, CastView } from '../cast-bar/cast-bar.component';
 import { FieldComponent } from '../field/field.component';
@@ -115,12 +116,26 @@ export interface ZoneView {
   sec?: number;
 }
 
-export interface FloatText {
-  id: number;
-  r: number;
-  c: number;
-  text: string;
-  kind: 'dmg' | 'crit' | 'heal' | 'skill' | 'poison' | 'shield' | 'revive' | 'interrupt' | 'immune' | 'buff' | 'miss' | 'break';
+type FloatAmountKind = 'dmg' | 'crit' | 'dot' | 'reflect' | 'soulLink' | 'heal' | 'shield' | 'revive';
+type FloatMessageKind = 'skill' | 'cleanse' | 'block' | 'interrupt' | 'immune' | 'buff' | 'miss' | 'break';
+export type FloatText = { id: number; r: number; c: number } & (
+  | { kind: FloatAmountKind; amount: number; label?: string; text?: never }
+  | { kind: FloatMessageKind; text: string; amount?: never; label?: never }
+);
+const FLOAT_LABELS: Record<FloatAmountKind, string> = {
+  dmg: '', crit: 'คริติคอล!', dot: 'ดาเมจต่อเนื่อง', reflect: 'สะท้อน!', soulLink: 'รับแทน!',
+  heal: 'ฟื้นฟู', shield: 'โล่', revive: 'คืนชีพ!',
+};
+const FLOAT_OFFSETS = [[0, 0], [-50, -46], [50, 46], [50, -92], [-50, 92]] as const;
+const FLOAT_NUMBER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+
+export function damageFloat(anchor: Pick<FloatText, 'id' | 'r' | 'c'>, event: Extract<BattleEvent, { type: 'damage' }>): FloatText {
+  if (event.amount <= 0) return { ...anchor, kind: 'block', text: 'บล็อก' };
+  return {
+    ...anchor, amount: event.amount,
+    kind: event.origin?.kind ?? (event.crit ? 'crit' : 'dmg'),
+    label: event.origin?.kind === 'dot' ? event.origin.name : undefined,
+  };
 }
 
 /** เอฟเฟกต์สกิลที่กำลังเล่นบนกระดาน */
@@ -197,6 +212,43 @@ export interface AnimState {
 export class BoardComponent {
   readonly units = input<UnitView[]>([]);
   readonly floats = input<FloatText[]>([]);
+  private readonly floatSlots = linkedSignal<FloatText[], Map<number, number>>({
+    source: this.floats,
+    computation: (floats, previous): Map<number, number> => {
+      const slots = new Map<number, number>();
+      const cells = new Map<string, Set<number>>();
+      const slotsAt = (f: FloatText) => {
+        const cell = `${Math.round(f.r)}:${Math.round(f.c)}`;
+        let used = cells.get(cell);
+        if (!used) cells.set(cell, used = new Set<number>());
+        return used;
+      };
+      // Keep a number in its original slot until it expires.
+      for (const f of floats) {
+        const slot = previous?.value.get(f.id);
+        if (slot === undefined) continue;
+        slotsAt(f).add(slot);
+        slots.set(f.id, slot);
+      }
+      for (const f of floats) {
+        if (slots.has(f.id)) continue;
+        const used = slotsAt(f);
+        const free = FLOAT_OFFSETS.findIndex((_, index) => !used.has(index));
+        const slot = free < 0 ? f.id % FLOAT_OFFSETS.length : free;
+        used.add(slot);
+        slots.set(f.id, slot);
+      }
+      return slots;
+    },
+  });
+  readonly combatText = computed(() => this.floats().map(f => {
+    const [dx, dy] = FLOAT_OFFSETS[this.floatSlots().get(f.id) ?? 0];
+    const c = Math.max(.25, Math.min(this.cols - 1.25, f.c + dx / 100));
+    if (f.amount === undefined) return { f, pos: this.pos(f.r, c, 0, dy), label: f.text };
+    const gain = f.kind === 'heal' || f.kind === 'shield' || f.kind === 'revive';
+    const value = (gain ? '+' : '') + FLOAT_NUMBER.format(f.amount);
+    return { f, pos: this.pos(f.r, c, 0, dy), label: f.label ?? FLOAT_LABELS[f.kind], value };
+  }));
   readonly fx = input<FxView[]>([]);
   readonly zones = input<ZoneView[]>([]);
   readonly projectiles = input<ProjectileView[]>([]);
