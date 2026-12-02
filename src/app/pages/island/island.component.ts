@@ -10,7 +10,7 @@ import { IslandBuildingState, IslandEvent, IslandThemeDefinition } from '../../c
 import { actionUnlockFloor, islandStageName, unlockFloorOf } from '../../core/rules/island';
 import { EXP, GOLD, isStation, STATION_BY_ID, STATION_DEFS, STATION_MAX_LEVEL, capHoursOf, outputMultOf, slotsOf, stationOfHero, stationRate, stationView, StationView, suits } from '../../core/rules/stations';
 import { ALCHEMY_GROUPS, ALCHEMY_RECIPES, AlchemyGroup, maxCrafts, recipeOpen } from '../../core/rules/alchemy';
-import { AIRSHIP_COLOR_SLOTS, AIRSHIP_COLORS, AIRSHIP_GAPS, AIRSHIP_PARTS, AIRSHIP_PRESETS, AIRSHIP_SLOTS, AirshipGap, AirshipLook, AirshipMount, AirshipSlot, airshipLayers, normalizeAirship } from '../../island/airship-art';
+import { AIRSHIP_COLOR_SLOTS, AIRSHIP_COLORS, AIRSHIP_GAPS, AIRSHIP_PRESETS, AIRSHIP_SLOTS, AirshipColorKey, AirshipGap, AirshipLook, AirshipMount, airshipLayers, normalizeAirship } from '../../island/airship-art';
 import { boughtSlots, merchantNew, merchantSeed, merchantStock, merchantWindow, msToRestock } from '../../core/rules/merchant';
 import { itemNameTh } from '../../core/rules/bag';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
@@ -550,7 +550,6 @@ export class IslandComponent implements OnInit, OnDestroy {
   readonly dockOpen = computed(() => !!this.display()['expedition_dock']?.isUnlocked);
   readonly airship = computed(() => normalizeAirship(this.island().airship));
   readonly savedShipLayers = computed(() => airshipLayers(this.airship()));
-  readonly airshipSlots = AIRSHIP_SLOTS;
   readonly airshipMount = computed(() => this.draft().mount);
   readonly airshipGap = computed(() => this.draft().gap);
   readonly airshipGaps = AIRSHIP_GAPS;
@@ -559,46 +558,29 @@ export class IslandComponent implements OnInit, OnDestroy {
     return { ...preset, look, layers: airshipLayers(look) };
   }));
   readonly activeAirshipPreset = computed(() => AIRSHIP_PRESETS.find(preset =>
-    AIRSHIP_SLOTS.every(slot => this.draft()[slot.id] === preset.look[slot.id]) &&
-    AIRSHIP_COLOR_SLOTS.every(slot => this.draft()[slot.key] === preset.look[slot.key])
+    AIRSHIP_SLOTS.every(slot => this.draft()[slot.id] === preset.look[slot.id])
   )?.id);
   readonly airshipColorSlots = AIRSHIP_COLOR_SLOTS;
   readonly airshipColors = AIRSHIP_COLORS;
   readonly draft = signal<AirshipLook>(normalizeAirship(undefined));
   readonly draftLayers = computed(() => airshipLayers(this.draft()));
-  readonly decorSlot = signal<AirshipSlot | 'preset' | 'color'>('preset');
+  readonly decorTab = signal<'preset' | 'color'>('preset');
   readonly draftDirty = computed(() => JSON.stringify(this.draft()) !== JSON.stringify(this.airship()));
-  /** every part of the open slot, each drawn on the current draft */
-  readonly partChoices = computed(() => {
-    const slot = this.decorSlot();
-    if (slot === 'color' || slot === 'preset') return [];
-    const d = this.draft();
-    return AIRSHIP_PARTS[slot].map(p => ({ ...p, on: d[slot] === p.id, layers: airshipLayers({ ...d, [slot]: p.id }) }));
-  });
   openDock(): void {
     this.closeSheets();
     this.dockPage.set('home');
   }
   openDecor(): void {
     this.draft.set(this.airship());
-    this.decorSlot.set('preset');
+    this.decorTab.set('preset');
     this.dockPage.set('decor');
-  }
-  setPart(id: string): void {
-    const slot = this.decorSlot();
-    if (slot === 'color' || slot === 'preset') return;
-    this.draft.update(d => ({ ...d, [slot]: id }));
   }
   setMount(mount: AirshipMount): void { this.draft.update(d => ({ ...d, mount })); }
   setGap(gap: AirshipGap): void { this.draft.update(d => ({ ...d, gap })); }
-  setColor(key: 'main' | 'accent' | 'hullColor', id: string): void { this.draft.update(d => ({ ...d, [key]: id })); }
+  setColor(key: AirshipColorKey, id: string): void { this.draft.update(d => ({ ...d, [key]: id })); }
   randomAirship(): void {
-    const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
-    this.draft.set({
-      envelope: pick(AIRSHIP_PARTS.envelope).id, hull: pick(AIRSHIP_PARTS.hull).id, wings: pick(AIRSHIP_PARTS.wings).id, deco: pick(AIRSHIP_PARTS.deco).id,
-      main: pick(AIRSHIP_COLORS).id, accent: pick(AIRSHIP_COLORS).id, hullColor: pick(AIRSHIP_COLORS).id,
-      mount: this.airshipMount(), gap: this.airshipGap(),
-    });
+    const choices = this.airshipPresets().filter(preset => preset.id !== this.activeAirshipPreset());
+    this.draft.set(choices[Math.floor(Math.random() * choices.length)].look);
   }
   saveAirship(): void {
     this.isl.setAirship(this.draft());

@@ -23,19 +23,34 @@ describe('airship art', () => {
   it('restores painted presets and allows mixing them with original parts', () => {
     for (const { id, look } of AIRSHIP_PRESETS) {
       expect(normalizeAirship(JSON.parse(JSON.stringify(look)))).toEqual(look);
+      if (id === 'classic') continue;
       const art = airshipLayers(look).filter(layer => !layer.src.startsWith('data:'));
       expect(art.map(layer => layer.src)).toEqual(['wings', 'envelope', 'hull', 'deco'].map(slot => `island/airships/${id}-${slot}.webp`));
-      expect(art.every(layer => !layer.filter)).toBeTrue();
+      expect(art.every(layer => !layer.tint)).toBeTrue();
     }
     const mix = { ...DEFAULT_AIRSHIP, envelope: 'moon-court', wings: 'jade-dragon' };
     const mixedArt = airshipLayers(mix);
-    expect(mixedArt.some(layer => layer.src.endsWith('moon-court-envelope.webp') && layer.filter)).toBeTrue();
+    expect(mixedArt.some(layer => layer.src.endsWith('moon-court-envelope.webp') && layer.tint)).toBeTrue();
     expect(mixedArt.some(layer => layer.src.endsWith('jade-dragon-wings.webp'))).toBeTrue();
     expect(mixedArt.some(layer => layer.src.startsWith('data:'))).toBeTrue();
   });
 
+  it('uses the exact selected palette for painted layers without moving them', () => {
+    const look = AIRSHIP_PRESETS[0].look;
+    const paintedLayers = (main: string) => airshipLayers({ ...look, mount: 'flush', gap: 'far', main });
+    const original = paintedLayers('original');
+    const cyan = paintedLayers('cyan');
+    expect(cyan.map(({ src, shiftY }) => ({ src, shiftY }))).toEqual(original.map(({ src, shiftY }) => ({ src, shiftY })));
+    expect(cyan.filter(layer => layer.tint)).toEqual([
+      { src: `island/airships/${look.envelope}-envelope.webp`, tint: '#24cce4', shiftY: cyan.find(layer => !!layer.tint)?.shiftY },
+    ]);
+    const { directColors: _directColors, ...legacy } = look;
+    expect(normalizeAirship({ ...legacy, main: 'sky' }).main).toBe('original');
+    expect(normalizeAirship({ ...look, main: 'sky' }).main).toBe('sky');
+  });
+
   it('restores both mounting styles and defaults older looks to rigging', () => {
-    const { mount: _mount, gap: _gap, ...legacy } = DEFAULT_AIRSHIP;
+    const { mount: _mount, gap: _gap, directColors: _directColors, ...legacy } = DEFAULT_AIRSHIP;
     expect(normalizeAirship(legacy)).toEqual(DEFAULT_AIRSHIP);
     expect(normalizeAirship({ ...legacy, mount: 'unknown' })).toEqual(DEFAULT_AIRSHIP);
     expect(normalizeAirship({ ...legacy, mount: 'flush' }).mount).toBe('flush');
@@ -77,6 +92,6 @@ describe('airship art', () => {
     expect(normalizeAirship({ envelope: 'nope', main: 'x', hull: 'royal' })).toEqual({ ...DEFAULT_AIRSHIP, hull: 'royal' });
     expect(normalizeAirship(null)).toEqual(DEFAULT_AIRSHIP);
     // a saved look is tiny
-    expect(JSON.stringify(DEFAULT_AIRSHIP).length).toBeLessThan(160);
+    expect(JSON.stringify(DEFAULT_AIRSHIP).length).toBeLessThan(180);
   });
 });

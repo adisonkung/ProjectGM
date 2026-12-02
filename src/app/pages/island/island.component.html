@@ -482,20 +482,17 @@
               </div>
               <app-airship-preview class="ship sail" [layers]="draftLayers()" label="ตัวอย่างเรือเหาะ" />
               <div class="dd-acts">
-                <button type="button" class="ghost" (click)="randomAirship()">สุ่ม</button>
+                <button type="button" class="ghost" (click)="randomAirship()">สุ่มชุดเรือ</button>
                 <button type="button" class="ghost" [disabled]="!draftDirty()" (click)="draft.set(airship())">คืนค่า</button>
                 <button type="button" class="gold-btn" [disabled]="!draftDirty()" (click)="saveAirship()"><span>บันทึกเรือเหาะ<i class="sheen"></i></span></button>
               </div>
             </div>
             <div class="dd-panel">
-              <div class="pk-filters" role="tablist" aria-label="ส่วนของเรือ">
-                <button type="button" role="tab" [attr.aria-selected]="decorSlot() === 'preset'" [class.on]="decorSlot() === 'preset'" (click)="decorSlot.set('preset')">ชุดเรือ</button>
-                @for (sl of airshipSlots; track sl.id) {
-                  <button type="button" role="tab" [attr.aria-selected]="decorSlot() === sl.id" [class.on]="decorSlot() === sl.id" (click)="decorSlot.set(sl.id)">{{ sl.name }}</button>
-                }
-                <button type="button" role="tab" [attr.aria-selected]="decorSlot() === 'color'" [class.on]="decorSlot() === 'color'" (click)="decorSlot.set('color')">สี</button>
+              <div class="pk-filters" role="tablist" aria-label="ตกแต่งเรือเหาะ">
+                <button type="button" role="tab" [attr.aria-selected]="decorTab() === 'preset'" [class.on]="decorTab() === 'preset'" (click)="decorTab.set('preset')">ชุดเรือ</button>
+                <button type="button" role="tab" [attr.aria-selected]="decorTab() === 'color'" [class.on]="decorTab() === 'color'" (click)="decorTab.set('color')">สี</button>
               </div>
-              @if (decorSlot() === 'preset') {
+              @if (decorTab() === 'preset') {
                 <div class="dd-parts">
                   @for (preset of airshipPresets(); track preset.id) {
                     <button type="button" class="part" [class.on]="activeAirshipPreset() === preset.id"
@@ -505,24 +502,18 @@
                     </button>
                   }
                 </div>
-              } @else if (decorSlot() === 'color') {
+              } @else {
                 <div class="dd-colors">
                   @for (cs of airshipColorSlots; track cs.id) {
                     <div class="head-line"><i></i><b>{{ cs.name }}</b><span></span></div>
                     <div class="swatches" role="radiogroup" [attr.aria-label]="cs.name">
+                      <button type="button" role="radio" class="sw original" [class.on]="draft()[cs.key] === 'original'"
+                              [attr.aria-checked]="draft()[cs.key] === 'original'" (click)="setColor(cs.key, 'original')">สีต้นฉบับ</button>
                       @for (c of airshipColors; track c.id) {
                         <button type="button" role="radio" class="sw" [class.on]="draft()[cs.key] === c.id" [attr.aria-checked]="draft()[cs.key] === c.id"
                                 [style.background]="c.hex" [title]="c.name" [attr.aria-label]="c.name" (click)="setColor(cs.key, c.id)"></button>
                       }
                     </div>
-                  }
-                </div>
-              } @else {
-                <div class="dd-parts">
-                  @for (pt of partChoices(); track pt.id) {
-                    <button type="button" class="part" [class.on]="pt.on" [attr.aria-pressed]="pt.on" (click)="setPart(pt.id)">
-                      <app-airship-preview [layers]="pt.layers" loading="lazy" /><b>{{ pt.name }}</b>
-                    </button>
                   }
                 </div>
               }

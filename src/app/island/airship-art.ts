@@ -1,10 +1,11 @@
 /**
- * Player airship with four swappable parts and three colour slots.
+ * Player airship with four layered parts and three colour slots.
  * Drawn and painted parts share the same side-view frame and rigging anchors.
  */
 
 export type AirshipSlot = 'envelope' | 'hull' | 'wings' | 'deco';
 export type AirshipColorSlot = 'main' | 'accent' | 'hull';
+export type AirshipColorKey = 'main' | 'accent' | 'hullColor';
 export type AirshipMount = 'rigged' | 'flush';
 export const AIRSHIP_GAPS = [
   { id: 'near', name: 'ใกล้', flushGap: 12, riggedOffset: 14 },
@@ -22,6 +23,7 @@ export interface AirshipLook {
   hullColor: string;
   mount: AirshipMount;
   gap: AirshipGap;
+  directColors: true;
 }
 
 export interface AirshipColor { id: string; name: string; hex: string }
@@ -41,6 +43,15 @@ export const AIRSHIP_COLORS: AirshipColor[] = [
   { id: 'mahogany', name: 'ไม้มะฮอกกานี', hex: '#6b2f1f' },
   { id: 'ebony', name: 'ดำนิล', hex: '#2b2730' },
   { id: 'silver', name: 'เงิน', hex: '#a9b3bf' },
+  { id: 'champagne', name: 'ทองแชมเปญ', hex: '#e6c98a' },
+  { id: 'copper', name: 'ทองแดง', hex: '#bd714d' },
+  { id: 'coral', name: 'ส้มปะการัง', hex: '#ef655a' },
+  { id: 'fuchsia', name: 'ชมพูฟูเชีย', hex: '#d53693' },
+  { id: 'lavender', name: 'ลาเวนเดอร์', hex: '#ad98e8' },
+  { id: 'indigo', name: 'ครามเข้ม', hex: '#4948a6' },
+  { id: 'cyan', name: 'ฟ้าไซแอน', hex: '#24cce4' },
+  { id: 'mint', name: 'เขียวมินต์', hex: '#6bdfad' },
+  { id: 'lime', name: 'เขียวมะนาว', hex: '#a5cf4b' },
 ];
 export const COLOR_BY_ID: Record<string, AirshipColor> = Object.fromEntries(AIRSHIP_COLORS.map(c => [c.id, c]));
 
@@ -68,11 +79,11 @@ export const AIRSHIP_PARTS: Record<AirshipSlot, AirshipPart[]> = {
 export const AIRSHIP_SLOTS: { id: AirshipSlot; name: string }[] = [
   { id: 'envelope', name: 'บอลลูน' }, { id: 'hull', name: 'ตัวเรือ' }, { id: 'wings', name: 'ปีก / ใบเรือ' }, { id: 'deco', name: 'ของประดับ' },
 ];
-export const AIRSHIP_COLOR_SLOTS: { id: AirshipColorSlot; key: 'main' | 'accent' | 'hullColor'; name: string }[] = [
+export const AIRSHIP_COLOR_SLOTS: { id: AirshipColorSlot; key: AirshipColorKey; name: string }[] = [
   { id: 'main', key: 'main', name: 'สีบอลลูน' }, { id: 'accent', key: 'accent', name: 'สีลาย / ปีก' }, { id: 'hull', key: 'hullColor', name: 'สีตัวเรือ' },
 ];
 
-export const DEFAULT_AIRSHIP: AirshipLook = { envelope: 'cigar', hull: 'galleon', wings: 'bird', deco: 'bunting', main: 'sky', accent: 'pearl', hullColor: 'oak', mount: 'rigged', gap: 'medium' };
+export const DEFAULT_AIRSHIP: AirshipLook = { envelope: 'cigar', hull: 'galleon', wings: 'bird', deco: 'bunting', main: 'sky', accent: 'pearl', hullColor: 'oak', mount: 'rigged', gap: 'medium', directColors: true };
 
 const FANTASY_SETS = [
   { id: 'aether-cathedra', name: 'อาเธอร์คาเธดรา', main: 'sky', accent: 'silver', hullColor: 'pearl', rigY: [157, 163, 163], parts: {
@@ -113,9 +124,14 @@ const FANTASY_SETS = [
   } },
 ];
 
-export const AIRSHIP_PRESETS = FANTASY_SETS.map(({ id, name, main, accent, hullColor }) => ({
-  id, name, look: { envelope: id, hull: id, wings: id, deco: id, main, accent, hullColor, mount: DEFAULT_AIRSHIP.mount, gap: DEFAULT_AIRSHIP.gap },
-}));
+export const AIRSHIP_PRESETS: { id: string; name: string; look: AirshipLook }[] = [
+  ...FANTASY_SETS.map(({ id, name }) => ({
+    id, name, look: { ...DEFAULT_AIRSHIP, envelope: id, hull: id, wings: id, deco: id, main: 'original', accent: 'original', hullColor: 'original' },
+  })),
+  { id: 'classic', name: 'เรือเหาะคลาสสิก', look: DEFAULT_AIRSHIP },
+];
+
+const FANTASY_BY_ID = new Map(FANTASY_SETS.map(set => [set.id, set]));
 
 for (const { id: slot } of AIRSHIP_SLOTS) {
   AIRSHIP_PARTS[slot].unshift(...FANTASY_SETS.map(({ id, parts }) => ({ id, name: parts[slot] })));
@@ -125,10 +141,18 @@ for (const { id: slot } of AIRSHIP_SLOTS) {
 export function normalizeAirship(raw: unknown): AirshipLook {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<AirshipLook>;
   const part = (slot: AirshipSlot) => (AIRSHIP_PARTS[slot].some(p => p.id === r[slot]) ? r[slot]! : DEFAULT_AIRSHIP[slot]);
-  const col = (k: 'main' | 'accent' | 'hullColor') => (typeof r[k] === 'string' && Object.hasOwn(COLOR_BY_ID, r[k]!) ? r[k]! : DEFAULT_AIRSHIP[k]);
+  const parts = { envelope: part('envelope'), hull: part('hull'), wings: part('wings'), deco: part('deco') };
+  const col = (key: AirshipColorKey, ...slots: AirshipSlot[]) => {
+    const saved = r[key];
+    if (saved === 'original') return saved;
+    if (typeof saved !== 'string' || !Object.hasOwn(COLOR_BY_ID, saved)) return DEFAULT_AIRSHIP[key];
+    // Previously a saved color matching the painted part's native color meant no filter.
+    if (r.directColors !== true && slots.every(slot => FANTASY_BY_ID.get(parts[slot])?.[key] === saved)) return 'original';
+    return saved;
+  };
   const mount = r.mount === 'flush' ? 'flush' : DEFAULT_AIRSHIP.mount;
   const gap = AIRSHIP_GAPS.find(option => option.id === r.gap)?.id ?? (mount === 'flush' ? 'near' : DEFAULT_AIRSHIP.gap);
-  return { envelope: part('envelope'), hull: part('hull'), wings: part('wings'), deco: part('deco'), main: col('main'), accent: col('accent'), hullColor: col('hullColor'), mount, gap };
+  return { ...parts, main: col('main', 'envelope'), accent: col('accent', 'wings', 'deco'), hullColor: col('hullColor', 'hull'), mount, gap, directColors: true };
 }
 
 // ------------------------------------------------------------------ colour helpers
@@ -413,9 +437,10 @@ function deco(id: string, h: Hull, e: Env, cols: { a: string }): { back: string;
 /** the whole airship as an SVG string */
 function airshipDrawing(look: AirshipLook) {
   const l = normalizeAirship(look);
-  const M = COLOR_BY_ID[l.main].hex, A = COLOR_BY_ID[l.accent].hex, H = COLOR_BY_ID[l.hullColor].hex;
+  const color = (key: AirshipColorKey) => (COLOR_BY_ID[l[key]] ?? COLOR_BY_ID[DEFAULT_AIRSHIP[key]]).hex;
+  const M = color('main'), A = color('accent'), H = color('hullColor');
   const painted: Record<string, typeof FANTASY_SETS[number] | undefined> = Object.fromEntries(AIRSHIP_SLOTS.map(({ id }) =>
-    [id, FANTASY_SETS.find(set => set.id === l[id])]));
+    [id, FANTASY_BY_ID.get(l[id])]));
   const e = painted['envelope'] ? { svg: '', top: 24, bottom: 173, left: 75, right: 405 } : envelope(l.envelope);
   const h = painted['hull'] ? { back: '', svg: '', deck: 230, left: 90, right: 390, bottom: 296 } : hull(l.hull);
   const rigY = painted['envelope']?.rigY;
@@ -458,7 +483,7 @@ export function airshipSvg(look: AirshipLook): string {
   return shipSvg(defs, d.back + w.back + rig + e.svg + h.back + h.svg + w.front + d.front);
 }
 
-export interface AirshipLayer { src: string; filter?: string; shiftY?: number }
+export interface AirshipLayer { src: string; tint?: string; shiftY?: number }
 
 /** Paint and vector layers share a frame, so players can combine pieces from any set. */
 export function airshipLayers(look: AirshipLook): AirshipLayer[] {
@@ -475,13 +500,13 @@ export function airshipLayers(look: AirshipLook): AirshipLayer[] {
     if (body) layers.push(vector(body));
     body = '';
   };
-  const paint = (slot: AirshipSlot, color: 'main' | 'accent' | 'hullColor', shiftY?: number) => {
+  const paint = (slot: AirshipSlot, color: AirshipColorKey, shiftY?: number) => {
     const set = painted[slot];
     if (!set) return;
     flush();
     layers.push({
       src: `island/airships/${set.id}-${slot}.webp`,
-      filter: paintFilter(set[color], l[color]),
+      tint: COLOR_BY_ID[l[color]]?.hex,
       shiftY,
     });
   };
@@ -495,21 +520,4 @@ export function airshipLayers(look: AirshipLook): AirshipLayer[] {
   paint('deco', 'accent');
   flush();
   return layers;
-}
-
-function paintFilter(original: string, chosen: string): string | undefined {
-  if (original === chosen) return undefined;
-  const hsl = (id: string) => {
-    const hex = COLOR_BY_ID[id].hex;
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-    const max = Math.max(r, g, b), min = Math.min(r, g, b), chroma = max - min;
-    const lightness = (max + min) / 2;
-    const hue = !chroma ? 0 : (max === r ? (g - b) / chroma :
-      max === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma) * 60;
-    const saturation = chroma ? chroma / (1 - Math.abs(2 * lightness - 1)) : 0;
-    return { hue, saturation, lightness };
-  };
-  const from = hsl(original), to = hsl(chosen);
-  const rotation = Math.round(to.hue - from.hue);
-  return `hue-rotate(${rotation}deg) saturate(${(0.33 + to.saturation * 1.4).toFixed(2)}) brightness(${(1 + (to.lightness - from.lightness) * 0.65).toFixed(2)})`;
 }
