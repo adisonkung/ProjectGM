@@ -467,6 +467,13 @@
         @if (page === 'decor') {
           <div class="dock-decor">
             <div class="dd-preview">
+              <div class="dd-mount">
+                <span id="airship-mount-label">ทรงเรือ</span>
+                <div class="pk-filters" role="group" aria-labelledby="airship-mount-label">
+                  <button type="button" [class.on]="airshipMount() === 'rigged'" [attr.aria-pressed]="airshipMount() === 'rigged'" (click)="setMount('rigged')">แขวนด้วยสาย</button>
+                  <button type="button" [class.on]="airshipMount() === 'flush'" [attr.aria-pressed]="airshipMount() === 'flush'" (click)="setMount('flush')">ประกบชิดลำเรือ</button>
+                </div>
+              </div>
               <app-airship-preview class="ship sail" [layers]="draftLayers()" label="ตัวอย่างเรือเหาะ" />
               <div class="dd-acts">
                 <button type="button" class="ghost" (click)="randomAirship()">สุ่ม</button>
@@ -484,7 +491,7 @@
               </div>
               @if (decorSlot() === 'preset') {
                 <div class="dd-parts">
-                  @for (preset of airshipPresets; track preset.id) {
+                  @for (preset of airshipPresets(); track preset.id) {
                     <button type="button" class="part" [class.on]="activeAirshipPreset() === preset.id"
                             [attr.aria-pressed]="activeAirshipPreset() === preset.id" (click)="draft.set(preset.look)">
                       <app-airship-preview [layers]="preset.layers" loading="lazy" />

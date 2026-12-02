@@ -34,6 +34,24 @@ describe('airship art', () => {
     expect(mixedArt.some(layer => layer.src.startsWith('data:'))).toBeTrue();
   });
 
+  it('restores both mounting styles and defaults older looks to rigging', () => {
+    const { mount: _mount, ...legacy } = DEFAULT_AIRSHIP;
+    expect(normalizeAirship(legacy)).toEqual(DEFAULT_AIRSHIP);
+    expect(normalizeAirship({ ...legacy, mount: 'unknown' })).toEqual(DEFAULT_AIRSHIP);
+    expect(normalizeAirship({ ...legacy, mount: 'flush' }).mount).toBe('flush');
+  });
+
+  it('moves the lift module to the deck and removes the suspension ropes', () => {
+    const painted = AIRSHIP_PRESETS[0].look;
+    const suspended = airshipLayers(painted);
+    const flush = airshipLayers({ ...painted, mount: 'flush' });
+    expect(suspended.some(layer => layer.src.startsWith('data:'))).toBeTrue();
+    expect(flush.some(layer => layer.src.startsWith('data:'))).toBeFalse();
+    expect(flush.find(layer => layer.src.endsWith('-envelope.webp'))?.shiftY).toBeGreaterThan(0);
+    expect(flush.find(layer => layer.src.endsWith('-hull.webp'))?.shiftY).toBeUndefined();
+    expect(airshipSvg({ ...DEFAULT_AIRSHIP, mount: 'flush' })).toMatch(/transform="translate\(0 \d+\)"/);
+  });
+
   it('3–4 slots with plenty of choice, unknown ids fall back to the default', () => {
     expect(AIRSHIP_SLOTS.length).toBe(4);
     for (const slot of AIRSHIP_SLOTS) expect(AIRSHIP_PARTS[slot.id].length).toBeGreaterThanOrEqual(8);

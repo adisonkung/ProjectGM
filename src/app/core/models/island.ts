@@ -302,7 +302,7 @@ export interface PlayerIsland {
   /** the airship merchant: which 8 h stock window was last seen and which of its slots were bought (rules: core/rules/merchant.ts) */
   merchant?: { window: number; bought: number[]; seen?: number };
   /** the player's own airship look (island/airship-art.ts: 4 part ids + 3 colour ids) */
-  airship?: { envelope: string; hull: string; wings: string; deco: string; main: string; accent: string; hullColor: string };
+  airship?: { envelope: string; hull: string; wings: string; deco: string; main: string; accent: string; hullColor: string; mount?: 'rigged' | 'flush' };
 }
 
 /** one building's hero station (saved) */
