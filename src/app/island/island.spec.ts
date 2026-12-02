@@ -129,31 +129,47 @@ describe('Home Island — layout (shared by every player)', () => {
 });
 
 describe('Home Island — unlocks and visual stages', () => {
-  it('a new account: only the tower is active, every other plot is a ruin / sealed / inactive (stage 0)', () => {
+  it('a new account can use the tower and the airship dock immediately', () => {
     const isl = newGameState().island!;
-    expect(isl.unlockedBuildings).toEqual(['tower']);
-    for (const b of ISLAND_BUILDINGS.filter(x => x.id !== 'tower')) expect(isl.buildingProgression[b.id].visualStage).withContext(b.id).toBe(0);
+    expect(isl.unlockedBuildings).toEqual(['tower', 'expedition_dock']);
+    expect(isl.buildingProgression['expedition_dock'].visualStage).toBe(1);
+    for (const b of ISLAND_BUILDINGS.filter(x => !isl.unlockedBuildings.includes(x.id))) expect(isl.buildingProgression[b.id].visualStage).withContext(b.id).toBe(0);
     expect(isl.towerVisualStage).toBe(0);
     expect(isl.islandProgressionStage).toBe(0);
     expect(isl.themeId).toBe(DEFAULT_THEME_ID);
   });
 
-  it('unlock floors follow the Patch 1 plan (F3 training, F4 hall, F5 ascension, F6 workshop, F7 skill, F9 challenge, F10 endgame + dock)', () => {
+  it('keeps the other building unlocks on their tower floors', () => {
     const got = Object.fromEntries(ISLAND_BUILDINGS.map(b => [b.id, unlockFloorOf(b)]));
     expect(got).toEqual({
       tower: 0, training_ground: 3, hero_hall: 4, ascension_shrine: 5, equipment_workshop: 6, skill_shrine: 7,
-      challenge_board: 9, endgame_facility: 10, expedition_dock: 10,
+      challenge_board: 9, endgame_facility: 10, expedition_dock: 0,
     });
   });
 
-  it('stage data is consistent: stage 0 at floor 0, stage 1 exactly at the unlock floor, thresholds rising', () => {
+  it('uses the active stage for the always-open dock and keeps other stage thresholds in order', () => {
     for (const b of ISLAND_BUILDINGS) {
       const st = b.visualStages;
-      expect(st[0].stage).toBe(0);
+      expect(st[0].stage).toBe(b.id === 'expedition_dock' ? 1 : 0);
       expect(st[0].minFloor).toBe(0);
-      if (b.id !== 'tower') expect(st[1].minFloor).withContext(b.id).toBe(unlockFloorOf(b));
+      if (b.unlockRequirement.type === 'TOWER_FLOOR') expect(st[1].minFloor).withContext(b.id).toBe(unlockFloorOf(b));
       for (let i = 1; i < st.length; i++) expect(st[i].minFloor).toBeGreaterThan(st[i - 1].minFloor);
     }
+  });
+
+  it('repairs an old locked airship dock and clears its obsolete unlock event', () => {
+    const s = newGameState();
+    const island = s.island!;
+    const repaired = normalizeIsland({
+      ...island,
+      buildingProgression: { ...island.buildingProgression, expedition_dock: {
+        ...island.buildingProgression['expedition_dock'], isUnlocked: false, progressionLevel: 0, visualStage: 0,
+      } },
+      pendingEvents: [{ type: 'BUILDING_UNLOCKED', buildingId: 'expedition_dock', stage: 1, floor: 10 }],
+    }, s);
+    expect(repaired.unlockedBuildings).toContain('expedition_dock');
+    expect(repaired.buildingProgression['expedition_dock'].visualStage).toBe(1);
+    expect(repaired.pendingEvents).toEqual([]);
   });
 
   it('tower visual stages 0 sealed → 1 F3 → 2 F5 → 3 F7 → 4 F9 → 5 F10; some floors upgrade instead of unlocking', () => {
@@ -175,8 +191,7 @@ describe('Home Island — unlocks and visual stages', () => {
     expect(syncIsland(r.island, 5).events.length).toBe(0); // nothing new → nothing queued
     const f10 = syncIsland(r.island, 10).events;
     expect(f10.filter(e => e.type === 'STRUCTURE_REVEALED').map(e => e.buildingId).sort()).toEqual(['endgame_facility']);
-    // the airship station is a real building now (user 2026-11-30)
-    expect(f10.some(e => e.type === 'BUILDING_UNLOCKED' && e.buildingId === 'expedition_dock')).toBeTrue();
+    expect(f10.some(e => e.buildingId === 'expedition_dock')).toBeFalse();
     expect(f10.some(e => e.type === 'BUILDING_UPGRADED' && e.buildingId === 'training_ground' && e.stage === 3)).toBeTrue();
     expect(f10.some(e => e.type === 'BUILDING_UNLOCKED' && e.buildingId === 'equipment_workshop' && e.stage === 3)).toBeTrue(); // skipped floors: one event, final look
   });
@@ -432,7 +447,7 @@ describe('Home Island — save / load', () => {
     const old = { ...newGameState(), cleared: 7 } as unknown as Record<string, unknown>;
     delete old['island'];
     const m = migrate(old)!;
-    expect(m.island!.unlockedBuildings.sort()).toEqual(['ascension_shrine', 'equipment_workshop', 'hero_hall', 'skill_shrine', 'tower', 'training_ground']);
+    expect(m.island!.unlockedBuildings.sort()).toEqual(['ascension_shrine', 'equipment_workshop', 'expedition_dock', 'hero_hall', 'skill_shrine', 'tower', 'training_ground']);
     expect(m.island!.pendingEvents).toEqual([]);
     expect(m.island!.towerVisualStage).toBe(3);
   });
@@ -471,7 +486,7 @@ describe('Home Island — page', () => {
     expect(el.querySelectorAll('button.hit').length).toBe(ISLAND_BUILDINGS.length);
     // F0: training yard (Training I), hall, workshop (armory/forge), skill shrine (skills), board (team/lab) are usable ruins
     expect(el.querySelectorAll('.plate .open').length).toBe(5);
-    expect(el.querySelectorAll('.plate.locked').length).toBe(3); // ascension shrine (F5) + the two future buildings
+    expect(el.querySelectorAll('.plate.locked').length).toBe(2); // ascension shrine (F5) + endgame facility (F10)
     // island heroes = stationed heroes only (user 2026-11-30) — nobody works yet
     expect(el.querySelectorAll('app-island-hero').length).toBe(0);
     expect(el.querySelector('img[src*="tower_base_sealed"]')).not.toBeNull();

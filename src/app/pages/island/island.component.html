@@ -468,10 +468,16 @@
           <div class="dock-decor">
             <div class="dd-preview">
               <div class="dd-mount">
-                <span id="airship-mount-label">ทรงเรือ</span>
                 <div class="pk-filters" role="group" aria-labelledby="airship-mount-label">
+                  <span id="airship-mount-label">ทรงเรือ</span>
                   <button type="button" [class.on]="airshipMount() === 'rigged'" [attr.aria-pressed]="airshipMount() === 'rigged'" (click)="setMount('rigged')">แขวนด้วยสาย</button>
                   <button type="button" [class.on]="airshipMount() === 'flush'" [attr.aria-pressed]="airshipMount() === 'flush'" (click)="setMount('flush')">ประกบชิดลำเรือ</button>
+                </div>
+                <div class="pk-filters" role="group" aria-labelledby="airship-gap-label">
+                  <span id="airship-gap-label">ระยะห่าง</span>
+                  @for (gap of airshipGaps; track gap.id) {
+                    <button type="button" [class.on]="airshipGap() === gap.id" [attr.aria-pressed]="airshipGap() === gap.id" (click)="setGap(gap.id)">{{ gap.name }}</button>
+                  }
                 </div>
               </div>
               <app-airship-preview class="ship sail" [layers]="draftLayers()" label="ตัวอย่างเรือเหาะ" />

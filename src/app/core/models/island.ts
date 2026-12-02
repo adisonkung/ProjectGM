@@ -9,6 +9,8 @@
  * Swapping art = editing layer 3 only. Positions, collision, navigation, unlocks and saves never reference assets.
  */
 
+import type { AirshipLook } from '../../island/airship-art';
+
 // ------------------------------------------------------------------ 1. layout
 
 /** world units: the island is a fixed wide canvas (see ISLAND_WORLD); art is authored at 1 px = PIXEL_SCALE world units */
@@ -301,8 +303,8 @@ export interface PlayerIsland {
   stations?: Record<string, StationState>;
   /** the airship merchant: which 8 h stock window was last seen and which of its slots were bought (rules: core/rules/merchant.ts) */
   merchant?: { window: number; bought: number[]; seen?: number };
-  /** the player's own airship look (island/airship-art.ts: 4 part ids + 3 colour ids) */
-  airship?: { envelope: string; hull: string; wings: string; deco: string; main: string; accent: string; hullColor: string; mount?: 'rigged' | 'flush' };
+  /** Older saves may omit the mount and gap. */
+  airship?: Omit<AirshipLook, 'mount' | 'gap'> & Partial<Pick<AirshipLook, 'mount' | 'gap'>>;
 }
 
 /** one building's hero station (saved) */

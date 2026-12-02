@@ -167,8 +167,8 @@ export const ISLAND_BUILDINGS: IslandBuildingDefinition[] = [
     // user 2026-11-30: the island's airship station — event islands (later) + decorate your own airship (island/airship-art.ts)
     id: 'expedition_dock', plotId: 'PLOT_G', buildingType: 'EXPEDITION_DOCK', name: 'สถานีเรือเหาะ', interactionType: 'FUTURE',
     description: 'จอดเรือเหาะของเกาะ — ตกแต่งเรือของคุณ และออกเดินทางไปเกาะกิจกรรม',
-    unlockRequirement: { type: 'TOWER_FLOOR', floor: 10 }, navigationTarget: 'g_front', availableThemeSkins: ['forest_dock'],
-    visualStages: [st(0, 0, 'ซากเรือเหาะ', 0), st(1, 10, 'สถานีเรือเหาะ', 1)],
+    unlockRequirement: { type: 'ALWAYS' }, navigationTarget: 'g_front', availableThemeSkins: ['forest_dock'],
+    visualStages: [st(1, 0, 'สถานีเรือเหาะ', 1)],
     actions: [],
   },
 ];

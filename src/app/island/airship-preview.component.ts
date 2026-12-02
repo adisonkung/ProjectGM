@@ -7,7 +7,7 @@ import { AirshipLayer } from './airship-art';
     @for (layer of layers(); track $index) {
       @if (layer.shiftY; as shiftY) {
         <svg viewBox="0 -30 480 370" aria-hidden="true">
-          <image [attr.href]="layer.src" width="480" height="370" [attr.y]="shiftY - 30" [style.filter]="layer.filter" />
+          <image [attr.href]="layer.src" width="480" height="370" y="-30" [attr.transform]="'translate(0 ' + shiftY + ')'" [style.filter]="layer.filter" />
         </svg>
       } @else {
         <img [src]="layer.src" [style.filter]="layer.filter" alt="" draggable="false" [loading]="loading()" />

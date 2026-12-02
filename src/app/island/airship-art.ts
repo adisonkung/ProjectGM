@@ -6,6 +6,12 @@
 export type AirshipSlot = 'envelope' | 'hull' | 'wings' | 'deco';
 export type AirshipColorSlot = 'main' | 'accent' | 'hull';
 export type AirshipMount = 'rigged' | 'flush';
+export const AIRSHIP_GAPS = [
+  { id: 'near', name: 'ใกล้', flushGap: 12, riggedOffset: 14 },
+  { id: 'medium', name: 'กลาง', flushGap: 24, riggedOffset: 0 },
+  { id: 'far', name: 'ห่าง', flushGap: 36, riggedOffset: -12 },
+] as const;
+export type AirshipGap = typeof AIRSHIP_GAPS[number]['id'];
 export interface AirshipLook {
   envelope: string;
   hull: string;
@@ -15,6 +21,7 @@ export interface AirshipLook {
   accent: string;
   hullColor: string;
   mount: AirshipMount;
+  gap: AirshipGap;
 }
 
 export interface AirshipColor { id: string; name: string; hex: string }
@@ -65,7 +72,7 @@ export const AIRSHIP_COLOR_SLOTS: { id: AirshipColorSlot; key: 'main' | 'accent'
   { id: 'main', key: 'main', name: 'สีบอลลูน' }, { id: 'accent', key: 'accent', name: 'สีลาย / ปีก' }, { id: 'hull', key: 'hullColor', name: 'สีตัวเรือ' },
 ];
 
-export const DEFAULT_AIRSHIP: AirshipLook = { envelope: 'cigar', hull: 'galleon', wings: 'bird', deco: 'bunting', main: 'sky', accent: 'pearl', hullColor: 'oak', mount: 'rigged' };
+export const DEFAULT_AIRSHIP: AirshipLook = { envelope: 'cigar', hull: 'galleon', wings: 'bird', deco: 'bunting', main: 'sky', accent: 'pearl', hullColor: 'oak', mount: 'rigged', gap: 'medium' };
 
 const FANTASY_SETS = [
   { id: 'aether-cathedra', name: 'อาเธอร์คาเธดรา', main: 'sky', accent: 'silver', hullColor: 'pearl', rigY: [157, 163, 163], parts: {
@@ -107,7 +114,7 @@ const FANTASY_SETS = [
 ];
 
 export const AIRSHIP_PRESETS = FANTASY_SETS.map(({ id, name, main, accent, hullColor }) => ({
-  id, name, look: { envelope: id, hull: id, wings: id, deco: id, main, accent, hullColor, mount: DEFAULT_AIRSHIP.mount },
+  id, name, look: { envelope: id, hull: id, wings: id, deco: id, main, accent, hullColor, mount: DEFAULT_AIRSHIP.mount, gap: DEFAULT_AIRSHIP.gap },
 }));
 
 for (const { id: slot } of AIRSHIP_SLOTS) {
@@ -120,7 +127,8 @@ export function normalizeAirship(raw: unknown): AirshipLook {
   const part = (slot: AirshipSlot) => (AIRSHIP_PARTS[slot].some(p => p.id === r[slot]) ? r[slot]! : DEFAULT_AIRSHIP[slot]);
   const col = (k: 'main' | 'accent' | 'hullColor') => (typeof r[k] === 'string' && Object.hasOwn(COLOR_BY_ID, r[k]!) ? r[k]! : DEFAULT_AIRSHIP[k]);
   const mount = r.mount === 'flush' ? 'flush' : DEFAULT_AIRSHIP.mount;
-  return { envelope: part('envelope'), hull: part('hull'), wings: part('wings'), deco: part('deco'), main: col('main'), accent: col('accent'), hullColor: col('hullColor'), mount };
+  const gap = AIRSHIP_GAPS.find(option => option.id === r.gap)?.id ?? (mount === 'flush' ? 'near' : DEFAULT_AIRSHIP.gap);
+  return { envelope: part('envelope'), hull: part('hull'), wings: part('wings'), deco: part('deco'), main: col('main'), accent: col('accent'), hullColor: col('hullColor'), mount, gap };
 }
 
 // ------------------------------------------------------------------ colour helpers
@@ -359,7 +367,7 @@ function deco(id: string, h: Hull, e: Env, cols: { a: string }): { back: string;
         }
         return s;
       };
-      return { back: '', front: flags(h.left + 6, h.deck - 4, (h.left + h.right) / 2, e.bottom + 4, 6) + flags((h.left + h.right) / 2, e.bottom + 4, h.right - 6, h.deck - 4, 6) };
+      return { back: flags(h.left + 6, h.deck - 4, (h.left + h.right) / 2, e.bottom + 4, 6) + flags((h.left + h.right) / 2, e.bottom + 4, h.right - 6, h.deck - 4, 6), front: '' };
     }
     case 'lanterns': {
       const lamp = (x: number, y: number) => `<path d="M${x} ${y - 16} L${x} ${y - 6}" stroke="#5a3a1c" stroke-width="2"/><circle cx="${x}" cy="${y + 4}" r="20" fill="url(#lamp)"/>
@@ -411,7 +419,8 @@ function airshipDrawing(look: AirshipLook) {
   const e = painted['envelope'] ? { svg: '', top: 24, bottom: 173, left: 75, right: 405 } : envelope(l.envelope);
   const h = painted['hull'] ? { back: '', svg: '', deck: 230, left: 90, right: 390, bottom: 296 } : hull(l.hull);
   const rigY = painted['envelope']?.rigY;
-  const envelopeShift = l.mount === 'flush' ? h.deck + 9 - (rigY?.[1] ?? e.bottom) : 0;
+  const gap = AIRSHIP_GAPS.find(option => option.id === l.gap)!;
+  const envelopeShift = l.mount === 'flush' ? h.deck - gap.flushGap - (rigY?.[1] ?? e.bottom) : gap.riggedOffset;
   const lift = {
     ...e,
     svg: envelopeShift && e.svg ? `<g transform="translate(0 ${envelopeShift})">${e.svg}</g>` : e.svg,
@@ -426,8 +435,8 @@ function airshipDrawing(look: AirshipLook) {
   const rig = l.mount === 'flush' ? '' : (rigY ? [-0.34, 0, 0.34] : [-0.5, -0.17, 0.17, 0.5]).map((t, i) => {
     const xb = CX + t * span;
     const xt = rigY ? 168 + 72 * i : CX + t * span * 0.8;
-    const yt = rigY?.[i] ?? e.bottom - 6;
-    return `<path d="M${xt} ${yt} L${xb} ${h.deck + 2}" stroke="${paintedRig ? '#b9a184' : '#5a3a1c'}" stroke-width="${paintedRig ? 1.35 : 3}"/>`;
+    const yt = (rigY?.[i] ?? e.bottom - 6) + envelopeShift;
+    return `<path d="M${xt} ${yt} L${xb} ${h.deck + 17}" stroke="${paintedRig ? '#b9a184' : '#5a3a1c'}" stroke-width="${paintedRig ? 1.35 : 3}"/>`;
   }).join('');
   const defs = `<defs>
 <linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light(M, 0.4)}"/><stop offset=".5" stop-color="${M}"/><stop offset="1" stop-color="${dark(M, 0.35)}"/></linearGradient>
@@ -446,7 +455,7 @@ const shipSvg = (defs: string, body: string) =>
 /** Standalone drawing for the original vector parts. */
 export function airshipSvg(look: AirshipLook): string {
   const { defs, e, h, w, d, rig } = airshipDrawing(look);
-  return shipSvg(defs, d.back + w.back + e.svg + rig + h.back + h.svg + w.front + d.front);
+  return shipSvg(defs, d.back + w.back + rig + e.svg + h.back + h.svg + w.front + d.front);
 }
 
 export interface AirshipLayer { src: string; filter?: string; shiftY?: number }
@@ -457,7 +466,7 @@ export function airshipLayers(look: AirshipLook): AirshipLayer[] {
   const vector = (body: string): AirshipLayer =>
     ({ src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(shipSvg(defs, body)) });
   if (!Object.values(painted).some(Boolean)) {
-    return [vector(d.back + w.back + e.svg + rig + h.back + h.svg + w.front + d.front)];
+    return [vector(d.back + w.back + rig + e.svg + h.back + h.svg + w.front + d.front)];
   }
 
   const layers: AirshipLayer[] = [];
@@ -478,7 +487,7 @@ export function airshipLayers(look: AirshipLook): AirshipLayer[] {
   };
   body += d.back + w.back;
   paint('wings', 'accent');
-  body += painted['envelope'] ? rig : e.svg + rig;
+  body += rig + e.svg;
   paint('envelope', 'main', envelopeShift || undefined);
   body += h.back + h.svg;
   paint('hull', 'hullColor');

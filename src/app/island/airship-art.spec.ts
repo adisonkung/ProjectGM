@@ -1,4 +1,4 @@
-import { AIRSHIP_COLORS, AIRSHIP_PARTS, AIRSHIP_PRESETS, AIRSHIP_SLOTS, airshipLayers, airshipSvg, DEFAULT_AIRSHIP, normalizeAirship } from './airship-art';
+import { AIRSHIP_COLORS, AIRSHIP_GAPS, AIRSHIP_PARTS, AIRSHIP_PRESETS, AIRSHIP_SLOTS, airshipLayers, airshipSvg, DEFAULT_AIRSHIP, normalizeAirship } from './airship-art';
 
 describe('airship art', () => {
   const parse = (svg: string) => new DOMParser().parseFromString(svg, 'image/svg+xml');
@@ -35,10 +35,29 @@ describe('airship art', () => {
   });
 
   it('restores both mounting styles and defaults older looks to rigging', () => {
-    const { mount: _mount, ...legacy } = DEFAULT_AIRSHIP;
+    const { mount: _mount, gap: _gap, ...legacy } = DEFAULT_AIRSHIP;
     expect(normalizeAirship(legacy)).toEqual(DEFAULT_AIRSHIP);
     expect(normalizeAirship({ ...legacy, mount: 'unknown' })).toEqual(DEFAULT_AIRSHIP);
     expect(normalizeAirship({ ...legacy, mount: 'flush' }).mount).toBe('flush');
+    expect(normalizeAirship({ ...legacy, mount: 'flush' }).gap).toBe('near');
+    expect(normalizeAirship({ ...legacy, gap: 'far' }).gap).toBe('far');
+  });
+
+  it('raises the lift across the three gaps and keeps suspension behind the painted hull', () => {
+    const look = AIRSHIP_PRESETS[0].look;
+    for (const mount of ['rigged', 'flush'] as const) {
+      const shifts = AIRSHIP_GAPS.map(({ id: gap }) => {
+        const layers = airshipLayers({ ...look, gap, mount });
+        return layers.find(layer => layer.src.endsWith('-envelope.webp'))?.shiftY ?? 0;
+      });
+      expect(shifts[0]).toBeGreaterThan(shifts[1]);
+      expect(shifts[1]).toBeGreaterThan(shifts[2]);
+    }
+    const layers = airshipLayers(look);
+    const rigIndex = layers.findIndex(layer => layer.src.startsWith('data:'));
+    const hullIndex = layers.findIndex(layer => layer.src.endsWith('-hull.webp'));
+    expect(rigIndex).toBeGreaterThanOrEqual(0);
+    expect(rigIndex).toBeLessThan(hullIndex);
   });
 
   it('moves the lift module to the deck and removes the suspension ropes', () => {
