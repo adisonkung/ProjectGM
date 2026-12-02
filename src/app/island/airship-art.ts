@@ -1,11 +1,10 @@
 /**
- * Player airship with four layered parts and three colour slots.
+ * Player airship with four layered parts and independent paint regions.
  * Drawn and painted parts share the same side-view frame and rigging anchors.
  */
 
 export type AirshipSlot = 'envelope' | 'hull' | 'wings' | 'deco';
-export type AirshipColorSlot = 'main' | 'accent' | 'hull';
-export type AirshipColorKey = 'main' | 'accent' | 'hullColor';
+export type AirshipColorKey = 'main' | 'envelopeDetail' | 'accent' | 'hullColor';
 export type AirshipMount = 'rigged' | 'flush';
 export const AIRSHIP_GAPS = [
   { id: 'near', name: 'ใกล้', flushGap: 12, riggedOffset: 14 },
@@ -19,6 +18,7 @@ export interface AirshipLook {
   wings: string;
   deco: string;
   main: string;
+  envelopeDetail: string;
   accent: string;
   hullColor: string;
   mount: AirshipMount;
@@ -79,11 +79,12 @@ export const AIRSHIP_PARTS: Record<AirshipSlot, AirshipPart[]> = {
 export const AIRSHIP_SLOTS: { id: AirshipSlot; name: string }[] = [
   { id: 'envelope', name: 'บอลลูน' }, { id: 'hull', name: 'ตัวเรือ' }, { id: 'wings', name: 'ปีก / ใบเรือ' }, { id: 'deco', name: 'ของประดับ' },
 ];
-export const AIRSHIP_COLOR_SLOTS: { id: AirshipColorSlot; key: AirshipColorKey; name: string }[] = [
-  { id: 'main', key: 'main', name: 'สีบอลลูน' }, { id: 'accent', key: 'accent', name: 'สีลาย / ปีก' }, { id: 'hull', key: 'hullColor', name: 'สีตัวเรือ' },
+export const AIRSHIP_COLOR_SLOTS: { key: AirshipColorKey; name: string }[] = [
+  { key: 'main', name: 'สีหลักบอลลูน' }, { key: 'envelopeDetail', name: 'สีรายละเอียดบอลลูน' },
+  { key: 'accent', name: 'สีลาย / ปีก' }, { key: 'hullColor', name: 'สีตัวเรือ' },
 ];
 
-export const DEFAULT_AIRSHIP: AirshipLook = { envelope: 'cigar', hull: 'galleon', wings: 'bird', deco: 'bunting', main: 'sky', accent: 'pearl', hullColor: 'oak', mount: 'rigged', gap: 'medium', directColors: true };
+export const DEFAULT_AIRSHIP: AirshipLook = { envelope: 'cigar', hull: 'galleon', wings: 'bird', deco: 'bunting', main: 'sky', envelopeDetail: 'original', accent: 'pearl', hullColor: 'oak', mount: 'rigged', gap: 'medium', directColors: true };
 
 const FANTASY_SETS = [
   { id: 'aether-cathedra', name: 'อาเธอร์คาเธดรา', main: 'sky', accent: 'silver', hullColor: 'pearl', rigY: [157, 163, 163], parts: {
@@ -142,17 +143,23 @@ export function normalizeAirship(raw: unknown): AirshipLook {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<AirshipLook>;
   const part = (slot: AirshipSlot) => (AIRSHIP_PARTS[slot].some(p => p.id === r[slot]) ? r[slot]! : DEFAULT_AIRSHIP[slot]);
   const parts = { envelope: part('envelope'), hull: part('hull'), wings: part('wings'), deco: part('deco') };
-  const col = (key: AirshipColorKey, ...slots: AirshipSlot[]) => {
+  const validColor = (color: unknown): color is string =>
+    typeof color === 'string' && (color === 'original' || Object.hasOwn(COLOR_BY_ID, color));
+  const col = (key: Exclude<AirshipColorKey, 'envelopeDetail'>, ...slots: AirshipSlot[]) => {
     const saved = r[key];
-    if (saved === 'original') return saved;
-    if (typeof saved !== 'string' || !Object.hasOwn(COLOR_BY_ID, saved)) return DEFAULT_AIRSHIP[key];
+    if (!validColor(saved)) return DEFAULT_AIRSHIP[key];
     // Previously a saved color matching the painted part's native color meant no filter.
     if (r.directColors !== true && slots.every(slot => FANTASY_BY_ID.get(parts[slot])?.[key] === saved)) return 'original';
     return saved;
   };
   const mount = r.mount === 'flush' ? 'flush' : DEFAULT_AIRSHIP.mount;
   const gap = AIRSHIP_GAPS.find(option => option.id === r.gap)?.id ?? (mount === 'flush' ? 'near' : DEFAULT_AIRSHIP.gap);
-  return { ...parts, main: col('main', 'envelope'), accent: col('accent', 'wings', 'deco'), hullColor: col('hullColor', 'hull'), mount, gap, directColors: true };
+  const main = col('main', 'envelope');
+  const accent = col('accent', 'wings', 'deco');
+  // A pre-split save used one color for the whole painted balloon, or the wing accent for vector trim.
+  const oldDetail = FANTASY_BY_ID.has(parts.envelope) ? main : accent === 'pearl' ? 'original' : accent;
+  const envelopeDetail = validColor(r.envelopeDetail) ? r.envelopeDetail : r.envelopeDetail === undefined ? oldDetail : DEFAULT_AIRSHIP.envelopeDetail;
+  return { ...parts, main, envelopeDetail, accent, hullColor: col('hullColor', 'hull'), mount, gap, directColors: true };
 }
 
 // ------------------------------------------------------------------ colour helpers
@@ -439,6 +446,7 @@ function airshipDrawing(look: AirshipLook) {
   const l = normalizeAirship(look);
   const color = (key: AirshipColorKey) => (COLOR_BY_ID[l[key]] ?? COLOR_BY_ID[DEFAULT_AIRSHIP[key]]).hex;
   const M = color('main'), A = color('accent'), H = color('hullColor');
+  const D = COLOR_BY_ID[l.envelopeDetail]?.hex ?? COLOR_BY_ID[DEFAULT_AIRSHIP.accent].hex;
   const painted: Record<string, typeof FANTASY_SETS[number] | undefined> = Object.fromEntries(AIRSHIP_SLOTS.map(({ id }) =>
     [id, FANTASY_BY_ID.get(l[id])]));
   const e = painted['envelope'] ? { svg: '', top: 24, bottom: 173, left: 75, right: 405 } : envelope(l.envelope);
@@ -446,9 +454,10 @@ function airshipDrawing(look: AirshipLook) {
   const rigY = painted['envelope']?.rigY;
   const gap = AIRSHIP_GAPS.find(option => option.id === l.gap)!;
   const envelopeShift = l.mount === 'flush' ? h.deck - gap.flushGap - (rigY?.[1] ?? e.bottom) : gap.riggedOffset;
+  const envelopeSvg = e.svg.replaceAll('url(#a)', 'url(#envelope-detail)').replaceAll('url(#glow)', 'url(#envelope-glow)');
   const lift = {
     ...e,
-    svg: envelopeShift && e.svg ? `<g transform="translate(0 ${envelopeShift})">${e.svg}</g>` : e.svg,
+    svg: envelopeShift && envelopeSvg ? `<g transform="translate(0 ${envelopeShift})">${envelopeSvg}</g>` : envelopeSvg,
     top: e.top + envelopeShift,
     bottom: e.bottom + envelopeShift,
   };
@@ -465,6 +474,8 @@ function airshipDrawing(look: AirshipLook) {
   }).join('');
   const defs = `<defs>
 <linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light(M, 0.4)}"/><stop offset=".5" stop-color="${M}"/><stop offset="1" stop-color="${dark(M, 0.35)}"/></linearGradient>
+<linearGradient id="envelope-detail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light(D, 0.25)}"/><stop offset=".55" stop-color="${D}"/><stop offset="1" stop-color="${dark(D, 0.4)}"/></linearGradient>
+<radialGradient id="envelope-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${light(D, 0.5)}" stop-opacity=".55"/><stop offset="1" stop-color="${D}" stop-opacity="0"/></radialGradient>
 <linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light(A, 0.25)}"/><stop offset=".55" stop-color="${A}"/><stop offset="1" stop-color="${dark(A, 0.4)}"/></linearGradient>
 <linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light(H, 0.2)}"/><stop offset=".55" stop-color="${H}"/><stop offset="1" stop-color="${dark(H, 0.45)}"/></linearGradient>
 <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c0"/><stop offset=".4" stop-color="#e2b25e"/><stop offset=".7" stop-color="#b8812f"/><stop offset="1" stop-color="#f6d58e"/></linearGradient>
@@ -483,7 +494,12 @@ export function airshipSvg(look: AirshipLook): string {
   return shipSvg(defs, d.back + w.back + rig + e.svg + h.back + h.svg + w.front + d.front);
 }
 
-export interface AirshipLayer { src: string; tint?: string; shiftY?: number }
+export interface AirshipLayer {
+  src: string;
+  tint?: string;
+  shiftY?: number;
+  detail?: { mask: string; tint?: string };
+}
 
 /** Paint and vector layers share a frame, so players can combine pieces from any set. */
 export function airshipLayers(look: AirshipLook): AirshipLayer[] {
@@ -504,10 +520,15 @@ export function airshipLayers(look: AirshipLook): AirshipLayer[] {
     const set = painted[slot];
     if (!set) return;
     flush();
+    const tint = COLOR_BY_ID[l[color]]?.hex;
+    const detailTint = COLOR_BY_ID[l.envelopeDetail]?.hex;
     layers.push({
       src: `island/airships/${set.id}-${slot}.webp`,
-      tint: COLOR_BY_ID[l[color]]?.hex,
+      tint,
       shiftY,
+      ...(slot === 'envelope' && detailTint !== tint ? {
+        detail: { mask: `island/airships/${set.id}-envelope-detail.webp`, tint: detailTint },
+      } : {}),
     });
   };
   body += d.back + w.back;

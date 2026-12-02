@@ -504,7 +504,7 @@
                 </div>
               } @else {
                 <div class="dd-colors">
-                  @for (cs of airshipColorSlots; track cs.id) {
+                  @for (cs of airshipColorSlots; track cs.key) {
                     <div class="head-line"><i></i><b>{{ cs.name }}</b><span></span></div>
                     <div class="swatches" role="radiogroup" [attr.aria-label]="cs.name">
                       <button type="button" role="radio" class="sw original" [class.on]="draft()[cs.key] === 'original'"

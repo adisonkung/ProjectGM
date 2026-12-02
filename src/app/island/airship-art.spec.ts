@@ -41,12 +41,27 @@ describe('airship art', () => {
     const original = paintedLayers('original');
     const cyan = paintedLayers('cyan');
     expect(cyan.map(({ src, shiftY }) => ({ src, shiftY }))).toEqual(original.map(({ src, shiftY }) => ({ src, shiftY })));
-    expect(cyan.filter(layer => layer.tint)).toEqual([
-      { src: `island/airships/${look.envelope}-envelope.webp`, tint: '#24cce4', shiftY: cyan.find(layer => !!layer.tint)?.shiftY },
-    ]);
+    const [lift] = cyan.filter(layer => layer.tint);
+    expect(lift.tint).toBe('#24cce4');
+    expect(lift.detail?.mask).toBe(`island/airships/${look.envelope}-envelope-detail.webp`);
+    expect(lift.detail?.tint).toBeUndefined();
     const { directColors: _directColors, ...legacy } = look;
     expect(normalizeAirship({ ...legacy, main: 'sky' }).main).toBe('original');
     expect(normalizeAirship({ ...look, main: 'sky' }).main).toBe('sky');
+  });
+
+  it('applies detail paint independently and preserves pre-split saves', () => {
+    const look = AIRSHIP_PRESETS[0].look;
+    const detailOnly = airshipLayers({ ...look, envelopeDetail: 'fuchsia' }).find(layer => !!layer.detail);
+    expect(detailOnly?.tint).toBeUndefined();
+    expect(detailOnly?.detail?.tint).toBe('#d53693');
+    expect(airshipLayers({ ...look, main: 'cyan', envelopeDetail: 'cyan' }).every(layer => !layer.detail)).toBeTrue();
+    const { envelopeDetail: _detail, ...legacy } = look;
+    expect(normalizeAirship({ ...legacy, main: 'mint' }).envelopeDetail).toBe('mint');
+    expect(normalizeAirship({ ...legacy, main: 'mint', envelopeDetail: 'original' }).envelopeDetail).toBe('original');
+    const vector = parse(airshipSvg({ ...DEFAULT_AIRSHIP, envelopeDetail: 'fuchsia' }));
+    expect(vector.querySelector('#envelope-detail stop[offset=".55"]')?.getAttribute('stop-color')).toBe('#d53693');
+    expect(vector.querySelector('#a stop[offset=".55"]')?.getAttribute('stop-color')).toBe('#f4f1ea');
   });
 
   it('restores both mounting styles and defaults older looks to rigging', () => {
@@ -92,6 +107,6 @@ describe('airship art', () => {
     expect(normalizeAirship({ envelope: 'nope', main: 'x', hull: 'royal' })).toEqual({ ...DEFAULT_AIRSHIP, hull: 'royal' });
     expect(normalizeAirship(null)).toEqual(DEFAULT_AIRSHIP);
     // a saved look is tiny
-    expect(JSON.stringify(DEFAULT_AIRSHIP).length).toBeLessThan(180);
+    expect(JSON.stringify(DEFAULT_AIRSHIP).length).toBeLessThan(200);
   });
 });
