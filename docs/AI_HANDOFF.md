@@ -1,5 +1,9 @@
 # Current Development State
 
+## Airship station refresh — Codex, 2026-12-03
+
+The Sky Island dock has 19 ship presets, including three new integrated fantasy aircraft. Moon Court migrates to the redesigned classic, an existing flag carries forward, and each adjustable ship draws its rigging behind its painted parts. The enlarged player ship floats higher, the merchant has a new gilded hull, and both station destinations have matching illustrated covers. [Desktop comparison](reviews/airship-station-refresh/index.html).
+
 ## Shared Home toolbar — Codex, 2026-12-01
 
 The K7 Home wallet, bag, news, mail and menu button now render from one component across Home, all collection headers and the desktop app shell. Island tools and the summon seal balance remain available. [Desktop toolbar comparison](reviews/shared-home-toolbar/comparison.jpg).

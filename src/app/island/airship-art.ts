@@ -1,13 +1,12 @@
 /**
- * Player airship with preset artwork and hull-mounted insignia.
+ * Player airship with preset artwork and a stern flag.
  * Drawn and painted parts share the same side-view frame and rigging anchors.
  */
 
 export type AirshipSlot = 'envelope' | 'hull' | 'wings' | 'deco';
-export type AirshipInsignia = 'none' | 'crest' | 'flag' | 'both';
+export type AirshipInsignia = 'none' | 'flag';
 export const AIRSHIP_INSIGNIA: { id: AirshipInsignia; name: string }[] = [
-  { id: 'none', name: 'ไม่ติด' }, { id: 'crest', name: 'ตราโลหะ' },
-  { id: 'flag', name: 'ธงท้ายเรือ' }, { id: 'both', name: 'ตราและธง' },
+  { id: 'none', name: 'ไม่ติด' }, { id: 'flag', name: 'ธงท้ายเรือ' },
 ];
 export type AirshipMount = 'rigged' | 'flush';
 export const AIRSHIP_GAPS = [
@@ -54,13 +53,22 @@ export const DEFAULT_AIRSHIP: AirshipLook = {
   envelope: 'classic', hull: 'classic', wings: 'none', deco: 'none', mount: 'rigged', gap: 'medium', insignia: 'none',
 };
 
-const FIXED_HULL = 'aureate-wing';
+interface FantasySet {
+  id: string;
+  name: string;
+  rigY?: readonly [number, number, number];
+  parts: Partial<Record<AirshipSlot, string>>;
+  fixed?: boolean;
+}
 
-const FANTASY_SETS = [
-  { id: 'classic', name: 'เรือเหาะคลาสสิก', rigY: [148, 159, 148], parts: {
-    envelope: 'บอลลูนผ้าคลาสสิก', hull: 'กระเช้าไม้คลาสสิก',
+const FANTASY_SETS: FantasySet[] = [
+  { id: 'classic', name: 'เรือเหาะคลาสสิก', rigY: [148, 154, 145], parts: {
+    envelope: 'บอลลูนผ้าคลาสสิก', hull: 'เรือไม้คลาสสิก',
   } },
-  { id: FIXED_HULL, name: 'ออเรียตวิง', rigY: [], parts: { envelope: 'ออเรียตวิง', hull: 'ออเรียตวิง' } },
+  { id: 'aureate-wing', name: 'ออเรียตวิง', fixed: true, parts: { envelope: 'ออเรียตวิง', hull: 'ออเรียตวิง' } },
+  { id: 'sapphire-regalia', name: 'เรกาเลียไพลิน', fixed: true, parts: { envelope: 'เรกาเลียไพลิน', hull: 'เรกาเลียไพลิน' } },
+  { id: 'crimson-drake', name: 'เดรกชาด', fixed: true, parts: { envelope: 'เดรกชาด', hull: 'เดรกชาด' } },
+  { id: 'jade-orrery', name: 'วงโคจรหยก', fixed: true, parts: { envelope: 'วงโคจรหยก', hull: 'วงโคจรหยก' } },
   { id: 'hellfire-corsair', name: 'โจรสลัดเพลิงนรก', rigY: [137, 151, 166], parts: {
     envelope: 'เตาเพลิงอสูร', hull: 'เรือเกราะเพลิงนรก',
   } },
@@ -81,9 +89,6 @@ const FANTASY_SETS = [
   } },
   { id: 'skyfarer', name: 'นักเดินทางฟ้าคราม', rigY: [111, 134, 132], parts: {
     envelope: 'ใบเรือกระเบนเมฆ', hull: 'ลำเรือนักเดินทาง', wings: 'ปีกผ้าเมฆ', deco: 'เข็มทิศฟ้าคราม',
-  } },
-  { id: 'moon-court', name: 'ราชสำนักจันทรา', rigY: [145, 156, 148], parts: {
-    envelope: 'จันทร์เสี้ยวเวท', hull: 'ลำเรือราชสำนัก', wings: 'ปีกอีกาจันทรา', deco: 'โคมรูนจันทรา',
   } },
   { id: 'jade-dragon', name: 'มังกรหยก', rigY: [135, 141, 133], parts: {
     envelope: 'ผลึกวิญญาณมังกร', hull: 'สำเภาศาลาหยก', wings: 'ครีบหยก', deco: 'กระดิ่งผูกชาด',
@@ -122,19 +127,21 @@ for (const { id: slot } of AIRSHIP_SLOTS) {
 }
 
 export function airshipHasAdjustableMount(look: AirshipLook): boolean {
-  return look.hull !== FIXED_HULL && look.envelope !== FIXED_HULL;
+  return !FANTASY_BY_ID.get(look.hull)?.fixed;
 }
 
 /** Old colors are intentionally dropped. Known older part combinations still load. */
 export function normalizeAirship(raw: unknown): AirshipLook {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<AirshipLook>;
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Omit<AirshipLook, 'insignia'>> & { insignia?: unknown };
   const mount = r.mount === 'flush' ? 'flush' : DEFAULT_AIRSHIP.mount;
   const gap = AIRSHIP_GAPS.find(option => option.id === r.gap)?.id ?? (mount === 'flush' ? 'near' : DEFAULT_AIRSHIP.gap);
-  const insignia = AIRSHIP_INSIGNIA.find(option => option.id === r.insignia)?.id ?? 'none';
+  const insignia: AirshipInsignia = r.insignia === 'flag' || r.insignia === 'both' ? 'flag' : 'none';
   const legacyStarter = r.envelope === 'cigar' && r.hull === 'galleon' && r.wings === 'bird' && r.deco === 'bunting';
-  if (legacyStarter) return { ...DEFAULT_AIRSHIP, mount, gap, insignia };
-  if (r.hull === FIXED_HULL || r.envelope === FIXED_HULL) {
-    return { ...DEFAULT_AIRSHIP, envelope: FIXED_HULL, hull: FIXED_HULL, mount, gap, insignia };
+  const retiredShip = AIRSHIP_SLOTS.some(({ id }) => r[id] === 'moon-court');
+  if (legacyStarter || retiredShip) return { ...DEFAULT_AIRSHIP, mount, gap, insignia };
+  const fixed = [r.hull, r.envelope].find(id => id && FANTASY_BY_ID.get(id)?.fixed);
+  if (fixed) {
+    return { ...DEFAULT_AIRSHIP, envelope: fixed, hull: fixed, mount, gap, insignia };
   }
   const part = (slot: AirshipSlot) => AIRSHIP_PARTS[slot].some(p => p.id === r[slot]) ? r[slot]! : DEFAULT_AIRSHIP[slot];
   return { envelope: part('envelope'), hull: part('hull'), wings: part('wings'), deco: part('deco'), mount, gap, insignia };
@@ -420,8 +427,7 @@ function deco(id: string, h: Hull, e: Env, cols: { a: string }): { back: string;
 }
 
 /** the whole airship as an SVG string */
-function airshipDrawing(look: AirshipLook) {
-  const l = normalizeAirship(look);
+function airshipDrawing(l: AirshipLook) {
   const M = '#5fb2e6', A = '#f4f1ea', H = '#9a6534';
   const painted: Record<string, typeof FANTASY_SETS[number] | undefined> = Object.fromEntries(AIRSHIP_SLOTS.map(({ id }) =>
     [id, FANTASY_BY_ID.get(l[id])]));
@@ -455,7 +461,7 @@ function airshipDrawing(look: AirshipLook) {
 <radialGradient id="lamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#ffc24d" stop-opacity=".9"/><stop offset="1" stop-color="#ffc24d" stop-opacity="0"/></radialGradient>
 <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${light(A, 0.5)}" stop-opacity=".55"/><stop offset="1" stop-color="${A}" stop-opacity="0"/></radialGradient>
 </defs>`;
-  return { l, painted, defs, e: lift, h, w, d, rig, envelopeShift };
+  return { painted, defs, e: lift, h, w, d, rig, envelopeShift };
 }
 
 const shipSvg = (defs: string, body: string) =>
@@ -463,8 +469,8 @@ const shipSvg = (defs: string, body: string) =>
 
 /** Standalone drawing for the original vector parts. */
 export function airshipSvg(look: AirshipLook): string {
-  const { defs, e, h, w, d, rig } = airshipDrawing(look);
-  return shipSvg(defs, d.back + w.back + rig + e.svg + h.back + h.svg + w.front + d.front);
+  const { defs, e, h, w, d, rig } = airshipDrawing(normalizeAirship(look));
+  return shipSvg(defs, rig + d.back + w.back + e.svg + h.back + h.svg + w.front + d.front);
 }
 
 export interface AirshipLayer {
@@ -474,60 +480,50 @@ export interface AirshipLayer {
 }
 
 type Anchor = readonly [x: number, y: number, size: number, angle?: number];
-// Crest coordinates are centers. Flag coordinates are the foot of the mast on the stern rail.
-const HULL_ANCHORS: Record<string, { crest: Anchor; flag: Anchor }> = {
-  classic: { crest: [287, 252, 26], flag: [135, 225, 49] },
-  [FIXED_HULL]: { crest: [339, 190, 24, -9], flag: [145, 114, 40, -6] },
-  'hellfire-corsair': { crest: [317, 249, 27, -9], flag: [101, 194, 48] },
-  'frost-wraith': { crest: [318, 238, 25], flag: [100, 178, 48] },
-  'nightmare-thorn': { crest: [302, 237, 24, -9], flag: [92, 178, 47] },
-  'aether-cathedra': { crest: [345, 249, 28, -10], flag: [74, 218, 47] },
-  'garnet-regent': { crest: [327, 239, 23, -9], flag: [93, 221, 48] },
-  'emerald-rapier': { crest: [319, 240, 21, -11], flag: [76, 223, 43] },
-  skyfarer: { crest: [313, 247, 28, -10], flag: [93, 212, 54] },
-  'moon-court': { crest: [338, 247, 27, -14], flag: [82, 216, 49] },
-  'jade-dragon': { crest: [277, 251, 24, -8], flag: [86, 207, 49] },
-  copperwind: { crest: [322, 261, 28, -8], flag: [90, 210, 52] },
-  'cloud-citadel': { crest: [317, 242, 24, -10], flag: [107, 208, 55] },
-  'ember-phoenix': { crest: [283, 241, 25, -9], flag: [100, 218, 50] },
-  'abyssal-whale': { crest: [331, 233, 25, -9], flag: [91, 210, 55] },
-  'blossom-caravan': { crest: [305, 253, 26], flag: [104, 220, 51] },
-  'astral-surveyor': { crest: [310, 247, 25, -11], flag: [90, 216, 49] },
+// Each flag is attached by the foot of its mast on the stern rail.
+const FLAG_ANCHORS: Record<string, Anchor> = {
+  classic: [107, 222, 49],
+  'aureate-wing': [145, 114, 40, -6],
+  'sapphire-regalia': [180, 175, 48],
+  'crimson-drake': [185, 173, 51],
+  'jade-orrery': [188, 177, 49],
+  'hellfire-corsair': [101, 194, 48],
+  'frost-wraith': [100, 178, 48],
+  'nightmare-thorn': [92, 178, 47],
+  'aether-cathedra': [74, 218, 47],
+  'garnet-regent': [93, 221, 48],
+  'emerald-rapier': [76, 223, 43],
+  skyfarer: [93, 212, 54],
+  'jade-dragon': [86, 207, 49],
+  copperwind: [90, 210, 52],
+  'cloud-citadel': [107, 208, 55],
+  'ember-phoenix': [100, 218, 50],
+  'abyssal-whale': [91, 210, 55],
+  'blossom-caravan': [104, 220, 51],
+  'astral-surveyor': [90, 216, 49],
 };
 
-function insigniaLayers(look: AirshipLook, hull?: Hull): AirshipLayer[] {
-  const anchors = HULL_ANCHORS[look.hull] ?? {
-    crest: [hull ? hull.right - 47 : 325, hull ? hull.deck + 19 : 248, 24] as const,
-    flag: [hull ? hull.left + 9 : 95, hull ? hull.deck + 2 : 223, 48] as const,
-  };
-  const layers: AirshipLayer[] = [];
-  if (look.insignia === 'crest' || look.insignia === 'both') {
-    const [x, y, width, angle = 0] = anchors.crest;
-    const height = width * 1.13;
-    layers.push({
-      src: 'island/airships/island-crest.webp',
-      placement: { x: x - width / 2, y: y - height / 2, width, height, angle },
-    });
-  }
-  if (look.insignia === 'flag' || look.insignia === 'both') {
-    const [x, y, width, angle = 0] = anchors.flag;
-    const height = width * .85;
-    layers.push({
-      src: 'island/airships/island-stern-flag.webp',
-      placement: { x: x - width * .92, y: y - height * .95, width, height, angle },
-    });
-  }
-  return layers;
+function sternFlag(look: AirshipLook, hull?: Hull): AirshipLayer[] {
+  if (look.insignia !== 'flag') return [];
+  const [x, y, size, angle = 0] = FLAG_ANCHORS[look.hull] ??
+    [hull ? hull.left + 9 : 95, hull ? hull.deck + 2 : 223, 48];
+  const width = size * 1.4;
+  const height = width * .85;
+  return [{
+    src: 'island/airships/island-stern-flag.webp',
+    placement: { x: x - width * .92, y: y - height * .95, width, height, angle },
+  }];
 }
 
 /** Asset layers share the boat's viewBox, including ornaments on the hull. */
 export function airshipLayers(look: AirshipLook): AirshipLayer[] {
-  if (!airshipHasAdjustableMount(look)) {
-    return [{ src: 'island/airships/aureate-wing.webp' }, ...insigniaLayers(normalizeAirship(look))];
+  const l = normalizeAirship(look);
+  if (!airshipHasAdjustableMount(l)) {
+    return [{ src: `island/airships/${l.hull}.webp` }, ...sternFlag(l)];
   }
-  const { l, painted, defs, e, h, w, d, rig, envelopeShift } = airshipDrawing(look);
+  const { painted, defs, e, h, w, d, rig, envelopeShift } = airshipDrawing(l);
   const layers: AirshipLayer[] = [];
-  let body = '';
+  let body = rig + d.back + w.back;
   const flush = () => {
     if (body) layers.push({ src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(shipSvg(defs, body)) });
     body = '';
@@ -538,14 +534,13 @@ export function airshipLayers(look: AirshipLook): AirshipLayer[] {
     flush();
     layers.push({ src: `island/airships/${set.id}-${slot}.webp`, shiftY });
   };
-  body += d.back + w.back;
   paint('wings');
-  body += rig + e.svg;
+  body += e.svg;
   paint('envelope', envelopeShift || undefined);
   body += h.back + h.svg;
   paint('hull');
   body += w.front + d.front;
   paint('deco');
   flush();
-  return [...layers, ...insigniaLayers(l, h)];
+  return [...layers, ...sternFlag(l, h)];
 }

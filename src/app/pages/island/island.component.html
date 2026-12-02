@@ -441,13 +441,13 @@
         @if (page === 'home') {
           <div class="dock-home">
             <button type="button" class="dock-card dc-event" (click)="dockPage.set('event')">
-              <span class="dc-art sky"><img class="far" src="island/sky_city/bg_far_islands.webp" alt="" /><img class="cloud" src="island/sky_city/bg_cloud_bank.webp" alt="" /><app-airship-preview class="ship" [layers]="savedShipLayers()" /></span>
+              <span class="dc-art" aria-hidden="true"></span>
               <span class="dc-copy"><b>ไปเกาะกิจกรรม</b><small>ออกเรือไปยังเกาะที่จัดกิจกรรมร่วมกัน</small></span>
               <span class="sheen" aria-hidden="true"></span>
             </button>
             <button type="button" class="dock-card dc-decor" (click)="openDecor()">
               <span class="dc-art"><app-airship-preview class="ship big" [layers]="savedShipLayers()" /></span>
-              <span class="dc-copy"><b>ตกแต่งเรือเหาะ</b><small>เปลี่ยนบอลลูน ตัวเรือ ปีก ของประดับ และสี</small></span>
+              <span class="dc-copy"><b>ตกแต่งเรือเหาะ</b><small>เลือกชุดเรือและติดธงประจำเกาะ</small></span>
               <span class="sheen" aria-hidden="true"></span>
             </button>
           </div>
@@ -455,7 +455,7 @@
 
         @if (page === 'event') {
           <div class="dock-event">
-            <div class="ev-sky sky"><img class="far" src="island/sky_city/bg_far_islands.webp" alt="" /><img class="cloud" src="island/sky_city/bg_cloud_bank.webp" alt="" /><app-airship-preview class="ship sail" [layers]="savedShipLayers()" /></div>
+            <div class="ev-sky"><app-airship-preview class="ship sail" [layers]="savedShipLayers()" /></div>
             <div class="ev-copy">
               <b>ยังไม่มีเกาะกิจกรรมในตอนนี้</b>
               <small>เมื่อเปิดกิจกรรม เกาะกลางจะปรากฏที่นี่ — ผู้เล่นทุกคนนำเรือเหาะที่แต่งไว้ไปร่วมกิจกรรมได้</small>
@@ -492,8 +492,8 @@
               </div>
             </div>
             <div class="dd-panel">
-              <div class="pk-filters" role="group" aria-label="สัญลักษณ์เกาะ">
-                <span>สัญลักษณ์เกาะ</span>
+              <div class="pk-filters" role="group" aria-labelledby="airship-flag-label">
+                <span id="airship-flag-label">ธงประจำเกาะ</span>
                 @for (item of airshipInsignia; track item.id) {
                   <button type="button" [class.on]="draft().insignia === item.id"
                           [attr.aria-pressed]="draft().insignia === item.id" (click)="setInsignia(item.id)">{{ item.name }}</button>
