@@ -89,6 +89,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
   isolation: isolate;
   filter: drop-shadow(0 2px 3px #10182a90);
   text-shadow: 0 1px 2px #081121, 0 0 3px #081121;
+  animation: location-plate-float 5.4s ease-in-out infinite;
 
   // Preserve the engraved corners as the frame grows to fit longer names.
   &::before {
@@ -128,6 +129,9 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .plot-halo { transition: none; } .gate-mote { display: none; } .entering .tower-gate { animation: none; opacity: .7; } }
 
 // ---------------------------------------------------------------- motion
+@keyframes location-plate-float {
+  50% { transform: scale(var(--label-scale, 1)) translate(-50%, calc(-100% - 4px)); }
+}
 @keyframes spinFlat { to { transform: rotate(0deg); } }
 @keyframes auraPulse { 0%, 100% { opacity: .8; } 50% { transform: scale(1.06); opacity: 1; } }
 @keyframes runes { to { stroke-dashoffset: -100; } }
@@ -146,7 +150,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 @keyframes glint { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.3); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise-mote, .smoke, .ring path, .circle, .aura, .tip, .glint, .fire, .halo { animation: none !important; }
+  .rise-mote, .smoke, .ring path, .circle, .aura, .tip, .glint, .fire, .halo, .plate { animation: none !important; }
 }
 
 // ---------------------------------------------------------------- loading · effects quality

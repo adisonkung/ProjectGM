@@ -104,7 +104,7 @@
                   [style.left.px]="b.hit.x" [style.top.px]="b.hit.y" [style.width.px]="b.hit.w" [style.height.px]="b.hit.h" (click)="tapBuilding(b.id)">
             <span class="plot-halo" aria-hidden="true"></span>
             <span class="plate" [class.locked]="b.locked && !b.usable" [class.future]="b.future"
-                  [style.left.px]="b.plate.x - b.hit.x" [style.top.px]="b.plate.y - b.hit.y" aria-hidden="true">
+                  [style.left.px]="b.plate.x - b.hit.x" [style.top.px]="b.plate.y - b.hit.y" [style.animation-delay.s]="$index * -.7" aria-hidden="true">
               <b>{{ b.name }}</b>
               @if (b.usable) { <small class="open">ใช้งานได้</small> }
               @else if (b.locked) { <small>ล็อก · ชั้น {{ b.requirement }}</small> }

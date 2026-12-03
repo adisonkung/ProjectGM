@@ -39,7 +39,7 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 - The Ascension Codex switches between the three left-facing guardian illustrations as the player changes guardian. Aegis uses the standing pose with the blue barrier. The Ascension rail uses a shared temple illustration, and the arena comes from the existing guardian-specific stage data.
 ## Sky City champagne location plaques — Codex
 
-The selected A frame is `public/island/sky_city/location-plaque-champagne.webp`. Labels keep the engraved corners at a fixed size while the center fits each Thai name. The separate hover and focus status line remains available. [Desktop comparison](docs/reviews/sky-city-champagne-labels/comparison.jpg).
+The selected A frame is `public/island/sky_city/location-plaque-champagne.webp`. Labels keep the engraved corners at a fixed size while the center fits each Thai name. The separate hover and focus status line remains available. [Desktop comparison](docs/reviews/sky-city-champagne-labels/comparison.jpg). The merchant moved 48 world pixels east. Plaques float up to 4 screen pixels on staggered phases and respect reduced motion. [Desktop comparison](docs/reviews/sky-city-floating-plaques/comparison.jpg).
 
 ## Sky City cleanup — Codex, 2026-12-03
 

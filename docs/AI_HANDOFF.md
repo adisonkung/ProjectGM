@@ -2,7 +2,7 @@
 
 ## Sky City champagne location plaques — Codex
 
-Sky City uses the selected A midnight enamel plaque with thin champagne filigree. The frame uses nine-slice rendering and the centered names remain live text. The alchemy and dock label anchors allow room for the merchant and neighboring buildings. [Desktop comparison](reviews/sky-city-champagne-labels/comparison.jpg).
+Sky City uses the selected A midnight enamel plaque with thin champagne filigree. The frame uses nine-slice rendering and the centered names remain live text. The alchemy and dock label anchors allow room for the merchant and neighboring buildings. [Desktop comparison](reviews/sky-city-champagne-labels/comparison.jpg). The merchant moved 48 world pixels east. Plaques float up to 4 screen pixels on staggered phases and respect reduced motion. [Desktop comparison](reviews/sky-city-floating-plaques/comparison.jpg).
 
 ## Sky City cleanup — Codex, 2026-12-03
 
