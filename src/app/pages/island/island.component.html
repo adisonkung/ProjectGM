@@ -4,13 +4,15 @@
                   [focus]="focus()" [fxBuilding]="fxBuilding()" [selected]="selectedBuilding() ?? drawer()" [enteringTower]="enteringTower()" [referenceLook]="true" [locked]="true"
                   (buildingTap)="tapBuilding($event)" (heroTap)="tapHero($event)">
       <!-- the airship merchant hovers in the open sky beside the spire (world px) -->
-      <button skyWorld type="button" class="airship" [class.fresh]="merchantIsNew()" (click)="openMerchant()" aria-label="พ่อค้าเรือเหาะ — เปิดร้าน">
+      <button skyWorld type="button" class="airship" [style.left.px]="skyShips.merchant.x" [style.top.px]="skyShips.merchant.y"
+              [style.width.px]="skyShips.merchant.w" [style.height.px]="skyShips.merchant.h" [class.fresh]="merchantIsNew()" (click)="openMerchant()" aria-label="พ่อค้าเรือเหาะ — เปิดร้าน">
         <img src="island/airships/merchant.webp" alt="" draggable="false" />
         <span class="ship-sign"><b>พ่อค้าเรือเหาะ</b>@if (merchantIsNew()) { <em>ของใหม่!</em> }</span>
       </button>
       <!-- the player's own airship, moored at the airship station once it is built -->
       @if (dockOpen()) {
-        <button skyWorld type="button" class="airship mine" (click)="openDock()" aria-label="เรือเหาะของคุณ — สถานีเรือเหาะ">
+        <button skyWorld type="button" class="airship mine" [style.left.px]="skyShips.berth.x" [style.top.px]="skyShips.berth.y"
+                [style.width.px]="skyShips.berth.w" [style.height.px]="skyShips.berth.h" (click)="openDock()" aria-label="เรือเหาะของคุณ — สถานีเรือเหาะ">
           <app-airship-preview [layers]="savedShipLayers()" />
         </button>
       }

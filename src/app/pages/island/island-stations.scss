@@ -10,7 +10,7 @@
 
 // ---------------------------------------------------------------- airship merchant (world px inside the sky city)
 @keyframes ship-bob { 0%, 100% { transform: translate(0, 0) rotate(-1.2deg); } 50% { transform: translate(-18px, 14px) rotate(1deg); } }
-.airship { position: absolute; z-index: 3; left: 578px; top: 32px; width: 420px; height: 308px; padding: 0; border: 0; background: none; cursor: pointer;
+.airship { position: absolute; z-index: 3; padding: 0; border: 0; background: none; cursor: pointer;
   animation: ship-bob 7s ease-in-out infinite; filter: drop-shadow(0 18px 18px rgba(20,30,60,.35));
   > img, > app-airship-preview { width: 100%; height: 100%; pointer-events: none; }
   &:hover > :is(img, app-airship-preview), &:focus-visible > :is(img, app-airship-preview) { filter: brightness(1.12) drop-shadow(0 0 16px rgba(255,220,150,.8)); }
@@ -47,7 +47,7 @@
 @media (prefers-reduced-motion: reduce) { .airship { animation: none; } }
 
 // ---------------------------------------------------------------- airship station
-.airship.mine { left: 3300px; top: 195px; width: 420px; height: 324px; z-index: 2; animation-duration: 8.5s; animation-delay: -3s; }
+.airship.mine { z-index: 2; animation-duration: 8.5s; animation-delay: -3s; }
 .st-dock { left: 120px; right: 120px; top: 104px; bottom: 28px; padding: 22px 28px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
 .x.back { font-size: 24px; line-height: 1; }
 @keyframes sail { 0%, 100% { transform: translate(0, 0) rotate(-1deg); } 50% { transform: translate(-10px, 10px) rotate(1deg); } }

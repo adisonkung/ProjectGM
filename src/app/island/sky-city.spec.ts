@@ -9,6 +9,7 @@ import { slotsOf, STATION_DEFS, STATION_MAX_LEVEL } from '../core/rules/stations
 import { SaveService } from '../core/services/save.service';
 import { IslandComponent } from '../pages/island/island.component';
 import { cityPath, CitySim } from './city-sim';
+import { auroraFlyby } from './sky-canvas';
 
 describe('Sky City — data', () => {
   it('every island building has a plot (hit, plate, focus, front node); every landmark except the tower has art', () => {
@@ -44,10 +45,22 @@ describe('Sky City — data', () => {
     }
   });
 
-  it('the walking graph is connected (both satellite islets reachable over the chain bridges)', () => {
+  it('the walking graph connects the alchemy terrace and the harbor', () => {
     for (const [a, b] of SKY_EDGES) expect(SKY_NODES[a] && SKY_NODES[b]).withContext(`${a}-${b}`).toBeTruthy();
     for (const id of Object.keys(SKY_NODES)) expect(cityPath(SKY_SPAWN, id)).withContext(id).not.toBeNull();
     expect(cityPath('temple_c', 'harbor_c')!.length).toBeGreaterThan(4);
+  });
+});
+
+describe('Aurora City — ambient flybys', () => {
+  it('separates both passes with clear sky and restarts the cycle', () => {
+    expect(auroraFlyby(0)).toBeNull();
+    expect(auroraFlyby(7.5)).toEqual({ kind: 'whale', progress: .5 });
+    expect(auroraFlyby(14)).toBeNull();
+    expect(auroraFlyby(17.99)).toBeNull();
+    expect(auroraFlyby(22.5)).toEqual({ kind: 'fox', progress: .5 });
+    expect(auroraFlyby(27)).toBeNull();
+    expect(auroraFlyby(41.5)).toEqual({ kind: 'whale', progress: .5 });
   });
 });
 
@@ -100,7 +113,7 @@ describe('Sky City — map choice', () => {
     expect(el.querySelector('.citadel-vista')).toBeNull();
     expect(el.querySelector('app-sky-city')).not.toBeNull();
     expect(el.querySelector('app-island-scene')).toBeNull();
-    expect(el.querySelector('img.base[src*="sky_city/base"]')).not.toBeNull();
+    expect(el.querySelector('img.base[src*="aurora_city/base"]')).not.toBeNull();
     const unlocked = ISLAND_BUILDINGS.filter(b => b.id !== 'tower' && c.display()[b.id].isUnlocked).length;
     expect(el.querySelectorAll('img.landmark').length).toBe(unlocked);
     expect(el.querySelectorAll('.plate').length).toBe(ISLAND_BUILDINGS.length);

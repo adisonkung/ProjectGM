@@ -1,16 +1,39 @@
-"""draw the sky-city layout (plots, nodes, edges, fx) over the art → /tmp/claude-0/city/layout.png"""
-import json, os
+"""Draw the live Sky City plot and road anchors over the shipped art."""
+import json
+from pathlib import Path
+import sys
+
 from PIL import Image, ImageDraw
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
-L = json.load(open(os.path.join(ROOT, 'src/app/core/data/island/sky-city-layout.json')))
-im = Image.open(os.path.join(ROOT, 'art/incoming/city/master_static.png')).convert('RGB')
-d = ImageDraw.Draw(im)
-for k, p in L['plots'].items():
-    x, y, w, h = p['hit']; d.rectangle((x, y, x + w, y + h), outline=(255, 255, 0), width=4)
-    d.text((x + 6, y + 6), k, fill=(255, 255, 0))
-N = L['nodes']
-for a, b in L['edges']:
-    d.line((*N[a], *N[b]), fill=(0, 255, 255), width=6)
-for k, (x, y) in N.items():
-    d.ellipse((x - 12, y - 12, x + 12, y + 12), fill=(255, 60, 60)); d.text((x + 14, y - 10), k, fill=(255, 255, 255))
-im.resize((im.width // 2, im.height // 2)).save('/tmp/claude-0/city/layout.png')
+
+ROOT = Path(__file__).resolve().parents[3]
+layout = json.loads((ROOT / 'src/app/core/data/island/sky-city-layout.json').read_text())
+assets = ROOT / 'public/island/aurora_city'
+size = (layout['world']['w'], layout['world']['h'])
+city = Image.open(assets / 'base.webp').convert('RGBA').resize(size, Image.Resampling.LANCZOS)
+
+layers = [plot['art'] for plot in layout['plots'].values() if 'art' in plot]
+for overlay in [layout['spire'], *sorted(layers, key=lambda layer: layer['depth'])]:
+    x, y, w, h = overlay['box']
+    art = Image.open(assets / overlay['file']).convert('RGBA').resize((w, h), Image.Resampling.LANCZOS)
+    city.alpha_composite(art, (x, y))
+
+draw = ImageDraw.Draw(city)
+for key, plot in layout['plots'].items():
+    x, y, w, h = plot['hit']
+    draw.rectangle((x, y, x + w, y + h), outline='#ffee84', width=4)
+    draw.text((x + 6, y + 6), key, fill='#ffee84')
+    px, py = plot['plate']
+    draw.ellipse((px - 9, py - 9, px + 9, py + 9), fill='#fdb16f')
+    for wx, wy in plot.get('work', []):
+        draw.ellipse((wx - 8, wy - 8, wx + 8, wy + 8), fill='#cd94ff')
+
+nodes = layout['nodes']
+for a, b in layout['edges']:
+    draw.line((*nodes[a], *nodes[b]), fill='#61e2ee', width=6)
+for key, (x, y) in nodes.items():
+    draw.ellipse((x - 8, y - 8, x + 8, y + 8), fill='#ff6565')
+    draw.text((x + 12, y - 9), key, fill='white')
+
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('/tmp/sky-city-layout.png')
+city.resize((size[0] // 2, size[1] // 2), Image.Resampling.LANCZOS).save(target)
+print(target)

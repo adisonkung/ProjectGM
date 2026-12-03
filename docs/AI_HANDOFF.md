@@ -1,5 +1,9 @@
 # Current Development State
 
+## Aurora City on Sky Island — Codex, 2026-12-03
+
+The desktop island route uses the approved Aurora City artwork and the existing eight building IDs. Playwright captures show floor 0 and floor 10, including the separate creature windows. The task branch carries the earlier airship and floating-plaque work that was based on the same master. The confirmed shared master base is `752bdb6e43bd1cfe584add4344da5cfdec6a9c66` with tree `3fd3a1a18ad7fbd05e6ad25149dc888660c6f035`. [Desktop review](reviews/aurora-city/README.md)
+
 ## Sky City champagne location plaques — Codex
 
 Sky City uses the selected A midnight enamel plaque with thin champagne filigree. The frame uses nine-slice rendering and the centered names remain live text. The alchemy and dock label anchors allow room for the merchant and neighboring buildings. [Desktop comparison](reviews/sky-city-champagne-labels/comparison.jpg). The merchant moved 48 world pixels east. Plaques float up to 4 screen pixels on staggered phases and respect reduced motion. [Desktop comparison](reviews/sky-city-floating-plaques/comparison.jpg).

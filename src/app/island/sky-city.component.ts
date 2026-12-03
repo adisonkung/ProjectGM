@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { BUILDING_BY_ID } from '../core/data/island-layout';
 import { PreloadService } from '../core/services/preload.service';
-import { SKY_ZOOM, SKY_BASE, SKY_FX, SKY_HERO_SCALE, SKY_MASKS, SKY_NODES, SKY_PAD, SKY_PLOTS, SKY_SPAWN, SKY_SPIRE, SKY_WORLD } from '../core/data/sky-city';
+import { SKY_ZOOM, SKY_BASE, SKY_FX, SKY_HERO_SCALE, SKY_NODES, SKY_PAD, SKY_PLOTS, SKY_SPAWN, SKY_SPIRE, SKY_WORLD } from '../core/data/sky-city';
 import { IslandBuildingState, Vec2 } from '../core/models/island';
 import { unlockFloorOf } from '../core/rules/island';
 import { IslandHeroComponent, IslandHeroView } from './island-hero.component';
@@ -11,21 +11,15 @@ import { SkyCamera, SkyCanvasRenderer } from './sky-canvas';
 
 /** spire look per tower visual stage (0 sealed … 5 conquered) — CSS filter on the spire overlay + which FX run */
 const SPIRE_STAGE = [
-  { filter: 'brightness(.42) saturate(.2) contrast(1.15)', ring: false, glow: 0, aura: 0 },
-  { filter: 'brightness(.6) saturate(.45) contrast(1.1)', ring: false, glow: 0.35, aura: 0 },
-  { filter: 'brightness(.8) saturate(.75)', ring: true, glow: 0.55, aura: 0.25 },
-  { filter: 'none', ring: true, glow: 0.8, aura: 0.45 },
-  { filter: 'brightness(1.06) saturate(1.15)', ring: true, glow: 1, aura: 0.7 },
-  { filter: 'brightness(1.12) saturate(1.2) sepia(.38) hue-rotate(-12deg)', ring: true, glow: 1, aura: 1 },
+  { opacity: 0, ring: false, glow: 0, aura: 0 },
+  { opacity: .35, ring: false, glow: .28, aura: 0 },
+  { opacity: .68, ring: true, glow: .44, aura: .2 },
+  { opacity: 1, ring: true, glow: .6, aura: .35 },
+  { opacity: 1, ring: true, glow: .72, aura: .5 },
+  { opacity: 1, ring: true, glow: .8, aura: .55 },
 ];
 
-/**
- * Sky City scene — the image-based home island (data: core/data/sky-city.ts).
- * Layers (world px): sky gradient · stars · far islands (parallax) · back cloud sea → [island group, gently bobbing:
- * base art (empty plots) · waterfall / water / crystal FX (masks) · spire overlay + rune ring + glow · landmarks
- * (unlocked) and heroes depth-sorted by ground line · forge smoke · fountains] → front wisps · god rays · motes →
- * tap areas + name plates. Core inputs / outputs match the classic scene; City also accepts a cosmetic gate cue.
- */
+/** Aurora City keeps scenery and lighting on viewport-sized canvases, with landmarks and hit targets in world space. */
 @Component({
   selector: 'app-sky-city',
   imports: [IslandHeroComponent],
@@ -54,7 +48,6 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   readonly base = SKY_BASE;
   readonly spire = SKY_SPIRE;
   readonly fx = SKY_FX;
-  readonly masks = SKY_MASKS;
   readonly heroScale = SKY_HERO_SCALE;
   /** speech bubbles sit this far (world px) above a hero's feet */
   readonly emoteLift = 128 * SKY_HERO_SCALE;
@@ -71,7 +64,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   /** all city art decoded → the map fades in (a loading card shows until then) */
   readonly ready = this.preload.ready;
   readonly progress = computed(() => Math.round(this.preload.progress() * 100));
-  /** effects quality: 'lite' drops the extra sky life (dragon, birds, motes, god rays, front mist) for slow GPUs */
+  /** Lite mode uses fewer aurora slices and mist layers while keeping the creature passes. */
   readonly lite = signal(readFxPref() === 'lite');
   private fxAuto = readFxPref() === null;
 
@@ -82,12 +75,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   readonly zoomMin = SKY_ZOOM.min;
   readonly zoomMax = SKY_ZOOM.max;
 
-  readonly spireLook = computed(() => {
-    const stage = Math.max(0, Math.min(5, this.towerStage()));
-    const look = SPIRE_STAGE[stage];
-    // The sealed spire stays sealed; the daytime palette lifts its dark stone without enabling FX.
-    return this.referenceLook() && stage < 2 ? { ...look, filter: stage === 0 ? 'brightness(.8) saturate(.65)' : 'brightness(.9) saturate(.8)' } : look;
-  });
+  readonly spireLook = computed(() => SPIRE_STAGE[Math.max(0, Math.min(5, this.towerStage()))]);
   readonly gold = computed(() => this.towerStage() >= 5);
 
   /** landmarks to draw (unlocked ones; the one being revealed rises) */
@@ -137,7 +125,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.preload.warmCity().then(() => this.fxAuto && this.probeFps());
-    this.renderer = new SkyCanvasRenderer(src => this.preload.image(src), this.referenceLook());
+    this.renderer = new SkyCanvasRenderer(src => this.preload.image(src));
     if (typeof requestAnimationFrame !== 'undefined') this.zone.runOutsideAngular(() => (this.raf = requestAnimationFrame(t => this.frame(t))));
     const el = this.vp().nativeElement;
     this.zone.runOutsideAngular(() => {
@@ -176,9 +164,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
         top: parseFloat(style.paddingTop) || 0, bottom: parseFloat(style.paddingBottom) || 0 };
       const width = Math.max(1, w - this.homeInsets.left - this.homeInsets.right);
       const height = Math.max(1, h - this.homeInsets.top - this.homeInsets.bottom);
-      // The main island occupies the middle 82% of the authored base; satellite islands may remain in the margins.
-      // At default zoom its complete body/spire fits beside the profile and above the enlarged team/actions.
-      this.fitK.set(Math.min(width / (SKY_BASE.w * .82), height / SKY_BASE.h) / SKY_ZOOM.start);
+      this.fitK.set(Math.min(width / (SKY_BASE.w * 1.1), height / SKY_BASE.h) / SKY_ZOOM.start);
       const f = this.focus();
       this.panTo(f?.x ?? SKY_BASE.w * .51, f?.y ?? SKY_BASE.y + SKY_BASE.h / 2, false);
       return;
@@ -381,7 +367,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
     this.depth += ((this.still || this.lite() ? 0 : this.depthTarget) - this.depth) * (1 - Math.exp(-dt * 5));
     // Background only: world art, front effects, hit targets and labels remain aligned.
     this.renderer.drawBack(bctx, { ...cam, panX: cam.panX + this.depth }, t, this.lite());
-    this.renderer.drawFront(fctx, cam, t, bob, this.lite());
+    this.renderer.drawFront(fctx, cam, t, bob, this.lite(), this.templeOn());
   }
 }
 

@@ -1,5 +1,5 @@
 <div class="vp" #vp [class.locked]="locked()" [class.loading]="!ready()" [class.lite]="lite()" [class.reference-look]="referenceLook()" (pointerdown)="onPointerDown($event)">
-  <!-- sky, clouds, far islands, whale, dragon: drawn on a screen-sized canvas (see sky-canvas.ts) -->
+  <!-- sky, aurora, clouds and familiars: drawn on a screen-sized canvas (see sky-canvas.ts) -->
   <canvas class="cv" #back aria-hidden="true"></canvas>
   <div class="stage">
     <div class="world" #world [style.width.px]="W" [style.height.px]="H" [class.gold]="gold()" [class.entering]="enteringTower()">
@@ -30,7 +30,7 @@
             <path d="M -96 0 A 96 22 0 0 1 96 0" />
           </svg>
         }
-        <img class="spire" [src]="spire.src" alt="" draggable="false" [style.filter]="sp.filter"
+        <img class="spire" [src]="spire.src" alt="" draggable="false" [style.opacity]="sp.opacity"
              [style.left.px]="spire.x" [style.top.px]="spire.y" [style.width.px]="spire.w" [style.height.px]="spire.h" />
         <div class="tower-gate" [style.left.px]="fx.towerGate.x - 54" [style.top.px]="fx.towerGate.y - 135" aria-hidden="true"></div>
         @if (!lite() && !still) {
@@ -93,7 +93,7 @@
 
     </div>
   </div>
-  <!-- island water / crystal shimmer, front cloud sea, mist, birds, god rays, motes -->
+  <!-- island water / crystal shimmer and foreground mist -->
   <canvas class="cv" #front aria-hidden="true"></canvas>
   <div class="stage ui">
     <div class="world" #uiWorld [style.width.px]="W" [style.height.px]="H">

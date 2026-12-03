@@ -8,9 +8,7 @@
 .world > *, .isle > * { position: absolute; }
 img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 
-// The sky (gradient art, sun, stars), far islands, cloud bank, whale, dragon, cloud seas, mist, birds, god rays, motes
-// and the island's water / crystal shimmer are drawn on the two canvases (sky-canvas.ts) — not DOM layers: thousands-of-
-// px-wide GPU layers ran Chrome out of tile memory on Retina screens (holes, stale blocks, stutter).
+// The sky and atmosphere use two viewport-sized canvases to keep texture memory bounded.
 
 // ---------------------------------------------------------------- island
 .isle { inset: 0; will-change: transform; }
@@ -27,7 +25,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .aura { z-index: 3; width: 680px; height: 900px; border-radius: 50%;
   background: radial-gradient(ellipse 50% 60% at 50% 55%, #b48cff66, #7a4fd833 40%, transparent 72%); mix-blend-mode: screen; animation: auraPulse 5s ease-in-out infinite; }
 .gold .aura { background: radial-gradient(ellipse 50% 60% at 50% 55%, #ffe39a88, #f0b54a44 40%, transparent 72%); }
-.spire { z-index: 4; transition: filter 1.6s ease; }
+.spire { z-index: 4; transition: opacity 1.6s ease; }
 .ring { z-index: 3; overflow: visible; path { fill: none; stroke: #e7d4ff; stroke-width: 3; stroke-dasharray: 9 7 2 7; filter: drop-shadow(0 0 4px #b48cff);
     animation: runes 6s linear infinite; } }
 .ring.front { z-index: 5; }
@@ -170,7 +168,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .vp.lite { .rise-mote, .smoke, .glint { display: none; } .circle { animation: none; } }
 
 // The Home reference pass keeps this scene's real plots, camera and progression layers.
-.vp.reference-look { background: linear-gradient(180deg,#9ecce9,#e4e8e8 58%,#f5d4bf); }
+.vp.reference-look { background: linear-gradient(180deg,#0b1028,#162045 58%,#334675); }
 .reference-look .circle { .c1 { stroke: #d4f2ff; } .c3 { fill: #9cd9ff15; } &.live { filter: drop-shadow(0 0 6px #91dcff); } }
 .reference-look .aura { background: radial-gradient(ellipse,#9bdfff44,transparent 70%); }
 .reference-look .fxq { background: #12181dee; }

@@ -20,7 +20,7 @@ import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
 import { IslandHeroView } from '../../island/island-hero.component';
 import { SkyCityComponent } from '../../island/sky-city.component';
-import { SKY_PLOTS } from '../../core/data/sky-city';
+import { SKY_AIRSHIPS, SKY_PLOTS } from '../../core/data/sky-city';
 import { HeroPortraitComponent } from '../../shared/hero-portrait.component';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -519,6 +519,7 @@ export class IslandComponent implements OnInit, OnDestroy {
   /** null = closed · home = the two big choices · event = event islands · decor = decorate the airship */
   readonly dockPage = signal<null | 'home' | 'event' | 'decor'>(null);
   readonly dockOpen = computed(() => !!this.display()['expedition_dock']?.isUnlocked);
+  readonly skyShips = SKY_AIRSHIPS;
   readonly airship = computed(() => normalizeAirship(this.island().airship));
   readonly savedShipLayers = computed(() => airshipLayers(this.airship()));
   readonly airshipMount = computed(() => this.draft().mount);
