@@ -236,6 +236,7 @@ describe('Stage 4–10 statuses', () => {
     const ticks = b.of('damage').filter(d => d.dst === a.id && d.poison && d.t > t0);
     const total = ticks.reduce((s, d) => s + d.amount, 0);
     expect(ticks.length).toBe(10);
+    expect(ticks.every(tick => tick.origin?.kind === 'dot' && tick.origin.name === 'เลือดไหล')).toBeTrue();
     expect(total).toBeCloseTo(w.atk * 0.15 * 5, -1);
   });
 
@@ -286,10 +287,10 @@ describe('Stage 4–10 statuses', () => {
     applyBuff(s, STATUS_EFFECTS['soul_link'], t.id);
     applyBuff(t, STATUS_EFFECTS['soul_link'], s.id); // a (bogus) reverse link must not ping-pong
     (b.e as any).applyDamage(s, 100, true);
-    b.of('damage');
-    const toTreant = b.log.filter(x => x.type === 'damage' && (x as any).dst === t.id) as any[];
+    const toTreant = b.of('damage').filter(d => d.dst === t.id);
     expect(toTreant.length).toBe(1);
     expect(toTreant[0].crit).toBeFalse();
+    expect(toTreant[0].origin).toEqual({ kind: 'soulLink' });
     expect(b.of('soulLink').length).toBe(1);
   });
 

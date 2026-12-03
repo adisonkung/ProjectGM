@@ -161,35 +161,114 @@ app-projectile.px { visibility: hidden; }
   transition: none;
 }
 
-.float {
-  position: absolute;
-  left: 50%;
-  top: 20%;
-  transform: translateX(-50%);
-  font: 700 14px var(--disp);
-  color: #fff;
-  text-shadow: 0 1px 3px #000;
-  white-space: nowrap;
-  animation: rise 0.9s forwards;
-  &.crit { color: var(--gold); font-size: 17px; }
-  &.heal { color: var(--hp); }
-  &.revive { color: #fff6d0; font-size: 13px; text-shadow: 0 0 8px var(--gold), 0 1px 3px #000; }
-  &.shield { color: #fff6d0; font-size: 12px; text-shadow: 0 0 6px var(--gold), 0 1px 3px #000; }
-  &.poison { color: #7ee05a; font-size: 12px; }
-  &.skill { color: var(--gold); font-size: 11px; top: -4%; }
-  &.interrupt { color: #fff; font-size: 15px; top: -20%; text-shadow: 0 0 8px var(--cyan), 0 1px 3px #000; }
-  &.immune { color: var(--danger); font-size: 12px; top: -20%; }
-  &.buff { color: #ff9a5a; font-size: 11px; top: -24%; }
-  &.miss { color: var(--muted); font-size: 11px; }
+@font-face {
+  font-family: 'Barlow Condensed Combat';
+  src: url('/fonts/barlow-condensed/barlow-condensed-900-italic-numerals.woff') format('woff');
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+002B-002C, U+002E, U+0030-0039, U+2212;
 }
 
-@keyframes rise {
-  to { transform: translate(-50%, -28px); opacity: 0; }
+.float {
+  --float-color: #fff8ea;
+  --float-size: 20px;
+  --float-label-size: 13px;
+  --float-pop: 1.06;
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  transform: translateX(-50%);
+  color: var(--float-color);
+  white-space: nowrap;
+  animation: float-pop .9s cubic-bezier(.2,.68,.29,1) both;
+
+  &.crit {
+    --float-color: #ffae71;
+    --float-size: 32px;
+    --float-pop: 1.18;
+  }
+  &.dot, &.reflect, &.soulLink, &.heal, &.shield, &.revive { --float-size: 19px; }
+  &.dot { --float-color: #e4b8ff; }
+  &.reflect { --float-color: #ffc28d; }
+  &.soulLink { --float-color: #ccceff; }
+  &.heal { --float-color: #a2f7bd; }
+  &.shield, &.block, &.cleanse { --float-color: #b6eaff; }
+  &.revive, &.skill { --float-color: #ffe5a9; }
+  &.skill { top: -4%; }
+  &.interrupt { --float-color: #d5f7ff; top: -20%; }
+  &.immune { --float-color: #ffc3c0; top: -20%; }
+  &.buff { --float-color: #ffd3a3; top: -24%; }
+  &.miss { --float-color: #dbd5dc; }
+  &.break { --float-color: #ffc883; --float-label-size: 15px; }
+}
+
+.float-label, .float-value {
+  position: relative;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 4px #150d15;
+}
+
+.float-value {
+  font: italic 900 var(--float-size)/1 'Barlow Condensed Combat', var(--body);
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 2.5px #190d16;
+}
+
+.float-label {
+  font: 800 var(--float-label-size)/1.35 var(--body);
+  letter-spacing: .02em;
+  transform: skewX(-7deg);
+  -webkit-text-stroke: 2px #190d16;
+}
+
+.crit .float-value {
+  -webkit-text-stroke-width: 3.5px;
+  &::before {
+    content: attr(data-value);
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+    background: linear-gradient(180deg, #ffe0b1 12%, #ff974f 51%, #ef483b 87%);
+    background-clip: text;
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    width: 54%;
+    height: 2px;
+    left: 58%;
+    bottom: 0;
+    transform: rotate(-11deg);
+    background: linear-gradient(90deg, transparent, #ff7344 48%, #ffe4be 70%, transparent);
+    box-shadow: 0 0 6px #ed3c2f66;
+    animation: crit-glint 360ms ease-out both;
+  }
+}
+
+@keyframes float-pop {
+  0% { transform: translate(-50%, 4px) scale(.82); opacity: 0; }
+  14% { transform: translate(-50%, -7px) scale(var(--float-pop)); opacity: 1; }
+  33% { transform: translate(-50%, -11px); opacity: 1; }
+  76% { transform: translate(-50%, -19px); opacity: 1; }
+  100% { transform: translate(-50%, -26px); opacity: 0; }
+}
+
+@keyframes crit-glint {
+  0% { opacity: 0; scale: .55 1; }
+  27% { opacity: 1; }
+  100% { opacity: 0; scale: 1.12 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .unit { transition: none; }
-  .float { animation-duration: 0.01ms; }
+  .float, .crit .float-value::after { animation: none; }
+  .crit .float-value::after { display: none; }
 }
 
 // debug world overlay: formation anchors, neutral zone, advance target, regroup radius
@@ -238,7 +317,6 @@ app-projectile.px { visibility: hidden; }
 }
 @keyframes tele { from { opacity: 0.35; } to { opacity: 1; background: color-mix(in srgb, var(--zc) 38%, transparent); } }
 @keyframes flash { to { opacity: 0; transform: scale(1.05); } }
-.float.break { color: #ffb347; font-size: 1.1em; }
 @media (prefers-reduced-motion: reduce) {
   .zone, .unit.broken app-unit-sprite { animation: none; }
 }
