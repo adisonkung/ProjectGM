@@ -1,3 +1,4 @@
+import { PlayerGuild } from './guild';
 import { DailyState } from './economy';
 import { EquipmentInstance, HuntTarget } from './equipment';
 import { OwnedHero } from './hero';
@@ -68,4 +69,6 @@ export interface GameState {
   news?: NewsState;
   /** daily / weekly / monthly mission progress (rules: core/rules/missions.ts) — optional, missing = nothing done */
   missions?: MissionsState;
+  /** the player's guild (rules: core/rules/guild.ts) — optional, missing = not in a guild */
+  guild?: PlayerGuild;
 }

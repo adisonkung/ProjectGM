@@ -91,7 +91,9 @@ export class AppComponent {
   readonly dungeonCodexPage = computed(() => this.desktopTower() && /^\/dungeons(\/|[?#]|$)/.test(this.url()));
   /** Missions (user 2026-11-30): own header like the tower, full size, page scrolling. */
   readonly missionsPage = computed(() => /^\/missions([?#]|$)/.test(this.url()));
-  private readonly sealChrome = computed(() => this.armorySealPage() || this.forgeAnvilPage() || this.towerClimbPage() || this.dungeonCodexPage() || this.missionsPage());
+  /** Guild (user 2026-12-03): own header like the missions page. */
+  readonly guildPage = computed(() => /^\/guild([?#]|$)/.test(this.url()));
+  private readonly sealChrome = computed(() => this.armorySealPage() || this.forgeAnvilPage() || this.towerClimbPage() || this.dungeonCodexPage() || this.missionsPage() || this.guildPage());
   readonly immersive = computed(() => this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
   /** These exact routes draw their own headers (the account page keeps the shared app bar). */
   readonly ownChrome = computed(() => this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));

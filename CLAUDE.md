@@ -37,6 +37,16 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 ### Ascension guardian art · Desktop
 
 - The Ascension Codex switches between the three left-facing guardian illustrations as the player changes guardian. Aegis uses the standing pose with the blue barrier. The Ascension rail uses a shared temple illustration, and the arena comes from the existing guardian-specific stage data.
+## Guild — Claude, 2026-12-03
+
+User picked canvas design B "Guild Keep" (premium pass, hub = overview + today's to-dos) and asked to put it in the game with a Home menu slot next to the Sky Isle.
+- **Route / chrome**: `/guild` (`pages/guild/`), own `app-collection-header` (GUILD HALL, guild-coin `extra` pill once in a guild), in `AppComponent.sealChrome` via `guildPage` like missions. `HOME_NAV` gains `{ /guild, icon 'guild' }` before `/island` (line-icon flag glyph — no illustrated art yet); badge = in a guild and today's check-in waiting (`GuildService.badge`). The collection-header menu lists กิลด์ too.
+- **Save**: optional `GameState.guild: PlayerGuild` (`core/models/guild.ts`) — id, name, crest 0–4, rule OPEN/APPROVAL/CLOSED, minFloor, role, joinedAt, coins, checkIn {day, streak}. Repaired on load by `normalizeGuild` in `core/rules/guild-save.ts` (kept out of `core/rules/guild.ts` so the initial bundle stays under its 1 MB error budget). No version bump.
+- **Rules** `core/rules/guild.ts` (pure, time injected): `guildNameError` (2–16 graphemes, island-name charset, not a sample guild's name), `guildCode` (#5-digit), `searchGuilds` (name or #code, open-only filter), `joinBlocker` (closed / full / tower floor), `foundGuild` (leader, free for now), `joinGuild` (OPEN sample guilds only), `leaveGuild` (coins lost), `guildCheckIn` (+`GUILD_CHECKIN_COINS` 20 once per local day, streak), `checkInStreak`. `GuildService` wraps them; APPROVAL guilds only record a session request (no server).
+- **Sample data** `core/data/guild.ts`: 6-guild directory, crests, member list, activity feed, notices. Stand-ins until a server exists. Sample-guild EXP and the check-in count are derived display numbers.
+- **Not built yet**: donation, guild shop (coins have no sink), member list page, guild boss — hub rows show "เร็ว ๆ นี้". Desktop first; a ≤1180 px fallback stacks the columns.
+- Specs: `core/rules/guild.spec.ts`, `pages/guild/guild.component.spec.ts`. `guild.component.scss` ~11 kB (warning budget only).
+
 ## Aurora City on Sky Island — Codex, 2026-12-03
 
 The moored player airship is 25% wider and the merchant airship is 22% wider. Their anchors keep the larger art clear of the floating harbor and training-ground plaques. [Desktop comparison](docs/reviews/aurora-airship-scale/comparison.jpg)

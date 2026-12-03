@@ -1,5 +1,9 @@
 # Current Development State
 
+## Guild (design B "Guild Keep") — Claude, 2026-12-03
+
+New `/guild` page and a Home main-menu slot "กิลด์" before the Sky Isle. With no guild the page shows found and search side by side. In a guild it shows the hub: guild card, leader notice, weekly goal, recent activity and today's list. Check-in claims on the hub. Donations, the guild shop, the member list and the guild boss show "เร็ว ๆ นี้". No server exists, so other guilds, their members and activity are sample data. Only the player's membership, check-in and guild coins are saved in the optional `GameState.guild`. Founding is free for now. Guild coins are not spendable yet, so the economy is unchanged. Design canvas (claude.ai): Eldervane Guild Screens, artboards B.
+
 ## Aurora City on Sky Island — Codex, 2026-12-03
 
 The Aurora City follow-up raises and enlarges both airships on the map. The player ship is about 25% larger and the merchant ship about 22% larger. [Desktop comparison](reviews/aurora-airship-scale/comparison.jpg)

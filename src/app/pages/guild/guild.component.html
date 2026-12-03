@@ -1,0 +1,169 @@
+<ng-template #shield let-fill="fill" let-size="size">
+  <svg class="shield" [attr.width]="size" [attr.height]="size * 1.1" viewBox="0 0 120 132" aria-hidden="true">
+    <path d="M60 4 L112 22 V64 C112 98 88 118 60 128 C32 118 8 98 8 64 V22 Z" [attr.fill]="fill" stroke="#f3d58e" stroke-width="6" />
+  </svg>
+</ng-template>
+
+<section class="guild" aria-labelledby="guild-title">
+  <header class="g-header">
+    <app-collection-header heading="กิลด์" subtitle="GUILD HALL" headingId="guild-title"
+      [extra]="guild() ? { icon: coinIcon, label: 'เหรียญกิลด์', value: guild()!.coins } : null" />
+  </header>
+
+  @if (guild(); as g) {
+    <!-- ======================================================= hub -->
+    <div class="hub">
+      <section class="frame card-guild" aria-label="ข้อมูลกิลด์">
+        <div class="crest">
+          <svg class="ring" width="190" height="190" viewBox="0 0 190 190" aria-hidden="true">
+            <circle cx="95" cy="95" r="88" fill="none" stroke="#f3d58e" stroke-opacity=".5" stroke-dasharray="2 6" />
+            <circle cx="95" cy="95" r="78" fill="none" stroke="#f3d58e" stroke-opacity=".25" />
+            <path d="M95 2 L99 12 L95 22 L91 12Z M95 168 L99 178 L95 188 L91 178Z M2 95 L12 91 L22 95 L12 99Z M168 95 L178 91 L188 95 L178 99Z" fill="#f3d58e" />
+          </svg>
+          <svg class="big" width="128" height="141" viewBox="0 0 120 132" aria-hidden="true">
+            <defs><linearGradient id="gd-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c8" /><stop offset=".5" stop-color="#c99a45" /><stop offset="1" stop-color="#6e4e1c" /></linearGradient></defs>
+            <path d="M60 4 L112 22 V64 C112 98 88 118 60 128 C32 118 8 98 8 64 V22 Z" [attr.fill]="crestFill()" stroke="url(#gd-rim)" stroke-width="5" />
+            <path d="M60 15 L103 30 V64 C103 92 84 109 60 118 C36 109 17 92 17 64 V30 Z" fill="none" stroke="#f3d58e" stroke-opacity=".5" />
+            <path d="M60 28 L60 106 M36 50 L84 50" stroke="url(#gd-rim)" stroke-width="9" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h2 class="foil name">{{ g.name }}</h2>
+        <p class="lv"><i></i>GUILD LV {{ level() }} · {{ code() }}<i></i></p>
+        <div class="exp">
+          <div class="exp-row"><span>EXP กิลด์</span><b>{{ exp().now.toLocaleString() }} / {{ exp().max.toLocaleString() }}</b></div>
+          <div class="bar" role="progressbar" [attr.aria-valuenow]="expPct()" aria-valuemin="0" aria-valuemax="100" aria-label="EXP กิลด์"><i [style.width.%]="expPct()"></i></div>
+        </div>
+        <dl class="stats">
+          <div><dt>สมาชิก</dt><dd class="num">{{ memberCount() }} / {{ capacity() }}</dd></div>
+          <div><dt>ตำแหน่งของคุณ</dt><dd>{{ roleLabel(g.role) || 'สมาชิก' }}</dd></div>
+          <div><dt>หัวกิลด์</dt><dd>{{ leader() }}</dd></div>
+          <div><dt>การรับสมาชิก</dt><dd [class.open]="g.rule === 'OPEN'">{{ ruleLabel() }}</dd></div>
+        </dl>
+        <button type="button" class="leave" (click)="leaving.set(true)">ออกจากกิลด์</button>
+      </section>
+
+      <div class="mid">
+        <section class="frame notice" aria-labelledby="gd-notice">
+          <div class="head"><svg width="20" height="20" viewBox="0 0 24 24" fill="#f3d58e" aria-hidden="true"><path d="M14 2l8 8-3 1-4 4 1 5-2 2-5-5-5 5-1-1 5-5-5-5 2-2 5 1 4-4z" /></svg>
+            <h3 id="gd-notice" class="foil">ประกาศจากหัวกิลด์</h3><span>{{ leader() }}</span></div>
+          <p>{{ notice() }}</p>
+        </section>
+        <section class="frame goal" aria-labelledby="gd-goal">
+          <div class="head"><h3 id="gd-goal" class="foil">เป้าหมายกิลด์สัปดาห์นี้</h3><span class="cap">WEEKLY GOAL</span></div>
+          <div class="goal-row">
+            <div class="goal-main">
+              <div class="exp-row"><span>ดัน EXP กิลด์ถึงเลเวล {{ level() + 1 }}</span><b>{{ expPct() }}%</b></div>
+              <div class="bar thick"><i [style.width.%]="expPct()"></i></div>
+              <small>รางวัล: เปิดช่องร้านค้ากิลด์เพิ่ม · ระบบบริจาคจะเปิดเร็ว ๆ นี้</small>
+            </div>
+            <div class="goal-count"><small>เช็กอินแล้ววันนี้</small><b class="num">{{ checkedToday() }} / {{ memberCount() }}</b></div>
+          </div>
+        </section>
+        <section class="frame feed" aria-labelledby="gd-feed">
+          <h3 id="gd-feed" class="foil">ความเคลื่อนไหวล่าสุด</h3>
+          <ul>
+            @for (f of feed(); track $index) {
+              <li><span class="mark" [attr.data-kind]="f.kind" aria-hidden="true">{{ f.mark }}</span><span class="txt">{{ f.text }}</span><time>{{ f.time }}</time></li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <section class="frame today" aria-labelledby="gd-today">
+        <div class="head"><h3 id="gd-today" class="foil">สิ่งที่ทำได้วันนี้</h3><span class="cap">TODAY</span></div>
+        <div class="checkin" [class.done]="gs.checkedIn()">
+          <div class="ci-head"><b>เช็กอินรายวัน</b><span>ต่อเนื่อง {{ gs.streak() }} วัน</span></div>
+          <button type="button" class="gold" [disabled]="gs.checkedIn()" (click)="checkIn()">
+            @if (gs.checkedIn()) { เช็กอินแล้ววันนี้ } @else { รับ {{ checkInCoins }} เหรียญกิลด์ }
+            @if (!gs.checkedIn()) { <span class="sheen" aria-hidden="true"></span> }
+          </button>
+        </div>
+        @for (t of todo(); track t.id) {
+          <button type="button" class="todo" [class.dim]="t.dim" (click)="soon(t.title)">
+            <span class="t-txt"><b>{{ t.title }}</b><small>{{ t.sub }}</small></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d7bf86" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        }
+      </section>
+    </div>
+
+    @if (leaving()) {
+      <div class="veil" (click)="leaving.set(false)" aria-hidden="true"></div>
+      <section class="frame confirm" role="alertdialog" aria-modal="true" aria-labelledby="gd-leave" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="leaving.set(false)">
+        <h3 id="gd-leave" class="foil">ออกจากกิลด์ {{ g.name }}?</h3>
+        <p>เหรียญกิลด์ที่มีอยู่ ({{ g.coins }}) จะหายไป</p>
+        <div class="actions"><button type="button" class="ghost" (click)="leaving.set(false)">ยกเลิก</button><button type="button" class="danger" (click)="leave()">ออกจากกิลด์</button></div>
+      </section>
+    }
+  } @else {
+    <!-- ======================================================= no guild -->
+    <div class="none-head"><h2 class="foil">ยังไม่ได้สังกัดกิลด์</h2><i></i><span class="cap">FOUND OR JOIN A GUILD</span></div>
+    <div class="none">
+      <section class="frame create" aria-labelledby="gd-create">
+        <div class="sec-title">
+          <ng-container *ngTemplateOutlet="shield; context: { fill: crests[crest()].fill, size: 46 }" />
+          <div><h3 id="gd-create" class="foil">สร้างกิลด์</h3><span class="cap">FOUND A GUILD</span></div>
+        </div>
+        <label class="field-label">ชื่อกิลด์ <small>2–16 ตัวอักษร</small>
+          <input type="text" class="field" maxlength="32" [ngModel]="name()" (ngModelChange)="name.set($event)" (blur)="touched.set(true)"
+            [attr.aria-invalid]="touched() && !!nameError()" aria-describedby="gd-name-err" placeholder="ตั้งชื่อกิลด์" />
+        </label>
+        <p id="gd-name-err" class="err" role="alert">@if (touched() && nameError()) { {{ nameError() }} }</p>
+        <div class="field-label" role="group" aria-label="ตรากิลด์">ตรากิลด์
+          <div class="crests">
+            @for (c of crests; track c.fill; let i = $index) {
+              <button type="button" class="crest-pick" [class.on]="crest() === i" [attr.aria-pressed]="crest() === i" [attr.aria-label]="'ตราสี' + c.name" (click)="crest.set(i)">
+                <ng-container *ngTemplateOutlet="shield; context: { fill: c.fill, size: 36 }" />
+              </button>
+            }
+          </div>
+        </div>
+        <div class="field-label" role="group" aria-label="การรับสมาชิก">การรับสมาชิก
+          <div class="seg">
+            @for (r of rules; track r.id) {
+              <button type="button" [class.gold]="rule() === r.id" [attr.aria-pressed]="rule() === r.id" (click)="rule.set(r.id)">{{ r.label }}</button>
+            }
+          </div>
+        </div>
+        <label class="field-row">ชั้นหอคอยขั้นต่ำ
+          <select class="field" [ngModel]="minFloor()" (ngModelChange)="minFloor.set(+$event)">
+            @for (f of floors; track f) { <option [value]="f">{{ f ? 'ชั้น ' + f : 'ไม่กำหนด' }}</option> }
+          </select>
+        </label>
+        <div class="spacer"></div>
+        <button type="button" class="gold big" (click)="found()">ก่อตั้งกิลด์<span class="sheen" aria-hidden="true"></span></button>
+        <small class="note">ช่วงทดลอง: ยังไม่มีค่าสร้างกิลด์</small>
+      </section>
+
+      <section class="frame search" aria-labelledby="gd-search">
+        <div class="sec-title">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#f3d58e" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" /><path d="M16 16l5 5" /></svg>
+          <div><h3 id="gd-search" class="foil">ค้นหากิลด์</h3><span class="cap">FIND A GUILD</span></div>
+          <label class="search-box"><span class="sr">ค้นหาชื่อหรือรหัสกิลด์</span>
+            <input type="search" class="field" placeholder="ชื่อหรือรหัสกิลด์ เช่น #10482" [ngModel]="query()" (ngModelChange)="query.set($event)" /></label>
+        </div>
+        <div class="chips">
+          <button type="button" [class.gold]="!openOnly()" [class.ghost]="openOnly()" [attr.aria-pressed]="!openOnly()" (click)="openOnly.set(false)">ทั้งหมด</button>
+          <button type="button" [class.gold]="openOnly()" [class.ghost]="!openOnly()" [attr.aria-pressed]="openOnly()" (click)="openOnly.set(true)">เข้าได้ทันที</button>
+        </div>
+        <ul class="list">
+          @for (r of results(); track r.id) {
+            <li>
+              <ng-container *ngTemplateOutlet="shield; context: { fill: r.fill, size: 46 }" />
+              <div class="l-name"><b>{{ r.name }} <span class="num">LV {{ r.level }}</span></b><small>{{ r.note }} · {{ r.code }}</small></div>
+              <div class="l-cap"><span>{{ r.members }}/{{ r.capacity }}</span><i><i [style.width.%]="r.pct"></i></i></div>
+              <span class="l-rule" [class.open]="r.rule === 'OPEN'">{{ r.ruleLabel }}</span>
+              <button type="button" [class.gold]="!r.blocked && !r.requested && r.rule === 'OPEN'" [class.ghost]="r.blocked || r.requested || r.rule !== 'OPEN'"
+                [disabled]="!!r.blocked || r.requested" [attr.title]="r.blocked || null" (click)="act(r)">{{ r.action }}</button>
+            </li>
+          } @empty {
+            <li class="empty">ไม่พบกิลด์ที่ตรงกับ “{{ query() }}”</li>
+          }
+        </ul>
+        <small class="note">ตอนนี้ยังไม่มีเซิร์ฟเวอร์ รายชื่อกิลด์เป็นตัวอย่าง</small>
+      </section>
+    </div>
+  }
+
+  @if (message()) { <div class="toast" role="status">{{ message() }}</div> }
+</section>

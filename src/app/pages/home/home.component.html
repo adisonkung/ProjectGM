@@ -45,7 +45,7 @@
   <nav class="glass main-nav" aria-label="เมนูหลัก">
     @for (n of nav; track n.path) {
       <a class="mn" appHomeMotion #navMotion="homeMotion" [routerLink]="n.path">
-        @if ((n.path === '/heroes' && readyCount()) || (n.path === '/island' && islandNews())) { <i class="badge" aria-hidden="true"></i> }
+        @if ((n.path === '/heroes' && readyCount()) || (n.path === '/island' && islandNews()) || (n.path === '/guild' && guildBadge())) { <i class="badge" aria-hidden="true"></i> }
         <app-home-icon [name]="n.icon" [size]="44" [active]="navMotion.active()" [short]="navMotion.short()" />
         <span><b>{{ n.th }}</b><small>{{ n.en }}</small></span>
       </a>
