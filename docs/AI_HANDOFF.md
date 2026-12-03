@@ -2,6 +2,8 @@
 
 ## Aurora City on Sky Island — Codex, 2026-12-03
 
+The Aurora City follow-up raises and enlarges both airships on the map. The player ship is about 25% larger and the merchant ship about 22% larger. [Desktop comparison](reviews/aurora-airship-scale/comparison.jpg)
+
 The desktop island route uses the approved Aurora City artwork and the existing eight building IDs. Playwright captures show floor 0 and floor 10, including the separate creature windows. The task branch carries the earlier airship and floating-plaque work that was based on the same master. The confirmed shared master base is `752bdb6e43bd1cfe584add4344da5cfdec6a9c66` with tree `3fd3a1a18ad7fbd05e6ad25149dc888660c6f035`. [Desktop review](reviews/aurora-city/README.md)
 
 ## Sky City champagne location plaques — Codex

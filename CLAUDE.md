@@ -39,6 +39,8 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 - The Ascension Codex switches between the three left-facing guardian illustrations as the player changes guardian. Aegis uses the standing pose with the blue barrier. The Ascension rail uses a shared temple illustration, and the arena comes from the existing guardian-specific stage data.
 ## Aurora City on Sky Island — Codex, 2026-12-03
 
+The moored player airship is 25% wider and the merchant airship is 22% wider. Their anchors keep the larger art clear of the floating harbor and training-ground plaques. [Desktop comparison](docs/reviews/aurora-airship-scale/comparison.jpg)
+
 The Aurora City art is live on `/island`. Eight authored plots keep their gameplay IDs and progression. The city layout JSON maps landmark and ship art, label and hit positions, station spots, approach nodes and local light effects. The original plaque frame is still used for live Thai labels. The canvas renderer draws cyan-green aurora, rear clouds, stars and foreground mist. The articulated whale travels during seconds 1–14 of each 34-second cycle, followed by the fox at seconds 18–27. Lite mode keeps both passes with simpler atmospheric effects. [Desktop review](docs/reviews/aurora-city/README.md)
 
 ## Sky City champagne location plaques — Codex
