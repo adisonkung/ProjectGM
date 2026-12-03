@@ -2,7 +2,6 @@ import {
   AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, input, NgZone, OnDestroy, output, signal, untracked, viewChild,
 } from '@angular/core';
 import { BUILDING_BY_ID } from '../core/data/island-layout';
-import { CitadelFrameComponent } from '../shared/citadel-frame.component';
 import { CitadelIconComponent } from '../shared/citadel-icon.component';
 import { PreloadService } from '../core/services/preload.service';
 import { SKY_ZOOM, SKY_BASE, SKY_FX, SKY_HERO_SCALE, SKY_MASKS, SKY_NODES, SKY_PAD, SKY_PLOTS, SKY_SPAWN, SKY_SPIRE, SKY_WORLD } from '../core/data/sky-city';
@@ -31,7 +30,7 @@ const SPIRE_STAGE = [
  */
 @Component({
   selector: 'app-sky-city',
-  imports: [IslandHeroComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent],
+  imports: [IslandHeroComponent, IconComponent, CitadelIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sky-city.component.html',
   styleUrl: './sky-city.component.scss',
@@ -57,7 +56,6 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   readonly base = SKY_BASE;
   readonly spire = SKY_SPIRE;
   readonly fx = SKY_FX;
-  readonly towerPlot = SKY_PLOTS['tower'];
   readonly masks = SKY_MASKS;
   readonly heroScale = SKY_HERO_SCALE;
   /** speech bubbles sit this far (world px) above a hero's feet */

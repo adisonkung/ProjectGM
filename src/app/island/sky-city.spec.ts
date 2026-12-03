@@ -6,7 +6,6 @@ import { SKY_EDGES, SKY_NODES, SKY_PLOTS, SKY_SPAWN, SKY_WORLD } from '../core/d
 import { newGameState } from '../core/data/starter';
 import { normalizeIsland } from '../core/rules/island';
 import { slotsOf, STATION_DEFS, STATION_MAX_LEVEL } from '../core/rules/stations';
-import { IslandService } from '../core/services/island.service';
 import { SaveService } from '../core/services/save.service';
 import { IslandComponent } from '../pages/island/island.component';
 import { cityPath, CitySim } from './city-sim';
@@ -75,21 +74,14 @@ describe('Sky City — hero roaming', () => {
 });
 
 describe('Sky City — map choice', () => {
-  it('the Sky City is the default map; a classic theme switches to the classic island; map survives save → load', () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const save = TestBed.inject(SaveService);
-    const isl = TestBed.inject(IslandService);
-    save.reset();
-    expect(isl.isCity()).toBeTrue();
-    expect(isl.setTheme('frozen_kingdom')).toBeTrue();
-    expect(isl.isCity()).toBeFalse();
-    expect(isl.island().themeId).toBe('frozen_kingdom');
-    const s = save.state();
-    expect(normalizeIsland(JSON.parse(JSON.stringify(s.island)), s).map).toBe('classic');
-    isl.setMap('city');
-    expect(isl.isCity()).toBeTrue();
-    expect(isl.island().themeId).toBe('frozen_kingdom'); // the classic theme is remembered for later
-    expect(normalizeIsland({ ...newGameState().island!, map: 'nope' as never }, s).map).toBeUndefined();
+  it('migrates a classic save and removes pending events for the retired challenge board', () => {
+    const state = newGameState();
+    const legacy = { ...state.island!, map: 'classic' as const, themeId: 'frozen_kingdom',
+      pendingEvents: [{ type: 'BUILDING_UNLOCKED' as const, buildingId: 'challenge_board', stage: 1, floor: 9 }] };
+    const result = normalizeIsland(legacy, state);
+    expect(result.map).toBeUndefined();
+    expect(result.buildingProgression['challenge_board']).toBeUndefined();
+    expect(result.pendingEvents).toEqual([]);
   });
 
   it('the island page draws the Sky City: base art, unlocked landmarks, every plate; a reveal makes the landmark rise', async () => {
@@ -120,13 +112,6 @@ describe('Sky City — map choice', () => {
     c.phase.set('reveal');
     f.detectChanges();
     expect(el.querySelector('img.landmark.rise[src*="training_ground"]')).not.toBeNull();
-    // Cosmetic map switching keeps progression intact and exposes the chosen playable scene.
-    const beforeSwitch = { ...save.state().island, map: null };
-    c.setMap('classic');
-    f.detectChanges();
-    expect({ ...save.state().island, map: null }).toEqual(beforeSwitch);
-    expect(el.querySelector('app-island-scene')).not.toBeNull();
-    expect(el.querySelector('app-sky-city')).toBeNull();
     f.destroy();
   });
 });

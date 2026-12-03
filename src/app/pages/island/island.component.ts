@@ -1,12 +1,11 @@
 import { AccountService } from '../../core/services/account.service';
 import { Component, computed, effect, ElementRef, HostListener, inject, NgZone, OnDestroy, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { BUILDING_BY_ID, ISLAND_BUILDINGS, PLOT_BY_ID } from '../../core/data/island-layout';
-import { ISLAND_THEMES, themeOf } from '../../core/data/island-themes';
+import { BUILDING_BY_ID, ISLAND_BUILDINGS } from '../../core/data/island-layout';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import { CLASS_NAME } from '../../core/data/classes';
 import { STAGES } from '../../core/data/stages';
-import { IslandBuildingState, IslandEvent, IslandThemeDefinition } from '../../core/models/island';
+import { IslandBuildingState, IslandEvent } from '../../core/models/island';
 import { actionUnlockFloor, islandStageName, unlockFloorOf } from '../../core/rules/island';
 import { EXP, GOLD, isStation, STATION_BY_ID, STATION_DEFS, STATION_MAX_LEVEL, capHoursOf, outputMultOf, slotsOf, stationOfHero, stationRate, stationView, StationView, suits } from '../../core/rules/stations';
 import { ALCHEMY_GROUPS, ALCHEMY_RECIPES, AlchemyGroup, maxCrafts, recipeOpen } from '../../core/rules/alchemy';
@@ -15,12 +14,11 @@ import { boughtSlots, merchantNew, merchantSeed, merchantStock, merchantWindow, 
 import { itemNameTh } from '../../core/rules/bag';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { DungeonRewardIconComponent } from '../dungeons/dungeon-reward-icon.component';
-import { CITY_SPOTS, CLASSIC_SPOTS, StationHero, StationSim } from '../../island/station-sim';
+import { CITY_SPOTS, StationHero, StationSim } from '../../island/station-sim';
 import { IslandService } from '../../core/services/island.service';
 import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
 import { IslandHeroView } from '../../island/island-hero.component';
-import { IslandSceneComponent } from '../../island/island-scene.component';
 import { SkyCityComponent } from '../../island/sky-city.component';
 import { SKY_PLOTS } from '../../core/data/sky-city';
 import { HeroPortraitComponent } from '../../shared/hero-portrait.component';
@@ -58,7 +56,7 @@ const EVENT_TITLE: Record<IslandEvent['type'], string> = {
  */
 @Component({
   selector: 'app-island',
-  imports: [AirshipPreviewComponent, HeroStarsComponent, CollectionHeaderComponent, DungeonRewardIconComponent, A11yModule, TowerOrnamentComponent, IslandDetailArtComponent, IslandSceneComponent, SkyCityComponent, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent, RouterLink],
+  imports: [AirshipPreviewComponent, HeroStarsComponent, CollectionHeaderComponent, DungeonRewardIconComponent, A11yModule, TowerOrnamentComponent, IslandDetailArtComponent, SkyCityComponent, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent, RouterLink],
   templateUrl: './island.component.html',
   styleUrls: ['./island.component.scss', './island-stations.scss'],
   host: { '[style.--k]': 'uiScale()' },
@@ -92,36 +90,12 @@ export class IslandComponent implements OnInit, OnDestroy {
   onFullscreenChange(): void {
     this.isFull.set(!!document.fullscreenElement);
   }
-  readonly theme = computed(() => themeOf(this.island().themeId));
-  /** cosmetic themes the player can switch between (visual only) */
-  readonly themes = Object.values(ISLAND_THEMES);
-  setTheme(id: string): void {
-    this.isl.setTheme(id);
-  }
-  /** Sky City (default) or the classic island */
-  readonly isCity = this.isl.isCity;
   readonly towerStage = computed(() => this.island().towerVisualStage);
-  setMap(m: 'city' | 'classic'): void {
-    this.isl.setMap(m);
-  }
-  readonly themeSheet = signal(false);
-  readonly sheetsOpen = computed(() => !!this.selectedBuilding() || this.selectedHero() !== null || this.themeSheet());
+  readonly sheetsOpen = computed(() => !!this.selectedBuilding() || this.selectedHero() !== null);
   @HostListener('document:keydown.escape')
   onSheetEscape(): void {
     if (this.picker()) this.closePicker();
     else if (this.sheetsOpen() || this.drawer() || this.board() || this.merchantOpen() || this.alchemyOpen() || this.dockPage()) this.closeSheets();
-  }
-  openThemes(): void {
-    this.closeSheets();
-    this.themeSheet.set(true);
-  }
-  /** picker preview: the theme's own sky + tower art */
-  previewOf(t: IslandThemeDefinition): string {
-    const sky = t.assets['bg.sky'];
-    return sky ? `url(${sky.src})` : 'none';
-  }
-  towerOf(t: IslandThemeDefinition): string | null {
-    return t.assets['building.tower.base.active']?.src ?? null;
   }
   readonly cleared = computed(() => this.save.state().cleared);
   readonly totalFloors = STAGES.length;
@@ -174,9 +148,7 @@ export class IslandComponent implements OnInit, OnDestroy {
     if (this.enteringTower()) return SKY_PLOTS['tower'].focus;
     const ev = this.current();
     if (!ev?.buildingId) return null;
-    if (this.isCity()) return SKY_PLOTS[ev.buildingId]?.focus ?? null;
-    const p = PLOT_BY_ID[BUILDING_BY_ID[ev.buildingId].plotId];
-    return { x: p.position.x, y: p.position.y - p.buildingBounds.h / 2 };
+    return SKY_PLOTS[ev.buildingId]?.focus ?? null;
   });
   readonly fxBuilding = computed(() => (this.phase() === 'reveal' ? this.current()?.buildingId ?? null : null));
 
@@ -246,7 +218,6 @@ export class IslandComponent implements OnInit, OnDestroy {
     // island heroes = the stationed heroes only, each by its own building (rebuilt when a line-up changes)
     effect(() => {
       const crew = this.crewKey();
-      this.isCity();
       untracked(() => this.buildSim(crew));
     });
     // produce ticks on screen
@@ -281,7 +252,7 @@ export class IslandComponent implements OnInit, OnDestroy {
       const t = h && HERO_BY_ID[h.templateId];
       return t ? [{ uid, templateId: t.id, cls: t.cls, buildingId, slot }] : [];
     }));
-    this.sim = new StationSim(crew, this.isCity() ? CITY_SPOTS : CLASSIC_SPOTS);
+    this.sim = new StationSim(crew, CITY_SPOTS);
     this.publish();
   }
 
@@ -309,7 +280,7 @@ export class IslandComponent implements OnInit, OnDestroy {
       phase: (this.cycle * (h.walking ? 2.4 : 0.5) + i * 0.37) % 1, interacting: h.currentState === 'BUILDING_IDLE',
       emote: this.emoteOf(h.heroId, h.buildingId),
       // in front of its own building even when standing inside the landmark's art box (training yard, forge yard)
-      ...(this.isCity() && SKY_PLOTS[h.buildingId]?.art ? { z: Math.max(10 + Math.round(h.currentPosition.y), 11 + SKY_PLOTS[h.buildingId].art!.z) } : {}),
+      ...(SKY_PLOTS[h.buildingId]?.art ? { z: Math.max(10 + Math.round(h.currentPosition.y), 11 + SKY_PLOTS[h.buildingId].art!.z) } : {}),
     }));
     this.zone.run(() => this.heroViews.set(views));
   }
@@ -382,7 +353,7 @@ export class IslandComponent implements OnInit, OnDestroy {
   private readonly dockGroups: [string, string[]][] = [
     ['ฝึกฝน', ['training_ground', 'skill_shrine', 'ascension_shrine']],
     ['ผลิต & พักผ่อน', ['equipment_workshop', 'hero_hall']],
-    ['ผจญภัย', ['challenge_board', 'expedition_dock', 'endgame_facility']],
+    ['ผจญภัย', ['expedition_dock', 'endgame_facility']],
   ];
   readonly dock = computed(() => {
     const d = this.display(), c = this.cleared(), st = this.stations(), ruins = new Set(this.usableRuins());
@@ -647,7 +618,6 @@ export class IslandComponent implements OnInit, OnDestroy {
     this.drawer.set(null);
     this.board.set(false);
     this.selectedHero.set(null);
-    this.themeSheet.set(false);
     this.selectedBuilding.set(id);
   }
   tapHero(uid: number): void {
@@ -669,7 +639,6 @@ export class IslandComponent implements OnInit, OnDestroy {
     this.closePicker();
     this.selectedBuilding.set(null);
     this.selectedHero.set(null);
-    this.themeSheet.set(false);
   }
   go(route: string, query?: Record<string, string | number>): void {
     this.router.navigate([route], { queryParams: query });
@@ -685,7 +654,7 @@ export class IslandComponent implements OnInit, OnDestroy {
         .then(ok => { if (!ok) this.enteringTower.set(false); }, () => this.enteringTower.set(false));
     };
     const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || !this.isCity()) enter();
+    if (reduced) enter();
     else this.entranceTimer = setTimeout(enter, 480);
   }
   setMain(uid: number): void {

@@ -18,7 +18,7 @@ interface LayoutJson {
   nodes: Record<string, XY>;
   edges: [string, string][];
   fx: {
-    spireTip: XY; spireRing: [number, number, number, number]; spireAura: XY; spireBox: [number, number, number, number];
+    towerGate: XY; spireTip: XY; spireRing: [number, number, number, number]; spireAura: XY; spireBox: [number, number, number, number];
     fountains: XY[]; forgeSmoke: XY[]; forgeFire: XY; templeHalo: XY;
   };
 }
@@ -73,6 +73,7 @@ export const SKY_SPAWN = L.spawn;
 
 const pt = ([px, py]: XY) => ({ x: px, y: y(py) });
 export const SKY_FX = {
+  towerGate: pt(L.fx.towerGate),
   spireTip: pt(L.fx.spireTip),
   spireRing: { x: L.fx.spireRing[0], y: y(L.fx.spireRing[1]), rx: L.fx.spireRing[2], ry: L.fx.spireRing[3] },
   spireAura: pt(L.fx.spireAura),

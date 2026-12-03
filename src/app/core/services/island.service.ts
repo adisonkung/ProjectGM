@@ -1,6 +1,6 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { IslandVisitView, PlayerIsland } from '../models/island';
-import { islandVisitView, normalizeIsland, setMainHero, setTheme, syncIsland } from '../rules/island';
+import { islandVisitView, normalizeIsland, setMainHero, syncIsland } from '../rules/island';
 import { SaveService } from './save.service';
 import { MissionService } from './mission.service';
 import { assignHero, autoAssign, collectStations, removeHero, upgradeStation } from '../rules/stations';
@@ -19,17 +19,6 @@ export class IslandService {
     return s.island ?? normalizeIsland(undefined, s);
   });
   readonly mainHeroUid = computed(() => this.island().mainIslandHeroId);
-  /** the Sky City is the default home map; 'classic' = the procedural forest island with cosmetic themes */
-  readonly isCity = computed(() => this.island().map !== 'classic');
-
-  setMap(map: 'city' | 'classic'): void {
-    this.save.update(st => {
-      const isl = st.island ?? this.island();
-      const { map: _old, ...rest } = isl;
-      return { ...st, island: map === 'classic' ? { ...rest, map: 'classic' } : rest };
-    });
-  }
-
   /**
    * "Return to Island": compare the saved snapshot with tower progress, queue new progression events, persist.
    * Returns how many events were added.
@@ -55,13 +44,6 @@ export class IslandService {
     const s = this.save.state();
     const next = setMainHero(this.island(), s.heroes, uid);
     if (next) this.save.update(st => ({ ...st, island: next }));
-    return !!next;
-  }
-
-  /** a cosmetic theme belongs to the classic island — choosing one switches the map to classic */
-  setTheme(themeId: string): boolean {
-    const next = setTheme(this.island(), themeId);
-    if (next) this.save.update(st => ({ ...st, island: { ...next, map: 'classic' } }));
     return !!next;
   }
 

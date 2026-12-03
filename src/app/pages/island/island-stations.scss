@@ -10,13 +10,13 @@
 
 // ---------------------------------------------------------------- airship merchant (world px inside the sky city)
 @keyframes ship-bob { 0%, 100% { transform: translate(0, 0) rotate(-1.2deg); } 50% { transform: translate(-18px, 14px) rotate(1deg); } }
-.airship { position: absolute; z-index: 3; left: 2490px; top: 110px; width: 420px; height: 308px; padding: 0; border: 0; background: none; cursor: pointer;
+.airship { position: absolute; z-index: 3; left: 530px; top: 32px; width: 420px; height: 308px; padding: 0; border: 0; background: none; cursor: pointer;
   animation: ship-bob 7s ease-in-out infinite; filter: drop-shadow(0 18px 18px rgba(20,30,60,.35));
   > img, > app-airship-preview { width: 100%; height: 100%; pointer-events: none; }
   &:hover > :is(img, app-airship-preview), &:focus-visible > :is(img, app-airship-preview) { filter: brightness(1.12) drop-shadow(0 0 16px rgba(255,220,150,.8)); }
   &:focus-visible { outline: none; } }
-.ship-sign { position: absolute; left: 50%; top: 100%; transform: scale(var(--label-scale, 1)) translate(-50%, 4px); transform-origin: 0 0; display: flex; gap: 6px; align-items: center;
-  padding: 5px 14px; border-radius: 12px; white-space: nowrap; background: #120e0ae6; box-shadow: 0 0 0 1.5px $gold, 0 6px 14px rgba(0,0,0,.4);
+.ship-sign { position: absolute; left: 50%; top: 82%; transform: scale(var(--label-scale, 1)) translate(-50%, 4px); transform-origin: 0 0; display: flex; gap: 6px; align-items: center;
+  padding: 3px 9px; border: 1px solid #e1c68a7d; border-radius: 20px; white-space: nowrap; background: #162334f5; box-shadow: 0 2px 7px #101a3159;
   b { font: 700 13px $serif; color: #ffe7b0; } em { font-style: normal; font-size: 11px; font-weight: 700; padding: 0 7px; border-radius: 7px; color: #2a1d0c; background: #ffd79a; } }
 .airship.fresh .ship-sign { animation: pulse2 2s ease-in-out infinite; }
 

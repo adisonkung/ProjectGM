@@ -37,6 +37,10 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 ### Ascension guardian art · Desktop
 
 - The Ascension Codex switches between the three left-facing guardian illustrations as the player changes guardian. Aegis uses the standing pose with the blue barrier. The Ascension rail uses a shared temple illustration, and the arena comes from the existing guardian-specific stage data.
+## Sky City cleanup — Codex, 2026-12-03
+
+Sky City is the only playable island. Existing saves load into the city, and retired challenge-board progression and events are filtered on load. The training grounds host the practice link. The old theme packs are excluded from the application build. Compact city markers sit above the roofs and share the building hit target. The gate FX keeps its own anchor, and the merchant uses the open western sky.
+
 ## Illustrated Home icons — Codex, 2026-12-01
 
 Replaces the remaining functional Home glyphs with a 16-piece generated icon set matched to the existing K7 materials and palette. The asset-backed menu, profile ornaments, wallet, activity badges, bag, news and mailbox share the Home glyph component. Its one-shot sheen plays on pointer or keyboard interaction and respects reduced motion. The original generated atlas is under `assets/ui/home-k7/glyphs/` and individual WebPs can be restored with `python tools/ui/export_home_glyphs.py`. Existing Home button and dialog behavior is preserved. [Desktop before and after](docs/reviews/home-glyphs/index.html).

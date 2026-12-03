@@ -1,5 +1,9 @@
 # Current Development State
 
+## Sky City cleanup — Codex, 2026-12-03
+
+The playable island is Sky City. Legacy classic saves migrate on load and the build excludes the six classic asset packs. The challenge board is retired and the practice link is available from the training grounds. The compact floating labels share the building hit targets. [Desktop comparison](reviews/sky-city-cleanup/comparison.jpg).
+
 ## Airship station refresh — Codex, 2026-12-03
 
 The Sky Island dock has 19 ship presets, including three new integrated fantasy aircraft. Moon Court migrates to the redesigned classic, an existing flag carries forward, and each adjustable ship draws its rigging behind its painted parts. The enlarged player ship floats higher, the merchant has a new gilded hull, and both station destinations have matching illustrated covers. [Desktop comparison](reviews/airship-station-refresh/index.html).
