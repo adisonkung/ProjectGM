@@ -28,7 +28,11 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public"
+                "input": "public",
+                "ignore": [
+                  "island/{default_forest,frozen_kingdom,sakura_sanctuary,cursed_hollow,celestial_isle,desert_oasis}/**",
+                  "island/sky_city/b_challenge_board.webp"
+                ]
               }
             ],
             "styles": [

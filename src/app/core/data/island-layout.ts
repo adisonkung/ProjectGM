@@ -115,7 +115,10 @@ export const ISLAND_BUILDINGS: IslandBuildingDefinition[] = [
     description: 'ฝึกฮีโร่รับ EXP และยา — Training Ground',
     unlockRequirement: { type: 'TOWER_FLOOR', floor: 3 }, navigationTarget: 'a_front', availableThemeSkins: ['forest_training'],
     visualStages: [st(0, 0, 'ลานรกร้าง', 0), st(1, 3, 'ลานฝึก', 1), st(2, 6, 'สนามฝึก', 2), st(3, 9, 'ค่ายฝึกรบ', 3)],
-    actions: [{ label: 'Training Ground', route: '/dungeons/training', icon: 'shield', unlockFloor: 0 }],
+    actions: [
+      { label: 'Training Ground', route: '/dungeons/training', icon: 'shield', unlockFloor: 0 },
+      { label: 'สนามซ้อม', route: '/lab', icon: 'lab', unlockFloor: 0 },
+    ],
   },
   {
     id: 'hero_hall', plotId: 'PLOT_E', buildingType: 'HERO_HALL', name: 'โรงเตี๊ยม', interactionType: 'HERO_HALL',
@@ -150,13 +153,6 @@ export const ISLAND_BUILDINGS: IslandBuildingDefinition[] = [
     actions: [{ label: 'อัปสกิล (ฮีโร่)', route: '/heroes', icon: 'book', unlockFloor: 0 }, { label: 'Skill Trial', route: '/dungeons/trial', icon: 'scroll', unlockFloor: 4 }],
   },
   {
-    id: 'challenge_board', plotId: 'PLOT_H', buildingType: 'CHALLENGE_BOARD', name: 'กระดานท้าทาย', interactionType: 'CHALLENGE',
-    description: 'เตรียมทัพก่อนชั้นท้าย ๆ — (อนาคต) ภารกิจท้าทาย',
-    unlockRequirement: { type: 'TOWER_FLOOR', floor: 9 }, navigationTarget: 'h_front', availableThemeSkins: ['forest_board'],
-    visualStages: [st(0, 0, 'ป้ายหักโค่น', 0), st(1, 9, 'กระดานท้าทาย', 1)],
-    actions: [{ label: 'จัดทัพ', route: '/team', icon: 'team', unlockFloor: 0 }, { label: 'สนามซ้อม', route: '/lab', icon: 'lab', unlockFloor: 0 }],
-  },
-  {
     id: 'endgame_facility', plotId: 'PLOT_F', buildingType: 'ENDGAME_FACILITY', name: 'อนุสรณ์ผู้พิชิต', interactionType: 'FUTURE', future: true,
     description: 'สิ่งก่อสร้างหลังพิชิตหอคอย — โหมดท้าทายขั้นสูงจะเปิดในอนาคต',
     unlockRequirement: { type: 'TOWER_FLOOR', floor: 10 }, navigationTarget: 'f_front', availableThemeSkins: ['forest_memorial'],
@@ -167,8 +163,8 @@ export const ISLAND_BUILDINGS: IslandBuildingDefinition[] = [
     // user 2026-11-30: the island's airship station — event islands (later) + decorate your own airship (island/airship-art.ts)
     id: 'expedition_dock', plotId: 'PLOT_G', buildingType: 'EXPEDITION_DOCK', name: 'สถานีเรือเหาะ', interactionType: 'FUTURE',
     description: 'จอดเรือเหาะของเกาะ — ตกแต่งเรือของคุณ และออกเดินทางไปเกาะกิจกรรม',
-    unlockRequirement: { type: 'TOWER_FLOOR', floor: 10 }, navigationTarget: 'g_front', availableThemeSkins: ['forest_dock'],
-    visualStages: [st(0, 0, 'ซากเรือเหาะ', 0), st(1, 10, 'สถานีเรือเหาะ', 1)],
+    unlockRequirement: { type: 'ALWAYS' }, navigationTarget: 'g_front', availableThemeSkins: ['forest_dock'],
+    visualStages: [st(1, 0, 'สถานีเรือเหาะ', 1)],
     actions: [],
   },
 ];
@@ -190,7 +186,7 @@ export const MAX_EXTRA_ROAMERS = 5;
 export const CLASS_HANGOUTS: Record<HeroClass, string[]> = {
   tank: ['equipment_workshop', 'training_ground'],
   fighter: ['training_ground'],
-  assassin: ['PLAZA_EDGE', 'challenge_board', 'tower'],
+  assassin: ['PLAZA_EDGE', 'tower'],
   archer: ['training_ground'],
   mage: ['skill_shrine'],
   healer: ['ascension_shrine', 'skill_shrine'],

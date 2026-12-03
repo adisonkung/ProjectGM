@@ -6,10 +6,10 @@ import { SKY_EDGES, SKY_NODES, SKY_PLOTS, SKY_SPAWN, SKY_WORLD } from '../core/d
 import { newGameState } from '../core/data/starter';
 import { normalizeIsland } from '../core/rules/island';
 import { slotsOf, STATION_DEFS, STATION_MAX_LEVEL } from '../core/rules/stations';
-import { IslandService } from '../core/services/island.service';
 import { SaveService } from '../core/services/save.service';
 import { IslandComponent } from '../pages/island/island.component';
 import { cityPath, CitySim } from './city-sim';
+import { auroraFlyby } from './sky-canvas';
 
 describe('Sky City — data', () => {
   it('every island building has a plot (hit, plate, focus, front node); every landmark except the tower has art', () => {
@@ -45,10 +45,22 @@ describe('Sky City — data', () => {
     }
   });
 
-  it('the walking graph is connected (both satellite islets reachable over the chain bridges)', () => {
+  it('the walking graph connects the alchemy terrace and the harbor', () => {
     for (const [a, b] of SKY_EDGES) expect(SKY_NODES[a] && SKY_NODES[b]).withContext(`${a}-${b}`).toBeTruthy();
     for (const id of Object.keys(SKY_NODES)) expect(cityPath(SKY_SPAWN, id)).withContext(id).not.toBeNull();
     expect(cityPath('temple_c', 'harbor_c')!.length).toBeGreaterThan(4);
+  });
+});
+
+describe('Aurora City — ambient flybys', () => {
+  it('separates both passes with clear sky and restarts the cycle', () => {
+    expect(auroraFlyby(0)).toBeNull();
+    expect(auroraFlyby(7.5)).toEqual({ kind: 'whale', progress: .5 });
+    expect(auroraFlyby(14)).toBeNull();
+    expect(auroraFlyby(17.99)).toBeNull();
+    expect(auroraFlyby(22.5)).toEqual({ kind: 'fox', progress: .5 });
+    expect(auroraFlyby(27)).toBeNull();
+    expect(auroraFlyby(41.5)).toEqual({ kind: 'whale', progress: .5 });
   });
 });
 
@@ -75,21 +87,14 @@ describe('Sky City — hero roaming', () => {
 });
 
 describe('Sky City — map choice', () => {
-  it('the Sky City is the default map; a classic theme switches to the classic island; map survives save → load', () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const save = TestBed.inject(SaveService);
-    const isl = TestBed.inject(IslandService);
-    save.reset();
-    expect(isl.isCity()).toBeTrue();
-    expect(isl.setTheme('frozen_kingdom')).toBeTrue();
-    expect(isl.isCity()).toBeFalse();
-    expect(isl.island().themeId).toBe('frozen_kingdom');
-    const s = save.state();
-    expect(normalizeIsland(JSON.parse(JSON.stringify(s.island)), s).map).toBe('classic');
-    isl.setMap('city');
-    expect(isl.isCity()).toBeTrue();
-    expect(isl.island().themeId).toBe('frozen_kingdom'); // the classic theme is remembered for later
-    expect(normalizeIsland({ ...newGameState().island!, map: 'nope' as never }, s).map).toBeUndefined();
+  it('migrates a classic save and removes pending events for the retired challenge board', () => {
+    const state = newGameState();
+    const legacy = { ...state.island!, map: 'classic' as const, themeId: 'frozen_kingdom',
+      pendingEvents: [{ type: 'BUILDING_UNLOCKED' as const, buildingId: 'challenge_board', stage: 1, floor: 9 }] };
+    const result = normalizeIsland(legacy, state);
+    expect(result.map).toBeUndefined();
+    expect(result.buildingProgression['challenge_board']).toBeUndefined();
+    expect(result.pendingEvents).toEqual([]);
   });
 
   it('the island page draws the Sky City: base art, unlocked landmarks, every plate; a reveal makes the landmark rise', async () => {
@@ -108,10 +113,11 @@ describe('Sky City — map choice', () => {
     expect(el.querySelector('.citadel-vista')).toBeNull();
     expect(el.querySelector('app-sky-city')).not.toBeNull();
     expect(el.querySelector('app-island-scene')).toBeNull();
-    expect(el.querySelector('img.base[src*="sky_city/base"]')).not.toBeNull();
+    expect(el.querySelector('img.base[src*="aurora_city/base"]')).not.toBeNull();
     const unlocked = ISLAND_BUILDINGS.filter(b => b.id !== 'tower' && c.display()[b.id].isUnlocked).length;
     expect(el.querySelectorAll('img.landmark').length).toBe(unlocked);
     expect(el.querySelectorAll('.plate').length).toBe(ISLAND_BUILDINGS.length);
+    expect(el.querySelectorAll('.plate app-icon, .plate app-citadel-icon').length).toBe(0);
     expect(el.querySelectorAll('svg.circle').length).toBe(ISLAND_BUILDINGS.length - 1 - unlocked);
     // focus / reveal: the training yard rises
     save.update(s => ({ ...s, island: { ...s.island!, pendingEvents: [{ type: 'BUILDING_UNLOCKED', buildingId: 'training_ground', stage: 1, floor: 3 }] } }));
@@ -120,13 +126,6 @@ describe('Sky City — map choice', () => {
     c.phase.set('reveal');
     f.detectChanges();
     expect(el.querySelector('img.landmark.rise[src*="training_ground"]')).not.toBeNull();
-    // Cosmetic map switching keeps progression intact and exposes the chosen playable scene.
-    const beforeSwitch = { ...save.state().island, map: null };
-    c.setMap('classic');
-    f.detectChanges();
-    expect({ ...save.state().island, map: null }).toEqual(beforeSwitch);
-    expect(el.querySelector('app-island-scene')).not.toBeNull();
-    expect(el.querySelector('app-sky-city')).toBeNull();
     f.destroy();
   });
 });

@@ -1,28 +1,26 @@
 import { AccountService } from '../../core/services/account.service';
 import { Component, computed, effect, ElementRef, HostListener, inject, NgZone, OnDestroy, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { BUILDING_BY_ID, ISLAND_BUILDINGS, PLOT_BY_ID } from '../../core/data/island-layout';
-import { ISLAND_THEMES, themeOf } from '../../core/data/island-themes';
+import { BUILDING_BY_ID, ISLAND_BUILDINGS } from '../../core/data/island-layout';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import { CLASS_NAME } from '../../core/data/classes';
 import { STAGES } from '../../core/data/stages';
-import { IslandBuildingState, IslandEvent, IslandThemeDefinition } from '../../core/models/island';
+import { IslandBuildingState, IslandEvent } from '../../core/models/island';
 import { actionUnlockFloor, islandStageName, unlockFloorOf } from '../../core/rules/island';
 import { EXP, GOLD, isStation, STATION_BY_ID, STATION_DEFS, STATION_MAX_LEVEL, capHoursOf, outputMultOf, slotsOf, stationOfHero, stationRate, stationView, StationView, suits } from '../../core/rules/stations';
 import { ALCHEMY_GROUPS, ALCHEMY_RECIPES, AlchemyGroup, maxCrafts, recipeOpen } from '../../core/rules/alchemy';
-import { AIRSHIP_COLOR_SLOTS, AIRSHIP_COLORS, AIRSHIP_PARTS, AIRSHIP_SLOTS, AirshipLook, AirshipSlot, airshipDataUrl, normalizeAirship } from '../../island/airship-art';
+import { AIRSHIP_GAPS, AIRSHIP_INSIGNIA, AIRSHIP_PRESETS, AIRSHIP_SLOTS, AirshipGap, AirshipInsignia, AirshipLook, AirshipMount, airshipHasAdjustableMount, airshipLayers, normalizeAirship } from '../../island/airship-art';
 import { boughtSlots, merchantNew, merchantSeed, merchantStock, merchantWindow, msToRestock } from '../../core/rules/merchant';
 import { itemNameTh } from '../../core/rules/bag';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { DungeonRewardIconComponent } from '../dungeons/dungeon-reward-icon.component';
-import { CITY_SPOTS, CLASSIC_SPOTS, StationHero, StationSim } from '../../island/station-sim';
+import { CITY_SPOTS, StationHero, StationSim } from '../../island/station-sim';
 import { IslandService } from '../../core/services/island.service';
 import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
 import { IslandHeroView } from '../../island/island-hero.component';
-import { IslandSceneComponent } from '../../island/island-scene.component';
 import { SkyCityComponent } from '../../island/sky-city.component';
-import { SKY_PLOTS } from '../../core/data/sky-city';
+import { SKY_AIRSHIPS, SKY_PLOTS } from '../../core/data/sky-city';
 import { HeroPortraitComponent } from '../../shared/hero-portrait.component';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -31,6 +29,7 @@ import { CitadelIconComponent } from '../../shared/citadel-icon.component';
 import { heroArt } from '../../core/data/hero-art';
 import { A11yModule } from '@angular/cdk/a11y';
 import { TowerOrnamentComponent } from '../tower/tower-ornament.component';
+import { AirshipPreviewComponent } from '../../island/airship-preview.component';
 import { IslandDetailArtComponent } from './island-detail-art.component';
 
 /** state a building showed before an event (pending events are revealed on screen one at a time) */
@@ -57,7 +56,7 @@ const EVENT_TITLE: Record<IslandEvent['type'], string> = {
  */
 @Component({
   selector: 'app-island',
-  imports: [HeroStarsComponent, CollectionHeaderComponent, DungeonRewardIconComponent, A11yModule, TowerOrnamentComponent, IslandDetailArtComponent, IslandSceneComponent, SkyCityComponent, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent, RouterLink],
+  imports: [AirshipPreviewComponent, HeroStarsComponent, CollectionHeaderComponent, DungeonRewardIconComponent, A11yModule, TowerOrnamentComponent, IslandDetailArtComponent, SkyCityComponent, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent, RouterLink],
   templateUrl: './island.component.html',
   styleUrls: ['./island.component.scss', './island-stations.scss'],
   host: { '[style.--k]': 'uiScale()' },
@@ -91,36 +90,12 @@ export class IslandComponent implements OnInit, OnDestroy {
   onFullscreenChange(): void {
     this.isFull.set(!!document.fullscreenElement);
   }
-  readonly theme = computed(() => themeOf(this.island().themeId));
-  /** cosmetic themes the player can switch between (visual only) */
-  readonly themes = Object.values(ISLAND_THEMES);
-  setTheme(id: string): void {
-    this.isl.setTheme(id);
-  }
-  /** Sky City (default) or the classic island */
-  readonly isCity = this.isl.isCity;
   readonly towerStage = computed(() => this.island().towerVisualStage);
-  setMap(m: 'city' | 'classic'): void {
-    this.isl.setMap(m);
-  }
-  readonly themeSheet = signal(false);
-  readonly sheetsOpen = computed(() => !!this.selectedBuilding() || this.selectedHero() !== null || this.themeSheet());
+  readonly sheetsOpen = computed(() => !!this.selectedBuilding() || this.selectedHero() !== null);
   @HostListener('document:keydown.escape')
   onSheetEscape(): void {
     if (this.picker()) this.closePicker();
     else if (this.sheetsOpen() || this.drawer() || this.board() || this.merchantOpen() || this.alchemyOpen() || this.dockPage()) this.closeSheets();
-  }
-  openThemes(): void {
-    this.closeSheets();
-    this.themeSheet.set(true);
-  }
-  /** picker preview: the theme's own sky + tower art */
-  previewOf(t: IslandThemeDefinition): string {
-    const sky = t.assets['bg.sky'];
-    return sky ? `url(${sky.src})` : 'none';
-  }
-  towerOf(t: IslandThemeDefinition): string | null {
-    return t.assets['building.tower.base.active']?.src ?? null;
   }
   readonly cleared = computed(() => this.save.state().cleared);
   readonly totalFloors = STAGES.length;
@@ -173,9 +148,7 @@ export class IslandComponent implements OnInit, OnDestroy {
     if (this.enteringTower()) return SKY_PLOTS['tower'].focus;
     const ev = this.current();
     if (!ev?.buildingId) return null;
-    if (this.isCity()) return SKY_PLOTS[ev.buildingId]?.focus ?? null;
-    const p = PLOT_BY_ID[BUILDING_BY_ID[ev.buildingId].plotId];
-    return { x: p.position.x, y: p.position.y - p.buildingBounds.h / 2 };
+    return SKY_PLOTS[ev.buildingId]?.focus ?? null;
   });
   readonly fxBuilding = computed(() => (this.phase() === 'reveal' ? this.current()?.buildingId ?? null : null));
 
@@ -245,7 +218,6 @@ export class IslandComponent implements OnInit, OnDestroy {
     // island heroes = the stationed heroes only, each by its own building (rebuilt when a line-up changes)
     effect(() => {
       const crew = this.crewKey();
-      this.isCity();
       untracked(() => this.buildSim(crew));
     });
     // produce ticks on screen
@@ -280,7 +252,7 @@ export class IslandComponent implements OnInit, OnDestroy {
       const t = h && HERO_BY_ID[h.templateId];
       return t ? [{ uid, templateId: t.id, cls: t.cls, buildingId, slot }] : [];
     }));
-    this.sim = new StationSim(crew, this.isCity() ? CITY_SPOTS : CLASSIC_SPOTS);
+    this.sim = new StationSim(crew, CITY_SPOTS);
     this.publish();
   }
 
@@ -308,7 +280,7 @@ export class IslandComponent implements OnInit, OnDestroy {
       phase: (this.cycle * (h.walking ? 2.4 : 0.5) + i * 0.37) % 1, interacting: h.currentState === 'BUILDING_IDLE',
       emote: this.emoteOf(h.heroId, h.buildingId),
       // in front of its own building even when standing inside the landmark's art box (training yard, forge yard)
-      ...(this.isCity() && SKY_PLOTS[h.buildingId]?.art ? { z: Math.max(10 + Math.round(h.currentPosition.y), 11 + SKY_PLOTS[h.buildingId].art!.z) } : {}),
+      ...(SKY_PLOTS[h.buildingId]?.art ? { z: Math.max(10 + Math.round(h.currentPosition.y), 11 + SKY_PLOTS[h.buildingId].art!.z) } : {}),
     }));
     this.zone.run(() => this.heroViews.set(views));
   }
@@ -381,7 +353,7 @@ export class IslandComponent implements OnInit, OnDestroy {
   private readonly dockGroups: [string, string[]][] = [
     ['ฝึกฝน', ['training_ground', 'skill_shrine', 'ascension_shrine']],
     ['ผลิต & พักผ่อน', ['equipment_workshop', 'hero_hall']],
-    ['ผจญภัย', ['challenge_board', 'expedition_dock', 'endgame_facility']],
+    ['ผจญภัย', ['expedition_dock', 'endgame_facility']],
   ];
   readonly dock = computed(() => {
     const d = this.display(), c = this.cleared(), st = this.stations(), ruins = new Set(this.usableRuins());
@@ -547,39 +519,39 @@ export class IslandComponent implements OnInit, OnDestroy {
   /** null = closed · home = the two big choices · event = event islands · decor = decorate the airship */
   readonly dockPage = signal<null | 'home' | 'event' | 'decor'>(null);
   readonly dockOpen = computed(() => !!this.display()['expedition_dock']?.isUnlocked);
+  readonly skyShips = SKY_AIRSHIPS;
   readonly airship = computed(() => normalizeAirship(this.island().airship));
-  readonly airshipUrl = computed(() => airshipDataUrl(this.airship()));
-  readonly airshipSlots = AIRSHIP_SLOTS;
-  readonly airshipColorSlots = AIRSHIP_COLOR_SLOTS;
-  readonly airshipColors = AIRSHIP_COLORS;
+  readonly savedShipLayers = computed(() => airshipLayers(this.airship()));
+  readonly airshipMount = computed(() => this.draft().mount);
+  readonly airshipGap = computed(() => this.draft().gap);
+  readonly airshipGaps = AIRSHIP_GAPS;
+  readonly airshipPresets = computed(() => AIRSHIP_PRESETS.map(preset => {
+    const look = { ...preset.look, mount: this.airshipMount(), gap: this.airshipGap() };
+    return { ...preset, look, layers: airshipLayers(look) };
+  }));
+  readonly activeAirshipPreset = computed(() => AIRSHIP_PRESETS.find(preset =>
+    AIRSHIP_SLOTS.every(slot => this.draft()[slot.id] === preset.look[slot.id])
+  )?.id);
+  readonly airshipInsignia = AIRSHIP_INSIGNIA;
+  readonly adjustableAirshipMount = computed(() => airshipHasAdjustableMount(this.draft()));
   readonly draft = signal<AirshipLook>(normalizeAirship(undefined));
-  readonly draftUrl = computed(() => airshipDataUrl(this.draft()));
-  readonly decorSlot = signal<AirshipSlot | 'color'>('envelope');
+  readonly draftLayers = computed(() => airshipLayers(this.draft()));
   readonly draftDirty = computed(() => JSON.stringify(this.draft()) !== JSON.stringify(this.airship()));
-  /** every part of the open slot, each drawn on the current draft */
-  readonly partChoices = computed(() => {
-    const slot = this.decorSlot();
-    if (slot === 'color') return [];
-    const d = this.draft();
-    return AIRSHIP_PARTS[slot].map(p => ({ ...p, on: d[slot] === p.id, url: airshipDataUrl({ ...d, [slot]: p.id }) }));
-  });
   openDock(): void {
     this.closeSheets();
     this.dockPage.set('home');
   }
   openDecor(): void {
     this.draft.set(this.airship());
-    this.decorSlot.set('envelope');
     this.dockPage.set('decor');
   }
-  setPart(slot: AirshipSlot, id: string): void { this.draft.update(d => ({ ...d, [slot]: id })); }
-  setColor(key: 'main' | 'accent' | 'hullColor', id: string): void { this.draft.update(d => ({ ...d, [key]: id })); }
+  setMount(mount: AirshipMount): void { this.draft.update(d => ({ ...d, mount })); }
+  setGap(gap: AirshipGap): void { this.draft.update(d => ({ ...d, gap })); }
+  setInsignia(insignia: AirshipInsignia): void { this.draft.update(d => ({ ...d, insignia })); }
+  selectAirshipPreset(look: AirshipLook): void { this.draft.set({ ...look, insignia: this.draft().insignia }); }
   randomAirship(): void {
-    const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
-    this.draft.set({
-      envelope: pick(AIRSHIP_PARTS.envelope).id, hull: pick(AIRSHIP_PARTS.hull).id, wings: pick(AIRSHIP_PARTS.wings).id, deco: pick(AIRSHIP_PARTS.deco).id,
-      main: pick(AIRSHIP_COLORS).id, accent: pick(AIRSHIP_COLORS).id, hullColor: pick(AIRSHIP_COLORS).id,
-    });
+    const choices = this.airshipPresets().filter(preset => preset.id !== this.activeAirshipPreset());
+    this.selectAirshipPreset(choices[Math.floor(Math.random() * choices.length)].look);
   }
   saveAirship(): void {
     this.isl.setAirship(this.draft());
@@ -647,7 +619,6 @@ export class IslandComponent implements OnInit, OnDestroy {
     this.drawer.set(null);
     this.board.set(false);
     this.selectedHero.set(null);
-    this.themeSheet.set(false);
     this.selectedBuilding.set(id);
   }
   tapHero(uid: number): void {
@@ -669,7 +640,6 @@ export class IslandComponent implements OnInit, OnDestroy {
     this.closePicker();
     this.selectedBuilding.set(null);
     this.selectedHero.set(null);
-    this.themeSheet.set(false);
   }
   go(route: string, query?: Record<string, string | number>): void {
     this.router.navigate([route], { queryParams: query });
@@ -685,7 +655,7 @@ export class IslandComponent implements OnInit, OnDestroy {
         .then(ok => { if (!ok) this.enteringTower.set(false); }, () => this.enteringTower.set(false));
     };
     const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || !this.isCity()) enter();
+    if (reduced) enter();
     else this.entranceTimer = setTimeout(enter, 480);
   }
   setMain(uid: number): void {

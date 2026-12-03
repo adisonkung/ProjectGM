@@ -8,9 +8,7 @@
 .world > *, .isle > * { position: absolute; }
 img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 
-// The sky (gradient art, sun, stars), far islands, cloud bank, whale, dragon, cloud seas, mist, birds, god rays, motes
-// and the island's water / crystal shimmer are drawn on the two canvases (sky-canvas.ts) — not DOM layers: thousands-of-
-// px-wide GPU layers ran Chrome out of tile memory on Retina screens (holes, stale blocks, stutter).
+// The sky and atmosphere use two viewport-sized canvases to keep texture memory bounded.
 
 // ---------------------------------------------------------------- island
 .isle { inset: 0; will-change: transform; }
@@ -27,7 +25,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .aura { z-index: 3; width: 680px; height: 900px; border-radius: 50%;
   background: radial-gradient(ellipse 50% 60% at 50% 55%, #b48cff66, #7a4fd833 40%, transparent 72%); mix-blend-mode: screen; animation: auraPulse 5s ease-in-out infinite; }
 .gold .aura { background: radial-gradient(ellipse 50% 60% at 50% 55%, #ffe39a88, #f0b54a44 40%, transparent 72%); }
-.spire { z-index: 4; transition: filter 1.6s ease; }
+.spire { z-index: 4; transition: opacity 1.6s ease; }
 .ring { z-index: 3; overflow: visible; path { fill: none; stroke: #e7d4ff; stroke-width: 3; stroke-dasharray: 9 7 2 7; filter: drop-shadow(0 0 4px #b48cff);
     animation: runes 6s linear infinite; } }
 .ring.front { z-index: 5; }
@@ -74,16 +72,51 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
   background: radial-gradient(ellipse, #f5df9626, transparent 70%); box-shadow: 0 0 18px #f1d38a55, inset 0 0 12px #f1d38a33;
   opacity: 0; transform: scale(.9); transition: opacity .18s, transform .18s; pointer-events: none; }
 .hit:is(:hover, :focus-visible, .sel) .plot-halo { opacity: 1; transform: scale(1); }
-.isle.ui > .plate { pointer-events: none; }
-.plate { transform: scale(var(--label-scale, 1)) translateX(-50%); transform-origin: 0 0; display: grid; justify-items: center; pointer-events: none; white-space: nowrap; gap: 3px;
-  padding: 4px 8px; border: 1px solid #d7ba7a33; border-radius: 3px; background: #0b1420b3; text-shadow: 0 1px 3px #000;
-  b { display: flex; align-items: center; gap: 6px; font: 500 13px/1.5 var(--body); color: #fff0cf; }
-  app-icon { color: #e0c28b; }
-  small { display: none; font: 500 13px/1.4 var(--body); color: #e4c8ac; }
-  .lv { color: #f6dfa0; } .soon { color: #d6c6ef; } .open { color: #bce6c8; }
-  &.locked b { color: #d7d1c9; } }
-.hit:is(:hover, :focus-visible, .sel) + .plate { border-color: #e8c87c; background: #101b2af2; box-shadow: 0 5px 14px #0005;
-  b { font-size: 14px; color: #fff3d6; } small { display: block; } }
+.plate {
+  position: absolute;
+  transform: scale(var(--label-scale, 1)) translate(-50%, -100%);
+  transform-origin: 0 0;
+  display: grid;
+  justify-items: center;
+  white-space: nowrap;
+  align-content: center;
+  min-width: 67px;
+  min-height: 27px;
+  padding: 3px 12px;
+  color: #fff1db;
+  isolation: isolate;
+  filter: drop-shadow(0 2px 3px #10182a90);
+  text-shadow: 0 1px 2px #081121, 0 0 3px #081121;
+  animation: location-plate-float 5.4s ease-in-out infinite;
+
+  // Preserve the engraved corners as the frame grows to fit longer names.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid transparent;
+    border-image: url('/island/sky_city/location-plaque-champagne.webp') 46 98 fill / 11px 19px stretch;
+  }
+  b { font: 700 13px/1.34 var(--body); }
+  small {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 3px);
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #172434f5;
+    font: 600 11px/1.45 var(--body);
+  }
+  .open { color: #bce6c8; }
+  &.locked, &.future { visibility: hidden; }
+}
+.hit:is(:hover, :focus-visible, .sel) {
+  z-index: 1;
+  .plate { visibility: visible; }
+  .plate::before { filter: brightness(1.12); }
+  .plate small { display: block; }
+}
 .tower-gate { z-index: 7; width: 108px; height: 120px; border-radius: 50% 50% 0 0; opacity: 0; pointer-events: none;
   background: radial-gradient(ellipse at 50% 80%, #fff9da, #ffe1a1b3 35%, transparent 75%); }
 .entering .tower-gate { animation: gateOpen .48s ease-out both; }
@@ -91,10 +124,12 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
   pointer-events: none; animation: gateMote 6s linear infinite; }
 @keyframes gateMote { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: .75; } 100% { transform: translateY(-170px); opacity: 0; } }
 @keyframes gateOpen { from { opacity: .1; transform: scale(.6, .8); } to { opacity: 1; transform: scale(1.8, 1.2); } }
-@media (hover: none) { .plate small { display: block; } }
 @media (prefers-reduced-motion: reduce) { .plot-halo { transition: none; } .gate-mote { display: none; } .entering .tower-gate { animation: none; opacity: .7; } }
 
 // ---------------------------------------------------------------- motion
+@keyframes location-plate-float {
+  50% { transform: scale(var(--label-scale, 1)) translate(-50%, calc(-100% - 4px)); }
+}
 @keyframes spinFlat { to { transform: rotate(0deg); } }
 @keyframes auraPulse { 0%, 100% { opacity: .8; } 50% { transform: scale(1.06); opacity: 1; } }
 @keyframes runes { to { stroke-dashoffset: -100; } }
@@ -113,7 +148,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 @keyframes glint { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.3); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise-mote, .smoke, .ring path, .circle, .aura, .tip, .glint, .fire, .halo { animation: none !important; }
+  .rise-mote, .smoke, .ring path, .circle, .aura, .tip, .glint, .fire, .halo, .plate { animation: none !important; }
 }
 
 // ---------------------------------------------------------------- loading · effects quality
@@ -133,23 +168,15 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .vp.lite { .rise-mote, .smoke, .glint { display: none; } .circle { animation: none; } }
 
 // The Home reference pass keeps this scene's real plots, camera and progression layers.
-.vp.reference-look { background: linear-gradient(180deg,#9ecce9,#e4e8e8 58%,#f5d4bf); }
-.reference-look .plate { isolation: isolate; padding: 10px 23px; background: transparent; border: 0; border-radius: 0; color: #ffedbb; b { font-size: 15px; gap: 10px; } app-citadel-icon { color: #f4dba1; } small { position: absolute; top: calc(100% - 1px); padding: 2px 8px; background: #12171bec; border: 1px solid #b8924a88; } }
-.reference-look .hit:is(:hover,:focus-visible,.sel) + .plate { background: transparent; border: 0; box-shadow: none; filter: brightness(1.22); b { font-size: 15px; } }
+.vp.reference-look { background: linear-gradient(180deg,#0b1028,#162045 58%,#334675); }
 .reference-look .circle { .c1 { stroke: #d4f2ff; } .c3 { fill: #9cd9ff15; } &.live { filter: drop-shadow(0 0 6px #91dcff); } }
 .reference-look .aura { background: radial-gradient(ellipse,#9bdfff44,transparent 70%); }
 .reference-look .fxq { background: #12181dee; }
-.reference-look .plate.locked, .reference-look .plate.future { opacity: 0; }
-.reference-look .hit:is(:hover,:focus-visible,.sel) + .plate { opacity: 1; }
 @media (max-width: 720px) { .vp.reference-look { --ui-top: 170px; } .reference-look .plate b { font-size: 12px; } }
 .zoom { left:auto; right:14px; bottom:auto; top:46%; button { min-width:36px; min-height:36px; } }
 
 // Absolute canvas/world layers still cover the viewport; padding describes the unobscured Home camera region.
 .vp.reference-look { box-sizing:border-box; padding:var(--home-scene-top,96px) var(--home-scene-right,64px) var(--home-scene-bottom,230px) var(--home-scene-left,440px); }
-
-// At distant Home scales, show compact building emblems; the full name remains on the tap target and on focus.
-.reference-look.compact-labels .plate { padding:8px; b { gap:0; } .plate-name { display:none; } small { display:none; } }
-.reference-look.compact-labels .hit:is(:hover,:focus-visible,.sel) + .plate { padding:8px 14px; b { gap:7px; font-size:12px; } .plate-name { display:inline; } small { display:block; } }
 
 // sky island page (C4): the island is fixed in its frame
 .vp.locked { cursor: default; }

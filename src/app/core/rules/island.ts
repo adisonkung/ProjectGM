@@ -80,19 +80,23 @@ export function normalizeIsland(raw: Partial<PlayerIsland> | undefined, s: Pick<
   const base = newIsland(s.cleared, s.heroes, s.team);
   const prog = { ...base.buildingProgression };
   // keep the saved snapshot for known buildings (so progress made while away still produces events on the island)
-  for (const [id, b] of Object.entries(raw.buildingProgression ?? {})) if (BUILDING_BY_ID[id]) prog[id] = { ...b, buildingId: id };
+  for (const [id, b] of Object.entries(raw.buildingProgression ?? {})) {
+    if (BUILDING_BY_ID[id]) prog[id] = { ...b, buildingId: id };
+  }
+  // The dock now opens immediately, including on saves that still have its old locked snapshot.
+  const dock = prog['expedition_dock'];
+  prog['expedition_dock'] = { ...dock, ...base.buildingProgression['expedition_dock'] };
   const name = typeof raw.name === 'string' ? normalizeIslandName(raw.name) : '';
   return {
     version: 1,
     ...(name && !islandNameError(name) ? { name } : {}),
-    ...(raw.map === 'classic' ? { map: 'classic' as const } : {}),
     themeId: themeIdOf(raw.themeId),
     mainIslandHeroId: raw.mainIslandHeroId != null && owned.has(raw.mainIslandHeroId) ? raw.mainIslandHeroId : base.mainIslandHeroId,
     unlockedBuildings: Object.values(prog).filter(b => b.isUnlocked).map(b => b.buildingId),
     buildingProgression: prog,
     towerVisualStage: raw.towerVisualStage ?? base.towerVisualStage,
     islandProgressionStage: raw.islandProgressionStage ?? base.islandProgressionStage,
-    pendingEvents: (raw.pendingEvents ?? []).filter(e => e.buildingId == null || !!BUILDING_BY_ID[e.buildingId]),
+    pendingEvents: (raw.pendingEvents ?? []).filter(e => e.buildingId !== 'expedition_dock' && (e.buildingId == null || !!BUILDING_BY_ID[e.buildingId])),
     ...(raw.buildingSkinOverrides ? { buildingSkinOverrides: raw.buildingSkinOverrides } : {}),
     ...withStations(normalizeStations(raw.stations, s.heroes, now)),
     ...(validMerchant(raw.merchant) ? { merchant: raw.merchant } : {}),

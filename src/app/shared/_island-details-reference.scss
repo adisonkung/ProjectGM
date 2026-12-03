@@ -17,7 +17,6 @@ html body .app app-island {
  .island-dialog>.detail-close{background:#0c1219b8;border-radius:0;}
  .detail-btn>app-tower-ornament .engraving{width:39px;height:39px;opacity:.38;}
  .detail-btn>app-tower-ornament .seal{opacity:.22;}
- .island-theme-card>app-tower-ornament .engraving{width:35px;height:35px;opacity:.35;}
  .detail-close{position:absolute;right:14px;top:10px;z-index:5;display:grid;place-items:center;width:40px;height:40px;border:0;background:none;color:#f6e7b6;font:36px/1 Georgia,serif;padding:0;text-shadow:0 1px 5px #000;}
  .building-dialog{padding:13px;overflow:hidden;}
  .island-dialog-content{overflow-y:auto;max-height:calc(100dvh - var(--ui-top,70px) - var(--ui-bottom,0px) - 80px);}
@@ -45,15 +44,6 @@ html body .app app-island {
  .hero-skill-list{display:grid;gap:7px;padding-top:16px;font-size:15px;>span{display:flex;gap:10px;align-items:center;}small{min-width:32px;text-align:center;border:1px solid #9b865354;font:500 11px/1.7 Georgia,serif;color:#d7bd7f;}}
  .main-hero-status{display:flex;align-items:center;gap:8px;margin-top:12px;color:#e4c785;font-size:12px;}
  .hero-actions{grid-template-columns:.95fr .82fr .72fr 1.25fr;padding:7px 7px 10px;gap:5px;.detail-btn{min-height:65px;padding-inline:22px;gap:9px;font-size:19px;white-space:nowrap;}.main-hero-btn{font-size:18px;}.main-hero-btn:disabled{color:#f4d9a4;filter:saturate(.8);}}
- .themes-dialog{width:min(900px,100%);min-height:0;padding:22px;max-height:100%;overflow:hidden;display:flex;flex-direction:column;}
- .theme-heading{flex:none;display:flex;align-items:center;gap:20px;padding:2px 35px 15px 10px;color:#f6dca4;h2{font:500 32px/1.5 'Eldervane Trirong',var(--body);color:#fff4db;}p{font-size:13px;line-height:1.7;color:#e2dbca;}}
- .theme-scroll-hint{font-size:11px;color:#d5c198;padding:0 4px 9px;}
- .island-theme-cards{min-height:0;overflow:auto;padding:3px 3px 10px;display:grid;grid-template-columns:calc(50% - 6px) repeat(6,calc(25% - 9px));grid-template-rows:minmax(240px,auto);gap:12px;scroll-snap-type:x proximity;scrollbar-color:#b28c46 #10171b;scrollbar-width:thin;}
- .island-theme-card{scroll-snap-align:start;position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;border:0;background:none;padding:9px;color:#f2e6cd;text-align:center;transition:filter .18s;>.theme-preview{width:100%;height:140px;object-fit:cover;display:block;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%,0 12px);}.theme-label{position:relative;isolation:isolate;margin-top:auto;display:grid;gap:2px;padding:7px 5px 1px;font-size:14px;b{font-weight:500;}small{color:#c0b7a1;font-size:10px;}}&:hover{filter:brightness(1.12);}&.on .theme-choice{border-color:#ffdda0;background:radial-gradient(circle at 30% 20%,#df4026,#970604 80%);box-shadow:0 0 9px #e84b26;}&.on .theme-label small{color:#f5b77f;}}
- .theme-choice{position:absolute;top:14px;left:14px;z-index:2;width:27px;height:27px;border:1px solid #e0bd76;border-radius:50%;background:#0d171ca6;color:#fff0cf;font:700 20px/26px var(--body);}
- .city-theme{grid-column:auto;grid-row:1;>.theme-preview{height:200px;}.theme-label{grid-template-columns:1fr auto;align-items:center;gap:10px;padding-inline:15px;font-size:19px;small{font-size:13px;}}}
- .classic-theme .theme-preview{position:relative;overflow:hidden;background-size:cover;background-position:center;image-rendering:pixelated;>img{height:130px;width:auto;position:absolute;bottom:0;left:50%;transform:translateX(-50%);}}
- .theme-description{font-size:10px;color:#c5bda9;line-height:1.5;padding:4px 8px 1px;}
  @media(max-width:720px){
   .island-detail-overlay{padding:calc(var(--ui-top,60px) + 12px) 10px calc(var(--ui-bottom,66px) + 10px);align-items:center;}
   .island-dialog{max-height:100%;min-height:0;}
@@ -71,10 +61,8 @@ html body .app app-island {
   .hero-keyart{grid-row:1;grid-column:1;clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%,0 15px);>img{object-position:65% 40%;}&::after{background:linear-gradient(0deg,#10171b,transparent 45%);}}
   .hero-copy{grid-column:1;grid-row:2;padding:0 13px 5px;margin-top:-15px;h2{font-size:27px;padding-right:0;}.hero-rating{margin-block:1px 7px;b{font-size:17px;}}}.detail-stars{font-size:23px;}.hero-class-power{padding-block:9px;span{font-size:14px;}}.hero-skill-list{font-size:12px;padding-top:12px;gap:5px;}
   .hero-actions{grid-template-columns:1fr 1fr;grid-row:3;padding:10px 5px 7px;gap:5px;.detail-btn,.main-hero-btn{min-height:49px;font-size:15px;padding-inline:17px;}}
-  .themes-dialog{padding:20px 14px 16px;}.theme-heading{gap:12px;padding:0 32px 13px 4px;>app-citadel-icon{width:36px;transform:scale(.8);}h2{font-size:25px;}p{font-size:11px;}}
-  .island-theme-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:9px;grid-auto-rows:auto;scroll-snap-type:none;}.island-theme-card{padding:8px;>.theme-preview{height:115px;}.theme-label{font-size:12px;}}.city-theme{grid-column:span 2;grid-row:auto;}.city-theme>.theme-preview{height:158px;}.city-theme .theme-label{font-size:17px;}.classic-theme .theme-preview>img{height:110px;}.theme-description{font-size:9px;padding:4px;}
  }
  @media(max-width:370px){.detail-actions:not(.hero-actions):not(.three-actions){grid-template-columns:minmax(0,1fr);}.detail-copy{padding-inline:8px;}.detail-heading h2{font-size:22px;}.detail-art{min-height:0;}.hero-rating .detail-stars{font-size:20px;}}
- @media(prefers-reduced-motion:reduce){.island-dialog{animation:none;}.detail-btn,.island-theme-card{transition:none;}.detail-btn:hover:not(:disabled),.detail-btn:active:not(:disabled){transform:none;}}
+ @media(prefers-reduced-motion:reduce){.island-dialog{animation:none;}.detail-btn{transition:none;}.detail-btn:hover:not(:disabled),.detail-btn:active:not(:disabled){transform:none;}}
 }
 @keyframes island-detail-open{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
