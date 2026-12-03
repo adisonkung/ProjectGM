@@ -73,9 +73,12 @@
     <app-projectile [class.ultimate-visual]="foregroundVisual(p.id)" [style.z-index]="visualZ(p.id, 105, 510)" [attr.data-proj]="p.id" [name]="p.name" [from]="p.from" [to]="p.to" [flight]="p.flight" [speed]="speed()" />
   }
 
-  @for (f of floats(); track f.id) {
-    <div class="float-wrap" [class.ultimate-visual]="foregroundVisual(f.id)" [style.z-index]="visualZ(f.id, 110, 520)" [attr.data-visual]="f.id" [style.transform]="pos(f.r, f.c)">
-      <span [class]="'float ' + f.kind">{{ f.text }}</span>
+  @for (entry of combatText(); track entry.f.id) {
+    <div class="float-wrap" [class.ultimate-visual]="foregroundVisual(entry.f.id)" [style.z-index]="visualZ(entry.f.id, 110, 520)" [attr.data-visual]="entry.f.id" [style.transform]="entry.pos">
+      <span class="float" [class]="entry.f.kind">
+        @if (entry.label) { <span class="float-label">{{ entry.label }}</span> }
+        @if (entry.value) { <b class="float-value" [attr.data-value]="entry.value">{{ entry.value }}</b> }
+      </span>
     </div>
   }
   </div>

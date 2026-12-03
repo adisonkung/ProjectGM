@@ -40,6 +40,8 @@ const MIST_HUNTER_WINDOW = 3;
 
 export type BattleResult = 'win' | 'lose' | 'timeout';
 
+type DamageOrigin = { kind: 'dot'; name: string } | { kind: 'reflect' | 'soulLink' };
+
 export type BattleEvent =
   | FieldLifecycleEvent
   | { type: 'attack'; src: number; dst: number }
@@ -52,7 +54,7 @@ export type BattleEvent =
   /** ย้ายตัวแบบวาร์ป (ไม่ต้องเลื่อนตัวบนจอ) */
   | { type: 'blink'; src: number }
   /** hurt = play the hit reaction (monsters: rate-limited, never while attacking/casting) */
-  | { type: 'damage'; dst: number; amount: number; crit: boolean; blocked: number; poison?: boolean; hurt?: boolean }
+  | { type: 'damage'; dst: number; amount: number; crit: boolean; blocked: number; poison?: boolean; hurt?: boolean; origin?: DamageOrigin }
   | { type: 'heal'; dst: number; amount: number; src?: number }
   /** player special skill (Blade Trace): trails landed with their multipliers, total damage dealt */
   | { type: 'special'; skill: string; multipliers: number[]; targets: number; total: number }
@@ -1033,7 +1035,10 @@ export class BattleEngine {
         // equipment Bleed Guard: bleed ticks × (1 − bleedReduction)
         const bleedCut = t.buff.def.id === 'bleed' ? (u.mods?.bleedReduction ?? 0) : 0;
         if (bleedCut > 0) this.metrics.gearProcs['bleedReduced'] = (this.metrics.gearProcs['bleedReduced'] ?? 0) + 1;
-        if (!hasFlag(u, 'untargetable')) this.applyDamage(u, Math.max(1, Math.round(t.amount * (1 - bleedCut))), false, true);
+        if (!hasFlag(u, 'untargetable')) {
+          this.applyDamage(u, Math.max(1, Math.round(t.amount * (1 - bleedCut))), false, true, undefined,
+            { kind: 'dot', name: t.buff.def.name });
+        }
       }
       else this.heal(u, t.amount, this.units.find(x => x.id === t.buff.sourceId));
     }
@@ -2547,8 +2552,9 @@ export class BattleEngine {
    * - SOUL LINK: `damageTransfer` of the carrier's final damage goes to the link source (no crit / on-hit / chain)
    * - boss phases: a hit never carries the boss past its next phase threshold (phases are never skipped)
    */
-  private applyDamage(dst: BattleUnit, total: number, crit: boolean, poison = false, src?: BattleUnit, noTransfer = false): void {
+  private applyDamage(dst: BattleUnit, total: number, crit: boolean, poison = false, src?: BattleUnit, origin?: DamageOrigin): void {
     if (!dst.alive) return;
+    const noTransfer = origin?.kind === 'soulLink' || origin?.kind === 'reflect';
     // equipment Damage Reduction (heroes): every incoming hit / tick
     if (dst.mods?.damageReduction && total > 0) total = Math.max(1, Math.round(total * (1 - dst.mods.damageReduction)));
     if (!noTransfer) {
@@ -2564,7 +2570,7 @@ export class BattleEngine {
             ? Math.max(1, Math.round(share * (taken.mul ?? 1) * (taken.protectorModifiers ? modifier(protector, 'damageTakenMultiplier') : 1)))
             : share;
           this.events.push({ type: 'soulLink', src: dst.id, dst: protector.id, amount: landed });
-          this.applyDamage(protector, landed, false, false, src, true);
+          this.applyDamage(protector, landed, false, false, src, { kind: 'soulLink' });
         }
         if (total <= 0) return;
       }
@@ -2600,7 +2606,7 @@ export class BattleEngine {
     if (reflect > 0 && !poison && !noTransfer && src && src.alive && src !== dst && src.side !== dst.side && amount + blocked > 0) {
       const back = Math.max(1, Math.round((amount + blocked) * reflect));
       this.events.push({ type: 'reflect', src: dst.id, dst: src.id, amount: back });
-      this.applyDamage(src, back, false, false, dst, true);
+      this.applyDamage(src, back, false, false, dst, { kind: 'reflect' });
     }
     // COUNTER STANCE (Brace for Impact): the first direct hit from a foe staggers the attacker
     if (!poison && !noTransfer && src && src.alive && src !== dst && src.side !== dst.side && amount + blocked > 0 && dst.hp > 0) {
@@ -2627,7 +2633,8 @@ export class BattleEngine {
       }
     }
     const hurt = !poison && dst.hp > 0 && (dst.monster ? this.monsterAI.onHit(dst) : true);
-    this.events.push({ type: 'damage', dst: dst.id, amount, crit, blocked, hurt, ...(poison ? { poison } : {}) });
+    this.events.push({ type: 'damage', dst: dst.id, amount, crit, blocked, hurt,
+      ...(poison ? { poison } : {}), ...(origin ? { origin } : {}) });
     if (dst.hp <= 0) {
       // death: no targeting / moving / attacking / casting; channel + ult cancelled; out of the targeting pools
       dst.hp = 0;

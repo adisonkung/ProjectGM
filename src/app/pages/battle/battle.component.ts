@@ -33,7 +33,7 @@ import { ProgressionService, RunReward } from '../../core/services/progression.s
 import { isTowerMode, nightmareStage, topFloor, TowerMode } from '../../core/rules/tower-modes';
 import { power } from '../../core/rules/stats';
 import { TeamService } from '../../core/services/team.service';
-import { AnimState, BoardComponent, FloatText, FxView, ProjectileView, UnitView, WorldDebug, ZoneView } from '../../battle/board/board.component';
+import { AnimState, BoardComponent, damageFloat, FloatText, FxView, ProjectileView, UnitView, WorldDebug, ZoneView } from '../../battle/board/board.component';
 import { projectileLife } from '../../battle/projectile/projectile.component';
 import { BOARD_COLS, ENEMY_ZONE_START, LANES, SCENERY_ROWS, SIDE_DEPTH } from '../../battle/engine/grid';
 import { BattlePhase } from '../../battle/engine/stage/types';
@@ -1420,13 +1420,12 @@ export class BattleComponent implements OnDestroy {
               fx.push({ id: ++this.floatId, ...p, name, angle: 0, flip: !!this.facing.get(e.dst), offset: fxOffset(name), follow: e.dst });
             }
           }
-          const text = e.amount > 0 ? `-${e.amount}` : 'บล็อก';
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text, kind: e.poison ? 'poison' : e.crit ? 'crit' : 'dmg' });
+          floats.push(damageFloat({ id: ++this.floatId, ...p }, e));
           break;
         }
         case 'shield': {
           const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: `+โล่ ${e.amount}`, kind: 'shield' });
+          floats.push({ id: ++this.floatId, ...p, amount: e.amount, kind: 'shield' });
           // ตัวผู้ให้มีเอฟเฟกต์ท่าไม้ตายอยู่แล้ว ส่วนเพื่อนได้โดมโล่เล็ก
           const ward = SHEETS[unitOf(e.src).sprite ?? '']?.shieldFx;
           if (e.src !== e.dst && ward && FX[ward]) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: ward, angle: 0 });
@@ -1434,7 +1433,7 @@ export class BattleComponent implements OnDestroy {
         }
         case 'cleanse': {
           const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: 'ชำระล้าง', kind: 'shield' });
+          floats.push({ id: ++this.floatId, ...p, text: 'ชำระล้าง', kind: 'cleanse' });
           break;
         }
         case 'projectile': {
@@ -1471,12 +1470,12 @@ export class BattleComponent implements OnDestroy {
         case 'revive': {
           set(e.dst, 'idle');
           const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: `คืนชีพ! +${e.amount}`, kind: 'revive' });
+          floats.push({ id: ++this.floatId, ...p, amount: e.amount, kind: 'revive' });
           break;
         }
         case 'heal': {
           const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: `+${e.amount}`, kind: 'heal' });
+          floats.push({ id: ++this.floatId, ...p, amount: e.amount, kind: 'heal' });
           // เอฟเฟกต์ฮีลของผู้รักษา (ถ้าแผ่นกำหนดไว้)
           const hf = e.src != null ? SHEETS[unitOf(e.src).sprite ?? '']?.healFx : undefined;
           if (hf && FX[hf]) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: hf, angle: 0 });
@@ -1516,11 +1515,6 @@ export class BattleComponent implements OnDestroy {
           const p = posOf(e.src);
           floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: e.name, kind: 'skill' });
           this.flashHeroes('#6b2bd6');
-          break;
-        }
-        case 'soulLink': {
-          const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: `🔗-${e.amount}`, kind: 'dmg' });
           break;
         }
         case 'castStart': {
@@ -1637,12 +1631,7 @@ export class BattleComponent implements OnDestroy {
         case 'retaliate': {
           // Blood Reprisal peak: label the eruption on the holder
           const p = posOf(e.src);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: 'โลหิตตอบแทน', kind: 'dmg' });
-          break;
-        }
-        case 'reflect': {
-          const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: `สะท้อน -${e.amount}`, kind: 'dmg' });
+          floats.push({ id: ++this.floatId, ...p, text: 'โลหิตตอบแทน', kind: 'skill' });
           break;
         }
         case 'miss': {

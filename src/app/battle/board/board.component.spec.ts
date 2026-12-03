@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { fxAttached } from '../../core/data/sprites';
-import { BoardComponent, UnitView } from './board.component';
+import { BoardComponent, damageFloat, UnitView } from './board.component';
 
 describe('BoardComponent', () => {
   let component: BoardComponent;
@@ -20,6 +20,26 @@ describe('BoardComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('separates same-cell hits without shifting a number when the preceding hit expires', () => {
+    const anchor = { id: 1, r: 1, c: 7 };
+    const hit = { type: 'damage', dst: 9, amount: 4826, blocked: 0, crit: true } as const;
+    const crit = damageFloat(anchor, hit);
+    const dot = damageFloat({ ...anchor, id: 2 }, { ...hit, amount: 286, crit: false, poison: true,
+      origin: { kind: 'dot', name: 'เลือดไหล' } });
+    fixture.componentRef.setInput('floats', [crit, dot]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const first = el.querySelector<HTMLElement>('[data-visual="1"]')!;
+    const second = el.querySelector<HTMLElement>('[data-visual="2"]')!;
+    expect(first.querySelector('.crit .float-value')?.textContent).toBe('4,826');
+    expect(second.querySelector('.dot .float-label')?.textContent).toBe('เลือดไหล');
+    const slot = second.style.transform;
+    expect(slot).not.toBe(first.style.transform);
+    fixture.componentRef.setInput('floats', [dot]);
+    fixture.detectChanges();
+    expect(second.style.transform).toBe(slot);
   });
 
   it('keeps only the Ultimate caster and its new effects above the persistent DOM backdrop', () => {
