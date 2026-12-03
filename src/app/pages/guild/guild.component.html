@@ -12,6 +12,13 @@
 
   @if (guild(); as g) {
     <!-- ======================================================= hub -->
+    <nav class="tabs" aria-label="เมนูกิลด์">
+      @for (t of tabs; track t.id) {
+        <button type="button" [class.gold]="t.id === 'home'" [attr.aria-current]="t.id === 'home' ? 'page' : null" (click)="t.id === 'home' || soon(t.label)">
+          {{ t.label }}@if (t.id === 'checkin' && !gs.checkedIn()) { <i class="dot" aria-label="ยังไม่ได้เช็กอิน"></i> }
+        </button>
+      }
+    </nav>
     <div class="hub">
       <section class="frame card-guild" aria-label="ข้อมูลกิลด์">
         <div class="crest">

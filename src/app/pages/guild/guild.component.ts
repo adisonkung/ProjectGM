@@ -70,6 +70,11 @@ export class GuildComponent implements OnDestroy {
   }
 
   // ---------------------------------------------------------------- hub
+  /** guild menu (design B): only the hub exists so far, the others say "coming soon" */
+  readonly tabs = [
+    { id: 'home', label: 'หน้าหลัก' }, { id: 'members', label: 'สมาชิก' }, { id: 'checkin', label: 'เช็กอิน / บริจาค' },
+    { id: 'shop', label: 'ร้านค้า' }, { id: 'boss', label: 'บอสกิลด์' },
+  ] as const;
   private readonly listing = computed(() => GUILD_DIRECTORY.find(g => g.id === this.guild()?.id));
   readonly own = computed(() => !this.listing());
   readonly code = computed(() => guildCode(this.guild()?.id ?? ''));
