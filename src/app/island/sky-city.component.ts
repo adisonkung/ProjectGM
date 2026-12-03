@@ -2,14 +2,12 @@ import {
   AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, input, NgZone, OnDestroy, output, signal, untracked, viewChild,
 } from '@angular/core';
 import { BUILDING_BY_ID } from '../core/data/island-layout';
-import { CitadelIconComponent } from '../shared/citadel-icon.component';
 import { PreloadService } from '../core/services/preload.service';
 import { SKY_ZOOM, SKY_BASE, SKY_FX, SKY_HERO_SCALE, SKY_MASKS, SKY_NODES, SKY_PAD, SKY_PLOTS, SKY_SPAWN, SKY_SPIRE, SKY_WORLD } from '../core/data/sky-city';
 import { IslandBuildingState, Vec2 } from '../core/models/island';
 import { unlockFloorOf } from '../core/rules/island';
 import { IslandHeroComponent, IslandHeroView } from './island-hero.component';
 import { SkyCamera, SkyCanvasRenderer } from './sky-canvas';
-import { IconComponent } from '../shared/icon.component';
 
 /** spire look per tower visual stage (0 sealed … 5 conquered) — CSS filter on the spire overlay + which FX run */
 const SPIRE_STAGE = [
@@ -30,7 +28,7 @@ const SPIRE_STAGE = [
  */
 @Component({
   selector: 'app-sky-city',
-  imports: [IslandHeroComponent, IconComponent, CitadelIconComponent],
+  imports: [IslandHeroComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sky-city.component.html',
   styleUrl: './sky-city.component.scss',
@@ -115,7 +113,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
       const locked = !s?.isUnlocked;
       return {
         id: p.id, name: def?.name ?? p.id, hit: p.hit, plate: p.plate, locked, usable: locked && use.has(p.id),
-        future: !!def?.future, level: s?.progressionLevel ?? 0, requirement: def ? unlockFloorOf(def) : 0, icon: def?.actions[0]?.icon ?? (def && !def.future ? 'compass' : 'lock'),
+        future: !!def?.future, level: s?.progressionLevel ?? 0, requirement: def ? unlockFloorOf(def) : 0,
       };
     });
   });

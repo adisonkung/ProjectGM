@@ -4,11 +4,11 @@
  "spawn": "plaza_s",
  "plots": {
   "tower": { "hit": [2150, 60, 330, 640], "plate": [2380, 175], "focus": [2265, 420], "front": "tower_steps" },
-  "ascension_shrine": { "hit": [300, 120, 320, 300], "plate": [450, 98], "focus": [450, 300], "front": "temple_c" },
+  "ascension_shrine": { "hit": [300, 120, 320, 300], "plate": [398, 98], "focus": [450, 300], "front": "temple_c" },
   "skill_shrine": { "hit": [1220, 120, 480, 380], "plate": [1450, 99], "focus": [1460, 330], "front": "academy_front", "work": [[1680,565],[1715,585],[1750,605],[1785,625]] },
   "hero_hall": { "hit": [680, 540, 520, 340], "plate": [900, 484], "focus": [940, 700], "front": "hall_front", "work": [[1155,898],[1185,922],[1215,948],[1245,972]] },
   "equipment_workshop": { "hit": [2600, 360, 460, 440], "plate": [2810, 315], "focus": [2830, 590], "front": "forge_front", "work": [[2700,775],[2760,770],[2830,772],[2645,780]] },
-  "expedition_dock": { "hit": [3200, 290, 470, 220], "plate": [3150, 318], "focus": [3440, 420], "front": "harbor_c" },
+  "expedition_dock": { "hit": [3200, 290, 470, 220], "plate": [3176, 318], "focus": [3440, 420], "front": "harbor_c" },
   "endgame_facility": { "hit": [1800, 740, 200, 220], "plate": [1880, 685], "focus": [1900, 860], "front": "plaza_e" },
   "training_ground": { "hit": [2300, 860, 580, 280], "plate": [2570, 825], "focus": [2590, 1000], "front": "training_front", "work": [[2575,1035],[2635,1005],[2690,1040],[2745,1012]] }
  },

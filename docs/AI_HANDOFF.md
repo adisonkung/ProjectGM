@@ -1,5 +1,9 @@
 # Current Development State
 
+## Sky City champagne location plaques — Codex
+
+Sky City uses the selected A midnight enamel plaque with thin champagne filigree. The frame uses nine-slice rendering and the centered names remain live text. The alchemy and dock label anchors allow room for the merchant and neighboring buildings. [Desktop comparison](reviews/sky-city-champagne-labels/comparison.jpg).
+
 ## Sky City cleanup — Codex, 2026-12-03
 
 The playable island is Sky City. Legacy classic saves migrate on load and the build excludes the six classic asset packs. The challenge board is retired and the practice link is available from the training grounds. The compact floating labels share the building hit targets. [Desktop comparison](reviews/sky-city-cleanup/comparison.jpg).

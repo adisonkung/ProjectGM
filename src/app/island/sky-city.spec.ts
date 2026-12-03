@@ -104,6 +104,7 @@ describe('Sky City — map choice', () => {
     const unlocked = ISLAND_BUILDINGS.filter(b => b.id !== 'tower' && c.display()[b.id].isUnlocked).length;
     expect(el.querySelectorAll('img.landmark').length).toBe(unlocked);
     expect(el.querySelectorAll('.plate').length).toBe(ISLAND_BUILDINGS.length);
+    expect(el.querySelectorAll('.plate app-icon, .plate app-citadel-icon').length).toBe(0);
     expect(el.querySelectorAll('svg.circle').length).toBe(ISLAND_BUILDINGS.length - 1 - unlocked);
     // focus / reveal: the training yard rises
     save.update(s => ({ ...s, island: { ...s.island!, pendingEvents: [{ type: 'BUILDING_UNLOCKED', buildingId: 'training_ground', stage: 1, floor: 3 }] } }));

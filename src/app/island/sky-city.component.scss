@@ -81,25 +81,25 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
   display: grid;
   justify-items: center;
   white-space: nowrap;
-  padding: 3px 9px;
-  border: 1px solid #e1c68a7d;
-  border-radius: 20px;
-  background: linear-gradient(180deg, #253343ee, #101b29f5);
-  color: #fff4d9;
-  box-shadow: 0 2px 7px #101a3159;
-  &::after {
+  align-content: center;
+  min-width: 67px;
+  min-height: 27px;
+  padding: 3px 12px;
+  color: #fff1db;
+  isolation: isolate;
+  filter: drop-shadow(0 2px 3px #10182a90);
+  text-shadow: 0 1px 2px #081121, 0 0 3px #081121;
+
+  // Preserve the engraved corners as the frame grows to fit longer names.
+  &::before {
     content: '';
     position: absolute;
-    top: calc(100% - 1px);
-    width: 5px;
-    height: 5px;
-    transform: rotate(45deg);
-    background: #172437;
-    border-bottom: 1px solid #e1c68a7d;
-    border-right: 1px solid #e1c68a7d;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid transparent;
+    border-image: url('/island/sky_city/location-plaque-champagne.webp') 46 98 fill / 11px 19px stretch;
   }
-  b { display: flex; align-items: center; gap: 5px; font: 650 12px/1.55 var(--body); }
-  app-icon, app-citadel-icon { color: #efd092; }
+  b { font: 700 13px/1.34 var(--body); }
   small {
     display: none;
     position: absolute;
@@ -114,7 +114,8 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 }
 .hit:is(:hover, :focus-visible, .sel) {
   z-index: 1;
-  .plate { visibility: visible; border-color: #f4dca8; background: #182739; }
+  .plate { visibility: visible; }
+  .plate::before { filter: brightness(1.12); }
   .plate small { display: block; }
 }
 .tower-gate { z-index: 7; width: 108px; height: 120px; border-radius: 50% 50% 0 0; opacity: 0; pointer-events: none;
@@ -174,10 +175,6 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 
 // Absolute canvas/world layers still cover the viewport; padding describes the unobscured Home camera region.
 .vp.reference-look { box-sizing:border-box; padding:var(--home-scene-top,96px) var(--home-scene-right,64px) var(--home-scene-bottom,230px) var(--home-scene-left,440px); }
-
-// At distant Home scales, show compact building emblems; the full name remains on the tap target and on focus.
-.reference-look.compact-labels .plate { padding: 4px; .plate-name { display: none; } }
-.reference-look.compact-labels .hit:is(:hover, :focus-visible, .sel) .plate { padding: 3px 9px; .plate-name { display: inline; } }
 
 // sky island page (C4): the island is fixed in its frame
 .vp.locked { cursor: default; }
