@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bailong_ult_vfx_mock as M  # noqa: E402
 
 SRC = M.ROOT / 'assets/heroes/BaiLong/v4/vfx'
-LEN_ATLAS = 200.0           # dragon length along the path (atlas px)
+LEN_ATLAS = 230.0           # dragon length along the path (atlas px)
 THICK = 1.6                # extra thickness (A1 is very slender)
 U_HEAD = 0.74               # strip u where the rigid head (neck → snout) starts
 COLS = 72
@@ -196,7 +196,7 @@ def main():
     roll, last_sign = 1.0, 1.0
     prev = None
     vid = cv2.VideoWriter(str(out / 'rig_raw.mp4'), cv2.VideoWriter_fourcc(*'mp4v'), M.FPS, (W, H))
-    snaps = {0.55: None, 1.12: None, 1.30: None, 1.72: None, 1.86: None, 2.45: None, 2.80: None, 2.92: None}
+    snaps = {0.55: None, 1.12: None, 1.30: None, 1.72: None, 1.86: None, 2.40: None, 2.50: None, 2.60: None, 2.80: None, 2.92: None}
     for k in range(int(M.TEND * M.FPS)):
         t = k / M.FPS
         p, z = M.head(t)
@@ -210,8 +210,8 @@ def main():
                 if s != last_sign:
                     last_sign = s
         prev = p
-        if 1.60 <= t < 2.27:
-            last_sign = 1.0                       # facing forward behind him
+        if 1.60 <= t < 2.71:
+            last_sign = 1.0                       # behind him / coiling up: no roll flips
         roll += (last_sign - roll) * min(1, (1 / M.FPS) / 0.06)
         mouth = M.ss(1.72, 1.79, t) * (1 - M.ss(2.08, 2.20, t)) + M.ss(2.66, 2.74, t)
         strip = s1 * (1 - mouth) + s2 * mouth
