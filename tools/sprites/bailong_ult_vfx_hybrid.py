@@ -21,11 +21,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bailong_ult_vfx_mock as M  # noqa: E402
 import bailong_ult_vfx_rig as R  # noqa: E402
 
+M.BODY_LEN, M.SEGS = 250.0, 50     # longer body than the mock (user: body / tail too small next to the head)
+
 HEAD_L = 40.0           # neck → snout (atlas px)
 NECK = (1690, 350)      # A1 px: where the head sprite joins the body (behind the skull, under the mane)
 SNOUT = (1988, 334)
 TAIL_JOIN = (300, 372)  # A1 px: where the tail plume joins the body
-R_NECK, R_TAIL = 7.0, 2.0
+R_NECK, R_TAIL = 9.0, 3.6
 # tube colours sampled from A1's body (edge → core)
 RIM_TOP, RIM, PEARL, SHINE = (0.32, 0.64, 0.95), (0.55, 0.80, 0.90), (0.80, 0.88, 0.91), (0.94, 0.97, 0.98)
 
@@ -53,7 +55,7 @@ def sprites():
     tail = a1[:, :TAIL_JOIN[0] + 30].copy()
     ramp = np.clip((TAIL_JOIN[0] + 30 - np.arange(tail.shape[1])) / 70, 0, 1)[None, :, None]
     tail *= ramp
-    kt = k * 0.95
+    kt = k * 1.6
     small = cv2.resize(tail, (round(tail.shape[1] * kt), round(tail.shape[0] * kt)), interpolation=cv2.INTER_AREA)
     out['tail'] = (small, np.array([TAIL_JOIN[0] * kt, TAIL_JOIN[1] * kt]), np.array([20 * kt, 330 * kt]))
     return out
@@ -130,7 +132,7 @@ def body_layers(seg, alpha, flip_w, spr, mouth, t):
             if y > 4:
                 continue
             u = (i - ih) / max(M.SEGS - 1 - ih, 1)
-            r = (R_TAIL + (R_NECK - R_TAIL) * (1 - u) ** 0.8) * M.S * (0.92 + 0.08 * z)
+            r = (R_TAIL + (R_NECK - R_TAIL) * (1 - u) ** 0.55) * M.S * (0.92 + 0.08 * z)
             c = M.scr((x, y))
             shade = 0.8 + 0.2 * (z + 1) / 2
             L = lf if z >= 0 else lb
