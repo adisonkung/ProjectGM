@@ -184,12 +184,18 @@ def dragon_mesh(path, strip_h, yc, roll, mouth_t):
     T = _smooth(T, 1.2)
     T /= np.maximum(np.hypot(T[:, 0], T[:, 1]), 1e-6)[:, None]
     zs = np.where(body, P[:, 2], P[-1, 2])
+    # tight bends (a flat ellipse seen edge-on) would fold the ribbon over itself: thin it where the bend radius
+    # is smaller than the half thickness, like a tube foreshortening
+    ds = Lpx / (COLS - 1)
+    curv = np.hypot(*np.gradient(T, axis=0).T) / ds
+    hw = max(yc, strip_h - yc) / M.S * 0.8
+    thin = np.clip(1 / np.maximum(curv * hw * 1.15, 1e-6), 0.35, 1.0)
+    # not emerged yet (path shorter than the body): squeeze to the path start, so the tail tapers in, no hard cut
+    thin = np.where(ok, thin, 0.0)
+    thin = _smooth(thin[:, None], 2.0)[:, 0]
     cols = []
     for i in range(COLS):
-        if not ok[i]:
-            cols.append(None)
-            continue
-        nrm = np.array([T[i, 1], -T[i, 0]]) * roll     # strip "up" = left of travel, flipped by roll
+        nrm = np.array([T[i, 1], -T[i, 0]]) * roll * thin[i]   # strip "up" = left of travel, flipped by roll
         cs = M.scr(C[i])
         cols.append((cs + nrm * yc, cs - nrm * (strip_h - yc), zs[i], C[i, 1]))
     return cols
@@ -217,7 +223,52 @@ def render_dragon(layer_b, layer_f, strip, cols, alpha):
     warp(layer_f, s, sq_f, dq_f)
 
 
+RISE = '--figure8' not in sys.argv     # 2026-12-04 user: charge, then the twirl spirals the dragon bottom → top
+
+
+def rise_head(t):
+    """charge: slow low ring round his feet · twirl (0.97 → 1.77): helix rising from the feet to above-behind his
+    shoulder, slowing to a hover with the head facing forward on the back pass (= start of the fire breath)"""
+    turns_end = 3.0
+    if t < 0.97:
+        u = M.ss(0.08, 0.97, t) if t > 0.08 else 0
+        rem = 1.75 + 1.25 * (1 - u)
+        cx, yc, r = 0.0, -26.0, 64.0
+    else:
+        u = np.clip((t - 0.97) / 0.80, 0, 1)
+        rem = 1.75 * (1 - u) ** 1.35
+        e = u * u * (3 - 2 * u)
+        cx, yc, r = -34.0 * e, -26.0 - 70.0 * e, 64.0 - 18.0 * e
+    th = -np.pi / 2 + 2 * np.pi * (turns_end - rem)
+    return np.array([cx + r * np.cos(th), yc + 22 * np.sin(th)]), float(np.sin(th))
+
+
+if RISE:
+    M.PHASES[:4] = [(0.08, 0.97, '1 Charge aura · ออร่ามังกรวนรอบเท้า'),
+                    (0.97, 1.77, '2 Twirl · มังกรหมุนจากล่างขึ้นบน'), (1.77, 1.771, ''), (1.771, 1.772, '')]
+    M.PHASES[4] = (1.77, 2.27, '3 Fire breath · หยุดพ่นไฟ')
+    M.PHASES[5] = (2.27, 2.63, '4 Ascent coil · ม้วนขึ้นฟ้า')
+    M.PHASES[6] = (2.63, 3.75, '5 Dive + explosion · พุ่งลงระเบิด')
+
+
 def scaled_head(t):
+    if RISE:
+        if t < 1.77:
+            return rise_head(t)
+        p, z = M.raw_head(t)
+        if t < 1.80:                       # tiny seam blend into the breath hover
+            p0, z0 = rise_head(1.7699)
+            k = M.ss(1.77, 1.80, t)
+            p, z = p0 + (p - p0) * k, z0 + (z - z0) * k
+        w = M.ss(2.20, 2.32, t) * (1 - M.ss(2.58, 2.70, t))
+        if 2.27 <= t < 2.32 or 2.63 <= t < 2.76:
+            p, z = M.head(t)
+        piv = M.centre(t) + np.array([0, -10])
+        return piv + (p - piv) * (1 + (PATH_SCALE - 1) * w), z
+    return figure8_head(t)
+
+
+def figure8_head(t):
     """mock path, its loops widened by PATH_SCALE around the body (charge, figure-8, coil); the move-back /
     breath / dive keep their positions — the scale blends in and out so the path stays continuous"""
     p, z = M.head(t)
@@ -242,7 +293,8 @@ def trail(path, glow_b, glow_f, alpha):
 
 
 def main():
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else 'docs/reviews/bailong-ult-vfx-rig')
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    out = Path(args[0] if args else 'docs/reviews/bailong-ult-vfx-rig')
     out.mkdir(parents=True, exist_ok=True)
     s1, s2, yc = build_strips()
     H, W = M.H, M.W
@@ -257,7 +309,7 @@ def main():
     roll, last_sign = 1.0, 1.0
     prev = None
     vid = cv2.VideoWriter(str(out / 'rig_raw.mp4'), cv2.VideoWriter_fourcc(*'mp4v'), M.FPS, (W, H))
-    snaps = {0.55: None, 1.12: None, 1.30: None, 1.72: None, 1.86: None, 2.40: None, 2.50: None, 2.60: None, 2.80: None, 2.92: None}
+    snaps = {0.55: None, 1.05: None, 1.30: None, 1.55: None, 1.86: None, 2.40: None, 2.50: None, 2.60: None, 2.80: None, 2.92: None}
     for k in range(int(M.TEND * M.FPS)):
         t = k / M.FPS
         p, z = scaled_head(t)
@@ -271,7 +323,7 @@ def main():
                 if s != last_sign:
                     last_sign = s
         prev = p
-        if 1.60 <= t < 2.71:
+        if (1.60 if not RISE else 1.74) <= t < 2.71:
             last_sign = 1.0                       # behind him / coiling up: no roll flips
         roll += (last_sign - roll) * min(1, (1 / M.FPS) / 0.03)
         mouth = M.ss(1.72, 1.79, t) * (1 - M.ss(2.08, 2.20, t)) + M.ss(2.66, 2.74, t)
