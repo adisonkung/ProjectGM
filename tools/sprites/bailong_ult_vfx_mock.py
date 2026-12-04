@@ -152,7 +152,7 @@ def draw_dragon(img, glow, seg, alpha, front, t):
         r = (9.5 * (1 - u) ** 0.8 + 1.6) * S * (0.92 + 0.08 * z)
         c = tuple(int(v) for v in scr((x, y)))
         shade = 0.72 + 0.28 * (z + 1) / 2
-        cv2.circle(glow, c, int(r * 2.2), (0.25 * alpha, 0.75 * alpha, 1.0 * alpha), -1, cv2.LINE_AA)
+        cv2.circle(glow, c, int(r * 1.7), (0.10 * alpha, 0.35 * alpha, 0.55 * alpha), -1, cv2.LINE_AA)
         cv2.circle(img, c, int(r), (0.62 * shade, 0.88 * shade, 1.0 * shade), -1, cv2.LINE_AA)
         cv2.circle(img, (c[0], c[1] - int(r * 0.35)), int(r * 0.55), (0.95 * shade, 0.98 * shade, 1.0 * shade), -1,
                    cv2.LINE_AA)
@@ -185,7 +185,7 @@ def draw_dragon(img, glow, seg, alpha, front, t):
             b = scr(h + dirv * 8 + nrm * 10 * k - dirv * 12 + np.array([0, 4 * np.sin(t * 14 + k)]))
             cv2.line(img, tuple(int(v) for v in a), tuple(int(v) for v in b), (0.75, 0.92, 1.0), max(1, int(S)),
                      cv2.LINE_AA)
-        cv2.circle(glow, tuple(int(v) for v in scr(h)), int(26 * S), (0.2 * alpha, 0.6 * alpha, 1.0 * alpha), -1,
+        cv2.circle(glow, tuple(int(v) for v in scr(h)), int(16 * S), (0.1 * alpha, 0.3 * alpha, 0.5 * alpha), -1,
                    cv2.LINE_AA)
 
 
@@ -205,10 +205,10 @@ def draw_fire(glow, mouth, t):
         dist = (70 + 230 * spd) * age / 0.30 * (1 + 0.6 * ss(1.79, 1.83, t0))
         p = mouth + np.array([np.cos(ang), np.sin(ang)]) * dist
         f = 1 - age / 0.30
-        r = (3 + 10 * sz) * (0.6 + age / 0.3) * S
+        r = (5 + 13 * sz) * (0.6 + age / 0.3) * S
         c = tuple(int(v) for v in scr(p))
-        cv2.circle(glow, c, int(r * 1.8), (0.1 * f, 0.45 * f, 1.0 * f), -1, cv2.LINE_AA)
-        cv2.circle(glow, c, int(r), (1.0 * f, 0.92 * f, 0.6 * f), -1, cv2.LINE_AA)
+        cv2.circle(glow, c, int(r * 1.8), (0.9 * f, 0.35 * f, 0.05 * f), -1, cv2.LINE_AA)
+        cv2.circle(glow, c, int(r), (1.0 * f, 0.85 * f, 0.45 * f), -1, cv2.LINE_AA)
 
 
 def draw_explosion(glow, img, t):
@@ -219,7 +219,7 @@ def draw_explosion(glow, img, t):
     c = tuple(int(v) for v in p)
     if age < 0.10:   # flash
         f = 1 - age / 0.10
-        cv2.circle(glow, c, int(140 * S * (0.4 + age * 6)), (0.9 * f, 0.95 * f, 1.0 * f), -1, cv2.LINE_AA)
+        cv2.circle(glow, c, int(70 * S * (0.4 + age * 6)), (0.7 * f, 0.85 * f, 1.0 * f), -1, cv2.LINE_AA)
     for k, (d0, spd, wid) in enumerate([(0, 1.0, 5), (0.06, 0.75, 3), (0.13, 0.55, 2)]):   # ground rings
         a = age - d0
         if 0 < a < 0.55:
@@ -279,7 +279,7 @@ def main():
     sc = max(W / bg.width, H / bg.height)
     bg = bg.resize((round(bg.width * sc), round(bg.height * sc)), Image.Resampling.LANCZOS)
     bg = np.array(bg.crop(((bg.width - W) // 2, bg.height - H, (bg.width - W) // 2 + W, bg.height)), np.float32) / 255
-    bg = bg[..., ::-1] * 0.55
+    bg = bg[..., ::-1] * 0.4
     font = ImageFont.truetype(str(FONT), 26)
     small = ImageFont.truetype(str(FONT), 18)
     dragon = Dragon()
@@ -299,12 +299,13 @@ def main():
         glow_b = np.zeros_like(img_b)
         img_f = np.zeros_like(img_b)
         glow_f = np.zeros_like(img_b)
+        fire = np.zeros_like(img_b)
         aura(glow_b, t)
         draw_dragon(img_b, glow_b, seg, alpha, False, t)
         draw_dragon(img_f, glow_f, seg, alpha, True, t)
         if 1.76 <= t < 2.12 and len(seg):
             dirv = np.array([1.0, 0.27])
-            draw_fire(glow_f, np.array(seg[0][:2]) + dirv * 14, t)
+            draw_fire(fire, np.array(seg[0][:2]) + dirv * 14, t)
         draw_explosion(glow_f, img_f, t)
         frame = bg.copy()
         # back layer
@@ -327,6 +328,7 @@ def main():
         frame = frame * (1 - mf) + img_f[..., ::-1] * mf
         frame += cv2.GaussianBlur(glow_f, (0, 0), 10)[..., ::-1] * 0.95 + glow_f[..., ::-1] * 0.35
         frame += cv2.GaussianBlur(glow_b, (0, 0), 30)[..., ::-1] * 0.25
+        frame += cv2.GaussianBlur(fire, (0, 0), 6)[..., ::-1] * 1.1 + fire[..., ::-1] * 0.4
         # ground line + camera shake on hits
         shake = 0
         for i, h in enumerate(HIT):
