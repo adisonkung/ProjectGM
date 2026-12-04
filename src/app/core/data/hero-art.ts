@@ -53,7 +53,7 @@ export const HERO_ART: Record<string, HeroArt> = {
   sylvara: { ...art('sylvara'), banner: 'banners/sylvara.webp' },
   // Supplied final-art ZIP (2026-10-17): portrait, skill icons and banner.
   mirelle: { ...art('mirelle'), banner: 'banners/mirelle.webp' },
-  // ไป๋หลง: ภาพจากผู้ใช้ 2026-10 (art/incoming/bailong/art, ไม่ commit) → webp 288 / 160 / แบนเนอร์ 1400 กว้าง
+  // ไป๋หลง: ไอคอนสกิลจากผู้ใช้ 2026-10 · portrait / banner ใหม่ 2026-12-04 (assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py)
   bailong: { ...art('bailong'), banner: 'banners/bailong.webp', bannerMirror: true },
   // เยว่เจิ้ง: ภาพจากผู้ใช้ 2026-10 (art/incoming/yuezheng/art, ไม่ commit) → webp 288 / 160 / แบนเนอร์ 1400 กว้าง
   yuezheng: { ...art('yuezheng'), banner: 'banners/yuezheng.webp' },

@@ -37,6 +37,22 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 ### Ascension guardian art · Desktop
 
 - The Ascension Codex switches between the three left-facing guardian illustrations as the player changes guardian. Aegis uses the standing pose with the blue barrier. The Ascension rail uses a shared temple illustration, and the arena comes from the existing guardian-specific stage data.
+## Bai Long v4 rework — Claude, 2026-12-04
+
+The user supplied a painted Bai Long set (`iloveimg-compressed_18.zip`) to replace the old pixel-art character. This pass covers motions, portrait and banner. VFX come later.
+- **Sources:** `assets/heroes/BaiLong/v4/` holds the 9 Autosprite sheets plus portrait and banner (read-only).
+- **Bake:** `python3 tools/sprites/bailong_v4.py` writes `hero-bailong.png`, a 59 × 8 atlas of 240 × 230 cells with its root at (120, 215). The cells are bottom-anchored and taller than usual for the leap. It also writes `portraits/bailong.webp` (≤ 768) and `banners/bailong.webp` (≤ 1600). Run `npm run sprites:optimize` afterwards.
+- **Scale:** sheet scales into idle space were measured with SIFT. The idle body (crown to feet) is 78 px.
+- **Visual check:** in-game, Bai Long's size matches Kael and Yue Zheng.
+- **Rows:** idle 18, run 16, hurt 10, basic thrust 14 (DAMAGE 0.24 s), die 20.
+  - S1 lunge: 24 frames, DAMAGE 0.50 s, 1.08 s total.
+  - S2 crescent sweep: 27 frames, DAMAGE 0.505 s, 1.28 s total.
+  - Ult: 59 frames, 3.47 s total. One combo from `ulti_2` + `ulti_1`: charge crouch held 0.38 s → twirl (hit 1, 1.37 s) → thrust (hit 2, 1.81 s) → leap (apex held) → slam (hit 3, 2.86 s) → recover.
+- **VFX:** none bound. The trails, blue crescent and dust painted into the motion sheets stay in the frames. The old Bai Long FX defs and strips (`bailong-*`, `bl-ult-*`, `bl3-*`) remain in `sprites.ts` but are no longer bound to him.
+- **Kit:** values, areas and the 25 / 30 / 45 % ult weights are unchanged. Skill icons are the old ones.
+- **Known gap:** idle and hurt are drawn upright, while every combat sheet starts in a spear-forward stance. The pose switches with a cut.
+- **Specs:** `bailong.spec.ts` was rewritten for v4. The `battle-fullscreen` preload case now uses Kael. Karma 1231/1231 passes.
+
 ## Aurora City on Sky Island — Codex, 2026-12-03
 
 The moored player airship is 25% wider and the merchant airship is 22% wider. Their anchors keep the larger art clear of the floating harbor and training-ground plaques. [Desktop comparison](docs/reviews/aurora-airship-scale/comparison.jpg)

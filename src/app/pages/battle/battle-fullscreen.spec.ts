@@ -66,9 +66,9 @@ describe('battle preload list', () => {
     expect(files.some(f => f.startsWith('fx-fo-'))).toBeTrue();
   });
   it('a hero sheet brings its skill VFX and impact strips; unknown sheets are skipped', () => {
-    const files = battleSpriteFiles(['hero-bailong.png', 'no-such-sheet.png', undefined]);
-    expect(files).toContain('hero-bailong.png');
-    expect(files).toContain('fx-bailong-dragon-thrust.png');
+    const files = battleSpriteFiles(['hero-kael.png', 'no-such-sheet.png', undefined]);
+    expect(files).toContain('hero-kael.png');
+    expect(files).toContain('fx-kael-s1-main.png');
     expect(files).not.toContain('no-such-sheet.png');
   });
 });

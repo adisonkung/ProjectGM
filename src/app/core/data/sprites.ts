@@ -1018,67 +1018,59 @@ export const SHEETS: Record<string, SheetDef> = {
     fx: { skill: ['lx-s1-bloom', 'lx-s1-splash'], skill2: ['lx-s2-main', 'lx-s2-guard'], ult: ['lx-ult-charge', 'lx-ult-main', 'lx-ult-revive'] },
   },
   'hero-bailong.png': {
-    // 220 × 170 (feet 15 px above the cell bottom as before — bottom-anchored, nothing moves): room for the v3 ult leap
-    cols: 19, rows: 8, cellW: 220, cellH: 170, pixelated: true,
-    // % of a board cell from the cell centre (feet = +27.25 %: sheet bottom 4 % + 15 px × 1.25 %) — x mirrors with facing
-    anchors: {
-      feet: [0, 27.25],
-      bodyCenter: [0, -21],
-      // tip of the spear at the Dragon Thrust VFX_SPAWN frame (+85 px ahead of the feet, 48 px up — bailong.py report)
-      weaponTip: [106.25, -32.75],
-      skillOrigin: [33, -21],
-      ultimateChargeOrigin: [0, 27.25],
-      ultimateForwardOrigin: [150, -21],
-      // v3 ult: spear tip on the thrust (F5) / sweep (F7) poses — the dragon's tail starts there · airborne body (F11–F14)
-      ultTip1: [78.75, -29],
-      ultTip2: [55, -24],
-      ultAir: [8, -58],
-    },
+    // v4 rework (user 2026-12-04, assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py): painted, motions only (no VFX
+    // layer yet — trails / crescent / dust painted into the motion sheets stay in the frames). 240 × 230 cells, feet
+    // 15 px above the cell bottom (bottom-anchored like every hero sheet) — the tall cell holds the Ultimate leap.
+    cols: 59, rows: 8, cellW: 240, cellH: 230,
+    anchors: { feet: [0, 27.25], bodyCenter: [0, -21] },
     anims: {
-      idle: { row: 0, frames: 6 },
-      walk: { row: 1, frames: 8, ms: 75, pace: runPace(8, 75) },
-      hurt: { row: 2, frames: 4 },
-      attack: { row: 3, frames: 6, events: { DAMAGE: 3, RECOVERY_START: 5 } },
-      die: { row: 4, frames: 7, ms: 110 },
-      // Dragon Thrust: 10 × 95 ms = 0.95 s · ตัวละครเล่นเอง ส่วนลำมังกรเป็น VFX แยกชั้น (FX 'bailong-dragon-thrust')
+      // idle: every 3rd of the 54-frame breathing loop · run: one 16-frame stride
+      idle: { row: 0, frames: 18, ms: 125 },
+      walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+      hurt: { row: 2, frames: 10, ms: 45 },
+      // basic thrust: stance → wind-up → spear fully out (source F8) = DAMAGE 0.24 s → return · 0.56 s
+      attack: { row: 3, frames: 14, ms: 40, events: { DAMAGE: 6, RECOVERY_START: 8 } },
+      die: { row: 4, frames: 20, ms: 70 },
+      // S1 lunge: crouch → LUNGE (baked forward slide) → full extension = DAMAGE 0.50 s → hold → recoil · 1.08 s
       skill: {
-        row: 5, frames: 10, ms: 95,
-        events: { CAST_START: 0, SKILL_ACTIVATE: 4, VFX_SPAWN: 6, DAMAGE: 8, IMPACT: 8, RECOVERY_START: 8 },
+        row: 5, frames: 24, ms: 45, seq: Array.from({ length: 24 }, (_, i) => i),
+        steps: [50, 50, 50, 50, 50, 50, 50, 35, 35, 35, 60, 60, 60, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 6, STRIKE_START: 7, DAMAGE: 10, IMPACT: 10, RECOVERY_START: 13 },
         impact: { hitStopMs: 50, shakePx: 3, shakeMs: 140 },
       },
-      // Sweeping Moon: 12 × 95 ms = 1.14 s · F5 ง้างสุด · F7 เริ่มกวาด + ปล่อยจันทร์เสี้ยว · F8 กวาดสุด = ดาเมจ
+      // S2 crescent sweep: raise overhead → sweep (baked blue crescent) → arc complete = DAMAGE 0.505 s → slide in the
+      // dust → recover · 1.28 s
       skill2: {
-        row: 6, frames: 12, ms: 95,
-        events: { CAST_START: 2, ANTICIPATION_PEAK: 4, SKILL_ACTIVATE: 6, VFX_SPAWN: 6, DAMAGE: 7, IMPACT: 7, RECOVERY_START: 9 },
+        row: 6, frames: 27, ms: 45, seq: Array.from({ length: 27 }, (_, i) => i),
+        steps: [50, 50, 50, 50, 55, 55, 55, 35, 35, 35, 35, 70, 70, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 6, STRIKE_START: 7, DAMAGE: 11, IMPACT: 11, RECOVERY_START: 15 },
         impact: { hitStopMs: 60, shakePx: 3, shakeMs: 150 },
       },
-      // Nine Dragon Sequence (v3 art, 19 frames, 2 rows 9 + 10): ready → CHARGE STANCE F2 (spear upright, held 0.95 s
-      // while the charge-aura dragon rises — user 2026-10-27: dance only once the aura is complete) → low dash F3–F4 →
-      // THRUST F5 (hit 1) → sweep F7 (hit 2) → leap F10 → air F11–F14 (overhead gather F14) → dive F15–F16 → GROUND
-      // CONTACT F17 (hit 3) → recover · dragons on the board fx layer: charge (stance) · hint (thrust) · emerge (sweep)
-      // · ascent (leap) · coil (air) · dive / impact / residual on the target. Damage 25 / 30 / 45 % (kit repeat weights).
+      // Ultimate — one continuous combo from the two ult sheets (user 2026-12-04): CHARGE crouch held 0.38 s → rise →
+      // TWIRL (hit 1 on the full circle) → THRUST (hit 2) → crouch → LEAP (apex held) → SLAM the ground (hit 3) →
+      // dust → recover · 3.43 s · damage 25 / 30 / 45 % (kit repeat weights, unchanged)
       ult: {
-        row: 7, frames: 19, ms: 120,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
-        steps: [90, 950, 140, 80, 200, 100, 180, 100, 90, 140, 90, 90, 90, 300, 80, 120, 260, 120, 120],
+        row: 7, frames: 59, ms: 45, seq: Array.from({ length: 59 }, (_, i) => i),
+        steps: [
+          80, 70, 70, 70, 380, 50, 50,                                        // charge crouch → hold → rise
+          50, 50, 50, 50,                                                     // raise the spear
+          40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40,  // twirl
+          40, 90, 60, 70, 90,                                                 // thrust → hold
+          60, 90,                                                             // crouch for the leap
+          45, 45, 45, 45, 45, 45, 90, 45, 45, 45, 45, 45,                     // leap (apex held) → dive
+          120, 70, 60, 60, 60, 60, 60, 60, 60,                                // slam → dust → recover
+        ],
         events: {
-          // CHARGE_PEAK = the aura's F10 (full dragon) appears: 0.09 + 9 × 80 ms = 0.81 s
-          CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 1.76, ANTICIPATION_PEAK: 2, STRIKE_START: [3, 5, 9], VFX_SPAWN: [11, 14],
-          FINAL_ANTICIPATION: 13, DAMAGE: [4, 6, 16], IMPACT: [4, 6, 16], RECOVERY_START: 17,
+          CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 4, ANTICIPATION_PEAK: 9, STRIKE_START: [11, 31, 38],
+          FINAL_ANTICIPATION: 44, DAMAGE: [21, 32, 50], IMPACT: [21, 32, 50], RECOVERY_START: 53,
         },
         impact: [
           { hitStopMs: 30, shakePx: 2, shakeMs: 110 },
-          { hitStopMs: 40, shakePx: 4, shakeMs: 150 },
-          { hitStopMs: 120, shakePx: 11, shakeMs: 320, flashMs: 180, zoomPct: 7 },
+          { hitStopMs: 50, shakePx: 4, shakeMs: 150 },
+          { hitStopMs: 120, shakePx: 10, shakeMs: 320, zoomPct: 6 },
         ],
-        // the risen charge dragon: a light push-in · overhead gather at the apex: a slow push-in before the dive
         eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 220 }, FINAL_ANTICIPATION: { zoomPct: 3, shakeMs: 260 } },
       },
-    },
-    fx: {
-      skill: 'bailong-dragon-thrust',
-      skill2: ['bailong-sweeping-moon', 'bailong-sweeping-moon-hit'],
-      ult: ['bl-ult-charge', 'bl3-hint', 'bl3-emerge', 'bl3-ascent', 'bl3-coil', 'bl3-coil-front', 'bl3-dive', 'bl3-impact', 'bl3-residual'],
     },
   },
 };

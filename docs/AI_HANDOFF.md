@@ -1,5 +1,9 @@
 # Current Development State
 
+## Bai Long v4 rework — Claude, 2026-12-04
+
+The user's painted Bai Long set replaces the old pixel-art character. Sources are in `assets/heroes/BaiLong/v4` (do not edit). `python3 tools/sprites/bailong_v4.py` bakes the atlas, portrait and banner; run `npm run sprites:optimize` afterwards. The pass covers motions only, so no skill VFX are bound. The trails, crescent and dust painted into the motion sheets remain. The Ultimate is one combo built from both ult sheets: a short charge crouch, a twirl (hit 1), a thrust (hit 2), then a leap and ground slam (hit 3). Kit values and damage weights are unchanged. Based on `origin/master` `ec1b4e8`; not merged.
+
 ## Aurora City on Sky Island — Codex, 2026-12-03
 
 The Aurora City follow-up raises and enlarges both airships on the map. The player ship is about 25% larger and the merchant ship about 22% larger. [Desktop comparison](reviews/aurora-airship-scale/comparison.jpg)
