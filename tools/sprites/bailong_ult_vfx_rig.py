@@ -5,7 +5,7 @@ python3 tools/sprites/bailong_ult_vfx_rig.py <out dir>
 The dragon is ONE straight side-view painting (A1 mouth closed / A2 mouth open, docs/art/BAILONG_ULT_VFX_SPEC.md)
 bent along the flight path of the timing mock (bailong_ult_vfx_mock.py) with a triangle mesh:
   * body columns follow the path by arc length (snake motion), the head is rigid from the neck to the snout
-  * the strip rolls over (vertical squash through 0) when the flight turns left/right, so the antlers stay on top
+  * when the flight turns left/right the dragon cross-fades to its mirrored strip, so the antlers stay on top
   * front / back of Bai Long per column from the path depth
   * the open-mouth head cross-fades in for the fire breath and the dive
 Fire / aura / explosion are still the procedural placeholders of the mock.
@@ -21,10 +21,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bailong_ult_vfx_mock as M  # noqa: E402
 
 SRC = M.ROOT / 'assets/heroes/BaiLong/v4/vfx'
-LEN_ATLAS = 230.0           # dragon length along the path (atlas px)
-THICK = 1.6                # extra thickness (A1 is very slender)
-U_HEAD = 0.74               # strip u where the rigid head (neck → snout) starts
-COLS = 72
+# proportions (atlas px) — A1 is very slender, so the body is thickened and shortened, the head kept in proportion
+BODY_T = 17.0               # body core thickness
+BODY_L = 185.0              # tail tip → neck along the path
+HEAD_SCALE = 0.47           # uniform scale of the head (source px → screen px)
+NECK_X = 1500               # A1 column where the head (mane, antlers) begins
+CORE_PX = 75.0              # A1 body core thickness (rows 330–405)
+NECK_TAPER = 0.22           # last share of the body that tapers from BODY_T to the head's neck
+PATH_SCALE = 1.4            # bigger charge spiral / figure-8 / coil so the longer dragon is not wrapped tight
+COLS = 84
+LEN_ATLAS = U_HEAD = None   # set by build_strips()
 
 
 def load_rgba(p):
@@ -37,10 +43,8 @@ def bbox(a):
     return xs.min(), ys.min(), xs.max(), ys.max()
 
 
-def build_strips():
-    """A1 / A2 aligned (same bbox), cropped, scaled to screen px → (closed, open, height, centre row)"""
-    a1 = load_rgba(SRC / 'bl_dragon_closed.webp')
-    a2 = load_rgba(SRC / 'bl_dragon_open.webp')
+def align(a1, a2):
+    """A2 scaled / moved onto A1 (same alpha bbox)"""
     x0, y0, x1, y1 = bbox(a1)
     b0, c0, b1, c1 = bbox(a2)
     k = (x1 - x0) / (b1 - b0)
@@ -48,25 +52,54 @@ def build_strips():
     b0, c0, b1, c1 = bbox(a2)
     canvas = np.zeros_like(a1)
     dx, dy = x0 - b0, y0 - c0
-    h = min(a2.shape[0], canvas.shape[0] - max(0, dy))
-    w = min(a2.shape[1], canvas.shape[1] - max(0, dx))
+    h = min(a2.shape[0] - max(0, -dy), canvas.shape[0] - max(0, dy))
+    w = min(a2.shape[1] - max(0, -dx), canvas.shape[1] - max(0, dx))
     canvas[max(0, dy):max(0, dy) + h, max(0, dx):max(0, dx) + w] = a2[max(0, -dy):max(0, -dy) + h, max(0, -dx):max(0, -dx) + w]
-    a2 = canvas
-    # body centre line of A1 (opaque core), used as the strip's spine
-    core = a1[..., 3] > 0.85
-    cols = [np.median(np.nonzero(core[:, x])[0]) if core[:, x].any() else np.nan for x in range(a1.shape[1])]
-    yc = np.nanmedian(np.array(cols)[int(x0 + 0.15 * (x1 - x0)):int(x0 + 0.7 * (x1 - x0))])
-    a1, a2 = a1[y0:y1 + 1, x0:x1 + 1], a2[y0:y1 + 1, x0:x1 + 1]
-    # head mask: open head only from U_HEAD − 0.03 on (feathered), body always from A1
-    u = np.linspace(0, 1, a1.shape[1])
-    m = np.clip((u - (U_HEAD - 0.05)) / 0.04, 0, 1)[None, :, None]
+    return canvas
+
+
+def reshape(img, yc):
+    """A1-space image → strip: head uniform HEAD_SCALE, body compressed to BODY_L and thickened to BODY_T
+    (tapering into the neck). Returns (strip, centre row)."""
+    x0, y0, x1, y1 = bbox(img)
+    hs = HEAD_SCALE
+    vb = BODY_T * M.S / CORE_PX
+    small = cv2.resize(img, (round(img.shape[1] * hs), round(img.shape[0] * hs)), interpolation=cv2.INTER_AREA)
+    sx0, sxn, sx1 = x0 * hs, NECK_X * hs, x1 * hs
+    ycs = yc * hs
+    wb = round(BODY_L * M.S)
+    wh = round(sx1 - sxn)
+    W = wb + wh
+    vmax = vb / hs
+    top = max(ycs - y0 * hs, 1) * vmax
+    bot = max(y1 * hs - ycs, 1) * vmax
+    Hh = int(np.ceil(top + bot)) + 2
+    yco = top + 1
+    j = np.arange(W, dtype=np.float32)
+    u_body = np.clip(j / wb, 0, 1)
+    srcx = np.where(j < wb, sx0 + u_body * (sxn - sx0), sxn + (j - wb))
+    taper = np.clip((u_body - (1 - NECK_TAPER)) / NECK_TAPER, 0, 1)
+    taper = taper * taper * (3 - 2 * taper)
+    v = np.where(j < wb, vmax + (1 - vmax) * taper, 1.0)
+    yo = np.arange(Hh, dtype=np.float32)[:, None]
+    mx = np.repeat(srcx[None, :], Hh, 0).astype(np.float32)
+    my = (ycs + (yo - yco) / v[None, :]).astype(np.float32)
+    return cv2.remap(small, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0), yco, wb / W
+
+
+def build_strips():
+    """→ (closed strip, open strip, centre row); sets LEN_ATLAS / U_HEAD"""
+    global LEN_ATLAS, U_HEAD
+    a1 = load_rgba(SRC / 'bl_dragon_closed.webp')
+    a2 = align(a1, load_rgba(SRC / 'bl_dragon_open.webp'))
+    x = np.arange(a1.shape[1])
+    m = np.clip((x - (NECK_X + 120)) / 60, 0, 1)[None, :, None]     # open jaw only, body always A1
     a2 = a1 * (1 - m) + a2 * m
-    Lpx = LEN_ATLAS * M.S
-    ks = Lpx / a1.shape[1]
-    size = (round(Lpx), round(a1.shape[0] * ks * THICK))
-    s1 = cv2.resize(a1, size, interpolation=cv2.INTER_AREA)
-    s2 = cv2.resize(a2, size, interpolation=cv2.INTER_AREA)
-    return s1, s2, (yc - y0) * ks * THICK
+    yc = 368.0
+    s1, yco, U_HEAD = reshape(a1, yc)
+    s2, _, _ = reshape(a2, yc)
+    LEN_ATLAS = s1.shape[1] / M.S
+    return s1, s2, yco
 
 
 class Path_:
@@ -119,42 +152,46 @@ def warp(layer, strip, src_quads, dst_quads):
     reg[:] = out + reg * (1 - out[..., 3:])
 
 
+def _smooth(a, sigma):
+    if len(a) < 3:
+        return a
+    r = int(3 * sigma) + 1
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+    pad = np.concatenate([np.repeat(a[:1], r, 0), a, np.repeat(a[-1:], r, 0)])
+    return np.stack([np.convolve(pad[:, i], k, 'valid') for i in range(a.shape[1])], 1)
+
+
 def dragon_mesh(path, strip_h, yc, roll, mouth_t):
-    """→ per column (dst top, dst bottom, z) or None"""
+    """→ per column (dst top, dst bottom, z, ground y) or None. Body follows the path (smoothed), the head is rigid
+    on the chord neck → snout, tangents come from the final centre line so the neck bends smoothly."""
     Lpx = LEN_ATLAS
     u = np.linspace(0, 1, COLS)
     d = (1 - u) * Lpx
     P, avail = path.sample(d)
     if P is None:
         return None
-    dn = (1 - U_HEAD) * Lpx
+    ok = d <= avail + 1e-6
+    body = u < U_HEAD
+    P[body] = _smooth(P[body], 1.6)
     pn = P[np.argmin(abs(u - U_HEAD))]
-    ph = P[-1]
-    th = np.array(ph[:2]) - np.array(pn[:2])
-    if np.hypot(*th) < 1e-3:
-        th = np.array([1.0, 0])
-    th = th / np.hypot(*th)
+    th = np.array(P[-1][:2]) - np.array(pn[:2])
+    th = th / np.hypot(*th) if np.hypot(*th) > 1e-3 else np.array([1.0, 0])
+    C = P[:, :2].copy()
+    for i in np.nonzero(~body)[0]:
+        C[i] = pn[:2] + th * (u[i] - U_HEAD) * Lpx
+    T = np.gradient(C, axis=0)
+    T = _smooth(T, 1.2)
+    T /= np.maximum(np.hypot(T[:, 0], T[:, 1]), 1e-6)[:, None]
+    zs = np.where(body, P[:, 2], P[-1, 2])
     cols = []
     for i in range(COLS):
-        if d[i] > avail + 1e-6:
+        if not ok[i]:
             cols.append(None)
             continue
-        if u[i] >= U_HEAD:   # rigid head
-            c = np.array(pn[:2]) + th * (u[i] - U_HEAD) * Lpx
-            t = th
-            z = ph[2]
-        else:
-            c = P[i, :2]
-            j0, j1 = max(i - 1, 0), min(i + 1, COLS - 1)
-            t = P[j1, :2] - P[j0, :2]
-            n_ = np.hypot(*t)
-            t = t / n_ if n_ > 1e-4 else th
-            z = P[i, 2]
-        nrm = np.array([t[1], -t[0]]) * roll          # strip "up" = left of travel, flipped by roll
-        cs = M.scr(c)
-        top = cs + nrm * yc
-        bot = cs - nrm * (strip_h - yc)
-        cols.append((top, bot, z, c[1]))
+        nrm = np.array([T[i, 1], -T[i, 0]]) * roll     # strip "up" = left of travel, flipped by roll
+        cs = M.scr(C[i])
+        cols.append((cs + nrm * yc, cs - nrm * (strip_h - yc), zs[i], C[i, 1]))
     return cols
 
 
@@ -180,6 +217,30 @@ def render_dragon(layer_b, layer_f, strip, cols, alpha):
     warp(layer_f, s, sq_f, dq_f)
 
 
+def scaled_head(t):
+    """mock path, its loops widened by PATH_SCALE around the body (charge, figure-8, coil); the move-back /
+    breath / dive keep their positions — the scale blends in and out so the path stays continuous"""
+    p, z = M.head(t)
+    w = (1 - M.ss(1.50, 1.70, t)) + M.ss(2.20, 2.32, t) * (1 - M.ss(2.58, 2.70, t))
+    piv = M.centre(t) + np.array([0, -10])
+    return piv + (p - piv) * (1 + (PATH_SCALE - 1) * w), z
+
+
+def trail(path, glow_b, glow_f, alpha):
+    """soft light trail along the path past the tail"""
+    d = np.linspace(LEN_ATLAS * 0.92, LEN_ATLAS + 90, 24)
+    P, avail = path.sample(d)
+    if P is None:
+        return
+    for i, (x, y, z) in enumerate(P):
+        if d[i] > avail or y > 3:
+            continue
+        f = (1 - i / len(d)) * alpha * 0.35
+        g = glow_f if z >= 0 else glow_b
+        cv2.circle(g, tuple(int(v) for v in M.scr((x, y))), int((6 - 4 * i / len(d)) * M.S),
+                   (0.25 * f, 0.7 * f, 1.0 * f), -1, cv2.LINE_AA)
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else 'docs/reviews/bailong-ult-vfx-rig')
     out.mkdir(parents=True, exist_ok=True)
@@ -199,7 +260,7 @@ def main():
     snaps = {0.55: None, 1.12: None, 1.30: None, 1.72: None, 1.86: None, 2.40: None, 2.50: None, 2.60: None, 2.80: None, 2.92: None}
     for k in range(int(M.TEND * M.FPS)):
         t = k / M.FPS
-        p, z = M.head(t)
+        p, z = scaled_head(t)
         if t >= 0.08:
             path.push(p, float(z))
         # roll: antlers up whichever way it flies (hysteresis on the heading)
@@ -212,19 +273,28 @@ def main():
         prev = p
         if 1.60 <= t < 2.71:
             last_sign = 1.0                       # behind him / coiling up: no roll flips
-        roll += (last_sign - roll) * min(1, (1 / M.FPS) / 0.06)
+        roll += (last_sign - roll) * min(1, (1 / M.FPS) / 0.03)
         mouth = M.ss(1.72, 1.79, t) * (1 - M.ss(2.08, 2.20, t)) + M.ss(2.66, 2.74, t)
         strip = s1 * (1 - mouth) + s2 * mouth
         alpha = M.ss(0.08, 0.30, t) * (1 - M.ss(3.05, 3.30, t))
-        cols = dragon_mesh(path, strip.shape[0], yc, roll, mouth)
+        # turn-over = quick cross-fade between the upright and the mirrored dragon (no squash through a thin line)
+        b = float(np.clip((roll + 1) / 2, 0, 1))
         lb = np.zeros((H, W, 4), np.float32)
         lf = np.zeros_like(lb)
-        if cols:
-            render_dragon(lb, lf, strip, cols, alpha)
+        cols = None
+        for sign, wgt in ((1.0, b), (-1.0, 1 - b)):
+            if wgt < 0.01:
+                continue
+            c = dragon_mesh(path, strip.shape[0], yc, sign, mouth)
+            if c:
+                render_dragon(lb, lf, strip, c, alpha * wgt)
+                if wgt >= 0.5:
+                    cols = c
         glow_b = np.zeros((H, W, 3), np.float32)
         glow_f = np.zeros_like(glow_b)
         fire = np.zeros_like(glow_b)
         M.aura(glow_b, t)
+        trail(path, glow_b, glow_f, alpha)
         if 1.76 <= t < 2.12 and cols and cols[-1] is not None:
             top, bot = cols[-1][0], cols[-1][1]
             sn = (top + bot) / 2
@@ -232,8 +302,8 @@ def main():
         M.draw_explosion(glow_f, None, t)
         frame = bg[..., ::-1].copy()   # BGR
         # back dragon + its glow
-        gb = cv2.GaussianBlur(lb[..., :3], (0, 0), 9)
-        frame += (cv2.GaussianBlur(glow_b, (0, 0), 14)[..., ::-1] * 0.9) + gb[..., ::-1] * np.array([1.0, 0.9, 0.5]) * 0.55
+        gb = cv2.GaussianBlur(lb[..., :3], (0, 0), 12)
+        frame += (cv2.GaussianBlur(glow_b, (0, 0), 14)[..., ::-1] * 0.9) + gb[..., ::-1] * np.array([1.0, 0.9, 0.5]) * 0.85
         frame = frame * (1 - lb[..., 3:]) + lb[..., 2::-1]
         f = M.frame_at(t)
         cell = M._atlas[M.ROW * M.CH:(M.ROW + 1) * M.CH, f * M.CW:(f + 1) * M.CW].astype(np.float32) / 255
@@ -245,8 +315,8 @@ def main():
         cc = cell[ys0 - y0:ye - y0, xs0 - x0:xe - x0]
         a = cc[..., 3:]
         frame[ys0:ye, xs0:xe] = frame[ys0:ye, xs0:xe] * (1 - a) + cc[..., 2::-1] * a
-        gf = cv2.GaussianBlur(lf[..., :3], (0, 0), 9)
-        frame += gf[..., ::-1] * np.array([1.0, 0.9, 0.5]) * 0.55
+        gf = cv2.GaussianBlur(lf[..., :3], (0, 0), 12)
+        frame += gf[..., ::-1] * np.array([1.0, 0.9, 0.5]) * 0.85
         frame = frame * (1 - lf[..., 3:]) + lf[..., 2::-1]
         frame += cv2.GaussianBlur(glow_f, (0, 0), 10)[..., ::-1] * 0.95 + glow_f[..., ::-1] * 0.35
         frame += cv2.GaussianBlur(fire, (0, 0), 6)[..., ::-1] * 1.1 + fire[..., ::-1] * 0.4
