@@ -1,0 +1,250 @@
+"""Bai Long Ultimate — the painted VFX parts B–E (docs/art/BAILONG_ULT_VFX_SPEC.md) driven by code.
+
+Used by bailong_ult_vfx_hybrid.py. Every glow part is a black-background painting blended ADDITIVELY (black = no
+light); the rocks are a transparent PNG drawn normally. Nothing here is frame-based: positions, sizes, rotation and
+fades are computed per frame, so the effects stay smooth at any frame rate.
+
+Canvases are float RGB (additive) or float RGBA premultiplied (over), screen pixels, same as the hybrid renderer.
+"""
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+SRC = Path(__file__).resolve().parents[2] / 'assets/heroes/BaiLong/v4/vfx'
+
+
+def _ss(a, b, t):
+    x = np.clip((t - a) / (b - a), 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def _load(name, limit=900):
+    im = Image.open(SRC / name)
+    rgba = im.mode == 'RGBA'
+    im = im.convert('RGBA' if rgba else 'RGB')
+    k = min(1.0, limit / max(im.size))
+    if k < 1:
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.Resampling.LANCZOS)
+    a = np.array(im).astype(np.float32) / 255
+    if rgba:
+        a = np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]])
+    return a, k
+
+
+def _trim(img, thr=0.04):
+    lum = img[..., 3] if img.shape[2] == 4 else img.max(2)
+    ys, xs = np.nonzero(lum > thr)
+    if not len(xs):
+        return img
+    return img[max(0, ys.min() - 4):ys.max() + 5, max(0, xs.min() - 4):xs.max() + 5]
+
+
+def _cells(img, cols, rows):
+    h, w = img.shape[0] // rows, img.shape[1] // cols
+    return [_trim(img[r * h:(r + 1) * h, c * w:(c + 1) * w]) for r in range(rows) for c in range(cols)]
+
+
+class Parts:
+    def __init__(self):
+        self.circle, _ = _load('bl_fx_circle.png', 900)
+        self.aura, _ = _load('bl_fx_aura.png', 900)
+        fl, _ = _load('bl_fx_flames.png', 1400)
+        self.flames = _cells(fl, 4, 2)
+        self.breath, kb = _load('bl_fx_breath.png', 1400)
+        self.breath_tip = np.array([22, 395]) * kb          # narrow white end of the cone (source px)
+        sp, _ = _load('bl_fx_sparks.png', 1400)
+        self.sparks = _cells(sp, 4, 2)
+        mi, _ = _load('bl_fx_mist.png', 1600)
+        self.mist = _cells(mi, 4, 1)
+        self.trail, kt = _load('bl_fx_trail.png', 1400)
+        self.trail_tip = np.array([1905, 330]) * kt
+        self.shock, _ = _load('bl_fx_shockwave.png', 900)
+        self.pillar, kp = _load('bl_fx_pillar.png', 1200)
+        self.pillar_base = np.array([333, 2110]) * kp
+        self.flash, _ = _load('bl_fx_flash.png', 800)
+        rk, _ = _load('bl_fx_rocks.png', 1400)
+        self.rocks = _cells(rk, 4, 2)
+        self.rng = np.random.default_rng(11)
+        r = self.rng
+        self.fire_p = r.random((70, 5))       # breath flame puffs: spawn, angle, speed, size, which
+        self.mote_p = r.random((40, 5))
+        self.rock_p = r.random((14, 6))       # angle, speed, spin, size, which, delay
+        self.mist_p = r.random((8, 4))
+        self.burst_p = r.random((36, 5))
+
+    # ── primitives ────────────────────────────────────────────────────────────────────────────────────────────
+    @staticmethod
+    def put(dst, img, anchor_src, at, sx, sy=None, rot=0.0, k=1.0, squash=1.0):
+        """warp img so anchor_src lands on `at`; scale sx/sy, rotate rot (rad, screen); squash = extra vertical
+        scale applied AFTER rotation (a top-down disc seen on the ground). additive for RGB dst, over for RGBA."""
+        if k <= 0.002:
+            return
+        sy = sx if sy is None else sy
+        c, s = np.cos(rot), np.sin(rot)
+        A = np.array([[c * sx, -s * sy], [s * sx, c * sy]], np.float64)
+        A = np.diag([1.0, squash]) @ A
+        t = np.asarray(at, np.float64) - A @ np.asarray(anchor_src, np.float64)
+        h, w = img.shape[:2]
+        corners = (A @ np.array([[0, 0], [w, 0], [0, h], [w, h]], np.float64).T).T + t
+        x0, y0 = np.floor(corners.min(0)).astype(int) - 1
+        x1, y1 = np.ceil(corners.max(0)).astype(int) + 1
+        X0, Y0, X1, Y1 = max(x0, 0), max(y0, 0), min(x1, dst.shape[1]), min(y1, dst.shape[0])
+        if X1 <= X0 or Y1 <= Y0:
+            return
+        M = np.hstack([A, (t - [X0, Y0])[:, None]])
+        warped = cv2.warpAffine(img, M, (X1 - X0, Y1 - Y0), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
+                                borderValue=0)
+        reg = dst[Y0:Y1, X0:X1]
+        if dst.shape[2] == 4:
+            warped = warped * k
+            reg[:] = warped + reg * (1 - warped[..., 3:])
+        else:
+            reg += warped[..., :3] * k
+
+    def centre(self, img):
+        return np.array([img.shape[1] / 2, img.shape[0] / 2])
+
+    # ── 1 charge: dragon sigil on the ground + body aura + rising mist / sparks ──────────────────────────────
+    def charge(self, add_b, add_f, feet, S, t):
+        f = _ss(0.06, 0.30, t) * (1 - _ss(0.86, 1.10, t))
+        if f <= 0:
+            return
+        grow = 0.75 + 0.25 * _ss(0.06, 0.40, t)
+        d = 165 * S * grow                                            # sigil diameter (screen px)
+        sx = d / self.circle.shape[1]
+        pulse = 1 + 0.08 * np.sin(t * 18)
+        self.put(add_b, self.circle, self.centre(self.circle), feet, sx, rot=t * 1.4, k=0.95 * f * pulse, squash=0.26)
+        # aura behind him, breathing
+        h = 118 * S
+        sa = h / self.aura.shape[0]
+        self.put(add_b, self.aura, self.centre(self.aura), feet + np.array([0, -44 * S]), sa * 1.05, sa,
+                 k=0.75 * f * (0.85 + 0.15 * np.sin(t * 23)))
+        # rising mist + sparks round the sigil
+        for i, (a, b, c, dd) in enumerate(self.mist_p[:6]):
+            life = (t * 0.9 + a) % 1.0
+            img = self.mist[i % 4]
+            pos = feet + np.array([(b - 0.5) * 120 * S, -life * 70 * S])
+            self.put(add_b, img, self.centre(img), pos, 0.22 * (0.6 + life), k=0.5 * f * np.sin(np.pi * life))
+        for i, (a, b, c, dd, w) in enumerate(self.mote_p[:18]):
+            life = (t * 1.6 + a) % 1.0
+            img = self.sparks[[0, 2, 6][int(w * 3)]]
+            ang = b * 2 * np.pi
+            pos = feet + np.array([np.cos(ang) * 70 * S * (1 - 0.3 * life), -12 * S - life * 90 * S + np.sin(ang) * 14 * S])
+            self.put(add_f, img, self.centre(img), pos, 0.09 + 0.05 * c, rot=ang, k=f * np.sin(np.pi * life))
+
+    # ── motes off the dragon body + light trail behind the tail ──────────────────────────────────────────────
+    def body_motes(self, add_f, add_b, pts, alpha, t):
+        """pts: [(screen xy, z)] along the body"""
+        if alpha <= 0 or len(pts) < 4:
+            return
+        for i in range(2, len(pts), 2):
+            p, z = pts[i]
+            ph = t * 3.0 + i * 0.73
+            life = ph % 1.0
+            off = np.array([np.sin(i * 2.1 + t * 5), -1.0]) * (8 + 40 * life)
+            img = self.sparks[0 if i % 4 == 0 else 2]
+            self.put(add_f if z >= 0 else add_b, img, self.centre(img), np.asarray(p) + off, 0.07 + 0.03 * (1 - life),
+                     rot=t * 3 + i, k=alpha * (1 - life) * 0.9)
+
+    def tail_trail(self, add, tail, forward, speed, alpha):
+        """light streak behind the tail tip, its bright end on the tail, length by speed"""
+        if alpha <= 0 or speed < 1:
+            return
+        n = np.hypot(*forward)
+        if n < 1e-3:
+            return
+        L = np.clip(speed * 4, 30, 240)
+        sx = L / self.trail.shape[1]
+        self.put(add, self.trail, self.trail_tip, tail, sx, sx * 1.4, rot=np.arctan2(forward[1], forward[0]),
+                 k=alpha * min(1.0, speed / 25) * 0.55)
+
+    # ── hit flashes ──────────────────────────────────────────────────────────────────────────────────────────
+    def flash_at(self, add, pos, age, size, k=1.0):
+        if 0 <= age < 0.16:
+            u = age / 0.16
+            sx = size * (0.6 + 0.6 * u) / self.flash.shape[1]
+            self.put(add, self.flash, self.centre(self.flash), pos, sx, rot=0.3 * u, k=k * (1 - u) ** 1.5)
+
+    # ── 4 fire breath: painted cone from the mouth + flame puffs + embers ────────────────────────────────────
+    def breath_fx(self, add, mouth, direction, S, t, t0=1.76, t1=2.14):
+        if not (t0 <= t < t1 + 0.25) or mouth is None:
+            return
+        ang = np.arctan2(direction[1], direction[0])
+        grow = _ss(t0, t0 + 0.07, t)
+        fade = 1 - _ss(t1 - 0.06, t1 + 0.04, t)
+        L = 235 * S * grow * (1 + 0.04 * np.sin(t * 50))
+        sx = max(L, 1) / (self.breath.shape[1] - self.breath_tip[0])
+        sy = sx * (1.05 + 0.08 * np.sin(t * 37))
+        self.put(add, self.breath, self.breath_tip, mouth, sx, sy, rot=ang + 0.03 * np.sin(t * 29), k=1.15 * fade)
+        dv = np.array([np.cos(ang), np.sin(ang)])
+        nv = np.array([-dv[1], dv[0]])
+        for sp, aj, spd, sz, w in self.fire_p:
+            ts = t0 + sp * (t1 - t0)
+            age = t - ts
+            if age < 0 or age > 0.32:
+                continue
+            u = age / 0.32
+            dist = (60 + 190 * spd) * S * u ** 0.8
+            pos = mouth + dv * dist + nv * (aj - 0.5) * 70 * S * u
+            img = self.flames[int(w * 8) % 8]
+            self.put(add, img, self.centre(img), pos, (0.08 + 0.1 * sz) * (0.5 + u), rot=ang + (aj - 0.5) * 1.2,
+                     k=0.85 * (1 - u) * np.sin(np.pi * min(1, u * 3)))
+
+    # ── 6 explosion: flash, pillar, shockwave ring, rocks, mist, sparks ──────────────────────────────────────
+    def explosion(self, add_b, add_f, over, ground, S, t, t_hit):
+        age = t - t_hit
+        if age < 0 or age > 1.0:
+            return
+        # shockwave disc on the ground (behind + in front halves share the same additive canvas: draw once)
+        for d0, sc, kk in ((0.0, 1.0, 1.0), (0.08, 0.7, 0.7)):
+            a = age - d0
+            if 0 < a < 0.6:
+                u = a / 0.6
+                d = (60 + 520 * sc * u ** 0.55) * S
+                self.put(add_f, self.shock, self.centre(self.shock), ground, d / self.shock.shape[1], k=kk * (1 - u) ** 1.3,
+                         squash=0.24)
+        # pillar of light
+        if age < 0.6:
+            u = age / 0.6
+            hgt = 300 * S * _ss(0, 0.09, age) * (1 + 0.1 * u)
+            sy = max(hgt, 1) / self.pillar_base[1]
+            sx = sy * (1.1 - 0.4 * u)
+            self.put(add_f, self.pillar, self.pillar_base, ground, sx, sy, k=1.1 * (1 - _ss(0.25, 0.6, age)))
+        # flash
+        self.flash_at(add_f, ground + np.array([0, -20 * S]), age, 260 * S, k=1.4)
+        # rocks (ballistic, spinning)
+        for ang, spd, spin, sz, w, dl in self.rock_p:
+            a = age - dl * 0.04
+            if a < 0 or a > 0.75:
+                continue
+            th = np.radians(-30 - 120 * ang)
+            v = (110 + 220 * spd) * S
+            pos = ground + np.array([np.cos(th) * v * a, np.sin(th) * v * a + 620 * S * a * a])
+            if pos[1] > ground[1] + 6:
+                continue
+            img = self.rocks[int(w * 8) % 8]
+            k = 1 - _ss(0.5, 0.75, a)
+            self.put(over, img, self.centre(img), pos, 0.07 + 0.08 * sz,
+                     rot=(spin - 0.5) * 18 * a, k=k)
+        # mist rolling out on the ground
+        for i, (a0, b, c, dd) in enumerate(self.mist_p):
+            a = age - a0 * 0.08
+            if a < 0:
+                continue
+            u = min(1, a / 0.9)
+            img = self.mist[i % 4]
+            side = 1 if i % 2 else -1
+            pos = ground + np.array([side * (20 + 160 * u * (0.6 + b)) * S, -(6 + 30 * c * u) * S])
+            self.put(add_b, img, self.centre(img), pos, (0.2 + 0.25 * u) * (0.8 + dd * 0.4), k=0.7 * (1 - u))
+        # spark burst
+        for ang, spd, sz, w, dl in self.burst_p:
+            a = age - dl * 0.03
+            if a < 0 or a > 0.55:
+                continue
+            th = np.radians(-10 - 160 * ang)
+            v = (160 + 320 * spd) * S
+            pos = ground + np.array([np.cos(th) * v * a, np.sin(th) * v * a + 380 * S * a * a])
+            img = self.sparks[[0, 1, 2, 3, 5][int(w * 5)]]
+            self.put(add_f, img, self.centre(img), pos, 0.06 + 0.06 * sz, rot=th, k=1 - a / 0.55)

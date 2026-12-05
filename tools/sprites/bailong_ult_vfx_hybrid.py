@@ -20,6 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bailong_ult_vfx_mock as M  # noqa: E402
 import bailong_ult_vfx_rig as R  # noqa: E402
+import bailong_ult_vfx_parts as P  # noqa: E402
 
 M.BODY_LEN, M.SEGS = 250.0, 50     # longer body than the mock (user: body / tail too small next to the head)
 
@@ -179,9 +180,11 @@ def main():
     small = ImageFont.truetype(str(M.FONT), 18)
     dragon = M.Dragon()
     face, sign, prev = 1.0, 1.0, None
+    fx = P.Parts()
+    prev_tail = None
     vid = cv2.VideoWriter(str(out / 'raw.mp4'), cv2.VideoWriter_fourcc(*'mp4v'), M.FPS, (W, H))
-    snaps = {0.55: None, 1.12: None, 1.30: None, 1.45: None, 1.72: None, 1.86: None, 2.50: None, 2.80: None,
-             2.92: None, 3.05: None}
+    snaps = {0.40: None, 0.75: None, 1.30: None, 1.40: None, 1.84: None, 1.98: None, 2.40: None, 2.80: None,
+             2.90: None, 3.05: None}
     for k in range(int(M.TEND * M.FPS)):
         t = k / M.FPS
         p, z = hybrid_head(t)            # charge ring → twirl orbits bottom → top → breath → coil → dive
@@ -203,32 +206,29 @@ def main():
         lb, lf, snout, hdir = body_layers(seg, alpha, flip_w, spr, mouth, t)
         glow_b = np.zeros((H, W, 3), np.float32)
         glow_f = np.zeros_like(glow_b)
-        fire = np.zeros_like(glow_b)
-        M.aura(glow_b, t)
-        # spirit glow: soft bloom over the neck / tail joints + energy motes drifting off the body
-        spark = np.zeros_like(glow_b)
-        for pos, zz, rad in JOINTS:
+        add_b = np.zeros_like(glow_b)           # painted glow parts (RGB, additive) behind / in front of him
+        add_f = np.zeros_like(glow_b)
+        over = np.zeros((H, W, 4), np.float32)  # rocks (normal blend)
+        for pos, zz, rad in JOINTS:              # soft bloom over the neck / tail joints
             g = glow_f if zz >= 0 else glow_b
             cv2.circle(g, tuple(int(v) for v in pos), int(rad), (0.22 * alpha, 0.42 * alpha, 0.55 * alpha), -1, cv2.LINE_AA)
-            cv2.circle(spark, tuple(int(v) for v in pos), int(rad * 0.3), (0.18 * alpha, 0.28 * alpha, 0.34 * alpha), -1,
-                       cv2.LINE_AA)
+        fx.charge(add_b, add_f, M.FEET.copy(), M.S, t)
         if len(seg) > 4:
-            for i in range(2, len(seg), 2):
-                x, y, zz = seg[i]
-                if y > 3:
-                    continue
-                ph = t * 3.0 + i * 0.73
-                life = ph % 1.0
-                off = np.array([np.sin(i * 2.1 + t * 5), -1.0]) * (4 + 18 * life)
-                q = M.scr(np.array([x, y]) + off)
-                f = (1 - life) * alpha * 0.9
-                cv2.circle(spark, tuple(int(v) for v in q), max(1, int((2.2 - 1.4 * life) * M.S)),
-                           (0.55 * f, 0.85 * f, 1.0 * f), -1, cv2.LINE_AA)
-        if 1.76 <= t < 2.12 and snout is not None:
-            M.draw_fire(fire, (snout - M.FEET) / M.S + np.array([2, 2]), t)
-        M.draw_explosion(glow_f, None, t)
+            fx.body_motes(add_f, add_b, [(M.scr(q), q[2]) for q in seg], alpha, t)
+            tail = M.scr(seg[-1])
+            if prev_tail is not None and seg[-1][1] < 2:
+                fwd = M.scr(seg[-4]) - tail
+                spd = np.hypot(*(tail - prev_tail))
+                fx.tail_trail(add_f if seg[-1][2] >= 0 else add_b, tail, fwd, spd, alpha)
+            prev_tail = tail
+        fx.flash_at(add_f, M.scr((62, -52)), t - M.HIT[0], 110 * M.S * 0.5, k=0.9)
+        fx.flash_at(add_f, M.scr((104, -42)), t - M.HIT[1], 140 * M.S * 0.5, k=1.0)
+        if snout is not None:
+            fx.breath_fx(add_f, snout, hdir * 0.6 + np.array([0.8, 0.2]), M.S, t)
+        fx.explosion(add_b, add_f, over, M.scr(M.SLAM), M.S, t, M.HIT[2])
         frame = bg.copy()
         frame += cv2.GaussianBlur(glow_b, (0, 0), 14)[..., ::-1] * 0.9
+        frame += add_b[..., ::-1] + cv2.GaussianBlur(add_b, (0, 0), 8)[..., ::-1] * 0.4
         frame += cv2.GaussianBlur(lb[..., :3], (0, 0), 10)[..., ::-1] * np.array([1.0, 0.85, 0.4]) * 0.9
         frame = frame * (1 - lb[..., 3:]) + lb[..., 2::-1]
         f = M.frame_at(t)
@@ -244,8 +244,8 @@ def main():
         frame += cv2.GaussianBlur(lf[..., :3], (0, 0), 10)[..., ::-1] * np.array([1.0, 0.85, 0.4]) * 0.9
         frame = frame * (1 - lf[..., 3:]) + lf[..., 2::-1]
         frame += cv2.GaussianBlur(glow_f, (0, 0), 10)[..., ::-1] * 0.95 + glow_f[..., ::-1] * 0.35
-        frame += cv2.GaussianBlur(fire, (0, 0), 6)[..., ::-1] * 1.1 + fire[..., ::-1] * 0.4
-        frame += cv2.GaussianBlur(spark, (0, 0), 4)[..., ::-1] * 1.2 + spark[..., ::-1] * 0.5
+        frame = frame * (1 - over[..., 3:]) + over[..., 2::-1]
+        frame += add_f[..., ::-1] + cv2.GaussianBlur(add_f, (0, 0), 8)[..., ::-1] * 0.4
         frame += cv2.GaussianBlur(glow_b, (0, 0), 30)[..., ::-1] * 0.25
         shake = 0
         for i, hh in enumerate(M.HIT):
@@ -259,7 +259,7 @@ def main():
         dr.rectangle((0, 0, W, 54), fill=(10, 10, 16))
         dr.text((18, 12), M.label(t), font=font, fill=(240, 230, 200))
         dr.text((W - 330, 16), f't {t:0.3f} s   frame {f:02d}', font=small, fill=(200, 200, 210))
-        dr.text((18, H - 58), 'ลำตัวแบบตัวอย่างแรก + หัว/หางจากภาพ A1/A2 · ไฟ/ออร่า/ระเบิด ยังเป็นภาพชั่วคราว', font=small,
+        dr.text((18, H - 58), 'ลำตัวแบบตัวอย่างแรก + หัว/หาง A1/A2 + ชิ้น VFX B–E ที่ gen มา (ขยับด้วยโค้ด)', font=small,
                 fill=(255, 200, 120))
         arr = np.array(im)
         vid.write(arr[..., ::-1])
