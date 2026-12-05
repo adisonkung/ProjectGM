@@ -1017,9 +1017,15 @@ export class SkillSystem {
       }
       return this.h.freeCellNear(f.pos, u.pos);
     };
+    /** VANISH_START where the unit leaves, REAPPEAR_START where it lands (FX layers bound to them; none = no-op) */
+    const blinkTo = (cell: Cell) => {
+      this.h.emit({ type: 'animEvent', src: u.id, kind, event: 'VANISH_START', name: `${s.id.toUpperCase()}_VANISH`, at: { x: u.x, y: u.y } });
+      this.h.relocate(u, cell, 'blink');
+      this.h.emit({ type: 'animEvent', src: u.id, kind, event: 'REAPPEAR_START', name: `${s.id.toUpperCase()}_REAPPEAR` });
+    };
     const engage = (f: BattleUnit) => {
       const cell = beside(f);
-      if (cell && (cell.c !== u.pos.c || cell.r !== u.pos.r)) this.h.relocate(u, cell, 'blink');
+      if (cell && (cell.c !== u.pos.c || cell.r !== u.pos.r)) blinkTo(cell);
       const dx = f.pos.c - u.pos.c;
       if (dx !== 0) facing.left = dx < 0;
       u.targetId = f.id;
@@ -1028,6 +1034,7 @@ export class SkillSystem {
       delete u.skillAction;
       if (u.pos.c !== home.c || u.pos.r !== home.r) {
         // the starting cell (units may share a cell in combat) — the nearest free one if it cannot be entered
+        this.h.emit({ type: 'animEvent', src: u.id, kind, event: 'VANISH_START', name: `${s.id.toUpperCase()}_VANISH`, at: { x: u.x, y: u.y } });
         this.h.relocate(u, home, 'blink');
         if (u.pos.c !== home.c || u.pos.r !== home.r) {
           const back = this.h.freeCellNear(home, home);

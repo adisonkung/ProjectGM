@@ -1222,11 +1222,13 @@ export class BattleComponent implements OnDestroy {
     const posOf = (id: number) => this.actorScreenOf(unitOf(id));
     const set = (id: number, anim: AnimState['anim'], extra: Partial<AnimState> = {}) => (anims[id] = { anim, key: ++this.animKey, ...extra });
     /** FX layers of this skill that start on this trigger (data: FxDef.on / event / hitIndex / perHit / anchor / layer) */
-    const addFx = (src: number, dst: number | undefined, kind: SkillKind, trig: FxTrigger, hits?: number[], bonus?: number[]) => {
+    const addFx = (src: number, dst: number | undefined, kind: SkillKind, trig: FxTrigger, hits?: number[], bonus?: number[],
+      from?: { x: number; y: number }) => {
       const sprite = unitOf(src).sprite;
       for (const name of fxFor(sprite, kind, trig)) {
         const def = FX[name];
-        const p = posOf(src);
+        // a blink-out event carries where the unit stood: its FX stays there, not on the landing cell
+        const p = from ? { r: from.y, c: from.x - this.engine.cameraX } : posOf(src);
         const aim = def.groundArea && dst == null ? this.castAim.get(src) : undefined;
         const target = dst ?? aim?.id;
         // contact FX on every unit the hit damaged (capped, primary first) — or the primary only
@@ -1392,7 +1394,7 @@ export class BattleComponent implements OnDestroy {
           this.motionVisuals.handle(e.src, unitOf(e.src)?.sprite, e.kind, e.event);
           // hero clip events (VFX_SPAWN, CHARGE_START, STRIKE_START …): the FX layers bound to them; missing FX = no-op
           if (e.kind) {
-            addFx(e.src, e.dst, e.kind, { on: 'event', event: e.event, index: e.index });
+            addFx(e.src, e.dst, e.kind, { on: 'event', event: e.event, index: e.index }, undefined, undefined, e.at);
             const fp = posOf(e.dst != null && this.engine.units.some(u => u.id === e.dst) ? e.dst : e.src);
             const stop = playImpactFeel(this.boardEl()?.nativeElement, eventFeelOf(unitOf(e.src).sprite, e.kind, e.event), { c: fp.c, r: fp.r + SCENERY_ROWS });
             if (stop) this.hitStopUntil = Math.max(this.hitStopUntil, performance.now() + stop);

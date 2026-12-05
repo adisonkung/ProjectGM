@@ -72,6 +72,7 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-aren-ult-hit.png': { url: 'opt/fx-aren-ult-hit.webp' },
   'fx-aren-ult-peak.png': { url: 'opt/fx-aren-ult-peak.webp' },
   'fx-aren-ult-return.png': { url: 'opt/fx-aren-ult-return.webp' },
+  'fx-aren-ult-vanish.png': { url: 'opt/fx-aren-ult-vanish.webp' },
   'fx-arrow-normal.png': { url: 'opt/fx-arrow-normal.webp' },
   'fx-bailong-dragon-thrust.png': { url: 'opt/fx-bailong-dragon-thrust.webp', cols: 10, rows: 2 },
   'fx-bailong-s1-bolt.png': { url: 'opt/fx-bailong-s1-bolt.webp', cols: 5, rows: 5 },

@@ -136,4 +136,17 @@ describe('UnitClip (one-clock character animation)', () => {
     expect(tl.frameAt(1.999)).toBe(cast.activate! - 1);
     expect(tl.frameAt(2.001)).toBe(cast.activate!);
   });
+
+  it('a named cast clip plays on a hero sheet that has no generic cast row (Aren Golden Omnislash strikes)', () => {
+    const aren = SHEETS['hero-aren.png'];
+    expect(aren.anims.cast).toBeUndefined();
+    const c = new UnitClip(aren, 0);
+    c.request({ anim: 'cast', castClip: 'omni2', castTime: 0, force: true }, 1, 0, false);
+    expect(c.pose(0.01, 0, false).row).toBe(aren.casts!['omni2']!.row);
+    c.request({ anim: 'cast', castClip: 'omniFinal', castTime: 0, force: true }, 2, 1, false);
+    expect(c.pose(1.01, 0, false).row).toBe(13);
+    // an unknown clip still falls back to the skill row
+    c.request({ anim: 'cast', castClip: 'nope', castTime: 0, force: true }, 3, 2, false);
+    expect(c.pose(2.01, 0, false).row).toBe(aren.anims.skill!.row);
+  });
 });

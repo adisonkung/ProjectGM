@@ -1019,13 +1019,14 @@ export const SHEETS: Record<string, SheetDef> = {
   },
   'hero-aren.png': {
     // Aren (user 2026-12-05, assets/heroes/Aren → tools/sprites/aren.py): painted, 240 × 200 cells, feet 15 px above the
-    // cell bottom. Trails painted into the motion sheets stay in the frames (no separate VFX layer yet).
-    cols: 25, rows: 13, cellW: 240, cellH: 200,
+    // cell bottom. Trails painted into the motion sheets stay in the frames. The strike rows (8–13) are baked in the
+    // golden form: gold body, gold trails with bloom, flame aura + sparks behind (user 2026-12-05, the preview video).
+    cols: 25, rows: 14, cellW: 240, cellH: 200,
     anchors: { feet: [0, 27.5], bodyCenter: [0, -20] },
     // S1 / S2 VFX (user 2026-12-05, tools/sprites/aren_vfx.py): gold halo + hit burst · activation pillar + aura loop
     fx: { skill: ['ar-s1-glow', 'ar-s1-hit'], skill2: 'ar-s2-burst',
       // Ult (user 2026-12-05): charge circle + peak burst · gold flare on Aren + hit on the target per strike · finisher column · return
-      ult: ['ar-ult-charge', 'ar-ult-peak', 'ar-ult-flare', 'ar-ult-hit', 'ar-ult-final', 'ar-ult-return'] },
+      ult: ['ar-ult-charge', 'ar-ult-peak', 'ar-ult-flare', 'ar-ult-hit', 'ar-ult-final', 'ar-ult-return', 'ar-ult-vanish', 'ar-ult-arrive'] },
     statusFx: { battle_spirit: { loop: 'ar-s2-aura' } },
     anims: {
       idle: { row: 0, frames: 19, ms: 110 },
@@ -1060,9 +1061,9 @@ export const SHEETS: Record<string, SheetDef> = {
       omni3: { row: 10, frames: 10, ms: 30, events: { DAMAGE: 6 } },  // overhead arc into the ground
       omni4: { row: 11, frames: 13, ms: 30, events: { DAMAGE: 5 } },  // draw-back thrust (out of the Ultimate pool, user 2026-12-05)
       omni5: { row: 12, frames: 10, ms: 30, events: { DAMAGE: 6 } },  // blue crescent sweep
-      // finisher (user 2026-12-05): the S1 Rising Slash row played faster as the 5th strike — upward slash (source F14)
-      // = DAMAGE 0.224 s → airborne spin → land · 0.8 s. Tied to row 5: keep a copy of this row when S1 is replaced.
-      omniFinal: { row: 5, frames: 25, ms: 32, events: { DAMAGE: 7 } },
+      // finisher (user 2026-12-05): the S1 Rising Slash picks played faster as the 5th strike — upward slash (source F14)
+      // = DAMAGE 0.224 s → airborne spin → land · 0.8 s. Its own golden copy (row 13), so S1 can change freely.
+      omniFinal: { row: 13, frames: 25, ms: 32, events: { DAMAGE: 7 } },
     },
   },
   'hero-bailong.png': {
@@ -1321,6 +1322,16 @@ export const FX: Record<string, FxDef> = {
   'ar-ult-return': {
     file: 'fx-aren-ult-return.png', frames: 14, w: 180, h: 220, frameMs: 35, at: 'self', event: 'RECOVERY_START',
     pivot: [0.5, 170 / 220], dx: -18.75, dy: 27.5, scale: 2 / 3, layer: 'under',
+  },
+  // every blink of the chain (user 2026-12-05, "like the preview"): a slit of light + rising afterimage where he leaves
+  // (VANISH_START carries the departure spot) · a small gold ring where he lands (REAPPEAR_START, the return strip, faster)
+  'ar-ult-vanish': {
+    file: 'fx-aren-ult-vanish.png', frames: 12, w: 160, h: 240, frameMs: 30, at: 'self', event: 'VANISH_START',
+    pivot: [0.5, 200 / 240], dx: -18.75, dy: 27.5, scale: 2 / 3, attach: false,
+  },
+  'ar-ult-arrive': {
+    file: 'fx-aren-ult-return.png', frames: 14, w: 180, h: 220, frameMs: 22, at: 'self', event: 'REAPPEAR_START',
+    pivot: [0.5, 170 / 220], dx: -18.75, dy: 27.5, scale: 0.55, layer: 'under', attach: false,
   },
   ...DAILY_PATCH_FX,
   ...SOLAR_FX,

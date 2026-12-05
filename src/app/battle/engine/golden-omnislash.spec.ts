@@ -2,7 +2,7 @@ import '../../../testing/legacy-roster';
 import { ENEMIES } from '../../core/data/enemies';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import { kitOf } from '../../core/data/hero-skills';
-import { animTiming, castClipTiming, SHEETS } from '../../core/data/sprites';
+import { animTiming, castClipTiming, FX, fxAttached, fxFor, SHEETS } from '../../core/data/sprites';
 import { STATUS_EFFECTS } from '../../core/data/status-effects';
 import { EnemyPlacement, StageDef } from '../../core/models/stage';
 import { UnitSpec } from '../../core/models/unit';
@@ -66,14 +66,16 @@ const hits = (log: Ev[]) => log.filter(x => x.type === 'impact' && x.kind === 'u
 const clips = (log: Ev[]) => log.filter(x => x.type === 'clip') as (Ev & { type: 'clip' })[];
 
 describe('Aren — data', () => {
-  it('registered as a 1★ Fighter with a 13-row sheet, the strike casts and the UI art', () => {
+  it('registered as a 1★ Fighter with a 14-row sheet, the strike casts and the UI art', () => {
     expect(HERO_BY_ID['aren']).toEqual(jasmine.objectContaining({ cls: 'fighter', star: 1, sprite: 'hero-aren.png' }));
     const sheet = SHEETS['hero-aren.png'];
-    expect([sheet.cols, sheet.rows]).toEqual([25, 13]);
+    expect([sheet.cols, sheet.rows]).toEqual([25, 14]);
     expect(Object.keys(sheet.casts!)).toEqual(['omni1', 'omni2', 'omni3', 'omni4', 'omni5', 'omniFinal']);
-    expect(sheet.casts!['omniFinal']!.row).toBe(sheet.anims.skill!.row);
+    // the finisher has its own golden copy of the Rising Slash row (same frames, not row 5)
+    expect(sheet.casts!['omniFinal']!.row).toBe(13);
+    expect(sheet.casts!['omniFinal']!.frames).toBe(sheet.anims.skill!.frames);
     const rows = [...Object.values(sheet.anims), ...Object.values(sheet.casts!)].map(a => a!.row);
-    expect(new Set(rows).size).toBe(13);
+    expect(new Set(rows).size).toBe(14);
     for (const c of Object.keys(sheet.casts!)) {
       const t = castClipTiming('hero-aren.png', c);
       expect(t.hit).toBeGreaterThan(0.1);
@@ -146,6 +148,26 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
     const all = clips(s.log);
     for (const c of all.slice(0, 4)) expect(['omni1', 'omni2', 'omni3', 'omni5']).toContain(c.clip);
     expect(all[4].clip).toBe('omniFinal');
+  });
+
+  it('every blink emits VANISH_START at the spot left and REAPPEAR_START at the landing spot', () => {
+    const s = omnislash({ foes: 3 });
+    const home = { x: s.hero.x, y: s.hero.y };
+    s.run(8);
+    const ev = s.log.filter(x => x.type === 'animEvent' && x.kind === 'ult' && (x.event === 'VANISH_START' || x.event === 'REAPPEAR_START')) as
+      (Ev & { type: 'animEvent' })[];
+    const vanish = ev.filter(x => x.event === 'VANISH_START');
+    // 5 strikes (some may land without moving) + the way home
+    expect(vanish.length).toBeGreaterThanOrEqual(2);
+    expect(vanish[0].at).toEqual(home);
+    for (const v of vanish) expect(v.at).toBeDefined();
+    const back = ev.filter(x => x.event === 'REAPPEAR_START').length;
+    expect(back === vanish.length || back === vanish.length - 1).toBeTrue();
+    const fx = FX['ar-ult-vanish'];
+    expect(fx.event).toBe('VANISH_START');
+    expect(fxAttached('ar-ult-vanish')).toBeFalse();
+    expect(fxFor('hero-aren.png', 'ult', { on: 'event', event: 'VANISH_START' })).toEqual(['ar-ult-vanish']);
+    expect(fxFor('hero-aren.png', 'ult', { on: 'event', event: 'REAPPEAR_START' })).toEqual(['ar-ult-arrive']);
   });
 
   it('random over seeds: repeated hits on the same enemy, both sides and every pool clip appear', () => {

@@ -68,7 +68,14 @@ ROWS = [
     ('omni3', P('u1', (28, 29, 30, 31, 32, 33, 34, 35, 36, 38))),  # overhead arc → ground [F34 = idx 6]
     ('omni4', P('u2', (6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22))),  # draw-back thrust [F11 = idx 5]
     ('omni5', P('u2', R(23, 33))),                        # blue crescent sweep   [F29 = idx 6]
+    # Ultimate finisher: the Rising Slash picks again, in the golden form (row 5 stays the plain S1)
+    ('omniFinal', P('s1', (0, 3, 5, 7, 9, 11, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 30, 31, 32, 33, 34, 36, 40, 46, 52))),
 ]
+# Golden Omnislash golden form (user 2026-12-05, "like the preview video" — tools/sprites/aren_ult_vfx_preview.py):
+# the strike rows are baked gold by luminance, the painted white trails turn gold with bloom, and a flickering flame
+# aura (tongues rising above the head) + rising gold sparks sit behind the body. Cell px = preview px / 1.6.
+GOLDEN = {'omni1', 'omni2', 'omni3', 'omni4', 'omni5', 'omniFinal'}
+STRIKE_MS = 30
 COLS = max(len(r[1]) for r in ROWS)
 
 
@@ -121,6 +128,108 @@ def extent(frame: np.ndarray, scale: float, anchor):
     return ((xs.min() - anchor[0]) * sc, (ys.min() - anchor[1]) * sc, (xs.max() - anchor[0]) * sc, (ys.max() - anchor[1]) * sc)
 
 
+GOLD = np.array([255, 200, 70], np.float32) / 255
+GOLD_HI = np.array([255, 244, 196], np.float32) / 255
+ORANGE = np.array([255, 140, 20], np.float32) / 255
+DEEP = np.array([200, 85, 5], np.float32) / 255
+
+
+def goldify(fr):
+    """painted white trails → gold (bright + unsaturated pixels); returns the frame + the trail mask"""
+    rgb, al = fr[..., :3], fr[..., 3]
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    white = np.clip((mn - 0.55) / 0.25, 0, 1) * np.clip(1 - (mx - mn) / 0.28, 0, 1)
+    tint = np.array([255, 212, 80], np.float32) / 255
+    out = fr.copy()
+    out[..., :3] = rgb * (1 - white[..., None]) + (tint * (0.75 + 0.25 * rgb.mean(-1, keepdims=True))) * white[..., None]
+    return out, white * al
+
+
+def golden_body(fr):
+    """the whole sprite recoloured gold by luminance (shading kept), a little of the original stays"""
+    rgb = fr[..., :3]
+    lum = (rgb * np.array([0.3, 0.55, 0.15], np.float32)).sum(-1, keepdims=True)
+    lo, hi = np.array([120, 55, 5], np.float32) / 255, np.array([255, 225, 120], np.float32) / 255
+    out = fr.copy()
+    out[..., :3] = (lo + (hi - lo) * np.clip(lum * 1.4 + 0.12, 0, 1)) * 0.85 + rgb * 0.15
+    return out
+
+
+def flame_noise(h, w, seed):
+    """tall-stretched noise (vertical tongues), tiled 2 × vertically so it can scroll up"""
+    r = np.random.default_rng(seed)
+    n = np.zeros((2 * h, w), np.float32)
+    for cw, ch, amp in ((6, 25, 0.6), (3, 11, 0.4)):
+        small = r.random((2 * h // ch + 2, w // cw + 2)).astype(np.float32)
+        n += cv2.resize(small, (w + 2 * cw, 2 * h + 2 * ch), interpolation=cv2.INTER_CUBIC)[:2 * h, :w] * amp
+    return n
+
+
+def ssj_aura(mask, t, noise):
+    h = mask.shape[0]
+    soft = np.clip(cv2.GaussianBlur(cv2.dilate(mask, np.ones((5, 5), np.uint8)), (0, 0), 4) * 1.6, 0, 1)
+    rise = np.zeros_like(soft)
+    for k in range(1, 11):   # drag the silhouette upward (no wrap-around): flames lick above the head
+        d = k * 4
+        rise[:-d] = np.maximum(rise[:-d], soft[d:] * (1 - k / 12))
+    body = np.clip(cv2.GaussianBlur(mask, (0, 0), 9) * 2.2, 0, 1)
+    field = np.maximum(rise, body)
+    off = int(t * 260) % h
+    flame = np.clip((field * (0.5 + noise[off:off + h]) - 0.5) * 2.0, 0, 1)
+    flicker = 0.85 + 0.15 * np.sin(t * 47) * np.sin(t * 23)
+    return flame * (1 - cv2.dilate(mask, np.ones((3, 3), np.uint8)) * 0.92) * flicker
+
+
+def glow(mask, sigma):
+    return cv2.GaussianBlur(mask, (0, 0), sigma) if sigma > 0 else mask
+
+
+def golden_row(cells: list, seed: int) -> list:
+    """one strike row in the golden form: flame aura + spark streaks behind, gold sprite on top"""
+    rng = np.random.default_rng(seed)
+    noise = flame_noise(CELL_H, CELL_W, seed)
+    sparks, out = [], []
+    dt = STRIKE_MS / 1000
+    for i, c in enumerate(cells):
+        t = seed * 0.37 + i * dt
+        fr = c.astype(np.float32) / 255
+        fr, white = goldify(fr)
+        fr = golden_body(fr)
+        bm = fr[..., 3]
+        body = np.clip(bm - white * 1.5, 0, 1)   # the trails glow, they do not burn
+        aura = ssj_aura(body, t, noise)
+        ys, xs = np.nonzero(body > 0.5)
+        for _ in range(3 if len(ys) else 0):
+            j = rng.integers(len(ys))
+            sparks.append([float(xs[j]), float(ys[j]), rng.normal(0, 20), -rng.uniform(95, 200), rng.uniform(0.2, 0.45)])
+        sl = np.zeros((CELL_H, CELL_W), np.float32)
+        keep = []
+        for sp in sparks:
+            sp[0] += sp[2] * dt; sp[1] += sp[3] * dt; sp[4] -= dt
+            if sp[4] > 0 and 0 <= sp[0] < CELL_W and 0 <= sp[1] < CELL_H:
+                cv2.line(sl, (int(sp[0]), int(sp[1])), (int(sp[0] - sp[2] * 0.02), int(sp[1] - sp[3] * 0.02)),
+                         min(1.0, sp[4] * 3), 1)
+                keep.append(sp)
+        sparks = keep
+        # emission (additive light) behind the body
+        e = (glow(aura, 1.25)[..., None] * ORANGE * 0.6 + glow(aura, 2)[..., None] * GOLD * 1.1
+             + glow(aura, 1)[..., None] * GOLD_HI * 0.5 + glow(body, 6)[..., None] * GOLD * 0.5
+             + glow(white, 3)[..., None] * GOLD * 1.4 + glow(white, 8)[..., None] * ORANGE * 0.7
+             + glow(sl, 0.6)[..., None] * GOLD_HI * 1.4 + glow(sl, 2.5)[..., None] * GOLD * 1.0)
+        ea = np.clip(e.max(-1), 0, 1)
+        ec = np.where(ea[..., None] > 1e-3, np.clip(e / np.maximum(ea[..., None], 1e-3), 0, 1), 0)
+        # dark-amber under-layer: the aura reads on bright grass too
+        ua = np.clip(aura * 0.25 + glow(body, 5) * 0.15, 0, 1)
+        prem = DEEP * ua[..., None]
+        a = ua
+        prem = ec * ea[..., None] + prem * (1 - ea[..., None]); a = ea + a * (1 - ea)
+        sa = fr[..., 3:]
+        prem = fr[..., :3] * sa + prem * (1 - sa); a = sa[..., 0] + a * (1 - sa[..., 0])
+        rgb = np.where(a[..., None] > 1e-3, prem / np.maximum(a[..., None], 1e-3), 0)
+        out.append((np.clip(np.dstack([rgb, a]), 0, 1) * 255).astype(np.uint8))
+    return out
+
+
 def ui_art(src: Path, public: Path) -> list:
     """portrait (≤ 768), banner (≤ 1600), skill icons (160) — full composition, aspect kept"""
     out = []
@@ -150,9 +259,12 @@ def main():
     meta, ext = {}, {}
     for row, (anim, picks) in enumerate(ROWS):
         box = [0, 0, 0, 0]
+        cells = [to_cell(sheets[sh][0][idx], sheets[sh][1], sheets[sh][2]) for sh, idx in picks]
+        if anim in GOLDEN:
+            cells = golden_row(cells, 11 + row)
         for i, (sh, idx) in enumerate(picks):
             fr, scale, anchor = sheets[sh]
-            atlas[row * CELL_H:(row + 1) * CELL_H, i * CELL_W:(i + 1) * CELL_W] = to_cell(fr[idx], scale, anchor)
+            atlas[row * CELL_H:(row + 1) * CELL_H, i * CELL_W:(i + 1) * CELL_W] = cells[i]
             e = extent(fr[idx], scale, anchor)
             if e:
                 box = [min(box[0], e[0]), min(box[1], e[1]), max(box[2], e[2]), max(box[3], e[3])]

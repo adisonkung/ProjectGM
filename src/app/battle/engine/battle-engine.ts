@@ -65,7 +65,9 @@ export type BattleEvent =
   | { type: 'projectileExpire'; pid: number }
   | { type: 'groundWave'; src: number; at: Cell; fx: string; speed: number; duration: number; left: boolean }
   /** semantic animation event reached (DAMAGE, PROJECTILE_SPAWN, SKILL_ACTIVATE …) */
-  | { type: 'animEvent'; src: number; event: SemanticEvent; name: string; kind?: SkillKind; index?: number; dst?: number }
+  | { type: 'animEvent'; src: number; event: SemanticEvent; name: string; kind?: SkillKind; index?: number; dst?: number;
+      /** world position of `src` when the event fired (a blink-out: the FX stays where the unit left) */
+      at?: { x: number; y: number } }
   /** play a named cast clip (SheetDef.casts) on the unit now — one strike of a teleport strike chain */
   | { type: 'clip'; src: number; clip: string; kind?: SkillKind; dst?: number }
   /** melee hit event fired but the target had moved out of reach */

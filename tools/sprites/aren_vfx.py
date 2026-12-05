@@ -427,11 +427,46 @@ def ult_return(n=14):
     return strip(frames), W, H
 
 
+def ult_vanish(n=12):
+    """Golden Omnislash blink-out (user 2026-12-05, from the preview): a tall vertical slit of light where Aren leaves,
+    a soft afterimage disc rising off the spot and gold motes scattering up. 160 × 240, the feet at (80, 200)."""
+    W, H, C, FY = 160, 240, 80, 200
+    rng = np.random.default_rng(73)
+    motes = [(rng.normal(0, 14), rng.uniform(-90, -10), rng.normal(0, 18), -rng.uniform(60, 150), rng.uniform(1.2, 2.4))
+             for _ in range(22)]
+    frames = []
+    for i in range(n):
+        t = i / (n - 1)
+        cv = Canvas(W, H)
+        x, y = cv.grid()
+        a = (1 - t) ** 1.2
+        hgt = 150 * (0.55 + 0.45 * ease_out(min(1, t * 3)))
+        wid = 9 * (1 - t) ** 0.8 + 0.6
+        top = FY - hgt
+        fall = np.clip((y - top) / max(hgt, 1), 0, 1) * (y < FY + 2)
+        slit = (np.clip(1 - np.abs(x - C) / wid, 0, 1) * fall ** 0.6).astype(np.float32)
+        cv.add(cv.glow(slit, 6), DEEP, 0.9 * a)
+        cv.add(cv.glow(slit, 3), AMBER, 1.3 * a)
+        cv.add(slit, GOLD_HI, 1.1 * a)
+        cy = FY - 45 - 70 * ease_out(t)
+        cv.add(cv.glow(disc(x, y, C, cy, 16 * (1 - 0.5 * t)), 8), GOLD, 0.7 * a)
+        ring = ring_mask(x, y, C, FY, 8 + 30 * ease_out(t), 1.6, 0.3)
+        cv.add(cv.glow(ring, 2), AMBER, 1.1 * a)
+        cv.add(ring, GOLD_HI, 0.6 * a)
+        for mx, my, vx, vy, r in motes:
+            px, py = C + mx + vx * t * 0.5, FY + my + vy * t * 0.5
+            m = disc(x, y, px, py, r * (1 - 0.6 * t))
+            cv.add(cv.glow(m, 2), AMBER, 0.9 * a)
+            cv.add(m, GOLD_HI, 1.0 * a)
+        frames.append(cv.image())
+    return strip(frames), W, H
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else 'public/sprites'
     for name, fn in [('s1-glow', s1_glow), ('s1-hit', s1_hit), ('s2-burst', s2_burst), ('s2-aura', s2_aura),
                      ('ult-charge', ult_charge), ('ult-peak', ult_peak), ('ult-hit', ult_hit), ('ult-final', ult_final),
-                     ('ult-flare', ult_flare), ('ult-return', ult_return)]:
+                     ('ult-flare', ult_flare), ('ult-return', ult_return), ('ult-vanish', ult_vanish)]:
         img, w, h = fn()
         path = f'{out}/fx-aren-{name}.png'
         img.save(path)

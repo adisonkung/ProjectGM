@@ -168,8 +168,9 @@ export class UnitSpriteComponent {
 
   private play(el: HTMLElement, def: SheetDef, want: SpriteAnim): void {
     // แผ่นไม่มีท่านี้: ใช้ท่าใกล้เคียงแทน
+    // a named cast clip (SheetDef.casts) plays even on a sheet without a generic `cast` row
     let name: SpriteAnim | null = want;
-    while (name && !def.anims[name]) name = ANIM_FALLBACK[name];
+    if (!(name === 'cast' && def.casts?.[this.castClip() ?? ''])) while (name && !def.anims[name]) name = ANIM_FALLBACK[name];
     if (!name) return;
 
     const busy = this.current?.playState === 'running';

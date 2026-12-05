@@ -71,12 +71,16 @@ User spec "HERO SPECIFICATION — AREN" plus iloveimg-compressed_24.zip. Aren is
   - S2 (user 2026-12-05: no ring under the feet, the character at the centre): `ar-s2-burst` is a warm flare, light shaft, sword-tip star and motes thrown out, at SKILL_ACTIVATE. `ar-s2-aura` loops the first version's rising flame tongues and gold motes in mirrored pairs over a faint body haze. It is bound to `statusFx.battle_spirit`, so it lasts as long as the buff.
   - Aren's body sits 15 atlas px left of the cell centre (FX origin), so both S2 layers use dx −18.75.
   - Review: `docs/reviews/aren-s1-s2-vfx/`. Skill S1 itself is unchanged.
-- **Specs:** `battle/engine/golden-omnislash.spec.ts` (14). The roster spec now includes `aren`. Karma 1246/1246.
+- **Specs:** `battle/engine/golden-omnislash.spec.ts` (15) + a cast-clip case in `unit-clip.spec.ts`. The roster spec now includes `aren`. Karma 1248/1248.
 - **Ult VFX in game (user 2026-12-05: "simple but pretty and smooth"):** `python3 tools/sprites/aren_vfx.py` also draws six gold Ult strips (normal blend, dark-amber rim so they read on bright grass) → `fx-aren-ult-*`, then run `npm run sprites:optimize`.
   - `ar-ult-charge` (CHARGE_START, under, attached): rune circle between the feet, ticks, light pillar, motes spiralling in. `ar-ult-peak` (CHARGE_PEAK): flash + shockwave ring.
   - Each strike: `ar-ult-flare` (gold body flare on Aren, under) + `ar-ult-hit` (star, cut line, ring, sparks on the target). Strike 5 adds `ar-ult-final` (bigger hit + light column, `hitIndex` 4).
   - Back home: `ar-ult-return` (RECOVERY_START) arrival ring + light slit.
-  - Review: `docs/reviews/aren-ult-vfx/`. The golden recoloured body / flame aura of the preview is not in game.
+  - Review: `docs/reviews/aren-ult-vfx/`.
+- **Golden form in game (user 2026-12-05, "like the preview video"):** `aren.py` bakes the strike rows 8–12 and a new row 13 `omniFinal` (its own copy of the Rising Slash picks; S1 row 5 stays plain) in the golden form: body recoloured gold by luminance, painted white trails turned gold with bloom, a flickering flame aura (tongues above the head) + rising sparks behind the body (`golden_row`, ported from the preview). Atlas is now 25 × 14.
+  - Every blink of the chain emits generic `VANISH_START` (with `animEvent.at` = the spot left, so the FX stays there) and `REAPPEAR_START` (landing spot); the return home also vanishes. `ar-ult-vanish` (light slit + rising afterimage + motes, `aren_vfx.py`) and `ar-ult-arrive` (the return ring, faster) bind to them. Battle page + sprite lab honour `at`.
+  - **Bug fixed:** a named cast clip (`SheetDef.casts`) on a hero sheet without a generic `cast` row fell back to the S1 row, so the `omni*` strikes never actually played (Pixi `UnitClip.resolve` + DOM `UnitSprite.play` now keep `cast` when the clip exists).
+  - Clip: `docs/reviews/aren-ult-vfx/aren-ult-golden-form.mp4`.
 - **Not done:** a dedicated recovery pose (the clip simply ends and idle resumes).
 
 ## Bai Long v4 rework — Claude, 2026-12-04
