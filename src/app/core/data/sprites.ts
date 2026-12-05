@@ -1022,6 +1022,9 @@ export const SHEETS: Record<string, SheetDef> = {
     // cell bottom. Trails painted into the motion sheets stay in the frames (no separate VFX layer yet).
     cols: 25, rows: 13, cellW: 240, cellH: 200,
     anchors: { feet: [0, 27.5], bodyCenter: [0, -20] },
+    // S1 / S2 VFX (user 2026-12-05, tools/sprites/aren_vfx.py): gold halo + hit burst · activation pillar + aura loop
+    fx: { skill: ['ar-s1-glow', 'ar-s1-hit'], skill2: 'ar-s2-burst' },
+    statusFx: { battle_spirit: { loop: 'ar-s2-aura' } },
     anims: {
       idle: { row: 0, frames: 19, ms: 110 },
       walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
@@ -1270,6 +1273,25 @@ Object.assign(SHEETS['enemy-aegis-sentinel.png'].anims.die!, {
 
 
 export const FX: Record<string, FxDef> = {
+  // Aren S1 / S2 (user 2026-12-05, tools/sprites/aren_vfx.py — drawn at 1 atlas px, so scale 1 / FX_SCALE)
+  // S1: soft gold halo behind the baked crescent (crescent centre +30 / −97 atlas px from the feet) + an upward hit burst
+  'ar-s1-glow': {
+    file: 'fx-aren-s1-glow.png', frames: 12, w: 200, h: 200, frameMs: 40, at: 'self', on: 'impact',
+    dx: 37.5, dy: -93.75, scale: 2 / 3, layer: 'under', attach: true,
+  },
+  'ar-s1-hit': {
+    file: 'fx-aren-s1-hit.png', frames: 14, w: 160, h: 160, frameMs: 32, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 84 / 160], dy: -22, scale: 2 / 3, orient: 'flip',
+  },
+  // S2: ground ring + rising light pillar + sword-tip star when the buff lands, then a breathing aura while it lasts
+  'ar-s2-burst': {
+    file: 'fx-aren-s2-burst.png', frames: 22, w: 160, h: 240, frameMs: 35, at: 'self', event: 'SKILL_ACTIVATE',
+    pivot: [0.5, 200 / 240], dy: 27.5, scale: 2 / 3, layer: 'under', attach: true,
+  },
+  'ar-s2-aura': {
+    file: 'fx-aren-s2-aura.png', frames: 24, w: 160, h: 240, frameMs: 50, at: 'self',
+    pivot: [0.5, 200 / 240], dy: 27.5, scale: 2 / 3, layer: 'under', attach: true, opacity: 0.85,
+  },
   ...DAILY_PATCH_FX,
   ...SOLAR_FX,
   ...JADECREST_FX,
