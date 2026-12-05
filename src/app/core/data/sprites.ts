@@ -1047,13 +1047,17 @@ export const SHEETS: Record<string, SheetDef> = {
           { hitStopMs: 90, shakePx: 7, shakeMs: 240, zoomPct: 4 }],
       },
     },
-    // the five Golden Omnislash strike moves (one per strike, picked at random), cut from ultimat_1 / ultimate_2 (DAMAGE = the blade's widest arc)
+    // Golden Omnislash strike moves cut from ultimat_1 / ultimate_2 (DAMAGE = the blade's widest arc); strikes 1–4 pick
+    // one of omni1/2/3/5 at random, strike 5 = omniFinal
     casts: {
       omni1: { row: 8, frames: 12, ms: 30, events: { DAMAGE: 6 } },   // back-sweep arc
       omni2: { row: 9, frames: 8, ms: 30, events: { DAMAGE: 4 } },    // rising crescent
       omni3: { row: 10, frames: 10, ms: 30, events: { DAMAGE: 6 } },  // overhead arc into the ground
-      omni4: { row: 11, frames: 13, ms: 30, events: { DAMAGE: 5 } },  // draw-back thrust
+      omni4: { row: 11, frames: 13, ms: 30, events: { DAMAGE: 5 } },  // draw-back thrust (out of the Ultimate pool, user 2026-12-05)
       omni5: { row: 12, frames: 10, ms: 30, events: { DAMAGE: 6 } },  // blue crescent sweep
+      // finisher (user 2026-12-05): the S1 Rising Slash row played faster as the 5th strike — upward slash (source F14)
+      // = DAMAGE 0.224 s → airborne spin → land · 0.8 s. Tied to row 5: keep a copy of this row when S1 is replaced.
+      omniFinal: { row: 5, frames: 25, ms: 32, events: { DAMAGE: 7 } },
     },
   },
   'hero-bailong.png': {

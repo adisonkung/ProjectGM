@@ -985,7 +985,9 @@ export class SkillSystem {
     const cfg = s.teleportStrikes!;
     const count = s.repeat?.count ?? 1;
     const gap = cfg.gap ?? 0.05;
-    const clips = Array.from({ length: count }, () => cfg.clips[Math.floor(this.h.rng() * cfg.clips.length) % cfg.clips.length]);
+    const clips = Array.from({ length: count }, (_, i) => i === count - 1 && cfg.finisher
+      ? cfg.finisher
+      : cfg.clips[Math.floor(this.h.rng() * cfg.clips.length) % cfg.clips.length]);
     const timing = clips.map(c => castClipTiming(u.sprite, c));
     const total = tm.total + timing.reduce((a, t) => a + t.total + gap, 0);
     const action = { id: s.id, name: s.name, kind, interruptible: cfg.interruptible ?? false };

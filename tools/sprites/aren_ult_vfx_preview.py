@@ -34,9 +34,9 @@ COL0 = -CELL // 2                  # screen x of board column 0 (cell centre = C
 # sheet layout (must match SHEETS['hero-aren.png'])
 CW, CH, RX, RY = 240, 200, 110, 185
 ROWS = {'idle': (0, 19, 110), 'ult': (7, 10, None), 'omni1': (8, 12, 30), 'omni2': (9, 8, 30), 'omni3': (10, 10, 30),
-        'omni4': (11, 13, 30), 'omni5': (12, 10, 30)}
+        'omni4': (11, 13, 30), 'omni5': (12, 10, 30), 'omniFinal': (5, 25, 32)}
 ULT_STEPS = [55, 50, 40, 40, 40, 40, 40, 55, 230, 175]
-HIT = {'omni1': 6, 'omni2': 4, 'omni3': 6, 'omni4': 5, 'omni5': 6}
+HIT = {'omni1': 6, 'omni2': 4, 'omni3': 6, 'omni4': 5, 'omni5': 6, 'omniFinal': 7}
 GAP = 0.02
 
 GOLD = np.array([255, 200, 70], np.float32)
@@ -149,7 +149,7 @@ class Clip:
         pos = self.home
         self.timeline = [(0.0, t, 'ult', None, self.home, False)]
         for i in range(5):
-            name = f'omni{rnd.randint(1, 5)}'
+            name = 'omniFinal' if i == 4 else rnd.choice(('omni1', 'omni2', 'omni3', 'omni5'))
             foe = rnd.randrange(3)
             fr, fc = self.foes[foe]
             side = rnd.choice((-1, 1))

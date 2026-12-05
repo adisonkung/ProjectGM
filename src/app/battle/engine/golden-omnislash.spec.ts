@@ -66,11 +66,12 @@ const hits = (log: Ev[]) => log.filter(x => x.type === 'impact' && x.kind === 'u
 const clips = (log: Ev[]) => log.filter(x => x.type === 'clip') as (Ev & { type: 'clip' })[];
 
 describe('Aren — data', () => {
-  it('registered as a 1★ Fighter with a 13-row sheet, five strike casts and the UI art', () => {
+  it('registered as a 1★ Fighter with a 13-row sheet, the strike casts and the UI art', () => {
     expect(HERO_BY_ID['aren']).toEqual(jasmine.objectContaining({ cls: 'fighter', star: 1, sprite: 'hero-aren.png' }));
     const sheet = SHEETS['hero-aren.png'];
     expect([sheet.cols, sheet.rows]).toEqual([25, 13]);
-    expect(Object.keys(sheet.casts!)).toEqual(['omni1', 'omni2', 'omni3', 'omni4', 'omni5']);
+    expect(Object.keys(sheet.casts!)).toEqual(['omni1', 'omni2', 'omni3', 'omni4', 'omni5', 'omniFinal']);
+    expect(sheet.casts!['omniFinal']!.row).toBe(sheet.anims.skill!.row);
     const rows = [...Object.values(sheet.anims), ...Object.values(sheet.casts!)].map(a => a!.row);
     expect(new Set(rows).size).toBe(13);
     for (const c of Object.keys(sheet.casts!)) {
@@ -88,7 +89,8 @@ describe('Aren — data', () => {
     expect(STATUS_EFFECTS['battle_spirit'].modifiers?.attackMultiplier).toBeGreaterThan(1);
     expect(k.ult.repeat!.count).toBe(5);
     expect(k.ult.repeat!.weights!.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
-    expect(k.ult.teleportStrikes!.clips.length).toBe(5);
+    expect(k.ult.teleportStrikes!.clips).toEqual(['omni1', 'omni2', 'omni3', 'omni5']);
+    expect(k.ult.teleportStrikes!.finisher).toBe('omniFinal');
   });
 });
 
@@ -125,7 +127,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
     expect(s.hero.mana).toBeLessThan(s.hero.maxMana);
   });
 
-  it('each strike blinks beside its target, faces it and plays one of the five clips', () => {
+  it('each strike blinks beside its target, faces it and plays a random clip, the last one the rising-slash finisher', () => {
     const s = omnislash({ foes: 3 });
     const sides: number[] = [];
     let n = 0;
@@ -141,10 +143,12 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
       }
     }
     expect(n).toBe(5);
-    for (const c of clips(s.log)) expect(['omni1', 'omni2', 'omni3', 'omni4', 'omni5']).toContain(c.clip);
+    const all = clips(s.log);
+    for (const c of all.slice(0, 4)) expect(['omni1', 'omni2', 'omni3', 'omni5']).toContain(c.clip);
+    expect(all[4].clip).toBe('omniFinal');
   });
 
-  it('random over seeds: repeated hits on the same enemy, both sides and every clip appear', () => {
+  it('random over seeds: repeated hits on the same enemy, both sides and every pool clip appear', () => {
     const seenSide = new Set<number>();
     const seenClip = new Set<string>();
     let repeated = false;
@@ -167,7 +171,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
     expect(repeated).toBeTrue();
     expect(seenSide.has(1)).toBeTrue();
     expect(seenSide.has(-1)).toBeTrue();
-    expect(seenClip.size).toBe(5);
+    expect([...seenClip].sort()).toEqual(['omni1', 'omni2', 'omni3', 'omni5', 'omniFinal']);
   });
 
   it('a single boss (multi-cell body): 5 strikes, never landing inside its footprint', () => {

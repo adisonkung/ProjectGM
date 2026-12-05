@@ -50,7 +50,8 @@ User spec "HERO SPECIFICATION — AREN" plus iloveimg-compressed_24.zip. Aren is
 - **Kit (provisional; the hero-sim run is in line with Kael — see below):**
   - S1 Rising Slash: SINGLE, 200 %.
   - S2 Battle Spirit: SELF `battle_spirit`, ATK × 1.3 for 8 s (REFRESH_DURATION, no stacking).
-  - Ult Golden Omnislash: 300 % split into 5 equal strikes, each with its own crit roll. Each strike picks one of the 5 clips at random.
+  - Ult Golden Omnislash: 300 % split into 5 equal strikes, each with its own crit roll. Strikes 1–4 pick one of `omni1/2/3/5` at random.
+  - **Finisher (user 2026-12-05):** the straight thrust `omni4` is out of the pool (its row stays in the atlas). Strike 5 always plays `omniFinal`, which is the S1 Rising Slash row (row 5) at 32 ms per frame (DAMAGE 0.224 s, 0.8 s). This uses the new generic `teleportStrikes.finisher`. **When S1 is replaced, bake a copy of the old row 5 for `omniFinal`.** The whole action now averages about 3.6–4.2 s.
   - **Faster pass (user 2026-12-05):** strike clips 45 → 30 ms per frame, charge 1.11 → 0.765 s, `teleportStrikes.gap` 0.05 → 0.02 s. The user tried 7 strikes, then went back to **5** while keeping the faster timing. The whole action is about 3.5 s. Hit-stop 30 ms on strikes 1–4; the last strike keeps the heavy hit.
 - **Generic engine (`SkillDefinition.teleportStrikes` {clips, gap?, interruptible?}, `SkillSystem.teleportStrikes`):** no `if heroId`.
   - The slot clip (charge) plays first. Then `repeat.count` strikes follow.

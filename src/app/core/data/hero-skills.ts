@@ -564,7 +564,8 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
   // Aren (user 2026-12-05, 1★ Swordsman — Melee Physical DPS, existing Fighter class ids / cooldowns / rank tables;
   // numbers provisional until the roster balance pass). S1 one upward slash · S2 ATK buff on himself (refresh, no
   // stacking) · Ult Golden Omnislash = 5 teleport strikes, each on a random living enemy from a random free side,
-  // one of five strike clips at random, 20 % of the multiplier per strike (own crit roll), then back home.
+  // one of four strike clips at random (the 5th = the S1 rising slash as the finisher), 20 % of the multiplier per
+  // strike (own crit roll), then back home.
   aren: {
     id: 'aren', cls: 'fighter', identity: 'Swordsman · Melee Physical DPS · Battle Spirit · Golden Omnislash',
     kit: {
@@ -581,7 +582,9 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
         ...fighter.ult, name: 'โอมนิสแลชทองคำ', label: 'Golden Omnislash', range: Infinity, target: 'NEAREST_ENEMY',
         effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 3.0 }], ai: { tier: 'NORMAL', minTargets: 1 },
         repeat: { count: 5, gap: 0, weights: [0.2, 0.2, 0.2, 0.2, 0.2], keepAfterKill: true },
-        teleportStrikes: { clips: ['omni1', 'omni2', 'omni3', 'omni4', 'omni5'], gap: 0.02 },
+        // user 2026-12-05: the straight thrust (omni4) is out of the pool; the 5th strike always closes with the S1
+        // rising slash (`omniFinal`)
+        teleportStrikes: { clips: ['omni1', 'omni2', 'omni3', 'omni5'], finisher: 'omniFinal', gap: 0.02 },
       },
     },
   },

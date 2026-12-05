@@ -357,9 +357,9 @@ export interface SkillDefinition {
    * of `clips` (SheetDef.casts, picked at random) — DAMAGE on that clip's DAMAGE event with `repeat.weights[i]`.
    * A target lost before the hit is replaced (another blink); no enemies left = the chain ends early. The caster
    * blinks back to its starting cell (or the nearest free one) at the end. Presentation-independent: the clip
-   * lengths only time the strikes.
+   * lengths only time the strikes. `finisher` (optional) = the clip of the LAST strike instead of a random one.
    */
-  teleportStrikes?: { clips: string[]; gap?: number; interruptible?: boolean };
+  teleportStrikes?: { clips: string[]; finisher?: string; gap?: number; interruptible?: boolean };
   /** default AI use mode (heroes may override per slot) — AUTO when omitted */
   useMode?: SkillUseMode;
   /** INSTANT (hit frame) · PROJECTILE (flies from the caster, effects on arrival) · SKY (falls onto the target) */
