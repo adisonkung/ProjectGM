@@ -72,7 +72,12 @@ User spec "HERO SPECIFICATION — AREN" plus iloveimg-compressed_24.zip. Aren is
   - Aren's body sits 15 atlas px left of the cell centre (FX origin), so both S2 layers use dx −18.75.
   - Review: `docs/reviews/aren-s1-s2-vfx/`. Skill S1 itself is unchanged.
 - **Specs:** `battle/engine/golden-omnislash.spec.ts` (14). The roster spec now includes `aren`. Karma 1246/1246.
-- **Not done:** golden VFX in game, cut-in art (falls back to the default), a dedicated recovery pose (the clip simply ends and idle resumes).
+- **Ult VFX in game (user 2026-12-05: "simple but pretty and smooth"):** `python3 tools/sprites/aren_vfx.py` also draws six gold Ult strips (normal blend, dark-amber rim so they read on bright grass) → `fx-aren-ult-*`, then run `npm run sprites:optimize`.
+  - `ar-ult-charge` (CHARGE_START, under, attached): rune circle between the feet, ticks, light pillar, motes spiralling in. `ar-ult-peak` (CHARGE_PEAK): flash + shockwave ring.
+  - Each strike: `ar-ult-flare` (gold body flare on Aren, under) + `ar-ult-hit` (star, cut line, ring, sparks on the target). Strike 5 adds `ar-ult-final` (bigger hit + light column, `hitIndex` 4).
+  - Back home: `ar-ult-return` (RECOVERY_START) arrival ring + light slit.
+  - Review: `docs/reviews/aren-ult-vfx/`. The golden recoloured body / flame aura of the preview is not in game.
+- **Not done:** a dedicated recovery pose (the clip simply ends and idle resumes).
 
 ## Bai Long v4 rework — Claude, 2026-12-04
 

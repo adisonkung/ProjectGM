@@ -22,6 +22,7 @@ GOLD = np.array([255, 200, 90], np.float32) / 255
 GOLD_HI = np.array([255, 240, 190], np.float32) / 255
 AMBER = np.array([255, 150, 30], np.float32) / 255  # saturated edge: reads on bright grass
 WHITE = np.array([1, 1, 1], np.float32)
+DEEP = np.array([220, 100, 10], np.float32) / 255  # dark amber rim: contrast on bright grass (Ult)
 
 
 class Canvas:
@@ -230,9 +231,207 @@ def s2_aura(n=24):
     return strip(frames), AW, AH
 
 
+# ── Ult Golden Omnislash ─────────────────────────────────────────────────────────────────────────────────────────
+# user 2026-12-05: the Ultimate VFX in game (until now only in the preview video). Same palette, normal blending.
+def ring_mask(x, y, cx, cy, r, width, flat=1.0):
+    return np.clip(1 - np.abs(np.hypot(x - cx, (y - cy) / flat) - r) / width, 0, 1)
+
+
+def ult_charge(n=22):
+    """Charge (CHARGE_START → the first strike, ≈ 0.7 s): a gold rune circle on the ground under the feet, two
+    counter-rotating rune rings, a light pillar rising through the body and motes spiralling inward. 220 × 260, the
+    feet at (110, 200)."""
+    W, H, FX_, FY = 240, 270, 120, 210
+    frames = []
+    rnd0 = random.Random(41)
+    motes = [(rnd0.uniform(0, 2 * math.pi), rnd0.uniform(0, 0.55), rnd0.uniform(1.0, 1.8), rnd0.uniform(60, 95)) for _ in range(28)]
+    flat = 0.32
+    for i in range(n):
+        t = i / (n - 1)
+        cv = Canvas(W, H)
+        x, y = cv.grid()
+        grow = ease_out(min(1, t * 2.2))
+        fade = 1 if t < 0.85 else (1 - t) / 0.15
+        r = 70 * grow + 4
+        # ground circle: outer ring + inner ring + rotating ticks between them
+        outer = ring_mask(x, y, FX_, FY, r, 1.6, flat)
+        inner = ring_mask(x, y, FX_, FY, r * 0.72, 1.2, flat)
+        ang = np.arctan2((y - FY) / flat, x - FX_)
+        rr = np.hypot(x - FX_, (y - FY) / flat)
+        ticks = (np.cos(ang * 16 + t * 9) > 0.82) * np.clip(1 - np.abs(rr - r * 0.86) / 4, 0, 1)
+        ticks2 = (np.cos(ang * 9 - t * 7) > 0.9) * np.clip(1 - np.abs(rr - r * 0.58) / 3, 0, 1)
+        runes = np.maximum(np.maximum(outer, inner), np.maximum(ticks, ticks2)).astype(np.float32)
+        floor = np.clip(1 - rr / max(r, 1), 0, 1).astype(np.float32)
+        cv.add(cv.glow(floor, 4), AMBER, 0.4 * fade * grow)
+        cv.add(cv.glow(runes, 4), DEEP, 1.0 * fade)
+        cv.add(cv.glow(runes, 1.6), AMBER, 1.6 * fade)
+        cv.add(cv.glow(runes, 0.5), GOLD_HI, 1.4 * fade)
+        # pillar through the body, growing upward
+        top = FY - 210 * ease_out(min(1, max(0, t - 0.1) * 1.6))
+        wpil = 15 * (0.6 + 0.4 * math.sin(math.pi * min(1, t * 1.3)))
+        pil = (np.clip(1 - np.abs(x - FX_) / wpil, 0, 1) ** 1.6 * (y > top) * (y < FY)
+               * np.clip((y - top) / 60, 0, 1) * np.clip((FY - y) / 20, 0, 1)).astype(np.float32)
+        cv.add(cv.glow(pil, 6), DEEP, 0.45 * fade)
+        cv.add(cv.glow(pil, 3), AMBER, 0.8 * fade)
+        cv.add(cv.glow(pil * (np.abs(x - FX_) < wpil * 0.3), 1.4), GOLD_HI, 0.8 * fade)
+        # motes spiralling inward and upward
+        for a0, delay, size, rad in motes:
+            u = (t - delay) / 0.45
+            if 0 < u < 1:
+                a = a0 + 3.2 * u
+                d = rad * (1 - ease_out(u))
+                px = FX_ + math.cos(a) * d
+                py = FY - 40 + math.sin(a) * d * 0.55 - 40 * u
+                f = math.sin(math.pi * u) * fade
+                cv.add(cv.glow(disc(x, y, px, py, size * 1.6), 1.0), AMBER, 0.9 * f)
+                cv.add(disc(x, y, px, py, size * 0.8), GOLD_HI, 1.2 * f)
+        frames.append(cv.image())
+    return strip(frames), W, H
+
+
+def ult_peak(n=12):
+    """CHARGE_PEAK: a bright flash on the body + a gold shockwave ring + rays. 240 × 240, centre = body centre."""
+    W = H = 240
+    C = 120
+    frames = []
+    for i in range(n):
+        t = i / (n - 1)
+        cv = Canvas(W, H)
+        x, y = cv.grid()
+        flash = max(0, 1 - t * 2.2)
+        if flash > 0:
+            star(cv, x, y, C, C, 70 * (0.6 + 0.6 * ease_out(min(1, t * 3))), flash, stretch=1.4)
+            cv.add(cv.glow(disc(x, y, C, C, 26), 10), AMBER, 0.9 * flash)
+            cv.add(cv.glow(disc(x, y, C, C, 9), 4), WHITE, 1.1 * flash)
+        rr = 14 + 96 * ease_out(t)
+        ring = ring_mask(x, y, C, C, rr, 2.6, 0.55)
+        a = (1 - t) ** 1.4
+        cv.add(cv.glow(ring, 5), DEEP, 0.9 * a)
+        cv.add(cv.glow(ring, 2.5), AMBER, 1.4 * a)
+        cv.add(ring, GOLD_HI, 1.0 * a)
+        frames.append(cv.image())
+    return strip(frames), W, H
+
+
+def ult_hit(n=12, seed=51, big=1.0):
+    """One strike landing: a gold star flash, a crossing cut, a ring and sparks. 180 × 180 (centre)."""
+    W = H = int(180 * big)
+    C = W / 2
+    frames = []
+    rnd0 = random.Random(seed)
+    sparks = [(rnd0.uniform(0, 360), rnd0.uniform(50, 120) * big, rnd0.uniform(0.9, 1.7)) for _ in range(int(20 * big))]
+    cut_ang = rnd0.uniform(25, 55)
+    for i in range(n):
+        t = i / (n - 1)
+        cv = Canvas(W, H)
+        x, y = cv.grid()
+        flash = max(0, 1 - t * 2.0)
+        if flash > 0:
+            cv.add(cv.glow(disc(x, y, C, C, 22 * big), 9 * big), DEEP, 0.9 * flash)
+            star(cv, x, y, C, C, 48 * big * (0.7 + 0.5 * ease_out(min(1, t * 3))), min(1, flash * 1.4), stretch=1.2)
+            cv.add(cv.glow(disc(x, y, C, C, 12 * big * (0.6 + t)), 5 * big), AMBER, 1.1 * flash)
+            cv.add(cv.glow(disc(x, y, C, C, 5 * big), 2.5 * big), WHITE, 1.2 * flash)
+        if t < 0.5:  # the cut: a thin bright line through the target, fading
+            u = t / 0.5
+            th = math.radians(cut_ang)
+            d = np.abs((x - C) * math.sin(th) - (y - C) * math.cos(th))
+            along = (x - C) * math.cos(th) + (y - C) * math.sin(th)
+            cut = np.clip(1 - d / (2.6 * (1 - u) + 0.4), 0, 1) * np.clip(1 - np.abs(along) / (75 * big * (0.6 + 0.6 * u)), 0, 1)
+            cv.add(cv.glow(cut, 4.0), DEEP, 0.9 * (1 - u))
+            cv.add(cv.glow(cut, 2.0), AMBER, 1.2 * (1 - u))
+            cv.add(cv.glow(cut, 0.6), GOLD_HI, 1.2 * (1 - u))
+        rr = 8 + 50 * big * ease_out(t)
+        ring = ring_mask(x, y, C, C, rr, 2.4, 0.6)
+        cv.add(cv.glow(ring, 3), DEEP, 0.9 * (1 - t) ** 1.5)
+        cv.add(cv.glow(ring, 1.6), AMBER, 1.4 * (1 - t) ** 1.5)
+        cv.add(ring, GOLD_HI, 0.7 * (1 - t) ** 1.5)
+        for ang, speed, size in sparks:
+            th = math.radians(ang)
+            d = speed * ease_out(t) * 0.6
+            px, py = C + math.cos(th) * d, C + math.sin(th) * d + 20 * t * t
+            cv.add(cv.glow(disc(x, y, px, py, size), 0.7), GOLD_HI, 1.3 * (1 - t) ** 1.2)
+        frames.append(cv.image())
+    return strip(frames), W, H
+
+
+def ult_final(n=20):
+    """Strike 5 (the rising-slash finisher): a bigger hit + a light column bursting upward from the target."""
+    img, w, h = ult_hit(n, seed=61, big=1.45)
+    frames = [img.crop((k * w, 0, (k + 1) * w, h)) for k in range(n)]
+    W, H = w, int(h * 1.6)  # extra room above for the column
+    off = H - h
+    out = []
+    for i, f in enumerate(frames):
+        t = i / (n - 1)
+        cv = Canvas(W, H)
+        x, y = cv.grid()
+        C, CY = W / 2, off + h / 2
+        top = CY - 300 * ease_out(min(1, t * 2.5))
+        wc = 18 * (1 - t) ** 0.7 + 1
+        col = (np.clip(1 - np.abs(x - C) / wc, 0, 1) ** 1.5 * (y > top) * (y < CY + 20)
+               * np.clip((y - top) / 60, 0, 1)).astype(np.float32)
+        cv.add(cv.glow(col, 8), DEEP, 0.6 * (1 - t) ** 1.3)
+        cv.add(cv.glow(col, 4), AMBER, 1.0 * (1 - t) ** 1.3)
+        cv.add(cv.glow(col * (np.abs(x - C) < wc * 0.3), 1.5), GOLD_HI, 0.7 * (1 - t) ** 1.8)
+        bg = cv.image()
+        bg.alpha_composite(f, (0, off))
+        out.append(bg)
+    return strip(out), W, H
+
+
+def ult_flare(n=10):
+    """On Aren at each strike: a short gold flare around the body (the golden form, simple). 160 × 200, centre (80, 110)."""
+    W, H, C, CY = 160, 200, 80, 110
+    frames = []
+    rnd0 = random.Random(71)
+    motes = [(rnd0.uniform(-30, 30), rnd0.uniform(0, 1), rnd0.uniform(1.0, 1.6)) for _ in range(12)]
+    for i in range(n):
+        t = i / (n - 1)
+        cv = Canvas(W, H)
+        x, y = cv.grid()
+        k = 0.85 + 0.3 * ease_out(t)
+        haze = np.clip(1 - np.hypot((x - C) / (30 * k), (y - CY) / (52 * k)), 0, 1) ** 1.3
+        a = math.sin(math.pi * min(1, t * 1.2 + 0.15))
+        cv.add(cv.glow(haze, 6), DEEP, 0.45 * a)
+        cv.add(cv.glow(haze, 4), AMBER, 0.75 * a)
+        cv.add(cv.glow(haze ** 3, 3), GOLD_HI, 0.5 * a)
+        for ox, ph, size in motes:
+            u = min(1, t + ph * 0.3)
+            px, py = C + ox, CY + 40 - 90 * u
+            f = math.sin(math.pi * u) * (1 - t)
+            cv.add(cv.glow(disc(x, y, px, py, size * 1.6), 1.0), AMBER, 0.9 * f)
+            cv.add(disc(x, y, px, py, size * 0.8), GOLD_HI, 1.2 * f)
+        frames.append(cv.image())
+    return strip(frames), W, H
+
+
+def ult_return(n=14):
+    """Back home: a gold arrival ring on the ground + a short vertical slit of light. 180 × 220, the feet at (90, 170)."""
+    W, H, C, FY = 180, 220, 90, 170
+    frames = []
+    for i in range(n):
+        t = i / (n - 1)
+        cv = Canvas(W, H)
+        x, y = cv.grid()
+        a = (1 - t) ** 1.3
+        ring = ring_mask(x, y, C, FY, 10 + 46 * ease_out(t), 1.8, 0.32)
+        cv.add(cv.glow(ring, 4), DEEP, 0.9 * a)
+        cv.add(cv.glow(ring, 2), AMBER, 1.4 * a)
+        cv.add(ring, GOLD_HI, 0.8 * a)
+        hgt = 120 * (1 - ease_out(t))
+        wid = 7 * (1 - t) + 0.5
+        slit = (np.clip(1 - np.abs(x - C) / wid, 0, 1) * (y > FY - hgt) * (y < FY)).astype(np.float32)
+        cv.add(cv.glow(slit, 2), AMBER, 0.8 * a)
+        cv.add(slit, GOLD_HI, 0.9 * a)
+        frames.append(cv.image())
+    return strip(frames), W, H
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else 'public/sprites'
-    for name, fn in [('s1-glow', s1_glow), ('s1-hit', s1_hit), ('s2-burst', s2_burst), ('s2-aura', s2_aura)]:
+    for name, fn in [('s1-glow', s1_glow), ('s1-hit', s1_hit), ('s2-burst', s2_burst), ('s2-aura', s2_aura),
+                     ('ult-charge', ult_charge), ('ult-peak', ult_peak), ('ult-hit', ult_hit), ('ult-final', ult_final),
+                     ('ult-flare', ult_flare), ('ult-return', ult_return)]:
         img, w, h = fn()
         path = f'{out}/fx-aren-{name}.png'
         img.save(path)

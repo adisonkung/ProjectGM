@@ -1023,7 +1023,9 @@ export const SHEETS: Record<string, SheetDef> = {
     cols: 25, rows: 13, cellW: 240, cellH: 200,
     anchors: { feet: [0, 27.5], bodyCenter: [0, -20] },
     // S1 / S2 VFX (user 2026-12-05, tools/sprites/aren_vfx.py): gold halo + hit burst · activation pillar + aura loop
-    fx: { skill: ['ar-s1-glow', 'ar-s1-hit'], skill2: 'ar-s2-burst' },
+    fx: { skill: ['ar-s1-glow', 'ar-s1-hit'], skill2: 'ar-s2-burst',
+      // Ult (user 2026-12-05): charge circle + peak burst · gold flare on Aren + hit on the target per strike · finisher column · return
+      ult: ['ar-ult-charge', 'ar-ult-peak', 'ar-ult-flare', 'ar-ult-hit', 'ar-ult-final', 'ar-ult-return'] },
     statusFx: { battle_spirit: { loop: 'ar-s2-aura' } },
     anims: {
       idle: { row: 0, frames: 19, ms: 110 },
@@ -1294,6 +1296,31 @@ export const FX: Record<string, FxDef> = {
   'ar-s2-aura': {
     file: 'fx-aren-s2-aura.png', frames: 24, w: 180, h: 220, frameMs: 50, at: 'self',
     pivot: [0.5, 120 / 220], dx: -18.75, dy: -22.5, scale: 2 / 3, layer: 'under', attach: true, opacity: 0.9,
+  },
+  // Golden Omnislash (tools/sprites/aren_vfx.py): Aren's body sits 15 atlas px left of the cell centre, feet +22 px
+  'ar-ult-charge': {
+    file: 'fx-aren-ult-charge.png', frames: 22, w: 240, h: 270, frameMs: 32, at: 'self', event: 'CHARGE_START',
+    pivot: [0.5, 210 / 270], dx: -18.75, dy: 27.5, scale: 2 / 3, layer: 'under', attach: true,
+  },
+  'ar-ult-peak': {
+    file: 'fx-aren-ult-peak.png', frames: 12, w: 240, h: 240, frameMs: 35, at: 'self', event: 'CHARGE_PEAK',
+    pivot: [0.5, 0.5], dx: -18.75, dy: -22.5, scale: 2 / 3, attach: true,
+  },
+  'ar-ult-flare': {
+    file: 'fx-aren-ult-flare.png', frames: 10, w: 160, h: 200, frameMs: 35, at: 'self', on: 'impact',
+    pivot: [0.5, 110 / 200], dx: -18.75, dy: -22.5, scale: 2 / 3, layer: 'under', attach: true,
+  },
+  'ar-ult-hit': {
+    file: 'fx-aren-ult-hit.png', frames: 12, w: 180, h: 180, frameMs: 32, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 0.5], dy: -22, scale: 0.85, orient: 'flip',
+  },
+  'ar-ult-final': {
+    file: 'fx-aren-ult-final.png', frames: 20, w: 261, h: 417, frameMs: 35, at: 'target', on: 'impact', hitIndex: 4,
+    perHit: 1, pivot: [0.5, 286.5 / 417], dy: -22, scale: 0.8, orient: 'flip',
+  },
+  'ar-ult-return': {
+    file: 'fx-aren-ult-return.png', frames: 14, w: 180, h: 220, frameMs: 35, at: 'self', event: 'RECOVERY_START',
+    pivot: [0.5, 170 / 220], dx: -18.75, dy: 27.5, scale: 2 / 3, layer: 'under',
   },
   ...DAILY_PATCH_FX,
   ...SOLAR_FX,
