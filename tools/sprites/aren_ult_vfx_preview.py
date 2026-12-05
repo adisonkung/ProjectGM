@@ -5,7 +5,8 @@ python3 tools/sprites/aren_ult_vfx_preview.py <out dir> [seed]
 Renders a review clip (60 FPS MP4 + a contact sheet) from the REAL baked atlas (public/sprites/hero-aren.png) and the
 REAL engine timing (charge clip + five random strike clips, same DAMAGE frames as SHEETS['hero-aren.png']), with a
 procedural golden VFX layer drawn on top — a look proposal, not game assets yet:
-  charge   golden ground ring + rising motes + a gold glow on the raised sword
+  charge   rune circle centred between the feet + light pillar + rising flame streaks + motes spiralling in +
+           sword-tip flare; CHARGE_PEAK = flash + shockwave
   vanish   gold afterimage that dissolves upward + a thin vertical light slit
   arrive   gold burst ring at the new cell
   slash    the white trails painted in the strike sheets recoloured gold, with bloom
@@ -106,6 +107,7 @@ class Clip:
         self.events = []      # (t, kind, data)
         t = sum(ULT_STEPS) / 1000
         self.charge_end = t
+        self.charge_peak = sum(ULT_STEPS[:8]) / 1000     # CHARGE_PEAK = step 8
         pos = self.home
         self.timeline = [(0.0, t, 'ult', None, self.home, False)]
         for i in range(7):
@@ -148,11 +150,12 @@ def render(out_dir: Path, seed: int):
     rng = np.random.default_rng(seed)
     motes = []          # [x, y, vx, vy, life, max]
     sparks = []
+    flames = []         # rising flame streaks of the charge
     proc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
                              '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18',
                              str(out_dir / 'golden-omnislash-preview.mp4')], stdin=subprocess.PIPE)
     thumbs = []
-    thumb_at = [0.55, clip.charge_end - 0.05] + [e[0] + 0.02 for e in clip.events if e[1] == 'arrive'][:3] + \
+    thumb_at = [0.2, clip.charge_peak + 0.05] + [e[0] + 0.02 for e in clip.events if e[1] == 'arrive'][:3] + \
                [e[0] + 0.02 for e in clip.events if e[1] == 'impact'] + [clip.total - 0.8]
     for f in range(frames):
         t = f / FPS
@@ -204,21 +207,88 @@ def render(out_dir: Path, seed: int):
             m[ys, xs] = wm[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
             add(fx, glow_layer(m, GOLD, 5, 1.6))
             add(fx, glow_layer(m, (255, 150, 40), 16, 1.1))
-        # --- charge: ground ring, rising motes, sword glow
-        if t < clip.charge_end:
-            k = min(1, t / 0.6)
-            cx, cy = screen(clip.home)
-            pulse = 0.75 + 0.25 * math.sin(t * 14)
-            add(fx, ring(H, W, cx, cy - 2, 46 * k + 6, 13 * k + 3, 3.5)[..., None] * GOLD / 255 * 1.2 * pulse)
-            add(fx, disc(H, W, cx, cy - 4, 30 * k, 22)[..., None] * GOLD / 255 * 0.35 * k)
+        # --- charge (user 2026-12-05: centred under the body between both feet, and grander):
+        #     rune circle (2 counter-rotating dashed rings + filled disc) under the feet centre, a light pillar,
+        #     rising flame streaks, motes spiralling in, sword-tip flare; at CHARGE_PEAK a flash + shockwave
+        if t < clip.charge_end + 0.25:
+            ends = t >= clip.charge_end
+            fade = 1.0 if not ends else max(0.0, 1 - (t - clip.charge_end) / 0.25)
+            k = min(1, t / 0.3)
+            # feet centre of the CURRENT frame (the charge stance is wide: the root sits on the front foot)
+            al = fr[..., 3][:, ::-1] if left else fr[..., 3]
+            ys_, xs_ = np.nonzero(al > 0.4)
+            if len(ys_):
+                low = ys_ > ys_.max() - 10 * S
+                cx = x0 + int((xs_[low].min() + xs_[low].max()) / 2)
+                cy = y0 + int(ys_.max())
+                top = (x0 + int(xs_[ys_ == ys_.min()].mean()), y0 + int(ys_.min()))
+            else:
+                cx, cy = screen(clip.home); top = (cx, cy - 120)
+            pulse = 0.8 + 0.2 * math.sin(t * 18)
+            gain = fade * k
+            # rune circle
+            R = 70 * k + 10
+            add(fx, ring(H, W, cx, cy, R, R * 0.28, 3.5)[..., None] * GOLD / 255 * 1.5 * pulse * fade)
+            add(fx, ring(H, W, cx, cy, R * 0.72, R * 0.72 * 0.28, 2.5)[..., None] * GOLD_HI / 255 * 1.0 * fade)
+            runes = np.zeros((H, W), np.float32)
+            for ring_r, spd, n in ((R * 1.12, 140, 12), (R * 0.86, -200, 8)):
+                for j in range(n):
+                    a0 = (t * spd + j * 360 / n) % 360
+                    cv2.ellipse(runes, (cx, cy), (int(ring_r), int(ring_r * 0.28)), 0, a0, a0 + 360 / n * 0.45, 1.0, 2)
+            add(fx, glow_layer(runes, GOLD_HI, 1, 1.6 * gain))
+            add(fx, glow_layer(runes, GOLD, 6, 1.3 * gain))
+            add(fx, disc(H, W, cx, cy, 0, R * 0.9)[..., None] * GOLD / 255 * 0.4 * gain)
+            # light pillar from the feet up past the head
+            yy, xx = np.mgrid[0:H, 0:W]
+            hgt = 260 * S * min(1, t / 0.4)
+            up = np.clip((cy - yy) / max(hgt, 1), 0, 1)
+            col = np.exp(-((xx - cx) / (26 * S * (0.8 + 0.2 * pulse))) ** 2) * (yy <= cy) * (1 - up) ** 1.4
+            add(fx, col[..., None] * GOLD / 255 * 0.28 * gain)
+            core = np.exp(-((xx - cx) / (7 * S)) ** 2) * (yy <= cy) * (1 - up) ** 2
+            add(fx, core[..., None] * GOLD_HI / 255 * 0.22 * gain)
+            # body glow
             body = np.zeros((H, W), np.float32)
             ys, xs = slice(max(0, y0), min(H, y0 + fr.shape[0])), slice(max(0, x0), min(W, x0 + fr.shape[1]))
-            al = fr[..., 3][:, ::-1] if left else fr[..., 3]
             body[ys, xs] = al[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
-            add(fx, glow_layer(body, GOLD, 6, 0.9 * k * pulse))
-            add(fx, glow_layer(body, (255, 140, 30), 16, 0.6 * k))
-            for _ in range(2):
-                motes.append([cx + rng.normal(0, 22), cy - rng.uniform(0, 10), rng.normal(0, 8), -rng.uniform(60, 140), 0, rng.uniform(.5, .9)])
+            add(fx, glow_layer(body, GOLD, 5, 0.45 * gain * pulse))
+            add(fx, glow_layer(body, (255, 140, 30), 18, 0.4 * gain))
+            # flame streaks rising around the body
+            if not ends:
+                for _ in range(2):
+                    flames.append([cx + rng.normal(0, 30 * S), cy - rng.uniform(0, 8), rng.normal(0, 6), -rng.uniform(220, 380), 0, rng.uniform(.25, .45)])
+                # motes spiralling in from the rim
+                for _ in range(4):
+                    ang = rng.uniform(0, 2 * math.pi); rr = R * 1.4
+                    motes.append([cx + math.cos(ang) * rr, cy + math.sin(ang) * rr * 0.3 - rng.uniform(0, 30),
+                                  -math.cos(ang) * rr * 1.6, -rng.uniform(120, 240), 0, rng.uniform(.4, .7)])
+            # sword-tip flare (grows through the raise, blazes from the peak)
+            peak = clip.charge_peak
+            fl = min(1, max(0, (t - 0.2) / max(peak - 0.2, 1e-3))) * fade
+            if fl > 0:
+                sx_, sy_ = top
+                star = np.zeros((H, W), np.float32)
+                L = (12 + 22 * fl) * S * (0.85 + 0.15 * math.sin(t * 30))
+                for ang in (0, 90, 45, 135):
+                    th = math.radians(ang + t * 60)
+                    ln = L if ang % 90 == 0 else L * 0.5
+                    cv2.line(star, (int(sx_ - ln * math.cos(th)), int(sy_ - ln * math.sin(th))),
+                             (int(sx_ + ln * math.cos(th)), int(sy_ + ln * math.sin(th))), 1.0, 2)
+                add(fx, glow_layer(star, GOLD_HI, 1.5, 1.8 * fl))
+                add(fx, glow_layer(star, GOLD, 7, 1.1 * fl))
+                add(fx, disc(H, W, sx_, sy_, 4 * fl, 12)[..., None] * GOLD_HI / 255 * 0.8 * fl)
+            # CHARGE_PEAK: flash + shockwave
+            pa = t - peak
+            if 0 <= pa < 0.35:
+                a = 1 - pa / 0.35
+                rr = 40 + pa * 700
+                add(fx, ring(H, W, cx, cy, rr, rr * 0.3, 6)[..., None] * GOLD / 255 * 1.8 * a)
+                add(fx, ring(H, W, cx, cy - 60 * S, rr * 0.7, rr * 0.7, 3)[..., None] * GOLD_HI / 255 * 0.5 * a * (rr > 90))
+                if pa < 0.08:
+                    add(fx, np.full((H, W, 1), 0.18 * (1 - pa / 0.08), np.float32) * GOLD_HI / 255)
+                if pa < 1 / FPS:
+                    for _ in range(40):
+                        ang = rng.uniform(0, 2 * math.pi); sp = rng.uniform(200, 560)
+                        sparks.append([cx, cy - 50 * S, math.cos(ang) * sp, math.sin(ang) * sp * 0.6 - 160, 0, rng.uniform(.3, .6)])
         # --- event bursts
         for (te, kind, data) in clip.events:
             age = t - te
@@ -272,6 +342,12 @@ def render(out_dir: Path, seed: int):
             p[0] += p[2] / FPS; p[1] += p[3] / FPS; p[3] += 900 / FPS; p[2] *= 0.96; p[4] += 1 / FPS
             cv2.line(pl, (int(ox), int(oy)), (int(p[0]), int(p[1])), float(1 - p[4] / p[5]), 2)
         sparks[:] = [p for p in sparks if p[4] < p[5]]
+        for p in flames:
+            ox, oy = p[0], p[1]
+            p[0] += p[2] / FPS; p[1] += p[3] / FPS; p[4] += 1 / FPS
+            a = 1 - p[4] / p[5]
+            cv2.line(pl, (int(ox), int(oy + 18 * S)), (int(p[0]), int(p[1])), float(a * 0.45), 1)
+        flames[:] = [p for p in flames if p[4] < p[5]]
         add(fx, glow_layer(pl, GOLD_HI, 1, 1.6))
         add(fx, glow_layer(pl, GOLD, 5, 1.2))
         out = 1 - (1 - np.clip(img, 0, 1)) * (1 - np.clip(fx, 0, 1))   # screen blend
