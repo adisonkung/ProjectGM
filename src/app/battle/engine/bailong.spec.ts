@@ -111,15 +111,20 @@ describe('Bai Long v4 — Ultimate combo (charge → twirl → thrust → leap s
   const ev = () => animEvents(SPRITE, 'ult');
   const at = (n: string, i = 0) => ev().find(x => x.event === n && x.index === i)!;
 
-  it('one continuous clip 3.0–3.6 s with three hits in combo order', () => {
+  it('one continuous clip 3.0–3.6 s with five hits: twirl ×2, fire breath ×2, slam', () => {
     const tm = animTiming(SPRITE, 'ult');
     expect(tm.total).toBeGreaterThanOrEqual(3.0);
     expect(tm.total).toBeLessThanOrEqual(3.6);
-    expect(tm.hits.length).toBe(3);
-    for (let i = 0; i < 3; i++) expect(at('STRIKE_START', i).t).toBeLessThan(at('DAMAGE', i).t);
-    expect(at('DAMAGE', 0).t).toBeLessThan(at('DAMAGE', 1).t);
-    expect(at('DAMAGE', 1).t).toBeLessThan(at('FINAL_ANTICIPATION').t);
-    expect(at('FINAL_ANTICIPATION').t).toBeLessThan(at('DAMAGE', 2).t);
+    expect(tm.hits.length).toBe(5);
+    for (let i = 0; i < 5; i++) expect(at('STRIKE_START', i).t).toBeLessThan(at('DAMAGE', i).t);
+    for (let i = 1; i < 5; i++) expect(at('DAMAGE', i - 1).t).toBeLessThan(at('DAMAGE', i).t);
+    expect(at('DAMAGE', 3).t).toBeLessThan(at('FINAL_ANTICIPATION').t);
+    expect(at('FINAL_ANTICIPATION').t).toBeLessThan(at('DAMAGE', 4).t);
+    // hits land in their phases of the baked VFX: twirl 0.97–1.74 · breath 1.74–2.12 · slam 2.855
+    const d = [0, 1, 2, 3, 4].map(i => at('DAMAGE', i).t);
+    for (const i of [0, 1]) expect(d[i]).toBeGreaterThan(0.97), expect(d[i]).toBeLessThan(1.74);
+    for (const i of [2, 3]) expect(d[i]).toBeGreaterThan(1.74), expect(d[i]).toBeLessThan(2.12);
+    expect(d[4]).toBeCloseTo(2.855, 3);
   });
 
   it('a short charge stance opens the combo, before the twirl starts', () => {
@@ -134,29 +139,31 @@ describe('Bai Long v4 — Ultimate combo (charge → twirl → thrust → leap s
   });
 
   it('hit-stop / shake escalate to the ground slam', () => {
-    const f = [0, 1, 2].map(i => impactFeelOf(SPRITE, 'ult', i)!);
-    for (let i = 1; i < 3; i++) expect(f[i].shakePx!).toBeGreaterThan(f[i - 1].shakePx!);
-    expect(f[2].hitStopMs!).toBeGreaterThanOrEqual(80);
-    expect(f[2].hitStopMs!).toBeLessThanOrEqual(130);
+    const f = [0, 1, 2, 3, 4].map(i => impactFeelOf(SPRITE, 'ult', i)!);
+    for (let i = 1; i < 5; i++) expect(f[i].shakePx!).toBeGreaterThan(f[i - 1].shakePx!);
+    expect(f[4].hitStopMs!).toBeGreaterThanOrEqual(80);
+    expect(f[4].hitStopMs!).toBeLessThanOrEqual(130);
   });
 
-  it('balance unchanged: ground cross 280 / 140 %, three weights sum to 1', () => {
+  it('balance unchanged: ground cross 280 / 140 %, five weights sum to 1, the slam weighs most', () => {
     const k = HERO_DEFINITIONS['bailong'].kit.ult;
     expect(k.effects).toEqual([{ type: 'DAMAGE', area: 'FRONT_CROSS', primary: 2.8, secondary: 1.4 }]);
     expect([k.id, k.range]).toEqual([CLASS_KITS.fighter.ult.id, 1]);
+    expect(k.repeat!.count).toBe(5);
     expect(k.repeat!.weights!.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+    expect(Math.max(...k.repeat!.weights!)).toBe(k.repeat!.weights![4]);
   });
 
-  it('engine: three hits on the three DAMAGE events, the slam hits hardest', () => {
+  it('engine: five hits on the five DAMAGE events, the slam hits hardest', () => {
     const b = thrust(3, 'ult');
     const hits = b.log.filter(x => x.type === 'animEvent' && x.src === b.hero.id && (x as any).event === 'DAMAGE') as any[];
-    expect(hits.map(h => h.index)).toEqual([0, 1, 2]);
+    expect(hits.map(h => h.index)).toEqual([0, 1, 2, 3, 4]);
     const want = animTiming(SPRITE, 'ult').hits;
     hits.forEach((h, i) => expect(Math.abs(h.t - b.t0 - want[i])).toBeLessThan(0.11));
     const prim = b.foes[0].id;
-    const amounts = [0, 1, 2].map(i => b.log.filter(x => x.type === 'damage' && (x as any).dst === prim && Math.abs(x.t - hits[i].t) < 0.06).reduce((a, d: any) => a + d.amount, 0));
+    const amounts = [0, 1, 2, 3, 4].map(i => b.log.filter(x => x.type === 'damage' && (x as any).dst === prim && Math.abs(x.t - hits[i].t) < 0.06).reduce((a, d: any) => a + d.amount, 0));
     expect(amounts.every(a => a > 0)).toBeTrue();
-    expect(amounts[2]).toBeGreaterThan(amounts[0]);
+    expect(amounts[4]).toBeGreaterThan(Math.max(...amounts.slice(0, 4)));
   });
 
   it('the logical position never follows the art (no root motion)', () => {

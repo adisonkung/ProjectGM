@@ -47,9 +47,11 @@ The user supplied a painted Bai Long set (`iloveimg-compressed_18.zip`) to repla
 - **Rows:** idle 18, run 16, hurt 10, basic thrust 14 (DAMAGE 0.24 s), die 20.
   - S1 lunge: 24 frames, DAMAGE 0.50 s, 1.08 s total.
   - S2 crescent sweep: 27 frames, DAMAGE 0.505 s, 1.28 s total.
-  - Ult: 59 frames, 3.47 s total. One combo from `ulti_2` + `ulti_1`: charge crouch held 0.38 s → twirl (hit 1, 1.37 s) → thrust (hit 2, 1.81 s) → leap (apex held) → slam (hit 3, 2.86 s) → recover.
+  - Ult: 59 frames, 3.47 s total. One combo from `ulti_2` + `ulti_1`: charge crouch held 0.38 s → twirl (hits 1–2) → thrust + fire breath (hits 3–4) → leap (apex held) → slam (hit 5, 2.86 s) → recover.
 - **VFX:** none bound. The trails, blue crescent and dust painted into the motion sheets stay in the frames. The old Bai Long FX defs and strips (`bailong-*`, `bl-ult-*`, `bl3-*`) remain in `sprites.ts` but are no longer bound to him.
-- **Kit:** values, areas and the 25 / 30 / 45 % ult weights are unchanged. Skill icons are the old ones.
+- **Kit:** values and areas are unchanged. Skill icons are the old ones.
+- **Ult 5 hits (user 2026-12-05):** twirl hits 1–2 (1.13 / 1.37 s), fire-breath hits 3–4 (1.81 / 2.03 s), ground slam hit 5 (2.855 s). Weights 10 / 12 / 15 / 18 / 45 % (same total). Hit-stop and shake rise to the slam. The baked hybrid VFX flashes on every hit (`M.HIT` in `bailong_ult_vfx_mock.py`).
+- **Cut-in (user 2026-12-05):** new art `bailong-cutin.png` replaces `assets/ui/cutins/bailong-aura-italic.png`. Same size (1899 × 828) and text layout. `python3 tools/ui/export_bailong_cutin.py` writes the lossless WebP.
 - **S1 / S2 VFX (user 2026-12-05):**
   - S1 Dragon Thrust: a dragon bolt (`bl_s1_bolt.webp`) shoots from the spear tip down the lane, with a spark burst (`bl_s1_flare.webp`) at the tip and a smaller burst on each unit hit. `python3 tools/sprites/bailong_s1_vfx.py` bakes the three strips; run `npm run sprites:optimize` afterwards.
   - The bolt travels 9 cells / s. It strikes the 3 cells straight ahead (new generic ground shape `FRONT_LINE_3`, `DAMAGE.travel: 9`, 180 % each) as it reaches them, then fades over cells 4–5. Damage now lands 0.06–0.28 s after the release frame instead of on it.

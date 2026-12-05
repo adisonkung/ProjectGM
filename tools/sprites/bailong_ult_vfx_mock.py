@@ -30,7 +30,7 @@ STEPS = [80, 70, 70, 70, 380, 50, 50, 50, 50, 50, 50] + [40] * 20 + [40, 90, 60,
 FPS, S = 60, 2.5
 W, H = 1280, 720
 FEET = np.array([470.0, 640.0])
-HIT = [1.37, 1.81, 2.855]
+HIT = [1.13, 1.37, 1.81, 2.03, 2.855]   # twirl ×2 · fire breath ×2 · slam (user 2026-12-05: 5 hits)
 TEND = 3.75
 SLAM = np.array([88.0, -2.0])
 
@@ -212,7 +212,7 @@ def draw_fire(glow, mouth, t):
 
 
 def draw_explosion(glow, img, t):
-    age = t - HIT[2]
+    age = t - HIT[-1]
     if age < 0:
         return
     p = scr(SLAM)
@@ -293,7 +293,7 @@ def main():
             dragon.push(p, float(z))
         seg = dragon.body()
         alpha = ss(0.08, 0.30, t) * (1 - ss(3.05, 3.30, t))
-        if t > HIT[2] + 0.02:   # dissolves into the blast
+        if t > HIT[-1] + 0.02:   # dissolves into the blast
             seg = seg[seg[:, 1] < -2] if len(seg) else seg
         img_b = np.zeros((H, W, 3), np.float32)
         glow_b = np.zeros_like(img_b)
@@ -333,7 +333,7 @@ def main():
         shake = 0
         for i, h in enumerate(HIT):
             if 0 <= t - h < 0.18:
-                shake = (3, 4, 10)[i] * (1 - (t - h) / 0.18) * np.sin((t - h) * 120)
+                shake = (2, 3, 4, 5, 10)[i] * (1 - (t - h) / 0.18) * np.sin((t - h) * 120)
         frame = np.clip(frame, 0, 1)
         im = Image.fromarray((frame[..., ::-1] * 255).astype(np.uint8))
         if shake:

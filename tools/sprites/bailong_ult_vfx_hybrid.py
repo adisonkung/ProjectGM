@@ -277,7 +277,7 @@ class UltLayers:
         if t >= 0.08:
             self.dragon.push(p, float(z))
         seg = self.dragon.body()
-        if t > M.HIT[2] + 0.02 and len(seg):
+        if t > M.HIT[-1] + 0.02 and len(seg):
             seg = seg[seg[:, 1] < -2]
         if len(seg) >= 3:
             vx = seg[0][0] - seg[2][0]
@@ -308,11 +308,14 @@ class UltLayers:
                 spd = np.hypot(*(tail - self.prev_tail))
                 self.fx.tail_trail(add_f if seg[-1][2] >= 0 else add_b, tail, fwd, spd, alpha)
             self.prev_tail = tail
-        self.fx.flash_at(add_f, M.scr((62, -52)), t - M.HIT[0], 110 * M.S * 0.5, k=0.9)
-        self.fx.flash_at(add_f, M.scr((104, -42)), t - M.HIT[1], 140 * M.S * 0.5, k=1.0)
+        # twirl hits 1–2 at the spear sweep, fire-breath hits 3–4 where the flame meets the target
+        self.fx.flash_at(add_f, M.scr((58, -48)), t - M.HIT[0], 100 * M.S * 0.5, k=0.85)
+        self.fx.flash_at(add_f, M.scr((66, -56)), t - M.HIT[1], 115 * M.S * 0.5, k=0.95)
+        self.fx.flash_at(add_f, M.scr((104, -42)), t - M.HIT[2], 135 * M.S * 0.5, k=1.0)
+        self.fx.flash_at(add_f, M.scr((110, -38)), t - M.HIT[3], 145 * M.S * 0.5, k=1.0)
         if snout is not None:
             self.fx.breath_fx(add_f, snout, hdir * 0.6 + np.array([0.8, 0.2]), M.S, t)
-        self.fx.explosion(add_b, add_f, over, M.scr(M.SLAM), M.S, t, M.HIT[2])
+        self.fx.explosion(add_b, add_f, over, M.scr(M.SLAM), M.S, t, M.HIT[-1])
         return dict(glow_b=glow_b, glow_f=glow_f, add_b=add_b, add_f=add_f, over=over, over_b=over_b, lb=lb, lf=lf)
 
 
@@ -361,7 +364,7 @@ def main():
         shake = 0
         for i, hh in enumerate(M.HIT):
             if 0 <= t - hh < 0.18:
-                shake = (3, 4, 10)[i] * (1 - (t - hh) / 0.18) * np.sin((t - hh) * 120)
+                shake = (2, 3, 4, 5, 10)[i] * (1 - (t - hh) / 0.18) * np.sin((t - hh) * 120)
         frame = np.clip(frame, 0, 1)
         im = Image.fromarray((frame[..., ::-1] * 255).astype(np.uint8))
         if shake:

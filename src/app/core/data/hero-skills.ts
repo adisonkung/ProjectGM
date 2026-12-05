@@ -578,11 +578,11 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
         ...fighter.skill, slot: 'skill2', name: 'จันทร์กวาด', label: 'Sweeping Moon', range: 1,
         effects: [{ type: 'DAMAGE', area: 'FRONT_COLUMN_3', primary: 1.7 }], ai: { tier: 'HIGH_VALUE', minTargets: 1 },
       },
-      // Ult: front cell 280 % (main), splash 140 % above / below it and one cell further — 3 strikes 25 / 30 / 45 %
+      // Ult: front cell 280 % (main), splash 140 % above / below it and one cell further — 5 strikes (twirl ×2, fire breath ×2, slam) 10 / 12 / 15 / 18 / 45 %
       ult: {
         ...fighter.ult, name: 'ลำดับเก้ามังกร', label: 'Nine Dragon Sequence', range: 1,
         effects: [{ type: 'DAMAGE', area: 'FRONT_CROSS', primary: 2.8, secondary: 1.4 }], ai: { tier: 'NORMAL', minTargets: 1 },
-        repeat: { count: 3, gap: 0.5, weights: [0.25, 0.3, 0.45], keepAfterKill: true },
+        repeat: { count: 5, gap: 0.3, weights: [0.1, 0.12, 0.15, 0.18, 0.45], keepAfterKill: true },
       },
     },
   },

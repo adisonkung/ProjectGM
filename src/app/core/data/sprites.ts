@@ -1049,8 +1049,9 @@ export const SHEETS: Record<string, SheetDef> = {
         impact: { hitStopMs: 60, shakePx: 3, shakeMs: 150 },
       },
       // Ultimate — one continuous combo from the two ult sheets (user 2026-12-04): CHARGE crouch held 0.38 s → rise →
-      // TWIRL (hit 1 on the full circle) → THRUST (hit 2) → crouch → LEAP (apex held) → SLAM the ground (hit 3) →
-      // dust → recover · 3.43 s · damage 25 / 30 / 45 % (kit repeat weights, unchanged)
+      // TWIRL (hits 1–2, 1.13 / 1.37 s) → THRUST + dragon fire breath (hits 3–4, 1.81 / 2.03 s) → crouch → LEAP (apex
+      // held) → SLAM the ground (hit 5, 2.855 s) → dust → recover · 3.43 s · 5 hits (user 2026-12-05), kit weights
+      // 10 / 12 / 15 / 18 / 45 % (same total)
       ult: {
         row: 7, frames: 59, ms: 45, seq: Array.from({ length: 59 }, (_, i) => i),
         steps: [
@@ -1063,12 +1064,14 @@ export const SHEETS: Record<string, SheetDef> = {
           120, 70, 60, 60, 60, 60, 60, 60, 60,                                // slam → dust → recover
         ],
         events: {
-          CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 4, ANTICIPATION_PEAK: 9, STRIKE_START: [11, 31, 38],
-          FINAL_ANTICIPATION: 44, DAMAGE: [21, 32, 50], IMPACT: [21, 32, 50], RECOVERY_START: 53,
+          CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 4, ANTICIPATION_PEAK: 9, STRIKE_START: [11, 18, 31, 34, 38],
+          FINAL_ANTICIPATION: 44, DAMAGE: [15, 21, 32, 35, 50], IMPACT: [15, 21, 32, 35, 50], RECOVERY_START: 53,
         },
         impact: [
-          { hitStopMs: 30, shakePx: 2, shakeMs: 110 },
-          { hitStopMs: 50, shakePx: 4, shakeMs: 150 },
+          { hitStopMs: 25, shakePx: 2, shakeMs: 100 },
+          { hitStopMs: 30, shakePx: 3, shakeMs: 110 },
+          { hitStopMs: 40, shakePx: 4, shakeMs: 140 },
+          { hitStopMs: 50, shakePx: 5, shakeMs: 160 },
           { hitStopMs: 120, shakePx: 10, shakeMs: 320, zoomPct: 6 },
         ],
         eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 220 }, FINAL_ANTICIPATION: { zoomPct: 3, shakeMs: 260 } },

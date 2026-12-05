@@ -6,7 +6,7 @@ Renders the approved hybrid preview (tools/sprites/bailong_ult_vfx_hybrid.py: ch
 fire breath, loop + dive, slam burst) WITHOUT the character, on a transparent canvas at BS px per atlas px, and splits
 it into the part drawn BEHIND the units (layer 'under') and the part IN FRONT of them, per phase, each cropped to its
 own bounding box. The phases play from the ult's cast (delayMs = phase start), on the same step timing as the clip
-(the preview is built on sprites.ts' ult steps — HIT = DAMAGE events 1.37 / 1.81 / 2.855 s).
+(the preview is built on sprites.ts' ult steps — HIT = DAMAGE events 1.13 / 1.37 / 1.81 / 2.03 / 2.855 s).
 
 Additive light has no coverage of its own: the strips store it as straight-alpha colour with alpha = its brightness
 (matches over black, slightly darkens bright backgrounds — the same unmix the other hero VFX use).
