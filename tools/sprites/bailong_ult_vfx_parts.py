@@ -81,6 +81,11 @@ class Parts:
         ew, eh = en.shape[1] // 3, en.shape[0] // 2
         self.end = [en[r * eh:(r + 1) * eh, c * ew:(c + 1) * ew] for r in range(2) for c in range(3)]
         self.end_foot = np.array([ew * 0.5, eh * 0.92])
+        # slam burst flipbook (user 2026-12-05): 4×2 frames on black, big flare → dying flame (additive)
+        sb = np.array(Image.open(SRC / 'bl_fx_slam_burst.webp').convert('RGB')).astype(np.float32) / 255
+        bw, bh = sb.shape[1] // 4, sb.shape[0] // 2
+        self.burst = [sb[r * bh:(r + 1) * bh, c * bw:(c + 1) * bw] for r in range(2) for c in range(4)]
+        self.burst_foot = np.array([bw * 0.5, bh * 0.845])
         self.rng = np.random.default_rng(11)
         r = self.rng
         self.fire_p = r.random((150, 5))      # breath flame puffs: spawn, angle, speed, size, which
@@ -291,23 +296,16 @@ class Parts:
                          squash=0.24)
         # pillar of light
         if age < 0.7:
-            # living pillar: waves race upward through two counter-phased warped layers; it shoots up, then thins
-            # from the bottom while the top keeps rising, and flame tongues / motes spiral up round it
+            # painted burst flipbook: flare pops up from the ground on the hit, then plays out its 8 frames
             u = age / 0.7
-            hgt = 300 * S * _ss(0, 0.09, age) * (1 + 0.18 * u) * (1 + 0.04 * np.sin(t * 47))
-            sy = max(hgt, 1) / self.pillar_base[1]
-            sx = sy * (1.15 - 0.55 * u) * (1 + 0.06 * np.sin(t * 33))
-            fade = 1 - _ss(0.3, 0.7, age)
-            hp = self.pillar.shape[0]
-            waves = ((1.5, 1.0, 1.0), (3.5, 1.6, 0.55), (7.5, 2.4, 0.28))
-            grow = lambda v: 0.2 + v ** 1.1  # noqa: E731
-            p1 = self.flow(self.pillar, t, 'up', 0.035 * hp, waves, 30.0, grow, 0.0)
-            p2 = self.flow(self.pillar[:, ::-1], t + 0.13, 'up', 0.045 * hp, waves, 37.0, grow, 1.9)
-            base2 = np.array([self.pillar.shape[1] - self.pillar_base[0], self.pillar_base[1]])
-            mix = 0.5 + 0.5 * np.sin(t * 21)
-            flick = 0.9 + 0.1 * np.sin(t * 61) * np.sin(t * 17)
-            self.put(add_f, p1, self.pillar_base, ground, sx, sy, k=0.85 * fade * flick * (0.6 + 0.4 * mix))
-            self.put(add_f, p2, base2, ground, sx * 0.9, sy * 1.08, k=0.6 * fade * flick * (1 - 0.4 * mix))
+            pop = _ss(0.0, 0.07, age)
+            fb = self.flip(self.burst, 8 / 0.62, max(age - 0.05, 0), loop=False)
+            sc = 230 * S / fb.shape[1] * (0.55 + 0.45 * pop) * (1 + 0.08 * u)
+            sy = sc * (1 + 0.12 * u) * (1 + 0.03 * np.sin(t * 41))
+            flick = 0.92 + 0.08 * np.sin(t * 61) * np.sin(t * 17)
+            fade = 1 - _ss(0.45, 0.7, age)
+            self.put(add_f, fb, self.burst_foot, ground, sc, sy, k=1.25 * flick * fade)
+            hgt = 0.62 * fb.shape[0] * sy * (1 - 0.5 * u)   # flame tongues spiral up inside the flare
             for i, (a, b, c, dd, w) in enumerate(self.tongue_p):
                 life = (age * 2.6 + a) % 1.0
                 if age < 0.05:
