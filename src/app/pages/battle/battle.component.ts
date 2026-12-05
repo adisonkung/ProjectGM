@@ -1398,6 +1398,10 @@ export class BattleComponent implements OnDestroy {
             if (stop) this.hitStopUntil = Math.max(this.hitStopUntil, performance.now() + stop);
           }
           break;
+        case 'clip':
+          // one strike of a teleport chain: the named cast clip, restarted on the new spot
+          set(e.src, 'cast', { castTime: 0, castClip: e.clip, force: true });
+          break;
         case 'blink':
           // วาร์ป: ย้ายทันที + ค่อย ๆ ปรากฏ (ไม่ไถลข้ามสนาม)
           this.blinkUntil.set(e.src, this.engine.time + 0.3);

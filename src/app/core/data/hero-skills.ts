@@ -561,6 +561,30 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
       },
     },
   },
+  // Aren (user 2026-12-05, 1★ Swordsman — Melee Physical DPS, existing Fighter class ids / cooldowns / rank tables;
+  // numbers provisional until the roster balance pass). S1 one upward slash · S2 ATK buff on himself (refresh, no
+  // stacking) · Ult Golden Omnislash = 5 teleport strikes, each on a random living enemy from a random free side,
+  // one of five strike clips at random, 20 % of the multiplier per strike (own crit roll), then back home.
+  aren: {
+    id: 'aren', cls: 'fighter', identity: 'Swordsman · Melee Physical DPS · Battle Spirit · Golden Omnislash',
+    kit: {
+      ...fighter,
+      skill: {
+        ...fighter.skill, name: 'ฟันเสยฟ้า', label: 'Rising Slash', range: 1, target: 'CURRENT',
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 2.0 }], ai: { tier: 'NORMAL' },
+      },
+      skill2: {
+        ...fighter.skill2, name: 'จิตวิญญาณนักรบ', label: 'Battle Spirit', target: 'SELF',
+        effects: [{ type: 'APPLY_STATUS', status: 'battle_spirit', to: 'SELF' }], ai: { tier: 'NORMAL' },
+      },
+      ult: {
+        ...fighter.ult, name: 'โอมนิสแลชทองคำ', label: 'Golden Omnislash', range: Infinity, target: 'NEAREST_ENEMY',
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 3.0 }], ai: { tier: 'NORMAL', minTargets: 1 },
+        repeat: { count: 5, gap: 0, weights: [0.2, 0.2, 0.2, 0.2, 0.2], keepAfterKill: true },
+        teleportStrikes: { clips: ['omni1', 'omni2', 'omni3', 'omni4', 'omni5'] },
+      },
+    },
+  },
   bailong: {
     id: 'bailong', cls: 'fighter', identity: 'Spear Lancer · Line Pierce · Sweep · Three-strike Finisher',
     kit: {

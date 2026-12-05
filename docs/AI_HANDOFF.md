@@ -1,5 +1,9 @@
 # Current Development State
 
+## Aren — Swordsman, Golden Omnislash — Claude, 2026-12-05
+
+New hero `aren` (1★, existing Fighter class). The user's sheets are in `assets/heroes/Aren` (do not edit). `python3 tools/sprites/aren.py` bakes the 13-row atlas, portrait, banner and skill icons; run `npm run sprites:optimize` afterwards. The Ultimate uses the generic `SkillDefinition.teleportStrikes` action and a new `clip` battle event: five teleport strikes on random enemies and sides, each picking one of five strike clips at random, then a return home. Kit values are provisional. The golden VFX exists only as a concept preview (`tools/sprites/aren_ult_vfx_preview.py` → `docs/reviews/aren-omnislash-vfx/`) and is not in the game yet. Specs: `golden-omnislash.spec.ts`.
+
 ## Bai Long v4 rework — Claude, 2026-12-04
 
 The user's painted Bai Long set replaces the old pixel-art character. Sources are in `assets/heroes/BaiLong/v4` (do not edit). `python3 tools/sprites/bailong_v4.py` bakes the atlas, portrait and banner; run `npm run sprites:optimize` afterwards. The pass covers motions only, so no skill VFX are bound. The trails, crescent and dust painted into the motion sheets remain. The Ultimate is one combo built from both ult sheets: a short charge crouch, a twirl (hit 1), a thrust (hit 2), then a leap and ground slam (hit 3). Kit values and damage weights are unchanged. Based on `origin/master` `ec1b4e8`; not merged.

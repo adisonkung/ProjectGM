@@ -51,6 +51,11 @@ export const STATUS_EFFECTS: Record<string, StatusEffectDefinition> = {
     id: 'axe_frenzy', name: 'คลั่งขวาน', duration: 3, stackPolicy: 'REFRESH_DURATION', buff: true,
     modifiers: { attackSpeedMultiplier: 1.15 },
   },
+  /** Aren S2 Battle Spirit (user 2026-12-05): ATK up on himself — re-cast refreshes, never stacks (provisional value) */
+  battle_spirit: {
+    id: 'battle_spirit', name: 'จิตวิญญาณนักรบ', duration: 8, stackPolicy: 'REFRESH_DURATION', buff: true,
+    modifiers: { attackMultiplier: 1.3 },
+  },
   blood_rage: {
     id: 'blood_rage', name: 'โทสะเลือด', duration: 6, stackPolicy: 'REFRESH_DURATION', buff: true,
     modifiers: { damageMultiplier: 1.25, attackSpeedMultiplier: 1.25 },

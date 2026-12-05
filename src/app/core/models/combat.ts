@@ -351,6 +351,15 @@ export interface SkillDefinition {
     /** Turn once before a finishing pose, then keep the action's facing lock. */
     faceAway?: { event: SemanticEvent; index?: number };
   };
+  /**
+   * Teleport strike chain (Golden Omnislash): after the slot's own clip (the charge), `repeat.count` strikes — each
+   * picks a random living enemy and a random free cell in front of / behind it, blinks there, faces it and plays one
+   * of `clips` (SheetDef.casts, picked at random) — DAMAGE on that clip's DAMAGE event with `repeat.weights[i]`.
+   * A target lost before the hit is replaced (another blink); no enemies left = the chain ends early. The caster
+   * blinks back to its starting cell (or the nearest free one) at the end. Presentation-independent: the clip
+   * lengths only time the strikes.
+   */
+  teleportStrikes?: { clips: string[]; gap?: number; interruptible?: boolean };
   /** default AI use mode (heroes may override per slot) — AUTO when omitted */
   useMode?: SkillUseMode;
   /** INSTANT (hit frame) · PROJECTILE (flies from the caster, effects on arrival) · SKY (falls onto the target) */

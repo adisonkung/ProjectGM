@@ -655,6 +655,9 @@ export class SpriteLabComponent implements OnDestroy {
           this.blinked.set({ dc: 0, ownFade: !!SHEETS[this.hero().sprite ?? '']?.anims[kind]?.opacity });
           this.at(.1, () => this.blinked.set(null));
           this.note(sample.t, 'BLINK');
+        } else if (e.type === 'clip' && id(e.src) === HERO_ID) {
+          this.set(HERO_ID, 'cast', { castTime: 0, castClip: e.clip, force: true });
+          this.note(sample.t, `CLIP ${e.clip}`);
         } else if (e.type === 'dashMark') {
           this.note(sample.t, `MARK ${id(e.dst)}`);
         } else if (e.type === 'projectile') {

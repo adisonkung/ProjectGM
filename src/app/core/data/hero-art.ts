@@ -30,6 +30,8 @@ const art = (id: string): HeroArt => ({
 // assets/ui/hero-refresh-2026-10-30.zip and imported by tools/dev/import_hero_ui_art.py.
 // 11 portraits (including Draeven) + 10 banners; original aspect ratios retained. Skill icons unchanged.
 export const HERO_ART: Record<string, HeroArt> = {
+  // Aren (user 2026-12-05, assets/heroes/Aren → tools/sprites/aren.py): portrait, banner and the three skill icons.
+  aren: { ...art('aren'), banner: 'banners/aren.webp' },
   // Lucien UI art (user 2026-10-28, assets/heroes/Lucien/art → tools/sprites/lucien_art.py): portrait, the three
   // skill icons cut from one framed strip (Black Benediction cross / Martyr's Veil linked crosses / Black Miracle
   // radiant cross) and banner.

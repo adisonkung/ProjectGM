@@ -37,6 +37,34 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 ### Ascension guardian art · Desktop
 
 - The Ascension Codex switches between the three left-facing guardian illustrations as the player changes guardian. Aegis uses the standing pose with the blue barrier. The Ascension rail uses a shared temple illustration, and the arena comes from the existing guardian-specific stage data.
+## Aren — Swordsman · Golden Omnislash — Claude, 2026-12-05
+
+User spec "HERO SPECIFICATION — AREN" plus iloveimg-compressed_24.zip. Aren is hero 16, `aren` / อาเรน: 1★, Classic Fantasy, Melee Physical DPS, existing **fighter** class (no new class). He is not added to the starter team or bench.
+- **Sources:** `assets/heroes/Aren/` (read-only). These are palette PNGs, 8 × 7 grids, facing right. basic_attack is 5 × 5 of 1024 px, skill2 uses 768 px cells, and the ult sheets `ultimat_1` / `ultimate_2` use 1024 px cells.
+- **Bake:** `python3 tools/sprites/aren.py` writes `hero-aren.png`: 25 × 13 cells of 240 × 200, root at (110, 185), idle body 78 px.
+  - Each sheet's scale into idle space was measured with SIFT and checked by eye side by side.
+  - Rows: idle 19 · walk 16 · hurt 12 · attack 14 (DAMAGE 0.24 s) · die 17 · S1 Rising Slash 25 (DAMAGE 0.315 s) · S2 Battle Spirit 21 (buff 0.40 s) · ult charge 10 (1.11 s) · `omni1`–`omni5`.
+  - The five Ultimate strike moves were cut from the two ult sheets, as the user asked. They are stored as `SheetDef.casts`.
+  - The script also writes the portrait (768), banner (1600) and skill icons (160) → `HERO_ART.aren`.
+  - Run `npm run sprites:optimize` afterwards.
+- **Kit (provisional; the hero-sim run is in line with Kael — see below):**
+  - S1 Rising Slash: SINGLE, 200 %.
+  - S2 Battle Spirit: SELF `battle_spirit`, ATK × 1.3 for 8 s (REFRESH_DURATION, no stacking).
+  - Ult Golden Omnislash: 300 % split into 5 equal strikes, each with its own crit roll.
+- **Generic engine (`SkillDefinition.teleportStrikes` {clips, gap?, interruptible?}, `SkillSystem.teleportStrikes`):** no `if heroId`.
+  - The slot clip (charge) plays first. Then `repeat.count` strikes follow.
+  - Each strike picks a random living enemy and a random side (front / behind). If that cell is occupied or off the board, the other side is tried, then `freeCellNear`.
+  - Each strike blinks there, sets `actionFacing` toward the target, emits a new `{type:'clip', clip}` event and plays one of `clips` at random. The battle page and sprite lab show it as `castClip`.
+  - Damage lands on the clip's DAMAGE frame (`castClipTiming`). If the target died first, a new random enemy is picked and a new blink follows.
+  - With no enemies left, the chain stops at the end of the current clip.
+  - The return is `relocate(home)`, or the nearest free cell. A 0.35 s recovery follows (`SkillHost.releaseAction(u, hold)` lowers castLock, plant and the exclusive hold).
+  - Strike clips are drawn up front, so the cast lock and exclusive Ultimate know the total length.
+  - The gauge is used once, and the AI is held for the whole chain. `quiesce` drops everything at a wave change.
+- **VFX:** none in game yet. The trails stay baked in the frames. The golden concept preview (charge aura, vanish slit, arrive ring, gold trail, impact star + sparks, return) is at `python3 tools/sprites/aren_ult_vfx_preview.py <out> [seed]` → `docs/reviews/aren-omnislash-vfx/` (built from the real atlas and real clip timing, waiting for approval).
+- **Sim** (hero-sim 20 runs, Aren / Kael / Bai Long replacing slot 1 of the starter team): every floor except F7 wins 100 % with all three. F7 AUTO: Aren 55 %, Kael 35 %, Bai Long 85 %. Aren's DPS sits near Kael's despite 1★ stats (×0.91). No balance changes.
+- **Specs:** `battle/engine/golden-omnislash.spec.ts` (14). The roster spec now includes `aren`. Karma 1246/1246.
+- **Not done:** golden VFX in game, cut-in art (falls back to the default), a dedicated recovery pose (the clip simply ends and idle resumes).
+
 ## Bai Long v4 rework — Claude, 2026-12-04
 
 The user supplied a painted Bai Long set (`iloveimg-compressed_18.zip`) to replace the old pixel-art character. This pass covers motions, portrait and banner. VFX come later.

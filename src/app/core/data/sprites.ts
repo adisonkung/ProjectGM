@@ -1017,6 +1017,46 @@ export const SHEETS: Record<string, SheetDef> = {
     projectile: { attack: 'linxue-lotus' },
     fx: { skill: ['lx-s1-bloom', 'lx-s1-splash'], skill2: ['lx-s2-main', 'lx-s2-guard'], ult: ['lx-ult-charge', 'lx-ult-main', 'lx-ult-revive'] },
   },
+  'hero-aren.png': {
+    // Aren (user 2026-12-05, assets/heroes/Aren → tools/sprites/aren.py): painted, 240 × 200 cells, feet 15 px above the
+    // cell bottom. Trails painted into the motion sheets stay in the frames (no separate VFX layer yet).
+    cols: 25, rows: 13, cellW: 240, cellH: 200,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -20] },
+    anims: {
+      idle: { row: 0, frames: 19, ms: 110 },
+      walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+      hurt: { row: 2, frames: 12, ms: 35 },
+      // Sword Slash: raise → slash (baked arc, source F8) = DAMAGE 0.24 s → low follow-through → return · 0.56 s
+      attack: { row: 3, frames: 14, ms: 40, events: { DAMAGE: 6, RECOVERY_START: 9 } },
+      die: { row: 4, frames: 17, ms: 70 },
+      // S1 Rising Slash: crouch → upward slash (baked crescent, source F14) = DAMAGE 0.315 s → airborne spin → land · 1.125 s
+      skill: {
+        row: 5, frames: 25, ms: 45,
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 5, STRIKE_START: 6, DAMAGE: 7, IMPACT: 7, RECOVERY_START: 17 },
+        impact: { hitStopMs: 50, shakePx: 3, shakeMs: 130 },
+      },
+      // S2 Battle Spirit: raise the sword upright → buff on (source F16) 0.40 s → hold → lower · 1.05 s
+      skill2: { row: 6, frames: 21, ms: 50, events: { CAST_START: 0, SKILL_ACTIVATE: 8, DAMAGE: 8, RECOVERY_START: 15 } },
+      // Golden Omnislash charge: stance → sword raised overhead, held → vanish into the first strike (1.11 s). The five
+      // strikes play the `omni*` casts below (one at random per teleport strike, SkillDefinition.teleportStrikes).
+      ult: {
+        row: 7, frames: 10, ms: 60, seq: Array.from({ length: 10 }, (_, i) => i),
+        steps: [80, 70, 60, 60, 60, 60, 60, 80, 330, 250],
+        events: { CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 8 },
+        impact: [{ hitStopMs: 40, shakePx: 3, shakeMs: 120 }, { hitStopMs: 40, shakePx: 3, shakeMs: 120 },
+          { hitStopMs: 40, shakePx: 3, shakeMs: 120 }, { hitStopMs: 40, shakePx: 3, shakeMs: 120 },
+          { hitStopMs: 90, shakePx: 7, shakeMs: 240, zoomPct: 4 }],
+      },
+    },
+    // the five Golden Omnislash strikes, cut from ultimat_1 / ultimate_2 (DAMAGE = the blade's widest arc)
+    casts: {
+      omni1: { row: 8, frames: 12, ms: 45, events: { DAMAGE: 6 } },   // back-sweep arc
+      omni2: { row: 9, frames: 8, ms: 45, events: { DAMAGE: 4 } },    // rising crescent
+      omni3: { row: 10, frames: 10, ms: 45, events: { DAMAGE: 6 } },  // overhead arc into the ground
+      omni4: { row: 11, frames: 13, ms: 45, events: { DAMAGE: 5 } },  // draw-back thrust
+      omni5: { row: 12, frames: 10, ms: 45, events: { DAMAGE: 6 } },  // blue crescent sweep
+    },
+  },
   'hero-bailong.png': {
     // v4 rework (user 2026-12-04, assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py): painted, motions only (no VFX
     // layer yet — trails / crescent / dust painted into the motion sheets stay in the frames). 240 × 230 cells, feet
@@ -2415,6 +2455,16 @@ export function animOf(sprite: string | undefined, anim: SpriteAnim): AnimDef | 
   let name: SpriteAnim | null = anim;
   while (sheet && name && !sheet.anims[name]) name = ANIM_FALLBACK[name];
   return name ? sheet?.anims[name] : undefined;
+}
+
+/** timing (s, speed ×1) of a named cast clip (SheetDef.casts): length + its first DAMAGE / hit */
+export function castClipTiming(sprite: string | undefined, clip: string): { total: number; hit: number } {
+  const a = sprite ? SHEETS[sprite]?.casts?.[clip] : undefined;
+  if (!a) return { total: 0.5, hit: 0.25 };
+  const clk = clipClock(a);
+  const dmg = a.events?.DAMAGE;
+  const first = dmg == null ? a.hit ?? Math.floor(clk.count / 2) : Array.isArray(dmg) ? dmg[0] : dmg;
+  return { total: clk.total, hit: clk.at(first) };
 }
 
 export interface ClipEvent {

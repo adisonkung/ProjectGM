@@ -10,7 +10,7 @@ export interface StatusApplyOptions {
   modifiers?: Partial<StatusModifiers>;
 }
 import { STATUS_EFFECTS } from '../../core/data/status-effects';
-import { animEvents, animTiming, SkillKind } from '../../core/data/sprites';
+import { animEvents, animTiming, castClipTiming, SkillKind } from '../../core/data/sprites';
 import {
   AreaPattern, DamageKind, HeroKit, INTERRUPT_PRIORITY_RANK, InterruptPriority, SkillDefinition, SkillEffect, SkillSlot, SkillUseMode, TargetRule,
 } from '../../core/models/combat';
@@ -67,6 +67,8 @@ export interface SkillHost {
   /** teleport / dash the unit to a cell (dash = fast visible slide, teleport = instant) */
   relocate(u: BattleUnit, cell: Cell, how: 'blink' | 'dash', duration?: number): void;
   canLand(cell: Cell): boolean;
+  /** end a locked action now (teleport strike chain): the cast lock / plant / exclusive hold last `hold` s more */
+  releaseAction?(u: BattleUnit, hold?: number): void;
   /** +3 gauge for a basic action that landed */
   basicGauge(u: BattleUnit): void;
   /** may `u` leave its position to get an interrupt into range of caster `f`? (leash, frontline duty, safety) */
@@ -139,6 +141,9 @@ export type SkillPick = { slot: SkillSlot; skill: SkillDefinition; target: Battl
  * SkillSystem — targeting, AI conditions and effect execution for every hero skill (and class-kit enemies).
  * All numbers come from SkillDefinitions (core/data/hero-skills.ts); nothing here names a hero.
  */
+/** teleport strike chain: the stand at home after the blink back, before the AI moves again (s) */
+const RETURN_RECOVERY = 0.35;
+
 export class SkillSystem {
   /** allies the last applyEffects healed, shielded or selected for revival (support-only impact recipients) */
   private supported: BattleUnit[] = [];
@@ -566,6 +571,10 @@ export class SkillSystem {
       this.pathDash(u, slot, s, target, tm);
       return;
     }
+    if (s.teleportStrikes && slot !== 'attack') {
+      this.teleportStrikes(u, slot, s, target, tm);
+      return;
+    }
     if (s.action?.type === 'STATIONARY' && slot !== 'attack') {
       this.stationaryAction(u, slot, s, target, tm);
       return;
@@ -965,6 +974,100 @@ export class SkillSystem {
         foes.sort((a, b) => unitDistance(a, u) - unitDistance(b, u) || a.id - b.id)[0];
       u.targetId = next?.id ?? null;
     });
+  }
+
+  /**
+   * Teleport strike chain (SkillDefinition.teleportStrikes): charge clip → `repeat.count` strikes, each on a random
+   * living enemy from a random free side (front / behind), with a random clip → blink home. The whole chain is one
+   * locked action: the strike clips are drawn up front so the lock (and an exclusive Ultimate hold) knows its length.
+   */
+  private teleportStrikes(u: BattleUnit, kind: SkillKind, s: SkillDefinition, target: BattleUnit, tm: ReturnType<typeof animTiming>): void {
+    const cfg = s.teleportStrikes!;
+    const count = s.repeat?.count ?? 1;
+    const gap = cfg.gap ?? 0.05;
+    const clips = Array.from({ length: count }, () => cfg.clips[Math.floor(this.h.rng() * cfg.clips.length) % cfg.clips.length]);
+    const timing = clips.map(c => castClipTiming(u.sprite, c));
+    const total = tm.total + timing.reduce((a, t) => a + t.total + gap, 0);
+    const action = { id: s.id, name: s.name, kind, interruptible: cfg.interruptible ?? false };
+    const home = { ...u.pos };
+    const facing = { left: (Math.sign(target.pos.c - u.pos.c) || (u.side === 'ally' ? 1 : -1)) < 0, kind };
+    u.skillAction = action;
+    u.actionFacing = facing;
+    u.castLock = Math.max(u.castLock, total);
+    this.h.plant?.(u, total);
+    const at = (time: number, fn: () => void) => this.h.later(time, u, () => {
+      if (u.skillAction === action) fn();
+    });
+    for (const ev of animEvents(u.sprite, kind)) {
+      if (ev.event === 'DAMAGE' || ev.event === 'IMPACT') continue;
+      at(ev.t, () => this.h.emit({ type: 'animEvent', src: u.id, kind, event: ev.event, index: ev.index, name: `${s.id.toUpperCase()}_${ev.event}` }));
+    }
+    const pick = () => {
+      const foes = this.h.foes(u);
+      return foes.length ? foes[Math.floor(this.h.rng() * foes.length) % foes.length] : null;
+    };
+    /** blink beside `f`: a random side first, the other side next, else the nearest free cell around it */
+    const beside = (f: BattleUnit) => {
+      const first = this.h.rng() < 0.5 ? -1 : 1;
+      for (const side of [first, -first]) {
+        const cell = { r: f.pos.r, c: f.pos.c + side };
+        if (this.h.canLand(cell)) return cell;
+      }
+      return this.h.freeCellNear(f.pos, u.pos);
+    };
+    const engage = (f: BattleUnit) => {
+      const cell = beside(f);
+      if (cell && (cell.c !== u.pos.c || cell.r !== u.pos.r)) this.h.relocate(u, cell, 'blink');
+      const dx = f.pos.c - u.pos.c;
+      if (dx !== 0) facing.left = dx < 0;
+      u.targetId = f.id;
+    };
+    const finish = () => {
+      delete u.skillAction;
+      if (u.pos.c !== home.c || u.pos.r !== home.r) {
+        // the starting cell (units may share a cell in combat) — the nearest free one if it cannot be entered
+        this.h.relocate(u, home, 'blink');
+        if (u.pos.c !== home.c || u.pos.r !== home.r) {
+          const back = this.h.freeCellNear(home, home);
+          if (back) this.h.relocate(u, back, 'blink');
+        }
+      }
+      this.h.emit({ type: 'animEvent', src: u.id, kind, event: 'RECOVERY_START', name: `${s.id.toUpperCase()}_RETURN` });
+      if (u.actionFacing === facing) delete u.actionFacing;
+      // a short recovery at home (RECOVERY), then the AI takes over again
+      this.h.releaseAction?.(u, RETURN_RECOVERY);
+      const foes = this.h.foes(u);
+      u.targetId = foes.sort((a, b) => unitDistance(a, u) - unitDistance(b, u) || a.id - b.id)[0]?.id ?? null;
+    };
+    const strike = (i: number, start: number) => at(start, () => {
+      const f = pick();
+      if (!f) return finish();
+      engage(f);
+      this.h.plant?.(u, timing[i].total + gap);
+      this.h.emit({ type: 'clip', src: u.id, clip: clips[i], kind, dst: f.id });
+      // (nested: delays from this strike's start)
+      at(timing[i].hit, () => {
+        let t: BattleUnit | null = f;
+        // the target fell / left before the blade landed → another random enemy, another blink
+        if (!this.h.foes(u).some(x => x.id === t!.id)) {
+          t = pick();
+          if (!t) return at(timing[i].total - timing[i].hit, finish);
+          engage(t);
+        }
+        this.h.emit({ type: 'animEvent', src: u.id, kind, event: 'DAMAGE', index: i, dst: t.id, name: `${s.id.toUpperCase()}_HIT_${i + 1}` });
+        const hits = this.applyEffects(u, repeatHit(s, i), kind, t, { ...t.pos });
+        this.h.emit({ type: 'animEvent', src: u.id, kind, event: 'IMPACT', index: i, dst: t.id, name: `${s.id.toUpperCase()}_IMPACT_${i + 1}` });
+        this.h.emit({ type: 'impact', src: u.id, dst: t.id, kind, index: i, hits: hits.map(x => x.id) });
+        // the last enemy fell: the chain ends with this strike's clip
+        if (!this.h.foes(u).length) at(timing[i].total - timing[i].hit, finish);
+      });
+    });
+    let t0 = tm.total;
+    timing.forEach((tt, i) => {
+      strike(i, t0);
+      t0 += tt.total + gap;
+    });
+    at(total, finish);
   }
 
   /** Ghost Dash: pass through the primary target and land behind it (nearest valid cell otherwise) */

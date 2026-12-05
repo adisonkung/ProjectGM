@@ -333,6 +333,7 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-yuezheng-ult-field-back.png': { url: 'opt/fx-yuezheng-ult-field-back.webp' },
   'fx-yuezheng-ult-field-front.png': { url: 'opt/fx-yuezheng-ult-field-front.webp' },
   'fx-yuezheng-ult-impact.png': { url: 'opt/fx-yuezheng-ult-impact.webp' },
+  'hero-aren.png': { url: 'opt/hero-aren.webp' },
   'hero-bailong.png': { url: 'opt/hero-bailong.webp' },
   'hero-draeven.png': { url: 'opt/hero-draeven.webp' },
   'hero-elira.png': { url: 'opt/hero-elira.webp' },
