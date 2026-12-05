@@ -2,7 +2,7 @@
 
 ## Aren — Swordsman, Golden Omnislash — Claude, 2026-12-05
 
-New hero `aren` (1★, existing Fighter class). The user's sheets are in `assets/heroes/Aren` (do not edit). `python3 tools/sprites/aren.py` bakes the 13-row atlas, portrait, banner and skill icons; run `npm run sprites:optimize` afterwards. The Ultimate uses the generic `SkillDefinition.teleportStrikes` action and a new `clip` battle event: seven fast teleport strikes on random enemies and sides (user 2026-12-05: 5 → 7, faster), each picking one of five strike clips at random, then a return home. Kit values are provisional. The golden VFX exists only as a concept preview (`tools/sprites/aren_ult_vfx_preview.py` → `docs/reviews/aren-omnislash-vfx/`) and is not in the game yet. Specs: `golden-omnislash.spec.ts`.
+New hero `aren` (1★, existing Fighter class). The user's sheets are in `assets/heroes/Aren` (do not edit). `python3 tools/sprites/aren.py` bakes the 13-row atlas, portrait, banner and skill icons; run `npm run sprites:optimize` afterwards. The Ultimate uses the generic `SkillDefinition.teleportStrikes` action and a new `clip` battle event: five fast teleport strikes on random enemies and sides (user 2026-12-05: faster timing; tried 7, back to 5), each picking one of five strike clips at random, then a return home. Kit values are provisional. The golden VFX exists only as a concept preview (`tools/sprites/aren_ult_vfx_preview.py` → `docs/reviews/aren-omnislash-vfx/`) and is not in the game yet; the preview also shows the golden powered-up form with a flame aura during the strikes. Specs: `golden-omnislash.spec.ts`.
 
 ## Bai Long v4 rework — Claude, 2026-12-04
 

@@ -563,8 +563,8 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
   },
   // Aren (user 2026-12-05, 1★ Swordsman — Melee Physical DPS, existing Fighter class ids / cooldowns / rank tables;
   // numbers provisional until the roster balance pass). S1 one upward slash · S2 ATK buff on himself (refresh, no
-  // stacking) · Ult Golden Omnislash = 7 teleport strikes, each on a random living enemy from a random free side,
-  // one of five strike clips at random, 1/7 of the multiplier per strike (own crit roll), then back home.
+  // stacking) · Ult Golden Omnislash = 5 teleport strikes, each on a random living enemy from a random free side,
+  // one of five strike clips at random, 20 % of the multiplier per strike (own crit roll), then back home.
   aren: {
     id: 'aren', cls: 'fighter', identity: 'Swordsman · Melee Physical DPS · Battle Spirit · Golden Omnislash',
     kit: {
@@ -580,7 +580,7 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
       ult: {
         ...fighter.ult, name: 'โอมนิสแลชทองคำ', label: 'Golden Omnislash', range: Infinity, target: 'NEAREST_ENEMY',
         effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 3.0 }], ai: { tier: 'NORMAL', minTargets: 1 },
-        repeat: { count: 7, gap: 0, weights: Array.from({ length: 7 }, () => 1 / 7), keepAfterKill: true },
+        repeat: { count: 5, gap: 0, weights: [0.2, 0.2, 0.2, 0.2, 0.2], keepAfterKill: true },
         teleportStrikes: { clips: ['omni1', 'omni2', 'omni3', 'omni4', 'omni5'], gap: 0.02 },
       },
     },

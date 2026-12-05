@@ -64,6 +64,44 @@ def goldify(fr):
     return out, white * al
 
 
+def golden_body(fr):
+    """golden form: recolour the whole sprite gold by luminance (shading kept), a little of the original stays"""
+    rgb = fr[..., :3]
+    lum = (rgb * np.array([0.3, 0.55, 0.15], np.float32)).sum(-1, keepdims=True)
+    lo, hi = np.array([120, 55, 5], np.float32) / 255, np.array([255, 225, 120], np.float32) / 255
+    gold = lo + (hi - lo) * np.clip(lum * 1.25 + 0.05, 0, 1)
+    out = fr.copy()
+    out[..., :3] = gold * 0.82 + rgb * 0.18
+    return out
+
+
+def flame_noise(h, w, seed):
+    """tall-stretched noise (vertical tongues), tiled 2x vertically so it can scroll up"""
+    r = np.random.default_rng(seed)
+    n = np.zeros((2 * h, w), np.float32)
+    for cell_w, cell_h, amp in ((10, 40, 0.6), (5, 18, 0.4)):
+        small = r.random((2 * h // cell_h + 2, w // cell_w + 2)).astype(np.float32)
+        n += cv2.resize(small, (w + 2 * cell_w, 2 * h + 2 * cell_h), interpolation=cv2.INTER_CUBIC)[:2 * h, :w] * amp
+    return n
+
+
+def ssj_aura(mask, t, noise):
+    """flickering golden flame aura around the body silhouette, tongues rising and spiky at the top"""
+    h, w = mask.shape
+    soft = np.clip(cv2.GaussianBlur(cv2.dilate(mask, np.ones((9, 9), np.uint8)), (0, 0), 6) * 1.6, 0, 1)
+    rise = np.zeros_like(soft)
+    for k in range(1, 13):   # drag the silhouette upward: flames lick high above the head
+        rise = np.maximum(rise, np.roll(soft, -k * 8, axis=0) * (1 - k / 14))
+    body = np.clip(cv2.GaussianBlur(mask, (0, 0), 14) * 2.2, 0, 1)
+    field = np.maximum(rise, body)
+    off = int(t * 420) % h
+    nz = noise[off:off + h]
+    flame = np.clip((field * (0.55 + nz) - 0.45) * 2.2, 0, 1)
+    flicker = 0.85 + 0.15 * math.sin(t * 47) * math.sin(t * 23)
+    shell = flame * (1 - cv2.dilate(mask, np.ones((3, 3), np.uint8)) * 0.92) * flicker
+    return shell
+
+
 def over(dst, src, x, y, flip=False):
     """alpha-composite RGBA float `src` onto RGB float `dst` with top-left at (x, y)"""
     if flip:
@@ -110,7 +148,7 @@ class Clip:
         self.charge_peak = sum(ULT_STEPS[:8]) / 1000     # CHARGE_PEAK = step 8
         pos = self.home
         self.timeline = [(0.0, t, 'ult', None, self.home, False)]
-        for i in range(7):
+        for i in range(5):
             name = f'omni{rnd.randint(1, 5)}'
             foe = rnd.randrange(3)
             fr, fc = self.foes[foe]
@@ -151,6 +189,8 @@ def render(out_dir: Path, seed: int):
     motes = []          # [x, y, vx, vy, life, max]
     sparks = []
     flames = []         # rising flame streaks of the charge
+    aura_noise = flame_noise(H, W, seed + 11)
+    ssj_sparks = []     # [x, y, vx, vy, life]
     proc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
                              '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18',
                              str(out_dir / 'golden-omnislash-preview.mp4')], stdin=subprocess.PIPE)
@@ -187,8 +227,10 @@ def render(out_dir: Path, seed: int):
             i = min(n - 1, int(local / (ms / 1000)))  # held on the last frame through the gap
         fr = cell(atlas, row, i)
         white = None
-        if name.startswith('omni'):
+        golden = name.startswith('omni')
+        if golden:   # user 2026-12-05: golden powered-up form during the teleport strikes
             fr, white = goldify(fr)
+            fr = golden_body(fr)
         hx, hy = screen(at)
         # face the struck enemy
         if foe is not None:
@@ -199,7 +241,34 @@ def render(out_dir: Path, seed: int):
         since = min([t - e[0] for e in clip.events if e[1] == 'arrive' and t >= e[0]] or [9])
         if since < 0.07:
             fr = fr.copy(); fr[..., 3] *= since / 0.07
+        if golden:
+            bm = np.zeros((H, W), np.float32)
+            fa = fr[..., 3][:, ::-1] if left else fr[..., 3]
+            ys, xs = slice(max(0, y0), min(H, y0 + fr.shape[0])), slice(max(0, x0), min(W, x0 + fr.shape[1]))
+            bm[ys, xs] = fa[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
+            aura = ssj_aura(bm, t, aura_noise)
+            # flame behind the body: outer orange, gold core, pale tips
+            img = img * (1 - np.clip(aura, 0, 1)[..., None] * 0.45) + glow_layer(aura, (255, 140, 20), 2, 1.1)
+            add(fx, glow_layer(aura, GOLD, 1, 0.8))
+            add(fx, glow_layer(aura, GOLD_HI, 6, 0.2))
+            add(fx, glow_layer(bm, GOLD, 12, 0.2))
+            ys_, xs_ = np.nonzero(bm > 0.5)
+            if len(ys_):
+                for _ in range(3):
+                    j = rng.integers(len(ys_))
+                    ssj_sparks.append([float(xs_[j]), float(ys_[j]), rng.normal(0, 30), -rng.uniform(150, 320), rng.uniform(0.2, 0.45)])
         over(img, fr, x0, y0, flip=left)
+        if ssj_sparks:
+            sl = np.zeros((H, W), np.float32)
+            keep = []
+            for sp in ssj_sparks:
+                sp[0] += sp[2] / FPS; sp[1] += sp[3] / FPS; sp[4] -= 1 / FPS
+                if sp[4] > 0 and 0 <= sp[0] < W and 0 <= sp[1] < H:
+                    cv2.line(sl, (int(sp[0]), int(sp[1])), (int(sp[0] - sp[2] * 0.02), int(sp[1] - sp[3] * 0.02)), min(1.0, sp[4] * 3), 2)
+                    keep.append(sp)
+            ssj_sparks = keep
+            add(fx, glow_layer(sl, GOLD_HI, 1, 1.4))
+            add(fx, glow_layer(sl, GOLD, 4, 1.0))
         if white is not None:
             m = np.zeros((H, W), np.float32)
             wm = white[:, ::-1] if left else white
@@ -363,7 +432,7 @@ def render(out_dir: Path, seed: int):
     cols = 3
     rows_n = math.ceil(len(thumbs) / cols)
     sheet = Image.new('RGB', (tw * cols, th * rows_n), (20, 20, 24))
-    labels = ['CHARGE', 'CHARGE PEAK', 'ARRIVE 1', 'ARRIVE 2', 'ARRIVE 3', 'HIT 1', 'HIT 2', 'HIT 3', 'HIT 4', 'HIT 5', 'HIT 6', 'HIT 7', 'RETURN']
+    labels = ['CHARGE', 'CHARGE PEAK', 'ARRIVE 1', 'ARRIVE 2', 'ARRIVE 3', 'HIT 1', 'HIT 2', 'HIT 3', 'HIT 4', 'HIT 5', 'RETURN']
     from PIL import ImageDraw
     for k, (tt, fr) in enumerate(thumbs):
         im = Image.fromarray(fr).resize((tw, th), Image.Resampling.LANCZOS)
