@@ -68,7 +68,8 @@ class Parts:
         self.rocks = _cells(rk, 4, 2)
         self.rng = np.random.default_rng(11)
         r = self.rng
-        self.fire_p = r.random((70, 5))       # breath flame puffs: spawn, angle, speed, size, which
+        self.fire_p = r.random((150, 5))      # breath flame puffs: spawn, angle, speed, size, which
+        self.tongue_p = r.random((16, 5))     # flame tongues rising off the charge aura
         self.mote_p = r.random((40, 5))
         self.rock_p = r.random((14, 6))       # angle, speed, spin, size, which, delay
         self.mist_p = r.random((8, 4))
@@ -103,6 +104,34 @@ class Parts:
         else:
             reg += warped[..., :3] * k
 
+    @staticmethod
+    def flow(img, t, along, amp, waves, speed, grow, seed=0.0):
+        """living flame: a displacement field of travelling sine waves (several octaves) warps the painting every
+        frame. along = 'up' (vertical flame, waves rise) or 'out' (horizontal cone, waves run away from x = 0);
+        grow(u) scales the amplitude along the flow (0 at the root, 1 at the tip) so the base stays anchored."""
+        h, w = img.shape[:2]
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        if along == 'up':
+            u = 1 - yy / h
+            ph = yy
+            cross = xx
+        else:
+            u = xx / w
+            ph = -xx
+            cross = yy
+        g = grow(u)
+        d1 = np.zeros_like(xx)
+        for i, (kf, sp, a) in enumerate(waves):
+            d1 += a * np.sin(kf * ph / max(h, w) * 2 * np.pi + speed * sp * t + seed * (i + 1) * 1.7)
+        d2 = 0.35 * np.sin(cross / max(h, w) * 9 * np.pi + speed * 0.7 * t + seed)
+        d1 *= amp * g
+        d2 *= amp * g
+        if along == 'up':
+            mx, my = xx + d1, yy + d2 * 0.6
+        else:
+            mx, my = xx + d2 * 0.6, yy + d1
+        return cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
     def centre(self, img):
         return np.array([img.shape[1] / 2, img.shape[0] / 2])
 
@@ -116,11 +145,26 @@ class Parts:
         sx = d / self.circle.shape[1]
         pulse = 1 + 0.08 * np.sin(t * 18)
         self.put(add_b, self.circle, self.centre(self.circle), feet, sx, rot=t * 1.4, k=0.95 * f * pulse, squash=0.26)
-        # aura behind him, breathing
-        h = 118 * S
+        # aura behind him: two counter-phased living-flame layers (warped every frame) + rising flame tongues
+        h = 118 * S * (1 + 0.05 * np.sin(t * 11) + 0.03 * np.sin(t * 23))
         sa = h / self.aura.shape[0]
-        self.put(add_b, self.aura, self.centre(self.aura), feet + np.array([0, -44 * S]), sa * 1.05, sa,
-                 k=0.75 * f * (0.85 + 0.15 * np.sin(t * 23)))
+        base = feet + np.array([0, -44 * S])
+        waves = ((2.0, 1.0, 1.0), (4.5, 1.6, 0.55), (9.0, 2.3, 0.25))
+        grow = lambda u: 0.15 + u ** 1.2  # noqa: E731
+        mix = 0.5 + 0.5 * np.sin(t * 7)
+        a1 = self.flow(self.aura, t, 'up', 0.05 * self.aura.shape[0], waves, 9.0, grow, 0.0)
+        a2 = self.flow(self.aura[:, ::-1], t + 0.37, 'up', 0.06 * self.aura.shape[0], waves, 11.0, grow, 1.3)
+        flick = 0.85 + 0.15 * np.sin(t * 31) * np.sin(t * 13)
+        self.put(add_b, a1, self.centre(a1), base, sa * 1.05, sa, k=0.62 * f * flick * (0.55 + 0.45 * mix))
+        self.put(add_b, a2, self.centre(a2), base + np.array([0, -4 * S]), sa * 0.98, sa * 1.06,
+                 k=0.5 * f * flick * (1 - 0.45 * mix))
+        for i, (a, b, c, dd, w) in enumerate(self.tongue_p):
+            life = (t * 2.2 + a) % 1.0
+            img = self.flames[int(w * 8) % 8]
+            side = (b - 0.5) * 2
+            pos = feet + np.array([side * 34 * S * (1 - 0.4 * life), -(14 + 70 * c) * S - life * 46 * S])
+            self.put(add_b, img, self.centre(img), pos, (0.06 + 0.05 * dd) * (1 - 0.5 * life),
+                     rot=-np.pi / 2 + side * 0.5 + 0.6 * np.sin(t * 6 + i), k=0.6 * f * np.sin(np.pi * life))
         # rising mist + sparks round the sigil
         for i, (a, b, c, dd) in enumerate(self.mist_p[:6]):
             life = (t * 0.9 + a) % 1.0
@@ -174,23 +218,36 @@ class Parts:
         ang = np.arctan2(direction[1], direction[0])
         grow = _ss(t0, t0 + 0.07, t)
         fade = 1 - _ss(t1 - 0.06, t1 + 0.04, t)
-        L = 235 * S * grow * (1 + 0.04 * np.sin(t * 50))
+        L = 235 * S * grow * (1 + 0.05 * np.sin(t * 43) + 0.03 * np.sin(t * 71))
         sx = max(L, 1) / (self.breath.shape[1] - self.breath_tip[0])
-        sy = sx * (1.05 + 0.08 * np.sin(t * 37))
-        self.put(add, self.breath, self.breath_tip, mouth, sx, sy, rot=ang + 0.03 * np.sin(t * 29), k=1.15 * fade)
+        sy = sx * (1.05 + 0.1 * np.sin(t * 37))
+        # living cone: waves run from the mouth outward, two counter-phased layers (one flipped) interleave
+        waves = ((1.5, 1.0, 1.0), (3.5, 1.5, 0.6), (8.0, 2.4, 0.3))
+        grow_a = lambda u: u ** 1.3  # noqa: E731
+        hb = self.breath.shape[0]
+        c1 = self.flow(self.breath, t, 'out', 0.11 * hb, waves, 26.0, grow_a, 0.0)
+        c2 = self.flow(self.breath[::-1], t + 0.21, 'out', 0.13 * hb, waves, 31.0, grow_a, 2.1)
+        tip2 = np.array([self.breath_tip[0], hb - self.breath_tip[1]])
+        mix = 0.5 + 0.5 * np.sin(t * 19)
+        flick = 0.88 + 0.12 * np.sin(t * 57) * np.sin(t * 23)
+        rot = ang + 0.04 * np.sin(t * 29)
+        self.put(add, c1, self.breath_tip, mouth, sx, sy, rot=rot, k=0.85 * fade * flick * (0.6 + 0.4 * mix))
+        self.put(add, c2, tip2, mouth, sx * 1.06, sy * 0.92, rot=rot - 0.03, k=0.6 * fade * flick * (1 - 0.4 * mix))
         dv = np.array([np.cos(ang), np.sin(ang)])
         nv = np.array([-dv[1], dv[0]])
         for sp, aj, spd, sz, w in self.fire_p:
             ts = t0 + sp * (t1 - t0)
             age = t - ts
-            if age < 0 or age > 0.32:
+            if age < 0 or age > 0.26:
                 continue
-            u = age / 0.32
-            dist = (60 + 190 * spd) * S * u ** 0.8
-            pos = mouth + dv * dist + nv * (aj - 0.5) * 70 * S * u
+            u = age / 0.26
+            dist = (40 + 230 * spd) * S * u ** 0.75
+            curl = np.sin(u * 7 + sp * 20) * 10 * S * u
+            pos = mouth + dv * dist + nv * ((aj - 0.5) * 80 * S * u + curl)
             img = self.flames[int(w * 8) % 8]
-            self.put(add, img, self.centre(img), pos, (0.08 + 0.1 * sz) * (0.5 + u), rot=ang + (aj - 0.5) * 1.2,
-                     k=0.85 * (1 - u) * np.sin(np.pi * min(1, u * 3)))
+            self.put(add, img, self.centre(img), pos, (0.07 + 0.11 * sz) * (0.4 + 1.1 * u),
+                     rot=ang + (aj - 0.5) * 1.2 + u * (sz - 0.5) * 3,
+                     k=0.75 * fade * (1 - u) * np.sin(np.pi * min(1, u * 4)))
 
     # ── 6 explosion: flash, pillar, shockwave ring, rocks, mist, sparks ──────────────────────────────────────
     def explosion(self, add_b, add_f, over, ground, S, t, t_hit):
