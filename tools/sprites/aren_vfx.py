@@ -2,8 +2,9 @@
 
 S1 Rising Slash  · ar-s1-glow  soft gold halo behind the baked white crescent (self, on the hit)
                  · ar-s1-hit   upward star flash + ring + sparks thrown upward (target, on the hit)
-S2 Battle Spirit · ar-s2-burst ground ring + rising light pillar + sword-tip star (self, on activation)
-                 · ar-s2-aura  seamless loop while `battle_spirit` lasts: breathing ground ring + rising motes
+S2 Battle Spirit · ar-s2-burst the body aura flares out + light shaft + sword-tip star (self, on activation)
+                 · ar-s2-aura  seamless loop while `battle_spirit` lasts: mirrored rising flame tongues + gold motes
+                               around the body (character at the centre, no ring under the feet, no outline)
 
 Normal blending (additive gold disappears on the bright grass maps). Every layer is supersampled ×3, soft (gaussian) and has many short frames (30–50 ms) so it reads smooth.
 usage: python3 tools/sprites/aren_vfx.py [out_dir=public/sprites]  → then `npm run sprites:optimize`
@@ -81,29 +82,32 @@ def strip(frames):
 
 
 # ── S1 Rising Slash ──────────────────────────────────────────────────────────────────────────────────────────────
-def s1_glow(n=12):
-    """Halo around the baked crescent (atlas: centre +40 / −97 px from the feet, radius ≈ 80 px, open to the left)."""
-    W = H = 200
+def s1_glow(n=14):
+    """Halo around the baked crescent (atlas: centre +30 / −97 px from the feet, radius ≈ 80 px, open to the left)."""
+    W = H = 260
     frames = []
     for i in range(n):
         t = i / (n - 1)
         cv = Canvas(W, H)
         x, y = cv.grid()
-        cx, cy, r = 100, 100, 80 + 6 * ease_out(t)
+        cx, cy, r = 130, 130, 80 + 8 * ease_out(t)
         ang = np.degrees(np.arctan2(y - cy, x - cx))  # 0 = right, +90 = down
         # crescent: thick on the right, thinning toward the top and the lower-left tips
         span = np.clip(1 - np.abs(((ang - 10) + 180) % 360 - 180) / 135, 0, 1)
-        band = np.clip(1 - np.abs(np.hypot(x - cx, y - cy) - r) / (3 + 9 * span), 0, 1) * span
-        a = (1 - t) ** 1.6
-        cv.add(cv.glow(band, 7), AMBER, 1.0 * a)
-        cv.add(cv.glow(band, 2), GOLD_HI, 0.55 * a)
+        band = np.clip(1 - np.abs(np.hypot(x - cx, y - cy) - r) / (5 + 15 * span), 0, 1) * span
+        a = (1 - t) ** 1.25
+        cv.add(cv.glow(band, 18), AMBER, 0.7 * a)
+        cv.add(cv.glow(band, 9), AMBER, 1.4 * a)
+        cv.add(cv.glow(band, 2.5), GOLD_HI, 1.1 * a)
+        cv.add(cv.glow(band ** 3, 1.2), WHITE, 0.8 * a)
         rnd = random.Random(7)  # sparkles drift off the arc
-        for k in range(14):
+        for k in range(26):
             th = math.radians(rnd.uniform(-120, 140))
-            rr = r + rnd.uniform(-6, 10) + 26 * ease_out(t) * rnd.uniform(0.3, 1)
+            rr = r + rnd.uniform(-6, 12) + 46 * ease_out(t) * rnd.uniform(0.3, 1)
             px, py = cx + math.cos(th) * rr, cy + math.sin(th) * rr - 10 * t
             life = max(0, 1 - t * rnd.uniform(1.0, 1.6))
-            cv.add(cv.glow(disc(x, y, px, py, 1.1), 0.9), GOLD_HI, 1.2 * life)
+            cv.add(cv.glow(disc(x, y, px, py, 2.4), 1.4), AMBER, 0.9 * life)
+            cv.add(disc(x, y, px, py, 1.3), GOLD_HI, 1.4 * life)
         frames.append(cv.image())
     return strip(frames), W, H
 
@@ -118,9 +122,11 @@ def s1_hit(n=14):
         cv = Canvas(W, H)
         x, y = cv.grid()
         cx, cy = 80, 84
-        flash = max(0, 1 - t * 2.4)
+        flash = max(0, 1 - t * 1.8)
         if flash > 0:
-            star(cv, x, y, cx, cy, 46 * (0.7 + 0.5 * ease_out(min(1, t * 3))), flash, stretch=1.25)
+            star(cv, x, y, cx, cy, 52 * (0.7 + 0.5 * ease_out(min(1, t * 3))), min(1, flash * 1.4), stretch=1.3)
+            cv.add(cv.glow(disc(x, y, cx, cy, 14 * (0.6 + t)), 6), AMBER, 1.1 * flash)
+            cv.add(cv.glow(disc(x, y, cx, cy, 6), 3), WHITE, 1.2 * flash)
         # ring
         rr = 10 + 46 * ease_out(t)
         ring = np.clip(1 - np.abs(np.hypot((x - cx), (y - cy) * 1.6) - rr) / 2.2, 0, 1)
@@ -143,81 +149,85 @@ def s1_hit(n=14):
 
 
 # ── S2 Battle Spirit ─────────────────────────────────────────────────────────────────────────────────────────────
-GROUND_Y = 200  # feet line inside the 160 × 240 S2 canvases (pivot [0.5, GROUND_Y / H])
+# user 2026-12-05: no ring under the feet — the first version's rising particles, the character at their centre.
+# Canvases 180 × 220, centre (90, 120) = the body centre (≈ 40 atlas px above the feet).
+AW, AH, ACX, ACY = 180, 220, 90, 120
+ARX, ARY = 30, 50  # extent of the particles around a 78 px body
 
 
-def s2_burst(n=22):
-    W, H = 160, 240
+def s2_burst(n=20):
+    """Activation: a warm flare from the body, a light shaft, a star on the raised sword tip, motes thrown out."""
     frames = []
     rnd0 = random.Random(23)
-    motes = [(rnd0.uniform(-40, 40), rnd0.uniform(0, 0.35), rnd0.uniform(70, 150), rnd0.uniform(0.8, 1.5)) for _ in range(22)]
+    motes = [(rnd0.uniform(0, 2 * math.pi), rnd0.uniform(0, 0.3), rnd0.uniform(1.0, 1.7)) for _ in range(24)]
     for i in range(n):
         t = i / (n - 1)
-        cv = Canvas(W, H)
+        cv = Canvas(AW, AH)
         x, y = cv.grid()
-        cx = 80
-        # ground ring expanding
-        rr = 14 + 58 * ease_out(t)
-        ring = np.clip(1 - np.abs(np.hypot(x - cx, (y - GROUND_Y) * 3.2) - rr) / 2.5, 0, 1)
-        cv.add(cv.glow(ring, 2.0), AMBER, 1.2 * (1 - t) ** 1.3)
-        cv.add(ring, GOLD_HI, 0.8 * (1 - t) ** 1.3)
-        cv.add(cv.glow(disc(x, (y - GROUND_Y) * 3.2 + GROUND_Y, cx, GROUND_Y, rr * 0.9), 6), GOLD, 0.25 * (1 - t))
-        # light pillar: rises fast, thins out
-        top = GROUND_Y - 190 * ease_out(min(1, t * 1.6))
-        wpil = 15 * (1 - t) ** 0.8 + 1
-        inside = (y > top) & (y < GROUND_Y)
-        fade_up = np.clip((y - top) / 50, 0, 1)
-        pil = np.clip(1 - np.abs(x - cx) / wpil, 0, 1) ** 1.5 * inside * fade_up
-        cv.add(cv.glow(pil.astype(np.float32), 4), AMBER, 1.0 * (1 - t) ** 1.4)
-        cv.add(cv.glow(pil.astype(np.float32) * (np.abs(x - cx) < wpil * 0.3), 1), GOLD_HI, 0.8 * (1 - t) ** 2)
-        # sword-tip star (atlas: +13 / −107 px above the feet at the raised frame)
-        st = max(0, 1 - abs(t - 0.12) / 0.3)
+        k = 0.7 + 0.6 * ease_out(t)  # warm flare centred on the body, no outline
+        haze = np.clip(1 - np.hypot((x - ACX) / (34 * k), (y - ACY) / (58 * k)), 0, 1) ** 1.2
+        cv.add(cv.glow(haze, 7), AMBER, 0.55 * (1 - t) ** 1.2)
+        # light shaft through the body
+        top = ACY + ARY - 210 * ease_out(min(1, t * 1.6))
+        wpil = 13 * (1 - t) ** 0.8 + 1
+        pil = (np.clip(1 - np.abs(x - ACX) / wpil, 0, 1) ** 1.5 * (y > top) * (y < ACY + ARY)
+               * np.clip((y - top) / 50, 0, 1)).astype(np.float32)
+        cv.add(cv.glow(pil, 4), AMBER, 0.8 * (1 - t) ** 1.4)
+        cv.add(cv.glow(pil * (np.abs(x - ACX) < wpil * 0.3), 1.5), GOLD_HI, 0.5 * (1 - t) ** 2)
+        st = max(0, 1 - abs(t - 0.12) / 0.3)  # raised sword tip: +13 / −107 px from the feet
         if st > 0:
-            star(cv, x, y, cx + 13, GROUND_Y - 107, 26, st, stretch=1.3)
-        for ox, delay, h, size in motes:
+            star(cv, x, y, ACX + 13, ACY + 40 - 107, 28, st, stretch=1.3)
+        for ang, delay, size in motes:  # burst outward and upward
             u = (t - delay) / (1 - delay)
             if 0 < u < 1:
-                px, py = cx + ox * (1 - 0.3 * u), GROUND_Y - 4 - h * ease_out(u)
-                cv.add(cv.glow(disc(x, y, px, py, size), 0.8), GOLD_HI, 1.2 * math.sin(math.pi * u))
+                rr = 1 + 0.9 * ease_out(u)
+                px = ACX + math.cos(ang) * ARX * rr
+                py = ACY + math.sin(ang) * ARY * rr - 30 * u
+                fade = math.sin(math.pi * u)
+                cv.add(cv.glow(disc(x, y, px, py, size * 1.6), 1.0), AMBER, 0.9 * fade)
+                cv.add(disc(x, y, px, py, size * 0.8), GOLD_HI, 1.2 * fade)
         frames.append(cv.image())
-    return strip(frames), W, H
+    return strip(frames), AW, AH
 
 
 def s2_aura(n=24):
-    """Seamless loop: everything moves on whole periods of the loop."""
-    W, H = 160, 240
+    """Seamless loop while the buff lasts (user 2026-12-05: the particles of the first version, character at the centre):
+    no outline, no ring under the feet — amber flame tongues and gold motes rise around the body, placed in mirrored
+    pairs so the character sits in the middle, over a faint warm haze centred on the body. Everything moves on whole
+    periods of the loop."""
     frames = []
     rnd0 = random.Random(31)
-    motes = [(rnd0.uniform(-34, 34), rnd0.random(), rnd0.uniform(60, 120), rnd0.uniform(1.0, 1.7), rnd0.choice([1, 2]))
-             for _ in range(14)]
-    flames = [(rnd0.uniform(-28, 28), (k + rnd0.uniform(0, 0.6)) / 9, rnd0.uniform(55, 95)) for k in range(9)]
+    tongues = []
+    for k in range(5):  # mirrored pairs
+        ox, ph, h = rnd0.uniform(10, 30), (k + rnd0.uniform(0, 0.5)) / 5, rnd0.uniform(60, 95)
+        tongues += [(ox, ph, h), (-ox, (ph + 0.5) % 1, h)]
+    motes = []
+    for k in range(8):
+        ox, ph, h, size, speed = rnd0.uniform(6, 36), rnd0.random(), rnd0.uniform(70, 115), rnd0.uniform(1.0, 1.7), rnd0.choice([1, 2])
+        motes += [(ox, ph, h, size, speed), (-ox, (ph + 0.37) % 1, h, size, speed)]
+    feet = ACY + 40  # canvas centre = body centre, the feet 40 px below it
     for i in range(n):
         p = i / n
-        cv = Canvas(W, H)
+        cv = Canvas(AW, AH)
         x, y = cv.grid()
-        cx = 80
         breathe = 0.5 + 0.5 * math.cos(2 * math.pi * p)
-        rr = 40 + 3 * breathe
-        dist = np.hypot(x - cx, (y - GROUND_Y) * 3.0)
-        ring = np.clip(1 - np.abs(dist - rr) / 3.0, 0, 1)
-        cv.add(cv.glow(ring, 2.2), AMBER, 0.9 + 0.3 * breathe)
-        cv.add(np.clip(1 - np.abs(dist - rr) / 1.0, 0, 1), GOLD_HI, 0.7 + 0.3 * breathe)
-        cv.add(cv.glow((dist < rr).astype(np.float32), 4), AMBER, 0.22 + 0.1 * breathe)
-        for ox, ph, h in flames:  # rising amber tongues around the body
+        haze = np.clip(1 - np.hypot((x - ACX) / 34, (y - ACY) / 58), 0, 1) ** 1.2
+        cv.add(cv.glow(haze, 6), AMBER, 0.18 + 0.08 * breathe)
+        for ox, ph, h in tongues:  # soft rising tongues from the feet past the head
             u = (p + ph) % 1
-            fy = GROUND_Y - 8 - h * u
-            tongue = np.clip(1 - np.hypot((x - cx - ox) / 5.5, (y - fy) / 18), 0, 1)
+            fy = feet - 6 - h * u
+            tongue = np.clip(1 - np.hypot((x - ACX - ox * (1 - 0.25 * u)) / 5.5, (y - fy) / 18), 0, 1)
             cv.add(cv.glow(tongue, 2.5), AMBER, 0.75 * math.sin(math.pi * u))
             cv.add(cv.glow(tongue ** 3, 1.2), GOLD_HI, 0.5 * math.sin(math.pi * u))
         for ox, ph, h, size, speed in motes:
             u = (p * speed + ph) % 1
-            px = cx + ox + 3 * math.sin(2 * math.pi * (u * 2 + ph))
-            py = GROUND_Y - 4 - h * u
+            px = ACX + ox + 3 * math.sin(2 * math.pi * (u * 2 + ph))
+            py = feet - 4 - h * u
             fade = math.sin(math.pi * u)
             cv.add(cv.glow(disc(x, y, px, py, size * 1.6), 1.0), AMBER, 0.9 * fade)
             cv.add(disc(x, y, px, py, size * 0.8), GOLD_HI, 1.2 * fade)
         frames.append(cv.image())
-    return strip(frames), W, H
+    return strip(frames), AW, AH
 
 
 def main():

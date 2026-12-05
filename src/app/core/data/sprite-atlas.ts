@@ -64,7 +64,7 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-arcane-seal.png': { url: 'opt/fx-arcane-seal.png' },
   'fx-aren-s1-glow.png': { url: 'opt/fx-aren-s1-glow.webp' },
   'fx-aren-s1-hit.png': { url: 'opt/fx-aren-s1-hit.webp' },
-  'fx-aren-s2-aura.png': { url: 'opt/fx-aren-s2-aura.webp' },
+  'fx-aren-s2-aura.png': { url: 'opt/fx-aren-s2-aura.webp', cols: 22, rows: 2 },
   'fx-aren-s2-burst.png': { url: 'opt/fx-aren-s2-burst.webp' },
   'fx-arrow-normal.png': { url: 'opt/fx-arrow-normal.webp' },
   'fx-bailong-dragon-thrust.png': { url: 'opt/fx-bailong-dragon-thrust.webp', cols: 10, rows: 2 },

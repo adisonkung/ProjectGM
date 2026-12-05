@@ -1274,23 +1274,26 @@ Object.assign(SHEETS['enemy-aegis-sentinel.png'].anims.die!, {
 
 export const FX: Record<string, FxDef> = {
   // Aren S1 / S2 (user 2026-12-05, tools/sprites/aren_vfx.py — drawn at 1 atlas px, so scale 1 / FX_SCALE)
-  // S1: soft gold halo behind the baked crescent (crescent centre +30 / −97 atlas px from the feet) + an upward hit burst
+  // S1: bright amber halo behind the baked crescent (crescent centre +24 / −97 atlas px from the feet) + an upward hit burst
   'ar-s1-glow': {
-    file: 'fx-aren-s1-glow.png', frames: 12, w: 200, h: 200, frameMs: 40, at: 'self', on: 'impact',
-    dx: 37.5, dy: -93.75, scale: 2 / 3, layer: 'under', attach: true,
+    file: 'fx-aren-s1-glow.png', frames: 14, w: 260, h: 260, frameMs: 40, at: 'self', on: 'impact',
+    dx: 30, dy: -93.75, scale: 2 / 3, layer: 'under', attach: true,
   },
+  // the hit burst is drawn at 1 atlas px but shown 1.5× (user 2026-12-05: bigger, brighter)
   'ar-s1-hit': {
-    file: 'fx-aren-s1-hit.png', frames: 14, w: 160, h: 160, frameMs: 32, at: 'target', on: 'impact', perHit: 1,
-    pivot: [0.5, 84 / 160], dy: -22, scale: 2 / 3, orient: 'flip',
+    file: 'fx-aren-s1-hit.png', frames: 14, w: 160, h: 160, frameMs: 34, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 84 / 160], dy: -22, scale: 1, orient: 'flip',
   },
-  // S2: ground ring + rising light pillar + sword-tip star when the buff lands, then a breathing aura while it lasts
+  // S2 (user 2026-12-05): no ring under the feet — rising gold particles centred on the body (body centre = 15 atlas px
+  // left of the cell centre and 40 px above the feet → dx −18.75, dy 27.5 − 50), behind the character; a flare on
+  // activation, then a loop with the buff
   'ar-s2-burst': {
-    file: 'fx-aren-s2-burst.png', frames: 22, w: 160, h: 240, frameMs: 35, at: 'self', event: 'SKILL_ACTIVATE',
-    pivot: [0.5, 200 / 240], dy: 27.5, scale: 2 / 3, layer: 'under', attach: true,
+    file: 'fx-aren-s2-burst.png', frames: 20, w: 180, h: 220, frameMs: 35, at: 'self', event: 'SKILL_ACTIVATE',
+    pivot: [0.5, 120 / 220], dx: -18.75, dy: -22.5, scale: 2 / 3, layer: 'under', attach: true,
   },
   'ar-s2-aura': {
-    file: 'fx-aren-s2-aura.png', frames: 24, w: 160, h: 240, frameMs: 50, at: 'self',
-    pivot: [0.5, 200 / 240], dy: 27.5, scale: 2 / 3, layer: 'under', attach: true, opacity: 0.85,
+    file: 'fx-aren-s2-aura.png', frames: 24, w: 180, h: 220, frameMs: 50, at: 'self',
+    pivot: [0.5, 120 / 220], dx: -18.75, dy: -22.5, scale: 2 / 3, layer: 'under', attach: true, opacity: 0.9,
   },
   ...DAILY_PATCH_FX,
   ...SOLAR_FX,
