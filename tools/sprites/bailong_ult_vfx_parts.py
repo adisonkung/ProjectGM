@@ -263,12 +263,35 @@ class Parts:
                 self.put(add_f, self.shock, self.centre(self.shock), ground, d / self.shock.shape[1], k=kk * (1 - u) ** 1.3,
                          squash=0.24)
         # pillar of light
-        if age < 0.6:
-            u = age / 0.6
-            hgt = 300 * S * _ss(0, 0.09, age) * (1 + 0.1 * u)
+        if age < 0.7:
+            # living pillar: waves race upward through two counter-phased warped layers; it shoots up, then thins
+            # from the bottom while the top keeps rising, and flame tongues / motes spiral up round it
+            u = age / 0.7
+            hgt = 300 * S * _ss(0, 0.09, age) * (1 + 0.18 * u) * (1 + 0.04 * np.sin(t * 47))
             sy = max(hgt, 1) / self.pillar_base[1]
-            sx = sy * (1.1 - 0.4 * u)
-            self.put(add_f, self.pillar, self.pillar_base, ground, sx, sy, k=1.1 * (1 - _ss(0.25, 0.6, age)))
+            sx = sy * (1.15 - 0.55 * u) * (1 + 0.06 * np.sin(t * 33))
+            fade = 1 - _ss(0.3, 0.7, age)
+            hp = self.pillar.shape[0]
+            waves = ((1.5, 1.0, 1.0), (3.5, 1.6, 0.55), (7.5, 2.4, 0.28))
+            grow = lambda v: 0.2 + v ** 1.1  # noqa: E731
+            p1 = self.flow(self.pillar, t, 'up', 0.035 * hp, waves, 30.0, grow, 0.0)
+            p2 = self.flow(self.pillar[:, ::-1], t + 0.13, 'up', 0.045 * hp, waves, 37.0, grow, 1.9)
+            base2 = np.array([self.pillar.shape[1] - self.pillar_base[0], self.pillar_base[1]])
+            mix = 0.5 + 0.5 * np.sin(t * 21)
+            flick = 0.9 + 0.1 * np.sin(t * 61) * np.sin(t * 17)
+            self.put(add_f, p1, self.pillar_base, ground, sx, sy, k=0.85 * fade * flick * (0.6 + 0.4 * mix))
+            self.put(add_f, p2, base2, ground, sx * 0.9, sy * 1.08, k=0.6 * fade * flick * (1 - 0.4 * mix))
+            for i, (a, b, c, dd, w) in enumerate(self.tongue_p):
+                life = (age * 2.6 + a) % 1.0
+                if age < 0.05:
+                    break
+                ang = b * 2 * np.pi + age * 9
+                r = (14 + 22 * c) * S * (1 - 0.5 * life)
+                pos = ground + np.array([np.cos(ang) * r, -life * hgt * 0.9 + np.sin(ang) * r * 0.25])
+                img = self.flames[int(w * 8) % 8] if i % 2 else self.sparks[0]
+                sc = (0.07 + 0.05 * dd) if i % 2 else 0.1
+                self.put(add_f, img, self.centre(img), pos, sc * (1 - 0.4 * life), rot=-np.pi / 2 + np.cos(ang) * 0.6,
+                         k=0.8 * fade * np.sin(np.pi * life))
         # flash
         self.flash_at(add_f, ground + np.array([0, -20 * S]), age, 260 * S, k=1.4)
         # rocks (ballistic, spinning)
