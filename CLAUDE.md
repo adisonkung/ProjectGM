@@ -43,14 +43,15 @@ User spec "HERO SPECIFICATION — AREN" plus iloveimg-compressed_24.zip. Aren is
 - **Sources:** `assets/heroes/Aren/` (read-only). These are palette PNGs, 8 × 7 grids, facing right. basic_attack is 5 × 5 of 1024 px, skill2 uses 768 px cells, and the ult sheets `ultimat_1` / `ultimate_2` use 1024 px cells.
 - **Bake:** `python3 tools/sprites/aren.py` writes `hero-aren.png`: 25 × 13 cells of 240 × 200, root at (110, 185), idle body 78 px.
   - Each sheet's scale into idle space was measured with SIFT and checked by eye side by side.
-  - Rows: idle 19 · walk 16 · hurt 12 · attack 14 (DAMAGE 0.24 s) · die 17 · S1 Rising Slash 25 (DAMAGE 0.315 s) · S2 Battle Spirit 21 (buff 0.40 s) · ult charge 10 (1.11 s) · `omni1`–`omni5`.
+  - Rows: idle 19 · walk 16 · hurt 12 · attack 14 (DAMAGE 0.24 s) · die 17 · S1 Rising Slash 25 (DAMAGE 0.315 s) · S2 Battle Spirit 21 (buff 0.40 s) · ult charge 10 (0.765 s) · `omni1`–`omni5` (30 ms per frame).
   - The five Ultimate strike moves were cut from the two ult sheets, as the user asked. They are stored as `SheetDef.casts`.
   - The script also writes the portrait (768), banner (1600) and skill icons (160) → `HERO_ART.aren`.
   - Run `npm run sprites:optimize` afterwards.
 - **Kit (provisional; the hero-sim run is in line with Kael — see below):**
   - S1 Rising Slash: SINGLE, 200 %.
   - S2 Battle Spirit: SELF `battle_spirit`, ATK × 1.3 for 8 s (REFRESH_DURATION, no stacking).
-  - Ult Golden Omnislash: 300 % split into 5 equal strikes, each with its own crit roll.
+  - Ult Golden Omnislash: 300 % split into 7 equal strikes, each with its own crit roll. The 7 strikes pick among the 5 clips at random.
+  - **Faster 7-strike pass (user 2026-12-05):** strikes 5 → 7, strike clips 45 → 30 ms per frame, charge 1.11 → 0.765 s, `teleportStrikes.gap` 0.05 → 0.02 s. The whole action averages about 3.5 s, down from about 4.1 s. Hit-stop 30 ms on strikes 1–6, the last strike keeps the heavy hit.
 - **Generic engine (`SkillDefinition.teleportStrikes` {clips, gap?, interruptible?}, `SkillSystem.teleportStrikes`):** no `if heroId`.
   - The slot clip (charge) plays first. Then `repeat.count` strikes follow.
   - Each strike picks a random living enemy and a random side (front / behind). If that cell is occupied or off the board, the other side is tried, then `freeCellNear`.

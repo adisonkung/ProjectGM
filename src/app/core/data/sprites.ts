@@ -1037,24 +1037,23 @@ export const SHEETS: Record<string, SheetDef> = {
       },
       // S2 Battle Spirit: raise the sword upright → buff on (source F16) 0.40 s → hold → lower · 1.05 s
       skill2: { row: 6, frames: 21, ms: 50, events: { CAST_START: 0, SKILL_ACTIVATE: 8, DAMAGE: 8, RECOVERY_START: 15 } },
-      // Golden Omnislash charge: stance → sword raised overhead, held → vanish into the first strike (1.11 s). The five
+      // Golden Omnislash charge: stance → sword raised overhead, held → vanish into the first strike (0.765 s). The seven
       // strikes play the `omni*` casts below (one at random per teleport strike, SkillDefinition.teleportStrikes).
       ult: {
         row: 7, frames: 10, ms: 60, seq: Array.from({ length: 10 }, (_, i) => i),
-        steps: [80, 70, 60, 60, 60, 60, 60, 80, 330, 250],
+        steps: [55, 50, 40, 40, 40, 40, 40, 55, 230, 175],
         events: { CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 8 },
-        impact: [{ hitStopMs: 40, shakePx: 3, shakeMs: 120 }, { hitStopMs: 40, shakePx: 3, shakeMs: 120 },
-          { hitStopMs: 40, shakePx: 3, shakeMs: 120 }, { hitStopMs: 40, shakePx: 3, shakeMs: 120 },
+        impact: [...Array.from({ length: 6 }, () => ({ hitStopMs: 30, shakePx: 3, shakeMs: 100 })),
           { hitStopMs: 90, shakePx: 7, shakeMs: 240, zoomPct: 4 }],
       },
     },
-    // the five Golden Omnislash strikes, cut from ultimat_1 / ultimate_2 (DAMAGE = the blade's widest arc)
+    // the five Golden Omnislash strike moves (7 strikes pick among them at random), cut from ultimat_1 / ultimate_2 (DAMAGE = the blade's widest arc)
     casts: {
-      omni1: { row: 8, frames: 12, ms: 45, events: { DAMAGE: 6 } },   // back-sweep arc
-      omni2: { row: 9, frames: 8, ms: 45, events: { DAMAGE: 4 } },    // rising crescent
-      omni3: { row: 10, frames: 10, ms: 45, events: { DAMAGE: 6 } },  // overhead arc into the ground
-      omni4: { row: 11, frames: 13, ms: 45, events: { DAMAGE: 5 } },  // draw-back thrust
-      omni5: { row: 12, frames: 10, ms: 45, events: { DAMAGE: 6 } },  // blue crescent sweep
+      omni1: { row: 8, frames: 12, ms: 30, events: { DAMAGE: 6 } },   // back-sweep arc
+      omni2: { row: 9, frames: 8, ms: 30, events: { DAMAGE: 4 } },    // rising crescent
+      omni3: { row: 10, frames: 10, ms: 30, events: { DAMAGE: 6 } },  // overhead arc into the ground
+      omni4: { row: 11, frames: 13, ms: 30, events: { DAMAGE: 5 } },  // draw-back thrust
+      omni5: { row: 12, frames: 10, ms: 30, events: { DAMAGE: 6 } },  // blue crescent sweep
     },
   },
   'hero-bailong.png': {

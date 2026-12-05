@@ -32,11 +32,11 @@ COL0 = -CELL // 2                  # screen x of board column 0 (cell centre = C
 
 # sheet layout (must match SHEETS['hero-aren.png'])
 CW, CH, RX, RY = 240, 200, 110, 185
-ROWS = {'idle': (0, 19, 110), 'ult': (7, 10, None), 'omni1': (8, 12, 45), 'omni2': (9, 8, 45), 'omni3': (10, 10, 45),
-        'omni4': (11, 13, 45), 'omni5': (12, 10, 45)}
-ULT_STEPS = [80, 70, 60, 60, 60, 60, 60, 80, 330, 250]
+ROWS = {'idle': (0, 19, 110), 'ult': (7, 10, None), 'omni1': (8, 12, 30), 'omni2': (9, 8, 30), 'omni3': (10, 10, 30),
+        'omni4': (11, 13, 30), 'omni5': (12, 10, 30)}
+ULT_STEPS = [55, 50, 40, 40, 40, 40, 40, 55, 230, 175]
 HIT = {'omni1': 6, 'omni2': 4, 'omni3': 6, 'omni4': 5, 'omni5': 6}
-GAP = 0.05
+GAP = 0.02
 
 GOLD = np.array([255, 200, 70], np.float32)
 GOLD_HI = np.array([255, 244, 196], np.float32)
@@ -108,7 +108,7 @@ class Clip:
         self.charge_end = t
         pos = self.home
         self.timeline = [(0.0, t, 'ult', None, self.home, False)]
-        for i in range(5):
+        for i in range(7):
             name = f'omni{rnd.randint(1, 5)}'
             foe = rnd.randrange(3)
             fr, fc = self.foes[foe]
@@ -287,7 +287,7 @@ def render(out_dir: Path, seed: int):
     cols = 3
     rows_n = math.ceil(len(thumbs) / cols)
     sheet = Image.new('RGB', (tw * cols, th * rows_n), (20, 20, 24))
-    labels = ['CHARGE', 'CHARGE PEAK', 'ARRIVE 1', 'ARRIVE 2', 'ARRIVE 3', 'HIT 1', 'HIT 2', 'HIT 3', 'HIT 4', 'HIT 5', 'RETURN']
+    labels = ['CHARGE', 'CHARGE PEAK', 'ARRIVE 1', 'ARRIVE 2', 'ARRIVE 3', 'HIT 1', 'HIT 2', 'HIT 3', 'HIT 4', 'HIT 5', 'HIT 6', 'HIT 7', 'RETURN']
     from PIL import ImageDraw
     for k, (tt, fr) in enumerate(thumbs):
         im = Image.fromarray(fr).resize((tw, th), Image.Resampling.LANCZOS)

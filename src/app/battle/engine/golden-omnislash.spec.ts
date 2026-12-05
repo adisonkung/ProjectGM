@@ -80,13 +80,13 @@ describe('Aren — data', () => {
     }
   });
 
-  it('kit: S1 single physical slash · S2 self ATK buff that refreshes (no stacking) · Ult 5 even strikes', () => {
+  it('kit: S1 single physical slash · S2 self ATK buff that refreshes (no stacking) · Ult 7 even strikes', () => {
     const k = kitOf('aren', 'fighter');
     expect(k.skill.effects).toEqual([{ type: 'DAMAGE', area: 'SINGLE', primary: 2.0 }]);
     expect(k.skill2.effects).toEqual([{ type: 'APPLY_STATUS', status: 'battle_spirit', to: 'SELF' }]);
     expect(STATUS_EFFECTS['battle_spirit'].stackPolicy).toBe('REFRESH_DURATION');
     expect(STATUS_EFFECTS['battle_spirit'].modifiers?.attackMultiplier).toBeGreaterThan(1);
-    expect(k.ult.repeat!.count).toBe(5);
+    expect(k.ult.repeat!.count).toBe(7);
     expect(k.ult.repeat!.weights!.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
     expect(k.ult.teleportStrikes!.clips.length).toBe(5);
   });
@@ -106,7 +106,7 @@ describe('Aren — Battle Spirit', () => {
 });
 
 describe('Aren — Golden Omnislash (teleport strike chain)', () => {
-  it('one enemy: 5 strikes on it, damage once per strike, the gauge spent once, back home at the end', () => {
+  it('one enemy: 7 strikes on it, damage once per strike, the gauge spent once, back home at the end', () => {
     const s = omnislash({ foes: 1 });
     s.step();
     expect(s.hero.mana).toBe(0);
@@ -115,11 +115,11 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
     for (let i = 0; i < 200 && !back(); i++) s.step();
     expect(s.hero.pos).toEqual(home);
     const h = hits(s.log);
-    expect(h.length).toBe(5);
-    expect(h.map(x => x.index)).toEqual([0, 1, 2, 3, 4]);
+    expect(h.length).toBe(7);
+    expect(h.map(x => x.index)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(h.every(x => x.dst === s.foes[0].id)).toBeTrue();
     const dmg = s.log.filter(x => x.type === 'damage' && x.dst === s.foes[0].id);
-    expect(dmg.length).toBe(5);
+    expect(dmg.length).toBe(7);
     expect(s.hero.skillAction).toBeUndefined();
     // no gauge loop: a skill / ult gives no gauge — only taking hits (stunned foes: none) or basic attacks
     expect(s.hero.mana).toBeLessThan(s.hero.maxMana);
@@ -129,7 +129,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
     const s = omnislash({ foes: 3 });
     const sides: number[] = [];
     let n = 0;
-    for (let i = 0; i < 120 && n < 5; i++) {
+    for (let i = 0; i < 120 && n < 7; i++) {
       s.step();
       const c = clips(s.log);
       if (c.length > n) {
@@ -140,7 +140,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
         n = c.length;
       }
     }
-    expect(n).toBe(5);
+    expect(n).toBe(7);
     for (const c of clips(s.log)) expect(['omni1', 'omni2', 'omni3', 'omni4', 'omni5']).toContain(c.clip);
   });
 
@@ -151,7 +151,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const s = omnislash({ seed, foes: 3 });
       let n = 0;
-      for (let i = 0; i < 120 && n < 5; i++) {
+      for (let i = 0; i < 120 && n < 7; i++) {
         s.step();
         const c = clips(s.log);
         if (c.length > n) {
@@ -170,7 +170,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
     expect(seenClip.size).toBe(5);
   });
 
-  it('a single boss (multi-cell body): 5 strikes, never landing inside its footprint', () => {
+  it('a single boss (multi-cell body): 7 strikes, never landing inside its footprint', () => {
     const e = createBattle({ allies: [spec('aren')], seed: 17, stage: ascensionDuel(1, 'jadecrest_guardian') });
     const log: Ev[] = [];
     const step = () => { e.step(DT); for (const ev of e.drainEvents()) log.push({ ...ev, t: e.time }); };
@@ -187,7 +187,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
       expect(hero.pos.c >= 0 && hero.pos.c < 16).toBeTrue();
     }
     const h = hits(log);
-    expect(h.length).toBe(5);
+    expect(h.length).toBe(7);
     expect(h.every(x => x.dst === boss.id)).toBeTrue();
   });
 
@@ -215,7 +215,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
   it('every enemy dead before the fifth strike: the chain stops early and Aren returns home', () => {
     const s = omnislash({ foes: 2, foeHp: 1 });
     s.run(6);
-    expect(hits(s.log).length).toBeLessThan(5);
+    expect(hits(s.log).length).toBeLessThan(7);
     expect(s.foes.every(f => !f.alive)).toBeTrue();
     expect(s.hero.skillAction).toBeUndefined();
   });
@@ -230,7 +230,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
       expect(p.c).toBeLessThan(16);
       expect(s.foes.some(f => f.alive && f.pos.c === p.c && f.pos.r === p.r)).toBeFalse();
     }
-    expect(hits(s.log).length).toBe(5);
+    expect(hits(s.log).length).toBe(7);
   });
 
   it('AI is held for the chain (no basic attacks / skills), then resumes', () => {
@@ -250,7 +250,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
     s.step();
     expect(s.e.ultimateActor).toBe(s.hero.id);
     s.run(8);
-    expect(hits(s.log).length).toBe(5);
+    expect(hits(s.log).length).toBe(7);
     expect(s.e.ultimateActor).toBeNull();
   });
 
@@ -270,7 +270,7 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
       s.run(7);
       const ids = new Set(s.foes.map(f => f.id));
       const dmg = s.log.filter(x => x.type === 'damage' && ids.has(x.dst));
-      expect(dmg.length).toBe(5);
+      expect(dmg.length).toBe(7);
     }
   });
 });
