@@ -1,0 +1,10 @@
+{
+  "source": "assets/ui/cutins/aren-cutin.png",
+  "file": "public/ui/cutins/aren-cutin.webp",
+  "w": 1899,
+  "h": 828,
+  "hero": "อาเรน",
+  "skill": "ประกายดาบห้าทิศ",
+  "source_sha256": "b798a498145f8a5cb0aea1c0d0fdc4cd8127d3c08413a53f297f88ba269ed716",
+  "runtime_sha256": "303ffb0103a8b1bb1dce9c4640d8e7292f2b455b9403b4575f83070accd89b76"
+}

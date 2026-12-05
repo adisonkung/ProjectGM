@@ -579,7 +579,7 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
         effects: [{ type: 'APPLY_STATUS', status: 'battle_spirit', to: 'SELF' }], ai: { tier: 'NORMAL' },
       },
       ult: {
-        ...fighter.ult, name: 'โอมนิสแลชทองคำ', label: 'Golden Omnislash', range: Infinity, target: 'NEAREST_ENEMY',
+        ...fighter.ult, name: 'ประกายดาบห้าทิศ', label: 'Golden Omnislash', range: Infinity, target: 'NEAREST_ENEMY',
         effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 3.0 }], ai: { tier: 'NORMAL', minTargets: 1 },
         repeat: { count: 5, gap: 0, weights: [0.2, 0.2, 0.2, 0.2, 0.2], keepAfterKill: true },
         // user 2026-12-05: the straight thrust (omni4) is out of the pool; the 5th strike always closes with the S1

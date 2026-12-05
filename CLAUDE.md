@@ -39,7 +39,9 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 - The Ascension Codex switches between the three left-facing guardian illustrations as the player changes guardian. Aegis uses the standing pose with the blue barrier. The Ascension rail uses a shared temple illustration, and the arena comes from the existing guardian-specific stage data.
 ## Aren — Swordsman · Golden Omnislash — Claude, 2026-12-05
 
-User spec "HERO SPECIFICATION — AREN" plus iloveimg-compressed_24.zip. Aren is hero 16, `aren` / อาเรน: 1★, Classic Fantasy, Melee Physical DPS, existing **fighter** class (no new class). He is not added to the starter team or bench.
+User spec "HERO SPECIFICATION — AREN" plus iloveimg-compressed_24.zip. Aren is hero 16, `aren` / อาเรน: 1★, Classic Fantasy, Melee Physical DPS, existing **fighter** class (no new class).
+- **In the game (user 2026-12-05):** added to `STARTER_BENCH`, so new saves start with him and older saves receive him on the bench through `addMissingStarters`.
+- **Cut-in (user aren-cutin.zip):** `assets/ui/cutins/aren-cutin.png` → `public/ui/cutins/aren-cutin.webp` (lossless, `python3 tools/ui/export_bailong_cutin.py`, manifest `aren-cutin.json`). `ULTIMATE_CUTINS.aren` uses the Bai Long layout with the title and name badge baked in and no extra aura layers. The Ultimate's Thai name now matches the art: **ประกายดาบห้าทิศ** (label Golden Omnislash). Review: `docs/reviews/aren-cutin/`.
 - **Sources:** `assets/heroes/Aren/` (read-only). These are palette PNGs, 8 × 7 grids, facing right. basic_attack is 5 × 5 of 1024 px, skill2 uses 768 px cells, and the ult sheets `ultimat_1` / `ultimate_2` use 1024 px cells.
 - **Bake:** `python3 tools/sprites/aren.py` writes `hero-aren.png`: 25 × 13 cells of 240 × 200, root at (110, 185), idle body 78 px.
   - Each sheet's scale into idle space was measured with SIFT and checked by eye side by side.

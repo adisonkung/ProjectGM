@@ -15,7 +15,7 @@ describe('Roster remodel — Bai Long lead + new heroes', () => {
   it('ships the remodelled roster, keeps the starter team/bench and registers only supplied hero art', () => {
     expect(SHIPPED_HERO_IDS).toEqual(['bailong', 'yuezheng', 'moye', 'tangxun', 'linxue', 'garrick', 'kael', 'mirelle', 'sylvara', 'elira', 'vaelric', 'draeven', 'mordrienne', 'sylas', 'lucien', 'aren']);
     expect(SHIPPED_STARTER_TEAM).toEqual(['bailong', 'yuezheng', 'moye', 'tangxun', 'linxue']);
-    expect(SHIPPED_STARTER_BENCH).toEqual(['garrick', 'kael']);
+    expect(SHIPPED_STARTER_BENCH).toEqual(['garrick', 'kael', 'aren']);
     expect(Object.keys(SHEETS).filter(k => k.startsWith('hero-')).sort()).toEqual(['hero-aren.png', 'hero-bailong.png', 'hero-draeven.png', 'hero-elira.png', 'hero-garrick.png', 'hero-kael.png', 'hero-linxue.png', 'hero-lucien.png', 'hero-mirelle.png', 'hero-mordrienne.png', 'hero-moye.png', 'hero-sylas.png', 'hero-sylvara.png', 'hero-tangxun.png', 'hero-vaelric.png', 'hero-yuezheng.png']);
     expect(Object.keys(HERO_ART).sort()).toEqual(['aren', 'bailong', 'draeven', 'elira', 'garrick', 'kael', 'linxue', 'lucien', 'mirelle', 'mordrienne', 'moye', 'sylas', 'sylvara', 'tangxun', 'vaelric', 'yuezheng']);
   });
