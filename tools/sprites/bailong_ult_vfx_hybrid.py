@@ -209,10 +209,11 @@ def main():
         add_b = np.zeros_like(glow_b)           # painted glow parts (RGB, additive) behind / in front of him
         add_f = np.zeros_like(glow_b)
         over = np.zeros((H, W, 4), np.float32)  # rocks (normal blend)
+        over_b = np.zeros_like(over)            # charge flame flipbook (normal blend, behind him)
         for pos, zz, rad in JOINTS:              # soft bloom over the neck / tail joints
             g = glow_f if zz >= 0 else glow_b
             cv2.circle(g, tuple(int(v) for v in pos), int(rad), (0.22 * alpha, 0.42 * alpha, 0.55 * alpha), -1, cv2.LINE_AA)
-        fx.charge(add_b, add_f, M.FEET.copy(), M.S, t)
+        fx.charge(add_b, add_f, M.FEET.copy(), M.S, t, over_b)
         if len(seg) > 4:
             fx.body_motes(add_f, add_b, [(M.scr(q), q[2]) for q in seg], alpha, t)
             tail = M.scr(seg[-1])
@@ -229,6 +230,8 @@ def main():
         frame = bg.copy()
         frame += cv2.GaussianBlur(glow_b, (0, 0), 14)[..., ::-1] * 0.9
         frame += add_b[..., ::-1] + cv2.GaussianBlur(add_b, (0, 0), 8)[..., ::-1] * 0.4
+        frame += cv2.GaussianBlur(over_b[..., :3], (0, 0), 10)[..., ::-1] * 0.5
+        frame = frame * (1 - over_b[..., 3:]) + over_b[..., 2::-1]
         frame += cv2.GaussianBlur(lb[..., :3], (0, 0), 10)[..., ::-1] * np.array([1.0, 0.85, 0.4]) * 0.9
         frame = frame * (1 - lb[..., 3:]) + lb[..., 2::-1]
         f = M.frame_at(t)

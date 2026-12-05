@@ -6,6 +6,7 @@ fades are computed per frame, so the effects stay smooth at any frame rate.
 
 Canvases are float RGB (additive) or float RGBA premultiplied (over), screen pixels, same as the hybrid renderer.
 """
+import json
 from pathlib import Path
 
 import cv2
@@ -66,6 +67,20 @@ class Parts:
         self.flash, _ = _load('bl_fx_flash.png', 800)
         rk, _ = _load('bl_fx_rocks.png', 1400)
         self.rocks = _cells(rk, 4, 2)
+        # flipbooks (user 2026-12-05): charge flame loop (alpha, behind him) + its dissipation (black bg, additive)
+        meta = json.loads((SRC / 'bl_fx_charge_loop_wide.json').read_text())
+        lp = np.array(Image.open(SRC / 'bl_fx_charge_loop_wide.webp').convert('RGBA')).astype(np.float32) / 255
+        lp = np.dstack([lp[..., :3] * lp[..., 3:], lp[..., 3:]])
+        cw, ch = lp.shape[1] / meta['columns'], lp.shape[0] / meta['rows']
+        iw, ih = int(cw), int(ch)
+        self.loop = [lp[round(r * ch):round(r * ch) + ih, round(c * cw):round(c * cw) + iw]
+                     for r in range(meta['rows']) for c in range(meta['columns'])][:meta['frames']]
+        self.loop_fps = meta['fps']
+        self.loop_foot = np.array(meta['footAnchorPx']) / meta['frameWidth'] * self.loop[0].shape[1]
+        en = np.array(Image.open(SRC / 'bl_fx_charge_end.webp').convert('RGB')).astype(np.float32) / 255
+        ew, eh = en.shape[1] // 3, en.shape[0] // 2
+        self.end = [en[r * eh:(r + 1) * eh, c * ew:(c + 1) * ew] for r in range(2) for c in range(3)]
+        self.end_foot = np.array([ew * 0.5, eh * 0.92])
         self.rng = np.random.default_rng(11)
         r = self.rng
         self.fire_p = r.random((150, 5))      # breath flame puffs: spawn, angle, speed, size, which
@@ -136,7 +151,32 @@ class Parts:
         return np.array([img.shape[1] / 2, img.shape[0] / 2])
 
     # ── 1 charge: dragon sigil on the ground + body aura + rising mist / sparks ──────────────────────────────
-    def charge(self, add_b, add_f, feet, S, t):
+    def flip(self, frames, fps, t, loop=True):
+        """flipbook frame at time t, cross-fading to the next frame so 24 fps plays smoothly at 60"""
+        x = t * fps
+        i = int(np.floor(x))
+        u = x - i
+        n = len(frames)
+        if loop:
+            a, b = frames[i % n], frames[(i + 1) % n]
+        else:
+            if i >= n - 1:
+                return frames[-1]
+            a, b = frames[max(i, 0)], frames[max(i, 0) + 1]
+        return a * (1 - u) + b * u
+
+    def charge(self, add_b, add_f, feet, S, t, over_b=None):
+        # painted flame loop (flipbook) burning round his feet, then its dissipation flipbook
+        fl = _ss(0.06, 0.26, t) * (1 - _ss(0.84, 0.92, t))
+        width = 150 * S
+        if fl > 0 and over_b is not None:
+            img = self.flip(self.loop, self.loop_fps, t)
+            self.put(over_b, img, self.loop_foot, feet + np.array([0, 4 * S]), width / img.shape[1], k=fl)
+        ea = t - 0.84
+        if 0 <= ea < 0.3:
+            img = self.flip(self.end, 6 / 0.3, ea, loop=False)
+            self.put(add_b, img, self.end_foot, feet + np.array([0, 4 * S]), width * 0.9 / img.shape[1],
+                     k=1.2 * (1 - _ss(0.18, 0.3, ea)))
         f = _ss(0.06, 0.30, t) * (1 - _ss(0.86, 1.10, t))
         if f <= 0:
             return
@@ -145,19 +185,6 @@ class Parts:
         sx = d / self.circle.shape[1]
         pulse = 1 + 0.08 * np.sin(t * 18)
         self.put(add_b, self.circle, self.centre(self.circle), feet, sx, rot=t * 1.4, k=0.95 * f * pulse, squash=0.26)
-        # aura behind him: two counter-phased living-flame layers (warped every frame) + rising flame tongues
-        h = 118 * S * (1 + 0.05 * np.sin(t * 11) + 0.03 * np.sin(t * 23))
-        sa = h / self.aura.shape[0]
-        base = feet + np.array([0, -44 * S])
-        waves = ((2.0, 1.0, 1.0), (4.5, 1.6, 0.55), (9.0, 2.3, 0.25))
-        grow = lambda u: 0.15 + u ** 1.2  # noqa: E731
-        mix = 0.5 + 0.5 * np.sin(t * 7)
-        a1 = self.flow(self.aura, t, 'up', 0.05 * self.aura.shape[0], waves, 9.0, grow, 0.0)
-        a2 = self.flow(self.aura[:, ::-1], t + 0.37, 'up', 0.06 * self.aura.shape[0], waves, 11.0, grow, 1.3)
-        flick = 0.85 + 0.15 * np.sin(t * 31) * np.sin(t * 13)
-        self.put(add_b, a1, self.centre(a1), base, sa * 1.05, sa, k=0.62 * f * flick * (0.55 + 0.45 * mix))
-        self.put(add_b, a2, self.centre(a2), base + np.array([0, -4 * S]), sa * 0.98, sa * 1.06,
-                 k=0.5 * f * flick * (1 - 0.45 * mix))
         for i, (a, b, c, dd, w) in enumerate(self.tongue_p):
             life = (t * 2.2 + a) % 1.0
             img = self.flames[int(w * 8) % 8]
