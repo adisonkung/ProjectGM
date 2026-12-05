@@ -296,15 +296,15 @@ class Parts:
                          squash=0.24)
         # pillar of light
         if age < 0.7:
-            # painted burst flipbook: flare pops up from the ground on the hit, then plays out its 8 frames
+            # painted burst flipbook on the old pillar's envelope: shoots up in 0.09 s, keeps rising, fades 0.3–0.7 s
             u = age / 0.7
-            pop = _ss(0.0, 0.07, age)
-            fb = self.flip(self.burst, 8 / 0.62, max(age - 0.05, 0), loop=False)
-            sc = 230 * S / fb.shape[1] * (0.55 + 0.45 * pop) * (1 + 0.08 * u)
-            sy = sc * (1 + 0.12 * u) * (1 + 0.03 * np.sin(t * 41))
+            rise = _ss(0, 0.09, age) * (1 + 0.18 * u) * (1 + 0.04 * np.sin(t * 47))
+            fb = self.flip(self.burst, 8 / 0.7, age, loop=False)
+            sy = 300 * S / fb.shape[1] * max(rise, 0.02)
+            sc = 300 * S / fb.shape[1] * (1.1 - 0.25 * u) * (0.6 + 0.4 * _ss(0, 0.09, age)) * (1 + 0.04 * np.sin(t * 33))
             flick = 0.92 + 0.08 * np.sin(t * 61) * np.sin(t * 17)
-            fade = 1 - _ss(0.45, 0.7, age)
-            self.put(add_f, fb, self.burst_foot, ground, sc, sy, k=1.25 * flick * fade)
+            fade = 1 - _ss(0.3, 0.7, age)
+            self.put(add_f, fb, self.burst_foot, ground, sc, sy, k=1.3 * flick * fade)
             hgt = 0.62 * fb.shape[0] * sy * (1 - 0.5 * u)   # flame tongues spiral up inside the flare
             for i, (a, b, c, dd, w) in enumerate(self.tongue_p):
                 life = (age * 2.6 + a) % 1.0

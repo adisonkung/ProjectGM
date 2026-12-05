@@ -27,6 +27,8 @@ M.BODY_LEN, M.SEGS = 250.0, 50     # longer body than the mock (user: body / tai
 HEAD_L = 40.0           # neck → snout (atlas px)
 NECK = (1690, 350)      # A1 px: where the head sprite joins the body (behind the skull, under the mane)
 SNOUT = (1988, 334)
+MOUTH = (1920, 362)     # A2 px: inside the open jaws (fire comes from here, not the nose)
+RAISE = 0.32            # rad: head lifts while breathing fire
 TAIL_JOIN = (300, 372)  # A1 px: where the tail plume joins the body
 R_NECK, R_TAIL = 9.0, 3.6
 # tube colours sampled from A1's body (edge → core)
@@ -234,6 +236,10 @@ def body_layers(seg, alpha, flip_w, spr, mouth, t):
         hd = M.scr(seg[0]) - neck
         if np.hypot(*hd) < 1e-3:
             hd = np.array([1.0, 0])
+        # breath: the head rears up a little on the neck (user 2026-12-05)
+        lift = RAISE * M.ss(1.66, 1.78, t) * (1 - M.ss(2.04, 2.16, t)) * (2 * flip_w - 1)
+        c_, s_ = np.cos(-lift), np.sin(-lift)
+        hd = np.array([c_ * hd[0] - s_ * hd[1], s_ * hd[0] + c_ * hd[1]])
         L = lf if seg[0][2] >= 0 else lb
         for mirror, w in ((False, flip_w), (True, 1 - flip_w)):
             if w < 0.01:
@@ -242,7 +248,16 @@ def body_layers(seg, alpha, flip_w, spr, mouth, t):
                 if wm > 0.01:
                     sp = spr[name]
                     place(L, sp, sp[1], sp[2], neck, hd, mirror, w * wm * alpha)
-        return lb, lf, neck + hd / np.hypot(*hd) * HEAD_L * M.S, hd / np.hypot(*hd)
+        # mouth point: NECK→MOUTH split along / across the NECK→SNOUT axis of the sprite
+        u_ = hd / np.hypot(*hd)
+        ax = np.array(SNOUT, float) - NECK
+        kpx = HEAD_L * M.S / np.hypot(*ax)
+        ax /= np.hypot(*ax)
+        m = np.array(MOUTH, float) - NECK
+        along, across = m @ ax, ax[0] * m[1] - ax[1] * m[0]
+        nrm = np.array([-u_[1], u_[0]]) * (2 * flip_w - 1)
+        mouth_pt = neck + (u_ * along + nrm * across) * kpx
+        return lb, lf, mouth_pt, u_
     return lb, lf, None, None
 
 
