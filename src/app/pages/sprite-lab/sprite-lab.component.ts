@@ -648,6 +648,9 @@ export class SpriteLabComponent implements OnDestroy {
           markers.add(marker);
           this.note(sample.t, e.event);
           if (e.event !== 'DAMAGE' && e.event !== 'IMPACT') this.spawn(kind, { on: 'event', event: e.event, index: e.index });
+        } else if (e.type === 'cast' && id(e.src) === HERO_ID) {
+          // cast-triggered layers (`FxDef.on: 'cast'`), exactly as the battle page spawns them
+          this.spawn(kind, { on: 'cast' });
         } else if (e.type === 'blink' && id(e.src) === HERO_ID) {
           this.blinked.set({ dc: 0, ownFade: !!SHEETS[this.hero().sprite ?? '']?.anims[kind]?.opacity });
           this.at(.1, () => this.blinked.set(null));

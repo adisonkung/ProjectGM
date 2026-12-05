@@ -54,7 +54,11 @@ The user supplied a painted Bai Long set (`iloveimg-compressed_18.zip`) to repla
   - S1 Dragon Thrust: a dragon bolt (`bl_s1_bolt.webp`) shoots from the spear tip down the lane, with a spark burst (`bl_s1_flare.webp`) at the tip and a smaller burst on each unit hit. `python3 tools/sprites/bailong_s1_vfx.py` bakes the three strips; run `npm run sprites:optimize` afterwards.
   - The bolt travels 9 cells / s. It strikes the 3 cells straight ahead (new generic ground shape `FRONT_LINE_3`, `DAMAGE.travel: 9`, 180 % each) as it reaches them, then fades over cells 4–5. Damage now lands 0.06–0.28 s after the release frame instead of on it.
   - S2 Sweeping Moon: the old crescent wave (`bailong-sweeping-moon` + hit) is bound again at VFX_SPAWN (frame 10, anchor `skillOrigin`).
-  - The Ultimate still has no VFX bound; the hybrid preview (`tools/sprites/bailong_ult_vfx_hybrid.py`) is review-only.
+  - Ultimate (user 2026-12-05): `python3 tools/sprites/bailong_ult_vfx_bake.py` renders the approved hybrid preview (`bailong_ult_vfx_hybrid.py`, class `UltLayers`) without the character into 10 strips `fx-bailong-ult-v4-<charge|twirl|breath|dive|slam>-<back|front>.png`.
+    - Back = layer `under`, front = over. Each is cropped to its phase, baked at 1.25 px per atlas px (scale 1 / 1.875), 30 FPS, ≈ 78 MB GPU uncompressed.
+    - Every layer plays `on: 'cast'` with `delayMs` = its phase start, on the clip's own step timing. The FxDef numbers come from `bailong_ult_vfx_bake.json`.
+    - Re-run the bake + `npm run sprites:optimize` after changing the preview.
+  - The sprite lab's real-engine review (`combat=1`) now also spawns `on: 'cast'` FX, like the battle page.
   - Review clips: `docs/reviews/bailong-s1-s2-vfx/`.
 - **Known gap:** idle and hurt are drawn upright, while every combat sheet starts in a spear-forward stance. The pose switches with a cut.
 - **Specs:** `bailong.spec.ts` was rewritten for v4. The `battle-fullscreen` preload case now uses Kael. Karma 1231/1231 passes.

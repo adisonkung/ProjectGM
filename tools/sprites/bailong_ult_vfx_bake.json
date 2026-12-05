@@ -1,0 +1,136 @@
+{
+ "bakeScale": 1.25,
+ "fps": 30,
+ "fx": {
+  "bl-ult4-charge-back": {
+   "file": "fx-bailong-ult-v4-charge-back.png",
+   "frames": 30,
+   "w": 245,
+   "h": 195,
+   "frameMs": 33.333,
+   "delayMs": 0,
+   "pivot": [
+    0.498,
+    0.8513
+   ],
+   "layer": "under"
+  },
+  "bl-ult4-charge-front": {
+   "file": "fx-bailong-ult-v4-charge-front.png",
+   "frames": 30,
+   "w": 262,
+   "h": 166,
+   "frameMs": 33.333,
+   "delayMs": 0,
+   "pivot": [
+    0.458,
+    0.9036
+   ],
+   "layer": "over"
+  },
+  "bl-ult4-twirl-back": {
+   "file": "fx-bailong-ult-v4-twirl-back.png",
+   "frames": 23,
+   "w": 272,
+   "h": 210,
+   "frameMs": 33.333,
+   "delayMs": 1000,
+   "pivot": [
+    0.5331,
+    0.8762
+   ],
+   "layer": "under"
+  },
+  "bl-ult4-twirl-front": {
+   "file": "fx-bailong-ult-v4-twirl-front.png",
+   "frames": 23,
+   "w": 277,
+   "h": 176,
+   "frameMs": 33.333,
+   "delayMs": 1000,
+   "pivot": [
+    0.4801,
+    0.8523
+   ],
+   "layer": "over"
+  },
+  "bl-ult4-breath-back": {
+   "file": "fx-bailong-ult-v4-breath-back.png",
+   "frames": 11,
+   "w": 235,
+   "h": 142,
+   "frameMs": 33.333,
+   "delayMs": 1767,
+   "pivot": [
+    0.5702,
+    1.3732
+   ],
+   "layer": "under"
+  },
+  "bl-ult4-breath-front": {
+   "file": "fx-bailong-ult-v4-breath-front.png",
+   "frames": 11,
+   "w": 430,
+   "h": 170,
+   "frameMs": 33.333,
+   "delayMs": 1767,
+   "pivot": [
+    0.2977,
+    0.9471
+   ],
+   "layer": "over"
+  },
+  "bl-ult4-dive-back": {
+   "file": "fx-bailong-ult-v4-dive-back.png",
+   "frames": 22,
+   "w": 270,
+   "h": 389,
+   "frameMs": 33.333,
+   "delayMs": 2133,
+   "pivot": [
+    0.5593,
+    0.8817
+   ],
+   "layer": "under"
+  },
+  "bl-ult4-dive-front": {
+   "file": "fx-bailong-ult-v4-dive-front.png",
+   "frames": 22,
+   "w": 419,
+   "h": 399,
+   "frameMs": 33.333,
+   "delayMs": 2133,
+   "pivot": [
+    0.3389,
+    0.8997
+   ],
+   "layer": "over"
+  },
+  "bl-ult4-slam-back": {
+   "file": "fx-bailong-ult-v4-slam-back.png",
+   "frames": 21,
+   "w": 557,
+   "h": 107,
+   "frameMs": 33.333,
+   "delayMs": 2867,
+   "pivot": [
+    0.2837,
+    0.757
+   ],
+   "layer": "under"
+  },
+  "bl-ult4-slam-front": {
+   "file": "fx-bailong-ult-v4-slam-front.png",
+   "frames": 21,
+   "w": 603,
+   "h": 478,
+   "frameMs": 33.333,
+   "delayMs": 2867,
+   "pivot": [
+    0.3201,
+    0.8013
+   ],
+   "layer": "over"
+  }
+ }
+}

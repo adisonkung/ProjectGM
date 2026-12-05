@@ -261,44 +261,35 @@ def body_layers(seg, alpha, flip_w, spr, mouth, t):
     return lb, lf, None, None
 
 
-def main():
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else 'docs/reviews/bailong-ult-vfx-hybrid')
-    out.mkdir(parents=True, exist_ok=True)
-    spr = sprites()
-    H, W = M.H, M.W
-    bg = Image.open(M.BG).convert('RGB')
-    sc = max(W / bg.width, H / bg.height)
-    bg = bg.resize((round(bg.width * sc), round(bg.height * sc)), Image.Resampling.LANCZOS)
-    bg = np.array(bg.crop(((bg.width - W) // 2, bg.height - H, (bg.width - W) // 2 + W, bg.height)), np.float32) / 255
-    bg = bg[..., ::-1] * 0.4
-    font = ImageFont.truetype(str(M.FONT), 26)
-    small = ImageFont.truetype(str(M.FONT), 18)
-    dragon = M.Dragon()
-    face, sign, prev = 1.0, 1.0, None
-    fx = P.Parts()
-    prev_tail = None
-    vid = cv2.VideoWriter(str(out / 'raw.mp4'), cv2.VideoWriter_fourcc(*'mp4v'), M.FPS, (W, H))
-    snaps = {0.40: None, 0.75: None, 1.30: None, 1.40: None, 1.84: None, 1.98: None, 2.40: None, 2.80: None,
-             2.90: None, 3.05: None}
-    for k in range(int(M.TEND * M.FPS)):
-        t = k / M.FPS
+class UltLayers:
+    """the hybrid's VFX canvases for time t (stepped in order: the dragon body is a trail)"""
+
+    def __init__(self):
+        self.spr = sprites()
+        self.dragon = M.Dragon()
+        self.face, self.sign = 1.0, 1.0
+        self.fx = P.Parts()
+        self.prev_tail = None
+
+    def step(self, t):
+        H, W = M.H, M.W
         p, z = hybrid_head(t)            # charge ring → twirl orbits bottom → top → breath → coil → dive
         if t >= 0.08:
-            dragon.push(p, float(z))
-        seg = dragon.body()
+            self.dragon.push(p, float(z))
+        seg = self.dragon.body()
         if t > M.HIT[2] + 0.02 and len(seg):
             seg = seg[seg[:, 1] < -2]
         if len(seg) >= 3:
             vx = seg[0][0] - seg[2][0]
             if abs(vx) > 1.5:
-                sign = 1.0 if vx > 0 else -1.0
+                self.sign = 1.0 if vx > 0 else -1.0
         if t >= 1.74:
-            sign = 1.0                  # breath + loop + dive: the head only rotates, never mirrors
-        face += (sign - face) * min(1, (1 / M.FPS) / 0.045)
-        flip_w = float(np.clip((face + 1) / 2, 0, 1))
+            self.sign = 1.0                  # breath + loop + dive: the head only rotates, never mirrors
+        self.face += (self.sign - self.face) * min(1, (1 / M.FPS) / 0.045)
+        flip_w = float(np.clip((self.face + 1) / 2, 0, 1))
         mouth = M.ss(1.70, 1.77, t) * (1 - M.ss(2.08, 2.20, t)) + M.ss(2.66, 2.74, t)
         alpha = M.ss(0.08, 0.30, t) * (1 - M.ss(3.05, 3.30, t))
-        lb, lf, snout, hdir = body_layers(seg, alpha, flip_w, spr, mouth, t)
+        lb, lf, snout, hdir = body_layers(seg, alpha, flip_w, self.spr, mouth, t)
         glow_b = np.zeros((H, W, 3), np.float32)
         glow_f = np.zeros_like(glow_b)
         add_b = np.zeros_like(glow_b)           # painted glow parts (RGB, additive) behind / in front of him
@@ -308,20 +299,42 @@ def main():
         for pos, zz, rad in JOINTS:              # soft bloom over the neck / tail joints
             g = glow_f if zz >= 0 else glow_b
             cv2.circle(g, tuple(int(v) for v in pos), int(rad), (0.22 * alpha, 0.42 * alpha, 0.55 * alpha), -1, cv2.LINE_AA)
-        fx.charge(add_b, add_f, M.FEET.copy(), M.S, t, over_b)
+        self.fx.charge(add_b, add_f, M.FEET.copy(), M.S, t, over_b)
         if len(seg) > 4:
-            fx.body_motes(add_f, add_b, [(M.scr(q), q[2]) for q in seg], alpha, t)
+            self.fx.body_motes(add_f, add_b, [(M.scr(q), q[2]) for q in seg], alpha, t)
             tail = M.scr(seg[-1])
-            if prev_tail is not None and seg[-1][1] < 2:
+            if self.prev_tail is not None and seg[-1][1] < 2:
                 fwd = M.scr(seg[-4]) - tail
-                spd = np.hypot(*(tail - prev_tail))
-                fx.tail_trail(add_f if seg[-1][2] >= 0 else add_b, tail, fwd, spd, alpha)
-            prev_tail = tail
-        fx.flash_at(add_f, M.scr((62, -52)), t - M.HIT[0], 110 * M.S * 0.5, k=0.9)
-        fx.flash_at(add_f, M.scr((104, -42)), t - M.HIT[1], 140 * M.S * 0.5, k=1.0)
+                spd = np.hypot(*(tail - self.prev_tail))
+                self.fx.tail_trail(add_f if seg[-1][2] >= 0 else add_b, tail, fwd, spd, alpha)
+            self.prev_tail = tail
+        self.fx.flash_at(add_f, M.scr((62, -52)), t - M.HIT[0], 110 * M.S * 0.5, k=0.9)
+        self.fx.flash_at(add_f, M.scr((104, -42)), t - M.HIT[1], 140 * M.S * 0.5, k=1.0)
         if snout is not None:
-            fx.breath_fx(add_f, snout, hdir * 0.6 + np.array([0.8, 0.2]), M.S, t)
-        fx.explosion(add_b, add_f, over, M.scr(M.SLAM), M.S, t, M.HIT[2])
+            self.fx.breath_fx(add_f, snout, hdir * 0.6 + np.array([0.8, 0.2]), M.S, t)
+        self.fx.explosion(add_b, add_f, over, M.scr(M.SLAM), M.S, t, M.HIT[2])
+        return dict(glow_b=glow_b, glow_f=glow_f, add_b=add_b, add_f=add_f, over=over, over_b=over_b, lb=lb, lf=lf)
+
+
+def main():
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else 'docs/reviews/bailong-ult-vfx-hybrid')
+    out.mkdir(parents=True, exist_ok=True)
+    H, W = M.H, M.W
+    bg = Image.open(M.BG).convert('RGB')
+    sc = max(W / bg.width, H / bg.height)
+    bg = bg.resize((round(bg.width * sc), round(bg.height * sc)), Image.Resampling.LANCZOS)
+    bg = np.array(bg.crop(((bg.width - W) // 2, bg.height - H, (bg.width - W) // 2 + W, bg.height)), np.float32) / 255
+    bg = bg[..., ::-1] * 0.4
+    font = ImageFont.truetype(str(M.FONT), 26)
+    small = ImageFont.truetype(str(M.FONT), 18)
+    layers = UltLayers()
+    vid = cv2.VideoWriter(str(out / 'raw.mp4'), cv2.VideoWriter_fourcc(*'mp4v'), M.FPS, (W, H))
+    snaps = {0.40: None, 0.75: None, 1.30: None, 1.40: None, 1.84: None, 1.98: None, 2.40: None, 2.80: None,
+             2.90: None, 3.05: None}
+    for k in range(int(M.TEND * M.FPS)):
+        t = k / M.FPS
+        L = layers.step(t)
+        glow_b, glow_f, add_b, add_f, over, over_b, lb, lf = (L[k_] for k_ in ('glow_b', 'glow_f', 'add_b', 'add_f', 'over', 'over_b', 'lb', 'lf'))
         frame = bg.copy()
         frame += cv2.GaussianBlur(glow_b, (0, 0), 14)[..., ::-1] * 0.9
         frame += add_b[..., ::-1] + cv2.GaussianBlur(add_b, (0, 0), 8)[..., ::-1] * 0.4

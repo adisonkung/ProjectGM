@@ -1074,10 +1074,15 @@ export const SHEETS: Record<string, SheetDef> = {
         eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 220 }, FINAL_ANTICIPATION: { zoomPct: 3, shakeMs: 260 } },
       },
     },
-    // S1 dragon bolt (user 2026-12-05) · S2 the old Sweeping Moon wave (user 2026-12-05) · Ult: none bound yet
+    // S1 dragon bolt · S2 the old Sweeping Moon wave · Ult the baked hybrid dragon (user 2026-12-05)
     fx: {
       skill: ['bl-s1-flare', 'bl-s1-bolt', 'bl-s1-hit'],
       skill2: ['bailong-sweeping-moon', 'bailong-sweeping-moon-hit'],
+      ult: [
+        'bl-ult4-charge-back', 'bl-ult4-charge-front', 'bl-ult4-twirl-back', 'bl-ult4-twirl-front',
+        'bl-ult4-breath-back', 'bl-ult4-breath-front', 'bl-ult4-dive-back', 'bl-ult4-dive-front',
+        'bl-ult4-slam-back', 'bl-ult4-slam-front',
+      ],
     },
   },
 };
@@ -1930,6 +1935,49 @@ export const FX: Record<string, FxDef> = {
     particles: [{ name: 'sparks', colors: [0xe8fdff, 0x8fe8ff, 0x3ab8e0], count: 8 }],
     file: 'fx-bailong-sweeping-moon-hit.png', frames: 8, w: 160, h: 145, frameMs: 55, at: 'target', orient: 'flip', on: 'impact',
     perHit: 3, dy: -16.5, scale: 0.43, pixelated: true,
+  },
+  // ---- Bai Long Ultimate v4 (user 2026-12-05, tools/sprites/bailong_ult_vfx_bake.py — the approved hybrid preview
+  //      rendered without the character: per phase, 'under' = behind the units, 'over' = in front; baked at 1.25 px per
+  //      atlas px → scale 1 / 1.875; every layer plays from the cast on the ult clip's own step timing) ----
+  'bl-ult4-charge-back': {
+    file: 'fx-bailong-ult-v4-charge-back.png', frames: 30, w: 245, h: 195, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 0, anchor: 'feet', pivot: [0.498, 0.8513], scale: 1 / 1.875, attach: false, layer: 'under',
+  },
+  'bl-ult4-charge-front': {
+    file: 'fx-bailong-ult-v4-charge-front.png', frames: 30, w: 262, h: 166, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 0, anchor: 'feet', pivot: [0.458, 0.9036], scale: 1 / 1.875, attach: false,
+  },
+  'bl-ult4-twirl-back': {
+    file: 'fx-bailong-ult-v4-twirl-back.png', frames: 23, w: 272, h: 210, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 1000, anchor: 'feet', pivot: [0.5331, 0.8762], scale: 1 / 1.875, attach: false, layer: 'under',
+  },
+  'bl-ult4-twirl-front': {
+    file: 'fx-bailong-ult-v4-twirl-front.png', frames: 23, w: 277, h: 176, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 1000, anchor: 'feet', pivot: [0.4801, 0.8523], scale: 1 / 1.875, attach: false,
+  },
+  'bl-ult4-breath-back': {
+    file: 'fx-bailong-ult-v4-breath-back.png', frames: 11, w: 235, h: 142, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 1767, anchor: 'feet', pivot: [0.5702, 1.3732], scale: 1 / 1.875, attach: false, layer: 'under',
+  },
+  'bl-ult4-breath-front': {
+    file: 'fx-bailong-ult-v4-breath-front.png', frames: 11, w: 430, h: 170, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 1767, anchor: 'feet', pivot: [0.2977, 0.9471], scale: 1 / 1.875, attach: false,
+  },
+  'bl-ult4-dive-back': {
+    file: 'fx-bailong-ult-v4-dive-back.png', frames: 22, w: 270, h: 389, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 2133, anchor: 'feet', pivot: [0.5593, 0.8817], scale: 1 / 1.875, attach: false, layer: 'under',
+  },
+  'bl-ult4-dive-front': {
+    file: 'fx-bailong-ult-v4-dive-front.png', frames: 22, w: 419, h: 399, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 2133, anchor: 'feet', pivot: [0.3389, 0.8997], scale: 1 / 1.875, attach: false,
+  },
+  'bl-ult4-slam-back': {
+    file: 'fx-bailong-ult-v4-slam-back.png', frames: 21, w: 557, h: 107, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 2867, anchor: 'feet', pivot: [0.2837, 0.757], scale: 1 / 1.875, attach: false, layer: 'under',
+  },
+  'bl-ult4-slam-front': {
+    file: 'fx-bailong-ult-v4-slam-front.png', frames: 21, w: 603, h: 478, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 2867, anchor: 'feet', pivot: [0.3201, 0.8013], scale: 1 / 1.875, attach: false,
   },
   // ---- Bai Long S1 Dragon Thrust (user 2026-12-05, tools/sprites/bailong_s1_vfx.py from assets/heroes/BaiLong/v4/vfx,
   //      black background unmixed; baked at 2 × board size = 160 px per cell → scale 1/3) ----
