@@ -113,6 +113,100 @@ def hybrid_head(t):
 JOINTS = []   # (screen pos, z, radius px) of the neck / tail joints, filled by body_layers for the glow pass
 
 
+def _spine(seg, ih):
+    """smoothed, densely resampled centreline from the neck to the tail: (screen xy, z, u 0 neck → 1 tail)"""
+    body = seg[ih:].astype(np.float64)
+    if len(body) < 2:
+        return None
+    # light smoothing along the body removes the kinks of the follow-the-head chain (ends stay put)
+    k = np.exp(-0.5 * (np.arange(-4, 5) / 1.6) ** 2)
+    k /= k.sum()
+    pad = np.concatenate([np.repeat(body[:1], 4, 0), body, np.repeat(body[-1:], 4, 0)])
+    sm = np.stack([np.convolve(pad[:, j], k, 'valid') for j in range(3)], 1)
+    w = np.clip(np.r_[np.arange(4), np.full(max(len(sm) - 8, 0), 4), np.arange(4)[::-1]][:len(sm)] / 4, 0, 1)[:, None]
+    sm = body * (1 - w) + sm * w
+    xy = np.array([M.scr(q[:2]) for q in sm], np.float64)
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
+    if d[-1] < 2:
+        return None
+    s_ = np.arange(0, d[-1], 1.5)
+    out = np.stack([np.interp(s_, d, xy[:, 0]), np.interp(s_, d, xy[:, 1]),
+                    np.interp(s_, d, sm[:, 2]), np.interp(s_, d, sm[:, 1])], 1)
+    u = np.interp(s_, d, np.linspace(0, 1, len(xy)) * (len(seg) - 1 - ih) / max(M.SEGS - 1 - ih, 1))
+    return out, u
+
+
+def tube(lb, lf, seg, ih, alpha):
+    """smooth shaded tube (distance field per pixel, z-buffered, soft front / back split)"""
+    sp = _spine(seg, ih)
+    if sp is None or alpha <= 0:
+        return
+    pts, u = sp
+    H, W = lb.shape[:2]
+    r = (R_TAIL + (R_NECK - R_TAIL) * (1 - u) ** 0.55) * M.S
+    r *= np.clip(u / 0.04, 0.75, 1.0)                     # slight neck taper, the head sprite covers the join
+    r *= 0.92 + 0.08 * pts[:, 2]
+    ground = M.FEET[1] + 4 * M.S
+    key = np.full((H, W), -1e9, np.float32)
+    nn = np.zeros((H, W), np.float32)
+    nxy = np.zeros((H, W, 2), np.float32)
+    zz = np.zeros((H, W), np.float32)
+    cov = np.zeros((H, W), np.float32)
+    for i in range(len(pts) - 1):
+        a, b = pts[i, :2], pts[i + 1, :2]
+        ra, rb = r[i], r[i + 1]
+        if pts[i, 3] > 4 and pts[i + 1, 3] > 4:
+            continue
+        R_ = max(ra, rb) + 1.5
+        x0, x1 = int(max(0, min(a[0], b[0]) - R_)), int(min(W, max(a[0], b[0]) + R_ + 1))
+        y0, y1 = int(max(0, min(a[1], b[1]) - R_)), int(min(H, max(a[1], b[1]) + R_ + 1))
+        if x1 <= x0 or y1 <= y0:
+            continue
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+        ab = b - a
+        L2 = max(ab @ ab, 1e-6)
+        t_raw = ((xx - a[0]) * ab[0] + (yy - a[1]) * ab[1]) / L2
+        # interior pieces: perpendicular distance over a widened span (no round caps → no stripes between pieces)
+        lo = 0.0 if i == 0 else -1.6
+        hi = 1.0 if i == len(pts) - 2 else 2.6
+        tt = np.clip(t_raw, lo, hi)
+        cx, cy = a[0] + tt * ab[0], a[1] + tt * ab[1]
+        dx, dy = xx - cx, yy - cy
+        d = np.sqrt(dx * dx + dy * dy)
+        rr = np.maximum(ra + (rb - ra) * tt, 0.5)
+        n = d / rr
+        c = np.clip(rr - d + 0.5, 0, 1) * ((t_raw >= lo - 1e-3) & (t_raw <= hi + 1e-3))
+        z = pts[i, 2] + (pts[i + 1, 2] - pts[i, 2]) * tt
+        kk = np.where(c > 0, z * 3 - n * 0.4 - np.abs(t_raw - np.clip(t_raw, 0, 1)) * 0.05, -1e9)
+        sl = (slice(y0, y1), slice(x0, x1))
+        better = kk > key[sl]
+        key[sl] = np.where(better, kk, key[sl])
+        nn[sl] = np.where(better, np.minimum(n, 1), nn[sl])
+        zz[sl] = np.where(better, z, zz[sl])
+        nxy[sl] = np.where(better[..., None], np.stack([dx, dy], -1) / np.maximum(d, 1e-3)[..., None], nxy[sl])
+        cov[sl] = np.maximum(cov[sl], c)
+    cov[int(ground):] = 0
+    # cylinder normal → Lambert + rim (fresnel) + specular sheen; colours from A1's body
+    nz = np.sqrt(np.clip(1 - nn * nn, 0, 1))
+    nx, ny = nxy[..., 0] * nn, nxy[..., 1] * nn
+    Lx, Ly, Lz = -0.25, -0.75, 0.62
+    lam = np.clip(nx * Lx + ny * Ly + nz * Lz, 0, 1)
+    fres = (1 - nz) ** 2.2
+    spec = np.clip(nx * Lx + ny * Ly + nz * Lz, 0, 1) ** 24
+    base = np.array(PEARL, np.float32)
+    # spirit dragon: emissive body, never grey — soft top light, glowing blue rim, white sheen
+    col = base * (0.82 + 0.22 * lam)[..., None]
+    col = col * (1 - fres[..., None]) + np.array(RIM_TOP, np.float32) * fres[..., None] * 1.35
+    col += np.array(SHINE, np.float32) * (spec * 0.5)[..., None]
+    col *= (0.93 + 0.07 * (zz + 1) / 2)[..., None]
+    a = (cov * alpha)[..., None]
+    wf = np.clip((zz + 0.12) / 0.24, 0, 1)[..., None]
+    rgba = np.concatenate([col * a, a], -1)
+    # the back layer holds the whole body (under him), the front layer fades it in over him → no seam where z crosses 0
+    lf += rgba * wf
+    lb += rgba * (wf < 0.999)
+
+
 def body_layers(seg, alpha, flip_w, spr, mouth, t):
     """→ back, front RGBA premultiplied layers (+ head screen pos, head dir)"""
     H, W = M.H, M.W
@@ -123,22 +217,8 @@ def body_layers(seg, alpha, flip_w, spr, mouth, t):
         return lb, lf, None, None
     step = M.BODY_LEN / (M.SEGS - 1)
     ih = int(round(HEAD_L / step))
-    # body: dense round slices (4 per segment) from the tail to the neck — reads as one smooth tube
-    fine_i = np.arange(ih, n - 1 + 1e-6, 0.25)
-    fine = np.stack([np.interp(fine_i, np.arange(n), seg[:, j]) for j in range(3)], 1)
     JOINTS.clear()
-    # three passes (rim → pearl → bright core) so the shading runs continuously along the tube
-    for col, kr, dy in ((RIM_TOP, 1.0, -0.2), (RIM, 1.0, 0.0), (PEARL, 0.66, -0.1), (SHINE, 0.22, -0.3)):
-        for i, (x, y, z) in zip(fine_i[::-1], fine[::-1]):
-            if y > 4:
-                continue
-            u = (i - ih) / max(M.SEGS - 1 - ih, 1)
-            r = (R_TAIL + (R_NECK - R_TAIL) * (1 - u) ** 0.55) * M.S * (0.92 + 0.08 * z)
-            c = M.scr((x, y))
-            shade = 0.8 + 0.2 * (z + 1) / 2
-            L = lf if z >= 0 else lb
-            cv2.circle(L, (int(c[0]), int(c[1] + r * dy)), max(1, int(r * kr)),
-                       tuple(v * shade * alpha for v in col) + (alpha,), -1, cv2.LINE_AA)
+    tube(lb, lf, seg, ih, alpha)
     # tail plume (points backward along the last segments)
     if n >= M.SEGS - 1:
         tdir = M.scr(seg[-1]) - M.scr(seg[-4])
@@ -150,7 +230,7 @@ def body_layers(seg, alpha, flip_w, spr, mouth, t):
     # painted head (neck at segment ih, snout toward segment 0)
     if n > ih:
         neck = M.scr(seg[ih])
-        JOINTS.append((neck, seg[ih][2], R_NECK * 1.5 * M.S))
+        JOINTS.append((neck, seg[ih][2], R_NECK * 0.9 * M.S))
         hd = M.scr(seg[0]) - neck
         if np.hypot(*hd) < 1e-3:
             hd = np.array([1.0, 0])
