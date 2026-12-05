@@ -50,6 +50,12 @@ The user supplied a painted Bai Long set (`iloveimg-compressed_18.zip`) to repla
   - Ult: 59 frames, 3.47 s total. One combo from `ulti_2` + `ulti_1`: charge crouch held 0.38 s → twirl (hit 1, 1.37 s) → thrust (hit 2, 1.81 s) → leap (apex held) → slam (hit 3, 2.86 s) → recover.
 - **VFX:** none bound. The trails, blue crescent and dust painted into the motion sheets stay in the frames. The old Bai Long FX defs and strips (`bailong-*`, `bl-ult-*`, `bl3-*`) remain in `sprites.ts` but are no longer bound to him.
 - **Kit:** values, areas and the 25 / 30 / 45 % ult weights are unchanged. Skill icons are the old ones.
+- **S1 / S2 VFX (user 2026-12-05):**
+  - S1 Dragon Thrust: a dragon bolt (`bl_s1_bolt.webp`) shoots from the spear tip down the lane, with a spark burst (`bl_s1_flare.webp`) at the tip and a smaller burst on each unit hit. `python3 tools/sprites/bailong_s1_vfx.py` bakes the three strips; run `npm run sprites:optimize` afterwards.
+  - The bolt travels 9 cells / s. It strikes the 3 cells straight ahead (new generic ground shape `FRONT_LINE_3`, `DAMAGE.travel: 9`, 180 % each) as it reaches them, then fades over cells 4–5. Damage now lands 0.06–0.28 s after the release frame instead of on it.
+  - S2 Sweeping Moon: the old crescent wave (`bailong-sweeping-moon` + hit) is bound again at VFX_SPAWN (frame 10, anchor `skillOrigin`).
+  - The Ultimate still has no VFX bound; the hybrid preview (`tools/sprites/bailong_ult_vfx_hybrid.py`) is review-only.
+  - Review clips: `docs/reviews/bailong-s1-s2-vfx/`.
 - **Known gap:** idle and hurt are drawn upright, while every combat sheet starts in a spear-forward stance. The pose switches with a cut.
 - **Specs:** `bailong.spec.ts` was rewritten for v4. The `battle-fullscreen` preload case now uses Kael. Karma 1231/1231 passes.
 

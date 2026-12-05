@@ -13,7 +13,7 @@ import { applyBuff } from './buffs';
 /**
  * Bai Long (White Dragon Spear) — visual pipeline on the shared systems: SHEETS clip events → animEvents → engine
  * semantic events (presentation) · DAMAGE timing · contact feel · fighter baseline numbers.
- * v4 rework (user 2026-12-04): painted motion sheets only — no separate VFX layer yet.
+ * v4 rework (user 2026-12-04): painted motion sheets · S1 dragon bolt + S2 Sweeping Moon VFX (user 2026-12-05).
  */
 
 const SPRITE = 'hero-bailong.png';
@@ -29,9 +29,9 @@ const spec = (id: string, depth = 0, lane = 1): UnitSpec => {
   };
 };
 
-/** Bai Long vs two slimes in his lane (adjacent + one behind): a skill used by hand at t0 */
-function thrust(seed = 7, slot: 'skill' | 'skill2' | 'ult' = 'skill', foeHp = 99999) {
-  const enemies: EnemyPlacement[] = [{ enemy: 'forest_slime', r: 0, c: 1 }, { enemy: 'forest_slime', r: 1, c: 1 }];
+/** Bai Long vs slimes in his lane (adjacent, one behind, … — `n` of them): a skill used by hand at t0 */
+function thrust(seed = 7, slot: 'skill' | 'skill2' | 'ult' = 'skill', foeHp = 99999, n = 2) {
+  const enemies: EnemyPlacement[] = Array.from({ length: n }, (_, i) => ({ enemy: 'forest_slime', r: i, c: 1 }));
   const stage: StageDef = { floor: 1, mode: 'eliminate', timeLimit: 999, enemies };
   const e = new BattleEngine({ allies: [spec('bailong')], stage, enemyTemplates: ENEMIES, seed });
   const log: Ev[] = [];
@@ -46,8 +46,7 @@ function thrust(seed = 7, slot: 'skill' | 'skill2' | 'ult' = 'skill', foeHp = 99
   for (const f of foes) f.hp = f.maxHp = foeHp;
   // line them up: hero c, target c+1, the one behind c+2 (same lane)
   (e as any).relocate(hero, { r: 1, c: 5 }, 'blink');
-  (e as any).relocate(foes[0], { r: 1, c: 6 }, 'blink');
-  (e as any).relocate(foes[1], { r: 1, c: 7 }, 'blink');
+  foes.forEach((f, i) => (e as any).relocate(f, { r: 1, c: 6 + i }, 'blink'));
   hero.cd1 = hero.cd2 = 99;
   hero.atkCd = 99;
   const t0 = e.time;
@@ -60,13 +59,15 @@ function thrust(seed = 7, slot: 'skill' | 'skill2' | 'ult' = 'skill', foeHp = 99
 describe('Bai Long v4 — data (sheet / clip events, motions only)', () => {
   const sheet = SHEETS[SPRITE];
 
-  it('painted atlas: 8 rows, bottom-anchored 240 × 230 cells, no pixelation, no VFX bound yet', () => {
+  it('painted atlas: 8 rows, bottom-anchored 240 × 230 cells, no pixelation; S1 bolt + S2 wave VFX, none on the ult', () => {
     const a = sheet.anims;
     expect([a.idle!.frames, a.walk!.frames, a.hurt!.frames, a.attack!.frames, a.die!.frames]).toEqual([18, 16, 10, 14, 20]);
     expect(new Set(Object.values(a).map(x => x!.row)).size).toBe(8);
     expect([sheet.cols, sheet.rows, sheet.cellW, sheet.cellH]).toEqual([59, 8, 240, 230]);
     expect(sheet.pixelated).toBeFalsy();
-    for (const k of ['skill', 'skill2', 'ult'] as const) expect(fxNames(SPRITE, k)).toEqual([]);
+    expect(fxNames(SPRITE, 'skill')).toEqual(['bl-s1-flare', 'bl-s1-bolt', 'bl-s1-hit']);
+    expect(fxNames(SPRITE, 'skill2')).toEqual(['bailong-sweeping-moon', 'bailong-sweeping-moon-hit']);
+    expect(fxNames(SPRITE, 'ult')).toEqual([]);
     for (const k of ['skill', 'skill2', 'ult'] as const) {
       const c = sheet.anims[k]!;
       expect(c.seq!.length).toBe(c.frames);
@@ -81,7 +82,10 @@ describe('Bai Long v4 — data (sheet / clip events, motions only)', () => {
       for (let i = 1; i < ev.length; i++) expect(ev[i].t).toBeGreaterThanOrEqual(ev[i - 1].t);
       const at = (n: string) => ev.find(x => x.event === n)!.t;
       expect(at('STRIKE_START')).toBeLessThan(at('DAMAGE'));
-      expect(at('IMPACT')).toBe(at('DAMAGE'));
+      expect(at('VFX_SPAWN')).toBeLessThanOrEqual(at('DAMAGE'));
+      // S1 is a travelling bolt: its impacts come from the engine per cell, not from the clip
+      if (k === 'skill2') expect(at('IMPACT')).toBe(at('DAMAGE'));
+      else expect(ev.some(x => x.event === 'IMPACT')).toBeFalse();
       expect(at('RECOVERY_START')).toBeGreaterThan(at('DAMAGE'));
       const tm = animTiming(SPRITE, k);
       expect(tm.hit).toBeCloseTo(at('DAMAGE'), 6);
@@ -167,8 +171,8 @@ describe('Bai Long — balance unchanged (fighter baseline)', () => {
     expect(s('bailong')).toEqual(s('jin'));
   });
 
-  it('Dragon Thrust: ground [main][main] — the 2 cells ahead at 180 %, cd 10, same rank table id', () => {
-    expect(kit.skill.effects).toEqual([{ type: 'DAMAGE', area: 'FRONT_LINE_2', primary: 1.8 }]);
+  it('Dragon Thrust: a bolt down the lane — the 3 cells ahead at 180 %, struck as it travels, cd 10, same rank table id', () => {
+    expect(kit.skill.effects).toEqual([{ type: 'DAMAGE', area: 'FRONT_LINE_3', primary: 1.8, travel: 9 }]);
     expect(kit.skill.cooldown).toBe(fighter.skill2.cooldown);
     expect(kit.skill.id).toBe(fighter.skill2.id);
     expect(kit.skill.slot).toBe('skill');
@@ -177,24 +181,33 @@ describe('Bai Long — balance unchanged (fighter baseline)', () => {
 });
 
 describe('Bai Long — engine (semantic events, damage timing)', () => {
-  it('emits CAST_START → ANTICIPATION_PEAK → STRIKE_START → DAMAGE → IMPACT → RECOVERY_START → ANIMATION_END', () => {
+  it('emits CAST_START → ANTICIPATION_PEAK → STRIKE_START → DAMAGE + VFX_SPAWN → RECOVERY_START → ANIMATION_END', () => {
     const b = thrust();
     const evs = b.log.filter(x => x.type === 'animEvent' && x.src === b.hero.id) as (Ev & { event: string; kind?: string })[];
-    expect(evs.map(x => x.event)).toEqual(['CAST_START', 'ANTICIPATION_PEAK', 'STRIKE_START', 'DAMAGE', 'IMPACT', 'RECOVERY_START', 'ANIMATION_END']);
+    const names = evs.map(x => x.event);
+    expect(names.slice(0, 3)).toEqual(['CAST_START', 'ANTICIPATION_PEAK', 'STRIKE_START']);
+    expect(names.slice(3, 5).sort()).toEqual(['DAMAGE', 'VFX_SPAWN']);
+    expect(names.slice(5)).toEqual(['RECOVERY_START', 'ANIMATION_END']);
     expect(evs.filter(x => x.event !== 'DAMAGE').every(x => x.kind === 'skill')).toBeTrue();
   });
 
-  it('damage lands at the DAMAGE event (not at cast / VFX spawn) on the target and the one behind', () => {
-    const b = thrust();
+  it('the bolt strikes the 3 cells ahead in order as it reaches them (9 cells / s after DAMAGE), never the 4th', () => {
+    const b = thrust(7, 'skill', 99999, 4);
     const want = animEvents(SPRITE, 'skill').find(x => x.event === 'DAMAGE')!.t;
     const ids = b.foes.map(f => f.id);
     const dmg = b.log.filter(x => x.type === 'damage' && ids.includes((x as any).dst)) as (Ev & { dst: number; amount: number })[];
-    expect(dmg.map(d => d.dst).sort()).toEqual(b.foes.map(f => f.id).sort());
-    for (const d of dmg) expect(d.t - b.t0).toBeCloseTo(want, 1);
+    expect(dmg.map(d => d.dst)).toEqual(ids.slice(0, 3));
+    // the engine runs in 0.05 s steps: each hit lands on the first step at / after the bolt reaches its cell
+    dmg.forEach((d, i) => {
+      expect(d.t - b.t0).toBeGreaterThanOrEqual(want + (i + 0.5) / 9 - 1e-6);
+      expect(d.t - b.t0).toBeLessThan(want + (i + 0.5) / 9 + 2 * DT + 1e-6);
+    });
+    for (let i = 1; i < dmg.length; i++) expect(dmg[i].t).toBeGreaterThanOrEqual(dmg[i - 1].t);
     const strike = b.log.find(x => x.type === 'animEvent' && (x as any).event === 'STRIKE_START')!;
     expect(strike.t).toBeLessThan(dmg[0].t);
-    const impact = b.log.find(x => x.type === 'impact' && x.src === b.hero.id)!;
-    expect(impact.t).toBe(dmg[0].t);
+    const impacts = b.log.filter(x => x.type === 'impact' && x.src === b.hero.id) as (Ev & { index: number; hits: number[] })[];
+    expect(impacts.map(x => [x.index, x.hits])).toEqual([[0, [ids[0]]], [1, [ids[1]]], [2, [ids[2]]]]);
+    impacts.forEach((x, i) => expect(x.t).toBe(dmg[i].t));
   });
 
   it('a dead caster drops the rest of the clip events', () => {

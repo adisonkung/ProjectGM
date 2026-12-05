@@ -567,10 +567,11 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
       ...fighter,
       // ground-targeted areas (2026-10, user): fixed cells in front of Bai Long — every unit standing there is hit
       // (stacked units included), the VFX lands on the cell, never on a unit · multipliers = the class values
-      // S1 [main][main] — the 2 cells straight ahead, 180 % both
+      // S1 (user 2026-12-05): a dragon bolt shoots from the spear straight down the lane — the 3 cells ahead, 180 % each,
+      // each cell struck as the bolt reaches it (9 cells / s, matches fx-bailong-s1-bolt); the bolt fades over cells 4–5
       skill: {
         ...fighter.skill2, slot: 'skill', name: 'ทวนมังกรทะลวง', label: 'Dragon Thrust', range: 1,
-        effects: [{ type: 'DAMAGE', area: 'FRONT_LINE_2', primary: 1.8 }], ai: { tier: 'NORMAL', minTargets: 1 },
+        effects: [{ type: 'DAMAGE', area: 'FRONT_LINE_3', primary: 1.8, travel: 9 }], ai: { tier: 'NORMAL', minTargets: 1 },
       },
       // S2 the column in front (up / front / down), 170 % all
       skill2: {

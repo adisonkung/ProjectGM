@@ -1022,7 +1022,8 @@ export const SHEETS: Record<string, SheetDef> = {
     // layer yet — trails / crescent / dust painted into the motion sheets stay in the frames). 240 × 230 cells, feet
     // 15 px above the cell bottom (bottom-anchored like every hero sheet) — the tall cell holds the Ultimate leap.
     cols: 59, rows: 8, cellW: 240, cellH: 230,
-    anchors: { feet: [0, 27.25], bodyCenter: [0, -21] },
+    // spearTip = S1 release frame (row 5 F10: +96 px ahead, 37 px above the feet) · skillOrigin = S2 chest at the sweep
+    anchors: { feet: [0, 27.25], bodyCenter: [0, -21], spearTip: [120, -19], skillOrigin: [15, -35] },
     anims: {
       // idle: every 3rd of the 54-frame breathing loop · run: one 16-frame stride
       idle: { row: 0, frames: 18, ms: 125 },
@@ -1035,15 +1036,16 @@ export const SHEETS: Record<string, SheetDef> = {
       skill: {
         row: 5, frames: 24, ms: 45, seq: Array.from({ length: 24 }, (_, i) => i),
         steps: [50, 50, 50, 50, 50, 50, 50, 35, 35, 35, 60, 60, 60, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40],
-        events: { CAST_START: 0, ANTICIPATION_PEAK: 6, STRIKE_START: 7, DAMAGE: 10, IMPACT: 10, RECOVERY_START: 13 },
-        impact: { hitStopMs: 50, shakePx: 3, shakeMs: 140 },
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 6, STRIKE_START: 7, VFX_SPAWN: 10, DAMAGE: 10, RECOVERY_START: 13 },
+        // the bolt reports one impact per cell it reaches (DAMAGE.travel)
+        impact: [{ hitStopMs: 40, shakePx: 3, shakeMs: 130 }, { shakePx: 2, shakeMs: 110 }, { shakePx: 2, shakeMs: 110 }],
       },
       // S2 crescent sweep: raise overhead → sweep (baked blue crescent) → arc complete = DAMAGE 0.505 s → slide in the
       // dust → recover · 1.28 s
       skill2: {
         row: 6, frames: 27, ms: 45, seq: Array.from({ length: 27 }, (_, i) => i),
         steps: [50, 50, 50, 50, 55, 55, 55, 35, 35, 35, 35, 70, 70, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45],
-        events: { CAST_START: 0, ANTICIPATION_PEAK: 6, STRIKE_START: 7, DAMAGE: 11, IMPACT: 11, RECOVERY_START: 15 },
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 6, STRIKE_START: 7, VFX_SPAWN: 10, DAMAGE: 11, IMPACT: 11, RECOVERY_START: 15 },
         impact: { hitStopMs: 60, shakePx: 3, shakeMs: 150 },
       },
       // Ultimate — one continuous combo from the two ult sheets (user 2026-12-04): CHARGE crouch held 0.38 s → rise →
@@ -1071,6 +1073,11 @@ export const SHEETS: Record<string, SheetDef> = {
         ],
         eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 220 }, FINAL_ANTICIPATION: { zoomPct: 3, shakeMs: 260 } },
       },
+    },
+    // S1 dragon bolt (user 2026-12-05) · S2 the old Sweeping Moon wave (user 2026-12-05) · Ult: none bound yet
+    fx: {
+      skill: ['bl-s1-flare', 'bl-s1-bolt', 'bl-s1-hit'],
+      skill2: ['bailong-sweeping-moon', 'bailong-sweeping-moon-hit'],
     },
   },
 };
@@ -1923,6 +1930,26 @@ export const FX: Record<string, FxDef> = {
     particles: [{ name: 'sparks', colors: [0xe8fdff, 0x8fe8ff, 0x3ab8e0], count: 8 }],
     file: 'fx-bailong-sweeping-moon-hit.png', frames: 8, w: 160, h: 145, frameMs: 55, at: 'target', orient: 'flip', on: 'impact',
     perHit: 3, dy: -16.5, scale: 0.43, pixelated: true,
+  },
+  // ---- Bai Long S1 Dragon Thrust (user 2026-12-05, tools/sprites/bailong_s1_vfx.py from assets/heroes/BaiLong/v4/vfx,
+  //      black background unmixed; baked at 2 × board size = 160 px per cell → scale 1/3) ----
+  // spark burst at the spear tip on release
+  'bl-s1-flare': {
+    particles: [{ name: 'sparks', colors: [0xe8fdff, 0x8fe8ff, 0x3ab8e0], count: 10 }],
+    file: 'fx-bailong-s1-flare.png', frames: 8, w: 272, h: 272, frameMs: 35, at: 'self', orient: 'flip', on: 'vfx',
+    anchor: 'spearTip', pivot: [0.5, 0.5], scale: 1 / 3, blend: 'add',
+  },
+  // the bolt: emerges from the spear tip, races 9 cells / s through cells 1–3 (= DAMAGE.travel 9 of the kit) and fades
+  // out over cells 4–5 · pivot = left edge (the spear tip) on the bolt's centreline · stays where it was cast
+  'bl-s1-bolt': {
+    file: 'fx-bailong-s1-bolt.png', frames: 24, w: 720, h: 150, frameMs: 25, at: 'self', orient: 'flip', on: 'vfx',
+    anchor: 'spearTip', pivot: [0, 0.5], scale: 1 / 3, blend: 'add', attach: false,
+  },
+  // smaller burst on every unit the bolt strikes (one impact per cell it reaches)
+  'bl-s1-hit': {
+    particles: [{ name: 'sparks', colors: [0xe8fdff, 0x8fe8ff, 0x3ab8e0], count: 6 }],
+    file: 'fx-bailong-s1-hit.png', frames: 8, w: 176, h: 176, frameMs: 40, at: 'target', orient: 'flip', on: 'impact',
+    perHit: 4, dy: -16.5, scale: 1 / 3, blend: 'add',
   },
   // muzzle = the crossbow tip of the release frame (projectile origin is drawn at 42 % of the cell → anchor dy + 8)
   // ---- Sylas Veyrn (tools/sprites/sylas_vfx.py from assets/heroes/Sylas/vfx, magenta unmixed, Dusk Teal; baked at
