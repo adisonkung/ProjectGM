@@ -1296,7 +1296,7 @@ export const FX: Record<string, FxDef> = {
   },
   'ar-s2-aura': {
     file: 'fx-aren-s2-aura.png', frames: 24, w: 180, h: 220, frameMs: 50, at: 'self',
-    pivot: [0.5, 120 / 220], dx: -18.75, dy: -22.5, scale: 2 / 3, layer: 'under', attach: true, opacity: 0.9,
+    pivot: [0.5, 120 / 220], dx: -18.75, dy: -22.5, scale: 2 / 3, attach: true, opacity: 0.75,
   },
   // Golden Omnislash (tools/sprites/aren_vfx.py): Aren's body sits 15 atlas px left of the cell centre, feet +22 px
   'ar-ult-charge': {
