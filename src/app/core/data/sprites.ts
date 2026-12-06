@@ -1071,22 +1071,23 @@ export const SHEETS: Record<string, SheetDef> = {
   'hero-lysa.png': {
     // Lysa (user 2026-12-06, assets/heroes/Lysa → tools/sprites/lysa.py): painted, 220 × 190 cells, feet 15 px above the
     // cell bottom, body centred. VFX drawn in code (tools/sprites/lysa_vfx.py, emerald / teal / gold).
-    cols: 22, rows: 9, cellW: 220, cellH: 190,
+    cols: 22, rows: 8, cellW: 220, cellH: 190,
     anchors: { feet: [0, 27.5], bodyCenter: [0, -25] },
     projectile: { attack: 'ly-bolt' },
     attackFx: ['ly-atk-flare'],
     fx: { skill: ['ly-s1-cast', 'ly-s1-heal'], skill2: ['ly-s2-cast', 'ly-s2-crest'],
       ult: ['ly-ult-charge', 'ly-ult-flash', 'ly-ult-circle', 'ly-ult-pillar'] },
     statusFx: { guard_blessing: { loop: 'ly-s2-aura' } },
-    // Emergency Self-Revival: the resurrection circle + rising light at her own position, the `revive` clip plays
-    selfReviveFx: ['ly-ult-circle', 'ly-ult-pillar'],
+    // Emergency Self-Revival (user 2026-12-06): no recovery pose — a light burst covers her at once and she is back
+    selfReviveFx: ['ly-revive-cover', 'ly-ult-circle'],
     anims: {
       idle: { row: 0, frames: 19, ms: 110 },
       walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
       hurt: { row: 2, frames: 12, ms: 35 },
       // Magic Bolt: swing → staff thrust (source F16) = the bolt leaves 0.32 s → hold → return · 0.72 s
       attack: { row: 3, frames: 18, ms: 40, events: { DAMAGE: 8, RECOVERY_START: 13 } },
-      die: { row: 4, frames: 17, ms: 70 },
+      // the sheet's back-turned opening (F0–F9) is cut: side-on stumble → kneel → collapse
+      die: { row: 4, frames: 14, ms: 70 },
       // S1 Mend: raise the staff → heal (source F4) 0.22 s → lower · 0.715 s
       skill: { row: 5, frames: 13, ms: 55, events: { CAST_START: 0, VFX_SPAWN: 1, SKILL_ACTIVATE: 4, DAMAGE: 4, RECOVERY_START: 8 } },
       // S2 Guard Blessing: gather → hand extended (source F19) = DEF up 0.55 s → hold → return · 1.1 s
@@ -1095,8 +1096,6 @@ export const SHEETS: Record<string, SheetDef> = {
       // back 0.55 s later on the pillar burst) → held high · 1.32 s
       ult: { row: 7, frames: 22, ms: 60, events: { CAST_START: 0, CHARGE_START: 2, CHARGE_PEAK: 10, SKILL_ACTIVATE: 12, DAMAGE: 12, RECOVERY_START: 18 } },
     },
-    // Revival Recovery (no sheet supplied): the death sheet backwards, lying → kneel → stand · 0.96 s
-    casts: { revive: { row: 8, frames: 12, ms: 80 } },
   },
   'hero-bailong.png': {
     // v4 rework (user 2026-12-04, assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py): painted, motions only (no VFX
@@ -1347,6 +1346,8 @@ export const FX: Record<string, FxDef> = {
   // loops while guard_blessing lasts (statusFx), drawn over the character, the body shows through
   'ly-s2-aura': { file: 'fx-lysa-s2-aura.png', frames: 24, w: 120, h: 150, frameMs: 70, at: 'self',
     pivot: [0.5, 130 / 150], dy: 27.5, scale: 2 / 3, attach: true, opacity: 0.8 },
+  'ly-revive-cover': { file: 'fx-lysa-revive-cover.png', frames: 16, w: 150, h: 230, frameMs: 40, at: 'self',
+    pivot: [0.5, 200 / 230], dy: 27.5, scale: 2 / 3, attach: true },
   'ly-ult-charge': { file: 'fx-lysa-ult-charge.png', frames: 24, w: 180, h: 90, frameMs: 40, at: 'self', event: 'CHARGE_START',
     dy: 27.5, scale: 2 / 3, layer: 'under', attach: true },
   'ly-ult-flash': { file: 'fx-lysa-ult-flash.png', frames: 12, w: 96, h: 96, frameMs: 35, at: 'self', event: 'CHARGE_PEAK',

@@ -10,6 +10,8 @@ export interface StageBattleRules {
   advanceDistance: number;
   /** party march speed during Advance (columns / s) */
   advanceSpeed: number;
+  /** the camera starts following the advance this many seconds late, so the party visibly runs ahead first */
+  cameraLag: number;
   /** short "WAVE N CLEARED" beat before the transition (0.5–1.0 s) */
   waveClearPause: number;
   /** target time for a normal regroup; heroes walk fast enough to arrive in about this long */
@@ -49,6 +51,7 @@ export const STORY_RULES: StageBattleRules = {
   waveTransitionMode: WaveTransitionMode.ADVANCE_AND_REGROUP,
   advanceDistance: 4,
   advanceSpeed: 2,
+  cameraLag: 0.5,
   waveClearPause: 0.75,
   regroupDuration: 2,
   minRegroupDuration: 0.6,
@@ -70,8 +73,9 @@ export const STORY_RULES: StageBattleRules = {
   reviveSearchRadius: 1,
 };
 
-/** Arena / fixed room / boss room: reform in place */
-export const ARENA_RULES: StageBattleRules = { ...STORY_RULES, waveTransitionMode: WaveTransitionMode.REGROUP_ONLY, advanceDistance: 0 };
+/** Arena / fixed room / boss room (daily dungeons): multi-wave rooms advance between waves like the story stages
+ *  (user 2026-12-06: every mode with waves runs forward and the scene scrolls along) */
+export const ARENA_RULES: StageBattleRules = { ...STORY_RULES };
 
 /** Defense / survival: hold the line, reinforcements arrive */
 export const DEFENSE_RULES: StageBattleRules = { ...STORY_RULES, waveTransitionMode: WaveTransitionMode.HOLD_POSITION, advanceDistance: 0, waveClearPause: 0.5 };

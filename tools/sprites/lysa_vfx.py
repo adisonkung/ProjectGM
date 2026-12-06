@@ -11,7 +11,8 @@ Ult Second Prayer  · ly-ult-charge emerald magic circle under Lysa while she ra
                    · ly-ult-flash  pale gold star at the staff top (CHARGE_PEAK)
                    · ly-ult-circle resurrection circle beneath the revived ally (under)
                    · ly-ult-pillar vertical rise of emerald / teal light + pale yellow-green motes → burst on the revive
-Emergency Self-Revival reuses ly-ult-circle + ly-ult-pillar at Lysa's position (SheetDef.selfReviveFx).
+Emergency Self-Revival: ly-revive-cover (a burst that hides her at once, no recovery pose) + ly-ult-circle
+                   at her position (SheetDef.selfReviveFx).
 
 Normal blending with a darker rim (light additive colours vanish on the bright grass maps). Drawn at 1.5 × atlas
 pixels (FxDef scale 2/3), supersampled ×3, many short frames.
@@ -302,7 +303,35 @@ def ult_pillar(n=28, burst_at=0.45):
     return out
 
 
+def revive_cover(n=16):
+    """self-revival (user 2026-12-06): a burst of light covers her at once, then breaks into leaves / motes and she is
+    simply standing again — pivot = feet (y 200 of 230)"""
+    rng = random.Random(31)
+    W, H, fy = 150, 230, 200
+    cy = fy - 62
+    pts = [(75 + rng.uniform(-36, 36), cy + rng.uniform(-50, 50), rng.uniform(30, 90), rng.uniform(0.1, 0.35), 0.55) for _ in range(30)]
+    out = []
+    for i in range(n):
+        t = i / (n - 1)
+        cv = Canvas(W, H)
+        x, y = cv.grid()
+        grow = ease_out(min(1, t / 0.12))
+        hold = 1 - max(0, t - 0.3) / 0.45
+        a = grow * max(0, hold)
+        e = np.hypot((x - 75) / (44 * (0.6 + 0.4 * grow)), (y - cy) / (78 * (0.6 + 0.4 * grow)))
+        body = np.clip(1.15 - e, 0, 1)
+        cv.add(cv.glow(body, 6), EMERALD_D, 0.55 * a)
+        cv.add(cv.glow(body, 3), EMERALD, 0.85 * a)
+        cv.add(cv.glow(np.clip(0.85 - e, 0, 1), 2), PALE, 1.0 * a)
+        cv.add(ring_mask(x, y, 75, fy, 20 + 50 * ease_out(t), 2.5, flat=0.32), TEAL, 1 - t)
+        sparkle(cv, x, y, 75, cy - 10, 40 * a, a, color=WHITE, core=GOLD)
+        motes(cv, x, y, pts, t, GOLD, 1.0, 2.0)
+        out.append(cv.image())
+    return out
+
+
 FX = {
+    'fx-lysa-revive-cover.png': revive_cover,
     'fx-lysa-bolt.png': bolt,
     'fx-lysa-atk-flare.png': atk_flare,
     'fx-lysa-s1-cast.png': s1_cast,

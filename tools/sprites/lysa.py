@@ -12,8 +12,8 @@ Sources (RGBA PNG, reading order, every sheet faces right):
   skill1.png        7 × 7 of 512 · Mend: the staff raised high F0–F6, then back to the stance
   skill2.png        8 × 7 of 512 · Guard Blessing: gather F11–F18 → hand extended F19–F47 → return
   ultimate.png      8 × 7 of 512 · 51 frames: arms spread F4–F8 → staff raised F11–F13 → held high
-No separate revival-recovery sheet was supplied: the `revive` row is the death sheet played backwards.
-No S1 icon was supplied: an emerald healing burst is drawn in code (`mend_icon`).
+  icon_skill1.png   S1 Mend icon (user 2026-12-06, separate image)
+Revival recovery (user 2026-12-06): no recovery pose — a VFX burst covers her and she is simply back (lysa_vfx.py).
 
 Scale: each sheet mapped into idle space (body height without the staff, checked side by side), the idle body is
 BODY_PX tall, the feet of each sheet's first frame sit on the cell root.
@@ -25,7 +25,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 CELL_W, CELL_H = 220, 190
 ROOT_X, ROOT_Y = 110, CELL_H - 15
@@ -53,15 +53,14 @@ ROWS = [
     ('hurt', P('hurt', (0, 12, 14, 15, 16, 17, 18, 20, 24, 30, 40, 50))),                        # 12
     # swing → staff thrust (F16 = idx 8, bolt) → hold → return
     ('attack', P('basic', (0, 6, 10, 11, 12, 13, 14, 15, 16, 18, 21, 26, 32, 37, 39, 41, 44, 48))),  # 18
-    ('die', P('death', (0, 4, 8, 9, 10, 11, 12, 14, 18, 24, 30, 31, 32, 33, 34, 36, 40))),       # 17
+    # the sheet opens with her back turned (F0–F9): start on the side-on stumble
+    ('die', P('death', (10, 11, 12, 13, 14, 18, 24, 30, 31, 32, 33, 34, 36, 40))),                # 14
     # Mend: raise the staff (F4 = idx 4, heal) → lower
     ('skill', P('s1', (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 16, 20))),                             # 13
     # Guard Blessing: gather → hand extended (F19 = idx 12, buff) → hold → return
     ('skill2', P('s2', (0, 6, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 26, 32, 40, 47, 49, 51, 53, 55))),  # 22
     # Second Prayer: arms spread → staff raised (F14 = idx 12) → held high while the prayer lands
     ('ult', P('ult', (0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 22, 28, 34, 40, 46, 48, 50))),  # 22
-    # revival recovery: the death sheet backwards (lying → kneel → stand)
-    ('revive', P('death', (33, 32, 31, 24, 18, 12, 11, 10, 9, 8, 4, 0))),                        # 12
 ]
 COLS = max(len(r[1]) for r in ROWS)
 
@@ -116,48 +115,15 @@ def extent(frame: np.ndarray, scale: float, anchor):
     return ((xs.min() - anchor[0]) * sc, (ys.min() - anchor[1]) * sc, (xs.max() - anchor[0]) * sc, (ys.max() - anchor[1]) * sc)
 
 
-def mend_icon(size: int = 640) -> Image.Image:
-    """S1 Mend icon (not supplied): a gold-rimmed emerald healing burst with a leaf-cross, on a dark frame"""
-    s = size
-    im = Image.new('RGB', (s, s), (14, 28, 22))
-    d = ImageDraw.Draw(im)
-    yy, xx = np.mgrid[0:s, 0:s].astype(np.float32)
-    r = np.hypot(xx - s / 2, yy - s / 2) / (s / 2)
-    bg = np.dstack([18 + 30 * (1 - r), 46 + 90 * np.clip(1 - r, 0, 1) ** 1.5, 34 + 50 * (1 - r)])
-    im = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8))
-    glow = Image.new('L', (s, s), 0)
-    gd = ImageDraw.Draw(glow)
-    for k in range(12):                                  # soft rays
-        a = k * np.pi / 6
-        x1, y1 = s / 2 + np.cos(a) * s * 0.46, s / 2 + np.sin(a) * s * 0.46
-        gd.line([(s / 2, s / 2), (x1, y1)], fill=150, width=int(s * 0.035))
-    gd.ellipse([s * 0.28, s * 0.28, s * 0.72, s * 0.72], fill=255)
-    glow = glow.filter(ImageFilter.GaussianBlur(s * 0.05))
-    em = Image.new('RGB', (s, s), (120, 255, 170))
-    im = Image.composite(em, im, glow)
-    d = ImageDraw.Draw(im)
-    c, w, h = s / 2, s * 0.085, s * 0.26               # cross
-    gold = (250, 214, 110)
-    for box in ([c - w, c - h, c + w, c + h], [c - h, c - w, c + h, c + w]):
-        d.rounded_rectangle(box, radius=int(w * 0.6), fill=(240, 255, 236), outline=gold, width=int(s * 0.018))
-    for k in range(4):                                   # leaves on the diagonals
-        a = np.pi / 4 + k * np.pi / 2
-        lx, ly = c + np.cos(a) * s * 0.25, c + np.sin(a) * s * 0.25
-        d.ellipse([lx - s * 0.05, ly - s * 0.05, lx + s * 0.05, ly + s * 0.05], fill=(70, 210, 120), outline=gold,
-                  width=int(s * 0.012))
-    d.ellipse([s * 0.04, s * 0.04, s * 0.96, s * 0.96], outline=gold, width=int(s * 0.03))
-    d.rectangle([0, 0, s - 1, s - 1], outline=(120, 92, 40), width=int(s * 0.02))
-    return im
-
 
 def ui_art(src: Path, public: Path) -> list:
     """portrait (≤ 768), banner (≤ 1600), skill icons (160) — full composition, aspect kept"""
     out = []
     items = (('portrait.png', 'portraits/lysa.webp', 768), ('banner.png', 'banners/lysa.webp', 1600),
-             (None, 'skills/lysa-s1.webp', 160), ('icon_skill2.png', 'skills/lysa-s2.webp', 160),
+             ('icon_skill1.png', 'skills/lysa-s1.webp', 160), ('icon_skill2.png', 'skills/lysa-s2.webp', 160),
              ('icon_ultimate.png', 'skills/lysa-ult.webp', 160))
     for name, dest, limit in items:
-        im = mend_icon() if name is None else Image.open(src / name).convert('RGB')
+        im = Image.open(src / name).convert('RGB')
         im.thumbnail((limit, limit), Image.Resampling.LANCZOS)
         path = public / dest
         path.parent.mkdir(parents=True, exist_ok=True)

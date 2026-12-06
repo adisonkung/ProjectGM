@@ -614,7 +614,7 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
         effects: [{ type: 'REVIVE', hpPct: 0.35, count: 1, delay: 0.55, priority: { classes: ['tank', 'healer'] } }],
         ai: { tier: 'HEAL', whenAllyDead: true },
       },
-      emergencyRevive: { hpPct: 0.35, recovery: 1.0 },
+      emergencyRevive: { hpPct: 0.35, recovery: 0.5 },
     },
   },
   bailong: {

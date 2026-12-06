@@ -51,7 +51,7 @@ describe('Lysa — Mend · Guard Blessing · Second Prayer · Emergency Self-Rev
     expect(kit().attack.delivery).toBe('PROJECTILE');
     expect(kit().attack.effects).toEqual([jasmine.objectContaining({ type: 'DAMAGE', area: 'SINGLE', damageType: 'MAGIC' })]);
     expect([kit().skill.id, kit().skill2.id, kit().ult.id]).toEqual([CLASS_KITS.healer.skill.id, CLASS_KITS.healer.skill2.id, CLASS_KITS.healer.ult.id]);
-    expect(SHEETS['hero-lysa.png'].casts?.['revive']).toBeDefined();
+    expect(SHEETS['hero-lysa.png'].selfReviveFx).toContain('ly-revive-cover');
   });
 
   // ------------------------------------------------------------------ S1 Mend

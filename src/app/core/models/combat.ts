@@ -396,7 +396,7 @@ export interface HeroKit {
   /**
    * EMERGENCY SELF-REVIVAL (Lysa): lethal damage while the ultimate gauge is full consumes the whole gauge and brings
    * the unit straight back at `hpPct` of max HP instead of dying — once per battle instance (kept across waves), no
-   * input. `recovery` = seconds she stays locked + untargetable getting back up (the `revive` cast clip).
+   * input. `recovery` = seconds she stays locked + untargetable while the cover VFX (SheetDef.selfReviveFx) plays.
    */
   emergencyRevive?: { hpPct: number; recovery: number };
 }

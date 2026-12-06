@@ -34,6 +34,7 @@ import { isTowerMode, nightmareStage, topFloor, TowerMode } from '../../core/rul
 import { power } from '../../core/rules/stats';
 import { TeamService } from '../../core/services/team.service';
 import { AnimState, BoardComponent, damageFloat, FloatText, FxView, ProjectileView, UnitView, WorldDebug, ZoneView } from '../../battle/board/board.component';
+import { PanArtComponent } from '../../battle/field/pan-art.component';
 import { projectileLife } from '../../battle/projectile/projectile.component';
 import { BOARD_COLS, ENEMY_ZONE_START, LANES, SCENERY_ROWS, SIDE_DEPTH } from '../../battle/engine/grid';
 import { BattlePhase } from '../../battle/engine/stage/types';
@@ -78,7 +79,7 @@ import { EquipmentArtComponent } from '../../shared/equipment-art.component';
 import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
-  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
+  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
   templateUrl: './battle.component.html',
   styleUrls: ['./battle.component.scss', './battle-slash.scss', './battle-nightmare.scss'],
 })
@@ -1475,7 +1476,7 @@ export class BattleComponent implements OnDestroy {
         }
         case 'revive': {
           const p = posOf(e.dst);
-          // a self-revival (HeroKit.emergencyRevive): the unit's own recovery clip + its revival FX where it stands
+          // a self-revival (HeroKit.emergencyRevive): its revival FX where it stands (+ a `revive` cast clip if the sheet has one)
           if (e.src === e.dst && SHEETS[unitOf(e.dst).sprite ?? '']?.casts?.['revive']) {
             set(e.dst, 'cast', { castTime: 0, castClip: 'revive', force: true });
           } else set(e.dst, 'idle');

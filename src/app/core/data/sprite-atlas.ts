@@ -212,6 +212,7 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-lumina-orb.png': { url: 'opt/fx-lumina-orb.webp' },
   'fx-lysa-atk-flare.png': { url: 'opt/fx-lysa-atk-flare.webp' },
   'fx-lysa-bolt.png': { url: 'opt/fx-lysa-bolt.webp' },
+  'fx-lysa-revive-cover.png': { url: 'opt/fx-lysa-revive-cover.webp' },
   'fx-lysa-s1-cast.png': { url: 'opt/fx-lysa-s1-cast.webp' },
   'fx-lysa-s1-heal.png': { url: 'opt/fx-lysa-s1-heal.webp' },
   'fx-lysa-s2-aura.png': { url: 'opt/fx-lysa-s2-aura.webp' },
