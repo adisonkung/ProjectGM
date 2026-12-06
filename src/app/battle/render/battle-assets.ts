@@ -12,7 +12,7 @@ export function sheetFxNames(def: SheetDef): string[] {
     ...Object.values(def.monsterFx ?? {}).flatMap(f => [...(f.cast ?? []), ...(f.activate ?? [])]),
     ...Object.values(def.fx ?? {}).flat(), ...(def.attackFx ?? []), ...Object.values(def.projectile ?? {}).flat(),
     ...Object.values(def.motionFx ?? {}).flatMap(f => [f.start, f.loop]),
-    ...Object.values(def.appliedStatusFx ?? {}), ...Object.values(def.retaliateFx ?? {}),
+    ...Object.values(def.appliedStatusFx ?? {}), ...Object.values(def.retaliateFx ?? {}), ...(def.selfReviveFx ?? []),
     ...Object.values(def.statusFx ?? {}).flatMap(f => [f.start, f.loop, f.accent?.fx]),
     ...[def.fieldFx?.start, def.fieldFx?.loop, def.fieldFx?.end, def.fieldFx?.residual, def.fieldFx?.wave?.rain, def.fieldFx?.wave?.impact],
     ...Object.values(def.sequenceFx ?? {}).flatMap(cues => cues.flatMap(cue => [...cue.names, ...Object.values(cue.variants ?? {}).flat(), ...(cue.outward?.trails ?? [])]))]

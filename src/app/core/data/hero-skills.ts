@@ -588,6 +588,35 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
       },
     },
   },
+  // Lysa (user 2026-12-06, "ELDERVANE TOWER — HERO SPECIFICATION # LYSA"): 2★ Healer / Support. Values provisional
+  // until the Patch 1 balance pass. Basic Magic Bolt (no Heal Bolt) · S1 Mend = one immediate heal on the lowest HP %
+  // living ally (self included), never at full HP · S2 Guard Blessing = DEF up on a Tank first (lowest HP % Tank),
+  // else the lowest HP % ally, refresh only · Ult Second Prayer = revive ONE fallen ally at 35 % (Tank → Healer → DPS,
+  // ties to the earliest defeated), never cast with nobody down · Emergency Self-Revival: lethal damage with a full
+  // gauge → back at 35 %, the gauge spent, once per battle.
+  lysa: {
+    id: 'lysa', cls: 'healer', identity: 'Healer / Support · Single Heal · Tank Guard · Ally Revival · Emergency Self-Revival',
+    kit: {
+      attack: { ...magicBolt, name: 'ลูกเวท', label: 'Magic Bolt' },
+      skill: {
+        ...healer.skill, name: 'เวทรักษา', label: 'Mend', target: 'LOWEST_HP_ALLY', range: Infinity, delivery: 'INSTANT',
+        effects: [{ type: 'HEAL', area: 'PRIMARY', atk: 2.0, maxHpPct: 0.08 }],
+        ai: { tier: 'HEAL', allyHpBelow: 0.85, emergencyHpBelow: 0.4 },
+      },
+      skill2: {
+        ...healer.skill2, name: 'พรแห่งการปกป้อง', label: 'Guard Blessing', target: 'LOWEST_HP_CLASS_ALLY', targetClass: 'tank',
+        fallback: ['LOWEST_HP_ALLY'], range: Infinity, delivery: 'INSTANT',
+        effects: [{ type: 'APPLY_STATUS', status: 'guard_blessing', to: 'PRIMARY' }],
+        ai: { tier: 'NORMAL' },
+      },
+      ult: {
+        ...healer.ult, name: 'คำอธิษฐานแห่งชีวิต', label: 'Second Prayer', target: 'SELF', range: Infinity, delivery: 'INSTANT',
+        effects: [{ type: 'REVIVE', hpPct: 0.35, count: 1, delay: 0.55, priority: { classes: ['tank', 'healer'] } }],
+        ai: { tier: 'HEAL', whenAllyDead: true },
+      },
+      emergencyRevive: { hpPct: 0.35, recovery: 1.0 },
+    },
+  },
   bailong: {
     id: 'bailong', cls: 'fighter', identity: 'Spear Lancer · Line Pierce · Sweep · Three-strike Finisher',
     kit: {

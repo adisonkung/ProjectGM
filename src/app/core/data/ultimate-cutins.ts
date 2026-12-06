@@ -42,6 +42,9 @@ export const ULTIMATE_CUTINS: Readonly<Record<string, UltimateCutinArt>> = {
   // Aren (user 2026-12-05, aren-cutin.zip): baked title + name badge, same layout as Bai Long, no extra aura layers
   aren: { ...plate('aren', '#ffd27a'), file: 'ui/cutins/aren-cutin.webp', ratio: '1899 / 828',
     bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
+  // Lysa (user 2026-12-06, iloveimg-compressed_25.zip): baked title + name badge, same layout as Aren
+  lysa: { ...plate('lysa', '#9ff0c4'), file: 'ui/cutins/lysa-cutin.webp', ratio: '1899 / 828',
+    bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
   yuezheng: lockedPlate('yuezheng', '#ffbd55', 1899, 828),
   moye: lockedPlate('moye', '#ff5267', 1899, 828),
   tangxun: lockedPlate('tangxun', '#78e5ae', 1899, 828),

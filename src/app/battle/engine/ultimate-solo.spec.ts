@@ -1,6 +1,7 @@
 import { BattleEngine } from './battle-engine';
 import { ENEMIES } from '../../core/data/enemies';
 import { HERO_BY_ID, HEROES } from '../../core/data/heroes';
+import { kitOf } from '../../core/data/hero-skills';
 import { animTiming } from '../../core/data/sprites';
 import { heroStats } from '../../core/rules/stats';
 import { UnitSpec } from '../../core/models/unit';
@@ -66,6 +67,9 @@ describe('exclusive party ultimate', () => {
 
   for (const h of HEROES) it(`${h.id}: completes the authored ultimate and releases the next cast`, () => {
     const { e, hero, other } = battle(h.id);
+    // a revive-only ultimate (Lysa's Second Prayer) is never cast with nobody down: it brings `other` back
+    const reviveOnly = kitOf(h.id, h.cls).ult.effects.every(x => x.type === 'REVIVE');
+    if (reviveOnly) (e as any).applyDamage(other, other.hp + other.shield + 1, false);
     expect(e.requestUlt(hero.id)).toBeTrue();
     e.step(.05);
     expect(e.ultimateActor).toBe(hero.id);
@@ -73,6 +77,7 @@ describe('exclusive party ultimate', () => {
     while (e.ultimateActor != null && e.time - start < 20) e.step(.05);
     expect(e.ultimateActor).toBeNull();
     expect(e.time - start).toBeGreaterThanOrEqual(animTiming(hero.sprite, 'ult').total - .05);
+    if (reviveOnly) while (!other.alive && e.time - start < 20) e.step(.05);
     expect(e.requestUlt(other.id)).toBeTrue();
     e.dispose();
   });

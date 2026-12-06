@@ -176,13 +176,14 @@ export type DamageKind = 'PHYSICAL' | 'MAGIC' | 'TRUE';
  * FARTHEST_BACKROW        the farthest back-row enemy that can be blinked to, else the lowest HP% enemy
  * LOWEST_HP_ENEMY         the lowest HP% enemy (ignores focus)
  * LOWEST_HP_ALLY          the lowest HP% living ally
+ * LOWEST_HP_CLASS_ALLY    the lowest HP% living ally of the skill's `targetClass` (e.g. a Tank) — else fallback
  * FOCUS                   the player's focus target if valid (nothing else)
  * MARKED                  an enemy in range carrying the skill's `markStatus` (lowest HP% first) — e.g. Open Wound
  * SELF                    the caster
  */
 export type TargetRule =
   | 'CURRENT' | 'NEAREST_ENEMY' | 'CASTING_INTERRUPTIBLE' | 'CLUSTER' | 'FOCUS_OR_LOWEST_HP' | 'FARTHEST_BACKROW'
-  | 'LOWEST_HP_ENEMY' | 'LOWEST_HP_ALLY' | 'LOWEST_HP_OTHER_ALLY' | 'FOCUS' | 'MARKED' | 'SELF';
+  | 'LOWEST_HP_ENEMY' | 'LOWEST_HP_ALLY' | 'LOWEST_HP_OTHER_ALLY' | 'LOWEST_HP_CLASS_ALLY' | 'FOCUS' | 'MARKED' | 'SELF';
 
 /** Effects run in order at the skill's hit moment (or on projectile arrival) */
 export type SkillEffect = SkillEffectCore & {
@@ -287,7 +288,10 @@ export type SkillEffectCore =
    * revive dead allies (party revive limit applies) · `delay` (s): the ally is chosen NOW (listed in this hit's impact
    * `hits` → revival cue FX at its body) and comes back `delay` later (the sync sheet's REVIVE_APPLY)
    */
-  | { type: 'REVIVE'; hpPct: number; count: number; delay?: number };
+  | { type: 'REVIVE'; hpPct: number; count: number; delay?: number;
+      /** which fallen allies come back first: lower index of their class in `classes` first (absent = last), ties to
+       *  the ally defeated earliest — absent = the engine's default dead-ally order */
+      priority?: { classes: HeroClass[] } };
 
 /** Positioning part of a skill (happens at the animation's move frame) */
 export type SkillMovement =
@@ -340,6 +344,8 @@ export interface SkillDefinition {
   fallback?: TargetRule[];
   /** the status the MARKED target rule looks for (e.g. 'open_wound') */
   markStatus?: string;
+  /** the class the LOWEST_HP_CLASS_ALLY target rule looks for (e.g. 'tank': Guard Blessing protects the Tank first) */
+  targetClass?: HeroClass;
   /** projectile speed multiplier of this skill's shots (flight time ÷ speed; 2 = twice as fast, the damage lands
    *  sooner) — omitted = the engine's default flight */
   projectileSpeed?: number;
@@ -387,6 +393,12 @@ export interface HeroKit {
   ult: SkillDefinition;
   /** healer: basic action heals the lowest HP% ally below this HP% instead of attacking */
   healBolt?: { allyHpBelow: number; atk: number };
+  /**
+   * EMERGENCY SELF-REVIVAL (Lysa): lethal damage while the ultimate gauge is full consumes the whole gauge and brings
+   * the unit straight back at `hpPct` of max HP instead of dying — once per battle instance (kept across waves), no
+   * input. `recovery` = seconds she stays locked + untargetable getting back up (the `revive` cast clip).
+   */
+  emergencyRevive?: { hpPct: number; recovery: number };
 }
 
 /** Static hero definition (5★ Lv1 prototype balance) */

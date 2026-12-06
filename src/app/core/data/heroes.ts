@@ -29,6 +29,8 @@ export const HEROES: HeroTemplate[] = [
   { id: 'lucien', name: 'ลูเซียน วัลธอร์น', cls: 'healer', star: 3, sprite: 'hero-lucien.png' },
   // User 2026-12-05: Aren — Swordsman (Melee Physical DPS), existing Fighter class; 1★.
   { id: 'aren', name: 'อาเรน', cls: 'fighter', star: 1, sprite: 'hero-aren.png' },
+  // User 2026-12-06: Lysa — Healer / Support (backline, ranged magic), existing Healer class; 2★.
+  { id: 'lysa', name: 'ไลซา', cls: 'healer', star: 2, sprite: 'hero-lysa.png' },
 ];
 
 export const HERO_BY_ID: Record<string, HeroTemplate> = Object.fromEntries(HEROES.map(h => [h.id, h]));

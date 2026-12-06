@@ -15,6 +15,7 @@ import {
   AreaPattern, DamageKind, HeroKit, INTERRUPT_PRIORITY_RANK, InterruptPriority, SkillDefinition, SkillEffect, SkillSlot, SkillUseMode, TargetRule,
 } from '../../core/models/combat';
 import { Cell } from '../../core/models/unit';
+import type { HeroClass } from '../../core/models/hero';
 import { frontCell, GROUND_SHAPES, groundCell, resolveArea } from './area';
 import type { BattleEvent, BattleUnit } from './battle-engine';
 import { effectiveAttack } from './damage-resolver';
@@ -167,7 +168,7 @@ export class SkillSystem {
 
   rangeOf(u: BattleUnit, s: SkillDefinition): number {
     if (s.range != null) return s.range;
-    return s.target === 'LOWEST_HP_ALLY' || s.target === 'LOWEST_HP_OTHER_ALLY' ? Infinity : u.range;
+    return s.target === 'LOWEST_HP_ALLY' || s.target === 'LOWEST_HP_OTHER_ALLY' || s.target === 'LOWEST_HP_CLASS_ALLY' ? Infinity : u.range;
   }
 
   // ------------------------------------------------------------------ targeting
@@ -215,6 +216,9 @@ export class SkillSystem {
       // lowest HP % ally other than the caster (links / redirects that make no sense on oneself)
       case 'LOWEST_HP_OTHER_ALLY':
         return this.h.allies(u).filter(a => a !== u).filter(inRange).sort(byHp)[0] ?? null;
+      // lowest HP % ally of one class (Guard Blessing: a Tank first, the fallback covers everyone else)
+      case 'LOWEST_HP_CLASS_ALLY':
+        return s.targetClass ? this.h.allies(u).filter(a => a.cls === s.targetClass).filter(inRange).sort(byHp)[0] ?? null : null;
       case 'FOCUS': {
         const focus = this.h.focus(u);
         return focus && focus.alive && inRange(focus) && landable(focus) ? focus : null;
@@ -223,6 +227,17 @@ export class SkillSystem {
         if (!s.markStatus) return null;
         return foes.filter(t => inRange(t) && t.buffs.some(b => b.def.id === s.markStatus)).sort(byHp)[0] ?? null;
     }
+  }
+
+  /**
+   * fallen allies a revive can bring back now, in pick order: the host's dead-ally order, or with `priority` by class
+   * rank (index in `classes`, absent = last), ties to the ally defeated earliest
+   */
+  revivable(u: BattleUnit, priority?: { classes: HeroClass[] }): BattleUnit[] {
+    const dead = this.h.deadAllies(u).filter(d => this.h.canRevive?.(d) ?? true);
+    if (!priority) return dead;
+    const rank = (d: BattleUnit) => { const i = priority.classes.indexOf(d.cls); return i < 0 ? priority.classes.length : i; };
+    return dead.sort((a, b) => rank(a) - rank(b) || (a.deathOrder ?? 0) - (b.deathOrder ?? 0) || a.id - b.id);
   }
 
   /** primary rule, then the fallbacks in order */
@@ -253,7 +268,7 @@ export class SkillSystem {
     let pool =
       ai.countArea || (target === u && s.effects.some(e => e.type === 'HEAL' && e.area !== 'PRIMARY' && e.area !== 'ALL_ALLIES'))
         ? this.areaUnits(u, s, target, 'ALLY', ai.countArea)
-        : s.target === 'LOWEST_HP_ALLY' || s.target === 'LOWEST_HP_OTHER_ALLY'
+        : s.target === 'LOWEST_HP_ALLY' || s.target === 'LOWEST_HP_OTHER_ALLY' || s.target === 'LOWEST_HP_CLASS_ALLY'
           ? [target]
           : this.h.allies(u);
     const field = s.effects.find((e): e is Extract<SkillEffect, { type: 'FIELD' }> => e.type === 'FIELD' && e.field.aura?.team === 'ALLY');
@@ -455,6 +470,8 @@ export class SkillSystem {
     const heals = s.effects.some(e => e.type === 'HEAL' || e.type === 'REVIVE' ||
       (e.type === 'FIELD' && e.field.aura?.team === 'ALLY'));
     if (!heals && !foes.length) return null;
+    // a revive-only ultimate (Second Prayer) never fires without a revivable ally — the gauge stays full
+    if (s.effects.every(e => e.type === 'REVIVE') && !this.revivable(u).length) return null;
     if (!manual && s.movement?.type === 'BLINK_BEHIND' && this.h.blinkAllowed && !this.h.blinkAllowed(u, s, t)) return null;
     if (manual || !heals || !ai) return t;
     const revivable = ai.whenAllyDead && s.effects.some(e => e.type === 'REVIVE') && this.h.deadAllies(u).length > 0;
@@ -833,13 +850,13 @@ export class SkillSystem {
         case 'REVIVE': {
           if (e.delay) {
             // REVIVE_TARGET slot: pick now (runtime rule = the host's dead-ally order), revive after the cue
-            const picks = this.h.deadAllies(u).filter(d => this.h.canRevive?.(d) ?? true).slice(0, e.count);
+            const picks = this.revivable(u, e.priority).slice(0, e.count);
             for (const d of picks) if (!this.supported.includes(d)) this.supported.push(d);
             if (picks.length) this.h.later(e.delay, u, () => picks.forEach(d => this.h.revive(u, d, e.hpPct)));
             break;
           }
           let n = 0;
-          for (const d of this.h.deadAllies(u)) {
+          for (const d of e.priority ? this.revivable(u, e.priority) : this.h.deadAllies(u)) {
             if (n >= e.count) break;
             if (this.h.revive(u, d, e.hpPct)) n++;
             else break; // limit reached — the heal part already happened

@@ -47,7 +47,7 @@ import { PlacementComponent } from '../../battle/placement/placement.component';
 import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
 import { playImpactFeel } from '../../battle/impact-feel/impact-feel';
 import { BoardRenderer, savedRenderer, saveRenderer } from '../../battle/render/renderer-pref';
-import { animOf, appliedStatusFx, retaliateFx, CLASS_PROJECTILE, FX, fxFor, eventFeelOf, fxAttached, fxOffset, FxTrigger, fxWidthCells, impactFeelOf, projectileOf, projectileOrigin, SHEETS, SkillKind } from '../../core/data/sprites';
+import { animOf, appliedStatusFx, retaliateFx, selfReviveFx, CLASS_PROJECTILE, FX, fxFor, eventFeelOf, fxAttached, fxOffset, FxTrigger, fxWidthCells, impactFeelOf, projectileOf, projectileOrigin, SHEETS, SkillKind } from '../../core/data/sprites';
 import { edgeBeamStretch, groundFxCell } from '../../battle/render/fx-clip';
 import { FieldFxPlayback } from '../../battle/render/field-fx';
 import { BattleEngine, BattleEvent, BattleResult, BattleUnit } from '../../battle/engine/battle-engine';
@@ -1474,8 +1474,14 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'revive': {
-          set(e.dst, 'idle');
           const p = posOf(e.dst);
+          // a self-revival (HeroKit.emergencyRevive): the unit's own recovery clip + its revival FX where it stands
+          if (e.src === e.dst && SHEETS[unitOf(e.dst).sprite ?? '']?.casts?.['revive']) {
+            set(e.dst, 'cast', { castTime: 0, castClip: 'revive', force: true });
+          } else set(e.dst, 'idle');
+          if (e.src === e.dst) for (const name of selfReviveFx(unitOf(e.dst).sprite))
+            fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, offset: fxOffset(name),
+              under: FX[name].layer === 'under', follow: fxAttached(name) ? e.dst : undefined });
           floats.push({ id: ++this.floatId, ...p, amount: e.amount, kind: 'revive' });
           break;
         }

@@ -138,6 +138,8 @@ export interface SheetDef {
   appliedStatusFx?: Record<string, string>;
   /** One-shot burst on the holder when this caster's retaliation status erupts (`retaliateStart`), keyed by status id. */
   retaliateFx?: Record<string, string>;
+  /** FX on this unit when it revives itself (HeroKit.emergencyRevive) — played at its position on the `revive` event */
+  selfReviveFx?: string[];
   /** Persistent status visuals, owned by real status presence rather than fixed VFX duration. */
   statusFx?: Record<string, { start?: string; loop: string; accent?: { fx: string; interval: number } }>;
   /** Presentation of this caster's fixed fields. Engine lifecycle events, not animation end, own their lifetime. */
@@ -1066,6 +1068,36 @@ export const SHEETS: Record<string, SheetDef> = {
       omniFinal: { row: 13, frames: 25, ms: 32, events: { DAMAGE: 7 } },
     },
   },
+  'hero-lysa.png': {
+    // Lysa (user 2026-12-06, assets/heroes/Lysa → tools/sprites/lysa.py): painted, 220 × 190 cells, feet 15 px above the
+    // cell bottom, body centred. VFX drawn in code (tools/sprites/lysa_vfx.py, emerald / teal / gold).
+    cols: 22, rows: 9, cellW: 220, cellH: 190,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -25] },
+    projectile: { attack: 'ly-bolt' },
+    attackFx: ['ly-atk-flare'],
+    fx: { skill: ['ly-s1-cast', 'ly-s1-heal'], skill2: ['ly-s2-cast', 'ly-s2-crest'],
+      ult: ['ly-ult-charge', 'ly-ult-flash', 'ly-ult-circle', 'ly-ult-pillar'] },
+    statusFx: { guard_blessing: { loop: 'ly-s2-aura' } },
+    // Emergency Self-Revival: the resurrection circle + rising light at her own position, the `revive` clip plays
+    selfReviveFx: ['ly-ult-circle', 'ly-ult-pillar'],
+    anims: {
+      idle: { row: 0, frames: 19, ms: 110 },
+      walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+      hurt: { row: 2, frames: 12, ms: 35 },
+      // Magic Bolt: swing → staff thrust (source F16) = the bolt leaves 0.32 s → hold → return · 0.72 s
+      attack: { row: 3, frames: 18, ms: 40, events: { DAMAGE: 8, RECOVERY_START: 13 } },
+      die: { row: 4, frames: 17, ms: 70 },
+      // S1 Mend: raise the staff → heal (source F4) 0.22 s → lower · 0.715 s
+      skill: { row: 5, frames: 13, ms: 55, events: { CAST_START: 0, VFX_SPAWN: 1, SKILL_ACTIVATE: 4, DAMAGE: 4, RECOVERY_START: 8 } },
+      // S2 Guard Blessing: gather → hand extended (source F19) = DEF up 0.55 s → hold → return · 1.1 s
+      skill2: { row: 6, frames: 22, ms: 50, events: { CAST_START: 0, VFX_SPAWN: 4, SKILL_ACTIVATE: 11, DAMAGE: 11, RECOVERY_START: 17 } },
+      // Ult Second Prayer: arms spread → staff raised (source F14) = the prayer 0.72 s (REVIVE picks the ally, it comes
+      // back 0.55 s later on the pillar burst) → held high · 1.32 s
+      ult: { row: 7, frames: 22, ms: 60, events: { CAST_START: 0, CHARGE_START: 2, CHARGE_PEAK: 10, SKILL_ACTIVATE: 12, DAMAGE: 12, RECOVERY_START: 18 } },
+    },
+    // Revival Recovery (no sheet supplied): the death sheet backwards, lying → kneel → stand · 0.96 s
+    casts: { revive: { row: 8, frames: 12, ms: 80 } },
+  },
   'hero-bailong.png': {
     // v4 rework (user 2026-12-04, assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py): painted, motions only (no VFX
     // layer yet — trails / crescent / dust painted into the motion sheets stay in the frames). 240 × 230 cells, feet
@@ -1299,6 +1331,31 @@ export const FX: Record<string, FxDef> = {
     pivot: [0.5, 120 / 220], dx: -18.75, dy: -22.5, scale: 2 / 3, attach: true, opacity: 0.75,
   },
   // Golden Omnislash (tools/sprites/aren_vfx.py): Aren's body sits 15 atlas px left of the cell centre, feet +22 px
+  // Lysa VFX (user 2026-12-06, tools/sprites/lysa_vfx.py): drawn at 1.5 × atlas px (scale 2 / 3), normal blending
+  'ly-bolt': { file: 'fx-lysa-bolt.png', frames: 6, w: 66, h: 40, frameMs: 60, at: 'target', angle0: 0, scale: 2 / 3,
+    muzzle: [112.5, -29.75] },
+  'ly-atk-flare': { file: 'fx-lysa-atk-flare.png', frames: 8, w: 48, h: 48, frameMs: 35, at: 'self', delayMs: 280,
+    dx: 112.5, dy: -37.75, scale: 2 / 3, attach: true },
+  'ly-s1-cast': { file: 'fx-lysa-s1-cast.png', frames: 14, w: 96, h: 96, frameMs: 40, at: 'self', on: 'cast', delayMs: 60,
+    dx: 15, dy: -90, scale: 2 / 3, attach: true },
+  'ly-s1-heal': { file: 'fx-lysa-s1-heal.png', frames: 18, w: 150, h: 240, frameMs: 40, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 200 / 240], dy: 27.5, scale: 2 / 3, attach: true },
+  'ly-s2-cast': { file: 'fx-lysa-s2-cast.png', frames: 14, w: 96, h: 96, frameMs: 40, at: 'self', on: 'vfx',
+    dx: 27.5, dy: -41, scale: 2 / 3, attach: true },
+  'ly-s2-crest': { file: 'fx-lysa-s2-crest.png', frames: 16, w: 120, h: 120, frameMs: 45, at: 'target', on: 'impact', perHit: 1,
+    dy: -32, scale: 2 / 3, attach: true },
+  // loops while guard_blessing lasts (statusFx), drawn over the character, the body shows through
+  'ly-s2-aura': { file: 'fx-lysa-s2-aura.png', frames: 24, w: 120, h: 150, frameMs: 70, at: 'self',
+    pivot: [0.5, 130 / 150], dy: 27.5, scale: 2 / 3, attach: true, opacity: 0.8 },
+  'ly-ult-charge': { file: 'fx-lysa-ult-charge.png', frames: 24, w: 180, h: 90, frameMs: 40, at: 'self', event: 'CHARGE_START',
+    dy: 27.5, scale: 2 / 3, layer: 'under', attach: true },
+  'ly-ult-flash': { file: 'fx-lysa-ult-flash.png', frames: 12, w: 96, h: 96, frameMs: 35, at: 'self', event: 'CHARGE_PEAK',
+    dx: -6, dy: -73, scale: 2 / 3, attach: true },
+  // resurrection circle + rising light on the revived ally (the REVIVE delay = the pillar burst, frame 12)
+  'ly-ult-circle': { file: 'fx-lysa-ult-circle.png', frames: 30, w: 190, h: 96, frameMs: 45, at: 'target', on: 'impact',
+    perHit: 1, exceptPrimary: true, dy: 27.5, scale: 2 / 3, layer: 'under' },
+  'ly-ult-pillar': { file: 'fx-lysa-ult-pillar.png', frames: 28, w: 160, h: 300, frameMs: 45, at: 'target', on: 'impact',
+    perHit: 1, exceptPrimary: true, pivot: [0.5, 270 / 300], dy: 27.5, scale: 2 / 3 },
   'ar-ult-charge': {
     file: 'fx-aren-ult-charge.png', frames: 22, w: 240, h: 270, frameMs: 32, at: 'self', event: 'CHARGE_START',
     pivot: [0.5, 210 / 270], dx: -18.75, dy: 27.5, scale: 2 / 3, layer: 'under', attach: true,
@@ -2568,6 +2625,11 @@ export function impactFeelOf(sprite: string | undefined, anim: 'attack' | SkillK
 
 /** does this FX follow the unit it was placed on (`FxDef.attach`, default = a lingering aura on a unit)? */
 /** the burst a retaliation status of this caster plays when it erupts (`SheetDef.retaliateFx`) */
+/** the FX a unit plays when it revives itself (`SheetDef.selfReviveFx`) */
+export function selfReviveFx(sprite: string | undefined): string[] {
+  return (sprite ? SHEETS[sprite]?.selfReviveFx ?? [] : []).filter(n => !!FX[n]);
+}
+
 export function retaliateFx(sprite: string | undefined, status: string): string | undefined {
   const name = sprite ? SHEETS[sprite]?.retaliateFx?.[status] : undefined;
   return name && FX[name] ? name : undefined;
