@@ -1097,6 +1097,38 @@ export const SHEETS: Record<string, SheetDef> = {
       ult: { row: 7, frames: 22, ms: 60, events: { CAST_START: 0, CHARGE_START: 2, CHARGE_PEAK: 10, SKILL_ACTIVATE: 12, DAMAGE: 12, RECOVERY_START: 18 } },
     },
   },
+  'hero-fei.png': {
+    // Fei — The Wandering Bow (user 2026-12-07, assets/heroes/Fei → tools/sprites/fei.py): painted, 220 × 190 cells, feet
+    // 15 px above the cell bottom. Flying arrows / glow painted into the sheets are cut out; arrows + VFX drawn in code
+    // (tools/sprites/fei_vfx.py, ivory / jade / pale gold). Bow tip: standing draw +30, −59 · kneeling +28, −45 atlas px.
+    cols: 43, rows: 8, cellW: 220, cellH: 190,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -25], bowTip: [36, -46.25], bowTipKneel: [35, -28.75] },
+    projectile: { attack: 'fe-arrow', skill: 'fe-s1-arrow', skill2: 'fe-s2-arrow', ult: 'fe-ult-arrow' },
+    fx: { skill: ['fe-s1-hit'], skill2: ['fe-s2-charge', 'fe-s2-hit'], ult: ['fe-ult-charge-back', 'fe-ult-charge', 'fe-ult-flash', 'fe-ult-hit'] },
+    anims: {
+      idle: { row: 0, frames: 18, ms: 120 },
+      walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+      hurt: { row: 2, frames: 14, ms: 35 },
+      // Arrow Shot (user 2026-12-07: the sheet's several shots cut to ONE): draw → release (source F14) = the arrow
+      // leaves 0.36 s → settle · 0.63 s
+      attack: { row: 3, frames: 14, ms: 45, events: { DAMAGE: 8, RECOVERY_START: 10 } },
+      die: { row: 4, frames: 19, ms: 65 },
+      // S1 Swift Volley: the same draw / release three times, fast — shots 0.20 / 0.44 / 0.68 s, each arrow at its own
+      // random enemy · 0.92 s
+      skill: { row: 5, frames: 23, ms: 40, events: { CAST_START: 0, DAMAGE: [5, 11, 17], RECOVERY_START: 19 },
+        impact: { hitStopMs: 0, shakePx: 1, shakeMs: 60 } },
+      // S2 Piercing Shot: deep draw → concentration hold (charge at the arrowhead) → release 0.66 s → recoil → lower · 1.24 s
+      skill2: { row: 6, frames: 19, ms: 60, seq: Array.from({ length: 19 }, (_, i) => i),
+        steps: [50, 50, 55, 60, 70, 80, 90, 100, 110, 60, 55, 55, 55, 60, 60, 65, 65, 70, 70],
+        events: { CAST_START: 0, CHARGE_START: 4, CHARGE_PEAK: 8, DAMAGE: 9, RECOVERY_START: 12 },
+        impact: { hitStopMs: 50, shakePx: 4, shakeMs: 140 } },
+      // Ult Fivefold Spirit Arrow: kneel 0–0.4 s → drawn hold = charge 0.4–0.8 s → five spirit arrows 0.80 / 1.00 /
+      // 1.20 / 1.40 / 1.60 s (each at its own random enemy, re-draw between) → recoil → rise · 2.15 s
+      ult: { row: 7, frames: 43, ms: 50, events: { CAST_START: 0, CHARGE_START: 7, CHARGE_PEAK: 15, DAMAGE: [16, 20, 24, 28, 32], RECOVERY_START: 34 },
+        eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 200 } },
+        impact: { hitStopMs: 0, shakePx: 2, shakeMs: 80 } },
+    },
+  },
   'hero-bailong.png': {
     // v4 rework (user 2026-12-04, assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py): painted, motions only (no VFX
     // layer yet — trails / crescent / dust painted into the motion sheets stay in the frames). 240 × 230 cells, feet
@@ -1331,6 +1363,31 @@ export const FX: Record<string, FxDef> = {
   },
   // Golden Omnislash (tools/sprites/aren_vfx.py): Aren's body sits 15 atlas px left of the cell centre, feet +22 px
   // Lysa VFX (user 2026-12-06, tools/sprites/lysa_vfx.py): drawn at 1.5 × atlas px (scale 2 / 3), normal blending
+  // Fei VFX (user 2026-12-07, tools/sprites/fei_vfx.py): drawn at 1.5 × atlas px (scale 2 / 3), normal blending.
+  // One reusable arrow per skill, spawned once per shot; its last frame is the impact.
+  'fe-arrow': { file: 'fx-fei-arrow.png', frames: 5, w: 72, h: 24, frameMs: 60, at: 'target', angle0: 0, scale: 2 / 3,
+    muzzle: [37.5, -38.25] },
+  'fe-s1-arrow': { file: 'fx-fei-s1-arrow.png', frames: 5, w: 96, h: 28, frameMs: 50, at: 'target', angle0: 0, scale: 2 / 3,
+    muzzle: [37.5, -38.25] },
+  'fe-s1-hit': { file: 'fx-fei-s1-hit.png', frames: 9, w: 72, h: 72, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
+    dy: -25, scale: 2 / 3, particles: [{ name: 'sparks', colors: [0xf5f5dc, 0xb4f5b4], count: 6, scale: 0.6 }] },
+  'fe-s2-charge': { file: 'fx-fei-s2-charge.png', frames: 16, w: 72, h: 72, frameMs: 40, at: 'self', event: 'CHARGE_START',
+    dx: 36, dy: -46.25, scale: 2 / 3, attach: true },
+  'fe-s2-arrow': { file: 'fx-fei-s2-arrow.png', frames: 5, w: 140, h: 32, frameMs: 45, at: 'target', angle0: 0, scale: 2 / 3,
+    muzzle: [37.5, -38.25] },
+  'fe-s2-hit': { file: 'fx-fei-s2-hit.png', frames: 12, w: 110, h: 110, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
+    dy: -25, scale: 2 / 3, particles: [{ name: 'sparks', colors: [0x78ebaa, 0xffd76e], count: 14 }] },
+  'fe-ult-charge-back': { file: 'fx-fei-ult-charge-back.png', frames: 24, w: 120, h: 150, frameMs: 50, at: 'self',
+    event: 'CHARGE_START', layer: 'under', pivot: [0.5, 130 / 150], dy: 27.5, scale: 2 / 3, attach: true },
+  'fe-ult-charge': { file: 'fx-fei-ult-charge.png', frames: 24, w: 120, h: 150, frameMs: 50, at: 'self',
+    event: 'CHARGE_START', pivot: [0.5, 130 / 150], dy: 27.5, scale: 2 / 3, attach: true, opacity: 0.85,
+    particles: ['spirit-rise'] },
+  'fe-ult-flash': { file: 'fx-fei-ult-flash.png', frames: 8, w: 64, h: 64, frameMs: 35, at: 'self', event: 'PROJECTILE_SPAWN',
+    dx: 35, dy: -28.75, scale: 2 / 3, attach: true },
+  'fe-ult-arrow': { file: 'fx-fei-ult-arrow.png', frames: 6, w: 150, h: 36, frameMs: 45, at: 'target', angle0: 0, scale: 2 / 3,
+    muzzle: [35, -20.75] },
+  'fe-ult-hit': { file: 'fx-fei-ult-hit.png', frames: 12, w: 100, h: 100, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
+    dy: -25, scale: 2 / 3, particles: [{ name: 'sparks', colors: [0x78ebaa, 0xfaf8e1, 0xffd76e], count: 10 }] },
   'ly-bolt': { file: 'fx-lysa-bolt.png', frames: 6, w: 66, h: 40, frameMs: 60, at: 'target', angle0: 0, scale: 2 / 3,
     muzzle: [112.5, -29.75] },
   'ly-atk-flare': { file: 'fx-lysa-atk-flare.png', frames: 8, w: 48, h: 48, frameMs: 35, at: 'self', delayMs: 280,

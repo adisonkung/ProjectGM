@@ -44,6 +44,18 @@ User: in every mode with waves, after a wave the party runs forward a little, th
 - `StageBattleRules.cameraLag` 0.5 s: the camera follows the advance late (`StageFlow.followCamera`), so the party visibly runs ahead, then the scene scrolls after them; regroup waits for the camera.
 - `ARENA_RULES` (daily dungeons, Skill Trial) now advance between waves like the story stages (was REGROUP_ONLY). Single-wave fights and survival (HOLD_POSITION) are unchanged.
 
+## Fei — Archer · Fivefold Spirit Arrow — Claude, 2026-12-07
+
+User spec "ELDERVANE TOWER — HERO SPECIFICATION # FEI" plus iloveimg-compressed_27.zip. Fei is hero 18, `fei` / เฟย: 1★, Chinese Wuxia, existing **archer** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass.
+- **Sources:** `assets/heroes/Fei/` (read-only): idle / run / hurt / death 8 × 7 of 512, basic_attack / skill2 / ultimate 8 × 7 of 1024, portrait (the bamboo-forest close-up), banner. No skill icons were supplied: `fei_vfx.py` draws temporary ones.
+- **Bake:** `python3 tools/sprites/fei.py` writes `hero-fei.png`: 43 × 8 cells of 220 × 190, root (110, 175), idle body 78 px. Sheet scales into idle space: run 1.86, hurt 1.95, death 1.92, basic 1.88, s2 1.77, ult 1.80. Flying arrows / sparks painted into the sheets are dropped (largest connected component only); the S2 painted glow frames (F13–F23) are skipped.
+  - **The basic sheet shoots several times (user 2026-12-07): cut to ONE shot** (draw → release F14 → settle, 14 frames, arrow 0.36 s). **S1 reuses that draw / release three times, fast** (23 × 40 ms, arrows 0.20 / 0.44 / 0.68 s).
+  - S2 deep draw → hold → release 0.66 s (19 frames, steps) · Ult kneel → drawn hold (charge 0.35–0.75 s) → five releases (source F43) with a quick re-draw, arrows 0.80 / 1.00 / 1.20 / 1.40 / 1.60 s → rise · 2.15 s.
+- **Kit:** basic Arrow Shot (one arrow) · S1 Swift Volley: 3 arrows × 65 %, each at its own random living enemy · S2 Piercing Shot: one 260 % arrow at the current target (no penetration / debuff / CC) · Ult Fivefold Spirit Arrow: 5 spirit arrows × 65 %, each random. Class ids / cooldowns / rank tables.
+- **Generic engine:** TargetRule `RANDOM_ENEMY` (any living targetable foe, ignores range and focus) + `repeat.retarget: 'RANDOM'` (every shot rolls its own living enemy at its spawn moment, repeats allowed, the dead drop out, no enemy left = the rest stop; the first shot keeps the cast's roll while it lives). A RANDOM_ENEMY cast leaves the basic target (`targetId`) alone.
+- **VFX:** `python3 tools/sprites/fei_vfx.py` (normal blend, ivory / jade / pale gold, imports aren_vfx helpers) → 11 `fx-fei-*` strips + `skills/fei-{s1,s2,ult}.webp`, then `npm run sprites:optimize`: wooden arrow · S1 swift arrow with jade wind streaks + cut-spark hit · S2 jade charge at the arrowhead + reinforced gold-headed arrow + burst · Ult jade wind ribbons (back + front) + per-shot bow flash + spirit arrow + per-arrow hit.
+- **Specs:** `battle/engine/swift-volley.spec.ts` (spec §13 cases) · roster spec includes `fei`. Karma 1276/1276. Preview: `docs/reviews/fei-vfx/`.
+
 ## Lysa — Healer / Support · Second Prayer — Claude, 2026-12-06
 
 User spec "ELDERVANE TOWER — HERO SPECIFICATION # LYSA" plus iloveimg-compressed_25.zip. Lysa is hero 17, `lysa` / ไลซา: 2★, Classic Fantasy, existing **healer** class (no new class), added to `STARTER_BENCH` like Aren. All values are provisional until the Patch 1 balance pass.

@@ -223,6 +223,8 @@ export class SkillSystem {
         const focus = this.h.focus(u);
         return focus && focus.alive && inRange(focus) && landable(focus) ? focus : null;
       }
+      case 'RANDOM_ENEMY':
+        return foes.length ? foes[Math.floor(this.h.rng() * foes.length) % foes.length] : null;
       case 'MARKED':
         if (!s.markStatus) return null;
         return foes.filter(t => inRange(t) && t.buffs.some(b => b.def.id === s.markStatus)).sort(byHp)[0] ?? null;
@@ -606,7 +608,8 @@ export class SkillSystem {
           this.h.emit({ type: 'animEvent', src: u.id, event: ev.event, name: `${s.id.toUpperCase()}_${ev.event}${ev.index ? '_' + (ev.index + 1) : ''}`, kind: kind as SkillKind, index: ev.index, dst: target.alive ? target.id : undefined }));
     };
     queueClip(true);
-    if (target !== u && target.side !== u.side) u.targetId = target.id;
+    // a random volley leaves the basic-attack target alone
+    if (target !== u && target.side !== u.side && s.target !== 'RANDOM_ENEMY') u.targetId = target.id;
 
     const mv = s.movement;
     if (mv?.type === 'CHARGE' && unitDistance(u, target) > 1) {
@@ -667,9 +670,17 @@ export class SkillSystem {
       const evName = delivery === 'INSTANT' ? 'DAMAGE' : 'PROJECTILE_SPAWN';
       if (!clipHits) this.h.emit({ type: 'animEvent', src: u.id, event: evName, name: `${s.id.toUpperCase()}_${delivery === 'INSTANT' ? 'HIT' : 'SPAWN'}` });
       let last = { ...target.pos };
+      const first = target;
       for (let i = 0; i < shots; i++) {
         this.h.later(offsetOf(i), u, () => {
-          // later shots are cancelled when the target already died (no automatic retarget yet) — unless the skill keeps
+          // random volley: every shot rolls its own living enemy now (the first keeps the cast's roll while it lives)
+          let target = first;
+          if (s.repeat?.retarget === 'RANDOM' && (i > 0 || !target.alive)) {
+            const pool = this.h.foes(u);
+            if (!pool.length) return;
+            target = pool[Math.floor(this.h.rng() * pool.length) % pool.length];
+          }
+          // later shots are cancelled when the target already died (no automatic retarget) — unless the skill keeps
           // striking the spot (multi-hit area finisher)
           const keep = !!s.repeat?.keepAfterKill && delivery === 'INSTANT';
           if (i > 0 && !target.alive && !keep) return;

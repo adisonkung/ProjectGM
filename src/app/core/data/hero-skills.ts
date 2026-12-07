@@ -617,6 +617,36 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
       emergencyRevive: { hpPct: 0.35, recovery: 0.5 },
     },
   },
+  // Fei — The Wandering Bow (user 2026-12-07 spec, 1★ Archer; class ids / cooldowns / rank tables, values provisional
+  // until the Patch 1 balance pass): rapid random volleys + one heavy shot. No buffs / debuffs / CC / penetration.
+  fei: {
+    id: 'fei', cls: 'archer', identity: 'Ranged DPS · Rapid Fire · Random-Target Multi-Hit',
+    kit: {
+      ...archer,
+      attack: { ...archer.attack, label: 'Arrow Shot' },
+      // S1 Swift Volley: three quick draws, each arrow at its own random living enemy (repeats allowed, any row)
+      skill: {
+        ...archer.skill, name: 'ศรสามสาย', label: 'Swift Volley', target: 'RANDOM_ENEMY', range: Infinity,
+        delivery: 'PROJECTILE', repeat: { count: 3, gap: 0.2, retarget: 'RANDOM' },
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 0.65 }],
+        ai: { tier: 'NORMAL' },
+      },
+      // S2 Piercing Shot: one deep draw → one heavy arrow at the current target (focus rules as normal)
+      skill2: {
+        ...archer.skill2, name: 'ศรทะลวง', label: 'Piercing Shot', target: 'CURRENT', fallback: ['NEAREST_ENEMY'],
+        delivery: 'PROJECTILE', projectileSpeed: 1.5,
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 2.6 }],
+        ai: { tier: 'NORMAL' },
+      },
+      // Ult Fivefold Spirit Arrow: kneel → charge → five spirit arrows, each at its own random living enemy
+      ult: {
+        ...archer.ult, name: 'ศรปราณห้าทิศ', label: 'Fivefold Spirit Arrow', target: 'RANDOM_ENEMY', range: Infinity,
+        delivery: 'PROJECTILE', projectileSpeed: 1.4, repeat: { count: 5, gap: 0.2, retarget: 'RANDOM' },
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 0.65 }],
+        ai: { tier: 'NORMAL' },
+      },
+    },
+  },
   bailong: {
     id: 'bailong', cls: 'fighter', identity: 'Spear Lancer · Line Pierce · Sweep · Three-strike Finisher',
     kit: {

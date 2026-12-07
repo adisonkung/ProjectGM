@@ -183,7 +183,9 @@ export type DamageKind = 'PHYSICAL' | 'MAGIC' | 'TRUE';
  */
 export type TargetRule =
   | 'CURRENT' | 'NEAREST_ENEMY' | 'CASTING_INTERRUPTIBLE' | 'CLUSTER' | 'FOCUS_OR_LOWEST_HP' | 'FARTHEST_BACKROW'
-  | 'LOWEST_HP_ENEMY' | 'LOWEST_HP_ALLY' | 'LOWEST_HP_OTHER_ALLY' | 'LOWEST_HP_CLASS_ALLY' | 'FOCUS' | 'MARKED' | 'SELF';
+  | 'LOWEST_HP_ENEMY' | 'LOWEST_HP_ALLY' | 'LOWEST_HP_OTHER_ALLY' | 'LOWEST_HP_CLASS_ALLY' | 'FOCUS' | 'MARKED' | 'SELF'
+  // any living targetable enemy, picked at random (any row / column, ignores range and the player's focus)
+  | 'RANDOM_ENEMY';
 
 /** Effects run in order at the skill's hit moment (or on projectile arrival) */
 export type SkillEffect = SkillEffectCore & {
@@ -380,7 +382,12 @@ export interface SkillDefinition {
    * multi-hit. `comboBonus`: the last hit deals ×(1 + comboBonus) when every earlier hit damaged the same primary
    * target (Kael Relentless Cross)
    */
-  repeat?: { count: number; gap: number; weights?: number[]; keepAfterKill?: boolean; comboBonus?: number };
+  /**
+   * multi-hit · `retarget: 'RANDOM'` = every shot rolls its own random living enemy at its spawn moment (repeats
+   * allowed, the dead drop out of the pool, the rest of the shots stop when nobody is left) — Swift Volley / Fivefold
+   * Spirit Arrow; absent = every shot at the cast's target
+   */
+  repeat?: { count: number; gap: number; weights?: number[]; keepAfterKill?: boolean; comboBonus?: number; retarget?: 'RANDOM' };
   effects: SkillEffect[];
   ai?: SkillAI;
 }
