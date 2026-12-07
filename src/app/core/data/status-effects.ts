@@ -56,6 +56,17 @@ export const STATUS_EFFECTS: Record<string, StatusEffectDefinition> = {
     id: 'battle_spirit', name: 'จิตวิญญาณนักรบ', duration: 8, stackPolicy: 'REFRESH_DURATION', buff: true,
     modifiers: { attackMultiplier: 1.3 },
   },
+  /** Han S2 Iron Body (user 2026-12-07): DEF up on himself only — re-cast refreshes, never stacks (provisional) */
+  iron_body: {
+    id: 'iron_body', name: 'กายาเหล็ก', duration: 6, stackPolicy: 'REFRESH_DURATION', buff: true,
+    modifiers: { defenseMultiplier: 1.4 },
+  },
+  /** Han Ult Unshakable Mountain (user 2026-12-07): damage reduction on himself (the damage-taken multiplier, not
+   *  DEF — coexists with Iron Body, both apply in the normal mitigation order). Provisional value */
+  unshakable_mountain: {
+    id: 'unshakable_mountain', name: 'ภูผามิอาจสั่นคลอน', duration: 6, stackPolicy: 'REFRESH_DURATION', buff: true,
+    modifiers: { damageTakenMultiplier: 0.7 },
+  },
   /** Lysa S2 Guard Blessing (user 2026-12-06): DEF up on one ally — re-cast refreshes, never stacks (provisional) */
   guard_blessing: {
     id: 'guard_blessing', name: 'พรแห่งการปกป้อง', duration: 6, stackPolicy: 'REFRESH_DURATION', buff: true,

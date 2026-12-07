@@ -2684,6 +2684,12 @@ export class BattleEngine {
       for (const o of this.units) {
         const links = o.buffs.filter(b => b.def.damageTransfer && b.sourceId === dst.id);
         for (const b of links) this.removeStatus(o, b.def.id);
+        // a fallen taunter releases the foes it forced (only its own taunts: another living taunter keeps its hold)
+        const taunts = o.buffs.filter(b => b.def.flags?.includes('taunted') && b.sourceId === dst.id);
+        if (taunts.length) {
+          o.buffs = o.buffs.filter(b => !taunts.includes(b));
+          if (!hasStatus(o, taunts[0].def.id)) this.events.push({ type: 'buffEnd', dst: o.id, buff: taunts[0].def.id });
+        }
       }
       if (dst.boss) for (const o of this.units.filter(x => x.alive && x.summonedBy === dst.id)) this.applyDamage(o, o.hp, false, true);
     }

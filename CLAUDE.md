@@ -44,6 +44,22 @@ User: in every mode with waves, after a wave the party runs forward a little, th
 - `StageBattleRules.cameraLag` 0.5 s: the camera follows the advance late (`StageFlow.followCamera`), so the party visibly runs ahead, then the scene scrolls after them; regroup waits for the camera.
 - `ARENA_RULES` (daily dungeons, Skill Trial) now advance between waves like the story stages (was REGROUP_ONLY). Single-wave fights and survival (HOLD_POSITION) are unchanged.
 
+## Han — Tank · Unshakable Mountain — Claude, 2026-12-07
+
+User spec "ELDERVANE TOWER — HERO SPECIFICATION # HAN — THE IRON WANDERER" plus iloveimg-compressed_29.zip. Han is hero 19, `han` / ฮั่น: 2★, Chinese Wuxia staff fighter, existing **tank** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass.
+- **Sources:** `assets/heroes/Han/` (read-only): idle / hurt / death / skill2 8 × 7 of 512, run 6 × 6 of 512, basic_attack 5 × 5 of 1024, skill1 / ultimate 8 × 7 of 1024, portrait, banner, three icons. Cut-in `assets/ui/cutins/han-cutin.png` + manifest → `public/ui/cutins/han-cutin.webp`, `ULTIMATE_CUTINS.han` (Lysa layout, baked text).
+- **Bake:** `python3 tools/sprites/han.py` writes `hero-han.png`: 29 × 8 cells of 260 × 200, root (130, 185), idle body 80 px. Sheet scales (SIFT vs idle F0): run 0.95, hurt 1.0, death 0.96, basic 0.865, s1 0.855, s2 1.0, ult 0.845. Painted white / cream / grey arcs and ground spray are keyed out (low saturation, then the halo away from the opaque body, then the largest component). Basic F7 and ult F9–F12 are skipped because the painted arcs cover the body.
+  - Rows: idle 17 · walk 10 · hurt 14 · attack 18 (hit 0.36 s) · die 21 · S1 25 (contact 0.81 s, 1.56 s) · S2 20 (buff 0.33 s) · ult 29 (plant 0.82 s, 2.31 s).
+- **Kit:** basic Staff Strike (one melee hit) · S1 Mountain Breaker (id `shield_charge`): one 220 % hit on the current target plus the existing interrupt (Break 60). AI prefers an interruptible caster, else the current target. No AoE / knockback / stun · S2 Iron Body (id `provoke`, CD 10): `iron_body` DEF × 1.4, 6 s, REFRESH_DURATION, self only · Ult Unshakable Mountain (id `holy_fortress`): `taunted` 4 s on ALL_ENEMIES (immunity respected) + `unshakable_mountain` damage taken × 0.7, 6 s. No damage, interrupt, stun or pull.
+- **Generic engine:** when a unit dies, the `taunted` statuses it applied are removed from every foe. Another living taunter keeps its own hold.
+- **VFX:** `python3 tools/sprites/han_vfx.py` (amber / gold / bronze, normal blend, aren_vfx helpers) → 10 `fx-han-*` strips, then `npm run sprites:optimize`.
+  - Basic: staff arc on the caster (`attackFx`).
+  - S1: downward trail (STRIKE_START) + golden burst with stone chips and a ground shockwave on the target.
+  - S2: rising burst (CHARGE_START) + `statusFx.iron_body` soft flame loop over the body.
+  - Ult: charge at the feet + a three-peak mountain silhouette rising behind Han + a flat taunt pulse from the staff foot. `appliedStatusFx.taunted` puts a chevron pulse only on foes that really got the taunt. `statusFx.unshakable_mountain` is an angular mountain-contour loop behind Han, distinct from Iron Body.
+  - **Scale note:** FX width = w × PX_TO_CELL × scale × FX_SCALE (1.5), so `scale 4/9` = 2/3 atlas px per drawn px. The mountain and pulse use 2/3.
+- **Specs:** `battle/engine/iron-wanderer.spec.ts` (kit, real interrupt on a casting mage, no-interrupt plain hit, Iron Body refresh, taunt all / immunity / expiry / release on death, Iron Body + DR coexisting, VFX bindings). The `hero-combat` interrupt-carrier list gains `han.skill`. Karma 1289/1289. Preview: `docs/reviews/han-vfx/`.
+
 ## Fei — Archer · Fivefold Spirit Arrow — Claude, 2026-12-07
 
 User spec "ELDERVANE TOWER — HERO SPECIFICATION # FEI" plus iloveimg-compressed_27.zip. Fei is hero 18, `fei` / เฟย: 1★, Chinese Wuxia, existing **archer** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass.

@@ -647,6 +647,39 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
       },
     },
   },
+  // Han — The Iron Wanderer (user 2026-12-07 spec, 2★ Tank; tank class ids / rank tables, values provisional until the
+  // Patch 1 balance pass): staff fighter who holds attention. No heal / shield / revive / cleanse / reflect / counter.
+  han: {
+    id: 'han', cls: 'tank', identity: 'Tank · Taunt · Self DEF · Interrupt · Damage Reduction',
+    kit: {
+      ...tank,
+      attack: { ...tank.attack, label: 'Staff Strike' },
+      // S1 Mountain Breaker: one heavy downward staff strike on the current target + the existing cast interrupt
+      // (interruptible casts only, boss / Break rules as usual). No AoE, knockback, stun, DEF cut or follow-up
+      skill: {
+        ...tank.skill2, slot: 'skill', name: 'กระบองทลายภูผา', label: 'Mountain Breaker', range: 1, movement: undefined,
+        target: 'CASTING_INTERRUPTIBLE', fallback: ['CURRENT'],
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 2.2, interrupt: true, breakPower: 60 }],
+        ai: { tier: 'INTERRUPT' },
+      },
+      // S2 Iron Body: DEF up on himself only (iron_body ×1.4, 6 s, re-cast refreshes)
+      skill2: {
+        ...tank.skill, slot: 'skill2', name: 'กายาเหล็ก', label: 'Iron Body', cooldown: 10, target: 'SELF',
+        effects: [{ type: 'APPLY_STATUS', status: 'iron_body', to: 'SELF' }],
+        ai: { tier: 'NORMAL', enemyWithin: 2 },
+      },
+      // Ult Unshakable Mountain: taunt every eligible living enemy (immunity respected) for 4 s + damage reduction on
+      // himself (unshakable_mountain ×0.7 damage taken, 6 s). No damage / interrupt / stun / pull
+      ult: {
+        ...tank.ult, name: 'ภูผามิอาจสั่นคลอน', label: 'Unshakable Mountain', target: 'SELF',
+        effects: [
+          { type: 'APPLY_STATUS', status: 'taunted', to: 'AREA', area: 'ALL_ENEMIES', center: 'SELF', team: 'ENEMY', duration: 4 },
+          { type: 'APPLY_STATUS', status: 'unshakable_mountain', to: 'SELF' },
+        ],
+        ai: { tier: 'NORMAL', enemyWithin: 2 },
+      },
+    },
+  },
   bailong: {
     id: 'bailong', cls: 'fighter', identity: 'Spear Lancer · Line Pierce · Sweep · Three-strike Finisher',
     kit: {

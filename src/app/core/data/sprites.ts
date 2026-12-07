@@ -1129,6 +1129,40 @@ export const SHEETS: Record<string, SheetDef> = {
         impact: { hitStopMs: 0, shakePx: 2, shakeMs: 80 } },
     },
   },
+  'hero-han.png': {
+    // Han — The Iron Wanderer (user 2026-12-07, assets/heroes/Han → tools/sprites/han.py): painted, 260 × 200 cells, feet
+    // 15 px above the cell bottom, idle body 80 px. Painted white sweep arcs keyed out of the frames; VFX drawn in code
+    // (tools/sprites/han_vfx.py, amber / gold / bronze). Staff foot at the Ult plant: +28 atlas px ahead of the root.
+    cols: 29, rows: 8, cellW: 260, cellH: 200,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -25], staffFoot: [35, 27.5] },
+    attackFx: ['hn-atk-arc'],
+    fx: { skill: ['hn-s1-trail', 'hn-s1-hit'], skill2: ['hn-s2-burst'], ult: ['hn-ult-charge', 'hn-ult-mountain', 'hn-ult-pulse'] },
+    statusFx: { iron_body: { loop: 'hn-s2-aura' }, unshakable_mountain: { loop: 'hn-ult-aura' } },
+    // the taunt pulse shows only on enemies that really received the taunt (immune foes never get a buff event)
+    appliedStatusFx: { taunted: 'hn-ult-taunt' },
+    anims: {
+      idle: { row: 0, frames: 17, ms: 120 },
+      walk: { row: 1, frames: 10, ms: 60, pace: runPace(10, 60) },
+      hurt: { row: 2, frames: 14, ms: 35 },
+      // Staff Strike: wind-up → one sweep (source F6–F8) → the hit 0.36 s → hold → return · 0.81 s
+      attack: { row: 3, frames: 18, ms: 45, events: { DAMAGE: 8, RECOVERY_START: 10 } },
+      die: { row: 4, frames: 21, ms: 65 },
+      // Mountain Breaker: grip → staff overhead (anticipation hold) → fast downward smash → ground contact 0.81 s =
+      // damage + interrupt → heavy follow-through → back to stance · 1.56 s
+      skill: { row: 5, frames: 25, ms: 60, seq: Array.from({ length: 25 }, (_, i) => i),
+        steps: [60, 60, 55, 50, 50, 50, 70, 90, 110, 35, 35, 35, 35, 35, 40, 110, 70, 70, 70, 70, 70, 70, 70, 70, 80],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 8, STRIKE_START: 9, DAMAGE: 15, RECOVERY_START: 18 },
+        impact: { hitStopMs: 60, shakePx: 5, shakeMs: 150 } },
+      // Iron Body: guard → clench → tense = DEF buff 0.33 s → hold → relax · 1.1 s
+      skill2: { row: 6, frames: 20, ms: 55, events: { CAST_START: 0, CHARGE_START: 3, SKILL_ACTIVATE: 6, DAMAGE: 6, RECOVERY_START: 15 } },
+      // Unshakable Mountain: raise the staff → overhead hold (charge) → plant 0.82 s = taunt all + damage reduction →
+      // defensive hold → lift the staff → stance · 2.3 s (the buffs outlast the clip)
+      ult: { row: 7, frames: 29, ms: 70, seq: Array.from({ length: 29 }, (_, i) => i),
+        steps: [70, 70, 70, 70, 70, 70, 70, 70, 260, 120, 80, 90, 90, 90, 90, 90, 90, 90, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60],
+        events: { CAST_START: 0, CHARGE_START: 2, CHARGE_PEAK: 8, SKILL_ACTIVATE: 9, DAMAGE: 9, RECOVERY_START: 18 },
+        eventFeel: { SKILL_ACTIVATE: { shakePx: 6, shakeMs: 220, zoomPct: 3 } } },
+    },
+  },
   'hero-bailong.png': {
     // v4 rework (user 2026-12-04, assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py): painted, motions only (no VFX
     // layer yet — trails / crescent / dust painted into the motion sheets stay in the frames). 240 × 230 cells, feet
@@ -1359,7 +1393,7 @@ export const FX: Record<string, FxDef> = {
   },
   'ar-s2-aura': {
     file: 'fx-aren-s2-aura.png', frames: 24, w: 180, h: 220, frameMs: 50, at: 'self',
-    pivot: [0.5, 120 / 220], dx: -18.75, dy: -22.5, scale: 2 / 3, attach: true, opacity: 0.75,
+    pivot: [0.5, 120 / 220], dx: -18.75, dy: -22.5, scale: 2 / 3, attach: true, opacity: 0.9,
   },
   // Golden Omnislash (tools/sprites/aren_vfx.py): Aren's body sits 15 atlas px left of the cell centre, feet +22 px
   // Lysa VFX (user 2026-12-06, tools/sprites/lysa_vfx.py): drawn at 1.5 × atlas px (scale 2 / 3), normal blending
@@ -1388,6 +1422,33 @@ export const FX: Record<string, FxDef> = {
     muzzle: [35, -20.75] },
   'fe-ult-hit': { file: 'fx-fei-ult-hit.png', frames: 12, w: 100, h: 100, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
     dy: -25, scale: 2 / 3, particles: [{ name: 'sparks', colors: [0x78ebaa, 0xfaf8e1, 0xffd76e], count: 10 }] },
+  // Han VFX (user 2026-12-07, tools/sprites/han_vfx.py): drawn at 1.5 × atlas px (scale 4 / 9 — width = w × PX_TO_CELL × scale × FX_SCALE), normal blending, the
+  // canvas pivot = Han's feet (or the ground point of a hit)
+  'hn-atk-arc': { file: 'fx-han-atk-arc.png', frames: 10, w: 210, h: 150, frameMs: 35, at: 'self', delayMs: 225,
+    pivot: [60 / 210, 140 / 150], dy: 27.5, scale: 2 / 3, attach: true },
+  'hn-s1-trail': { file: 'fx-han-s1-trail.png', frames: 12, w: 210, h: 240, frameMs: 30, at: 'self', event: 'STRIKE_START',
+    pivot: [70 / 210, 225 / 240], dy: 27.5, scale: 2 / 3, attach: true },
+  'hn-s1-hit': { file: 'fx-han-s1-hit.png', frames: 14, w: 180, h: 150, frameMs: 40, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 120 / 150], dx: -20, dy: 27.5, scale: 5 / 9,
+    particles: [{ name: 'debris', colors: [0x96805f, 0x6e4b2d], count: 8, scale: 0.7 }, { name: 'sparks', colors: [0xffd25f, 0xffa528], count: 10 }] },
+  'hn-s2-burst': { file: 'fx-han-s2-burst.png', frames: 16, w: 140, h: 190, frameMs: 40, at: 'self', event: 'CHARGE_START',
+    pivot: [0.5, 175 / 190], dy: 27.5, scale: 5 / 9, attach: true },
+  // loops while iron_body lasts (statusFx): soft flames hugging the body, drawn over the character, low intensity
+  'hn-s2-aura': { file: 'fx-han-s2-aura.png', frames: 24, w: 140, h: 190, frameMs: 60, at: 'self',
+    pivot: [0.5, 175 / 190], dy: 27.5, scale: 4 / 9, attach: true, opacity: 0.75 },
+  'hn-ult-charge': { file: 'fx-han-ult-charge.png', frames: 20, w: 200, h: 210, frameMs: 40, at: 'self', event: 'CHARGE_START',
+    layer: 'under', pivot: [0.5, 190 / 210], dy: 27.5, scale: 4 / 9, attach: true, particles: ['ember-rise'] },
+  'hn-ult-mountain': { file: 'fx-han-ult-mountain.png', frames: 26, w: 320, h: 260, frameMs: 45, at: 'self', event: 'SKILL_ACTIVATE',
+    layer: 'under', pivot: [0.5, 240 / 260], dy: 27.5, scale: 4 / 9 },
+  // the outward pulse = the taunt going out (no damage), from the staff foot
+  'hn-ult-pulse': { file: 'fx-han-ult-pulse.png', frames: 18, w: 420, h: 170, frameMs: 40, at: 'self', event: 'SKILL_ACTIVATE',
+    layer: 'under', pivot: [0.5, 140 / 170], dx: 35, dy: 27.5, scale: 4 / 9,
+    particles: [{ name: 'debris', colors: [0x96805f, 0x6e4b2d], count: 12 }, { name: 'dust', colors: [0xb48c5a], count: 8 }] },
+  'hn-ult-taunt': { file: 'fx-han-ult-taunt.png', frames: 14, w: 90, h: 90, frameMs: 40, at: 'target',
+    dy: -40, scale: 4 / 9, attach: true },
+  // loops while unshakable_mountain lasts (statusFx): angular mountain contours behind the body (distinct from Iron Body)
+  'hn-ult-aura': { file: 'fx-han-ult-aura.png', frames: 24, w: 170, h: 200, frameMs: 70, at: 'self',
+    layer: 'under', pivot: [0.5, 185 / 200], dy: 27.5, scale: 4 / 9, attach: true, opacity: 0.85 },
   'ly-bolt': { file: 'fx-lysa-bolt.png', frames: 6, w: 66, h: 40, frameMs: 60, at: 'target', angle0: 0, scale: 2 / 3,
     muzzle: [112.5, -29.75] },
   'ly-atk-flare': { file: 'fx-lysa-atk-flare.png', frames: 8, w: 48, h: 48, frameMs: 35, at: 'self', delayMs: 280,

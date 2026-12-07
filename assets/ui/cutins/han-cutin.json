@@ -1,0 +1,10 @@
+{
+  "source": "assets/ui/cutins/han-cutin.png",
+  "file": "public/ui/cutins/han-cutin.webp",
+  "w": 1899,
+  "h": 828,
+  "hero": "ฮั่น",
+  "skill": "ภูผามิอาจสั่นคลอน",
+  "source_sha256": "2492d82b33b378e4030ebce0f17017684fa3314e5dc0597fc1e5233966c20441",
+  "runtime_sha256": "aeba75bda33ed00f2856cd4cbf1656a886e5757482d7ecb0f950b10a20145db4"
+}

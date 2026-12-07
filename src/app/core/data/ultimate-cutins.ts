@@ -47,6 +47,8 @@ export const ULTIMATE_CUTINS: Readonly<Record<string, UltimateCutinArt>> = {
     bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
   fei: { ...plate('fei', '#b8f0a0'), file: 'ui/cutins/fei-cutin.webp', ratio: '1899 / 828',
     bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
+  han: { ...plate('han', '#ffc65a'), file: 'ui/cutins/han-cutin.webp', ratio: '1899 / 828',
+    bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
   yuezheng: lockedPlate('yuezheng', '#ffbd55', 1899, 828),
   moye: lockedPlate('moye', '#ff5267', 1899, 828),
   tangxun: lockedPlate('tangxun', '#78e5ae', 1899, 828),
