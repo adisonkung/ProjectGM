@@ -165,6 +165,7 @@ The user supplied a painted Bai Long set (`iloveimg-compressed_18.zip`) to repla
   - Review clips: `docs/reviews/bailong-s1-s2-vfx/`.
 - **Known gap:** idle and hurt are drawn upright, while every combat sheet starts in a spear-forward stance. The pose switches with a cut.
 - **Specs:** `bailong.spec.ts` was rewritten for v4. The `battle-fullscreen` preload case now uses Kael. Karma 1231/1231 passes.
+
 ## Guild — Claude, 2026-12-03
 
 User picked canvas design B "Guild Keep" (premium pass, hub = overview + today's to-dos) and asked to put it in the game with a Home menu slot next to the Sky Isle.
