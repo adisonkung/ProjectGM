@@ -7,6 +7,13 @@ New hero `aren` (1★, existing Fighter class). The user's sheets are in `assets
 ## Bai Long v4 rework — Claude, 2026-12-04
 
 The user's painted Bai Long set replaces the old pixel-art character. Sources are in `assets/heroes/BaiLong/v4` (do not edit). `python3 tools/sprites/bailong_v4.py` bakes the atlas, portrait and banner; run `npm run sprites:optimize` afterwards. The pass covers motions only, so no skill VFX are bound. The trails, crescent and dust painted into the motion sheets remain. The Ultimate is one combo built from both ult sheets: a short charge crouch, a twirl (hit 1), a thrust (hit 2), then a leap and ground slam (hit 3). Kit values and damage weights are unchanged. Based on `origin/master` `ec1b4e8`; not merged.
+## Shorter Equipment Hunt — Claude, 2026-12-03
+
+User: daily dungeons with 4 waves took too long; 2–3 waves is enough, and the boss should show up. Only Equipment Hunt had 3–4 waves (Training = timed survival, Ascension = boss duel, Trial = one Echo fight).
+- Hunt I–II = 2 waves, III–V = 3 waves with 2–3 reinforcement groups each (was 3/3/4/4/4 with 4–6). The last wave always opens with the Ancient Forge Guardian (`HUNT_BOSS`, `ancient_forge_guardian@alpha_wolf`). Before this the boss walked in as the last reinforcement.
+- The three treasure carriers spread over the waves (`toTreasure`: carrier k → wave k % waves). The 3-carrier count, drops and rewards are unchanged. `HUNT_TARGET_TIME` is now 60/75/95/105/135.
+- `balance 30 rec --farm=hunt_*` before → after (AUTO): I 82→45 s · II 100→55 · III 135→75 · IV 124→82 · V 186→110. Win rates: I–II 100 %, III 100→97, IV 100→87 (TACTICAL 90), V 23→53 (TACTICAL 17→37). Deaths per run rose (about 1–2). Provisional, not a balance pass.
+- Spec in `dungeon-monsters.spec.ts`. That file fails one existing role-variant case when run alone, even before this change; the full suite passes (1244).
 
 ## Aurora City on Sky Island — Codex, 2026-12-03
 

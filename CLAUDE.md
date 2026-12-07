@@ -16,6 +16,14 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Shorter Equipment Hunt — Claude, 2026-12-03
+
+User: daily dungeons with 4 waves took too long; 2–3 waves is enough, and the boss should show up. Only Equipment Hunt had 3–4 waves (Training = timed survival, Ascension = boss duel, Trial = one Echo fight).
+- Hunt I–II = 2 waves, III–V = 3 waves with 2–3 reinforcement groups each (was 3/3/4/4/4 with 4–6). The last wave always opens with the Ancient Forge Guardian (`HUNT_BOSS`, `ancient_forge_guardian@alpha_wolf`). Before this the boss walked in as the last reinforcement.
+- The three treasure carriers spread over the waves (`toTreasure`: carrier k → wave k % waves). The 3-carrier count, drops and rewards are unchanged. `HUNT_TARGET_TIME` is now 60/75/95/105/135.
+- `balance 30 rec --farm=hunt_*` before → after (AUTO): I 82→45 s · II 100→55 · III 135→75 · IV 124→82 · V 186→110. Win rates: I–II 100 %, III 100→97, IV 100→87 (TACTICAL 90), V 23→53 (TACTICAL 17→37). Deaths per run rose (about 1–2). Provisional, not a balance pass.
+- Spec in `dungeon-monsters.spec.ts`. That file fails one existing role-variant case when run alone, even before this change; the full suite passes (1244).
+
 ### Shared Home toolbar · Desktop
 
 - `HomeToolbarComponent` renders the same wallet, illustrated controls and notification badges on Home, collection headers and the desktop app shell. Each page keeps its modal handlers. The collection header still accepts island tools and the summon seal balance. The root shell loads its toolbar on demand and hides with the rest of the shell during full-screen combat.

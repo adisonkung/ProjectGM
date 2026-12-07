@@ -60,6 +60,16 @@ describe('Special-dungeon monsters: data', () => {
     for (const n of [1, 2, 3, 4, 5]) expect(spawnIds(`hunt_${n}`).filter(id => id === 'relic_scavenger@coin_kobold').length).toBe(3);
   });
 
+  it('Equipment Hunt is short (≤ 3 waves) and the last wave opens with the Forge Guardian boss', () => {
+    for (const n of [1, 2, 3, 4, 5]) {
+      const waves = FARM_BY_ID[`hunt_${n}`].stage.waveDefs!;
+      expect(waves.length).withContext(`hunt_${n}`).toBeLessThanOrEqual(3);
+      const last = waves[waves.length - 1].spawns.map(sp => sp.monsterId);
+      expect(last).withContext(`hunt_${n}`).toContain('ancient_forge_guardian@alpha_wolf');
+      expect(MONSTERS['ancient_forge_guardian@alpha_wolf']).toBeDefined();
+    }
+  });
+
   it('a role variant keeps the replaced monster\'s HP / DEF / damage per second, the design\'s look and skills', () => {
     const v = MONSTERS[variantId('straw_recruit', 'goblin_fighter')];
     const src = MONSTERS['goblin_fighter'];
