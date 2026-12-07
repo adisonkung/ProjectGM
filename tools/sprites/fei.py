@@ -13,6 +13,7 @@ Sources (palette PNG, reading order, every sheet faces right):
   skill2.png        8 × 7 of 1024 · Piercing Shot: deep draw F8–F19 → release F21 → recoil → lowered bow
   ultimate.png      8 × 7 of 1024 · stand → kneel F11–F15 → drawn hold F16–F40 → release F43 → recoil → rise F50–F55
   banner.png, portrait.png (เฟยในป่าไผ่ยามแสงทอง)
+  icon_skill1.png, icon_skill2.png, icon_ultimate.png (user 2026-12-07, iloveimg-compressed_28.zip; icon_ulti.png renamed)
 Flying arrows and the S2 glow / release flash painted into the sheets are removed (only the body component that
 touches the feet is kept, plus the S2 bright-flash key): projectiles and VFX are separate assets (fei_vfx.py).
 
@@ -143,9 +144,12 @@ def extent(frame: np.ndarray, scale: float, anchor):
 
 
 def ui_art(src: Path, public: Path) -> list:
-    """portrait (≤ 768), banner (≤ 1600) — full composition, aspect kept"""
+    """portrait (≤ 768), banner (≤ 1600), skill icons (160) — full composition, aspect kept"""
     out = []
-    for name, dest, limit in (('portrait.png', 'portraits/fei.webp', 768), ('banner.png', 'banners/fei.webp', 1600)):
+    items = (('portrait.png', 'portraits/fei.webp', 768), ('banner.png', 'banners/fei.webp', 1600),
+             ('icon_skill1.png', 'skills/fei-s1.webp', 160), ('icon_skill2.png', 'skills/fei-s2.webp', 160),
+             ('icon_ultimate.png', 'skills/fei-ult.webp', 160))
+    for name, dest, limit in items:
         im = Image.open(src / name).convert('RGB')
         im.thumbnail((limit, limit), Image.Resampling.LANCZOS)
         path = public / dest

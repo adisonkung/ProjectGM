@@ -12,7 +12,7 @@ Ult Fivefold Spirit · fe-ult-charge  jade wind ribbons + rising motes around th
 Arrow               · fe-ult-flash   release flash at the bow, every shot
                     · fe-ult-arrow   spiritual energy arrow (ivory-jade core, emerald sheath, gold edge, long trail)
                     · fe-ult-hit     sharp jade burst + ivory-gold core + wind cuts, every arrow
-Icons (until the art arrives): skills/fei-{s1,s2,ult}.webp
+Icons: skills/fei-{s1,s2,ult}.webp only when assets/heroes/Fei has no icon art (user icons arrived 2026-12-07 → fei.py)
 
 Normal blending with a darker rim (light additive colours vanish on the bright grass maps). Drawn at 1.5 × atlas
 pixels (FxDef scale 2/3), supersampled ×3.
@@ -389,6 +389,9 @@ def main():
         strip(frames).save(f'{out}/{name}')
         print(name, len(frames), frames[0].size)
     (public / 'skills').mkdir(parents=True, exist_ok=True)
+    # the supplied icons (fei.py) win; these code-drawn ones only fill in when the art is missing
+    if (Path('assets/heroes/Fei') / 'icon_skill1.png').exists():
+        return
     for k in ('s1', 's2', 'ult'):
         icon(k).save(public / 'skills' / f'fei-{k}.webp', 'WEBP', quality=92, method=6)
 

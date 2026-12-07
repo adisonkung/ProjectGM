@@ -1,0 +1,10 @@
+{
+  "source": "assets/ui/cutins/fei-cutin.png",
+  "file": "public/ui/cutins/fei-cutin.webp",
+  "w": 1899,
+  "h": 828,
+  "hero": "เฟย",
+  "skill": "ศรปราณห้าทิศ",
+  "source_sha256": "4b944912cadffeb83e518bd2c805574fae92255624256ac3de427d66180b2dfc",
+  "runtime_sha256": "0dbfa0ae45db9a6e520df1bca8b83a12f78e2bf62162ec60da031ced06697d1d"
+}
