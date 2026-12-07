@@ -76,6 +76,8 @@ export class StageFlow {
   damageTaken = 0;
 
   private advance = { from: 0, to: 0, duration: 0 };
+  /** camera follow of the current advance (seconds since it started; null = no advance running / caught up) */
+  private camTime: number | null = null;
   private regroupSpeed = new Map<number, number>();
   private regroupReady = new Set<number>();
   private entering: { id: number; fromX: number; toX: number }[] = [];
@@ -171,10 +173,12 @@ export class StageFlow {
         break;
       case BattlePhase.ADVANCING:
         this.tickTransitionTimers(dt);
+        this.followCamera(dt);
         this.updateAdvance();
         break;
       case BattlePhase.REGROUPING:
         this.tickTransitionTimers(dt);
+        this.followCamera(dt);
         this.updateRegroup(dt);
         break;
     }
@@ -458,6 +462,7 @@ export class StageFlow {
     const to = from + this.rules.advanceDistance;
     const duration = this.rules.advanceDistance / Math.max(0.1, this.rules.advanceSpeed);
     this.advance = { from, to, duration };
+    this.camTime = 0;
     this.setPhase(BattlePhase.ADVANCING);
     for (const h of getActiveBattlefieldHeroes(this.host.units)) {
       h.targetId = null;
@@ -472,13 +477,25 @@ export class StageFlow {
     const origin = from + (to - from) * smooth(t);
     const delta = origin - this.formation.originPosition;
     this.formation.originPosition = origin;
-    this.cameraX = origin;
     // living heroes march with the party (no teleport); DEAD_HIDDEN heroes stay behind (they aren't in the world)
     for (const h of getActiveBattlefieldHeroes(this.host.units)) h.x += delta;
     if (t >= 1) {
       this.host.emit({ type: 'ADVANCE_COMPLETED', origin });
       this.startRegroup();
     }
+  }
+
+  /**
+   * The camera follows an advance `cameraLag` s late (user 2026-12-06): the party first runs ahead on screen, then the
+   * scene scrolls after it and they settle into position — same easing and length as the march itself.
+   */
+  private followCamera(dt: number): void {
+    if (this.camTime == null) return;
+    this.camTime += dt;
+    const { from, to, duration } = this.advance;
+    const t = clamp((this.camTime - this.rules.cameraLag) / Math.max(1e-6, duration), 0, 1);
+    this.cameraX = from + (to - from) * smooth(t);
+    if (t >= 1) this.camTime = null;
   }
 
   private startRegroup(): void {
@@ -518,13 +535,14 @@ export class StageFlow {
     // readiness ignores dead heroes: only the living (and reviving) must reach their anchors
     const notReady = heroes.filter(h => !this.regroupReady.has(h.id)).map(h => h.id);
     const timedOut = this.phaseTime >= this.rules.maxRegroupDuration;
-    if ((!notReady.length && this.phaseTime >= this.rules.minRegroupDuration) || timedOut) {
+    if ((!notReady.length && this.phaseTime >= this.rules.minRegroupDuration && this.camTime == null) || timedOut) {
       this.host.emit({ type: 'REGROUP_COMPLETED', timedOut: notReady.length > 0, notReady });
       this.readyNextWave();
     }
   }
 
   private readyNextWave(): void {
+    if (this.camTime != null) { this.cameraX = this.advance.to; this.camTime = null; }
     this.setPhase(BattlePhase.NEXT_WAVE_READY);
     this.waveIndex++;
     this.spawnWave(this.waveIndex, true);

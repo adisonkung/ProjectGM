@@ -39,6 +39,16 @@ export const ULTIMATE_CUTINS: Readonly<Record<string, UltimateCutinArt>> = {
     layers: ['ui/cutins/bailong-water-wake.webp', 'ui/cutins/bailong-water-spray.webp'],
     left: '47%', top: '48.5%', width: '28%', titleSize: '4.3cqw',
     nameLeft: '49.2%', nameTop: '63.2%', nameWidth: '23.8%', nameHeight: '8.4%', embeddedNameFrame: true },
+  // Aren (user 2026-12-05, aren-cutin.zip): baked title + name badge, same layout as Bai Long, no extra aura layers
+  aren: { ...plate('aren', '#ffd27a'), file: 'ui/cutins/aren-cutin.webp', ratio: '1899 / 828',
+    bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
+  // Lysa (user 2026-12-06, iloveimg-compressed_25.zip): baked title + name badge, same layout as Aren
+  lysa: { ...plate('lysa', '#9ff0c4'), file: 'ui/cutins/lysa-cutin.webp', ratio: '1899 / 828',
+    bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
+  fei: { ...plate('fei', '#b8f0a0'), file: 'ui/cutins/fei-cutin.webp', ratio: '1899 / 828',
+    bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
+  han: { ...plate('han', '#ffc65a'), file: 'ui/cutins/han-cutin.webp', ratio: '1899 / 828',
+    bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
   yuezheng: lockedPlate('yuezheng', '#ffbd55', 1899, 828),
   moye: lockedPlate('moye', '#ff5267', 1899, 828),
   tangxun: lockedPlate('tangxun', '#78e5ae', 1899, 828),

@@ -561,27 +561,147 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
       },
     },
   },
+  // Aren (user 2026-12-05, 1★ Swordsman — Melee Physical DPS, existing Fighter class ids / cooldowns / rank tables;
+  // numbers provisional until the roster balance pass). S1 one upward slash · S2 ATK buff on himself (refresh, no
+  // stacking) · Ult Golden Omnislash = 5 teleport strikes, each on a random living enemy from a random free side,
+  // one of four strike clips at random (the 5th = the S1 rising slash as the finisher), 20 % of the multiplier per
+  // strike (own crit roll), then back home.
+  aren: {
+    id: 'aren', cls: 'fighter', identity: 'Swordsman · Melee Physical DPS · Battle Spirit · Golden Omnislash',
+    kit: {
+      ...fighter,
+      skill: {
+        ...fighter.skill, name: 'ฟันเสยฟ้า', label: 'Rising Slash', range: 1, target: 'CURRENT',
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 2.0 }], ai: { tier: 'NORMAL' },
+      },
+      skill2: {
+        ...fighter.skill2, name: 'จิตวิญญาณนักรบ', label: 'Battle Spirit', target: 'SELF',
+        effects: [{ type: 'APPLY_STATUS', status: 'battle_spirit', to: 'SELF' }], ai: { tier: 'NORMAL' },
+      },
+      ult: {
+        ...fighter.ult, name: 'ประกายดาบห้าทิศ', label: 'Golden Omnislash', range: Infinity, target: 'NEAREST_ENEMY',
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 3.0 }], ai: { tier: 'NORMAL', minTargets: 1 },
+        repeat: { count: 5, gap: 0, weights: [0.2, 0.2, 0.2, 0.2, 0.2], keepAfterKill: true },
+        // user 2026-12-05: the straight thrust (omni4) is out of the pool; the 5th strike always closes with the S1
+        // rising slash (`omniFinal`)
+        teleportStrikes: { clips: ['omni1', 'omni2', 'omni3', 'omni5'], finisher: 'omniFinal', gap: 0.02 },
+      },
+    },
+  },
+  // Lysa (user 2026-12-06, "ELDERVANE TOWER — HERO SPECIFICATION # LYSA"): 2★ Healer / Support. Values provisional
+  // until the Patch 1 balance pass. Basic Magic Bolt (no Heal Bolt) · S1 Mend = one immediate heal on the lowest HP %
+  // living ally (self included), never at full HP · S2 Guard Blessing = DEF up on a Tank first (lowest HP % Tank),
+  // else the lowest HP % ally, refresh only · Ult Second Prayer = revive ONE fallen ally at 35 % (Tank → Healer → DPS,
+  // ties to the earliest defeated), never cast with nobody down · Emergency Self-Revival: lethal damage with a full
+  // gauge → back at 35 %, the gauge spent, once per battle.
+  lysa: {
+    id: 'lysa', cls: 'healer', identity: 'Healer / Support · Single Heal · Tank Guard · Ally Revival · Emergency Self-Revival',
+    kit: {
+      attack: { ...magicBolt, name: 'ลูกเวท', label: 'Magic Bolt' },
+      skill: {
+        ...healer.skill, name: 'เวทรักษา', label: 'Mend', target: 'LOWEST_HP_ALLY', range: Infinity, delivery: 'INSTANT',
+        effects: [{ type: 'HEAL', area: 'PRIMARY', atk: 2.0, maxHpPct: 0.08 }],
+        ai: { tier: 'HEAL', allyHpBelow: 0.85, emergencyHpBelow: 0.4 },
+      },
+      skill2: {
+        ...healer.skill2, name: 'พรแห่งการปกป้อง', label: 'Guard Blessing', target: 'LOWEST_HP_CLASS_ALLY', targetClass: 'tank',
+        fallback: ['LOWEST_HP_ALLY'], range: Infinity, delivery: 'INSTANT',
+        effects: [{ type: 'APPLY_STATUS', status: 'guard_blessing', to: 'PRIMARY' }],
+        ai: { tier: 'NORMAL' },
+      },
+      ult: {
+        ...healer.ult, name: 'คำอธิษฐานแห่งชีวิต', label: 'Second Prayer', target: 'SELF', range: Infinity, delivery: 'INSTANT',
+        effects: [{ type: 'REVIVE', hpPct: 0.35, count: 1, delay: 0.55, priority: { classes: ['tank', 'healer'] } }],
+        ai: { tier: 'HEAL', whenAllyDead: true },
+      },
+      emergencyRevive: { hpPct: 0.35, recovery: 0.5 },
+    },
+  },
+  // Fei — The Wandering Bow (user 2026-12-07 spec, 1★ Archer; class ids / cooldowns / rank tables, values provisional
+  // until the Patch 1 balance pass): rapid random volleys + one heavy shot. No buffs / debuffs / CC / penetration.
+  fei: {
+    id: 'fei', cls: 'archer', identity: 'Ranged DPS · Rapid Fire · Random-Target Multi-Hit',
+    kit: {
+      ...archer,
+      attack: { ...archer.attack, label: 'Arrow Shot' },
+      // S1 Swift Volley: three quick draws, each arrow at its own random living enemy (repeats allowed, any row)
+      skill: {
+        ...archer.skill, name: 'ศรสามสาย', label: 'Swift Volley', target: 'RANDOM_ENEMY', range: Infinity,
+        delivery: 'PROJECTILE', repeat: { count: 3, gap: 0.2, retarget: 'RANDOM' },
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 0.65 }],
+        ai: { tier: 'NORMAL' },
+      },
+      // S2 Piercing Shot: one deep draw → one heavy arrow at the current target (focus rules as normal)
+      skill2: {
+        ...archer.skill2, name: 'ศรทะลวง', label: 'Piercing Shot', target: 'CURRENT', fallback: ['NEAREST_ENEMY'],
+        delivery: 'PROJECTILE', projectileSpeed: 1.5,
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 2.6 }],
+        ai: { tier: 'NORMAL' },
+      },
+      // Ult Fivefold Spirit Arrow: kneel → charge → five spirit arrows, each at its own random living enemy
+      ult: {
+        ...archer.ult, name: 'ศรปราณห้าทิศ', label: 'Fivefold Spirit Arrow', target: 'RANDOM_ENEMY', range: Infinity,
+        delivery: 'PROJECTILE', projectileSpeed: 1.4, repeat: { count: 5, gap: 0.2, retarget: 'RANDOM' },
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 0.65 }],
+        ai: { tier: 'NORMAL' },
+      },
+    },
+  },
+  // Han — The Iron Wanderer (user 2026-12-07 spec, 2★ Tank; tank class ids / rank tables, values provisional until the
+  // Patch 1 balance pass): staff fighter who holds attention. No heal / shield / revive / cleanse / reflect / counter.
+  han: {
+    id: 'han', cls: 'tank', identity: 'Tank · Taunt · Self DEF · Interrupt · Damage Reduction',
+    kit: {
+      ...tank,
+      attack: { ...tank.attack, label: 'Staff Strike' },
+      // S1 Mountain Breaker: one heavy downward staff strike on the current target + the existing cast interrupt
+      // (interruptible casts only, boss / Break rules as usual). No AoE, knockback, stun, DEF cut or follow-up
+      skill: {
+        ...tank.skill2, slot: 'skill', name: 'กระบองทลายภูผา', label: 'Mountain Breaker', range: 1, movement: undefined,
+        target: 'CASTING_INTERRUPTIBLE', fallback: ['CURRENT'],
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 2.2, interrupt: true, breakPower: 60 }],
+        ai: { tier: 'INTERRUPT' },
+      },
+      // S2 Iron Body: DEF up on himself only (iron_body ×1.4, 6 s, re-cast refreshes)
+      skill2: {
+        ...tank.skill, slot: 'skill2', name: 'กายาเหล็ก', label: 'Iron Body', cooldown: 10, target: 'SELF',
+        effects: [{ type: 'APPLY_STATUS', status: 'iron_body', to: 'SELF' }],
+        ai: { tier: 'NORMAL', enemyWithin: 2 },
+      },
+      // Ult Unshakable Mountain: taunt every eligible living enemy (immunity respected) for 4 s + damage reduction on
+      // himself (unshakable_mountain ×0.7 damage taken, 6 s). No damage / interrupt / stun / pull
+      ult: {
+        ...tank.ult, name: 'ภูผามิอาจสั่นคลอน', label: 'Unshakable Mountain', target: 'SELF',
+        effects: [
+          { type: 'APPLY_STATUS', status: 'taunted', to: 'AREA', area: 'ALL_ENEMIES', center: 'SELF', team: 'ENEMY', duration: 4 },
+          { type: 'APPLY_STATUS', status: 'unshakable_mountain', to: 'SELF' },
+        ],
+        ai: { tier: 'NORMAL', enemyWithin: 2 },
+      },
+    },
+  },
   bailong: {
     id: 'bailong', cls: 'fighter', identity: 'Spear Lancer · Line Pierce · Sweep · Three-strike Finisher',
     kit: {
       ...fighter,
       // ground-targeted areas (2026-10, user): fixed cells in front of Bai Long — every unit standing there is hit
       // (stacked units included), the VFX lands on the cell, never on a unit · multipliers = the class values
-      // S1 [main][main] — the 2 cells straight ahead, 180 % both
+      // S1 (user 2026-12-05): a dragon bolt shoots from the spear straight down the lane — the 3 cells ahead, 180 % each,
+      // each cell struck as the bolt reaches it (9 cells / s, matches fx-bailong-s1-bolt); the bolt fades over cells 4–5
       skill: {
         ...fighter.skill2, slot: 'skill', name: 'ทวนมังกรทะลวง', label: 'Dragon Thrust', range: 1,
-        effects: [{ type: 'DAMAGE', area: 'FRONT_LINE_2', primary: 1.8 }], ai: { tier: 'NORMAL', minTargets: 1 },
+        effects: [{ type: 'DAMAGE', area: 'FRONT_LINE_3', primary: 1.8, travel: 9 }], ai: { tier: 'NORMAL', minTargets: 1 },
       },
       // S2 the column in front (up / front / down), 170 % all
       skill2: {
         ...fighter.skill, slot: 'skill2', name: 'จันทร์กวาด', label: 'Sweeping Moon', range: 1,
         effects: [{ type: 'DAMAGE', area: 'FRONT_COLUMN_3', primary: 1.7 }], ai: { tier: 'HIGH_VALUE', minTargets: 1 },
       },
-      // Ult: front cell 280 % (main), splash 140 % above / below it and one cell further — 3 strikes 25 / 30 / 45 %
+      // Ult: front cell 280 % (main), splash 140 % above / below it and one cell further — 5 strikes (twirl ×2, fire breath ×2, slam) 10 / 12 / 15 / 18 / 45 %
       ult: {
         ...fighter.ult, name: 'ลำดับเก้ามังกร', label: 'Nine Dragon Sequence', range: 1,
         effects: [{ type: 'DAMAGE', area: 'FRONT_CROSS', primary: 2.8, secondary: 1.4 }], ai: { tier: 'NORMAL', minTargets: 1 },
-        repeat: { count: 3, gap: 0.5, weights: [0.25, 0.3, 0.45], keepAfterKill: true },
+        repeat: { count: 5, gap: 0.3, weights: [0.1, 0.12, 0.15, 0.18, 0.45], keepAfterKill: true },
       },
     },
   },

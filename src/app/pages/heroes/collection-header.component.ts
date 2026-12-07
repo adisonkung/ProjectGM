@@ -47,6 +47,7 @@ export class CollectionHeaderComponent {
     { path: '/armory', name: 'อุปกรณ์', icon: 'gear' },
     { path: '/tower', name: 'ผจญภัย', icon: 'daily' },
     { path: '/missions', name: 'ภารกิจ', icon: 'mission' },
+    { path: '/guild', name: 'กิลด์', icon: 'guild' },
     { path: '/account', name: 'ตั้งค่าและบัญชี', icon: 'settings' },
   ];
   soon(): void { this.notice.set('ฟังก์ชันนี้จะเปิดให้ใช้งานเร็ว ๆ นี้'); }

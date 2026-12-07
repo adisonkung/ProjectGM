@@ -16,6 +16,14 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Shorter Equipment Hunt — Claude, 2026-12-03
+
+User: daily dungeons with 4 waves took too long; 2–3 waves is enough, and the boss should show up. Only Equipment Hunt had 3–4 waves (Training = timed survival, Ascension = boss duel, Trial = one Echo fight).
+- Hunt I–II = 2 waves, III–V = 3 waves with 2–3 reinforcement groups each (was 3/3/4/4/4 with 4–6). The last wave always opens with the Ancient Forge Guardian (`HUNT_BOSS`, `ancient_forge_guardian@alpha_wolf`). Before this the boss walked in as the last reinforcement.
+- The three treasure carriers spread over the waves (`toTreasure`: carrier k → wave k % waves). The 3-carrier count, drops and rewards are unchanged. `HUNT_TARGET_TIME` is now 60/75/95/105/135.
+- `balance 30 rec --farm=hunt_*` before → after (AUTO): I 82→45 s · II 100→55 · III 135→75 · IV 124→82 · V 186→110. Win rates: I–II 100 %, III 100→97, IV 100→87 (TACTICAL 90), V 23→53 (TACTICAL 17→37). Deaths per run rose (about 1–2). Provisional, not a balance pass.
+- Spec in `dungeon-monsters.spec.ts`. That file fails one existing role-variant case when run alone, even before this change; the full suite passes (1244).
+
 ### Shared Home toolbar · Desktop
 
 - `HomeToolbarComponent` renders the same wallet, illustrated controls and notification badges on Home, collection headers and the desktop app shell. Each page keeps its modal handlers. The collection header still accepts island tools and the summon seal balance. The root shell loads its toolbar on demand and hides with the rest of the shell during full-screen combat.
@@ -37,6 +45,137 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 ### Ascension guardian art · Desktop
 
 - The Ascension Codex switches between the three left-facing guardian illustrations as the player changes guardian. Aegis uses the standing pose with the blue barrier. The Ascension rail uses a shared temple illustration, and the arena comes from the existing guardian-specific stage data.
+## Wave transition: run ahead + scrolling map — Claude, 2026-12-06
+
+User: in every mode with waves, after a wave the party runs forward a little, then into position, and the scene scrolls along (parallax).
+- Every map had become a fixed `cover` picture (`BackgroundDef.arena` in the field, `.battle-map-art` full screen), so the advance never showed. New `battle/field/pan-art.component.ts` (`app-pan-art`): the picture covers its box like `cover`, repeats to the sides as mirrored copies (no seam), two layers split at the horizon — above 0.45 × the camera, ground 1 × (feathered). Reads `--shift` / `--pan-cell`. The board now writes the interpolated `--shift` on its parent too, so the full-screen map pans smoothly.
+- `StageBattleRules.cameraLag` 0.5 s: the camera follows the advance late (`StageFlow.followCamera`), so the party visibly runs ahead, then the scene scrolls after them; regroup waits for the camera.
+- `ARENA_RULES` (daily dungeons, Skill Trial) now advance between waves like the story stages (was REGROUP_ONLY). Single-wave fights and survival (HOLD_POSITION) are unchanged.
+
+## Han — Tank · Unshakable Mountain — Claude, 2026-12-07
+
+User spec "ELDERVANE TOWER — HERO SPECIFICATION # HAN — THE IRON WANDERER" plus iloveimg-compressed_29.zip. Han is hero 19, `han` / ฮั่น: 2★, Chinese Wuxia staff fighter, existing **tank** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass.
+- **Sources:** `assets/heroes/Han/` (read-only): idle / hurt / death / skill2 8 × 7 of 512, run 6 × 6 of 512, basic_attack 5 × 5 of 1024, skill1 / ultimate 8 × 7 of 1024, portrait, banner, three icons. Cut-in `assets/ui/cutins/han-cutin.png` + manifest → `public/ui/cutins/han-cutin.webp`, `ULTIMATE_CUTINS.han` (Lysa layout, baked text).
+- **Bake:** `python3 tools/sprites/han.py` writes `hero-han.png`: 29 × 8 cells of 260 × 200, root (130, 185), idle body 80 px. Sheet scales (SIFT vs idle F0): run 0.95, hurt 1.0, death 0.96, basic 0.865, s1 0.855, s2 1.0, ult 0.845. Painted white / cream / grey arcs and ground spray are keyed out (low saturation, then the halo away from the opaque body, then the largest component). Basic F7 and ult F9–F12 are skipped because the painted arcs cover the body.
+  - Rows: idle 17 · walk 10 · hurt 14 · attack 18 (hit 0.36 s) · die 21 · S1 25 (contact 0.81 s, 1.56 s) · S2 20 (buff 0.33 s) · ult 29 (plant 0.82 s, 2.31 s).
+- **Kit:** basic Staff Strike (one melee hit) · S1 Mountain Breaker (id `shield_charge`): one 220 % hit on the current target plus the existing interrupt (Break 60). AI prefers an interruptible caster, else the current target. No AoE / knockback / stun · S2 Iron Body (id `provoke`, CD 10): `iron_body` DEF × 1.4, 6 s, REFRESH_DURATION, self only · Ult Unshakable Mountain (id `holy_fortress`): `taunted` 4 s on ALL_ENEMIES (immunity respected) + `unshakable_mountain` damage taken × 0.7, 6 s. No damage, interrupt, stun or pull.
+- **Generic engine:** when a unit dies, the `taunted` statuses it applied are removed from every foe. Another living taunter keeps its own hold.
+- **VFX:** `python3 tools/sprites/han_vfx.py` (amber / gold / bronze, normal blend, aren_vfx helpers) → 10 `fx-han-*` strips, then `npm run sprites:optimize`.
+  - Basic: staff arc on the caster (`attackFx`).
+  - S1: downward trail (STRIKE_START) + golden burst with stone chips and a ground shockwave on the target.
+  - S2: rising burst (CHARGE_START) + `statusFx.iron_body` soft flame loop over the body.
+  - Ult: charge at the feet + a three-peak mountain silhouette rising behind Han + a flat taunt pulse from the staff foot. `appliedStatusFx.taunted` puts a chevron pulse only on foes that really got the taunt. `statusFx.unshakable_mountain` is an angular mountain-contour loop behind Han, distinct from Iron Body.
+  - **Scale note:** FX width = w × PX_TO_CELL × scale × FX_SCALE (1.5), so `scale 4/9` = 2/3 atlas px per drawn px. The mountain and pulse use 2/3.
+- **Specs:** `battle/engine/iron-wanderer.spec.ts` (kit, real interrupt on a casting mage, no-interrupt plain hit, Iron Body refresh, taunt all / immunity / expiry / release on death, Iron Body + DR coexisting, VFX bindings). The `hero-combat` interrupt-carrier list gains `han.skill`. Karma 1289/1289. Preview: `docs/reviews/han-vfx/`.
+
+## Fei — Archer · Fivefold Spirit Arrow — Claude, 2026-12-07
+
+User spec "ELDERVANE TOWER — HERO SPECIFICATION # FEI" plus iloveimg-compressed_27.zip. Fei is hero 18, `fei` / เฟย: 1★, Chinese Wuxia, existing **archer** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass.
+- **Sources:** `assets/heroes/Fei/` (read-only): idle / run / hurt / death 8 × 7 of 512, basic_attack / skill2 / ultimate 8 × 7 of 1024, portrait (the bamboo-forest close-up), banner, and (iloveimg-compressed_28.zip) `icon_skill1/2.png` + `icon_ultimate.png` (shipped as `icon_ulti.png`) → `HERO_ART.fei` through `fei.py`. `fei_vfx.py` draws fallback icons only when that art is missing.
+- **Cut-in (user 2026-12-07):** `assets/ui/cutins/fei-cutin.png` + manifest → `public/ui/cutins/fei-cutin.webp` (`export_bailong_cutin.py`), `ULTIMATE_CUTINS.fei` = Lysa layout, baked text (ศรปราณห้าทิศ / เฟย). Checked in a real battle at 1440 and 844 wide: `docs/reviews/fei-vfx/cutin-1440.png`.
+- **Bake:** `python3 tools/sprites/fei.py` writes `hero-fei.png`: 43 × 8 cells of 220 × 190, root (110, 175), idle body 78 px. Sheet scales into idle space: run 1.86, hurt 1.95, death 1.92, basic 1.88, s2 1.77, ult 1.80. Flying arrows / sparks painted into the sheets are dropped (largest connected component only); the S2 painted glow frames (F13–F23) are skipped.
+  - **The basic sheet shoots several times (user 2026-12-07): cut to ONE shot** (draw → release F14 → settle, 14 frames, arrow 0.36 s). **S1 reuses that draw / release three times, fast** (23 × 40 ms, arrows 0.20 / 0.44 / 0.68 s).
+  - S2 deep draw → hold → release 0.66 s (19 frames, steps) · Ult kneel → drawn hold (charge 0.35–0.75 s) → five releases (source F43) with a quick re-draw, arrows 0.80 / 1.00 / 1.20 / 1.40 / 1.60 s → rise · 2.15 s.
+- **Kit:** basic Arrow Shot (one arrow) · S1 Swift Volley: 3 arrows × 65 %, each at its own random living enemy · S2 Piercing Shot: one 260 % arrow at the current target (no penetration / debuff / CC) · Ult Fivefold Spirit Arrow: 5 spirit arrows × 65 %, each random. Class ids / cooldowns / rank tables.
+- **Generic engine:** TargetRule `RANDOM_ENEMY` (any living targetable foe, ignores range and focus) + `repeat.retarget: 'RANDOM'` (every shot rolls its own living enemy at its spawn moment, repeats allowed, the dead drop out, no enemy left = the rest stop; the first shot keeps the cast's roll while it lives). A RANDOM_ENEMY cast leaves the basic target (`targetId`) alone.
+- **VFX:** `python3 tools/sprites/fei_vfx.py` (normal blend, ivory / jade / pale gold, imports aren_vfx helpers) → 11 `fx-fei-*` strips, then `npm run sprites:optimize`: wooden arrow · S1 swift arrow with jade wind streaks + cut-spark hit · S2 jade charge at the arrowhead + reinforced gold-headed arrow + burst · Ult jade wind ribbons (back + front) + per-shot bow flash + spirit arrow + per-arrow hit.
+- **Specs:** `battle/engine/swift-volley.spec.ts` (spec §13 cases) · roster spec includes `fei`. Karma 1276/1276. Preview: `docs/reviews/fei-vfx/`.
+
+## Lysa — Healer / Support · Second Prayer — Claude, 2026-12-06
+
+User spec "ELDERVANE TOWER — HERO SPECIFICATION # LYSA" plus iloveimg-compressed_25.zip. Lysa is hero 17, `lysa` / ไลซา: 2★, Classic Fantasy, existing **healer** class (no new class), added to `STARTER_BENCH` like Aren. All values are provisional until the Patch 1 balance pass.
+- **Sources:** `assets/heroes/Lysa/` (read-only): idle 8 × 7 of 512, run 6 × 6 of 512 (two strides), hurt/death/basic-attack 8 × 7 of 1024, skill1 7 × 7 of 512, skill2/ultimate 8 × 7 of 512, portrait, banner, S1 / S2 / Ult icons (S1 supplied separately, user 2026-12-06). No revival-recovery pose (user 2026-12-06: a VFX burst covers her and she is simply back).
+- **Bake:** `python3 tools/sprites/lysa.py` writes `hero-lysa.png`: 22 × 8 cells of 220 × 190, root (110, 175), idle body 78 px (staff excluded). Sheet scales into idle space: run 2.09, hurt 1.568, death 1.562, basic 1.70, s1 1.544, s2 2.085, ult 2.095. Rows: idle 19 · walk 16 · hurt 12 · attack 18 (bolt 0.32 s) · die 14 (the back-turned F0–F9 cut, user 2026-12-06) · Mend 13 (heal 0.22 s) · Guard 22 (buff 0.55 s) · ult 22 (prayer 0.72 s). Also portrait / banner / icons → `HERO_ART.lysa`.
+- **Cut-in:** `assets/ui/cutins/lysa-cutin.png` + manifest → `public/ui/cutins/lysa-cutin.webp` (`export_bailong_cutin.py`), `ULTIMATE_CUTINS.lysa` = Aren layout, baked text.
+- **Kit:** basic Magic Bolt (projectile, magic, no Heal Bolt) · S1 Mend: one immediate heal 200 % ATK + 8 % max HP on the lowest HP % living ally (self included), AI only below 85 % · S2 Guard Blessing: `guard_blessing` DEF × 1.35 for 6 s (REFRESH_DURATION) on the lowest HP % Tank, else the lowest HP % ally · Ult Second Prayer: REVIVE one ally at 35 % (`delay` 0.55 = the pillar burst), priority Tank → Healer → DPS, ties to the earliest defeated, follows the party revive limit, gauge/cooldowns of the revived ally untouched · Emergency Self-Revival: `emergencyRevive { hpPct 0.35, recovery 1 }`.
+- **Generic engine:** TargetRule `LOWEST_HP_CLASS_ALLY` + `SkillDefinition.targetClass` · `REVIVE.priority {classes}` + `SkillSystem.revivable()` + `BattleUnit.deathOrder` · a revive-only ultimate is never cast (AUTO or manual) without a revivable ally · `HeroKit.emergencyRevive`: lethal damage while the gauge was full **when the hit landed** (the receive-hit +2 doesn't count, so 99 never triggers) → gauge 0, HP 35 %, no death / HERO_DIED / stage revive events, one `revive` event, castLock + plant + `untargetable` for `recovery` (0.5) s, once per battle instance (`BattleUnit.emergencyReviveUsed`, kept across waves), doesn't count toward the party revive limit · `SheetDef.selfReviveFx` (battle page: FX on a self `revive` event, plus a `revive` cast clip if a sheet has one).
+- **VFX:** `python3 tools/sprites/lysa_vfx.py` (normal blend, emerald / teal / gold, imports aren_vfx helpers) → 11 `fx-lysa-*` strips, then `npm run sprites:optimize`: bolt + staff flare · Mend sparkle + light column / ring / gold motes · Guard gather + shield crest + `statusFx.guard_blessing` barrier loop · Ult charge circle + peak flash + resurrection circle (under) + rising pillar bursting on the revive · self-revival = `ly-revive-cover` (a light burst that hides her at once, then leaves / motes) + the circle.
+- **Specs:** `battle/engine/second-prayer.spec.ts` (spec §15 cases) · `ultimate-solo.spec.ts` knocks out an ally first for a revive-only ultimate · roster spec includes `lysa`. Karma 1266/1266.
+
+## Aren — Swordsman · Golden Omnislash — Claude, 2026-12-05
+
+User spec "HERO SPECIFICATION — AREN" plus iloveimg-compressed_24.zip. Aren is hero 16, `aren` / อาเรน: 1★, Classic Fantasy, Melee Physical DPS, existing **fighter** class (no new class).
+- **In the game (user 2026-12-05):** added to `STARTER_BENCH`, so new saves start with him and older saves receive him on the bench through `addMissingStarters`.
+- **Cut-in (user aren-cutin.zip):** `assets/ui/cutins/aren-cutin.png` → `public/ui/cutins/aren-cutin.webp` (lossless, `python3 tools/ui/export_bailong_cutin.py`, manifest `aren-cutin.json`). `ULTIMATE_CUTINS.aren` uses the Bai Long layout with the title and name badge baked in and no extra aura layers. The Ultimate's Thai name now matches the art: **ประกายดาบห้าทิศ** (label Golden Omnislash). Review: `docs/reviews/aren-cutin/`.
+- **Sources:** `assets/heroes/Aren/` (read-only). These are palette PNGs, 8 × 7 grids, facing right. basic_attack is 5 × 5 of 1024 px, skill2 uses 768 px cells, and the ult sheets `ultimat_1` / `ultimate_2` use 1024 px cells.
+- **Bake:** `python3 tools/sprites/aren.py` writes `hero-aren.png`: 25 × 13 cells of 240 × 200, root at (110, 185), idle body 78 px.
+  - Each sheet's scale into idle space was measured with SIFT and checked by eye side by side.
+  - Rows: idle 19 · walk 16 · hurt 12 · attack 14 (DAMAGE 0.24 s) · die 17 · S1 Rising Slash 25 (DAMAGE 0.315 s) · S2 Battle Spirit 21 (buff 0.40 s) · ult charge 10 (0.765 s) · `omni1`–`omni5` (30 ms per frame).
+  - The five Ultimate strike moves were cut from the two ult sheets, as the user asked. They are stored as `SheetDef.casts`.
+  - The script also writes the portrait (768), banner (1600) and skill icons (160) → `HERO_ART.aren`.
+  - Run `npm run sprites:optimize` afterwards.
+- **Kit (provisional; the hero-sim run is in line with Kael — see below):**
+  - S1 Rising Slash: SINGLE, 200 %.
+  - S2 Battle Spirit: SELF `battle_spirit`, ATK × 1.3 for 8 s (REFRESH_DURATION, no stacking).
+  - Ult Golden Omnislash: 300 % split into 5 equal strikes, each with its own crit roll. Strikes 1–4 pick one of `omni1/2/3/5` at random.
+  - **Finisher (user 2026-12-05):** the straight thrust `omni4` is out of the pool (its row stays in the atlas). Strike 5 always plays `omniFinal`, which is the S1 Rising Slash row (row 5) at 32 ms per frame (DAMAGE 0.224 s, 0.8 s). This uses the new generic `teleportStrikes.finisher`. **When S1 is replaced, bake a copy of the old row 5 for `omniFinal`.** The whole action now averages about 3.6–4.2 s.
+  - **Faster pass (user 2026-12-05):** strike clips 45 → 30 ms per frame, charge 1.11 → 0.765 s, `teleportStrikes.gap` 0.05 → 0.02 s. The user tried 7 strikes, then went back to **5** while keeping the faster timing. The whole action is about 3.5 s. Hit-stop 30 ms on strikes 1–4; the last strike keeps the heavy hit.
+- **Generic engine (`SkillDefinition.teleportStrikes` {clips, gap?, interruptible?}, `SkillSystem.teleportStrikes`):** no `if heroId`.
+  - The slot clip (charge) plays first. Then `repeat.count` strikes follow.
+  - Each strike picks a random living enemy and a random side (front / behind). If that cell is occupied or off the board, the other side is tried, then `freeCellNear`.
+  - Each strike blinks there, sets `actionFacing` toward the target, emits a new `{type:'clip', clip}` event and plays one of `clips` at random. The battle page and sprite lab show it as `castClip`.
+  - Damage lands on the clip's DAMAGE frame (`castClipTiming`). If the target died first, a new random enemy is picked and a new blink follows.
+  - With no enemies left, the chain stops at the end of the current clip.
+  - The return is `relocate(home)`, or the nearest free cell. A 0.35 s recovery follows (`SkillHost.releaseAction(u, hold)` lowers castLock, plant and the exclusive hold).
+  - Strike clips are drawn up front, so the cast lock and exclusive Ultimate know the total length.
+  - The gauge is used once, and the AI is held for the whole chain. `quiesce` drops everything at a wave change.
+- **VFX:** none in game yet. The trails stay baked in the frames. Preview charge (user 2026-12-05): the rune circle sits under the body between both feet (the charge stance is wide and the root is the front foot, so the centre is measured per frame from the feet span), plus two counter-rotating rune rings, a light pillar, rising flame streaks, motes spiralling in, a sword-tip flare and a flash + shockwave at CHARGE_PEAK. The golden concept preview (charge aura, vanish slit, arrive ring, gold trail, impact star + sparks, return) is at `python3 tools/sprites/aren_ult_vfx_preview.py <out> [seed]` → `docs/reviews/aren-omnislash-vfx/` (built from the real atlas and real clip timing, waiting for approval). **Golden form (user 2026-12-05, preview only):** during the strikes the whole sprite is recoloured gold by luminance, wrapped in a flickering flame aura (silhouette dragged upward plus scrolling vertical noise → spiky tongues above the head), with rising gold sparks (`golden_body`, `ssj_aura`).
+- **Sim** (hero-sim 20 runs, Aren / Kael / Bai Long replacing slot 1 of the starter team): every floor except F7 wins 100 % with all three. F7 AUTO: Aren 55 %, Kael 35 %, Bai Long 85 %. Aren's DPS sits near Kael's despite 1★ stats (×0.91). No balance changes.
+- **S1 / S2 VFX (user 2026-12-05, "simple but pretty and smooth"):** `python3 tools/sprites/aren_vfx.py` draws 4 gold strips in code (supersampled ×3, 30–50 ms frames, normal blend because additive gold vanished on the bright grass maps) → `fx-aren-*`, then run `npm run sprites:optimize`.
+  - S1 (bigger and brighter, user 2026-12-05): `ar-s1-glow` is a wide amber halo plus a white core behind the baked crescent, with sparkles, on the hit. `ar-s1-hit` is a star flash, bloom, ring and upward sparks on the target, shown 1.5×.
+  - S2 (user 2026-12-05: no ring under the feet, the character at the centre): `ar-s2-burst` is a warm flare, light shaft, sword-tip star and motes thrown out, at SKILL_ACTIVATE. `ar-s2-aura` loops the first version's rising flame tongues and gold motes in mirrored pairs over a faint body haze. It is bound to `statusFx.battle_spirit`, so it lasts as long as the buff. It draws over the character (no `under` layer, opacity 0.75; user 2026-12-05: it was hidden behind the body), while `ar-s2-burst` stays behind.
+  - Aren's body sits 15 atlas px left of the cell centre (FX origin), so both S2 layers use dx −18.75.
+  - Review: `docs/reviews/aren-s1-s2-vfx/`. Skill S1 itself is unchanged.
+- **Specs:** `battle/engine/golden-omnislash.spec.ts` (15) + a cast-clip case in `unit-clip.spec.ts`. The roster spec now includes `aren`. Karma 1248/1248.
+- **Ult VFX in game (user 2026-12-05: "simple but pretty and smooth"):** `python3 tools/sprites/aren_vfx.py` also draws six gold Ult strips (normal blend, dark-amber rim so they read on bright grass) → `fx-aren-ult-*`, then run `npm run sprites:optimize`.
+  - `ar-ult-charge` (CHARGE_START, under, attached): rune circle between the feet, ticks, light pillar, motes spiralling in. `ar-ult-peak` (CHARGE_PEAK): flash + shockwave ring.
+  - Each strike: `ar-ult-flare` (gold body flare on Aren, under) + `ar-ult-hit` (star, cut line, ring, sparks on the target). Strike 5 adds `ar-ult-final` (bigger hit + light column, `hitIndex` 4).
+  - Back home: `ar-ult-return` (RECOVERY_START) arrival ring + light slit.
+  - Review: `docs/reviews/aren-ult-vfx/`.
+- **Golden form in game (user 2026-12-05, "like the preview video"):** `aren.py` bakes the strike rows 8–12 and a new row 13 `omniFinal` (its own copy of the Rising Slash picks; S1 row 5 stays plain) in the golden form: body recoloured gold by luminance, painted white trails turned gold with bloom, a flickering flame aura (tongues above the head) + rising sparks behind the body (`golden_row`, ported from the preview). Atlas is now 25 × 14.
+  - Every blink of the chain emits generic `VANISH_START` (with `animEvent.at` = the spot left, so the FX stays there) and `REAPPEAR_START` (landing spot); the return home also vanishes. `ar-ult-vanish` (light slit + rising afterimage + motes, `aren_vfx.py`) and `ar-ult-arrive` (the return ring, faster) bind to them. Battle page + sprite lab honour `at`.
+  - **Bug fixed:** a named cast clip (`SheetDef.casts`) on a hero sheet without a generic `cast` row fell back to the S1 row, so the `omni*` strikes never actually played (Pixi `UnitClip.resolve` + DOM `UnitSprite.play` now keep `cast` when the clip exists).
+  - Clip: `docs/reviews/aren-ult-vfx/aren-ult-golden-form.mp4`.
+- **Not done:** a dedicated recovery pose (the clip simply ends and idle resumes).
+
+## Bai Long v4 rework — Claude, 2026-12-04
+
+The user supplied a painted Bai Long set (`iloveimg-compressed_18.zip`) to replace the old pixel-art character. This pass covers motions, portrait and banner. VFX come later.
+- **Sources:** `assets/heroes/BaiLong/v4/` holds the 9 Autosprite sheets plus portrait and banner (read-only).
+- **Bake:** `python3 tools/sprites/bailong_v4.py` writes `hero-bailong.png`, a 59 × 8 atlas of 240 × 230 cells with its root at (120, 215). The cells are bottom-anchored and taller than usual for the leap. It also writes `portraits/bailong.webp` (≤ 768) and `banners/bailong.webp` (≤ 1600). Run `npm run sprites:optimize` afterwards.
+- **Scale:** sheet scales into idle space were measured with SIFT. The idle body (crown to feet) is 78 px.
+- **Visual check:** in-game, Bai Long's size matches Kael and Yue Zheng.
+- **Rows:** idle 18, run 16, hurt 10, basic thrust 14 (DAMAGE 0.24 s), die 20.
+  - S1 lunge: 24 frames, DAMAGE 0.50 s, 1.08 s total.
+  - S2 crescent sweep: 27 frames, DAMAGE 0.505 s, 1.28 s total.
+  - Ult: 59 frames, 3.47 s total. One combo from `ulti_2` + `ulti_1`: charge crouch held 0.38 s → twirl (hits 1–2) → thrust + fire breath (hits 3–4) → leap (apex held) → slam (hit 5, 2.86 s) → recover.
+- **VFX:** none bound. The trails, blue crescent and dust painted into the motion sheets stay in the frames. The old Bai Long FX defs and strips (`bailong-*`, `bl-ult-*`, `bl3-*`) remain in `sprites.ts` but are no longer bound to him.
+- **Kit:** values and areas are unchanged. Skill icons are the old ones.
+- **Ult 5 hits (user 2026-12-05):** twirl hits 1–2 (1.13 / 1.37 s), fire-breath hits 3–4 (1.81 / 2.03 s), ground slam hit 5 (2.855 s). Weights 10 / 12 / 15 / 18 / 45 % (same total). Hit-stop and shake rise to the slam. The baked hybrid VFX flashes on every hit (`M.HIT` in `bailong_ult_vfx_mock.py`).
+- **Cut-in (user 2026-12-05):** new art `bailong-cutin.png` replaces `assets/ui/cutins/bailong-aura-italic.png`. Same size (1899 × 828) and text layout. `python3 tools/ui/export_bailong_cutin.py` writes the lossless WebP.
+- **S1 / S2 VFX (user 2026-12-05):**
+  - S1 Dragon Thrust: a dragon bolt (`bl_s1_bolt.webp`) shoots from the spear tip down the lane, with a spark burst (`bl_s1_flare.webp`) at the tip and a smaller burst on each unit hit. `python3 tools/sprites/bailong_s1_vfx.py` bakes the three strips; run `npm run sprites:optimize` afterwards.
+  - The bolt travels 9 cells / s. It strikes the 3 cells straight ahead (new generic ground shape `FRONT_LINE_3`, `DAMAGE.travel: 9`, 180 % each) as it reaches them, then fades over cells 4–5. Damage now lands 0.06–0.28 s after the release frame instead of on it.
+  - S2 Sweeping Moon: the old crescent wave (`bailong-sweeping-moon` + hit) is bound again at VFX_SPAWN (frame 10, anchor `skillOrigin`).
+  - Ultimate (user 2026-12-05): `python3 tools/sprites/bailong_ult_vfx_bake.py` renders the approved hybrid preview (`bailong_ult_vfx_hybrid.py`, class `UltLayers`) without the character into 10 strips `fx-bailong-ult-v4-<charge|twirl|breath|dive|slam>-<back|front>.png`.
+    - Back = layer `under`, front = over. Each is cropped to its phase, baked at 1.25 px per atlas px (scale 1 / 1.875), 30 FPS, ≈ 78 MB GPU uncompressed.
+    - Every layer plays `on: 'cast'` with `delayMs` = its phase start, on the clip's own step timing. The FxDef numbers come from `bailong_ult_vfx_bake.json`.
+    - Re-run the bake + `npm run sprites:optimize` after changing the preview.
+  - The sprite lab's real-engine review (`combat=1`) now also spawns `on: 'cast'` FX, like the battle page.
+  - Review clips: `docs/reviews/bailong-s1-s2-vfx/`.
+- **Known gap:** idle and hurt are drawn upright, while every combat sheet starts in a spear-forward stance. The pose switches with a cut.
+- **Specs:** `bailong.spec.ts` was rewritten for v4. The `battle-fullscreen` preload case now uses Kael. Karma 1231/1231 passes.
+
+## Guild — Claude, 2026-12-03
+
+User picked canvas design B "Guild Keep" (premium pass, hub = overview + today's to-dos) and asked to put it in the game with a Home menu slot next to the Sky Isle.
+- **Route / chrome**: `/guild` (`pages/guild/`), own `app-collection-header` (GUILD HALL, guild-coin `extra` pill once in a guild) + a pill tab row under it in the hub (หน้าหลัก · สมาชิก · เช็กอิน/บริจาค (red dot until checked in) · ร้านค้า · บอสกิลด์; only หน้าหลัก is built), in `AppComponent.sealChrome` via `guildPage` like missions. `HOME_NAV` gains `{ /guild, icon 'guild' }` before `/island` (line-icon flag glyph — no illustrated art yet); badge = in a guild and today's check-in waiting (`GuildService.badge`). The collection-header menu lists กิลด์ too.
+- **Save**: optional `GameState.guild: PlayerGuild` (`core/models/guild.ts`) — id, name, crest 0–4, rule OPEN/APPROVAL/CLOSED, minFloor, role, joinedAt, coins, checkIn {day, streak}. Repaired on load by `normalizeGuild` in `core/rules/guild-save.ts` (kept out of `core/rules/guild.ts` so the initial bundle stays under its 1 MB error budget). No version bump.
+- **Rules** `core/rules/guild.ts` (pure, time injected): `guildNameError` (2–16 graphemes, island-name charset, not a sample guild's name), `guildCode` (#5-digit), `searchGuilds` (name or #code, open-only filter), `joinBlocker` (closed / full / tower floor), `foundGuild` (leader, free for now), `joinGuild` (OPEN sample guilds only), `leaveGuild` (coins lost), `guildCheckIn` (+`GUILD_CHECKIN_COINS` 20 once per local day, streak), `checkInStreak`. `GuildService` wraps them; APPROVAL guilds only record a session request (no server).
+- **Sample data** `core/data/guild.ts`: 6-guild directory, crests, member list, activity feed, notices. Stand-ins until a server exists. Sample-guild EXP and the check-in count are derived display numbers.
+- **Not built yet**: donation, guild shop (coins have no sink), member list page, guild boss — hub rows show "เร็ว ๆ นี้". Desktop first; a ≤1180 px fallback stacks the columns.
+- Specs: `core/rules/guild.spec.ts`, `pages/guild/guild.component.spec.ts`. `guild.component.scss` ~11 kB (warning budget only).
+
 ## Aurora City on Sky Island — Codex, 2026-12-03
 
 The moored player airship is 25% wider and the merchant airship is 22% wider. Their anchors keep the larger art clear of the floating harbor and training-ground plaques. [Desktop comparison](docs/reviews/aurora-airship-scale/comparison.jpg)

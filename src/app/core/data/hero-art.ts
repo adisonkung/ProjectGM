@@ -30,6 +30,15 @@ const art = (id: string): HeroArt => ({
 // assets/ui/hero-refresh-2026-10-30.zip and imported by tools/dev/import_hero_ui_art.py.
 // 11 portraits (including Draeven) + 10 banners; original aspect ratios retained. Skill icons unchanged.
 export const HERO_ART: Record<string, HeroArt> = {
+  // Aren (user 2026-12-05, assets/heroes/Aren → tools/sprites/aren.py): portrait, banner and the three skill icons.
+  aren: { ...art('aren'), banner: 'banners/aren.webp' },
+  // Lysa (user 2026-12-06, assets/heroes/Lysa → tools/sprites/lysa.py): portrait, banner, S2 / Ult icons (the S1 icon
+  // was not supplied — drawn in code by lysa.py `mend_icon`).
+  lysa: { ...art('lysa'), banner: 'banners/lysa.webp' },
+  // Fei (user 2026-12-07, assets/heroes/Fei → tools/sprites/fei.py): portrait, banner and the three skill icons.
+  fei: { ...art('fei'), banner: 'banners/fei.webp' },
+  // Han (user 2026-12-07, assets/heroes/Han → tools/sprites/han.py): portrait, banner and the three skill icons.
+  han: { ...art('han'), banner: 'banners/han.webp' },
   // Lucien UI art (user 2026-10-28, assets/heroes/Lucien/art → tools/sprites/lucien_art.py): portrait, the three
   // skill icons cut from one framed strip (Black Benediction cross / Martyr's Veil linked crosses / Black Miracle
   // radiant cross) and banner.
@@ -53,7 +62,7 @@ export const HERO_ART: Record<string, HeroArt> = {
   sylvara: { ...art('sylvara'), banner: 'banners/sylvara.webp' },
   // Supplied final-art ZIP (2026-10-17): portrait, skill icons and banner.
   mirelle: { ...art('mirelle'), banner: 'banners/mirelle.webp' },
-  // ไป๋หลง: ภาพจากผู้ใช้ 2026-10 (art/incoming/bailong/art, ไม่ commit) → webp 288 / 160 / แบนเนอร์ 1400 กว้าง
+  // ไป๋หลง: ไอคอนสกิลจากผู้ใช้ 2026-10 · portrait / banner ใหม่ 2026-12-04 (assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py)
   bailong: { ...art('bailong'), banner: 'banners/bailong.webp', bannerMirror: true },
   // เยว่เจิ้ง: ภาพจากผู้ใช้ 2026-10 (art/incoming/yuezheng/art, ไม่ commit) → webp 288 / 160 / แบนเนอร์ 1400 กว้าง
   yuezheng: { ...art('yuezheng'), banner: 'banners/yuezheng.webp' },

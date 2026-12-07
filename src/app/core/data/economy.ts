@@ -327,7 +327,7 @@ const bossDuel = (id: string, name: string, bossId: string, enrageAt: number, ti
 });
 
 /**
- * HUNT → TREASURE CHASE: the old Hunt waves + one treasure carrier in each of the first three waves. Carriers never
+ * HUNT → TREASURE CHASE: the Hunt waves + three treasure carriers spread over the waves (one per wave when there are 3). Carriers never
  * attack; they run for the far edge when hit or after 8 s — only carriers you kill roll equipment.
  */
 const TREASURE_LANES = [1, 0, 2];
@@ -343,7 +343,9 @@ const withCarrier = (w: WaveDefinition, carrier: string, lane: number): WaveDefi
   return { ...w, spawns: [{ monsterId: carrier, formationSlot: { depth: 0, lane } }, ...spawns] };
 };
 const toTreasure = (s: StageDef, carrier: string): StageDef => {
-  const waves = s.waveDefs!.map((w, i) => (i < 3 ? withCarrier(w, carrier, TREASURE_LANES[i]) : w));
+  // three carriers spread over the waves (a 2-wave hunt has two in the first wave)
+  let waves = s.waveDefs!;
+  TREASURE_LANES.forEach((lane, k) => { const i = k % waves.length; waves = waves.map((w, j) => (j === i ? withCarrier(w, carrier, lane) : w)); });
   return { ...s, waveDefs: waves, special: { kind: 'TREASURE', goal: 'กำจัดผู้ขนสมบัติ 3 ตัว — ตัวที่กำจัดได้เท่านั้นที่ดรอปอุปกรณ์' } };
 };
 
@@ -424,124 +426,64 @@ export const ASCENSION_WAVE_STAGES = ASCENSION_STAGES;
 /**
  * Equipment Hunt I–V: the repeatable gear farm. Real combat with reinforced waves (like Training) and a themed last
  * wave: I goblins / wolves · II poison + packs · III casters + healing (utility gear) · IV bleed + heavy melee
- * (defensive gear) · V mist casters + wraith + treant (endgame). Target active clear: I 75–105 s · II 90–120 ·
- * III 105–150 · IV 120–180 · V 150–210. Unlock F3 / F4 / F5 / F7 / F8 (Hunt III = Floor 7 prep, IV = F8, V = F9–10).
+ * (defensive gear) · V mist casters + wraith + treant (endgame). Unlock F3 / F4 / F5 / F7 / F8.
+ * User 2026-12-03: runs were too long — 2 / 2 / 3 / 3 / 3 waves with fewer reinforcements, and the last wave always
+ * opens with the Ancient Forge Guardian boss (`HUNT_BOSS`, power of the listed source monster) so it is seen every run.
  */
+const HUNT_BOSS = (source: string, lane = 1) => row(variantId('ancient_forge_guardian', source), 2, [lane]);
 const HUNT_STAGES: StageDef[] = [
   farmStage('hunt_1', 'Equipment Hunt I', [
     wave(row('forest_wolf', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
       row('goblin_fighter', 0, [0, 1, 2]).concat(row('forest_wolf', 1, [1])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [1])),
-      row('goblin_fighter', 0, [0, 2]).concat(row('forest_slime', 1, [0, 1, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2]))),
-    wave(row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('forest_wolf', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [1])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('forest_wolf', 1, [0, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2]))),
-    wave(row('alpha_wolf', 1, [1]).concat(row('forest_wolf', 0, [0, 2]), row('goblin_archer', 3, [0, 2])),
-      row('forest_wolf', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2])),
-      row('forest_wolf', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 1, 2]))),
+      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [1]))),
+    wave(HUNT_BOSS('alpha_wolf').concat(row('forest_wolf', 0, [0, 2]), row('goblin_archer', 3, [0, 2])),
+      row('goblin_fighter', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 2]))),
   ], 'forest-1'),
   farmStage('hunt_2', 'Equipment Hunt II', [
     wave(row('goblin_fighter', 0, [0, 1, 2]).concat(row('magic_mushroom', 1, [0, 2])),
       row('forest_wolf', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [1])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('magic_mushroom', 1, [1])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2]))),
-    wave(row('forest_wolf', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('magic_mushroom', 1, [0, 2]).concat(row('goblin_fighter', 0, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('forest_wolf', 1, [1])),
-      row('forest_wolf', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 1, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2]))),
-    wave(row('goblin_guard', 0, [1]).concat(row('goblin_fighter', 0, [0, 2]), row('magic_mushroom', 1, [1]), row('goblin_archer', 3, [0, 2])),
+      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 2]))),
+    wave(HUNT_BOSS('alpha_wolf').concat(row('goblin_fighter', 0, [0, 2]), row('magic_mushroom', 1, [1]), row('goblin_archer', 3, [0, 2])),
       row('forest_wolf', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [1])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('alpha_wolf', 1, [1]).concat(row('forest_wolf', 0, [0, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2]))),
+      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2]))),
   ], 'twilight-1'),
   farmStage('hunt_3', 'Equipment Hunt III', [
     wave(row('goblin_fighter', 0, [0, 1, 2]).concat(row('forest_spirit', 3, [1]), row('goblin_archer', 4, [0, 2])),
       row('forest_wolf', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [1])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2])),
-      row('alpha_wolf', 1, [1]).concat(row('forest_wolf', 0, [0, 2]))),
+      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 2]))),
     wave(row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_shaman', 4, [1])),
       row('forest_slime', 0, [0, 1, 2]).concat(row('forest_spirit', 3, [1])),
-      row('forest_wolf', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('forest_wolf', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 1, 2]))),
-    wave(row('forest_wolf', 0, [0, 1, 2]).concat(row('magic_mushroom', 1, [1])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('forest_spirit', 3, [1])),
-      row('goblin_fighter', 0, [0, 2]).concat(row('forest_wolf', 1, [0, 1, 2])),
-      row('goblin_guard', 0, [1]).concat(row('goblin_fighter', 0, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2]))),
-    wave(row('goblin_guard', 0, [1]).concat(row('goblin_fighter', 0, [0, 2]), row('goblin_shaman', 4, [1]), row('goblin_archer', 3, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('forest_wolf', 1, [1])),
-      row('forest_wolf', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('alpha_wolf', 1, [1]).concat(row('forest_wolf', 0, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2])),
+      row('forest_wolf', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2]))),
+    wave(HUNT_BOSS('alpha_wolf').concat(row('goblin_guard', 0, [1]), row('goblin_fighter', 0, [0, 2]), row('goblin_shaman', 4, [1]), row('goblin_archer', 3, [0, 2])),
+      row('forest_wolf', 0, [0, 1, 2]).concat(row('forest_slime', 1, [1])),
       row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2]))),
   ], 'twilight-1'),
   farmStage('hunt_4', 'Equipment Hunt IV', [
     wave(row('corrupted_wolf', 0, [0, 2]).concat(row('goblin_fighter', 0, [1]), row('goblin_archer', 3, [0, 2])),
       row('forest_wolf', 0, [0, 1, 2]).concat(row('magic_mushroom', 1, [1])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('corrupted_treant', 0, [1]).concat(row('goblin_fighter', 0, [0, 2]), row('goblin_archer', 3, [1]))),
+      row('goblin_fighter', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 2]))),
     wave(row('corrupted_treant', 0, [1]).concat(row('forest_wolf', 0, [0, 2]), row('forest_spirit', 3, [0, 2])),
       row('corrupted_wolf', 0, [0, 2]).concat(row('goblin_fighter', 1, [1])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('forest_wolf', 1, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2]))),
-    wave(row('goblin_fighter', 0, [0, 1, 2]).concat(row('magic_mushroom', 1, [0, 2])),
-      row('forest_wolf', 0, [0, 1, 2]).concat(row('corrupted_wolf', 1, [1])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('forest_wolf', 1, [1])),
-      row('corrupted_treant', 0, [1]).concat(row('forest_wolf', 0, [0, 2]))),
-    wave(row('corrupted_treant', 0, [1]).concat(row('corrupted_wolf', 0, [0, 2]), row('goblin_archer', 3, [0, 2])),
+      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2]))),
+    wave(HUNT_BOSS('alpha_wolf').concat(row('corrupted_treant', 0, [1]), row('corrupted_wolf', 0, [0, 2]), row('goblin_archer', 3, [0, 2])),
       row('forest_wolf', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 2])),
-      row('corrupted_treant', 0, [1]).concat(row('forest_wolf', 0, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2])),
       row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2]))),
   ], 'misty-1'),
   farmStage('hunt_5', 'Equipment Hunt V', [
     wave(row('corrupted_treant', 0, [1]).concat(row('corrupted_wolf', 0, [0, 2]), row('forest_spirit', 3, [0, 2])),
       row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('forest_wolf', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 2])),
-      row('corrupted_wolf', 0, [0, 2]).concat(row('goblin_fighter', 1, [0, 1, 2])),
-      row('corrupted_treant', 0, [1]).concat(row('forest_wolf', 0, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2]))),
+      row('forest_wolf', 0, [0, 1, 2]).concat(row('forest_slime', 1, [0, 2]))),
     wave(row('corrupted_wolf', 0, [0, 2]).concat(row('forest_wolf', 0, [1]), row('dark_shaman', 4, [1])),
       row('corrupted_treant', 0, [1]).concat(row('goblin_fighter', 0, [0, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('forest_spirit', 3, [0, 2])),
       row('corrupted_wolf', 0, [0, 1, 2]),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2]))),
-    wave(row('goblin_guard', 0, [0, 2]).concat(row('forest_wolf', 0, [1]), row('mist_witch', 4, [1])),
-      row('forest_wolf', 0, [0, 1, 2]).concat(row('forest_spirit', 3, [0, 2])),
-      row('corrupted_wolf', 0, [0, 1, 2]),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [0, 2])),
-      row('corrupted_treant', 0, [1]).concat(row('goblin_fighter', 0, [0, 2])),
+      row('forest_slime', 0, [0, 1, 2]).concat(row('forest_spirit', 3, [0, 2]))),
+    wave(HUNT_BOSS('alpha_wolf').concat(row('goblin_guard', 0, [0, 2]), row('forest_wolf', 0, [1]), row('mist_witch', 4, [1]), row('mist_wraith', 3, [0])),
       row('corrupted_treant', 0, [1]).concat(row('goblin_fighter', 0, [0, 2]), row('goblin_archer', 3, [1])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2]))),
-    wave(row('corrupted_treant', 0, [1]).concat(row('corrupted_wolf', 0, [0, 2]), row('mist_wraith', 2, [1]), row('forest_spirit', 3, [0, 2])),
-      row('goblin_fighter', 0, [0, 1, 2]).concat(row('goblin_archer', 3, [1])),
-      row('corrupted_treant', 0, [1]).concat(row('forest_wolf', 0, [0, 2])),
-      row('corrupted_wolf', 0, [0, 1, 2]).concat(row('forest_spirit', 3, [1])),
-      row('forest_slime', 0, [0, 1, 2]).concat(row('goblin_fighter', 1, [0, 1, 2])),
-      row('corrupted_treant', 0, [1]).concat(row('forest_wolf', 0, [0, 2]))),
+      row('corrupted_wolf', 0, [0, 1, 2]).concat(row('forest_spirit', 3, [1]))),
   ], 'misty-1'),
 ];
 
-const HUNT_TARGET_TIME = [105, 120, 150, 180, 210];
+const HUNT_TARGET_TIME = [60, 75, 95, 105, 135];
 
 /** Hunt reward per clear (BASE: daily bonus ×1.5, repeat ×0.6 — drop chance unchanged) */
 interface HuntTier { n: EquipmentTier; levels: [number, number]; ore: number; gold: number; fragments: number; drops: EquipmentDropTable; first: Rarity }

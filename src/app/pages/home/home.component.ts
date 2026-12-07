@@ -15,6 +15,7 @@ import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
 import { HOME_EVENTS, HomeEvent, MENU_TILES, MenuTile, WORLD_BOSS } from './home-mock';
 import { MissionService } from '../../core/services/mission.service';
+import { GuildService } from '../../core/services/guild.service';
 import { withMissionBadge } from './home-mock';
 import { MailWindowComponent } from '../inbox/mail-window.component';
 import { NewsWindowComponent } from '../inbox/news-window.component';
@@ -34,6 +35,8 @@ export const HOME_NAV = [
   // user 2026-11-28: the main-menu slot opens the Anvil forge (the armory stays reachable from the forge rail)
   { path: '/forge', icon: 'forge', th: 'โรงตีเหล็ก', en: 'FORGE' },
   { path: '/gacha', icon: 'summon', th: 'อัญเชิญ', en: 'SUMMON' },
+  // user 2026-12-03: guild before the Sky Isle
+  { path: '/guild', icon: 'guild', th: 'กิลด์', en: 'GUILD' },
   { path: '/island', icon: 'isle', th: 'เกาะลอยฟ้า', en: 'SKY ISLE' },
 ] as const;
 
@@ -69,6 +72,8 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   // ---------------------------------------------------------------- data
   readonly nav = HOME_NAV;
+  /** guild badge: in a guild and today's check-in is still waiting */
+  readonly guildBadge = inject(GuildService).badge;
   private readonly missions = inject(MissionService);
   /** menu tiles with the live mission badge */
   readonly tiles = computed<MenuTile[]>(() => withMissionBadge(MENU_TILES, this.missions.ready()));

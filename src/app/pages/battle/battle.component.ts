@@ -34,6 +34,7 @@ import { isTowerMode, nightmareStage, topFloor, TowerMode } from '../../core/rul
 import { power } from '../../core/rules/stats';
 import { TeamService } from '../../core/services/team.service';
 import { AnimState, BoardComponent, damageFloat, FloatText, FxView, ProjectileView, UnitView, WorldDebug, ZoneView } from '../../battle/board/board.component';
+import { PanArtComponent } from '../../battle/field/pan-art.component';
 import { projectileLife } from '../../battle/projectile/projectile.component';
 import { BOARD_COLS, ENEMY_ZONE_START, LANES, SCENERY_ROWS, SIDE_DEPTH } from '../../battle/engine/grid';
 import { BattlePhase } from '../../battle/engine/stage/types';
@@ -47,7 +48,7 @@ import { PlacementComponent } from '../../battle/placement/placement.component';
 import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
 import { playImpactFeel } from '../../battle/impact-feel/impact-feel';
 import { BoardRenderer, savedRenderer, saveRenderer } from '../../battle/render/renderer-pref';
-import { animOf, appliedStatusFx, retaliateFx, CLASS_PROJECTILE, FX, fxFor, eventFeelOf, fxAttached, fxOffset, FxTrigger, fxWidthCells, impactFeelOf, projectileOf, projectileOrigin, SHEETS, SkillKind } from '../../core/data/sprites';
+import { animOf, appliedStatusFx, retaliateFx, selfReviveFx, CLASS_PROJECTILE, FX, fxFor, eventFeelOf, fxAttached, fxOffset, FxTrigger, fxWidthCells, impactFeelOf, projectileOf, projectileOrigin, SHEETS, SkillKind } from '../../core/data/sprites';
 import { edgeBeamStretch, groundFxCell } from '../../battle/render/fx-clip';
 import { FieldFxPlayback } from '../../battle/render/field-fx';
 import { BattleEngine, BattleEvent, BattleResult, BattleUnit } from '../../battle/engine/battle-engine';
@@ -78,7 +79,7 @@ import { EquipmentArtComponent } from '../../shared/equipment-art.component';
 import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
-  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
+  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
   templateUrl: './battle.component.html',
   styleUrls: ['./battle.component.scss', './battle-slash.scss', './battle-nightmare.scss'],
 })
@@ -1222,11 +1223,13 @@ export class BattleComponent implements OnDestroy {
     const posOf = (id: number) => this.actorScreenOf(unitOf(id));
     const set = (id: number, anim: AnimState['anim'], extra: Partial<AnimState> = {}) => (anims[id] = { anim, key: ++this.animKey, ...extra });
     /** FX layers of this skill that start on this trigger (data: FxDef.on / event / hitIndex / perHit / anchor / layer) */
-    const addFx = (src: number, dst: number | undefined, kind: SkillKind, trig: FxTrigger, hits?: number[], bonus?: number[]) => {
+    const addFx = (src: number, dst: number | undefined, kind: SkillKind, trig: FxTrigger, hits?: number[], bonus?: number[],
+      from?: { x: number; y: number }) => {
       const sprite = unitOf(src).sprite;
       for (const name of fxFor(sprite, kind, trig)) {
         const def = FX[name];
-        const p = posOf(src);
+        // a blink-out event carries where the unit stood: its FX stays there, not on the landing cell
+        const p = from ? { r: from.y, c: from.x - this.engine.cameraX } : posOf(src);
         const aim = def.groundArea && dst == null ? this.castAim.get(src) : undefined;
         const target = dst ?? aim?.id;
         // contact FX on every unit the hit damaged (capped, primary first) — or the primary only
@@ -1392,11 +1395,15 @@ export class BattleComponent implements OnDestroy {
           this.motionVisuals.handle(e.src, unitOf(e.src)?.sprite, e.kind, e.event);
           // hero clip events (VFX_SPAWN, CHARGE_START, STRIKE_START …): the FX layers bound to them; missing FX = no-op
           if (e.kind) {
-            addFx(e.src, e.dst, e.kind, { on: 'event', event: e.event, index: e.index });
+            addFx(e.src, e.dst, e.kind, { on: 'event', event: e.event, index: e.index }, undefined, undefined, e.at);
             const fp = posOf(e.dst != null && this.engine.units.some(u => u.id === e.dst) ? e.dst : e.src);
             const stop = playImpactFeel(this.boardEl()?.nativeElement, eventFeelOf(unitOf(e.src).sprite, e.kind, e.event), { c: fp.c, r: fp.r + SCENERY_ROWS });
             if (stop) this.hitStopUntil = Math.max(this.hitStopUntil, performance.now() + stop);
           }
+          break;
+        case 'clip':
+          // one strike of a teleport chain: the named cast clip, restarted on the new spot
+          set(e.src, 'cast', { castTime: 0, castClip: e.clip, force: true });
           break;
         case 'blink':
           // วาร์ป: ย้ายทันที + ค่อย ๆ ปรากฏ (ไม่ไถลข้ามสนาม)
@@ -1468,8 +1475,14 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'revive': {
-          set(e.dst, 'idle');
           const p = posOf(e.dst);
+          // a self-revival (HeroKit.emergencyRevive): its revival FX where it stands (+ a `revive` cast clip if the sheet has one)
+          if (e.src === e.dst && SHEETS[unitOf(e.dst).sprite ?? '']?.casts?.['revive']) {
+            set(e.dst, 'cast', { castTime: 0, castClip: 'revive', force: true });
+          } else set(e.dst, 'idle');
+          if (e.src === e.dst) for (const name of selfReviveFx(unitOf(e.dst).sprite))
+            fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, offset: fxOffset(name),
+              under: FX[name].layer === 'under', follow: fxAttached(name) ? e.dst : undefined });
           floats.push({ id: ++this.floatId, ...p, amount: e.amount, kind: 'revive' });
           break;
         }

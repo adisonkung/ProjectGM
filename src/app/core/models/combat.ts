@@ -137,12 +137,13 @@ export interface StatusEffectDefinition {
  * FRONT_T3      ground: main in front, splash on the cells above / below it
  * FRONT_RECT_2X3 ground: two columns strictly forward, lane −1 / 0 / +1; front cell main
  * FRONT_LINE_4  ground: the 4 cells straight ahead, all main (sword wave down the lane)
+ * FRONT_LINE_3  ground: the 3 cells straight ahead, all main
  * FRONT_ARC     short cone in front of the caster: 1–2 columns ahead, ±1 lane
  * RADIUS_2/3    within 2 / 3 cells of the centre
  * ALL_ALLIES / ALL_ENEMIES every living, valid unit of that team
  */
 export type AreaPattern =
-  | 'SINGLE' | 'SQUARE_2' | 'RECT_3X2' | 'RECT_6X3' | 'RECT_6X3_CENTERED' | 'ADJACENT_8' | 'CROSS_1' | 'LINE_2' | 'LINE_3' | 'FRONT_ARC' | 'FRONT_CELL' | 'FRONT_3X3' | 'FRONT_LINE_2' | 'FRONT_COLUMN_3' | 'FRONT_CROSS' | 'FRONT_T3' | 'FRONT_RECT_2X3' | 'FRONT_BACK_RECT_2X3' | 'FRONT_RECT_3X2' | 'FRONT_LINE_4' | 'FRONT_BEAM_3' | 'RADIUS_2' | 'RADIUS_3' | 'ALL_ALLIES' | 'ALL_ENEMIES';
+  | 'SINGLE' | 'SQUARE_2' | 'RECT_3X2' | 'RECT_6X3' | 'RECT_6X3_CENTERED' | 'ADJACENT_8' | 'CROSS_1' | 'LINE_2' | 'LINE_3' | 'FRONT_ARC' | 'FRONT_CELL' | 'FRONT_3X3' | 'FRONT_LINE_2' | 'FRONT_COLUMN_3' | 'FRONT_CROSS' | 'FRONT_T3' | 'FRONT_RECT_2X3' | 'FRONT_BACK_RECT_2X3' | 'FRONT_RECT_3X2' | 'FRONT_LINE_4' | 'FRONT_LINE_3' | 'FRONT_BEAM_3' | 'RADIUS_2' | 'RADIUS_3' | 'ALL_ALLIES' | 'ALL_ENEMIES';
 
 /** where an area is centred */
 export type AreaCenter = 'TARGET' | 'SELF';
@@ -175,13 +176,16 @@ export type DamageKind = 'PHYSICAL' | 'MAGIC' | 'TRUE';
  * FARTHEST_BACKROW        the farthest back-row enemy that can be blinked to, else the lowest HP% enemy
  * LOWEST_HP_ENEMY         the lowest HP% enemy (ignores focus)
  * LOWEST_HP_ALLY          the lowest HP% living ally
+ * LOWEST_HP_CLASS_ALLY    the lowest HP% living ally of the skill's `targetClass` (e.g. a Tank) — else fallback
  * FOCUS                   the player's focus target if valid (nothing else)
  * MARKED                  an enemy in range carrying the skill's `markStatus` (lowest HP% first) — e.g. Open Wound
  * SELF                    the caster
  */
 export type TargetRule =
   | 'CURRENT' | 'NEAREST_ENEMY' | 'CASTING_INTERRUPTIBLE' | 'CLUSTER' | 'FOCUS_OR_LOWEST_HP' | 'FARTHEST_BACKROW'
-  | 'LOWEST_HP_ENEMY' | 'LOWEST_HP_ALLY' | 'LOWEST_HP_OTHER_ALLY' | 'FOCUS' | 'MARKED' | 'SELF';
+  | 'LOWEST_HP_ENEMY' | 'LOWEST_HP_ALLY' | 'LOWEST_HP_OTHER_ALLY' | 'LOWEST_HP_CLASS_ALLY' | 'FOCUS' | 'MARKED' | 'SELF'
+  // any living targetable enemy, picked at random (any row / column, ignores range and the player's focus)
+  | 'RANDOM_ENEMY';
 
 /** Effects run in order at the skill's hit moment (or on projectile arrival) */
 export type SkillEffect = SkillEffectCore & {
@@ -286,7 +290,10 @@ export type SkillEffectCore =
    * revive dead allies (party revive limit applies) · `delay` (s): the ally is chosen NOW (listed in this hit's impact
    * `hits` → revival cue FX at its body) and comes back `delay` later (the sync sheet's REVIVE_APPLY)
    */
-  | { type: 'REVIVE'; hpPct: number; count: number; delay?: number };
+  | { type: 'REVIVE'; hpPct: number; count: number; delay?: number;
+      /** which fallen allies come back first: lower index of their class in `classes` first (absent = last), ties to
+       *  the ally defeated earliest — absent = the engine's default dead-ally order */
+      priority?: { classes: HeroClass[] } };
 
 /** Positioning part of a skill (happens at the animation's move frame) */
 export type SkillMovement =
@@ -339,6 +346,8 @@ export interface SkillDefinition {
   fallback?: TargetRule[];
   /** the status the MARKED target rule looks for (e.g. 'open_wound') */
   markStatus?: string;
+  /** the class the LOWEST_HP_CLASS_ALLY target rule looks for (e.g. 'tank': Guard Blessing protects the Tank first) */
+  targetClass?: HeroClass;
   /** projectile speed multiplier of this skill's shots (flight time ÷ speed; 2 = twice as fast, the damage lands
    *  sooner) — omitted = the engine's default flight */
   projectileSpeed?: number;
@@ -350,6 +359,15 @@ export interface SkillDefinition {
     /** Turn once before a finishing pose, then keep the action's facing lock. */
     faceAway?: { event: SemanticEvent; index?: number };
   };
+  /**
+   * Teleport strike chain (Golden Omnislash): after the slot's own clip (the charge), `repeat.count` strikes — each
+   * picks a random living enemy and a random free cell in front of / behind it, blinks there, faces it and plays one
+   * of `clips` (SheetDef.casts, picked at random) — DAMAGE on that clip's DAMAGE event with `repeat.weights[i]`.
+   * A target lost before the hit is replaced (another blink); no enemies left = the chain ends early. The caster
+   * blinks back to its starting cell (or the nearest free one) at the end. Presentation-independent: the clip
+   * lengths only time the strikes. `finisher` (optional) = the clip of the LAST strike instead of a random one.
+   */
+  teleportStrikes?: { clips: string[]; finisher?: string; gap?: number; interruptible?: boolean };
   /** default AI use mode (heroes may override per slot) — AUTO when omitted */
   useMode?: SkillUseMode;
   /** INSTANT (hit frame) · PROJECTILE (flies from the caster, effects on arrival) · SKY (falls onto the target) */
@@ -364,7 +382,12 @@ export interface SkillDefinition {
    * multi-hit. `comboBonus`: the last hit deals ×(1 + comboBonus) when every earlier hit damaged the same primary
    * target (Kael Relentless Cross)
    */
-  repeat?: { count: number; gap: number; weights?: number[]; keepAfterKill?: boolean; comboBonus?: number };
+  /**
+   * multi-hit · `retarget: 'RANDOM'` = every shot rolls its own random living enemy at its spawn moment (repeats
+   * allowed, the dead drop out of the pool, the rest of the shots stop when nobody is left) — Swift Volley / Fivefold
+   * Spirit Arrow; absent = every shot at the cast's target
+   */
+  repeat?: { count: number; gap: number; weights?: number[]; keepAfterKill?: boolean; comboBonus?: number; retarget?: 'RANDOM' };
   effects: SkillEffect[];
   ai?: SkillAI;
 }
@@ -377,6 +400,12 @@ export interface HeroKit {
   ult: SkillDefinition;
   /** healer: basic action heals the lowest HP% ally below this HP% instead of attacking */
   healBolt?: { allyHpBelow: number; atk: number };
+  /**
+   * EMERGENCY SELF-REVIVAL (Lysa): lethal damage while the ultimate gauge is full consumes the whole gauge and brings
+   * the unit straight back at `hpPct` of max HP instead of dying — once per battle instance (kept across waves), no
+   * input. `recovery` = seconds she stays locked + untargetable while the cover VFX (SheetDef.selfReviveFx) plays.
+   */
+  emergencyRevive?: { hpPct: number; recovery: number };
 }
 
 /** Static hero definition (5★ Lv1 prototype balance) */

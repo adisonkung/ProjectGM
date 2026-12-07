@@ -1,0 +1,10 @@
+{
+  "source": "assets/ui/cutins/lysa-cutin.png",
+  "file": "public/ui/cutins/lysa-cutin.webp",
+  "w": 1899,
+  "h": 828,
+  "hero": "ไลซา",
+  "skill": "คำอธิษฐานแห่งชีวิต",
+  "source_sha256": "351055c9727a18d0b7bb90f3547d8d793add629226033425f0d57a55a03c1e29",
+  "runtime_sha256": "4d15329624dfab553c2223a5e7e694db1ba222a03c8bc4d4af1c2fdc83215923"
+}

@@ -120,6 +120,9 @@ describe('Stage / Wave / Transition flow', () => {
     s.until(() => s.of('ADVANCE_COMPLETED').length > 0);
     expect(s.of('ADVANCE_COMPLETED')[0].origin).toBe(4);
     expect(s.e.formation.originPosition).toBe(4);
+    // the camera follows cameraLag s late (the party runs ahead first) and has caught up by the next wave
+    expect(s.e.cameraX).toBeLessThan(4);
+    s.until(() => s.e.phase === BattlePhase.NEXT_WAVE_READY || s.e.phase === BattlePhase.WAVE_START || s.e.phase === BattlePhase.COMBAT);
     expect(s.e.cameraX).toBe(4);
   });
 

@@ -148,7 +148,7 @@ describe('Hero kits (data)', () => {
         if (d.kit[slot].effects.some(x => x.type === 'INTERRUPT' || (x.type === 'DAMAGE' && x.interrupt))) carriers.push(`${id}.${slot}`);
       }
     }
-    expect(carriers.sort()).toEqual(['aurel.skill2', 'aurel.ult', 'garrick.skill2', 'morgan.skill2', 'morgan.ult', 'sylvie.skill2', 'sylvie.ult', 'tangxun.skill2', 'tangxun.ult', 'yuezheng.skill2', 'yuezheng.ult']);
+    expect(carriers.sort()).toEqual(['aurel.skill2', 'aurel.ult', 'garrick.skill2', 'han.skill', 'morgan.skill2', 'morgan.ult', 'sylvie.skill2', 'sylvie.ult', 'tangxun.skill2', 'tangxun.ult', 'yuezheng.skill2', 'yuezheng.ult']);
   });
 });
 

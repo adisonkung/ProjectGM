@@ -71,6 +71,8 @@ export const GROUND_SHAPES: Partial<Record<AreaPattern, [number, number, boolean
   FRONT_RECT_3X2: [[1,-1,true],[1,0,true],[2,-1,true],[2,0,true],[3,-1,true],[3,0,true]],
   // the 4 cells straight ahead, all main (Kael Ashen Rupture: one sword wave down the lane)
   FRONT_LINE_4: [[1, 0, true], [2, 0, true], [3, 0, true], [4, 0, true]],
+  // the 3 cells straight ahead, all main (Bai Long Dragon Thrust: one bolt down the lane)
+  FRONT_LINE_3: [[1, 0, true], [2, 0, true], [3, 0, true]],
 };
 
 /** the ground shape cell a unit stands in: true = main, false = splash, null = outside */
@@ -181,6 +183,7 @@ export function resolveArea<T extends AreaUnit>(q: AreaQuery<T>): T[] {
     case 'FRONT_BACK_RECT_2X3':
     case 'FRONT_RECT_3X2':
     case 'FRONT_LINE_4':
+    case 'FRONT_LINE_3':
       // ground-targeted: every unit in the shape's cells (any number stacked), main cells first
       hit = candidates.filter(u => groundCell(pattern, caster, primary, candidates, u) !== null);
       hit = [...hit.filter(u => groundCell(pattern, caster, primary, candidates, u)), ...hit.filter(u => !groundCell(pattern, caster, primary, candidates, u))];

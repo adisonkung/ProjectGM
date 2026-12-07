@@ -66,9 +66,9 @@ describe('battle preload list', () => {
     expect(files.some(f => f.startsWith('fx-fo-'))).toBeTrue();
   });
   it('a hero sheet brings its skill VFX and impact strips; unknown sheets are skipped', () => {
-    const files = battleSpriteFiles(['hero-bailong.png', 'no-such-sheet.png', undefined]);
-    expect(files).toContain('hero-bailong.png');
-    expect(files).toContain('fx-bailong-dragon-thrust.png');
+    const files = battleSpriteFiles(['hero-kael.png', 'no-such-sheet.png', undefined]);
+    expect(files).toContain('hero-kael.png');
+    expect(files).toContain('fx-kael-s1-main.png');
     expect(files).not.toContain('no-such-sheet.png');
   });
 });
@@ -142,6 +142,15 @@ describe('BattleComponent full screen / loading / ultimate cut-in', () => {
       expect(fixture.nativeElement.querySelectorAll('app-themed-cutin .name-frame').length).toBe(0);
       expect(fixture.nativeElement.querySelectorAll('.ult-cutin').length).toBe(1);
     }
+    // Aren (user 2026-12-05): baked title + name badge, no extra aura layers
+    hero.heroId = 'aren';
+    host().handleEvents([{ type: 'cast', src: hero.id, skill: 'ประกายดาบห้าทิศ', kind: 'ult' }]);
+    fixture.detectChanges();
+    const aren = fixture.nativeElement.querySelector('app-themed-cutin img') as HTMLImageElement;
+    expect(aren.getAttribute('src')).toBe('/ui/cutins/aren-cutin.webp');
+    expect(fixture.nativeElement.querySelector('app-themed-cutin .label')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('app-themed-cutin .name-frame').length).toBe(0);
+    expect(fixture.nativeElement.querySelectorAll('app-themed-cutin .water-layer').length).toBe(0);
     hero.heroId = 'unregisteredhero'; // fixture only; all 15 shipped heroes now have themed art
     host().handleEvents([{ type: 'cast', src: hero.id, skill: 'สกิลเดิม', kind: 'ult' }]);
     fixture.detectChanges();

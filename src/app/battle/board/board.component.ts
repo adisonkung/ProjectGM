@@ -684,7 +684,11 @@ export class BoardComponent {
       const c = this.cam.prev + (this.cam.cur - this.cam.prev) * a;
       this.cam.draw += (c - this.cam.draw) * follow;
       const v = this.cam.draw.toFixed(4);
-      if (this.host.nativeElement.style.getPropertyValue('--shift') !== v) this.host.nativeElement.style.setProperty('--shift', v);
+      if (this.host.nativeElement.style.getPropertyValue('--shift') !== v) {
+        this.host.nativeElement.style.setProperty('--shift', v);
+        // the full-screen painted map (a sibling of the board) pans with the same interpolated camera
+        this.host.nativeElement.parentElement?.style.setProperty('--shift', v);
+      }
     }
     this.raf = requestAnimationFrame(this.frame);
   };

@@ -1,0 +1,17 @@
+{
+  "texture": "bl_fx_charge_loop_wide.png",
+  "frameWidth": 576,
+  "frameHeight": 512,
+  "frames": 32,
+  "columns": 4,
+  "rows": 8,
+  "fps": 24,
+  "loop": true,
+  "frameOrder": "row-major",
+  "footAnchorPx": [
+    288,
+    450
+  ],
+  "blend": "alpha",
+  "layer": "behind-character"
+}

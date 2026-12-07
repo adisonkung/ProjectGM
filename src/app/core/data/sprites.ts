@@ -138,6 +138,8 @@ export interface SheetDef {
   appliedStatusFx?: Record<string, string>;
   /** One-shot burst on the holder when this caster's retaliation status erupts (`retaliateStart`), keyed by status id. */
   retaliateFx?: Record<string, string>;
+  /** FX on this unit when it revives itself (HeroKit.emergencyRevive) — played at its position on the `revive` event */
+  selfReviveFx?: string[];
   /** Persistent status visuals, owned by real status presence rather than fixed VFX duration. */
   statusFx?: Record<string, { start?: string; loop: string; accent?: { fx: string; interval: number } }>;
   /** Presentation of this caster's fixed fields. Engine lifecycle events, not animation end, own their lifetime. */
@@ -1017,68 +1019,219 @@ export const SHEETS: Record<string, SheetDef> = {
     projectile: { attack: 'linxue-lotus' },
     fx: { skill: ['lx-s1-bloom', 'lx-s1-splash'], skill2: ['lx-s2-main', 'lx-s2-guard'], ult: ['lx-ult-charge', 'lx-ult-main', 'lx-ult-revive'] },
   },
-  'hero-bailong.png': {
-    // 220 × 170 (feet 15 px above the cell bottom as before — bottom-anchored, nothing moves): room for the v3 ult leap
-    cols: 19, rows: 8, cellW: 220, cellH: 170, pixelated: true,
-    // % of a board cell from the cell centre (feet = +27.25 %: sheet bottom 4 % + 15 px × 1.25 %) — x mirrors with facing
-    anchors: {
-      feet: [0, 27.25],
-      bodyCenter: [0, -21],
-      // tip of the spear at the Dragon Thrust VFX_SPAWN frame (+85 px ahead of the feet, 48 px up — bailong.py report)
-      weaponTip: [106.25, -32.75],
-      skillOrigin: [33, -21],
-      ultimateChargeOrigin: [0, 27.25],
-      ultimateForwardOrigin: [150, -21],
-      // v3 ult: spear tip on the thrust (F5) / sweep (F7) poses — the dragon's tail starts there · airborne body (F11–F14)
-      ultTip1: [78.75, -29],
-      ultTip2: [55, -24],
-      ultAir: [8, -58],
-    },
+  'hero-aren.png': {
+    // Aren (user 2026-12-05, assets/heroes/Aren → tools/sprites/aren.py): painted, 240 × 200 cells, feet 15 px above the
+    // cell bottom. Trails painted into the motion sheets stay in the frames. The strike rows (8–13) are baked in the
+    // golden form: gold body, gold trails with bloom, flame aura + sparks behind (user 2026-12-05, the preview video).
+    cols: 25, rows: 14, cellW: 240, cellH: 200,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -20] },
+    // S1 / S2 VFX (user 2026-12-05, tools/sprites/aren_vfx.py): gold halo + hit burst · activation pillar + aura loop
+    fx: { skill: ['ar-s1-glow', 'ar-s1-hit'], skill2: 'ar-s2-burst',
+      // Ult (user 2026-12-05): charge circle + peak burst · gold flare on Aren + hit on the target per strike · finisher column · return
+      ult: ['ar-ult-charge', 'ar-ult-peak', 'ar-ult-flare', 'ar-ult-hit', 'ar-ult-final', 'ar-ult-return', 'ar-ult-vanish', 'ar-ult-arrive'] },
+    statusFx: { battle_spirit: { loop: 'ar-s2-aura' } },
     anims: {
-      idle: { row: 0, frames: 6 },
-      walk: { row: 1, frames: 8, ms: 75, pace: runPace(8, 75) },
-      hurt: { row: 2, frames: 4 },
-      attack: { row: 3, frames: 6, events: { DAMAGE: 3, RECOVERY_START: 5 } },
-      die: { row: 4, frames: 7, ms: 110 },
-      // Dragon Thrust: 10 × 95 ms = 0.95 s · ตัวละครเล่นเอง ส่วนลำมังกรเป็น VFX แยกชั้น (FX 'bailong-dragon-thrust')
+      idle: { row: 0, frames: 19, ms: 110 },
+      walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+      hurt: { row: 2, frames: 12, ms: 35 },
+      // Sword Slash: raise → slash (baked arc, source F8) = DAMAGE 0.24 s → low follow-through → return · 0.56 s
+      attack: { row: 3, frames: 14, ms: 40, events: { DAMAGE: 6, RECOVERY_START: 9 } },
+      die: { row: 4, frames: 17, ms: 70 },
+      // S1 Rising Slash: crouch → upward slash (baked crescent, source F14) = DAMAGE 0.315 s → airborne spin → land · 1.125 s
       skill: {
-        row: 5, frames: 10, ms: 95,
-        events: { CAST_START: 0, SKILL_ACTIVATE: 4, VFX_SPAWN: 6, DAMAGE: 8, IMPACT: 8, RECOVERY_START: 8 },
-        impact: { hitStopMs: 50, shakePx: 3, shakeMs: 140 },
+        row: 5, frames: 25, ms: 45,
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 5, STRIKE_START: 6, DAMAGE: 7, IMPACT: 7, RECOVERY_START: 17 },
+        impact: { hitStopMs: 50, shakePx: 3, shakeMs: 130 },
       },
-      // Sweeping Moon: 12 × 95 ms = 1.14 s · F5 ง้างสุด · F7 เริ่มกวาด + ปล่อยจันทร์เสี้ยว · F8 กวาดสุด = ดาเมจ
+      // S2 Battle Spirit: raise the sword upright → buff on (source F16) 0.40 s → hold → lower · 1.05 s
+      skill2: { row: 6, frames: 21, ms: 50, events: { CAST_START: 0, SKILL_ACTIVATE: 8, DAMAGE: 8, RECOVERY_START: 15 } },
+      // Golden Omnislash charge: stance → sword raised overhead, held → vanish into the first strike (0.765 s). The five
+      // strikes play the `omni*` casts below (one at random per teleport strike, SkillDefinition.teleportStrikes).
+      ult: {
+        row: 7, frames: 10, ms: 60, seq: Array.from({ length: 10 }, (_, i) => i),
+        steps: [55, 50, 40, 40, 40, 40, 40, 55, 230, 175],
+        events: { CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 8 },
+        impact: [...Array.from({ length: 4 }, () => ({ hitStopMs: 30, shakePx: 3, shakeMs: 100 })),
+          { hitStopMs: 90, shakePx: 7, shakeMs: 240, zoomPct: 4 }],
+      },
+    },
+    // Golden Omnislash strike moves cut from ultimat_1 / ultimate_2 (DAMAGE = the blade's widest arc); strikes 1–4 pick
+    // one of omni1/2/3/5 at random, strike 5 = omniFinal
+    casts: {
+      omni1: { row: 8, frames: 12, ms: 30, events: { DAMAGE: 6 } },   // back-sweep arc
+      omni2: { row: 9, frames: 8, ms: 30, events: { DAMAGE: 4 } },    // rising crescent
+      omni3: { row: 10, frames: 10, ms: 30, events: { DAMAGE: 6 } },  // overhead arc into the ground
+      omni4: { row: 11, frames: 13, ms: 30, events: { DAMAGE: 5 } },  // draw-back thrust (out of the Ultimate pool, user 2026-12-05)
+      omni5: { row: 12, frames: 10, ms: 30, events: { DAMAGE: 6 } },  // blue crescent sweep
+      // finisher (user 2026-12-05): the S1 Rising Slash picks played faster as the 5th strike — upward slash (source F14)
+      // = DAMAGE 0.224 s → airborne spin → land · 0.8 s. Its own golden copy (row 13), so S1 can change freely.
+      omniFinal: { row: 13, frames: 25, ms: 32, events: { DAMAGE: 7 } },
+    },
+  },
+  'hero-lysa.png': {
+    // Lysa (user 2026-12-06, assets/heroes/Lysa → tools/sprites/lysa.py): painted, 220 × 190 cells, feet 15 px above the
+    // cell bottom, body centred. VFX drawn in code (tools/sprites/lysa_vfx.py, emerald / teal / gold).
+    cols: 22, rows: 8, cellW: 220, cellH: 190,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -25] },
+    projectile: { attack: 'ly-bolt' },
+    attackFx: ['ly-atk-flare'],
+    fx: { skill: ['ly-s1-cast', 'ly-s1-heal'], skill2: ['ly-s2-cast', 'ly-s2-crest'],
+      ult: ['ly-ult-charge', 'ly-ult-flash', 'ly-ult-circle', 'ly-ult-pillar'] },
+    statusFx: { guard_blessing: { loop: 'ly-s2-aura' } },
+    // Emergency Self-Revival (user 2026-12-06): no recovery pose — a light burst covers her at once and she is back
+    selfReviveFx: ['ly-revive-cover', 'ly-ult-circle'],
+    anims: {
+      idle: { row: 0, frames: 19, ms: 110 },
+      walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+      hurt: { row: 2, frames: 12, ms: 35 },
+      // Magic Bolt: swing → staff thrust (source F16) = the bolt leaves 0.32 s → hold → return · 0.72 s
+      attack: { row: 3, frames: 18, ms: 40, events: { DAMAGE: 8, RECOVERY_START: 13 } },
+      // the sheet's back-turned opening (F0–F9) is cut: side-on stumble → kneel → collapse
+      die: { row: 4, frames: 14, ms: 70 },
+      // S1 Mend: raise the staff → heal (source F4) 0.22 s → lower · 0.715 s
+      skill: { row: 5, frames: 13, ms: 55, events: { CAST_START: 0, VFX_SPAWN: 1, SKILL_ACTIVATE: 4, DAMAGE: 4, RECOVERY_START: 8 } },
+      // S2 Guard Blessing: gather → hand extended (source F19) = DEF up 0.55 s → hold → return · 1.1 s
+      skill2: { row: 6, frames: 22, ms: 50, events: { CAST_START: 0, VFX_SPAWN: 4, SKILL_ACTIVATE: 11, DAMAGE: 11, RECOVERY_START: 17 } },
+      // Ult Second Prayer: arms spread → staff raised (source F14) = the prayer 0.72 s (REVIVE picks the ally, it comes
+      // back 0.55 s later on the pillar burst) → held high · 1.32 s
+      ult: { row: 7, frames: 22, ms: 60, events: { CAST_START: 0, CHARGE_START: 2, CHARGE_PEAK: 10, SKILL_ACTIVATE: 12, DAMAGE: 12, RECOVERY_START: 18 } },
+    },
+  },
+  'hero-fei.png': {
+    // Fei — The Wandering Bow (user 2026-12-07, assets/heroes/Fei → tools/sprites/fei.py): painted, 220 × 190 cells, feet
+    // 15 px above the cell bottom. Flying arrows / glow painted into the sheets are cut out; arrows + VFX drawn in code
+    // (tools/sprites/fei_vfx.py, ivory / jade / pale gold). Bow tip: standing draw +30, −59 · kneeling +28, −45 atlas px.
+    cols: 43, rows: 8, cellW: 220, cellH: 190,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -25], bowTip: [36, -46.25], bowTipKneel: [35, -28.75] },
+    projectile: { attack: 'fe-arrow', skill: 'fe-s1-arrow', skill2: 'fe-s2-arrow', ult: 'fe-ult-arrow' },
+    fx: { skill: ['fe-s1-hit'], skill2: ['fe-s2-charge', 'fe-s2-hit'], ult: ['fe-ult-charge-back', 'fe-ult-charge', 'fe-ult-flash', 'fe-ult-hit'] },
+    anims: {
+      idle: { row: 0, frames: 18, ms: 120 },
+      walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+      hurt: { row: 2, frames: 14, ms: 35 },
+      // Arrow Shot (user 2026-12-07: the sheet's several shots cut to ONE): draw → release (source F14) = the arrow
+      // leaves 0.36 s → settle · 0.63 s
+      attack: { row: 3, frames: 14, ms: 45, events: { DAMAGE: 8, RECOVERY_START: 10 } },
+      die: { row: 4, frames: 19, ms: 65 },
+      // S1 Swift Volley: the same draw / release three times, fast — shots 0.20 / 0.44 / 0.68 s, each arrow at its own
+      // random enemy · 0.92 s
+      skill: { row: 5, frames: 23, ms: 40, events: { CAST_START: 0, DAMAGE: [5, 11, 17], RECOVERY_START: 19 },
+        impact: { hitStopMs: 0, shakePx: 1, shakeMs: 60 } },
+      // S2 Piercing Shot: deep draw → concentration hold (charge at the arrowhead) → release 0.66 s → recoil → lower · 1.24 s
+      skill2: { row: 6, frames: 19, ms: 60, seq: Array.from({ length: 19 }, (_, i) => i),
+        steps: [50, 50, 55, 60, 70, 80, 90, 100, 110, 60, 55, 55, 55, 60, 60, 65, 65, 70, 70],
+        events: { CAST_START: 0, CHARGE_START: 4, CHARGE_PEAK: 8, DAMAGE: 9, RECOVERY_START: 12 },
+        impact: { hitStopMs: 50, shakePx: 4, shakeMs: 140 } },
+      // Ult Fivefold Spirit Arrow: kneel 0–0.4 s → drawn hold = charge 0.4–0.8 s → five spirit arrows 0.80 / 1.00 /
+      // 1.20 / 1.40 / 1.60 s (each at its own random enemy, re-draw between) → recoil → rise · 2.15 s
+      ult: { row: 7, frames: 43, ms: 50, events: { CAST_START: 0, CHARGE_START: 7, CHARGE_PEAK: 15, DAMAGE: [16, 20, 24, 28, 32], RECOVERY_START: 34 },
+        eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 200 } },
+        impact: { hitStopMs: 0, shakePx: 2, shakeMs: 80 } },
+    },
+  },
+  'hero-han.png': {
+    // Han — The Iron Wanderer (user 2026-12-07, assets/heroes/Han → tools/sprites/han.py): painted, 260 × 200 cells, feet
+    // 15 px above the cell bottom, idle body 80 px. Painted white sweep arcs keyed out of the frames; VFX drawn in code
+    // (tools/sprites/han_vfx.py, amber / gold / bronze). Staff foot at the Ult plant: +28 atlas px ahead of the root.
+    cols: 29, rows: 8, cellW: 260, cellH: 200,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -25], staffFoot: [35, 27.5] },
+    attackFx: ['hn-atk-arc'],
+    fx: { skill: ['hn-s1-trail', 'hn-s1-hit'], skill2: ['hn-s2-burst'], ult: ['hn-ult-charge', 'hn-ult-mountain', 'hn-ult-pulse'] },
+    statusFx: { iron_body: { loop: 'hn-s2-aura' }, unshakable_mountain: { loop: 'hn-ult-aura' } },
+    // the taunt pulse shows only on enemies that really received the taunt (immune foes never get a buff event)
+    appliedStatusFx: { taunted: 'hn-ult-taunt' },
+    anims: {
+      idle: { row: 0, frames: 17, ms: 120 },
+      walk: { row: 1, frames: 10, ms: 60, pace: runPace(10, 60) },
+      hurt: { row: 2, frames: 14, ms: 35 },
+      // Staff Strike: wind-up → one sweep (source F6–F8) → the hit 0.36 s → hold → return · 0.81 s
+      attack: { row: 3, frames: 18, ms: 45, events: { DAMAGE: 8, RECOVERY_START: 10 } },
+      die: { row: 4, frames: 21, ms: 65 },
+      // Mountain Breaker: grip → staff overhead (anticipation hold) → fast downward smash → ground contact 0.81 s =
+      // damage + interrupt → heavy follow-through → back to stance · 1.56 s
+      skill: { row: 5, frames: 25, ms: 60, seq: Array.from({ length: 25 }, (_, i) => i),
+        steps: [60, 60, 55, 50, 50, 50, 70, 90, 110, 35, 35, 35, 35, 35, 40, 110, 70, 70, 70, 70, 70, 70, 70, 70, 80],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 8, STRIKE_START: 9, DAMAGE: 15, RECOVERY_START: 18 },
+        impact: { hitStopMs: 60, shakePx: 5, shakeMs: 150 } },
+      // Iron Body: guard → clench → tense = DEF buff 0.33 s → hold → relax · 1.1 s
+      skill2: { row: 6, frames: 20, ms: 55, events: { CAST_START: 0, CHARGE_START: 3, SKILL_ACTIVATE: 6, DAMAGE: 6, RECOVERY_START: 15 } },
+      // Unshakable Mountain: raise the staff → overhead hold (charge) → plant 0.82 s = taunt all + damage reduction →
+      // defensive hold → lift the staff → stance · 2.3 s (the buffs outlast the clip)
+      ult: { row: 7, frames: 29, ms: 70, seq: Array.from({ length: 29 }, (_, i) => i),
+        steps: [70, 70, 70, 70, 70, 70, 70, 70, 260, 120, 80, 90, 90, 90, 90, 90, 90, 90, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60],
+        events: { CAST_START: 0, CHARGE_START: 2, CHARGE_PEAK: 8, SKILL_ACTIVATE: 9, DAMAGE: 9, RECOVERY_START: 18 },
+        eventFeel: { SKILL_ACTIVATE: { shakePx: 6, shakeMs: 220, zoomPct: 3 } } },
+    },
+  },
+  'hero-bailong.png': {
+    // v4 rework (user 2026-12-04, assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py): painted, motions only (no VFX
+    // layer yet — trails / crescent / dust painted into the motion sheets stay in the frames). 240 × 230 cells, feet
+    // 15 px above the cell bottom (bottom-anchored like every hero sheet) — the tall cell holds the Ultimate leap.
+    cols: 59, rows: 8, cellW: 240, cellH: 230,
+    // spearTip = S1 release frame (row 5 F10: +96 px ahead, 37 px above the feet) · skillOrigin = S2 chest at the sweep
+    anchors: { feet: [0, 27.25], bodyCenter: [0, -21], spearTip: [120, -19], skillOrigin: [15, -35] },
+    anims: {
+      // idle: every 3rd of the 54-frame breathing loop · run: one 16-frame stride
+      idle: { row: 0, frames: 18, ms: 125 },
+      walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+      hurt: { row: 2, frames: 10, ms: 45 },
+      // basic thrust: stance → wind-up → spear fully out (source F8) = DAMAGE 0.24 s → return · 0.56 s
+      attack: { row: 3, frames: 14, ms: 40, events: { DAMAGE: 6, RECOVERY_START: 8 } },
+      die: { row: 4, frames: 20, ms: 70 },
+      // S1 lunge: crouch → LUNGE (baked forward slide) → full extension = DAMAGE 0.50 s → hold → recoil · 1.08 s
+      skill: {
+        row: 5, frames: 24, ms: 45, seq: Array.from({ length: 24 }, (_, i) => i),
+        steps: [50, 50, 50, 50, 50, 50, 50, 35, 35, 35, 60, 60, 60, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 6, STRIKE_START: 7, VFX_SPAWN: 10, DAMAGE: 10, RECOVERY_START: 13 },
+        // the bolt reports one impact per cell it reaches (DAMAGE.travel)
+        impact: [{ hitStopMs: 40, shakePx: 3, shakeMs: 130 }, { shakePx: 2, shakeMs: 110 }, { shakePx: 2, shakeMs: 110 }],
+      },
+      // S2 crescent sweep: raise overhead → sweep (baked blue crescent) → arc complete = DAMAGE 0.505 s → slide in the
+      // dust → recover · 1.28 s
       skill2: {
-        row: 6, frames: 12, ms: 95,
-        events: { CAST_START: 2, ANTICIPATION_PEAK: 4, SKILL_ACTIVATE: 6, VFX_SPAWN: 6, DAMAGE: 7, IMPACT: 7, RECOVERY_START: 9 },
+        row: 6, frames: 27, ms: 45, seq: Array.from({ length: 27 }, (_, i) => i),
+        steps: [50, 50, 50, 50, 55, 55, 55, 35, 35, 35, 35, 70, 70, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 6, STRIKE_START: 7, VFX_SPAWN: 10, DAMAGE: 11, IMPACT: 11, RECOVERY_START: 15 },
         impact: { hitStopMs: 60, shakePx: 3, shakeMs: 150 },
       },
-      // Nine Dragon Sequence (v3 art, 19 frames, 2 rows 9 + 10): ready → CHARGE STANCE F2 (spear upright, held 0.95 s
-      // while the charge-aura dragon rises — user 2026-10-27: dance only once the aura is complete) → low dash F3–F4 →
-      // THRUST F5 (hit 1) → sweep F7 (hit 2) → leap F10 → air F11–F14 (overhead gather F14) → dive F15–F16 → GROUND
-      // CONTACT F17 (hit 3) → recover · dragons on the board fx layer: charge (stance) · hint (thrust) · emerge (sweep)
-      // · ascent (leap) · coil (air) · dive / impact / residual on the target. Damage 25 / 30 / 45 % (kit repeat weights).
+      // Ultimate — one continuous combo from the two ult sheets (user 2026-12-04): CHARGE crouch held 0.38 s → rise →
+      // TWIRL (hits 1–2, 1.13 / 1.37 s) → THRUST + dragon fire breath (hits 3–4, 1.81 / 2.03 s) → crouch → LEAP (apex
+      // held) → SLAM the ground (hit 5, 2.855 s) → dust → recover · 3.43 s · 5 hits (user 2026-12-05), kit weights
+      // 10 / 12 / 15 / 18 / 45 % (same total)
       ult: {
-        row: 7, frames: 19, ms: 120,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
-        steps: [90, 950, 140, 80, 200, 100, 180, 100, 90, 140, 90, 90, 90, 300, 80, 120, 260, 120, 120],
+        row: 7, frames: 59, ms: 45, seq: Array.from({ length: 59 }, (_, i) => i),
+        steps: [
+          80, 70, 70, 70, 380, 50, 50,                                        // charge crouch → hold → rise
+          50, 50, 50, 50,                                                     // raise the spear
+          40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40,  // twirl
+          40, 90, 60, 70, 90,                                                 // thrust → hold
+          60, 90,                                                             // crouch for the leap
+          45, 45, 45, 45, 45, 45, 90, 45, 45, 45, 45, 45,                     // leap (apex held) → dive
+          120, 70, 60, 60, 60, 60, 60, 60, 60,                                // slam → dust → recover
+        ],
         events: {
-          // CHARGE_PEAK = the aura's F10 (full dragon) appears: 0.09 + 9 × 80 ms = 0.81 s
-          CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 1.76, ANTICIPATION_PEAK: 2, STRIKE_START: [3, 5, 9], VFX_SPAWN: [11, 14],
-          FINAL_ANTICIPATION: 13, DAMAGE: [4, 6, 16], IMPACT: [4, 6, 16], RECOVERY_START: 17,
+          CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 4, ANTICIPATION_PEAK: 9, STRIKE_START: [11, 18, 31, 34, 38],
+          FINAL_ANTICIPATION: 44, DAMAGE: [15, 21, 32, 35, 50], IMPACT: [15, 21, 32, 35, 50], RECOVERY_START: 53,
         },
         impact: [
-          { hitStopMs: 30, shakePx: 2, shakeMs: 110 },
-          { hitStopMs: 40, shakePx: 4, shakeMs: 150 },
-          { hitStopMs: 120, shakePx: 11, shakeMs: 320, flashMs: 180, zoomPct: 7 },
+          { hitStopMs: 25, shakePx: 2, shakeMs: 100 },
+          { hitStopMs: 30, shakePx: 3, shakeMs: 110 },
+          { hitStopMs: 40, shakePx: 4, shakeMs: 140 },
+          { hitStopMs: 50, shakePx: 5, shakeMs: 160 },
+          { hitStopMs: 120, shakePx: 10, shakeMs: 320, zoomPct: 6 },
         ],
-        // the risen charge dragon: a light push-in · overhead gather at the apex: a slow push-in before the dive
         eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 220 }, FINAL_ANTICIPATION: { zoomPct: 3, shakeMs: 260 } },
       },
     },
+    // S1 dragon bolt · S2 the old Sweeping Moon wave · Ult the baked hybrid dragon (user 2026-12-05)
     fx: {
-      skill: 'bailong-dragon-thrust',
+      skill: ['bl-s1-flare', 'bl-s1-bolt', 'bl-s1-hit'],
       skill2: ['bailong-sweeping-moon', 'bailong-sweeping-moon-hit'],
-      ult: ['bl-ult-charge', 'bl3-hint', 'bl3-emerge', 'bl3-ascent', 'bl3-coil', 'bl3-coil-front', 'bl3-dive', 'bl3-impact', 'bl3-residual'],
+      ult: [
+        'bl-ult4-charge-back', 'bl-ult4-charge-front', 'bl-ult4-twirl-back', 'bl-ult4-twirl-front',
+        'bl-ult4-breath-back', 'bl-ult4-breath-front', 'bl-ult4-dive-back', 'bl-ult4-dive-front',
+        'bl-ult4-slam-back', 'bl-ult4-slam-front',
+      ],
     },
   },
 };
@@ -1220,6 +1373,142 @@ Object.assign(SHEETS['enemy-aegis-sentinel.png'].anims.die!, {
 
 
 export const FX: Record<string, FxDef> = {
+  // Aren S1 / S2 (user 2026-12-05, tools/sprites/aren_vfx.py — drawn at 1 atlas px, so scale 1 / FX_SCALE)
+  // S1: bright amber halo behind the baked crescent (crescent centre +24 / −97 atlas px from the feet) + an upward hit burst
+  'ar-s1-glow': {
+    file: 'fx-aren-s1-glow.png', frames: 14, w: 260, h: 260, frameMs: 40, at: 'self', on: 'impact',
+    dx: 30, dy: -93.75, scale: 2 / 3, layer: 'under', attach: true,
+  },
+  // the hit burst is drawn at 1 atlas px but shown 1.5× (user 2026-12-05: bigger, brighter)
+  'ar-s1-hit': {
+    file: 'fx-aren-s1-hit.png', frames: 14, w: 160, h: 160, frameMs: 34, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 84 / 160], dy: -22, scale: 1, orient: 'flip',
+  },
+  // S2 (user 2026-12-05): no ring under the feet — rising gold particles centred on the body (body centre = 15 atlas px
+  // left of the cell centre and 40 px above the feet → dx −18.75, dy 27.5 − 50), behind the character; a flare on
+  // activation, then a loop with the buff
+  'ar-s2-burst': {
+    file: 'fx-aren-s2-burst.png', frames: 20, w: 180, h: 220, frameMs: 35, at: 'self', event: 'SKILL_ACTIVATE',
+    pivot: [0.5, 120 / 220], dx: -18.75, dy: -22.5, scale: 2 / 3, layer: 'under', attach: true,
+  },
+  'ar-s2-aura': {
+    file: 'fx-aren-s2-aura.png', frames: 24, w: 180, h: 220, frameMs: 50, at: 'self',
+    pivot: [0.5, 120 / 220], dx: -18.75, dy: -22.5, scale: 2 / 3, attach: true, opacity: 0.9,
+  },
+  // Golden Omnislash (tools/sprites/aren_vfx.py): Aren's body sits 15 atlas px left of the cell centre, feet +22 px
+  // Lysa VFX (user 2026-12-06, tools/sprites/lysa_vfx.py): drawn at 1.5 × atlas px (scale 2 / 3), normal blending
+  // Fei VFX (user 2026-12-07, tools/sprites/fei_vfx.py): drawn at 1.5 × atlas px (scale 2 / 3), normal blending.
+  // One reusable arrow per skill, spawned once per shot; its last frame is the impact.
+  'fe-arrow': { file: 'fx-fei-arrow.png', frames: 5, w: 72, h: 24, frameMs: 60, at: 'target', angle0: 0, scale: 2 / 3,
+    muzzle: [37.5, -38.25] },
+  'fe-s1-arrow': { file: 'fx-fei-s1-arrow.png', frames: 5, w: 96, h: 28, frameMs: 50, at: 'target', angle0: 0, scale: 2 / 3,
+    muzzle: [37.5, -38.25] },
+  'fe-s1-hit': { file: 'fx-fei-s1-hit.png', frames: 9, w: 72, h: 72, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
+    dy: -25, scale: 2 / 3, particles: [{ name: 'sparks', colors: [0xf5f5dc, 0xb4f5b4], count: 6, scale: 0.6 }] },
+  'fe-s2-charge': { file: 'fx-fei-s2-charge.png', frames: 16, w: 72, h: 72, frameMs: 40, at: 'self', event: 'CHARGE_START',
+    dx: 36, dy: -46.25, scale: 2 / 3, attach: true },
+  'fe-s2-arrow': { file: 'fx-fei-s2-arrow.png', frames: 5, w: 140, h: 32, frameMs: 45, at: 'target', angle0: 0, scale: 2 / 3,
+    muzzle: [37.5, -38.25] },
+  'fe-s2-hit': { file: 'fx-fei-s2-hit.png', frames: 12, w: 110, h: 110, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
+    dy: -25, scale: 2 / 3, particles: [{ name: 'sparks', colors: [0x78ebaa, 0xffd76e], count: 14 }] },
+  'fe-ult-charge-back': { file: 'fx-fei-ult-charge-back.png', frames: 24, w: 120, h: 150, frameMs: 50, at: 'self',
+    event: 'CHARGE_START', layer: 'under', pivot: [0.5, 130 / 150], dy: 27.5, scale: 2 / 3, attach: true },
+  'fe-ult-charge': { file: 'fx-fei-ult-charge.png', frames: 24, w: 120, h: 150, frameMs: 50, at: 'self',
+    event: 'CHARGE_START', pivot: [0.5, 130 / 150], dy: 27.5, scale: 2 / 3, attach: true, opacity: 0.85,
+    particles: ['spirit-rise'] },
+  'fe-ult-flash': { file: 'fx-fei-ult-flash.png', frames: 8, w: 64, h: 64, frameMs: 35, at: 'self', event: 'PROJECTILE_SPAWN',
+    dx: 35, dy: -28.75, scale: 2 / 3, attach: true },
+  'fe-ult-arrow': { file: 'fx-fei-ult-arrow.png', frames: 6, w: 150, h: 36, frameMs: 45, at: 'target', angle0: 0, scale: 2 / 3,
+    muzzle: [35, -20.75] },
+  'fe-ult-hit': { file: 'fx-fei-ult-hit.png', frames: 12, w: 100, h: 100, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
+    dy: -25, scale: 2 / 3, particles: [{ name: 'sparks', colors: [0x78ebaa, 0xfaf8e1, 0xffd76e], count: 10 }] },
+  // Han VFX (user 2026-12-07, tools/sprites/han_vfx.py): drawn at 1.5 × atlas px (scale 4 / 9 — width = w × PX_TO_CELL × scale × FX_SCALE), normal blending, the
+  // canvas pivot = Han's feet (or the ground point of a hit)
+  'hn-atk-arc': { file: 'fx-han-atk-arc.png', frames: 10, w: 210, h: 150, frameMs: 35, at: 'self', delayMs: 225,
+    pivot: [60 / 210, 140 / 150], dy: 27.5, scale: 2 / 3, attach: true },
+  'hn-s1-trail': { file: 'fx-han-s1-trail.png', frames: 12, w: 210, h: 240, frameMs: 30, at: 'self', event: 'STRIKE_START',
+    pivot: [70 / 210, 225 / 240], dy: 27.5, scale: 2 / 3, attach: true },
+  'hn-s1-hit': { file: 'fx-han-s1-hit.png', frames: 14, w: 180, h: 150, frameMs: 40, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 120 / 150], dx: -20, dy: 27.5, scale: 5 / 9,
+    particles: [{ name: 'debris', colors: [0x96805f, 0x6e4b2d], count: 8, scale: 0.7 }, { name: 'sparks', colors: [0xffd25f, 0xffa528], count: 10 }] },
+  'hn-s2-burst': { file: 'fx-han-s2-burst.png', frames: 16, w: 140, h: 190, frameMs: 40, at: 'self', event: 'CHARGE_START',
+    pivot: [0.5, 175 / 190], dy: 27.5, scale: 5 / 9, attach: true },
+  // loops while iron_body lasts (statusFx): soft flames hugging the body, drawn over the character, low intensity
+  'hn-s2-aura': { file: 'fx-han-s2-aura.png', frames: 24, w: 140, h: 190, frameMs: 60, at: 'self',
+    pivot: [0.5, 175 / 190], dy: 27.5, scale: 4 / 9, attach: true, opacity: 0.75 },
+  'hn-ult-charge': { file: 'fx-han-ult-charge.png', frames: 20, w: 200, h: 210, frameMs: 40, at: 'self', event: 'CHARGE_START',
+    layer: 'under', pivot: [0.5, 190 / 210], dy: 27.5, scale: 4 / 9, attach: true, particles: ['ember-rise'] },
+  'hn-ult-mountain': { file: 'fx-han-ult-mountain.png', frames: 26, w: 320, h: 260, frameMs: 45, at: 'self', event: 'SKILL_ACTIVATE',
+    layer: 'under', pivot: [0.5, 240 / 260], dy: 27.5, scale: 4 / 9 },
+  // the outward pulse = the taunt going out (no damage), from the staff foot
+  'hn-ult-pulse': { file: 'fx-han-ult-pulse.png', frames: 18, w: 420, h: 170, frameMs: 40, at: 'self', event: 'SKILL_ACTIVATE',
+    layer: 'under', pivot: [0.5, 140 / 170], dx: 35, dy: 27.5, scale: 4 / 9,
+    particles: [{ name: 'debris', colors: [0x96805f, 0x6e4b2d], count: 12 }, { name: 'dust', colors: [0xb48c5a], count: 8 }] },
+  'hn-ult-taunt': { file: 'fx-han-ult-taunt.png', frames: 14, w: 90, h: 90, frameMs: 40, at: 'target',
+    dy: -40, scale: 4 / 9, attach: true },
+  // loops while unshakable_mountain lasts (statusFx): angular mountain contours behind the body (distinct from Iron Body)
+  'hn-ult-aura': { file: 'fx-han-ult-aura.png', frames: 24, w: 170, h: 200, frameMs: 70, at: 'self',
+    layer: 'under', pivot: [0.5, 185 / 200], dy: 27.5, scale: 4 / 9, attach: true, opacity: 0.85 },
+  'ly-bolt': { file: 'fx-lysa-bolt.png', frames: 6, w: 66, h: 40, frameMs: 60, at: 'target', angle0: 0, scale: 2 / 3,
+    muzzle: [112.5, -29.75] },
+  'ly-atk-flare': { file: 'fx-lysa-atk-flare.png', frames: 8, w: 48, h: 48, frameMs: 35, at: 'self', delayMs: 280,
+    dx: 112.5, dy: -37.75, scale: 2 / 3, attach: true },
+  'ly-s1-cast': { file: 'fx-lysa-s1-cast.png', frames: 14, w: 96, h: 96, frameMs: 40, at: 'self', on: 'cast', delayMs: 60,
+    dx: 15, dy: -90, scale: 2 / 3, attach: true },
+  'ly-s1-heal': { file: 'fx-lysa-s1-heal.png', frames: 18, w: 150, h: 240, frameMs: 40, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 200 / 240], dy: 27.5, scale: 2 / 3, attach: true },
+  'ly-s2-cast': { file: 'fx-lysa-s2-cast.png', frames: 14, w: 96, h: 96, frameMs: 40, at: 'self', on: 'vfx',
+    dx: 27.5, dy: -41, scale: 2 / 3, attach: true },
+  'ly-s2-crest': { file: 'fx-lysa-s2-crest.png', frames: 16, w: 120, h: 120, frameMs: 45, at: 'target', on: 'impact', perHit: 1,
+    dy: -32, scale: 2 / 3, attach: true },
+  // loops while guard_blessing lasts (statusFx), drawn over the character, the body shows through
+  'ly-s2-aura': { file: 'fx-lysa-s2-aura.png', frames: 24, w: 120, h: 150, frameMs: 70, at: 'self',
+    pivot: [0.5, 130 / 150], dy: 27.5, scale: 2 / 3, attach: true, opacity: 0.8 },
+  'ly-revive-cover': { file: 'fx-lysa-revive-cover.png', frames: 16, w: 150, h: 230, frameMs: 40, at: 'self',
+    pivot: [0.5, 200 / 230], dy: 27.5, scale: 2 / 3, attach: true },
+  'ly-ult-charge': { file: 'fx-lysa-ult-charge.png', frames: 24, w: 180, h: 90, frameMs: 40, at: 'self', event: 'CHARGE_START',
+    dy: 27.5, scale: 2 / 3, layer: 'under', attach: true },
+  'ly-ult-flash': { file: 'fx-lysa-ult-flash.png', frames: 12, w: 96, h: 96, frameMs: 35, at: 'self', event: 'CHARGE_PEAK',
+    dx: -6, dy: -73, scale: 2 / 3, attach: true },
+  // resurrection circle + rising light on the revived ally (the REVIVE delay = the pillar burst, frame 12)
+  'ly-ult-circle': { file: 'fx-lysa-ult-circle.png', frames: 30, w: 190, h: 96, frameMs: 45, at: 'target', on: 'impact',
+    perHit: 1, exceptPrimary: true, dy: 27.5, scale: 2 / 3, layer: 'under' },
+  'ly-ult-pillar': { file: 'fx-lysa-ult-pillar.png', frames: 28, w: 160, h: 300, frameMs: 45, at: 'target', on: 'impact',
+    perHit: 1, exceptPrimary: true, pivot: [0.5, 270 / 300], dy: 27.5, scale: 2 / 3 },
+  'ar-ult-charge': {
+    file: 'fx-aren-ult-charge.png', frames: 22, w: 240, h: 270, frameMs: 32, at: 'self', event: 'CHARGE_START',
+    pivot: [0.5, 210 / 270], dx: -18.75, dy: 27.5, scale: 2 / 3, layer: 'under', attach: true,
+  },
+  'ar-ult-peak': {
+    file: 'fx-aren-ult-peak.png', frames: 12, w: 240, h: 240, frameMs: 35, at: 'self', event: 'CHARGE_PEAK',
+    pivot: [0.5, 0.5], dx: -18.75, dy: -22.5, scale: 2 / 3, attach: true,
+  },
+  'ar-ult-flare': {
+    file: 'fx-aren-ult-flare.png', frames: 10, w: 160, h: 200, frameMs: 35, at: 'self', on: 'impact',
+    pivot: [0.5, 110 / 200], dx: -18.75, dy: -22.5, scale: 2 / 3, layer: 'under', attach: true,
+  },
+  'ar-ult-hit': {
+    file: 'fx-aren-ult-hit.png', frames: 12, w: 180, h: 180, frameMs: 32, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 0.5], dy: -22, scale: 0.85, orient: 'flip',
+  },
+  'ar-ult-final': {
+    file: 'fx-aren-ult-final.png', frames: 20, w: 261, h: 417, frameMs: 35, at: 'target', on: 'impact', hitIndex: 4,
+    perHit: 1, pivot: [0.5, 286.5 / 417], dy: -22, scale: 0.8, orient: 'flip',
+  },
+  'ar-ult-return': {
+    file: 'fx-aren-ult-return.png', frames: 14, w: 180, h: 220, frameMs: 35, at: 'self', event: 'RECOVERY_START',
+    pivot: [0.5, 170 / 220], dx: -18.75, dy: 27.5, scale: 2 / 3, layer: 'under',
+  },
+  // every blink of the chain (user 2026-12-05, "like the preview"): a slit of light + rising afterimage where he leaves
+  // (VANISH_START carries the departure spot) · a small gold ring where he lands (REAPPEAR_START, the return strip, faster)
+  'ar-ult-vanish': {
+    file: 'fx-aren-ult-vanish.png', frames: 12, w: 160, h: 240, frameMs: 30, at: 'self', event: 'VANISH_START',
+    pivot: [0.5, 200 / 240], dx: -18.75, dy: 27.5, scale: 2 / 3, attach: false,
+  },
+  'ar-ult-arrive': {
+    file: 'fx-aren-ult-return.png', frames: 14, w: 180, h: 220, frameMs: 22, at: 'self', event: 'REAPPEAR_START',
+    pivot: [0.5, 170 / 220], dx: -18.75, dy: 27.5, scale: 0.55, layer: 'under', attach: false,
+  },
   ...DAILY_PATCH_FX,
   ...SOLAR_FX,
   ...JADECREST_FX,
@@ -1932,6 +2221,69 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-bailong-sweeping-moon-hit.png', frames: 8, w: 160, h: 145, frameMs: 55, at: 'target', orient: 'flip', on: 'impact',
     perHit: 3, dy: -16.5, scale: 0.43, pixelated: true,
   },
+  // ---- Bai Long Ultimate v4 (user 2026-12-05, tools/sprites/bailong_ult_vfx_bake.py — the approved hybrid preview
+  //      rendered without the character: per phase, 'under' = behind the units, 'over' = in front; baked at 1.25 px per
+  //      atlas px → scale 1 / 1.875; every layer plays from the cast on the ult clip's own step timing) ----
+  'bl-ult4-charge-back': {
+    file: 'fx-bailong-ult-v4-charge-back.png', frames: 30, w: 245, h: 195, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 0, anchor: 'feet', pivot: [0.498, 0.8513], scale: 1 / 1.875, attach: false, layer: 'under',
+  },
+  'bl-ult4-charge-front': {
+    file: 'fx-bailong-ult-v4-charge-front.png', frames: 30, w: 262, h: 166, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 0, anchor: 'feet', pivot: [0.458, 0.9036], scale: 1 / 1.875, attach: false,
+  },
+  'bl-ult4-twirl-back': {
+    file: 'fx-bailong-ult-v4-twirl-back.png', frames: 23, w: 272, h: 210, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 1000, anchor: 'feet', pivot: [0.5331, 0.8762], scale: 1 / 1.875, attach: false, layer: 'under',
+  },
+  'bl-ult4-twirl-front': {
+    file: 'fx-bailong-ult-v4-twirl-front.png', frames: 23, w: 277, h: 176, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 1000, anchor: 'feet', pivot: [0.4801, 0.8523], scale: 1 / 1.875, attach: false,
+  },
+  'bl-ult4-breath-back': {
+    file: 'fx-bailong-ult-v4-breath-back.png', frames: 11, w: 235, h: 142, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 1767, anchor: 'feet', pivot: [0.5702, 1.3732], scale: 1 / 1.875, attach: false, layer: 'under',
+  },
+  'bl-ult4-breath-front': {
+    file: 'fx-bailong-ult-v4-breath-front.png', frames: 11, w: 430, h: 170, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 1767, anchor: 'feet', pivot: [0.2977, 0.9471], scale: 1 / 1.875, attach: false,
+  },
+  'bl-ult4-dive-back': {
+    file: 'fx-bailong-ult-v4-dive-back.png', frames: 22, w: 270, h: 389, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 2133, anchor: 'feet', pivot: [0.5593, 0.8817], scale: 1 / 1.875, attach: false, layer: 'under',
+  },
+  'bl-ult4-dive-front': {
+    file: 'fx-bailong-ult-v4-dive-front.png', frames: 22, w: 419, h: 399, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 2133, anchor: 'feet', pivot: [0.3389, 0.8997], scale: 1 / 1.875, attach: false,
+  },
+  'bl-ult4-slam-back': {
+    file: 'fx-bailong-ult-v4-slam-back.png', frames: 21, w: 557, h: 107, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 2867, anchor: 'feet', pivot: [0.2837, 0.757], scale: 1 / 1.875, attach: false, layer: 'under',
+  },
+  'bl-ult4-slam-front': {
+    file: 'fx-bailong-ult-v4-slam-front.png', frames: 21, w: 603, h: 478, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 2867, anchor: 'feet', pivot: [0.3201, 0.8013], scale: 1 / 1.875, attach: false,
+  },
+  // ---- Bai Long S1 Dragon Thrust (user 2026-12-05, tools/sprites/bailong_s1_vfx.py from assets/heroes/BaiLong/v4/vfx,
+  //      black background unmixed; baked at 2 × board size = 160 px per cell → scale 1/3) ----
+  // spark burst at the spear tip on release
+  'bl-s1-flare': {
+    particles: [{ name: 'sparks', colors: [0xe8fdff, 0x8fe8ff, 0x3ab8e0], count: 10 }],
+    file: 'fx-bailong-s1-flare.png', frames: 8, w: 272, h: 272, frameMs: 35, at: 'self', orient: 'flip', on: 'vfx',
+    anchor: 'spearTip', pivot: [0.5, 0.5], scale: 1 / 3, blend: 'add',
+  },
+  // the bolt: emerges from the spear tip, races 9 cells / s through cells 1–3 (= DAMAGE.travel 9 of the kit) and fades
+  // out over cells 4–5 · pivot = left edge (the spear tip) on the bolt's centreline · stays where it was cast
+  'bl-s1-bolt': {
+    file: 'fx-bailong-s1-bolt.png', frames: 24, w: 720, h: 150, frameMs: 25, at: 'self', orient: 'flip', on: 'vfx',
+    anchor: 'spearTip', pivot: [0, 0.5], scale: 1 / 3, blend: 'add', attach: false,
+  },
+  // smaller burst on every unit the bolt strikes (one impact per cell it reaches)
+  'bl-s1-hit': {
+    particles: [{ name: 'sparks', colors: [0xe8fdff, 0x8fe8ff, 0x3ab8e0], count: 6 }],
+    file: 'fx-bailong-s1-hit.png', frames: 8, w: 176, h: 176, frameMs: 40, at: 'target', orient: 'flip', on: 'impact',
+    perHit: 4, dy: -16.5, scale: 1 / 3, blend: 'add',
+  },
   // muzzle = the crossbow tip of the release frame (projectile origin is drawn at 42 % of the cell → anchor dy + 8)
   // ---- Sylas Veyrn (tools/sprites/sylas_vfx.py from assets/heroes/Sylas/vfx, magenta unmixed, Dusk Teal; baked at
   //      2 × board size: FX scale 1/3, projectiles 1/2.6) ----
@@ -2347,6 +2699,16 @@ export function animOf(sprite: string | undefined, anim: SpriteAnim): AnimDef | 
   return name ? sheet?.anims[name] : undefined;
 }
 
+/** timing (s, speed ×1) of a named cast clip (SheetDef.casts): length + its first DAMAGE / hit */
+export function castClipTiming(sprite: string | undefined, clip: string): { total: number; hit: number } {
+  const a = sprite ? SHEETS[sprite]?.casts?.[clip] : undefined;
+  if (!a) return { total: 0.5, hit: 0.25 };
+  const clk = clipClock(a);
+  const dmg = a.events?.DAMAGE;
+  const first = dmg == null ? a.hit ?? Math.floor(clk.count / 2) : Array.isArray(dmg) ? dmg[0] : dmg;
+  return { total: clk.total, hit: clk.at(first) };
+}
+
 export interface ClipEvent {
   event: SemanticEvent;
   /** seconds at speed ×1 */
@@ -2382,6 +2744,11 @@ export function impactFeelOf(sprite: string | undefined, anim: 'attack' | SkillK
 
 /** does this FX follow the unit it was placed on (`FxDef.attach`, default = a lingering aura on a unit)? */
 /** the burst a retaliation status of this caster plays when it erupts (`SheetDef.retaliateFx`) */
+/** the FX a unit plays when it revives itself (`SheetDef.selfReviveFx`) */
+export function selfReviveFx(sprite: string | undefined): string[] {
+  return (sprite ? SHEETS[sprite]?.selfReviveFx ?? [] : []).filter(n => !!FX[n]);
+}
+
 export function retaliateFx(sprite: string | undefined, status: string): string | undefined {
   const name = sprite ? SHEETS[sprite]?.retaliateFx?.[status] : undefined;
   return name && FX[name] ? name : undefined;

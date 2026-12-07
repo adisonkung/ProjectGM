@@ -571,7 +571,7 @@ export class SpriteLabComponent implements OnDestroy {
 
   /** the FX layers bound to this trigger (same `fxFor` / `fxOffset` the battle page uses) */
   /** `bonus` (engine-driven runs) = units struck with a status bonus — `bonusOnly` FX only there; the demo shows them */
-  private spawn(kind: SkillKind, trig: FxTrigger, hits: number[] = [], bonus?: number[]): void {
+  private spawn(kind: SkillKind, trig: FxTrigger, hits: number[] = [], bonus?: number[], from?: { x: number; y: number }): void {
     const sprite = this.hero().sprite;
     const names = fxFor(sprite, kind, trig);
     if (!names.length && !SHEETS[sprite ?? '']?.sequenceFx?.[kind]?.length && trig.on === 'event' && trig.event === 'VFX_SPAWN') this.note(-1, 'no VFX for VFX_SPAWN → skipped (combat unaffected)');
@@ -583,7 +583,8 @@ export class SpriteLabComponent implements OnDestroy {
       for (const u of at) {
         if (def.bonusOnly && bonus && !bonus.includes(u.id)) continue;
         if (def.noBonusOnly && bonus?.includes(u.id)) continue;
-        const cell = groundFxCell(def, { r: me.r, c: me.c }, { r: u.r, c: u.c }, !!me.flip);
+        // a blink-out event (animEvent.at): the FX stays where the hero left (review positions = world x / lane y)
+        const cell = from && u === me ? { r: from.y, c: from.x } : groundFxCell(def, { r: me.r, c: me.c }, { r: u.r, c: u.c }, !!me.flip);
         const f: FxView = { id: ++this.id, r: cell.r, c: cell.c, name, angle: 0, flip: !!me.flip, offset: fxOffset(name, def.at === 'self' ? sprite : undefined), under: def.layer === 'under',
           follow: fxAttached(name) ? u.id : undefined };
         this.fx.update(l => [...l, f]);
@@ -647,11 +648,17 @@ export class SpriteLabComponent implements OnDestroy {
           if (markers.has(marker)) continue;
           markers.add(marker);
           this.note(sample.t, e.event);
-          if (e.event !== 'DAMAGE' && e.event !== 'IMPACT') this.spawn(kind, { on: 'event', event: e.event, index: e.index });
+          if (e.event !== 'DAMAGE' && e.event !== 'IMPACT') this.spawn(kind, { on: 'event', event: e.event, index: e.index }, [], undefined, e.at);
+        } else if (e.type === 'cast' && id(e.src) === HERO_ID) {
+          // cast-triggered layers (`FxDef.on: 'cast'`), exactly as the battle page spawns them
+          this.spawn(kind, { on: 'cast' });
         } else if (e.type === 'blink' && id(e.src) === HERO_ID) {
           this.blinked.set({ dc: 0, ownFade: !!SHEETS[this.hero().sprite ?? '']?.anims[kind]?.opacity });
           this.at(.1, () => this.blinked.set(null));
           this.note(sample.t, 'BLINK');
+        } else if (e.type === 'clip' && id(e.src) === HERO_ID) {
+          this.set(HERO_ID, 'cast', { castTime: 0, castClip: e.clip, force: true });
+          this.note(sample.t, `CLIP ${e.clip}`);
         } else if (e.type === 'dashMark') {
           this.note(sample.t, `MARK ${id(e.dst)}`);
         } else if (e.type === 'projectile') {

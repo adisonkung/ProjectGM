@@ -5,6 +5,7 @@ import { autoPlace, normalizePresets } from '../rules/team';
 import { GameState } from '../models/game-state';
 import { migrateHeroProgress } from '../rules/leveling';
 import { normalizeIsland } from '../rules/island';
+import { normalizeGuild } from '../rules/guild-save';
 import { makeEnvelope, SaveEnvelope } from '../rules/account';
 import { HERO_BY_ID } from '../data/heroes';
 
@@ -41,6 +42,7 @@ export function migrate(raw: unknown): GameState | null {
     return migrateHeroProgress(rest);
   });
   out.island = normalizeIsland(s.island, out);
+  if (s.guild !== undefined) { const g = normalizeGuild(s.guild); if (g) out.guild = g; else delete out.guild; }
   return out;
 }
 

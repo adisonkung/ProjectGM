@@ -65,7 +65,11 @@ export type BattleEvent =
   | { type: 'projectileExpire'; pid: number }
   | { type: 'groundWave'; src: number; at: Cell; fx: string; speed: number; duration: number; left: boolean }
   /** semantic animation event reached (DAMAGE, PROJECTILE_SPAWN, SKILL_ACTIVATE …) */
-  | { type: 'animEvent'; src: number; event: SemanticEvent; name: string; kind?: SkillKind; index?: number; dst?: number }
+  | { type: 'animEvent'; src: number; event: SemanticEvent; name: string; kind?: SkillKind; index?: number; dst?: number;
+      /** world position of `src` when the event fired (a blink-out: the FX stays where the unit left) */
+      at?: { x: number; y: number } }
+  /** play a named cast clip (SheetDef.casts) on the unit now — one strike of a teleport strike chain */
+  | { type: 'clip'; src: number; clip: string; kind?: SkillKind; dst?: number }
   /** melee hit event fired but the target had moved out of reach */
   | { type: 'miss'; src: number; dst: number }
   /** MIRROR STANCE: `src` (the stance holder) sent `amount` back to `dst` */
@@ -201,6 +205,10 @@ export interface BattleUnit {
   visible: boolean;
   diedOnWave: number | null;
   revivedCount: number;
+  /** order of this unit's latest death in the battle (revive priority ties: the earliest defeated first) */
+  deathOrder?: number;
+  /** HeroKit.emergencyRevive already spent in this battle instance (kept across waves) */
+  emergencyReviveUsed?: boolean;
   /** REVIVING: seconds until ALIVE (untargetable while materialising) */
   reviveTimer: number;
   maxHp: number;
@@ -421,6 +429,8 @@ export class BattleEngine {
   private readonly enemyCap: number;
   /** STEP 9: เป้าโฟกัสที่ผู้เล่นเลือก (ศัตรู) — เป็นการเพิ่มลำดับความสำคัญ ไม่ใช่คำสั่งบังคับ */
   focusTargetId: number | null = null;
+  /** death counter: BattleUnit.deathOrder (revive priority ties go to the earliest defeated) */
+  private deathSeq = 0;
   /** ฝั่งเราร่ายท่าไม้ตายเองเมื่อเกจเต็ม (สลับได้ระหว่างสู้) */
   autoUlt: boolean;
 
@@ -2542,6 +2552,12 @@ export class BattleEngine {
         !src.echo && self.reviveHero({ unitId: dead.id, reviveHpPercent: hpPct, sourceUnitId: src.id, sourceId: `ult:${src.heroId ?? src.cls}`, countsTowardLimit: true }).ok,
       freeCellNear: (at, from) => self.freeCellNear(at, from),
       relocate: (u, cell, how, duration) => self.relocate(u, cell, how, duration),
+      releaseAction: (u, hold = 0) => {
+        u.castLock = hold;
+        if (hold > 0) self.plantFor(u, hold);
+        else delete u.plant;
+        if (self.solo?.id === u.id) self.solo.end = self.time + hold;
+      },
       canLand: cell => Grid.inBounds(cell) && self.grid.isFree(cell) && !self.reservedBodyCell(cell),
       basicGauge: u => self.gainMana(u, MANA_PER_ATTACK),
     };
@@ -2578,6 +2594,8 @@ export class BattleEngine {
     const blocked = Math.min(dst.shield, total);
     let amount = total - blocked;
     dst.shield -= blocked;
+    // the gauge as it stood when the hit landed (the receive-hit gauge below must not complete an emergency revive)
+    const gaugeFull = dst.maxMana > 0 && dst.mana >= dst.maxMana;
     const ms = dst.monster;
     const phases = ms ? this.monsterDefs[ms.definitionId]?.phases : undefined;
     if (phases && ms!.phaseIndex < phases.length) {
@@ -2635,7 +2653,9 @@ export class BattleEngine {
     const hurt = !poison && dst.hp > 0 && (dst.monster ? this.monsterAI.onHit(dst) : true);
     this.events.push({ type: 'damage', dst: dst.id, amount, crit, blocked, hurt,
       ...(poison ? { poison } : {}), ...(origin ? { origin } : {}) });
+    if (dst.hp <= 0 && gaugeFull && this.emergencyRevive(dst)) return;
     if (dst.hp <= 0) {
+      dst.deathOrder = ++this.deathSeq;
       // death: no targeting / moving / attacking / casting; channel + ult cancelled; out of the targeting pools
       dst.hp = 0;
       dst.alive = false;
@@ -2664,9 +2684,40 @@ export class BattleEngine {
       for (const o of this.units) {
         const links = o.buffs.filter(b => b.def.damageTransfer && b.sourceId === dst.id);
         for (const b of links) this.removeStatus(o, b.def.id);
+        // a fallen taunter releases the foes it forced (only its own taunts: another living taunter keeps its hold)
+        const taunts = o.buffs.filter(b => b.def.flags?.includes('taunted') && b.sourceId === dst.id);
+        if (taunts.length) {
+          o.buffs = o.buffs.filter(b => !taunts.includes(b));
+          if (!hasStatus(o, taunts[0].def.id)) this.events.push({ type: 'buffEnd', dst: o.id, buff: taunts[0].def.id });
+        }
       }
       if (dst.boss) for (const o of this.units.filter(x => x.alive && x.summonedBy === dst.id)) this.applyDamage(o, o.hp, false, true);
     }
+  }
+
+  /**
+   * EMERGENCY SELF-REVIVAL (`HeroKit.emergencyRevive`): lethal damage on a player hero whose ultimate gauge was full
+   * when the hit landed (the caller checks it)
+   * consumes the whole gauge and brings it straight back at the configured HP — it never dies, so defeat can't be
+   * declared first and nothing leaves the targeting pools for good. Once per battle instance; any action in progress
+   * is dropped and the unit stays locked + untargetable for `recovery` s while it gets back up.
+   */
+  private emergencyRevive(u: BattleUnit): boolean {
+    const er = this.skills.kit(u).emergencyRevive;
+    if (!er || u.emergencyReviveUsed || !isPlayerUnit(u) || u.echo || this.flow.outcome) return false;
+    u.emergencyReviveUsed = true;
+    u.mana = 0;
+    u.ultQueued = false;
+    u.hp = Math.max(1, Math.round(u.maxHp * er.hpPct));
+    if (u.casting) this.cancelCast(u, 'end');
+    delete u.skillAction;
+    u.castLock = er.recovery;
+    this.plantFor(u, er.recovery);
+    this.applyStatus(u, 'untargetable', u, er.recovery);
+    this.metrics.revives++;
+    this.metrics.unit(u.id).revives++;
+    this.events.push({ type: 'revive', src: u.id, dst: u.id, amount: u.hp });
+    return true;
   }
 
   /**

@@ -1,5 +1,23 @@
 # Current Development State
 
+## Aren — Swordsman, Golden Omnislash — Claude, 2026-12-05
+
+New hero `aren` (1★, existing Fighter class). The user's sheets are in `assets/heroes/Aren` (do not edit). `python3 tools/sprites/aren.py` bakes the 13-row atlas, portrait, banner and skill icons; run `npm run sprites:optimize` afterwards. The Ultimate uses the generic `SkillDefinition.teleportStrikes` action and a new `clip` battle event: five fast teleport strikes on random enemies and sides (user 2026-12-05: faster timing; tried 7, back to 5). The straight thrust is out of the pool; the 5th strike always closes with the S1 Rising Slash row (`omniFinal`, generic `teleportStrikes.finisher`). Keep that row when S1 is redrawn, each picking one of five strike clips at random, then a return home. Kit values are provisional. The golden VFX exists only as a concept preview (`tools/sprites/aren_ult_vfx_preview.py` → `docs/reviews/aren-omnislash-vfx/`) and is not in the game yet; the preview also shows the golden powered-up form with a flame aura during the strikes. Specs: `golden-omnislash.spec.ts`.
+
+## Bai Long v4 rework — Claude, 2026-12-04
+
+The user's painted Bai Long set replaces the old pixel-art character. Sources are in `assets/heroes/BaiLong/v4` (do not edit). `python3 tools/sprites/bailong_v4.py` bakes the atlas, portrait and banner; run `npm run sprites:optimize` afterwards. The pass covers motions only, so no skill VFX are bound. The trails, crescent and dust painted into the motion sheets remain. The Ultimate is one combo built from both ult sheets: a short charge crouch, a twirl (hit 1), a thrust (hit 2), then a leap and ground slam (hit 3). Kit values and damage weights are unchanged. Based on `origin/master` `ec1b4e8`; not merged.
+## Shorter Equipment Hunt — Claude, 2026-12-03
+
+User: daily dungeons with 4 waves took too long; 2–3 waves is enough, and the boss should show up. Only Equipment Hunt had 3–4 waves (Training = timed survival, Ascension = boss duel, Trial = one Echo fight).
+- Hunt I–II = 2 waves, III–V = 3 waves with 2–3 reinforcement groups each (was 3/3/4/4/4 with 4–6). The last wave always opens with the Ancient Forge Guardian (`HUNT_BOSS`, `ancient_forge_guardian@alpha_wolf`). Before this the boss walked in as the last reinforcement.
+- The three treasure carriers spread over the waves (`toTreasure`: carrier k → wave k % waves). The 3-carrier count, drops and rewards are unchanged. `HUNT_TARGET_TIME` is now 60/75/95/105/135.
+- `balance 30 rec --farm=hunt_*` before → after (AUTO): I 82→45 s · II 100→55 · III 135→75 · IV 124→82 · V 186→110. Win rates: I–II 100 %, III 100→97, IV 100→87 (TACTICAL 90), V 23→53 (TACTICAL 17→37). Deaths per run rose (about 1–2). Provisional, not a balance pass.
+- Spec in `dungeon-monsters.spec.ts`. That file fails one existing role-variant case when run alone, even before this change; the full suite passes (1244).
+## Guild (design B "Guild Keep") — Claude, 2026-12-03
+
+New `/guild` page and a Home main-menu slot "กิลด์" before the Sky Isle. With no guild the page shows found and search side by side. In a guild it shows the hub: guild card, leader notice, weekly goal, recent activity and today's list. Check-in claims on the hub. Donations, the guild shop, the member list and the guild boss show "เร็ว ๆ นี้". No server exists, so other guilds, their members and activity are sample data. Only the player's membership, check-in and guild coins are saved in the optional `GameState.guild`. Founding is free for now. Guild coins are not spendable yet, so the economy is unchanged. Design canvas (claude.ai): Eldervane Guild Screens, artboards B.
+
 ## Aurora City on Sky Island — Codex, 2026-12-03
 
 The Aurora City follow-up raises and enlarges both airships on the map. The player ship is about 25% larger and the merchant ship about 22% larger. [Desktop comparison](reviews/aurora-airship-scale/comparison.jpg)

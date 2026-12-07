@@ -137,7 +137,9 @@ export class UnitClip {
     this.idlePhase = idlePhase;
   }
 
-  private resolve(want: SpriteAnim): SpriteAnim | null {
+  private resolve(want: SpriteAnim, castClip?: string): SpriteAnim | null {
+    // a named cast clip (SheetDef.casts) plays even on a sheet without a generic `cast` row
+    if (want === 'cast' && castClip && this.def.casts?.[castClip]) return 'cast';
     let name: SpriteAnim | null = want;
     while (name && !this.def.anims[name]) name = ANIM_FALLBACK[name];
     return name;
@@ -157,7 +159,7 @@ export class UnitClip {
   }
 
   play(want: SpriteAnim, now: number, moving: boolean | undefined, req: ClipRequest = { anim: want }): void {
-    const name = this.resolve(want);
+    const name = this.resolve(want, req.castClip);
     if (!name) return;
     const busy = this.busy(now);
     if (name === 'walk' && moving !== undefined) {
