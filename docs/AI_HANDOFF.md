@@ -14,6 +14,9 @@ User: daily dungeons with 4 waves took too long; 2–3 waves is enough, and the 
 - The three treasure carriers spread over the waves (`toTreasure`: carrier k → wave k % waves). The 3-carrier count, drops and rewards are unchanged. `HUNT_TARGET_TIME` is now 60/75/95/105/135.
 - `balance 30 rec --farm=hunt_*` before → after (AUTO): I 82→45 s · II 100→55 · III 135→75 · IV 124→82 · V 186→110. Win rates: I–II 100 %, III 100→97, IV 100→87 (TACTICAL 90), V 23→53 (TACTICAL 17→37). Deaths per run rose (about 1–2). Provisional, not a balance pass.
 - Spec in `dungeon-monsters.spec.ts`. That file fails one existing role-variant case when run alone, even before this change; the full suite passes (1244).
+## Guild (design B "Guild Keep") — Claude, 2026-12-03
+
+New `/guild` page and a Home main-menu slot "กิลด์" before the Sky Isle. With no guild the page shows found and search side by side. In a guild it shows the hub: guild card, leader notice, weekly goal, recent activity and today's list. Check-in claims on the hub. Donations, the guild shop, the member list and the guild boss show "เร็ว ๆ นี้". No server exists, so other guilds, their members and activity are sample data. Only the player's membership, check-in and guild coins are saved in the optional `GameState.guild`. Founding is free for now. Guild coins are not spendable yet, so the economy is unchanged. Design canvas (claude.ai): Eldervane Guild Screens, artboards B.
 
 ## Aurora City on Sky Island — Codex, 2026-12-03
 

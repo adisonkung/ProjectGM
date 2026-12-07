@@ -6,6 +6,7 @@ const PATHS: Record<string, string> = {
   squad: 'M5 19L19 5M14 5h5v5M5 5l5 5M14 14l5 5',
   gear: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z',
   summon: 'M12 2l2.4 7.3H22l-6 4.4 2.3 7.3L12 16.6 5.7 21l2.3-7.3-6-4.4h7.6z',
+  guild: 'M6 21V3M6 4h12l-3 4 3 4H6M10 21h-6',
   isle: 'M3 13c3-1 6-1.4 9-1.4s6 .4 9 1.4M6 13l2.5 6h7L18 13M12 11.6V4l4 3.5',
   arena: 'M5 19L19 5M14 5h5v5M5 5l5 5M14 14l5 5',
   daily: 'M4 20V9l8-5 8 5v11M9 20v-6h6v6',
