@@ -52,6 +52,17 @@ User: in every mode with waves, after a wave the party runs forward a little, th
 - `StageBattleRules.cameraLag` 0.5 s: the camera follows the advance late (`StageFlow.followCamera`), so the party visibly runs ahead, then the scene scrolls after them; regroup waits for the camera.
 - `ARENA_RULES` (daily dungeons, Skill Trial) now advance between waves like the story stages (was REGROUP_ONLY). Single-wave fights and survival (HOLD_POSITION) are unchanged.
 
+## Mo Ye rework — painted motions, old VFX re-timed — Claude, 2026-12-09
+
+User iloveimg-compressed_32.zip: new painted Mo Ye motion set; reuse the old VFX on the new motions and speed up slow ones.
+- **Sources:** `assets/heroes/MoYe/` (read-only): idle 8 × 7 of 768 · run 6 × 6 of 512 · hurt / death / skill1 8 × 7 of 512 · normal_attack / skill2 / ultimate 8 × 7 of 1024. No UI art: portrait, banner and icons stay as they were.
+- **Bake:** `python3 tools/sprites/moye_v2.py` writes `hero-moye.png`: 33 × 8 cells of 260 × 200, root (130, 185), idle body 76 px. Sheet scales (SIFT vs idle F0): run 1.37, hurt 2.65, death 2.6, skill1 2.67, attack 1.80, skill2 2.0, ult 1.88. The painted white / blue arcs, flashes and stars are keyed out (thick bright low-saturation or blue areas; the thin blades stay). The old pixel bake `moye.py` is superseded; `moye_s1/s2/ult.py` still own the VFX strips.
+- **Rows / timing (slow source motions cut down):** idle 18 · walk 17 (45 ms) · hurt 12 (0.48 s) · attack 17 (one overhead cut, hit 0.24 s) · die 20.
+  - S1 Orchid Sever: two thrusts, hits 0.20 / 0.45 s, 0.76 s. `my-s1-*` on the target per hit.
+  - S2 Phantom Step: vanish in the crouch 0.17 s → blink → reappear in the crouch 0.48 s → lunge damage 0.60 s, 1.07 s. Runtime opacity as before.
+  - Ult Thousand Petal Execution: vanish → blink → spinning slashes, hits 0.56 / 0.78 / 1.05 s → petal charge 1.25 s → held wind-back → thrust FINAL 1.55 s, ≈ 2.0 s. No leap any more: the `root` arc is gone and `my-ult-aura` sits around her body (dx 5, dy −20.25). Arcs, descent, impact and residual keep their bindings.
+- Kit unchanged. Spec cases in `roster-remodel.spec.ts` rewritten for the new clips. Karma 1324/1324. Review: `docs/reviews/moye-rework/` (¼-speed lab clip + frames).
+
 ## Nyra — Mage · Arcane Catastrophe — Claude, 2026-12-09
 
 User spec "NYRA — THE ASHEN APPRENTICE" + iloveimg-compressed_31.zip. Nyra is hero 21, `nyra` / ไนรา: 2★, Dark Fantasy, ranged magic DPS, existing **mage** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass. The same zip carried Raven's cut-in (`raven-cutin.png`) → `ULTIMATE_CUTINS.raven`; his Ult's Thai name now matches the art: **ขวานพิฆาตทมิฬ**.

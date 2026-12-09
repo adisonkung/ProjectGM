@@ -1,5 +1,9 @@
 # Current Development State
 
+## Mo Ye rework — Claude, 2026-12-09
+
+New painted Mo Ye motions (`assets/heroes/MoYe/`, `tools/sprites/moye_v2.py`, atlas 33 × 8 of 260 × 200). Old `my-*` VFX kept and re-timed; ult has no leap now (aura at body height). Kit unchanged. Karma 1324/1324. Branch `claude/practical-archimedes-ulifau`, not merged.
+
 ## Nyra — Ashen Apprentice + Raven cut-in — Claude, 2026-12-09
 
 New hero `nyra` (2★, existing Mage class, on the starter bench). The user's sheets are in `assets/heroes/Nyra` (do not edit). `basic_attack.png` and `skill1.png` are the same file.

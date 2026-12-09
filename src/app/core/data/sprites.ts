@@ -732,65 +732,60 @@ export const SHEETS: Record<string, SheetDef> = {
       ult: ['yz-ult-charge', 'yz-ult-impact', 'yz-ult-field-back', 'yz-ult-field-front'],
     },
   },
-  // Mo Ye — Shadow Orchid Blade (remodel #3, tools/sprites/moye.py): base sheet + S1 (row 5) — S2 / Ult fall back to
-  // the attack clip until their sheets arrive in rows 6–7. Cell 260 × 170 like Yue Zheng (the big blade overhead /
-  // extended), feet 15 px above the cell bottom, idle body 74 px · walk = a run (flight frames keep their height)
+  // Mo Ye — Shadow Orchid Blade, rework (user 2026-12-09, assets/heroes/MoYe → tools/sprites/moye_v2.py): painted,
+  // 260 × 200 cells, feet 15 px above the cell bottom, idle body 76 px. The painted arcs / flashes are keyed out of the
+  // sheets; the old purple VFX strips (fx-moye-*) are kept and re-timed to the new motions below. Slow source motions
+  // are cut down: hurt 0.48 s · basic hit 0.24 s · S1 hits 0.20 / 0.45 s · S2 damage 0.60 s · Ult hits 0.56 / 0.78 /
+  // 1.05 / 1.55 s (≈ 2.0 s).
   'hero-moye.png': {
-    cols: 16, rows: 8, cellW: 260, cellH: 170, pixelated: true,
-    anchors: { feet: [0, 27.25], bodyCenter: [0, -20] },
+    cols: 33, rows: 8, cellW: 260, cellH: 200,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -20] },
     anims: {
-      idle: { row: 0, frames: 6 },
-      walk: { row: 1, frames: 8, ms: 70, pace: runPace(8, 70) },
-      hurt: { row: 2, frames: 4 },
-      // ready → step in → big blade raised F3 → cut extended F4 = damage → small-blade follow-through F5–F7 → guard F8
-      attack: { row: 3, frames: 8, ms: 80, events: { DAMAGE: 3, RECOVERY_START: 6 } },
-      die: { row: 4, frames: 7, ms: 120 },
-      // S1 Orchid Sever — Timeline Sync Sheet (tools/sprites/moye_s1.py, 60 FPS T000–T047 = 0.80 s): ready C01–C02 ·
-      // big blade raised C03 (T006) · step-in C04 (T008) · big-blade cut C05 = hit 1 T012 · twist C06 (T020) ·
-      // small-blade cut C07 = hit 2 T024 · follow-through C08 (T032) · recovery C09–C10 (T040) · root +12 px baked
+      idle: { row: 0, frames: 18 },
+      walk: { row: 1, frames: 17, ms: 45, pace: runPace(17, 45) },
+      hurt: { row: 2, frames: 12, ms: 40 },
+      // ready → overhead swing → cut F14 (idx 6) = damage → crouch → rise
+      attack: { row: 3, frames: 17, ms: 40, events: { DAMAGE: 6, RECOVERY_START: 9 } },
+      die: { row: 4, frames: 20, ms: 70 },
+      // S1 Orchid Sever: thrust 1 (idx 4, 0.20 s) → retract → thrust 2 (idx 11, 0.45 s) → retract · 0.76 s
       skill: {
-        row: 5, frames: 10, ms: 80,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [67, 33, 33, 50, 117, 83, 150, 133, 67, 67],
+        row: 5, frames: 16,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        steps: [50, 50, 50, 50, 50, 33, 33, 33, 33, 33, 35, 50, 60, 60, 70, 70],
         events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 2, STRIKE_START: [3, 5.4], VFX_SPAWN: 4.143,
-          DAMAGE: [4.143, 6.111], IMPACT: [4.143, 6.111], RECOVERY_START: 8,
+          CAST_START: 0, ANTICIPATION_PEAK: 2, STRIKE_START: [3, 10], VFX_SPAWN: 4,
+          DAMAGE: [4, 11], IMPACT: [4, 11], RECOVERY_START: 12,
         },
         impact: [{ hitStopMs: 17, shakePx: 2, shakeMs: 50 }, { hitStopMs: 33, shakePx: 3, shakeMs: 50 }],
       },
-      // S2 Phantom Step — Timeline Sync Sheet (tools/sprites/moye_s2.py, 60 FPS T000–T057 ≈ 0.97 s): ready C01–C02 ·
-      // crouch C03 (T006) · push-off C04 = VANISH_START T008 · low dash C05 (0–15 % opacity) · airborne C06 — the engine's
-      // blink moves her at T025 (`move`) · REAPPEAR T028 → full T032 on the landing crouch C03 · wind-up C04 (T036) ·
-      // big-blade lunge C07 = damage T040 · flourish C08 = recovery T046 · C09–C10. Opacity is runtime (`opacity`).
+      // S2 Phantom Step: crouch with the blades up = VANISH (idx 3, 0.17 s) → blink behind the target (idx 6.5) →
+      // REAPPEAR in the same crouch (idx 7, 0.48 s) → low lunge = damage (idx 9, 0.60 s) → short hold → retract · 1.07 s
       skill2: {
-        row: 6, frames: 10, ms: 80,
-        seq: [0, 1, 2, 3, 4, 5, 2, 3, 6, 7, 8, 9],
-        steps: [67, 33, 33, 67, 133, 200, 67, 50, 117, 83, 67, 50],
-        move: 5.417,
+        row: 6, frames: 18,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+        steps: [67, 50, 50, 50, 67, 100, 100, 50, 67, 50, 60, 60, 60, 40, 40, 40, 60, 60],
+        move: 6.5,
         events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 2, VANISH_START: 3, VFX_SPAWN: 3.5, REAPPEAR_START: 5.667,
-          STRIKE_START: 7, DAMAGE: 8.143, IMPACT: 8.143, RECOVERY_START: 9,
+          CAST_START: 0, ANTICIPATION_PEAK: 2, VANISH_START: 3, VFX_SPAWN: 3.5, REAPPEAR_START: 7,
+          STRIKE_START: 8, DAMAGE: 9, IMPACT: 9, RECOVERY_START: 13,
         },
-        opacity: [[0, 1], [2.5, 1], [3, 0.8], [3.5, 0.45], [4, 0.12], [5.333, 0.08], [5.417, 0.2], [5.667, 0.55], [5.833, 0.8], [6, 1]],
+        opacity: [[0, 1], [3, 1], [3.5, 0.5], [4, 0.12], [6.5, 0.06], [6.6, 0.25], [7, 0.6], [7.5, 0.9], [8, 1]],
         impact: { hitStopMs: 50, shakePx: 5, shakeMs: 70 },
       },
-      // Ult Thousand Petal Execution — Timeline Sync Sheet (tools/sprites/moye_ult.py, 60 FPS T000–T125 = 2.10 s):
-      // lock C01–C02 (T008) · vanish C03 (T012, blink T024) · reappear C04 (T028) · slash 1 C05 big blade T032 ·
-      // slash 2 C06 small blade T048 · slash 3 C07 T064 · load C08 · leap C09 (T072) · airborne C10 (T080) · aerial
-      // raise C11 (T088) · descent C12–C13 (T096) · FINAL HIT C14 T104 (critical) · land T110 · recovery C15–C16 (T118).
-      // Root X (6–24 px between hits) + the leap / dive arc (−62 px at T094) + the vanish are runtime (`root`, `opacity`).
+      // Ult Thousand Petal Execution: ready → vanish (idx 1) → blink to the target (idx 3.5) → reappear (idx 4) →
+      // spinning slashes, hits idx 8 / 13 / 19 (F9 / F19 / F31) → petal charge (idx 23) → wind back, held (idx 25) →
+      // thrust = final hit idx 27 (F47) → held → ready · 2.0 s
       ult: {
-        row: 7, frames: 16, ms: 80,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-        steps: [100, 100, 267, 33, 233, 233, 133, 100, 133, 133, 133, 67, 67, 233, 67, 68],
-        move: 2.75,
+        row: 7, frames: 33,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32],
+        steps: [120, 70, 70, 90, 70, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 50, 50, 50, 60, 80, 120, 40, 60, 80, 100, 70, 70, 70],
+        move: 3.5,
         events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 1.333, VANISH_START: 2, VFX_SPAWN: 2.25, REAPPEAR_START: 3,
-          STRIKE_START: [4, 5, 6, 11], DAMAGE: [4.143, 5.286, 6.75, 13], IMPACT: [4.143, 5.286, 6.75, 13],
-          CHARGE_START: 9, FINAL_ANTICIPATION: 10, RECOVERY_START: 14,
+          CAST_START: 0, ANTICIPATION_PEAK: 0.5, VANISH_START: 1, VFX_SPAWN: 1.25, REAPPEAR_START: 4,
+          STRIKE_START: [6, 11, 17, 26], DAMAGE: [8, 13, 19, 27], IMPACT: [8, 13, 19, 27],
+          CHARGE_START: 23, FINAL_ANTICIPATION: 25, RECOVERY_START: 29,
         },
-        opacity: [[0.0, 1], [1.833, 1], [2.0, 0.7], [2.125, 0.3], [2.25, 0.08], [2.688, 0.05], [2.75, 0.25], [2.875, 0.6], [3.0, 1], [16.0, 1]],
-        root: [[0.0, 0.0, 0.0], [0.333, 0.0, 0.0], [0.667, 0.0, 0.0], [1.0, 0.0, 0.0], [1.333, 0.0, 0.0], [1.667, 0.0, 0.0], [2.0, 0.0, 0.0], [2.125, 0.0, 0.0], [2.25, 0.0, 0.0], [2.375, 0.0, 0.0], [2.5, 0.0, 0.0], [2.625, 0.0, 0.0], [2.75, 0.0, 0.0], [2.875, 0.0, 0.0], [3.0, 0.0, 0.0], [4.0, 3.0, 0.0], [4.143, 6.0, 0.0], [4.286, 5.9, 0.0], [4.429, 5.5, 0.0], [4.571, 5.0, 0.0], [4.714, 4.5, 0.0], [4.857, 4.1, 0.0], [5.0, 4.0, 0.0], [5.143, 7.0, 0.0], [5.286, 10.0, 0.0], [5.429, 9.8, 0.0], [5.571, 9.3, 0.0], [5.714, 8.7, 0.0], [5.857, 8.2, 0.0], [6.0, 8.0, 0.0], [6.25, 10.1, 0.0], [6.5, 13.9, 0.0], [6.75, 16.0, 0.0], [7.0, 15.4, 0.0], [7.333, 14.0, 0.0], [7.667, 12.6, 0.0], [8.0, 12.0, 0.0], [8.25, 12.1, -3.3], [8.5, 12.3, -10.5], [8.75, 12.6, -18.0], [9.0, 13.0, -24.5], [9.25, 13.4, -31.2], [9.5, 13.7, -38.0], [9.75, 13.9, -45.6], [10.0, 14.0, -52.0], [10.25, 14.0, -56.6], [10.5, 14.0, -60.4], [10.75, 14.0, -62.0], [11.0, 14.0, -61.0], [11.5, 16.0, -49.9], [12.0, 18.0, -32.0], [12.5, 21.0, -12.2], [13.0, 24.0, 0.0], [13.143, 23.5, 0.0], [13.286, 22.5, 0.0], [13.429, 22.0, 0.0], [13.571, 20.4, 0.0], [13.714, 17.0, 0.0], [13.857, 13.6, 0.0], [14.0, 12.0, 0.0], [14.5, 9.6, 0.0], [15.0, 4.7, 0.0], [15.5, 0.7, 0.0], [16.0, 0.0, 0.0]],
+        opacity: [[0, 1], [1, 1], [1.5, 0.5], [2, 0.1], [3.5, 0.05], [3.6, 0.3], [4, 0.8], [4.5, 1]],
         impact: [{ hitStopMs: 33, shakePx: 2, shakeMs: 50 }, { hitStopMs: 33, shakePx: 2, shakeMs: 50 }, { hitStopMs: 50, shakePx: 3, shakeMs: 60 }, { hitStopMs: 100, shakePx: 9, shakeMs: 200 }],
       },
     },
@@ -2714,7 +2709,7 @@ export const FX: Record<string, FxDef> = {
   },
   'my-ult-aura': {
     file: 'fx-moye-ult-aura.png', frames: 10, w: 124, h: 74, frameMs: 33.33, at: 'self', event: 'CHARGE_START', layer: 'under',
-    pivot: [0.5, 0.5], dx: 17.5, dy: -85.25, scale: 1 / 1.5, pixelated: true,
+    pivot: [0.5, 0.5], dx: 5, dy: -20.25, scale: 1 / 1.5, pixelated: true,
   },
   'my-ult-descent': {
     file: 'fx-moye-ult-descent.png', frames: 6, w: 88, h: 125, frameMs: 33.33, at: 'target', orient: 'flip', event: 'STRIKE_START', eventIndex: 3,

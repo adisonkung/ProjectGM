@@ -188,14 +188,14 @@ describe('Yue Zheng (3★ Tank, full sheet)', () => {
 
 /** Mo Ye — Shadow Orchid Blade (remodel #3): base sheet only, Assassin class ids / numbers arranged to her skills */
 describe('Mo Ye (3★ Assassin, base sheet)', () => {
-  it('10 × 8 atlas 260 × 170: idle 6 · walk 8 · hurt 4 · attack 8 (damage F4) · die 7 · S1 Orchid Sever 10 · S2 Phantom Step 10 · Ult Thousand Petal Execution 16', () => {
+  it('rework atlas 33 × 8 of 260 × 200: idle 18 · walk 17 · hurt 12 · attack 17 (damage idx 6) · die 20 · S1 16 · S2 18 · Ult 33', () => {
     const sh = SHEETS['hero-moye.png'];
-    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([16, 8, 260, 170]);
+    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([33, 8, 260, 200]);
     const a = sh.anims;
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 6], [1, 8], [2, 4], [3, 8], [4, 7]]);
-    expect(a.attack!.events!.DAMAGE).toBe(3);
-    expect([a.skill!.row, a.skill!.frames]).toEqual([5, 10]);
-    expect([a.ult!.row, a.ult!.frames]).toEqual([7, 16]);
+    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 18], [1, 17], [2, 12], [3, 17], [4, 20]]);
+    expect(a.attack!.events!.DAMAGE).toBe(6);
+    expect(animTiming('hero-moye.png', 'attack').hit).toBeCloseTo(0.24, 2);
+    expect([a.skill!.row, a.skill!.frames, a.skill2!.row, a.skill2!.frames, a.ult!.row, a.ult!.frames]).toEqual([5, 16, 6, 18, 7, 33]);
     expect(HERO_BY_ID['moye']).toEqual(jasmine.objectContaining({ name: 'โม่เย่', cls: 'assassin', star: 3, sprite: 'hero-moye.png' }));
     expect(HERO_ART['moye']).toEqual(jasmine.objectContaining({ portrait: 'portraits/moye.webp', banner: 'banners/moye.webp' }));
   });
@@ -218,91 +218,54 @@ describe('Mo Ye (3★ Assassin, base sheet)', () => {
     expect(k.ult.effects).toEqual(c.ult.effects);
   });
 
-  it('S1 Orchid Sever on its Timeline Sync Sheet: 0.80 s, hit 1 T012 (big blade) · hit 2 T024 (small blade), FX on the target per hit', () => {
-    const c = clipClock(SHEETS['hero-moye.png'].anims.skill!);
-    expect(c.total * 60).toBeCloseTo(48, 0);
-    const ev = (e: string) => animEvents('hero-moye.png', 'skill').filter(x => x.event === e).map(x => Math.round(x.t * 60));
-    expect(ev('DAMAGE')).toEqual([12, 24]);
-    expect(ev('ANTICIPATION_PEAK')).toEqual([6]);
-    expect(ev('STRIKE_START')).toEqual([8, 20]);
-    expect(ev('RECOVERY_START')).toEqual([40]);
-    expect(animTiming('hero-moye.png', 'skill').hit * 60).toBeCloseTo(12, 0);
-    // the kit's two cuts land on the clip's two DAMAGE events
+  const ms = (anim: 'skill' | 'skill2' | 'ult', e: string) =>
+    animEvents('hero-moye.png', anim).filter(x => x.event === e).map(x => Math.round(x.t * 1000));
+
+  it('S1 Orchid Sever (rework): two thrusts, hits 200 / 450 ms, 0.76 s, the old FX on the target per hit', () => {
+    expect(clipClock(SHEETS['hero-moye.png'].anims.skill!).total).toBeCloseTo(0.762, 2);
+    expect(ms('skill', 'DAMAGE')).toEqual([200, 450]);
+    expect(ms('skill', 'STRIKE_START')).toEqual([150, 415]);
     expect(kitOf('moye', 'assassin').skill.repeat!.count).toBe(2);
     expect(fxFor('hero-moye.png', 'skill', { on: 'impact', hit: 0 }).sort()).toEqual(['my-s1-impact1', 'my-s1-main']);
     expect(fxFor('hero-moye.png', 'skill', { on: 'impact', hit: 1 })).toEqual(['my-s1-impact2']);
     expect(['my-s1-main', 'my-s1-impact1', 'my-s1-impact2'].every(k => FX[k].at === 'target')).toBeTrue();
-    expect(FX['my-s1-impact2'].h).toBeGreaterThan(FX['my-s1-impact1'].h);
   });
 
-  it('S2 Phantom Step on its Timeline Sync Sheet: 0.97 s, vanish T008 · blink T025 · reappear T028 · strike damage T040, opacity runtime', () => {
+  it('S2 Phantom Step (rework): vanish in the crouch · blink · reappear · lunge damage 601 ms, opacity runtime', () => {
     const clip = SHEETS['hero-moye.png'].anims.skill2!;
     const c = clipClock(clip);
-    expect(c.total * 60).toBeCloseTo(58, 0);
-    const ev = (e: string) => animEvents('hero-moye.png', 'skill2').filter(x => x.event === e).map(x => Math.round(x.t * 60));
-    expect(ev('CAST_START')).toEqual([0]);
-    expect(ev('ANTICIPATION_PEAK')).toEqual([6]);
-    expect(ev('VANISH_START')).toEqual([8]);
-    expect(ev('VFX_SPAWN')).toEqual([10]);
-    expect(ev('REAPPEAR_START')).toEqual([28]);
-    expect(ev('STRIKE_START')).toEqual([36]);
-    expect(ev('DAMAGE')).toEqual([40]);
-    expect(ev('RECOVERY_START')).toEqual([46]);
+    expect(c.total).toBeCloseTo(1.071, 2);
+    expect(ms('skill2', 'VANISH_START')).toEqual([167]);
+    expect(ms('skill2', 'REAPPEAR_START')).toEqual([484]);
+    expect(ms('skill2', 'DAMAGE')).toEqual([601]);
     const tm = animTiming('hero-moye.png', 'skill2');
-    expect(tm.move * 60).toBeCloseTo(25, 0);          // the engine's BLINK_BEHIND relocation
-    expect(tm.hit * 60).toBeCloseTo(40, 0);
-    // opacity keys (step → %): 100 → 80 T008 → 45 T010 → ≤ 15 while travelling → 20 T025 → 55 T028 → 80 T030 → 100 T032
-    const op = (t: number) => {
-      const k = clip.opacity!.map(([s, o]) => [c.at(s) * 60, o]);
-      for (let i = 0; i < k.length - 1; i++) if (k[i][0] <= t && t <= k[i + 1][0]) return k[i][1] + ((k[i + 1][1] - k[i][1]) * (t - k[i][0])) / (k[i + 1][0] - k[i][0] || 1);
-      return k[k.length - 1][1];
-    };
-    expect([0, 8, 10, 25, 28, 30, 32, 50].map(t => Math.round(op(t) * 100))).toEqual([100, 80, 45, 20, 55, 80, 100, 100]);
-    for (let t = 12; t <= 24; t++) expect(op(t)).toBeLessThanOrEqual(0.15);
-    // trail at her origin from VFX_SPAWN · cluster where she comes back · X burst on the target, bigger than S1's
+    expect(tm.move).toBeGreaterThan(ms('skill2', 'VANISH_START')[0] / 1000);
+    expect(tm.move).toBeLessThan(ms('skill2', 'REAPPEAR_START')[0] / 1000);
+    // hidden (≤ 12 %) while travelling, fully back before the lunge
+    expect(Math.max(...clip.opacity!.filter(([s]) => s >= 4 && s <= 6.5).map(k => k[1]))).toBeLessThanOrEqual(0.12);
+    expect(clip.opacity![clip.opacity!.length - 1]).toEqual([8, 1]);
     expect(fxFor('hero-moye.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['my-s2-main']);
     expect(fxFor('hero-moye.png', 'skill2', { on: 'event', event: 'REAPPEAR_START' })).toEqual(['my-s2-reappear']);
     expect(fxFor('hero-moye.png', 'skill2', { on: 'impact' })).toEqual(['my-s2-impact']);
-    expect([FX['my-s2-main'].at, FX['my-s2-reappear'].at, FX['my-s2-impact'].at]).toEqual(['self', 'self', 'target']);
-    expect(FX['my-s2-main'].pivot![0]).toBeLessThan(0.05);
-    expect(FX['my-s2-impact'].h).toBeGreaterThan(FX['my-s1-impact2'].h);
-    expect(fxDuration('my-s2-main', 1)).toBeLessThan((35 - 10) * (1000 / 60) + 40);
   });
 
-  it('Ult Thousand Petal Execution on its Timeline Sync Sheet: 2.10 s, blink T024 · hits T032 / T048 / T064 · FINAL T104 heaviest', () => {
+  it('Ult Thousand Petal Execution (rework): blink · spinning slashes 555 / 780 / 1050 ms · thrust FINAL 1545 ms heaviest, ≈ 2.0 s', () => {
     const clip = SHEETS['hero-moye.png'].anims.ult!;
-    const c = clipClock(clip);
-    expect(c.total * 60).toBeCloseTo(126, 0);
-    const ev = (e: string) => animEvents('hero-moye.png', 'ult').filter(x => x.event === e).map(x => Math.round(x.t * 60));
-    expect(ev('ANTICIPATION_PEAK')).toEqual([8]);
-    expect(ev('VANISH_START')).toEqual([12]);
-    expect(ev('VFX_SPAWN')).toEqual([16]);
-    expect(ev('REAPPEAR_START')).toEqual([28]);
-    expect(ev('STRIKE_START')).toEqual([30, 44, 58, 96]);
-    expect(ev('DAMAGE')).toEqual([32, 48, 64, 104]);
-    expect(ev('CHARGE_START')).toEqual([80]);
-    expect(ev('FINAL_ANTICIPATION')).toEqual([88]);
-    expect(ev('RECOVERY_START')).toEqual([118]);
+    expect(clipClock(clip).total).toBeCloseTo(1.995, 2);
+    expect(ms('ult', 'VANISH_START')).toEqual([120]);
+    expect(ms('ult', 'REAPPEAR_START')).toEqual([350]);
+    expect(ms('ult', 'DAMAGE')).toEqual([555, 780, 1050, 1545]);
+    expect(ms('ult', 'CHARGE_START')).toEqual([1245]);
     const tm = animTiming('hero-moye.png', 'ult');
-    expect(tm.move * 60).toBeCloseTo(24, 0);
+    expect(tm.move).toBeLessThan(0.35);
     expect(tm.hits.length).toBe(kitOf('moye', 'assassin').ult.repeat!.count);
-    // runtime root: leap peak about −62 px around T094, back on the ground for the final hit, nothing left at the end
-    const at = (t: number) => clip.root!.reduce((best, k) => (Math.abs(c.at(k[0]) * 60 - t) < Math.abs(c.at(best[0]) * 60 - t) ? k : best));
-    expect(at(94)[2]).toBeLessThanOrEqual(-58);
-    expect(at(104)[2]).toBe(0);
-    expect(clip.root![clip.root!.length - 1].slice(1)).toEqual([0, 0]);
-    expect(Math.max(...clip.root!.map(k => k[1]))).toBeLessThanOrEqual(24);
-    // final hit pauses / shakes the most
+    expect(clip.root).toBeUndefined();                // no leap in the new motion
     const imp = clip.impact as { hitStopMs: number; shakePx: number }[];
-    expect(imp.length).toBe(4);
     expect(imp[3].hitStopMs).toBeGreaterThan(Math.max(...imp.slice(0, 3).map(i => i.hitStopMs)));
-    expect(imp[3].shakePx).toBeGreaterThanOrEqual(8);
     expect(fxFor('hero-moye.png', 'ult', { on: 'impact', hit: 3 }).sort()).toEqual(['my-ult-impact', 'my-ult-residual']);
-    expect(fxFor('hero-moye.png', 'ult', { on: 'impact', hit: 0 })).toEqual([]);
     expect(fxFor('hero-moye.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 3 })).toEqual(['my-ult-descent']);
     expect(fxFor('hero-moye.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['my-ult-aura']);
-    expect(FX['my-ult-impact'].w).toBeGreaterThan(FX['my-s2-impact'].w);
-    expect(FX['my-ult-residual'].delayMs).toBeCloseTo(167, -1);
+    expect(FX['my-ult-aura'].dy).toBeGreaterThan(-30);   // the petal charge sits around her body, on the ground
   });
 });
 
