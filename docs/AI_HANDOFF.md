@@ -1,5 +1,13 @@
 # Current Development State
 
+## Raven — Forsaken Mercenary — Claude, 2026-12-09
+
+New hero `raven` (1★, existing Fighter class, on the starter bench). The user's sheets are in `assets/heroes/Raven` (do not edit). `python3 tools/sprites/raven.py` bakes the atlas and UI art. `python3 tools/sprites/raven_vfx.py` draws 9 crimson VFX strips. Run `npm run sprites:optimize` afterwards, then restore `fx-fo-p2-loop` (see CLAUDE.md).
+- S1: two chops, 45 / 55 % of 180 %.
+- S2: one sweep, 220 %.
+- Ult: one impact, 300 / 100 % ADJACENT_8. The jump is runtime root motion only.
+- No cut-in art. Values are provisional. Spec: `forsaken-mercenary.spec.ts`.
+
 ## Aren — Swordsman, Golden Omnislash — Claude, 2026-12-05
 
 New hero `aren` (1★, existing Fighter class). The user's sheets are in `assets/heroes/Aren` (do not edit). `python3 tools/sprites/aren.py` bakes the 13-row atlas, portrait, banner and skill icons; run `npm run sprites:optimize` afterwards. The Ultimate uses the generic `SkillDefinition.teleportStrikes` action and a new `clip` battle event: five fast teleport strikes on random enemies and sides (user 2026-12-05: faster timing; tried 7, back to 5). The straight thrust is out of the pool; the 5th strike always closes with the S1 Rising Slash row (`omniFinal`, generic `teleportStrikes.finisher`). Keep that row when S1 is redrawn, each picking one of five strike clips at random, then a return home. Kit values are provisional. The golden VFX exists only as a concept preview (`tools/sprites/aren_ult_vfx_preview.py` → `docs/reviews/aren-omnislash-vfx/`) and is not in the game yet; the preview also shows the golden powered-up form with a flame aura during the strikes. Specs: `golden-omnislash.spec.ts`.

@@ -39,6 +39,8 @@ export const HERO_ART: Record<string, HeroArt> = {
   fei: { ...art('fei'), banner: 'banners/fei.webp' },
   // Han (user 2026-12-07, assets/heroes/Han → tools/sprites/han.py): portrait, banner and the three skill icons.
   han: { ...art('han'), banner: 'banners/han.webp' },
+  // Raven (user 2026-12-09, assets/heroes/Raven → tools/sprites/raven.py): portrait, banner and the three skill icons.
+  raven: { ...art('raven'), banner: 'banners/raven.webp' },
   // Lucien UI art (user 2026-10-28, assets/heroes/Lucien/art → tools/sprites/lucien_art.py): portrait, the three
   // skill icons cut from one framed strip (Black Benediction cross / Martyr's Veil linked crosses / Black Miracle
   // radiant cross) and banner.

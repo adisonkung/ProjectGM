@@ -1163,6 +1163,47 @@ export const SHEETS: Record<string, SheetDef> = {
         eventFeel: { SKILL_ACTIVATE: { shakePx: 6, shakeMs: 220, zoomPct: 3 } } },
     },
   },
+  'hero-raven.png': {
+    // Raven — The Forsaken Mercenary (user 2026-12-09, assets/heroes/Raven → tools/sprites/raven.py): painted, 260 × 200
+    // cells, feet 15 px above the cell bottom, idle body 80 px. Painted swing arcs keyed out of the frames; VFX drawn in
+    // code (tools/sprites/raven_vfx.py, shadow black / blood crimson / scarlet). Axe head at the basic contact ≈ +65
+    // atlas px ahead of the root.
+    cols: 33, rows: 8, cellW: 260, cellH: 200,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -25], axeContact: [81, 20] },
+    attackFx: ['rv-atk-slash', 'rv-atk-hit'],
+    fx: { skill: ['rv-s1-slash', 'rv-s1-hit'], skill2: ['rv-s2-slash', 'rv-s2-hit'], ult: ['rv-ult-charge', 'rv-ult-slam', 'rv-ult-impact'] },
+    anims: {
+      idle: { row: 0, frames: 19, ms: 120 },
+      walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+      hurt: { row: 2, frames: 12, ms: 35 },
+      // Axe Strike: raise overhead → one downward chop, the axe bites the ground = DAMAGE_01 0.36 s → hold → return · 0.72 s
+      attack: { row: 3, frames: 18, ms: 40, events: { DAMAGE: 9, RECOVERY_START: 11 } },
+      die: { row: 4, frames: 22, ms: 65 },
+      // Crimson Double Cleave: raise → chop 1 (DAMAGE_01 0.41 s) → re-raise → chop 2 (DAMAGE_02 0.77 s) → recover · 1.27 s
+      skill: { row: 5, frames: 26, ms: 45, seq: Array.from({ length: 26 }, (_, i) => i),
+        steps: [50, 50, 45, 45, 45, 45, 45, 45, 40, 70, 40, 40, 40, 40, 40, 40, 45, 70, 50, 50, 50, 50, 50, 50, 50, 50],
+        events: { CAST_START: 0, STRIKE_START: [8, 16], DAMAGE: [9, 17], IMPACT: [9, 17], RECOVERY_START: 18 },
+        impact: [{ hitStopMs: 35, shakePx: 3, shakeMs: 110 }, { hitStopMs: 50, shakePx: 4, shakeMs: 140 }] },
+      // Crimson Sweep: wind the axe back → one heavy horizontal swing, blade fully out = DAMAGE_01 0.53 s → recover · 1.3 s
+      skill2: { row: 6, frames: 24, ms: 50, seq: Array.from({ length: 24 }, (_, i) => i),
+        steps: [50, 50, 50, 50, 50, 60, 70, 80, 35, 80, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 7, STRIKE_START: 8, DAMAGE: 9, IMPACT: 9, RECOVERY_START: 12 },
+        impact: { hitStopMs: 60, shakePx: 4, shakeMs: 150 } },
+      // Executioner's Descent: crouch + axe charge (CHARGE_START) → JUMP_START 0.76 s (ANTICIPATION_PEAK) → rise → apex
+      // held (JUMP_APEX = FINAL_ANTICIPATION 1.05 s) → DESCENT_START 1.33 s (STRIKE_START) → FINAL_IMPACT + DAMAGE_01
+      // 1.51 s (one damage event) → LANDING_RECOVERY 1.66 s (RECOVERY_START) · 2.46 s. The jump is the runtime root
+      // (frames baked on the ground line): the unit's cell never moves, so the displacement is applied exactly once.
+      ult: { row: 7, frames: 33, ms: 60, seq: Array.from({ length: 33 }, (_, i) => i),
+        steps: [70, 70, 70, 70, 90, 110, 130, 150, 70, 55, 55, 55, 55, 220, 60, 45, 45, 45, 45, 150,
+          70, 70, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60],
+        events: { CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 7, ANTICIPATION_PEAK: 8, FINAL_ANTICIPATION: 13,
+          STRIKE_START: 15, DAMAGE: 19, IMPACT: 19, RECOVERY_START: 20 },
+        root: [[0, 0, 0], [8, 0, -3.7], [9, 0, -31.9], [10, 0, -50.8], [11, 0, -72.2], [12, 0, -88.5], [13, 0, -92.9],
+          [14, 0, -89.8], [15, 0, -80], [16, 0, -72.2], [17, 0, -56.3], [18, 0, -34.9], [19, 0, 0]],
+        impact: { hitStopMs: 120, shakePx: 10, shakeMs: 320, zoomPct: 5 },
+        eventFeel: { ANTICIPATION_PEAK: { shakePx: 3, shakeMs: 120 }, FINAL_ANTICIPATION: { zoomPct: 3, shakeMs: 260 } } },
+    },
+  },
   'hero-bailong.png': {
     // v4 rework (user 2026-12-04, assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py): painted, motions only (no VFX
     // layer yet — trails / crescent / dust painted into the motion sheets stay in the frames). 240 × 230 cells, feet
@@ -1422,6 +1463,35 @@ export const FX: Record<string, FxDef> = {
     muzzle: [35, -20.75] },
   'fe-ult-hit': { file: 'fx-fei-ult-hit.png', frames: 12, w: 100, h: 100, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
     dy: -25, scale: 2 / 3, particles: [{ name: 'sparks', colors: [0x78ebaa, 0xfaf8e1, 0xffd76e], count: 10 }] },
+  // Raven VFX (user 2026-12-09, tools/sprites/raven_vfx.py): drawn at 1.5 × atlas px (scale 4 / 9), normal blending
+  // with a shadow-black rim; self canvases pivot on Raven's feet
+  'rv-atk-slash': { file: 'fx-raven-atk-slash.png', frames: 10, w: 200, h: 200, frameMs: 30, at: 'self', delayMs: 230,
+    pivot: [60 / 200, 185 / 200], dy: 27.5, scale: 4 / 9, attach: true },
+  // the small impact where the axe bites (DAMAGE_01 0.36 s) — on the caster's reach, the basic attack has no target FX
+  'rv-atk-hit': { file: 'fx-raven-atk-hit.png', frames: 10, w: 120, h: 120, frameMs: 35, at: 'self', delayMs: 350,
+    dx: 92, dy: -5, scale: 4 / 9, attach: true },
+  // S1: one Downward Slash reused for each hit + one impact per hit (both on impact, so a dead target never shows a
+  // second cut)
+  'rv-s1-slash': { file: 'fx-raven-s1-slash.png', frames: 10, w: 140, h: 200, frameMs: 26, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 150 / 200], dx: -15, dy: 0, scale: 4 / 9 },
+  'rv-s1-hit': { file: 'fx-raven-s1-hit.png', frames: 12, w: 120, h: 120, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
+    dx: -12, dy: -20, scale: 4 / 9, particles: [{ name: 'sparks', colors: [0xeb232d, 0xffbebe, 0x7d0a16], count: 10 }] },
+  'rv-s2-slash': { file: 'fx-raven-s2-slash.png', frames: 12, w: 300, h: 160, frameMs: 25, at: 'self', event: 'STRIKE_START',
+    pivot: [90 / 300, 145 / 160], dy: 27.5, scale: 4 / 9, attach: true },
+  'rv-s2-hit': { file: 'fx-raven-s2-hit.png', frames: 10, w: 120, h: 80, frameMs: 35, at: 'target', on: 'impact', perHit: 3,
+    dy: -25, scale: 4 / 9 },
+  // Ult A: crimson-black energy at the low axe head during the crouch (ends before JUMP_START)
+  'rv-ult-charge': { file: 'fx-raven-ult-charge.png', frames: 20, w: 200, h: 180, frameMs: 38, at: 'self', event: 'CHARGE_START',
+    pivot: [80 / 200, 165 / 180], dy: 27.5, scale: 4 / 9, attach: true,
+    particles: [{ name: 'ember-rise', colors: [0x7d0a16, 0xeb232d, 0x16080c] }] },
+  // Ult B: the downward slam crescent from above the apex to the ground in front (DESCENT_START)
+  'rv-ult-slam': { file: 'fx-raven-ult-slam.png', frames: 14, w: 240, h: 300, frameMs: 22, at: 'self', event: 'STRIKE_START',
+    pivot: [80 / 240, 285 / 300], dy: 27.5, scale: 4 / 9, attach: true },
+  // Ult C: heavy ground impact on the target at FINAL_IMPACT (radial shockwave, cracks, stone fragments)
+  'rv-ult-impact': { file: 'fx-raven-ult-impact.png', frames: 18, w: 300, h: 200, frameMs: 40, at: 'target', on: 'impact', perHit: 1,
+    pivot: [0.5, 150 / 200], dx: -20, dy: 27.5, scale: 5 / 9, layer: 'under',
+    particles: [{ name: 'debris', colors: [0x605250, 0x2a1418], count: 14 }, { name: 'sparks', colors: [0xeb232d, 0xffbebe], count: 14 },
+      { name: 'dust', colors: [0x3a2226], count: 10 }] },
   // Han VFX (user 2026-12-07, tools/sprites/han_vfx.py): drawn at 1.5 × atlas px (scale 4 / 9 — width = w × PX_TO_CELL × scale × FX_SCALE), normal blending, the
   // canvas pivot = Han's feet (or the ground point of a hit)
   'hn-atk-arc': { file: 'fx-han-atk-arc.png', frames: 10, w: 210, h: 150, frameMs: 35, at: 'self', delayMs: 225,

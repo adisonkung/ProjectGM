@@ -649,6 +649,40 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
   },
   // Han — The Iron Wanderer (user 2026-12-07 spec, 2★ Tank; tank class ids / rank tables, values provisional until the
   // Patch 1 balance pass): staff fighter who holds attention. No heal / shield / revive / cleanse / reflect / counter.
+  // Raven — The Forsaken Mercenary (user 2026-12-09): 1★ melee physical DPS with a heavy axe. Fighter class ids /
+  // cooldowns / rank tables. Every number below is provisional until the Patch 1 balance pass.
+  raven: {
+    id: 'raven', cls: 'fighter', identity: 'Melee DPS · Double Cleave · Sweep · Executioner Leap',
+    kit: {
+      ...fighter,
+      attack: { ...fighter.attack, label: 'Axe Strike' },
+      // S1 Crimson Double Cleave: two rapid downward chops on the same target. Exactly two damage events (the clip's
+      // DAMAGE_01 / DAMAGE_02), each with its own multiplier (weights × primary) and its own crit roll. A dead target
+      // cancels the second chop — no retarget, no carry-over. No bleed / stun / knockback / buff
+      skill: {
+        ...fighter.skill, name: 'ผ่าคู่โลหิต', label: 'Crimson Double Cleave', range: 1, target: 'CURRENT',
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 1.8 }],
+        repeat: { count: 2, gap: 0.35, weights: [0.45, 0.55] },
+        ai: { tier: 'NORMAL' },
+      },
+      // S2 Crimson Sweep (replaces nothing — there was no Blood Frenzy in the repo): one heavy horizontal swing, one
+      // damage event per enemy in the area. Default single target; a frontal cleave = change `area` (e.g. FRONT_T3 with
+      // a `secondary`). No buff / bleed / stun / knockback / wave
+      skill2: {
+        ...fighter.skill2, name: 'กวาดโลหิต', label: 'Crimson Sweep', range: 1, target: 'CURRENT',
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 2.2 }],
+        ai: { tier: 'NORMAL' },
+      },
+      // Ult Executioner's Descent: crouch → jump → apex → descent → ONE impact damage event (DAMAGE_01 at FINAL_IMPACT),
+      // localized around the landing target. The leap is the clip's runtime root motion only (no movement effect, the
+      // cell never changes). No execute / heal / bleed / knockback, no landing damage
+      ult: {
+        ...fighter.ult, name: 'ดิ่งประหาร', label: "Executioner's Descent", range: 1, target: 'CURRENT', fallback: ['NEAREST_ENEMY'],
+        effects: [{ type: 'DAMAGE', area: 'ADJACENT_8', center: 'TARGET', primary: 3.0, secondary: 1.0 }],
+        ai: { tier: 'NORMAL' },
+      },
+    },
+  },
   han: {
     id: 'han', cls: 'tank', identity: 'Tank · Taunt · Self DEF · Interrupt · Damage Reduction',
     kit: {

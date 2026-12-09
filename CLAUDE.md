@@ -52,6 +52,26 @@ User: in every mode with waves, after a wave the party runs forward a little, th
 - `StageBattleRules.cameraLag` 0.5 s: the camera follows the advance late (`StageFlow.followCamera`), so the party visibly runs ahead, then the scene scrolls after them; regroup waits for the camera.
 - `ARENA_RULES` (daily dungeons, Skill Trial) now advance between waves like the story stages (was REGROUP_ONLY). Single-wave fights and survival (HOLD_POSITION) are unchanged.
 
+## Raven — Fighter · Executioner's Descent — Claude, 2026-12-09
+
+User spec "RAVEN — THE FORSAKEN MERCENARY" + iloveimg-compressed_30.zip. Raven is hero 20, `raven` / เรเวน: 1★, Dark Fantasy axe mercenary, existing **fighter** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass. There is no Raven cut-in art. The spec says S2 replaces "Blood Frenzy", but the repo had no Raven or Blood Frenzy code, so nothing was removed.
+- **Sources:** `assets/heroes/Raven/` (read-only): idle / run / hurt / death 8 × 7 of 512, normal_attack / skill1 / skill2 / ultimate 8 × 7 of 1024, portrait, banner, three icons.
+- **Bake:** `python3 tools/sprites/raven.py [--preview x.png]` writes `hero-raven.png`: 33 × 8 cells of 260 × 200, root (130, 185), idle body 80 px. Sheet scales (SIFT vs idle F0): run 1.753, hurt 1.92, death 1.415, basic 1.404, s1 1.93, s2 1.85, ult 1.932. Painted white arcs are keyed out. The grey swing arcs of basic F21/F22 and ult F25–F28 are cleared with per-frame source boxes (`ARC_CLEAR`). The ult airborne frames (source F9–F24) are baked on the ground line, and their lift goes into the runtime `root` dy.
+  - Rows: idle 19 · walk 16 · hurt 12 · attack 18 (DAMAGE 0.36 s) · die 22 · S1 26 (DAMAGE 0.41 / 0.77 s) · S2 24 (DAMAGE 0.53 s) · ult 33 (2.46 s).
+- **Kit:** basic Axe Strike (one hit).
+  - S1 Crimson Double Cleave (`spinning_sword` id, CD 5): SINGLE 180 % split `repeat` 2 × weights 0.45 / 0.55. Each hit rolls its own crit. A dead target cancels hit 2 (no retarget, no keepAfterKill).
+  - S2 Crimson Sweep (`piercing_thrust` id, CD 10): one swing, SINGLE 220 %. Change `area` for a frontal cleave.
+  - Ult Executioner's Descent (`dragon_execution` id): one DAMAGE, ADJACENT_8 around the target, 300 / 100 %. No movement effect.
+- **Ult events:** JUMP_START = ANTICIPATION_PEAK 0.76 s · JUMP_APEX = FINAL_ANTICIPATION 1.05 s · DESCENT_START = STRIKE_START 1.33 s · FINAL_IMPACT + DAMAGE_01 = IMPACT / DAMAGE 1.51 s · LANDING_RECOVERY = RECOVERY_START 1.66 s.
+  - The leap is `AnimDef.root` only, up to −93 atlas px, so the cell never moves and the displacement is applied once.
+  - Impact feel: hit-stop 120 ms, shake 10 px, zoom 5 %.
+- **VFX:** `python3 tools/sprites/raven_vfx.py` (shadow black / blood crimson / burgundy / scarlet / pale crimson, normal blend, aren_vfx + han_vfx helpers) → 9 `fx-raven-*` strips, then `npm run sprites:optimize`.
+  - Basic: `rv-atk-slash` + `rv-atk-hit`, both attackFx; the hit sits at the axe reach.
+  - S1: `rv-s1-slash` + `rv-s1-hit` on every impact.
+  - S2: `rv-s2-slash` at STRIKE_START + `rv-s2-hit` per enemy hit.
+  - Ult: A `rv-ult-charge` (CHARGE_START) · B `rv-ult-slam` (STRIKE_START) · C `rv-ult-impact` (impact: shockwave, cracks, stones, dust).
+- **Specs:** `battle/engine/forsaken-mercenary.spec.ts`; the roster spec includes `raven`. Karma 1310/1310. Preview: `docs/reviews/raven-vfx/`.
+
 ## Han — Tank · Unshakable Mountain — Claude, 2026-12-07
 
 User spec "ELDERVANE TOWER — HERO SPECIFICATION # HAN — THE IRON WANDERER" plus iloveimg-compressed_29.zip. Han is hero 19, `han` / ฮั่น: 2★, Chinese Wuxia staff fighter, existing **tank** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass.
