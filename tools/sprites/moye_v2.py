@@ -14,8 +14,9 @@ Sources (palette PNG, cells in reading order, every sheet faces right):
   skill2.png        1024 · 8 × 7 · crouch, blades raised F9–F12 → low lunge F13 held to F41 → retract F42–F44
   ultimate.png      1024 · 8 × 7 · spinning slashes F6–F45 (painted crescents) → thrust F46–F49 (star flash) → ready
 
-The painted white / blue arcs, flashes and stars are keyed out (bright, low saturation or blue, only where the area is
-thick — the thin blades stay), then the largest component is kept: the old purple VFX strips draw the effects.
+The painted white / blue arcs, flashes and stars are keyed out of hurt / death / S1 / S2 (bright, low saturation or blue,
+only where the area is thick), then the largest component is kept. The basic attack and the ult keep them (user
+2026-12-09: keying removed the blades there).
 
 Scale into idle space (SIFT vs idle F0, checked side by side): run 1.37 · hurt 2.65 · death 2.6 · skill1 2.67 ·
 attack 1.80 · skill2 2.0 · ult 1.88. The feet of each sheet's first frame sit on the cell root.
@@ -67,6 +68,7 @@ ROWS = [
                       45, 46, 47, 48, 49, 51, 53, 55))),                                             # 33
 ]
 COLS = max(len(r[1]) for r in ROWS)
+KEEP_PAINTED = {'atk', 'ult'}
 
 
 def load(path: Path, cell: int) -> list:
@@ -166,7 +168,8 @@ def main():
         box = [0, 0, 0, 0]
         for i, (sh, idx) in enumerate(picks):
             fr, scale, anchor = sheets[sh]
-            f = body_only(fr[idx])
+            # user 2026-12-09: the painted arcs / stars of the basic attack and the ult stay (keying them removed the blades)
+            f = fr[idx] if sh in KEEP_PAINTED else body_only(fr[idx])
             atlas[row * CELL_H:(row + 1) * CELL_H, i * CELL_W:(i + 1) * CELL_W] = to_cell(f, scale, anchor)
             e = extent(f, scale, anchor)
             if e:

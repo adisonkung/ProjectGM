@@ -105,6 +105,7 @@ User iloveimg-compressed_32.zip: new painted Mo Ye motion set; reuse the old VFX
   - S2 Phantom Step: vanish in the crouch 0.17 s → blink → reappear in the crouch 0.48 s → lunge damage 0.60 s, 1.07 s. Runtime opacity as before.
   - Ult Thousand Petal Execution: vanish → blink → spinning slashes, hits 0.56 / 0.78 / 1.05 s → petal charge 1.25 s → held wind-back → thrust FINAL 1.55 s, ≈ 2.0 s. No leap any more: the `root` arc is gone and `my-ult-aura` sits around her body (dx 5, dy −20.25). Arcs, descent, impact and residual keep their bindings.
 - Kit unchanged. Spec cases in `roster-remodel.spec.ts` rewritten for the new clips. Karma 1324/1324. Review: `docs/reviews/moye-rework/` (¼-speed lab clip + frames).
+- **Fix (user 2026-12-09):** `sprites.ts` had attack and die swapped. The bake writes die to row 3 and attack to row 4, so the basic attack played the death. The basic attack and Ult rows now keep their painted white / blue arcs and stars (`KEEP_PAINTED` in `moye_v2.py`); keying them out had removed the blades.
 
 ## Nyra — Mage · Arcane Catastrophe — Claude, 2026-12-09
 

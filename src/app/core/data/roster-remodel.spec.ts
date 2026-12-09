@@ -178,7 +178,7 @@ describe('Mo Ye (3★ Assassin, base sheet)', () => {
     const sh = SHEETS['hero-moye.png'];
     expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([33, 8, 260, 200]);
     const a = sh.anims;
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 18], [1, 17], [2, 12], [3, 17], [4, 20]]);
+    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 18], [1, 17], [2, 12], [4, 17], [3, 20]]);
     expect(a.attack!.events!.DAMAGE).toBe(6);
     expect(animTiming('hero-moye.png', 'attack').hit).toBeCloseTo(0.24, 2);
     expect([a.skill!.row, a.skill!.frames, a.skill2!.row, a.skill2!.frames, a.ult!.row, a.ult!.frames]).toEqual([5, 16, 6, 18, 7, 33]);

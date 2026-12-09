@@ -733,8 +733,8 @@ export const SHEETS: Record<string, SheetDef> = {
       walk: { row: 1, frames: 17, ms: 45, pace: runPace(17, 45) },
       hurt: { row: 2, frames: 12, ms: 40 },
       // ready → overhead swing → cut F14 (idx 6) = damage → crouch → rise
-      attack: { row: 3, frames: 17, ms: 40, events: { DAMAGE: 6, RECOVERY_START: 9 } },
-      die: { row: 4, frames: 20, ms: 70 },
+      attack: { row: 4, frames: 17, ms: 40, events: { DAMAGE: 6, RECOVERY_START: 9 } },
+      die: { row: 3, frames: 20, ms: 70 },
       // S1 Orchid Sever: thrust 1 (idx 4, 0.20 s) → retract → thrust 2 (idx 11, 0.45 s) → retract · 0.76 s
       skill: {
         row: 5, frames: 16,
