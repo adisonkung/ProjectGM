@@ -30,6 +30,7 @@ import { STATUS_ICONS } from '../../core/data/visuals';
 import { groundFxCell } from '../../battle/render/fx-clip';
 import { FieldFxPlayback } from '../../battle/render/field-fx';
 import { StatusFxPlayback } from '../../battle/render/status-fx';
+import { CompanionPlayback } from '../../battle/render/companion';
 import { MotionFxPlayback } from '../../battle/render/motion-fx';
 import { skillReview } from './skill-review';
 import { SkillDefinition } from '../../core/models/combat';
@@ -184,6 +185,29 @@ export class SpriteLabComponent implements OnDestroy {
     },
     remove: ids => this.fx.update(l => l.filter(f => !ids.includes(f.id))),
   });
+  /** the floating companion (Nyra's crystal) — same controller as the battle page, on a lab clock (× speed) */
+  private companionVisuals = new CompanionPlayback({
+    spawn: (name, owner, loop, sprite) => {
+      const u = this.units().find(u => u.id === owner)!;
+      const id = ++this.id;
+      this.fx.update(l => [...l, { id, name, r: u.r, c: u.c, angle: 0, flip: !!u.flip, offset: fxOffset(name, sprite),
+        under: FX[name].layer === 'under', follow: owner, managed: true, loop }]);
+      return id;
+    },
+    remove: ids => this.fx.update(l => l.filter(f => !ids.includes(f.id))),
+  });
+  private labClock = 0;
+  private readonly companionTimer = setInterval(() => {
+    this.labClock += 0.05 * this.speed();
+    this.syncCompanion();
+  }, 50);
+  private syncCompanion(): void {
+    const sprite = this.actorMonster() ? undefined : this.hero()?.sprite;
+    this.companionVisuals.sync(sprite ? [{ id: HERO_ID, sprite, alive: this.last() !== 'die' }] : [], this.labClock);
+  }
+  private companion(kind: SkillKind | null, event: Parameters<CompanionPlayback['handle']>[3]): void {
+    if (kind) this.companionVisuals.handle(HERO_ID, this.hero().sprite, kind, event, this.labClock);
+  }
   readonly projectiles = signal<ProjectileView[]>([]);
   readonly floats = signal<FloatText[]>([]);
   readonly log = signal<{ t: string; text: string }[]>([]);
@@ -353,6 +377,7 @@ export class SpriteLabComponent implements OnDestroy {
   });
 
   ngOnDestroy(): void {
+    clearInterval(this.companionTimer);
     this.clear();
   }
 
@@ -414,24 +439,28 @@ export class SpriteLabComponent implements OnDestroy {
             return;
           }
           if (ev.event !== 'DAMAGE' && ev.event !== 'IMPACT') this.spawn(kind, { on: 'event', event: ev.event, index: ev.index });
+          this.companion(kind, ev.event);
           this.feel(eventFeelOf(sprite, kind, ev.event));
           if (ev.event === 'DAMAGE') {
             if (singleProjectile) {
               this.launchSingleProjectile(kind, ev.t, () => {
                 const hits = this.hitDummies(kind, ev.index, true);
                 this.spawn(kind, { on: 'impact', hit: ev.index }, hits);
+                this.companion(kind, 'impact');
                 this.feel(impactFeelOf(sprite, kind, ev.index));
               });
               return;
             }
             const hits = this.hitDummies(kind, ev.index);
             this.spawn(kind, { on: 'impact', hit: ev.index }, hits);
+            this.companion(kind, 'impact');
             if (!hasImpact) this.feel(impactFeelOf(sprite, kind, ev.index));
           }
           if (ev.event === 'IMPACT') this.feel(impactFeelOf(sprite, kind, ev.index));
         });
       }
       if (kind) this.spawn(kind, { on: 'cast' });
+      this.companion(kind, 'cast');
     }
     if (this.loop() && a !== 'die') this.at(len + 0.6, () => this.play(a));
     if (this.loop() && a === 'die') this.at(len + 1.2, () => (this.set(HERO_ID, 'idle'), this.play('die')));
@@ -643,6 +672,7 @@ export class SpriteLabComponent implements OnDestroy {
           this.fieldVisuals.handle(e, this.hero().sprite, 0, sample.t);
         } else if (e.type === 'animEvent') {
           this.motionVisuals.handle(id(e.src), this.hero().sprite, e.kind, e.event);
+          if (id(e.src) === HERO_ID) this.companion(e.kind ?? kind, e.event);
           // Engine launch + authored clip may describe the same marker in one step; present it only once.
           const marker = `${e.event}:${e.kind ?? kind}:${e.index ?? 0}`;
           if (markers.has(marker)) continue;
@@ -652,6 +682,7 @@ export class SpriteLabComponent implements OnDestroy {
         } else if (e.type === 'cast' && id(e.src) === HERO_ID) {
           // cast-triggered layers (`FxDef.on: 'cast'`), exactly as the battle page spawns them
           this.spawn(kind, { on: 'cast' });
+          this.companion(kind, 'cast');
         } else if (e.type === 'blink' && id(e.src) === HERO_ID) {
           this.blinked.set({ dc: 0, ownFade: !!SHEETS[this.hero().sprite ?? '']?.anims[kind]?.opacity });
           this.at(.1, () => this.blinked.set(null));
@@ -674,6 +705,7 @@ export class SpriteLabComponent implements OnDestroy {
           }
         } else if (e.type === 'impact') {
           this.spawn(kind, { on: 'impact', hit: e.index }, (e.hits ?? []).map(id), e.bonus?.map(id));
+          if (id(e.src) === HERO_ID) this.companion(kind, 'impact');
         } else if (e.type === 'shield') {
           const target = units.find(u => u.id === id(e.dst))!;
           const f: FloatText = { id: ++this.id, r: target.r, c: target.c, amount: e.amount, kind: 'shield' };
@@ -726,6 +758,7 @@ export class SpriteLabComponent implements OnDestroy {
     this.fieldVisuals.clear();
     this.statusVisuals.clear();
     this.motionVisuals.clear();
+    this.companionVisuals.clear();
     this.projectiles.set([]);
     this.fx.set([]);
     this.floats.set([]);
@@ -734,5 +767,6 @@ export class SpriteLabComponent implements OnDestroy {
     this.reviewPositions.set({});
     this.reviewLogicalPositions.set({});
     this.reviewExtras.set(new Map());
+    this.syncCompanion();   // the idle crystal is back on its owner before the next clip's first event
   }
 }

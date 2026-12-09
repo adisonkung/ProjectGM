@@ -43,6 +43,7 @@ import { DEV_FLAGS } from '../../core/data/dev-flags';
 import { kitInterrupts, kitOf } from '../../core/data/hero-skills';
 import { hasStatus } from '../../battle/engine/buffs';
 import { StatusFxPlayback } from '../../battle/render/status-fx';
+import { CompanionPlayback } from '../../battle/render/companion';
 import { MotionFxPlayback } from '../../battle/render/motion-fx';
 import { PlacementComponent } from '../../battle/placement/placement.component';
 import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
@@ -245,6 +246,17 @@ export class BattleComponent implements OnDestroy {
       const id = ++this.floatId;
       this.fx.update(l => [...l, { id, name, ...at, angle: 0, flip: this.facing.get(target), offset: fxOffset(name, sprite),
         under: FX[name].layer === 'under', follow: target, managed: true, loop }]);
+      return id;
+    },
+    remove: ids => this.fx.update(l => l.filter(f => !ids.includes(f.id))),
+  });
+  /** floating companions (Nyra's crystal): the idle loop rides on its owner, clip windows take it away and back */
+  private companionVisuals = new CompanionPlayback({
+    spawn: (name, owner, loop, sprite) => {
+      const u = this.engine.units.find(u => u.id === owner)!;
+      const id = ++this.floatId;
+      this.fx.update(l => [...l, { id, name, ...this.actorScreenOf(u), angle: 0, flip: this.facing.get(owner),
+        offset: fxOffset(name, sprite), under: FX[name].layer === 'under', follow: owner, managed: true, loop }]);
       return id;
     },
     remove: ids => this.fx.update(l => l.filter(f => !ids.includes(f.id))),
@@ -666,6 +678,7 @@ export class BattleComponent implements OnDestroy {
     this.groundLock.clear();
     this.fieldVisuals.clear();
     this.statusVisuals.clear();
+    this.companionVisuals.clear();
     this.motionVisuals.clear();
     this.blinkUntil.clear();
     this.ownFade.clear();
@@ -832,6 +845,7 @@ export class BattleComponent implements OnDestroy {
       if (before != null && this.ultimate()) {
         this.fieldVisuals.hold(TICK, this.ultimate()!.afterId);
         this.statusVisuals.hold(TICK, this.ultimate()!.afterId);
+        this.companionVisuals.hold(TICK, before);
         for (const [id, release] of this.beamReleases) if (id !== before) release.at += TICK;
         for (const [id, until] of this.blinkUntil) if (id !== before) this.blinkUntil.set(id, until + TICK);
       }
@@ -976,6 +990,8 @@ export class BattleComponent implements OnDestroy {
     this.statusVisuals.sync(e.units.filter(u => u.alive && u.visible).flatMap(u => u.buffs.filter(b => b.remaining > 0).map(b => ({
       target: u.id, source: b.sourceId, status: b.def.id, sprite: SHEETS[u.sprite ?? '']?.statusFx?.[b.def.id] ? u.sprite : byId.get(b.sourceId)?.sprite, at: this.actorScreenOf(u),
     }))), e.time);
+    this.companionVisuals.sync(e.units.filter(u => u.visible || !u.alive).map(u => ({ id: u.id, sprite: u.sprite,
+      alive: u.alive && u.visible })), e.time);
     const combat = e.phase === BattlePhase.COMBAT;
     for (const u of e.units) {
       if (this.ultimate() && u.id !== this.ultimate()!.actor) continue;
@@ -1330,6 +1346,7 @@ export class BattleComponent implements OnDestroy {
           break;
         case 'ADVANCE_STARTED':
           fx.length = 0;
+          this.companionVisuals.clear();
           this.fx.set([]);
           this.floats.set([]);
           this.projectiles.set([]);
@@ -1338,6 +1355,7 @@ export class BattleComponent implements OnDestroy {
         case 'REGROUP_STARTED':
           fx.length = 0;
           this.motionVisuals.clear();
+          this.companionVisuals.clear();
           this.fx.set([]);
           this.projectiles.set([]);
           break;
@@ -1373,12 +1391,14 @@ export class BattleComponent implements OnDestroy {
           floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: e.skill, kind: 'skill' });
           if (e.kind === 'ult' && isPlayerUnit(unitOf(e.src))) this.ultCutIn(unitOf(e.src), e.skill);
           addFx(e.src, e.dst, e.kind, { on: 'cast' });
+          this.companionVisuals.handle(e.src, unitOf(e.src)?.sprite, e.kind, 'cast', this.engine.time);
           fx.push(...sequenceFx(unitOf(e.src).sprite, e.kind, e.src, e.dst, this.animKey, posOf, unitOf(e.src).actionFacing?.left ?? !!this.facing.get(e.src))
             .map(f => ({ ...f, id: ++this.floatId })));
           break;
         }
         case 'impact': {
           addFx(e.src, e.dst, e.kind, { on: 'impact', hit: e.index }, e.hits, e.bonus);
+          this.companionVisuals.handle(e.src, unitOf(e.src)?.sprite, e.kind, 'impact', this.engine.time);
           // contact feel authored on the clip (AnimDef.impact, per hit): hit-stop + shake (+ flash) — only on a real hit
           if (e.hits?.length !== 0) {
             const ip = posOf(e.dst != null && this.engine.units.some(u => u.id === e.dst) ? e.dst : e.src);
@@ -1393,6 +1413,7 @@ export class BattleComponent implements OnDestroy {
             fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.src || !!f.track));
           }
           this.motionVisuals.handle(e.src, unitOf(e.src)?.sprite, e.kind, e.event);
+          this.companionVisuals.handle(e.src, unitOf(e.src)?.sprite, e.kind, e.event, this.engine.time);
           // hero clip events (VFX_SPAWN, CHARGE_START, STRIKE_START …): the FX layers bound to them; missing FX = no-op
           if (e.kind) {
             addFx(e.src, e.dst, e.kind, { on: 'event', event: e.event, index: e.index }, undefined, undefined, e.at);

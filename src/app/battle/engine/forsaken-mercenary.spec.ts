@@ -1,4 +1,5 @@
 import { ENEMIES } from '../../core/data/enemies';
+import { ULTIMATE_CUTINS } from '../../core/data/ultimate-cutins';
 import { HERO_ART } from '../../core/data/hero-art';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import { CLASS_KITS, kitOf } from '../../core/data/hero-skills';
@@ -165,5 +166,10 @@ describe('Raven — Axe Strike · Crimson Double Cleave · Crimson Sweep · Exec
     expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['rv-ult-charge']);
     expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'STRIKE_START' })).toEqual(['rv-ult-slam']);
     expect(fxFor(SPRITE, 'ult', { on: 'impact' })).toEqual(['rv-ult-impact']);
+  });
+
+  it('Ult cut-in: the supplied art (title baked in) matches the kit name', () => {
+    expect(ULTIMATE_CUTINS['raven']).toEqual(jasmine.objectContaining({ file: 'ui/cutins/raven-cutin.webp', bakedText: true }));
+    expect(kit().ult.name).toBe('ขวานพิฆาตทมิฬ');
   });
 });

@@ -1,5 +1,18 @@
 # Current Development State
 
+## Nyra — Ashen Apprentice + Raven cut-in — Claude, 2026-12-09
+
+New hero `nyra` (2★, existing Mage class, on the starter bench). The user's sheets are in `assets/heroes/Nyra` (do not edit). `basic_attack.png` and `skill1.png` are the same file.
+- `python3 tools/sprites/nyra.py` bakes the atlas and UI art.
+- `python3 tools/sprites/nyra_vfx.py` draws her weapon, the floating Amethyst Crystal, in code, plus 13 VFX strips.
+- Run `npm run sprites:optimize` afterwards, then restore `fx-fo-p2-loop`.
+- The crystal is played by the new generic companion controller (`battle/render/companion.ts`, `SheetDef.companion`). Data-driven clip windows take it off the owner and bring it back. A safety timer covers interrupts, death disables it, a revive restores it, and a wave change clears it. `FxDef.followLag` adds a Pixi-only trailing follow.
+- S1: the crystal is the projectile, one hit, 200 %.
+- S2: 2 × 2 eruption, one hit per enemy, 160 %.
+- Ult: a giant crystal descends; one impact, 300 / 200 % ADJACENT_8.
+- Values are provisional. Spec: `ashen-apprentice.spec.ts`.
+- Raven's cut-in is added. His Ult's Thai name now matches the art: ขวานพิฆาตทมิฬ.
+
 ## Raven — Forsaken Mercenary — Claude, 2026-12-09
 
 New hero `raven` (1★, existing Fighter class, on the starter bench). The user's sheets are in `assets/heroes/Raven` (do not edit). `python3 tools/sprites/raven.py` bakes the atlas and UI art. `python3 tools/sprites/raven_vfx.py` draws 9 crimson VFX strips. Run `npm run sprites:optimize` afterwards, then restore `fx-fo-p2-loop` (see CLAUDE.md).

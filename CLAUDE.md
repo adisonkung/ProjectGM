@@ -52,6 +52,38 @@ User: in every mode with waves, after a wave the party runs forward a little, th
 - `StageBattleRules.cameraLag` 0.5 s: the camera follows the advance late (`StageFlow.followCamera`), so the party visibly runs ahead, then the scene scrolls after them; regroup waits for the camera.
 - `ARENA_RULES` (daily dungeons, Skill Trial) now advance between waves like the story stages (was REGROUP_ONLY). Single-wave fights and survival (HOLD_POSITION) are unchanged.
 
+## Nyra — Mage · Arcane Catastrophe — Claude, 2026-12-09
+
+User spec "NYRA — THE ASHEN APPRENTICE" + iloveimg-compressed_31.zip. Nyra is hero 21, `nyra` / ไนรา: 2★, Dark Fantasy, ranged magic DPS, existing **mage** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass. The same zip carried Raven's cut-in (`raven-cutin.png`) → `ULTIMATE_CUTINS.raven`; his Ult's Thai name now matches the art: **ขวานพิฆาตทมิฬ**.
+- **Sources:** `assets/heroes/Nyra/` (read-only). idle / hurt / death / basic_attack / skill1 / skill2 / ultimate are 8 × 7 of 512; run is 6 × 6 of 512 (one stride = 17 frames). Also portrait, banner, three icons. `basic_attack.png` and `skill1.png` are the same file. Death is drawn twice as large (scale 0.49). Cut-in `assets/ui/cutins/nyra-cutin.png` + manifest → `ULTIMATE_CUTINS.nyra` (baked text มหาวิบัติศิลาเวท / ไนรา).
+- **Bake:** `python3 tools/sprites/nyra.py` writes `hero-nyra.png`: 30 × 8 cells of 260 × 200, root (130, 185), idle body 78 px. The walk is anchored under the head. Rows:
+  - idle 18 · walk 17 · hurt 15 · die 23
+  - attack 19 (bolt 0.32 s)
+  - S1 23 (charge 0.05, aim 0.55, launch 0.595 s)
+  - S2 30 (vanish 0.20, formation 0.26, eruption 0.93, reappear 1.11 s; the raise is played backwards to come down)
+  - ult 29 (charge 0.35, vanish 1.34, giant 1.42, impact 1.875, reappear 2.195 s)
+- **Kit:**
+  - basic Arcane Bolt: projectile from the crystal (`muzzle` = the crystal anchor).
+  - S1 Amethyst Rush (`soul_curse` id): PROJECTILE, one SINGLE 200 % hit, `projectileSpeed` 1.8. The projectile is the crystal itself.
+  - S2 Amethyst Eruption (`bone_hand` id, root removed): SQUARE_2 160 %, one hit per enemy.
+  - Ult Arcane Catastrophe (`soul_beam` id): INSTANT, ADJACENT_8 around the target, 300 / 200 %. No damage during the descent.
+  - No new status.
+- **Crystal = generic companion** (`SheetDef.companion`, `battle/render/companion.ts` `CompanionPlayback`):
+  - States: Idle / Following / Charging / Aligning / Rushing / Impact / Vanishing / Hidden / Manifesting / Descending / Returning / Disabled.
+  - The idle loop (`ny-crystal`: bob ±3 %, drift ±1 %, rock ±5°, glow pulse, facet shimmer, baked) rides on the owner. `followFacing` mirrors it with her facing; `FxDef.followLag` 90 ms makes it trail her (Pixi only; the DOM follows exactly).
+  - `CompanionClip` {hide, show, delay, max, vanish, states} per skill:
+    - S1: hide at CHARGE_START (the charge strip draws it, then it becomes the projectile), show on `impact` + 0.15 s.
+    - S2: VANISH_START → REAPPEAR_START.
+    - Ult: CHARGE_START → REAPPEAR_START.
+  - A vanish / reappear warp plays where the crystal disappears or returns. `max` returns it after an interrupt; `cancel()` returns it at once. Death → Disabled, revive → Idle. `clear()` on wave change / reset. `hold()` keeps it in step with the exclusive Ultimate.
+  - Wired into the battle page and the sprite lab (a 50 ms lab clock). Renderer-agnostic: swap the strip for a painted sprite later.
+- **VFX:** `python3 tools/sprites/nyra_vfx.py [out] [filter…]` (faceted hexagonal bipyramid, spec palette #190D2B…#F4DEFF, normal blend, aren_vfx + han_vfx helpers) → 14 `fx-nyra-*` strips. Each skill's layers:
+  - Basic: bolt + hit.
+  - S1: charge (brighten + aim) → rush (crystal + trail + afterimages) → shatter hit.
+  - S2: warp-out → flat ground formation (2 × 2) → spike eruption + per-enemy hit → warp-in.
+  - Ult: charge aura → warp-out → giant crystal manifest / hang / plunge (tip touches the ground on DAMAGE) → impact (flash, flat shockwave, fractures, shards, violet dust) + per-enemy hits → warp-in. Hit-stop 120 ms, shake 10 px, zoom 5 %.
+- **Specs:** `battle/engine/ashen-apprentice.spec.ts` (kit, one-hit rules, area, no damage during descent, event order, companion controller). The roster spec includes `nyra`; the Raven spec checks the cut-in. Karma 1324/1324. Review: `docs/reviews/nyra-vfx/` (frames.jpg, lab + battle mp4).
+
 ## Raven — Fighter · Executioner's Descent — Claude, 2026-12-09
 
 User spec "RAVEN — THE FORSAKEN MERCENARY" + iloveimg-compressed_30.zip. Raven is hero 20, `raven` / เรเวน: 1★, Dark Fantasy axe mercenary, existing **fighter** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass. There is no Raven cut-in art. The spec says S2 replaces "Blood Frenzy", but the repo had no Raven or Blood Frenzy code, so nothing was removed.

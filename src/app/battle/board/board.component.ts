@@ -16,7 +16,7 @@ import { FocusMarkComponent } from '../focus-mark/focus-mark.component';
 import { FxSpriteComponent } from '../fx-sprite/fx-sprite.component';
 import { ProjectileComponent } from '../projectile/projectile.component';
 import { SpriteAnim, UnitSpriteComponent } from '../unit-sprite/unit-sprite.component';
-import { SHEETS } from '../../core/data/sprites';
+import { FX, SHEETS } from '../../core/data/sprites';
 import type { PixiBolt, PixiFx, PixiUnit, PixiUnitLayer } from '../render/pixi-units';
 import { unitLook } from '../render/unit-look';
 import { BattleLoadToken } from '../render/battle-entry-assets';
@@ -484,6 +484,9 @@ export class BoardComponent {
   }
 
   /** this frame's units for the Pixi layer (same interpolated positions as the DOM units) */
+  /** FxDef.followLag: the trailing drawn position of each lagging attached FX (Pixi) */
+  private lagged = new Map<number, { x: number; y: number; at: number }>();
+
   private drawPixi(els: HTMLElement[]): void {
     const board = this.boardEl();
     if (!this.pixi || !board) return;
@@ -517,15 +520,28 @@ export class BoardComponent {
       });
     }
     // skill FX: the cell they were placed on, or (attached auras) their unit's drawn cell this frame
+    const now = performance.now();
     const fx: PixiFx[] = this.fx().map(f => {
       const anchor = this.fxAnchors.at(f.id);
       const s = f.follow != null ? this.st.get(f.follow) : undefined;
       const o = f.follow != null ? this.off.get(f.follow) : undefined;
+      let x = anchor && (f.lockAfterMs != null || f.followY != null) ? anchor.x / 100 * cell : s ? ((s.draw[0] + (o?.cur[0] ?? 0)) / 100) * cell : f.c * cell;
+      let y = anchor && (f.lockAfterMs != null || f.followY != null) ? anchor.y / 100 * cell : s ? ((s.draw[1] + (o?.cur[1] ?? 0)) / 100) * cell : (f.r + SCENERY_ROWS) * cell;
+      const lag = s ? FX[f.name]?.followLag : undefined;
+      if (lag) {   // a floating companion trails its owner a little (exponential follow, snaps back after a teleport)
+        const p = this.lagged.get(f.id);
+        if (p && Math.hypot(x - p.x, y - p.y) < cell * 2.5) {
+          const k = 1 - Math.exp(-Math.min(100, now - p.at) / lag);
+          x = p.x + (x - p.x) * k;
+          y = p.y + (y - p.y) * k;
+        }
+        this.lagged.set(f.id, { x, y, at: now });
+      }
       return {
         id: f.id,
         name: f.name,
-        x: anchor && (f.lockAfterMs != null || f.followY != null) ? anchor.x / 100 * cell : s ? ((s.draw[0] + (o?.cur[0] ?? 0)) / 100) * cell : f.c * cell,
-        y: anchor && (f.lockAfterMs != null || f.followY != null) ? anchor.y / 100 * cell : s ? ((s.draw[1] + (o?.cur[1] ?? 0)) / 100) * cell : (f.r + SCENERY_ROWS) * cell,
+        x,
+        y,
         angle: anchor?.outward && f.role === 'trail' ? anchor.outward.angle : f.angle,
         flip: anchor?.outward && f.role !== 'trail' ? anchor.outward.flip : !!f.flip,
         motionY: anchor?.outward?.dySign,
@@ -535,6 +551,10 @@ export class BoardComponent {
         loop: !!f.loop,
       };
     });
+    if (this.lagged.size) {
+      const ids = new Set(fx.map(f => f.id));
+      for (const id of this.lagged.keys()) if (!ids.has(id)) this.lagged.delete(id);
+    }
     const bolts: PixiBolt[] = this.projectiles().map(p => ({ id: p.id, name: p.name, from: p.from, to: p.to, flight: p.flight }));
     // expanded scenery (sprite lab): the canvas starts at the board top, the camera layer `--scenery-extra` lower
     this.pixi.setOriginY(this.sceneryExtraRows() * cell);

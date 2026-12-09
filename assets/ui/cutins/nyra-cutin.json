@@ -1,0 +1,10 @@
+{
+  "source": "assets/ui/cutins/nyra-cutin.png",
+  "file": "public/ui/cutins/nyra-cutin.webp",
+  "w": 1899,
+  "h": 828,
+  "hero": "ไนรา",
+  "skill": "มหาวิบัติศิลาเวท",
+  "source_sha256": "c48c16374f4a5bb37154f1522e07e67fd45475ddc2e3ff5214c670878f7e30ae",
+  "runtime_sha256": "1923f2c7b40b6c88450743a75f823f89ea2ad25aef41ad2de753e3bde1b33c0b"
+}

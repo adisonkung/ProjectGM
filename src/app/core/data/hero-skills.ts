@@ -677,9 +677,43 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
       // localized around the landing target. The leap is the clip's runtime root motion only (no movement effect, the
       // cell never changes). No execute / heal / bleed / knockback, no landing damage
       ult: {
-        ...fighter.ult, name: 'ดิ่งประหาร', label: "Executioner's Descent", range: 1, target: 'CURRENT', fallback: ['NEAREST_ENEMY'],
+        ...fighter.ult, name: 'ขวานพิฆาตทมิฬ', label: "Executioner's Descent", range: 1, target: 'CURRENT', fallback: ['NEAREST_ENEMY'],
         effects: [{ type: 'DAMAGE', area: 'ADJACENT_8', center: 'TARGET', primary: 3.0, secondary: 1.0 }],
         ai: { tier: 'NORMAL' },
+      },
+    },
+  },
+  // Nyra — The Ashen Apprentice (user 2026-12-09): ranged magic DPS. Her weapon is the floating Amethyst Arcane Crystal
+  // (presentation: SheetDef.companion). Every value provisional until the Patch 1 balance pass. Class ids / cooldowns /
+  // rank tables kept. No burn / curse / new status
+  nyra: {
+    id: 'nyra', cls: 'mage', identity: 'Ranged Magic DPS · Crystal Rush · Ground Eruption · Giant Crystal Impact',
+    kit: {
+      ...mage,
+      attack: { ...mage.attack, label: 'Arcane Bolt' },
+      // S1 Amethyst Rush: the crystal itself rushes into the current target — exactly ONE magic hit on arrival, then it
+      // dissolves and reforms beside her (no return flight, no duplicate crystal)
+      skill: {
+        ...mage.skill, name: 'ผลึกพุ่งทะลวง', label: 'Amethyst Rush', target: 'CURRENT', delivery: 'PROJECTILE',
+        projectileSpeed: 1.8,
+        effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 2.0, damageType: 'MAGIC' }],
+        ai: { tier: 'NORMAL' },
+      },
+      // S2 Amethyst Eruption: a ground formation under the densest 2 × 2, then one eruption — one magic hit per enemy in
+      // the area (change `area` to resize)
+      skill2: {
+        ...mage.skill2, name: 'ผลึกปะทุ', label: 'Amethyst Eruption', target: 'CLUSTER', fallback: ['CURRENT'],
+        delivery: 'INSTANT',
+        effects: [{ type: 'DAMAGE', area: 'SQUARE_2', primary: 1.6, secondary: 1.6, damageType: 'MAGIC' }],
+        ai: { tier: 'HIGH_VALUE', minTargets: 1, countArea: 'SQUARE_2' },
+      },
+      // Ult Arcane Catastrophe: a giant crystal manifests above the target area and descends — no damage on the way
+      // down, ONE impact hit per enemy in the 3 × 3 around the target (the clip's DAMAGE = FINAL_IMPACT)
+      ult: {
+        ...mage.ult, name: 'มหาวิบัติศิลาเวท', label: 'Arcane Catastrophe', target: 'CLUSTER', fallback: ['CURRENT'],
+        delivery: 'INSTANT',
+        effects: [{ type: 'DAMAGE', area: 'ADJACENT_8', center: 'TARGET', primary: 3.0, secondary: 2.0, damageType: 'MAGIC' }],
+        ai: { tier: 'HIGH_VALUE', minTargets: 1, countArea: 'ADJACENT_8' },
       },
     },
   },

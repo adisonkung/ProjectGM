@@ -118,6 +118,9 @@ export interface SheetDef {
   sequenceFx?: Partial<Record<SkillKind, SequenceFxCue[]>>;
   /** Event-owned dash visuals; both layers follow the caster and stop on actual DASH_END or cancellation. */
   motionFx?: Partial<Record<SkillKind, { start?: string; loop: string }>>;
+  /** A weapon that floats beside its owner instead of being drawn in the sheet (Nyra's crystal): the generic companion
+   *  controller (battle/render/companion.ts) keeps its idle loop on the owner and takes it away during the clip windows. */
+  companion?: CompanionDef;
   cols: number;
   rows: number;
   anims: Partial<Record<SpriteAnim, AnimDef>>;
@@ -160,7 +163,33 @@ export interface SheetDef {
   pixelated?: boolean;
 }
 
+/** Controller states of a floating companion (debug / tests; the renderer only needs shown vs hidden). */
+export type CompanionState = 'Idle' | 'Following' | 'Charging' | 'Aligning' | 'Rushing' | 'Impact' | 'Vanishing' | 'Hidden'
+  | 'Manifesting' | 'Descending' | 'Returning' | 'Disabled';
+/** What a clip does to the companion. `hide` takes it off its owner (a clip event, or 'cast' = the clip start); `show`
+ *  brings it back (a clip event, or 'impact' = the skill's hit landed) after `delay` s; `max` s after hiding it comes
+ *  back anyway (interrupt / cancelled event = never stuck hidden). `states` names the controller state per trigger. */
+export interface CompanionClip {
+  hide: SemanticEvent | 'cast';
+  show: SemanticEvent | 'impact';
+  delay?: number;
+  max: number;
+  /** play the vanish FX where the companion was (default true) — off when it turns into a projectile */
+  vanish?: boolean;
+  states?: Partial<Record<SemanticEvent | 'cast' | 'impact', CompanionState>>;
+}
+export interface CompanionDef {
+  /** idle loop (attached to the owner; bob / rock / glow baked in the strip) */
+  loop: string;
+  /** one-shot where it dissolves (VANISH) / reforms (REAPPEAR) */
+  vanish?: string;
+  reappear?: string;
+  clips?: Partial<Record<SkillKind, CompanionClip>>;
+}
+
 export interface FxDef {
+  /** Pixi: an attached FX trails its owner by this time constant (ms) instead of copying the drawn position. */
+  followLag?: number;
   /** Visible lower alpha edge for each source frame (pixels); use as the ground pivot. */
   ground?: number[];
   file: string;
@@ -1204,6 +1233,70 @@ export const SHEETS: Record<string, SheetDef> = {
         eventFeel: { ANTICIPATION_PEAK: { shakePx: 3, shakeMs: 120 }, FINAL_ANTICIPATION: { zoomPct: 3, shakeMs: 260 } } },
     },
   },
+  'hero-nyra.png': {
+    // Nyra — The Ashen Apprentice (user 2026-12-09, assets/heroes/Nyra → tools/sprites/nyra.py): painted, 260 × 200
+    // cells, feet 15 px above the cell bottom, idle body 78 px. Her weapon is NOT in the sheets: the Amethyst Arcane
+    // Crystal floats ahead of her (≈ 40 px forward, 56 px up = 50 % / 72 % of her height, 25 px tall = 32 %), drawn in code
+    // (tools/sprites/nyra_vfx.py) and played by the generic companion controller (battle/render/companion.ts).
+    cols: 30, rows: 8, cellW: 260, cellH: 200,
+    anchors: { feet: [0, 27.5], bodyCenter: [0, -22], crystal: [50, -42.5] },
+    attackFx: ['ny-atk-flare'],
+    projectile: { attack: 'ny-bolt', skill: 'ny-rush' },
+    fx: { skill: ['ny-s1-charge'], skill2: ['ny-s2-rune', 'ny-s2-erupt', 'ny-s2-hit'],
+      ult: ['ny-ult-charge', 'ny-ult-vanish', 'ny-ult-giant', 'ny-ult-impact', 'ny-ult-hit'] },
+    companion: {
+      loop: 'ny-crystal', vanish: 'ny-warp-out', reappear: 'ny-warp-in',
+      clips: {
+        // S1: the charge strip draws the crystal (brighten → aim), then the crystal IS the projectile; one hit; it
+        // dissolves on contact (the rush hit FX) and reforms beside her — no return flight, never two crystals
+        skill: { hide: 'CHARGE_START', show: 'impact', delay: 0.15, max: 2.5, vanish: false,
+          states: { CHARGE_START: 'Charging', STRIKE_START: 'Aligning', DAMAGE: 'Rushing', impact: 'Impact' } },
+        // S2: it dissolves (warp out), the eruption happens under the target, it reforms (REAPPEAR_START)
+        skill2: { hide: 'VANISH_START', show: 'REAPPEAR_START', max: 2.0,
+          states: { VANISH_START: 'Vanishing', CHARGE_START: 'Hidden', DAMAGE: 'Impact', REAPPEAR_START: 'Manifesting' } },
+        // Ult: the charge strip draws it charging → it dissolves (VANISH_START) → the giant crystal descends
+        // (STRIKE_START) → impact → the normal crystal reforms (REAPPEAR_START)
+        ult: { hide: 'CHARGE_START', show: 'REAPPEAR_START', max: 3.2, vanish: false,
+          states: { CHARGE_START: 'Charging', VANISH_START: 'Vanishing', STRIKE_START: 'Descending', DAMAGE: 'Impact',
+            REAPPEAR_START: 'Manifesting' } },
+      },
+    },
+    anims: {
+      idle: { row: 0, frames: 18, ms: 120 },
+      walk: { row: 1, frames: 17, ms: 50, pace: runPace(17, 50) },
+      hurt: { row: 2, frames: 15, ms: 35 },
+      die: { row: 3, frames: 23, ms: 65 },
+      // Arcane Bolt: palm up → the arm sweeps forward → release (PROJECTILE_SPAWN = DAMAGE 0.32 s, the bolt leaves the
+      // crystal: FX muzzle) → held → withdraw · 0.76 s
+      attack: { row: 4, frames: 19, ms: 40, events: { DAMAGE: 8, RECOVERY_START: 14 } },
+      // Amethyst Rush: gather (CRYSTAL_CHARGE = CHARGE_START 0.05 s) → aim (CRYSTAL_ALIGN = STRIKE_START 0.55 s) →
+      // release (CRYSTAL_LAUNCH = DAMAGE 0.595 s: the crystal flies; its hit lands on arrival) → held → withdraw · 1.15 s
+      skill: { row: 5, frames: 23, ms: 50, seq: Array.from({ length: 23 }, (_, i) => i),
+        steps: [50, 50, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 55, 55, 55, 55, 55, 55, 55, 55, 55, 55],
+        events: { CAST_START: 0, CHARGE_START: 1, STRIKE_START: 12, DAMAGE: 13, RECOVERY_START: 17 },
+        impact: { hitStopMs: 50, shakePx: 4, shakeMs: 130 } },
+      // Amethyst Eruption: hand to chest (CRYSTAL_VANISH = VANISH_START 0.20 s) → ground formation under the target
+      // (GROUND_FORMATION = CHARGE_START 0.26 s) → raise (STRIKE_START 0.78 s) → eruption (VFX_SPAWN 0.88 s, ERUPTION
+      // = DAMAGE 0.93 s) → crystal reforms (REAPPEAR_START 1.11 s) → arm comes down · 1.59 s
+      skill2: { row: 6, frames: 30, ms: 50, seq: Array.from({ length: 30 }, (_, i) => i),
+        steps: [50, 50, 50, 50, 60, 60, 60, 60, 60, 60, 60, 60, 50, 50, 50, 50, 50, 60, 60, 60, 60, 60,
+          45, 45, 45, 45, 45, 45, 45, 45],
+        events: { CAST_START: 0, VANISH_START: 4, CHARGE_START: 5, STRIKE_START: 14, VFX_SPAWN: 16, DAMAGE: 17, IMPACT: 17,
+          REAPPEAR_START: 20, RECOVERY_START: 22 },
+        impact: { hitStopMs: 60, shakePx: 5, shakeMs: 160 } },
+      // Arcane Catastrophe: turn → hands gather (CRYSTAL_CHARGE = CHARGE_START 0.35 s, peak 1.12 s) → crystal dissolves
+      // (VANISH_START 1.34 s) → the giant crystal manifests above the area (GIANT_MANIFEST = STRIKE_START 1.42 s) →
+      // descends (no damage) → FINAL_IMPACT = DAMAGE 1.875 s (one hit per enemy) → crystal reforms (REAPPEAR_START
+      // 2.195 s) · 2.60 s
+      ult: { row: 7, frames: 29, ms: 80, seq: Array.from({ length: 29 }, (_, i) => i),
+        steps: [70, 70, 70, 70, 70, 110, 110, 110, 110, 110, 110, 110, 110, 110, 80, 91, 91, 91, 91, 91,
+          80, 80, 80, 80, 80, 80, 80, 80, 80],
+        events: { CAST_START: 0, CHARGE_START: 5, CHARGE_PEAK: 12, VANISH_START: 14, STRIKE_START: 15, DAMAGE: 20,
+          IMPACT: 20, RECOVERY_START: 23, REAPPEAR_START: 24 },
+        impact: { hitStopMs: 120, shakePx: 10, shakeMs: 320, zoomPct: 5 },
+        eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 200 }, STRIKE_START: { shakePx: 3, shakeMs: 150 } } },
+    },
+  },
   'hero-bailong.png': {
     // v4 rework (user 2026-12-04, assets/heroes/BaiLong/v4 → tools/sprites/bailong_v4.py): painted, motions only (no VFX
     // layer yet — trails / crescent / dust painted into the motion sheets stay in the frames). 240 × 230 cells, feet
@@ -1488,6 +1581,42 @@ export const FX: Record<string, FxDef> = {
   'rv-ult-slam': { file: 'fx-raven-ult-slam.png', frames: 14, w: 240, h: 300, frameMs: 22, at: 'self', event: 'STRIKE_START',
     pivot: [80 / 240, 285 / 300], dy: 27.5, scale: 4 / 9, attach: true },
   // Ult C: heavy ground impact on the target at FINAL_IMPACT (radial shockwave, cracks, stone fragments)
+  // Nyra (user 2026-12-09, tools/sprites/nyra_vfx.py): the crystal companion + amethyst VFX, drawn at 1.5 × atlas px
+  // (scale 4/9, projectiles 0.5128), normal blending with obsidian rims. Crystal layers sit on the crystal (anchor
+  // [50, −42.5] — mirrored with her facing).
+  'ny-crystal': { file: 'fx-nyra-crystal.png', frames: 48, w: 84, h: 104, frameMs: 45, at: 'self', dx: 50, dy: -42.5, scale: 4 / 9, attach: true, followFacing: true, followLag: 90 },
+  'ny-warp-out': { file: 'fx-nyra-warp-out.png', frames: 12, w: 84, h: 104, frameMs: 35, at: 'self', dx: 50, dy: -42.5, scale: 4 / 9, attach: true, followFacing: true },
+  'ny-warp-in': { file: 'fx-nyra-warp-in.png', frames: 12, w: 84, h: 104, frameMs: 40, at: 'self', dx: 50, dy: -42.5, scale: 4 / 9, attach: true, followFacing: true },
+  'ny-atk-flare': { file: 'fx-nyra-atk-flare.png', frames: 10, w: 84, h: 104, frameMs: 30, delayMs: 230, at: 'self', dx: 50, dy: -42.5, scale: 4 / 9, attach: true, followFacing: true },
+  'ny-bolt': { file: 'fx-nyra-bolt.png', frames: 7, w: 96, h: 40, frameMs: 50, at: 'target', angle0: 0, scale: 0.5128,
+    muzzle: [50, -34.5], hitFx: 'ny-bolt-hit' },
+  'ny-bolt-hit': { file: 'fx-nyra-bolt-hit.png', frames: 12, w: 120, h: 120, frameMs: 35, at: 'target', dy: -22, scale: 4 / 9,
+    attach: false },
+  'ny-s1-charge': { file: 'fx-nyra-s1-charge.png', frames: 16, w: 84, h: 104, frameMs: 35, event: 'CHARGE_START', at: 'self', dx: 50, dy: -42.5, scale: 4 / 9, attach: true, followFacing: true },
+  'ny-rush': { file: 'fx-nyra-rush.png', frames: 7, w: 150, h: 64, frameMs: 45, at: 'target', angle0: 0, scale: 0.5128,
+    muzzle: [50, -34.5], hitFx: 'ny-rush-hit' },
+  'ny-rush-hit': { file: 'fx-nyra-rush-hit.png', frames: 16, w: 140, h: 140, frameMs: 35, at: 'target', dy: -22, scale: 4 / 9,
+    attach: false, particles: [{ name: 'sparks', colors: [0x9451d6, 0xf4deff], count: 14 }] },
+  'ny-s2-rune': { file: 'fx-nyra-s2-rune.png', frames: 20, w: 260, h: 120, frameMs: 41, at: 'target', groundArea: 'SQUARE_2',
+    event: 'CHARGE_START', orient: 'flip', scale: 4 / 9, layer: 'under', attach: false },
+  'ny-s2-erupt': { file: 'fx-nyra-s2-erupt.png', frames: 18, w: 260, h: 230, frameMs: 40, at: 'target', groundArea: 'SQUARE_2',
+    event: 'VFX_SPAWN', orient: 'flip', pivot: [0.5, 190 / 230], scale: 4 / 9, attach: false,
+    particles: [{ name: 'debris', colors: [0x6030a0, 0x9451d6], count: 12 }] },
+  'ny-s2-hit': { file: 'fx-nyra-bolt-hit.png', frames: 12, w: 120, h: 120, frameMs: 35, at: 'target', on: 'impact', perHit: 6,
+    dy: -22, scale: 4 / 9, attach: false },
+  'ny-ult-charge': { file: 'fx-nyra-ult-charge.png', frames: 25, w: 140, h: 150, frameMs: 40, event: 'CHARGE_START', at: 'self', dx: 50, dy: -42.5, scale: 4 / 9, attach: true, followFacing: true,
+    particles: [{ name: 'ember-rise', colors: [0x9451d6, 0xe0a2ff, 0x351458] }] },
+  'ny-ult-vanish': { file: 'fx-nyra-warp-out.png', frames: 12, w: 84, h: 104, frameMs: 35, event: 'VANISH_START', at: 'self', dx: 50, dy: -42.5, scale: 4 / 9, attach: true, followFacing: true },
+  // the giant crystal: manifest high above the area → hang → plunge; its tip touches the ground on the last frame =
+  // DAMAGE (13 × 35 ms = STRIKE_START → DAMAGE 0.455 s). No damage during the descent
+  'ny-ult-giant': { file: 'fx-nyra-ult-giant.png', frames: 13, w: 220, h: 420, frameMs: 35, at: 'target', event: 'STRIKE_START',
+    orient: 'flip', pivot: [0.5, 400 / 420], dy: 27.5, scale: 4 / 9, attach: false },
+  'ny-ult-impact': { file: 'fx-nyra-ult-impact.png', frames: 22, w: 380, h: 260, frameMs: 40, at: 'target', on: 'impact',
+    orient: 'flip', pivot: [0.5, 190 / 260], dy: 27.5, scale: 4 / 9, attach: false,
+    particles: [{ name: 'debris', colors: [0x6030a0, 0x9451d6], count: 18 }, { name: 'sparks', colors: [0xc48af5, 0xf4deff], count: 20 },
+      { name: 'dust', colors: [0x8a6aa8], count: 10 }] },
+  'ny-ult-hit': { file: 'fx-nyra-rush-hit.png', frames: 16, w: 140, h: 140, frameMs: 35, at: 'target', on: 'impact', perHit: 9,
+    exceptPrimary: true, dy: -22, scale: 0.35, attach: false },
   'rv-ult-impact': { file: 'fx-raven-ult-impact.png', frames: 18, w: 300, h: 200, frameMs: 40, at: 'target', on: 'impact', perHit: 1,
     pivot: [0.5, 150 / 200], dx: -20, dy: 27.5, scale: 5 / 9, layer: 'under',
     particles: [{ name: 'debris', colors: [0x605250, 0x2a1418], count: 14 }, { name: 'sparks', colors: [0xeb232d, 0xffbebe], count: 14 },
