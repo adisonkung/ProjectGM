@@ -33,7 +33,14 @@ The user approved this sync from in-game previews (sprite lab, Pixi). It replace
 - v6 placed the press on the finisher. v7 moved it to hit 1 and holds it until the end.
 - The second spread was dropped.
 
-## Known gaps for the full rework
+## In game (rework, 2026-12-09)
+
+The full rework (`tools/sprites/tangxun_v2.py`) bakes this timeline as ult row 7 of the new painted atlas.
+- Only the cells the timeline uses are baked: 63 instead of 88. Spread F22–F46 are never shown.
+- The atlas is 63 × 260 = 16,380 px wide, just inside the WebP limit, so no multi-row clip support was needed.
+- The whole character is now painted, so the mixed-art-style gap is closed.
+
+## Known gaps for the full rework (history)
 
 - **Viewing angle:** the crossed-arms sheet is a side view and the spread/press sheet is a front view, so the body turns at the throw and at the release.
 - **Mixed art style:** the rest of Tang Xun is still pixel art. The preview set `pixelated: false` for the whole sheet and returned to the pixel idle at the end.

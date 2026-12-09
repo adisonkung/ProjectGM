@@ -132,11 +132,14 @@ describe('BattleComponent full screen / loading / ultimate cut-in', () => {
       fixture.detectChanges();
       const image = fixture.nativeElement.querySelector('app-themed-cutin img') as HTMLImageElement;
       const group = ['vaelric', 'draeven', 'mordrienne', 'sylas', 'lucien'].includes(id) ? 'locked-final-five'
-        : ['yuezheng', 'moye', 'tangxun', 'linxue'].includes(id) ? 'locked-five' : 'locked-next-five';
-      expect(image.getAttribute('src')).toBe(id === 'bailong' ? '/ui/cutins/bailong-aura-italic.webp' : `/ui/cutins/${group}/${id}.webp`);
+        : ['yuezheng', 'moye', 'linxue'].includes(id) ? 'locked-five' : 'locked-next-five';
+      // Bai Long and Tang Xun (rework 2026-12-09) use their own baked cut-ins
+      const own: Record<string, string> = { bailong: '/ui/cutins/bailong-aura-italic.webp', tangxun: '/ui/cutins/tangxun-cutin.webp' };
+      expect(image.getAttribute('src')).toBe(own[id] ?? `/ui/cutins/${group}/${id}.webp`);
       expect(image.alt).toBe(`ชื่อสกิลจริง — ${component.cutIn()!.name}`);
       expect(fixture.nativeElement.querySelector('app-themed-cutin .label')).toBeNull();
-      expect(fixture.nativeElement.querySelectorAll('app-themed-cutin .water-layer').length).toBe(2);
+      // the reworked Tang Xun plate has no extra aura layers (like Aren / Nyra)
+      expect(fixture.nativeElement.querySelectorAll('app-themed-cutin .water-layer').length).toBe(id === 'tangxun' ? 0 : 2);
       expect(fixture.nativeElement.querySelector('app-themed-cutin .water-burst, app-themed-cutin .water-ribbons')).toBeNull();
       // The baked name badge must never acquire a second live frame between casts.
       expect(fixture.nativeElement.querySelectorAll('app-themed-cutin .name-frame').length).toBe(0);

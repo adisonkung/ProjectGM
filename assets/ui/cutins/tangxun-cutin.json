@@ -1,0 +1,10 @@
+{
+  "source": "assets/ui/cutins/tangxun-cutin.png",
+  "file": "public/ui/cutins/tangxun-cutin.webp",
+  "w": 1899,
+  "h": 828,
+  "hero": "ถังซวิ่น",
+  "skill": "ค่ายมีดตาข่ายสวรรค์",
+  "source_sha256": "564e49fa88983826d4f797788b0a8b0698ec34fec034be4bf2fca6f79dfc2b85",
+  "runtime_sha256": "7117ee90ea639a3b47b4d6d2f45b38f913786adc225f2f88141f849c59a0f940"
+}

@@ -795,60 +795,49 @@ export const SHEETS: Record<string, SheetDef> = {
       ult: ['my-ult-trail', 'my-ult-arc1', 'my-ult-arc2', 'my-ult-arc3', 'my-ult-aura', 'my-ult-descent', 'my-ult-impact', 'my-ult-residual'],
     },
   },
-  // ถังซวิ่น — Whispering Blade (remodel #4, tools/sprites/tangxun.py): base sheet · cell 260 × 170, root (130, 155),
-  // idle body 78 px · rows 5–7 reserved for S1 / S2 / Ult · the knife in flight is the projectile (fx-tangxun-knife)
+  // ถังซวิ่น — Whispering Blade (painted rework, user 2026-12-09, tools/sprites/tangxun_v2.py): cell 260 × 170, root
+  // (130, 155), idle body 78 px · the old VFX strips (tangxun_s1/s2/ult.py) are kept and re-timed to these motions ·
+  // the knife in flight is the projectile (fx-tangxun-knife)
   'hero-tangxun.png': {
-    cols: 17, rows: 8, cellW: 260, cellH: 170, pixelated: true,
+    cols: 63, rows: 8, cellW: 260, cellH: 170,
     anchors: { feet: [0, 27.25], bodyCenter: [0, -22] },
     anims: {
-      idle: { row: 0, frames: 6 },
-      walk: { row: 1, frames: 8, ms: 70, pace: runPace(8, 70) },
-      hurt: { row: 2, frames: 3, ms: 110 },
-      // ready → draw F2 → wind-up F3 → arm extended F4 → release F5 (the knife leaves = projectile spawns) → recover F6–F8
-      attack: { row: 3, frames: 8, ms: 80, events: { DAMAGE: 4, RECOVERY_START: 6 } },
-      die: { row: 4, frames: 6, ms: 130 },
-      // S1 Piercing Fang — Timeline Sync Sheet (tools/sprites/tangxun_s1.py, 60 FPS T000–T045 ≈ 0.77 s): ready C01 ·
-      // draw C02–C03 (T007) · elbow back C04 = anticipation T012 · throw C05 (T016) · release C06 = DAMAGE (the projectile
-      // leaves the fingertip) T019 · arm held C07 while the one blade pierces the line (T030 / T034 / T036) · C08–C10 ·
-      // root ≤ 6 px (runtime) · the blade = projectile fx 'tx-s1-fang' with overshoot (keeps flying through the line)
+      idle: { row: 0, frames: 16, ms: 130 },
+      walk: { row: 1, frames: 16, ms: 45, pace: runPace(16, 45) },
+      hurt: { row: 2, frames: 14, ms: 35 },
+      die: { row: 3, frames: 24, ms: 65 },
+      // fast wind-up → arm out (the knife leaves = projectile, 0.22 s) → held → arm down · 0.63 s
+      attack: { row: 4, frames: 17, ms: 37, events: { DAMAGE: 6, RECOVERY_START: 10 } },
+      // S1 Piercing Fang (user 2026-12-09): fast draw → arm forward → the last frame held 0.28 s → the one blade leaves
+      // (DAMAGE 0.70 s, projectile 'tx-s1-fang' pierces the line) → back to idle · 0.97 s
       skill: {
-        row: 5, frames: 10, ms: 80,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [117, 50, 33, 67, 50, 83, 233, 50, 50, 34],
-        events: { CAST_START: 0, ANTICIPATION_PEAK: 3, STRIKE_START: 4, DAMAGE: 5, RECOVERY_START: 8 },
-        root: [[0.0, 0.0, 0], [0.429, 0.0, 0], [0.857, 0.0, 0], [1.667, 0.0, 0], [3.0, 0.0, 0], [3.75, 0.0, 0], [4.0, 0.0, 0], [4.667, 2.2, 0], [5.0, 3.0, 0], [5.4, 3.7, 0], [6.0, 5.0, 0], [6.214, 4.9, 0], [6.429, 4.6, 0], [6.643, 4.3, 0], [6.857, 4.1, 0], [7.0, 4.0, 0], [7.333, 3.8, 0], [8.333, 1.6, 0], [10.0, 0.0, 0]],
+        row: 5, frames: 14, ms: 32,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13, 11, 9, 6, 3, 1, 0],
+        steps: [32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 280, 60, 35, 35, 35, 35, 35, 35],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 8, STRIKE_START: 13, DAMAGE: 14, RECOVERY_START: 15 },
         // target 1: 2-frame hit-stop + 3 px · pierced targets 2 / 3: no hit-stop, 1 px
         impact: [{ hitStopMs: 33, shakePx: 3, shakeMs: 50 }, { shakePx: 1, shakeMs: 40 }, { shakePx: 1, shakeMs: 40 }],
       },
-      // S2 Severing Chain — Timeline Sync Sheet (tools/sprites/tangxun_s2.py, 60 FPS T000–T071 = 1.20 s): ready C01 ·
-      // prepare C02 (T006) · three throws of ONE blade each: throw C03 (T010) → release C05 (T014) · C07 (T026) → C09 (T030) ·
-      // C11 (T040) → C13 (T045) = the three DAMAGE events (the engine fires one projectile 'tx-s2-blade' per throw) ·
-      // finish C14 (T056) · recovery C15 (T064) · root ≤ 10 px (runtime) · hits T020 / T036 / T052 (in game: flight time)
+      // S2 Severing Chain: three fast throws of ONE blade each (arm out 0.23 / 0.46 / 0.73 s = DAMAGE, one
+      // projectile 'tx-s2-blade' per throw) → arm down · 1.02 s
       skill2: {
-        row: 6, frames: 16, ms: 75,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-        steps: [100, 67, 50, 17, 83, 117, 50, 17, 83, 83, 50, 33, 183, 133, 67, 67],
-        events: { CAST_START: 0, ANTICIPATION_PEAK: 1.0, STRIKE_START: [2.0, 6.0, 10.0], DAMAGE: [4.0, 8.0, 12.0], RECOVERY_START: 14.0 },
-        root: [[0.0, 0.0, 0], [0.667, 0.0, 0], [1.5, 0.0, 0], [2.0, 0.0, 0], [2.667, 1.5, 0], [4.0, 3.0, 0], [4.4, 2.8, 0], [5.143, 2.2, 0], [5.429, 2.0, 0], [5.714, 2.0, 0], [6.0, 2.0, 0], [6.667, 3.5, 0], [8.0, 5.0, 0], [8.4, 4.8, 0], [9.2, 4.2, 0], [9.6, 4.0, 0], [10.0, 4.0, 0], [11.5, 7.6, 0], [12.0, 8.0, 0], [12.273, 8.8, 0], [12.636, 10.0, 0], [13.0, 9.5, 0], [13.5, 9.0, 0], [14.0, 6.0, 0], [15.0, 2.4, 0], [16.0, 0.0, 0]],
+        row: 6, frames: 31, ms: 33,
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 4, STRIKE_START: [5, 12, 20], DAMAGE: [7, 14, 22], RECOVERY_START: 24 },
         // hit-stop 1 / 1 / 3 frames · shake 1 / 1 / 4 px (throw 3 = interrupt + Open Wound)
         impact: [{ hitStopMs: 17, shakePx: 1, shakeMs: 40 }, { hitStopMs: 17, shakePx: 1, shakeMs: 50 }, { hitStopMs: 50, shakePx: 4, shakeMs: 90 }],
       },
-      // Ult Heaven-Snaring Blade Array — Timeline Sync Sheet (tools/sprites/tangxun_ult.py, 60 FPS T000–T149 = 2.50 s):
-      // ready C01 · draw C02 (T010) · arms spread C03 = charge T018–T039 (peak T036) · release signal C04 = VFX_SPAWN
-      // T040 (the array forms at the locked target) · control C05 · raised hand / light hop C06–C08 (scan T068, lock
-      // T080) · command C09–C10 (compression) · guide C11–C13 = 4 minor cuts T108 / T112 / T116 / T120 · gather C14
-      // (T124) · decisive command C15 (T128) = finisher T130 · settle C16 · recovery C17 (T146) · root ≤ 12 px
+      // Ult Heaven-Snaring Blade Array — approved timeline v7 (docs/timelines/tangxun/ult-v2-sync.md, 3.335 s, the
+      // original VFX times): arms cross fast and hold through the charge → at the throw (VFX_SPAWN 1.227 s) they open and
+      // flow into the press, palms meeting on hit 1 (2.529 s) → the press holds through the finisher (2.951 s) → idle.
+      // The storm tx-ult-main starts 200 ms after the throw (delayMs).
       ult: {
-        row: 7, frames: 17, ms: 100,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-        // ×1.15 slower than the sync sheet (user 2026-10: a little slower, smooth, grander) — every tx-ult FX frameMs / delayMs × 1.15 too
-        // C03 held T018–T063 (user 2026-10: the charge loops and holds, the blades are thrown once at T064 = VFX_SPAWN)
-        steps: [192, 153, 882, 230, 153, 153, 192, 115, 230, 153, 153, 153, 77, 77, 230, 115, 77],
+        row: 7, frames: 63, ms: 50,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 5, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 60, 59, 60, 61, 60, 62, 39, 0],
+        steps: [33, 34, 33, 33, 34, 33, 32, 32, 32, 32, 32, 33, 32, 32, 32, 32, 32, 32, 32, 32, 32, 33, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 33, 32, 32, 32, 32, 32, 30, 30, 30, 67, 68, 67, 67, 68, 67, 67, 68, 67, 67, 68, 67, 67, 68, 67, 67, 68, 67, 67, 79, 78, 78, 79, 78, 78, 79, 78, 37, 38, 37],
         events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 1.0, CHARGE_START: 2.0, CHARGE_PEAK: 2.913, VFX_SPAWN: 3.0,
-          FINAL_ANTICIPATION: 13.0, STRIKE_START: 14.0, DAMAGE: [10.5, 11.0, 11.5, 12.0, 14.167], IMPACT: [10.5, 11.0, 11.5, 12.0, 14.167], RECOVERY_START: 16.0,
+          CAST_START: 0, ANTICIPATION_PEAK: 5.76, CHARGE_START: 10.518, CHARGE_PEAK: 35.601, VFX_SPAWN: 38.0,
+          FINAL_ANTICIPATION: 63.06, STRIKE_START: 64.043, DAMAGE: [59.0, 60.123, 61.094, 62.077, 64.528], IMPACT: [59.0, 60.123, 61.094, 62.077, 64.528], RECOVERY_START: 68.937,
         },
-        root: [[0.0, 0.0, 0], [0.6, 0.0, 0], [1.25, 0.0, 0], [2.0, 0.0, 0], [2.913, 0.0, 0], [3.0, 0.0, 0], [3.167, 2.0, 0], [3.333, 4.0, 0], [3.667, 3.0, 0], [4.0, 2.0, 0], [4.25, 1.7, 0], [5.0, 0.0, 0], [5.75, 0.0, 0], [6.4, 0.0, 0], [7.0, 0.0, 0], [8.0, 0.0, 0], [8.333, 5.0, 0], [8.5, 5.0, 0], [9.0, 4.5, 0], [9.75, 4.0, 0], [10.0, 4.0, 0], [10.5, 3.8, 0], [11.25, 3.0, 0], [12.0, 2.2, 0], [13.0, 2.0, 0], [13.5, 5.0, 0], [14.0, 8.0, 0], [14.333, 12.0, 0], [14.833, 10.3, 0], [15.0, 10.0, 0], [15.667, 6.3, 0], [16.0, 5.0, 0], [17.0, 0.0, 0]],
         // minor cuts: 1-frame hit-stop, 1–2 px · finisher: 6 frames, 8 px + flash
         impact: [{ hitStopMs: 17, shakePx: 2, shakeMs: 50 }, { hitStopMs: 17, shakePx: 2, shakeMs: 50 }, { hitStopMs: 17, shakePx: 2, shakeMs: 50 }, { hitStopMs: 25, shakePx: 3, shakeMs: 60 }, { hitStopMs: 120, shakePx: 10, shakeMs: 300, flashMs: 200, zoomPct: 6 }],
         // the charge gathers with a slow push-in; the blades leave the hand with a small kick
@@ -1976,6 +1965,7 @@ export const FX: Record<string, FxDef> = {
   },
   'tx-ult-main': {
     file: 'fx-tangxun-ult-main.png', frames: 45, w: 248, h: 244, frameMs: 115 / 3, at: 'target', orient: 'flip', on: 'vfx',
+    delayMs: 200, // ult v7 (user 2026-12-09): the storm forms a moment after the throw
     pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3.3,
     particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], duration: 1.6 }],
   },

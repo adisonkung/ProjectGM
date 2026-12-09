@@ -1,5 +1,18 @@
 # Current Development State
 
+## Tang Xun painted rework — Claude, 2026-12-09
+
+The user sent new Tang Xun sheets in iloveimg-compressed_33.zip: idle, run, hurt, death, basic attack, S1, S2, portrait, banner and cut-in. They are stored in `assets/heroes/TangXun/`; do not edit them.
+- `python3 -I tools/sprites/tangxun_v2.py` bakes the new atlas: 63 × 8 cells of 260 × 170, idle body 78 px, not pixelated. It also writes the portrait and banner.
+- The Ult row uses the approved v7 timeline (`docs/timelines/tangxun/ult-v2-sync.md`). The storm `tx-ult-main` has `delayMs` 200.
+- Basic attack: 0.63 s, knife released at 0.22 s.
+- S1: the last frame is held for 0.28 s, then the knife is released at 0.70 s (user request).
+- S2: three fast throws at 0.23, 0.46 and 0.73 s.
+- The old VFX are kept, and the kit is unchanged.
+- The cut-in now uses the baked plate `ui/cutins/tangxun-cutin.webp`.
+- Run `npm run sprites:optimize`, then restore `fx-fo-p2-loop`.
+- Branch `claude/practical-archimedes-ulifau`, not merged.
+
 ## Tang Xun Ult v2 timeline recorded — Claude, 2026-12-09
 
 The user approved preview v7 and asked for the timeline sync to be saved. It is recorded in `docs/timelines/tangxun/ult-v2-sync.md`. The sources, the bake script, and the review clips are committed. The game itself is unchanged, and the full rework has not started. The open problems are listed in that document.

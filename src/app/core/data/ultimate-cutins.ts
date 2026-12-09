@@ -53,9 +53,11 @@ export const ULTIMATE_CUTINS: Readonly<Record<string, UltimateCutinArt>> = {
     bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
   nyra: { ...plate('nyra', '#c48af5'), file: 'ui/cutins/nyra-cutin.webp', ratio: '1899 / 828',
     bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
+  // Tang Xun rework (user 2026-12-09, iloveimg-compressed_33.zip): baked title + name badge, Nyra layout
+  tangxun: { ...plate('tangxun', '#78e5ae'), file: 'ui/cutins/tangxun-cutin.webp', ratio: '1899 / 828',
+    bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
   yuezheng: lockedPlate('yuezheng', '#ffbd55', 1899, 828),
   moye: lockedPlate('moye', '#ff5267', 1899, 828),
-  tangxun: lockedPlate('tangxun', '#78e5ae', 1899, 828),
   linxue: lockedPlate('linxue', '#ffb5cf', 1899, 828),
   garrick: lockedPlate('garrick', '#e7c37a', 1899, 828, 'locked-next-five'),
   kael: lockedPlate('kael', '#ff9145', 1899, 828, 'locked-next-five'),

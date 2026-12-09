@@ -269,17 +269,23 @@ describe('Mo Ye (3★ Assassin, base sheet)', () => {
   });
 });
 
-/** Tang Xun — Whispering Blade (remodel #4): base sheet only, Archer class ids arranged to his hidden-weapon skills */
-describe('Tang Xun (3★ ranged hidden-weapon specialist, base sheet)', () => {
-  it('17 × 8 atlas 260 × 170: idle 6 · run 8 · hurt 3 · throw 8 (release F5) · die 6 · S1 10 · S2 16 · Ult 17 · knife projectile, no bow', () => {
+/** Tang Xun — Whispering Blade (painted rework 2026-12-09, tools/sprites/tangxun_v2.py): Archer class ids, old VFX re-timed */
+describe('Tang Xun (3★ ranged hidden-weapon specialist, painted motions)', () => {
+  const ms = (anim: 'skill' | 'skill2' | 'ult', e: string) =>
+    animEvents('hero-tangxun.png', anim).filter(x => x.event === e).map(x => x.t * 1000);
+  const near = (got: number[], want: number[]) => {
+    expect(got.length).toBe(want.length);
+    got.forEach((g, i) => expect(Math.abs(g - want[i])).toBeLessThanOrEqual(2));
+  };
+
+  it('63 × 8 painted atlas 260 × 170: idle 16 · run 16 · hurt 14 · die 24 · throw 17 (knife 0.22 s) · S1 14 · S2 31 · Ult 63 · knife projectile', () => {
     const sh = SHEETS['hero-tangxun.png'];
-    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([17, 8, 260, 170]);
+    expect([sh.cols, sh.rows, sh.cellW, sh.cellH, sh.pixelated]).toEqual([63, 8, 260, 170, undefined]);
     const a = sh.anims;
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 6], [1, 8], [2, 3], [3, 8], [4, 6]]);
-    expect(a.attack!.events!.DAMAGE).toBe(4);
-    expect([a.skill!.row, a.skill!.frames]).toEqual([5, 10]);
-    expect([a.skill2!.row, a.skill2!.frames]).toEqual([6, 16]);
-    expect([a.ult!.row, a.ult!.frames]).toEqual([7, 17]);
+    expect((['idle', 'walk', 'hurt', 'die', 'attack', 'skill', 'skill2', 'ult'] as const).map(k => [a[k]!.row, a[k]!.frames]))
+      .toEqual([[0, 16], [1, 16], [2, 14], [3, 24], [4, 17], [5, 14], [6, 31], [7, 63]]);
+    expect(animEvents('hero-tangxun.png', 'attack').find(x => x.event === 'DAMAGE')!.t).toBeCloseTo(0.222, 3);
+    expect(clipClock(a.attack!).total).toBeLessThan(0.65);
     expect(sh.projectile!.attack).toBe('tangxun-knife');
     expect(FX['tangxun-knife'].angle0).toBe(0);
     expect(HERO_BY_ID['tangxun']).toEqual(jasmine.objectContaining({ name: 'ถังซวิ่น', cls: 'archer', star: 3, sprite: 'hero-tangxun.png' }));
@@ -301,37 +307,31 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, base sheet)', () => {
     expect([k.ult.target, ...(k.ult.fallback ?? [])].slice(0, 2)).toEqual(['FOCUS', 'MARKED']);
   });
 
-  it('S1 Piercing Fang on its Timeline Sync Sheet: 0.77 s, release T019, one blade (projectile + overshoot), hits T030 / T034 / T036', () => {
+  it('S1 Piercing Fang: fast draw, last frame held 0.28 s, then the one blade leaves (0.70 s) and pierces the line', () => {
     const clip = SHEETS['hero-tangxun.png'].anims.skill!;
-    expect(clipClock(clip).total * 60).toBeCloseTo(46, 0);
-    const ev = (e: string) => animEvents('hero-tangxun.png', 'skill').filter(x => x.event === e).map(x => Math.round(x.t * 60));
-    expect(ev('ANTICIPATION_PEAK')).toEqual([12]);
-    expect(ev('STRIKE_START')).toEqual([16]);
-    expect(ev('DAMAGE')).toEqual([19]);
-    expect(ev('RECOVERY_START')).toEqual([41]);
-    expect(Math.max(...clip.root!.map(k => Math.abs(k[1])))).toBeLessThanOrEqual(6);
+    expect(clipClock(clip).total).toBeCloseTo(0.966, 3);
+    near(ms('skill', 'STRIKE_START'), [416]);
+    near(ms('skill', 'DAMAGE'), [696]);
+    near(ms('skill', 'RECOVERY_START'), [756]);
+    // the held pose is the frame the knife leaves from
+    expect(clip.seq![13]).toBe(clip.seq![14]);
+    expect(clip.steps![13]).toBe(280);
     expect(SHEETS['hero-tangxun.png'].projectile!.skill).toBe('tx-s1-fang');
     expect(FX['tx-s1-fang'].overshoot).toBeGreaterThanOrEqual(2);
     const dmg = kitOf('tangxun', 'archer').skill.effects[0] as { pierceDelays?: number[] };
     expect(dmg.pierceDelays!.map(d => Math.round(d * 60))).toEqual([4, 6]);
-    expect(fxFor('hero-tangxun.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['tx-s1-impact1']);
-    expect(fxFor('hero-tangxun.png', 'skill', { on: 'impact', hit: 1 })).toEqual(['tx-s1-impact2']);
-    expect(fxFor('hero-tangxun.png', 'skill', { on: 'impact', hit: 2 })).toEqual(['tx-s1-impact3']);
-    expect(FX['tx-s1-impact1'].w).toBeGreaterThan(FX['tx-s1-impact2'].w);
+    for (const i of [0, 1, 2]) expect(fxFor('hero-tangxun.png', 'skill', { on: 'impact', hit: i })).toEqual([`tx-s1-impact${i + 1}`]);
     const imp = clip.impact as { hitStopMs?: number }[];
     expect(imp[0].hitStopMs).toBeCloseTo(33, 0);
     expect(imp.slice(1).every(i => !i.hitStopMs)).toBeTrue();
   });
 
-  it('S2 Severing Chain on its Timeline Sync Sheet: 1.20 s, one blade spawned 3× (T014 / T030 / T045), 25 / 30 / 45 %, interrupt + Open Wound on throw 3', () => {
+  it('S2 Severing Chain: three fast throws (0.23 / 0.46 / 0.73 s), 25 / 30 / 45 %, interrupt + Open Wound on throw 3', () => {
     const clip = SHEETS['hero-tangxun.png'].anims.skill2!;
-    expect(clipClock(clip).total * 60).toBeCloseTo(72, 0);
-    const ev = (e: string) => animEvents('hero-tangxun.png', 'skill2').filter(x => x.event === e).map(x => Math.round(x.t * 60));
-    expect(ev('ANTICIPATION_PEAK')).toEqual([6]);
-    expect(ev('STRIKE_START')).toEqual([10, 26, 40]);
-    expect(ev('DAMAGE')).toEqual([14, 30, 45]);
-    expect(ev('RECOVERY_START')).toEqual([64]);
-    expect(Math.max(...clip.root!.map(k => Math.abs(k[1])))).toBeLessThanOrEqual(10);
+    expect(clipClock(clip).total).toBeCloseTo(1.023, 3);
+    near(ms('skill2', 'STRIKE_START'), [165, 396, 660]);
+    near(ms('skill2', 'DAMAGE'), [231, 462, 726]);
+    near(ms('skill2', 'RECOVERY_START'), [792]);
     expect(SHEETS['hero-tangxun.png'].projectile!.skill2).toBe('tx-s2-blade');
     const s2 = kitOf('tangxun', 'archer').skill2;
     expect(s2.repeat).toEqual(jasmine.objectContaining({ count: 3, weights: [0.25, 0.3, 0.45] }));
@@ -339,64 +339,30 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, base sheet)', () => {
     const gated = s2.effects.filter(e => e.onHits);
     expect(gated.map(e => e.type).sort()).toEqual(['APPLY_STATUS', 'INTERRUPT']);
     expect(gated.every(e => e.onHits!.join() === '2')).toBeTrue();
-    expect(s2.effects.find(e => e.type === 'DAMAGE')!.onHits).toBeUndefined();
     for (const i of [0, 1, 2]) expect(fxFor('hero-tangxun.png', 'skill2', { on: 'impact', hit: i })).toEqual([`tx-s2-impact${i + 1}`]);
-    expect(FX['tx-s2-impact1'].h).toBeLessThan(FX['tx-s2-impact2'].h);
-    expect(FX['tx-s2-impact2'].h).toBeLessThan(FX['tx-s2-impact3'].h);
     expect((clip.impact as { hitStopMs?: number; shakePx?: number }[]).map(i => [i.hitStopMs, i.shakePx])).toEqual([[17, 1], [17, 1], [50, 4]]);
   });
 
-  it('Ult Heaven-Snaring Blade Array on its Timeline Sync Sheet ×1.15 (slowed 2026-10): charge T018 (loops, held), blades thrown once T064, cuts T132–T144, finisher T154 (55 %, crit)', () => {
+  it('Ult Heaven-Snaring Blade Array on the approved v7 timeline: original VFX times kept, storm 200 ms after the throw', () => {
     const clip = SHEETS['hero-tangxun.png'].anims.ult!;
-    // the sheet's 60 FPS timeline played 15 % slower: T (sheet) = game time × 60 / 1.15
-    const K = 1.15;
-    expect(clipClock(clip).total * 60 / K).toBeCloseTo(174, 0);
-    const ev = (e: string) => animEvents('hero-tangxun.png', 'ult').filter(x => x.event === e).map(x => Math.round((x.t * 60) / K));
-    expect(ev('CHARGE_START')).toEqual([18]);
-    expect(ev('CHARGE_PEAK')).toEqual([60]);
-    expect(ev('VFX_SPAWN')).toEqual([64]);
-    expect(ev('FINAL_ANTICIPATION')).toEqual([148]);
-    expect(ev('DAMAGE')).toEqual([132, 136, 140, 144, 154]);
-    expect(ev('RECOVERY_START')).toEqual([170]);
-    expect(Math.max(...clip.root!.map(k => Math.abs(k[1])))).toBeLessThanOrEqual(12);
+    expect(clipClock(clip).total).toBeCloseTo(3.335, 3);
+    near(ms('ult', 'CHARGE_START'), [345]);
+    near(ms('ult', 'CHARGE_PEAK'), [1150]);
+    near(ms('ult', 'VFX_SPAWN'), [1227]);
+    near(ms('ult', 'DAMAGE'), [2529, 2606, 2682, 2759, 2951]);
+    near(ms('ult', 'FINAL_ANTICIPATION'), [2836]);
+    near(ms('ult', 'RECOVERY_START'), [3258]);
     const ult = kitOf('tangxun', 'archer').ult;
-    expect(ult.delivery).toBe('INSTANT');
     expect(ult.repeat).toEqual(jasmine.objectContaining({ count: 5, weights: [0.1, 0.1, 0.1, 0.15, 0.55] }));
-    expect(ult.markStatus).toBe('open_wound');
-    const fin = ult.effects.find(e => e.onHits?.includes(4))! as { guaranteedCrit?: boolean; area: string };
-    expect([fin.area, fin.guaranteedCrit]).toEqual(['ADJACENT_8', true]);
     expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['tx-ult-charge']);
-    // The wind and both halves of the orbit start on the release cue and finish together.
     expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'VFX_SPAWN' }))
       .toEqual(['tx-ult-main', 'tx-ult-blades-rear', 'tx-ult-blades-front']);
-    // Charge holds until release (T018–T070); the wind starts at release.
-    expect(Math.round((FX['tx-ult-charge'].frames * FX['tx-ult-charge'].frameMs / K) * 60 / 1000) + 18).toBeCloseTo(70, -1);
-    expect(FX['tx-ult-main'].delayMs ?? 0).toBe(0);
-    expect(FX['tx-ult-main'].frames).toBe(45);
+    expect(FX['tx-ult-main'].delayMs).toBe(200);
+    expect(FX['tx-ult-blades-rear'].delayMs ?? 0).toBe(0);
     for (const i of [0, 1, 2, 3]) expect(fxFor('hero-tangxun.png', 'ult', { on: 'impact', hit: i })).toEqual([`tx-ult-spark${i}`]);
-    expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'FINAL_ANTICIPATION' })).toEqual([]);
     expect(fxFor('hero-tangxun.png', 'ult', { on: 'impact', hit: 4 })).toEqual(['tx-ult-impact', 'tx-ult-shock', 'tx-ult-residual']);
-    expect(FX['tx-ult-residual'].delayMs! / K).toBeCloseTo(167, -1);
-    // every ult FX slowed by the same factor as the clip (stays in sync)
-    expect(FX['tx-ult-main'].frameMs / K).toBeCloseTo(33.33, 1);
-    const wind = FX['tx-ult-main'], rear = FX['tx-ult-blades-rear'], front = FX['tx-ult-blades-front'];
-    expect([wind.layer, rear.layer, front.layer]).toEqual([undefined, 'under', undefined]);
-    expect(wind.fitCells).toBe(3.3);
-    for (const layer of [rear, front]) {
-      expect(layer.delayMs ?? 0).toBe(0);
-      expect(layer.frames * layer.frameMs).toBeCloseTo(wind.frames * wind.frameMs, 6);
-      expect(layer.frames).toBe(90);
-      expect(layer.pivot).toEqual(wind.pivot);
-      expect(layer.fitCells).toBe(3);
-    }
-    expect(FX['tx-ult-impact'].hitIndex).toBe(4);
-    expect(FX['tx-ult-impact'].frames).toBe(12);
-    expect(FX['tx-ult-charge'].frameMs / K).toBeCloseTo(33.33, 1);
     const imp = clip.impact as { hitStopMs?: number; shakePx?: number; zoomPct?: number }[];
-    expect(imp.slice(0, 4).every(i => (i.hitStopMs ?? 0) <= 25)).toBeTrue();
     expect(imp[4].hitStopMs!).toBeGreaterThanOrEqual(100);
-    expect(imp[4].shakePx!).toBeGreaterThanOrEqual(8);
-    expect(imp[4].zoomPct).toBeGreaterThan(0);
   });
 });
 

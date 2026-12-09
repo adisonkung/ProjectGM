@@ -16,23 +16,26 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
-## Tang Xun Ult v2: approved timeline (not in game yet) — Claude, 2026-12-09
+## Tang Xun painted rework — Claude, 2026-12-09
 
-The user sent two painted sheets (green robe) and approved preview v7 of a new Ult body animation. The VFX and the 3.335 s length stay as they are; only the storm `tx-ult-main` is delayed by 200 ms.
-- **Body timeline:**
-  - crossed arms through the charge;
-  - at the throw (1.23 s), the arms open and flow evenly into the press, with the palms meeting on hit 1 (2.53 s);
-  - the press is held through the finisher, then he returns to idle.
-- **Sources and tools:**
-  - sources: `assets/heroes/TangXun/ult-v2/`;
-  - bake: `tools/sprites/tangxun_ult_v2_preview.py`;
-  - sync record: `docs/timelines/tangxun/ult-v2-sync.md` + `.json`;
-  - clips: `docs/reviews/tangxun-ult-v2/`.
-- **Not done yet:**
-  - The atlas, `sprites.ts` and the specs are unchanged.
-  - The full rework still needs multi-row or separate-sheet clip support (88 frames are wider than the WebP limit).
-  - The side-view and front-view sheets mismatch.
-  - The pixel-art base rows still need replacing.
+The user sent iloveimg-compressed_33.zip: new painted sheets in the green robe, plus portrait, banner and cut-in. Asked: reuse the old VFX; make the basic attack, S1 and S2 fast; S1 holds its last frame a moment before the knife leaves.
+- **Sources:** `assets/heroes/TangXun/` (read-only).
+  - idle and run are 8 × 4 grids; S1 is 27 frames; hurt, death, basic and S2 are 8 × 7. All use 512 px cells.
+  - `ult-v2/ult_cross.webp` and `ult-v2/ult_spread_press.webp` use 250 px cells.
+- **Bake:** `python3 -I tools/sprites/tangxun_v2.py [src] [public] [--json x] [--preview x.png]` writes `hero-tangxun.png`.
+  - 63 × 8 cells of 260 × 170, root (130, 155). Each sheet's F0 body is scaled to 78 px. Run uses idle's scale, and its ground line is the lowest foot of the stride.
+  - Not pixelated. 63 × 260 = 16,380 px, just under the WebP limit.
+  - The script also writes the portrait (768) and banner (1600). The old skill icons stay. The old pixel bake `tangxun.py` is superseded; `tangxun_s1/s2/ult.py` still own the VFX strips.
+- **Rows:**
+  - idle 16 × 130 ms · run 16 × 45 ms (one stride) · hurt 14 × 35 ms · die 24 × 65 ms.
+  - attack: 17 × 37 ms, knife released at 0.22 s, 0.63 s total.
+  - S1: fast draw, last frame held 0.28 s, knife released at 0.70 s, then played backwards to idle; 0.97 s.
+  - S2: three throws at 0.23, 0.46 and 0.73 s; 1.02 s.
+  - Ult: the approved v7 timeline (`docs/timelines/tangxun/ult-v2-sync.md`), 3.335 s, original VFX times. `tx-ult-main` has `delayMs` 200.
+- **Kit, projectiles and VFX** are unchanged. No root motion.
+- **Cut-in:** the baked plate `assets/ui/cutins/tangxun-cutin.png` → `ui/cutins/tangxun-cutin.webp` (export via `export_bailong_cutin.py`), Nyra layout.
+- **Specs:** `roster-remodel.spec.ts` (Tang Xun block) and `battle-fullscreen.spec.ts` (cut-in).
+- **Known gap:** idle is drawn facing the front at an angle, the crossed-arms Ult sheet is a side view, and the spread/press sheet is a front view. The body turns at the throw.
 
 ## Shorter Equipment Hunt — Claude, 2026-12-03
 

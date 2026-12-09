@@ -3,7 +3,7 @@ from pathlib import Path
 import json,hashlib
 from PIL import Image
 root=Path(__file__).resolve().parents[2]
-for relative in ['assets/ui/cutins/bailong-aura-italic.json','assets/ui/cutins/bailong-water-layers.json','assets/ui/cutins/aren-cutin.json','assets/ui/cutins/lysa-cutin.json','assets/ui/cutins/fei-cutin.json','assets/ui/cutins/han-cutin.json','assets/ui/cutins/raven-cutin.json','assets/ui/cutins/nyra-cutin.json']:
+for relative in ['assets/ui/cutins/bailong-aura-italic.json','assets/ui/cutins/bailong-water-layers.json','assets/ui/cutins/aren-cutin.json','assets/ui/cutins/lysa-cutin.json','assets/ui/cutins/fei-cutin.json','assets/ui/cutins/han-cutin.json','assets/ui/cutins/raven-cutin.json','assets/ui/cutins/nyra-cutin.json','assets/ui/cutins/tangxun-cutin.json']:
     manifest=root/relative
     data=json.loads(manifest.read_text())
     for row in data if isinstance(data,list) else [data]:
