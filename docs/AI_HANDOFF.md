@@ -1,5 +1,9 @@
 # Current Development State
 
+## Tang Xun Ult v2 timeline recorded — Claude, 2026-12-09
+
+The user approved preview v7 and asked for the timeline sync to be saved. It is recorded in `docs/timelines/tangxun/ult-v2-sync.md`. The sources, the bake script, and the review clips are committed. The game itself is unchanged, and the full rework has not started. The open problems are listed in that document.
+
 ## Mo Ye rework — Claude, 2026-12-09
 
 New painted Mo Ye motions (`assets/heroes/MoYe/`, `tools/sprites/moye_v2.py`, atlas 33 × 8 of 260 × 200). Old `my-*` VFX kept and re-timed; ult has no leap now (aura at body height). Kit unchanged. Karma 1324/1324. Branch `claude/practical-archimedes-ulifau`, not merged.

@@ -16,6 +16,24 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Tang Xun Ult v2: approved timeline (not in game yet) — Claude, 2026-12-09
+
+The user sent two painted sheets (green robe) and approved preview v7 of a new Ult body animation. The VFX and the 3.335 s length stay as they are; only the storm `tx-ult-main` is delayed by 200 ms.
+- **Body timeline:**
+  - crossed arms through the charge;
+  - at the throw (1.23 s), the arms open and flow evenly into the press, with the palms meeting on hit 1 (2.53 s);
+  - the press is held through the finisher, then he returns to idle.
+- **Sources and tools:**
+  - sources: `assets/heroes/TangXun/ult-v2/`;
+  - bake: `tools/sprites/tangxun_ult_v2_preview.py`;
+  - sync record: `docs/timelines/tangxun/ult-v2-sync.md` + `.json`;
+  - clips: `docs/reviews/tangxun-ult-v2/`.
+- **Not done yet:**
+  - The atlas, `sprites.ts` and the specs are unchanged.
+  - The full rework still needs multi-row or separate-sheet clip support (88 frames are wider than the WebP limit).
+  - The side-view and front-view sheets mismatch.
+  - The pixel-art base rows still need replacing.
+
 ## Shorter Equipment Hunt — Claude, 2026-12-03
 
 User: daily dungeons with 4 waves took too long; 2–3 waves is enough, and the boss should show up. Only Equipment Hunt had 3–4 waves (Training = timed survival, Ascension = boss duel, Trial = one Echo fight).
