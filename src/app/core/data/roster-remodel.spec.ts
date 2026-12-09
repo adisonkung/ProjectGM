@@ -304,6 +304,10 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, painted motions)', () 
     expect(clip.steps![13]).toBe(280);
     expect(SHEETS['hero-tangxun.png'].projectile!.skill).toBe('tx-s1-fang');
     expect(FX['tx-s1-fang'].overshoot).toBeGreaterThanOrEqual(2);
+    // user 2026-12-09: the knives leave his hand (not his belly), and S1 charges jade energy in the hand, then flashes
+    for (const p of ['tangxun-knife', 'tx-s1-fang', 'tx-s2-blade']) expect(FX[p].muzzle![1]).toBeLessThan(-40);
+    expect(fxFor('hero-tangxun.png', 'skill', { on: 'event', event: 'ANTICIPATION_PEAK' })).toEqual(['tx-s1-charge']);
+    expect(fxFor('hero-tangxun.png', 'skill', { on: 'event', event: 'DAMAGE' })).toEqual(['tx-s1-release']);
     const dmg = kitOf('tangxun', 'archer').skill.effects[0] as { pierceDelays?: number[] };
     expect(dmg.pierceDelays!.map(d => Math.round(d * 60))).toEqual([4, 6]);
     for (const i of [0, 1, 2]) expect(fxFor('hero-tangxun.png', 'skill', { on: 'impact', hit: i })).toEqual([`tx-s1-impact${i + 1}`]);
@@ -319,6 +323,7 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, painted motions)', () 
     near(ms('skill2', 'DAMAGE'), [231, 462, 726]);
     near(ms('skill2', 'RECOVERY_START'), [792]);
     expect(SHEETS['hero-tangxun.png'].projectile!.skill2).toBe('tx-s2-blade');
+    for (const i of [0, 1, 2]) expect(fxFor('hero-tangxun.png', 'skill2', { on: 'event', event: 'DAMAGE', index: i })).toEqual([`tx-s2-release${i}`]);
     const s2 = kitOf('tangxun', 'archer').skill2;
     expect(s2.repeat).toEqual(jasmine.objectContaining({ count: 3, weights: [0.25, 0.3, 0.45] }));
     expect(s2.delivery).toBe('PROJECTILE');

@@ -16,6 +16,16 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Tang Xun hand VFX + Yue Zheng S2 VFX — Claude, 2026-12-09
+
+User: Yue Zheng S2 VFX bigger and on the shield; Tang Xun's knives left his belly; Tang Xun's S1 / S2 looked like the basic attack.
+- **Tang Xun knives:** the projectiles start at his hand. `muzzle` is measured on the release frames: `tangxun-knife` [42.5, −43.5], `tx-s1-fang` [36.25, −44.75], `tx-s2-blade` [63, −45].
+- **Tang Xun hand VFX:** `python3 -I tools/sprites/tangxun_hand_vfx.py` draws two strips in a jade palette, using the Aren helpers.
+  - `tx-s1-charge`: jade energy gathers in the raised hand from ANTICIPATION_PEAK through the hold.
+  - `tx-s1-release`: a flash at the hand on DAMAGE.
+  - `tx-s2-release0/1/2`: a smaller flash on each of the three throws (DAMAGE eventIndex 0–2), growing with each throw.
+- **Yue Zheng S2:** `yz-s2-main` is 1.5× larger, centred on the shield (pivot [0.62, 0.62], dx 65, dy −35.25) and attached so it rides the dash. `yz-s2-impact` is 1.4× larger.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 User iloveimg-compressed_34.zip: new painted Yue Zheng motions. Reuse the old VFX, keep the timeline sync, and speed up the skills where possible.

@@ -353,6 +353,8 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-sylvara-ult-impact.png': { url: 'opt/fx-sylvara-ult-impact.webp' },
   'fx-sylvara-ult-rain.png': { url: 'opt/fx-sylvara-ult-rain.webp', cols: 13, rows: 4 },
   'fx-tangxun-knife.png': { url: 'opt/fx-tangxun-knife.webp' },
+  'fx-tangxun-release.png': { url: 'opt/fx-tangxun-release.webp' },
+  'fx-tangxun-s1-charge.png': { url: 'opt/fx-tangxun-s1-charge.webp' },
   'fx-tangxun-s1-fang.png': { url: 'opt/fx-tangxun-s1-fang.webp' },
   'fx-tangxun-s1-impact1.png': { url: 'opt/fx-tangxun-s1-impact1.webp' },
   'fx-tangxun-s1-impact2.png': { url: 'opt/fx-tangxun-s1-impact2.webp' },

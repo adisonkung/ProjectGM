@@ -834,8 +834,8 @@ export const SHEETS: Record<string, SheetDef> = {
     },
     projectile: { attack: 'tangxun-knife', skill: 'tx-s1-fang', skill2: 'tx-s2-blade' },
     fx: {
-      skill: ['tx-s1-impact1', 'tx-s1-impact2', 'tx-s1-impact3'],
-      skill2: ['tx-s2-impact1', 'tx-s2-impact2', 'tx-s2-impact3'],
+      skill: ['tx-s1-charge', 'tx-s1-release', 'tx-s1-impact1', 'tx-s1-impact2', 'tx-s1-impact3'],
+      skill2: ['tx-s2-release0', 'tx-s2-release1', 'tx-s2-release2', 'tx-s2-impact1', 'tx-s2-impact2', 'tx-s2-impact3'],
       ult: ['tx-ult-charge', 'tx-ult-main', 'tx-ult-blades-rear', 'tx-ult-blades-front',
         'tx-ult-spark0', 'tx-ult-spark1', 'tx-ult-spark2', 'tx-ult-spark3', 'tx-ult-impact', 'tx-ult-shock', 'tx-ult-residual'],
     },
@@ -1913,7 +1913,7 @@ export const FX: Record<string, FxDef> = {
   // Tang Xun S1 Piercing Fang (tools/sprites/tangxun_s1.py): the ONE flying blade = projectile sprite (tip on the frame
   // centre, 8 frames: release flash → blade + narrow jade trail → wind ring → fade) flying past the target (`overshoot`)
   // · impact on each pierced unit at its contact point: target 1 full, 2 / 3 smaller + fainter (hitIndex 1 / 2)
-  'tx-s1-fang': { file: 'fx-tangxun-s1-fang.png', frames: 8, w: 188, h: 26, frameMs: 33, at: 'target', angle0: 0, scale: 1 / 1.3, overshoot: 2.2, pixelated: true },
+  'tx-s1-fang': { file: 'fx-tangxun-s1-fang.png', frames: 8, w: 188, h: 26, frameMs: 33, at: 'target', angle0: 0, scale: 1 / 1.3, overshoot: 2.2, pixelated: true, muzzle: [36.25, -44.75] },
   'tx-s1-impact1': {
     particles: [{ name: 'sparks', colors: [0xe6fbff, 0x9fd8ff, 0x5ab0ff], count: 8 }],
     file: 'fx-tangxun-s1-impact1.png', frames: 4, w: 72, h: 49, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 0, delayMs: 17,
@@ -1928,7 +1928,25 @@ export const FX: Record<string, FxDef> = {
     pivot: [0.4998, 0.4921], dx: -17.5, dy: -25.25, scale: 1 / 1.5, pixelated: true,
   },
   // Tang Xun S2 Severing Chain: ONE blade per throw (spawned three times) — f1 spawn sparkle … f7 trail · f8 contact sparkle
-  'tx-s2-blade': { file: 'fx-tangxun-s2-blade.png', frames: 8, w: 152, h: 36, frameMs: 33, at: 'target', angle0: 0, scale: 1 / 1.3, pixelated: true },
+  'tx-s2-blade': { file: 'fx-tangxun-s2-blade.png', frames: 8, w: 152, h: 36, frameMs: 33, at: 'target', angle0: 0, scale: 1 / 1.3, pixelated: true, muzzle: [63, -45] },
+  // Tang Xun hand VFX (tools/sprites/tangxun_hand_vfx.py, user 2026-12-09: S1 / S2 must not look like the basic attack):
+  // S1 jade energy gathers in his raised hand from ANTICIPATION_PEAK through the hold, then a release flash when the
+  // blade leaves · S2 a smaller flash at the hand on each of the three throws. Hand = the muzzle (atlas px → % of a cell)
+  'tx-s1-charge': {
+    file: 'fx-tangxun-s1-charge.png', frames: 15, w: 72, h: 72, frameMs: 30, at: 'self', orient: 'flip', event: 'ANTICIPATION_PEAK',
+    dx: 36.25, dy: -52.75, scale: 1.2 / 1.5, attach: true,
+    particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], duration: 0.45 }],
+  },
+  'tx-s1-release': {
+    file: 'fx-tangxun-release.png', frames: 9, w: 96, h: 96, frameMs: 30, at: 'self', orient: 'flip', event: 'DAMAGE',
+    dx: 40, dy: -52.75, scale: 1.3 / 1.5,
+    particles: [{ name: 'sparks', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], count: 12 }],
+  },
+  ...Object.fromEntries([0, 1, 2].map(i => [`tx-s2-release${i}`, {
+    file: 'fx-tangxun-release.png', frames: 9, w: 96, h: 96, frameMs: 28, at: 'self', orient: 'flip', event: 'DAMAGE', eventIndex: i,
+    dx: 63, dy: -52.75, scale: (1.05 + 0.15 * i) / 1.5,
+    particles: [{ name: 'sparks', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], count: 6 + 3 * i }],
+  } satisfies FxDef])),
   'tx-s2-impact1': {
     particles: [{ name: 'sparks', colors: [0xe6fbff, 0x9fd8ff, 0x5ab0ff], count: 8 }],
     file: 'fx-tangxun-s2-impact1.png', frames: 5, w: 43, h: 93, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 0,
@@ -2007,7 +2025,7 @@ export const FX: Record<string, FxDef> = {
     particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], duration: 0.6 }],
   },
   // Tang Xun's throwing knife (reference sheet, tools/sprites/tangxun.py) — points right, 1 frame (no impact frame)
-  'tangxun-knife': { file: 'fx-tangxun-knife.png', frames: 1, w: 28, h: 4, frameMs: 60, at: 'target', angle0: 0, scale: 0.9, pixelated: true },
+  'tangxun-knife': { file: 'fx-tangxun-knife.png', frames: 1, w: 28, h: 4, frameMs: 60, at: 'target', angle0: 0, scale: 0.9, pixelated: true, muzzle: [42.5, -43.5] },
   // Lin Xue S1 Lotus Prayer (tools/sprites/linxue_s1.py): the bloom on the healed ally (spark → bud → peak at the heal →
   // petals scatter, 12 fr 30 FPS from VFX_SPAWN) · the same lotus at 55 % on each ally the splash heal reached
   // Lin Xue S1 Lotus Prayer (tools/sprites/linxue_s1.py, 60 FPS strips): the Heal Burst on the primary at 100 % (spawn
@@ -2629,9 +2647,11 @@ export const FX: Record<string, FxDef> = {
   // Yue Zheng S2 Tiger Gate Ram (tools/sprites/yuezheng_s2.py), sync-sheet order at 30 FPS, atlas px: the shield wave
   // rides with Yue Zheng in front of him (pivot = feet; the engine's CHARGE relocation happens at cast start) · the
   // collision burst plays on the target, on the side Yue Zheng hits from (−0.25 cell)
+  // painted rework (user 2026-12-09): 1.5× larger, centred on the shield (contact pose: shield ≈ 52 px ahead, 50 px up)
+  // and attached so it rides the dash
   'yz-s2-main': {
     file: 'fx-yuezheng-s2-main.png', frames: 15, w: 119, h: 96, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
-    pivot: [0.3519, 0.7271], dx: 6.25, dy: 27.25, scale: 1 / 1.5, pixelated: true,
+    pivot: [0.62, 0.62], dx: 65, dy: -35.25, scale: 1.5 / 1.5, pixelated: true, attach: true,
   },
   // Mo Ye S1 Orchid Sever (tools/sprites/moye_s1.py): tracks baked in sync-sheet order at 30 FPS, atlas px, on the
   // TARGET (dx toward Mo Ye): main = the cut on the enemy's body centre from hit 1 (crescent of the big blade → the
@@ -2704,7 +2724,7 @@ export const FX: Record<string, FxDef> = {
   },
   'yz-s2-impact': {
     file: 'fx-yuezheng-s2-impact.png', frames: 9, w: 96, h: 92, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact',
-    pivot: [0.501, 0.7375], dx: -25, dy: 27.25, scale: 1 / 1.5, pixelated: true,
+    pivot: [0.501, 0.7375], dx: -25, dy: 27.25, scale: 1.4 / 1.5, pixelated: true,
   },
   // Yue Zheng Ult Mountain Seal Bastion (tools/sprites/yuezheng_ult.py): painted VFX with soft alpha (not pixelated),
   // baked in sync-sheet order at 30 FPS, atlas px, pivot = Yue Zheng's feet · charge (2.7 body heights) from
