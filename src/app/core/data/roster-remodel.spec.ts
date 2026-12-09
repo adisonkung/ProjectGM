@@ -249,7 +249,7 @@ describe('Mo Ye (3★ Assassin, base sheet)', () => {
     const imp = clip.impact as { hitStopMs: number; shakePx: number }[];
     expect(imp[3].hitStopMs).toBeGreaterThan(Math.max(...imp.slice(0, 3).map(i => i.hitStopMs)));
     expect(fxFor('hero-moye.png', 'ult', { on: 'impact', hit: 3 }).sort()).toEqual(['my-ult-impact', 'my-ult-residual']);
-    expect(fxFor('hero-moye.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 3 })).toEqual(['my-ult-descent']);
+    expect(fxFor('hero-moye.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 3 })).toEqual([]);
     expect(fxFor('hero-moye.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['my-ult-aura']);
     expect(FX['my-ult-aura'].dy).toBeGreaterThan(-30);   // the petal charge sits around her body, on the ground
   });

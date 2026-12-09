@@ -117,6 +117,7 @@ User iloveimg-compressed_32.zip: new painted Mo Ye motion set; reuse the old VFX
 - Kit unchanged. Spec cases in `roster-remodel.spec.ts` rewritten for the new clips. Karma 1324/1324. Review: `docs/reviews/moye-rework/` (¼-speed lab clip + frames).
 - **Fix (user 2026-12-09):** `sprites.ts` had attack and die swapped. The bake writes die to row 3 and attack to row 4, so the basic attack played the death. The basic attack and Ult rows now keep their painted white / blue arcs and stars (`KEEP_PAINTED` in `moye_v2.py`); keying them out had removed the blades.
 - **VFX edge fix (user 2026-12-09, "แหว่ง"):** some old `fx-moye-*` frames had been split from a neighbouring frame along a straight line, so the art ended in a hard edge, and their fade frames were a 1-px checkerboard. The sources are gone, so `python3 -I tools/sprites/moye_fx_fix.py` repairs the strips in place: it fades every straight cut over 10 px and replaces each checkerboard frame with the nearest solid frame at 50 % / 25 % opacity. Frame counts and timing are unchanged. Running it again does nothing.
+- **Horizontal VFX only (user 2026-12-09):** the new Ult has no leap or downward stab, so `my-ult-descent` (the falling crescent) is removed and `my-ult-impact` is the old upward burst turned 90° to lie along the final thrust, centred on the target's body (`python3 -I tools/sprites/moye_fx_horizontal.py` → `fx-moye-ult-impact-h.png`, then `moye_fx_fix.py` softens its cut edge). Every other Mo Ye VFX was already horizontal.
 
 ## Nyra — Mage · Arcane Catastrophe — Claude, 2026-12-09
 

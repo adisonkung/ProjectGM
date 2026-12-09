@@ -780,7 +780,7 @@ export const SHEETS: Record<string, SheetDef> = {
     fx: {
       skill: ['my-s1-main', 'my-s1-impact1', 'my-s1-impact2'],
       skill2: ['my-s2-main', 'my-s2-reappear', 'my-s2-impact'],
-      ult: ['my-ult-trail', 'my-ult-arc1', 'my-ult-arc2', 'my-ult-arc3', 'my-ult-aura', 'my-ult-descent', 'my-ult-impact', 'my-ult-residual'],
+      ult: ['my-ult-trail', 'my-ult-arc1', 'my-ult-arc2', 'my-ult-arc3', 'my-ult-aura', 'my-ult-impact', 'my-ult-residual'],
     },
   },
   // ถังซวิ่น — Whispering Blade (painted rework, user 2026-12-09, tools/sprites/tangxun_v2.py): cell 260 × 170, root
@@ -2709,14 +2709,12 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-moye-ult-aura.png', frames: 10, w: 124, h: 74, frameMs: 33.33, at: 'self', event: 'CHARGE_START', layer: 'under',
     pivot: [0.5, 0.5], dx: 5, dy: -20.25, scale: 1 / 1.5, pixelated: true,
   },
-  'my-ult-descent': {
-    file: 'fx-moye-ult-descent.png', frames: 6, w: 88, h: 125, frameMs: 33.33, at: 'target', orient: 'flip', event: 'STRIKE_START', eventIndex: 3,
-    pivot: [0.4593, 0.536], dx: -27.5, dy: -45.25, scale: 1 / 1.5, pixelated: true,
-  },
+  // user 2026-12-09: the new Ult ends on a horizontal thrust (no leap / downward stab), so the descending crescent is
+  // gone and the final impact is the old upward burst turned to lie along the thrust (tools/sprites/moye_fx_horizontal.py)
   'my-ult-impact': {
     particles: [{ name: 'sparks', colors: [0xf3e0ff, 0xc58cff, 0x8a4ad6], count: 20 }, 'mist'],
-    file: 'fx-moye-ult-impact.png', frames: 7, w: 151, h: 152, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 3,
-    pivot: [0.5499, 0.9868], dx: -12.5, dy: 27.25, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-ult-impact-h.png', frames: 7, w: 152, h: 151, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 3,
+    pivot: [0.25, 0.55], dx: -7.5, dy: -22.75, scale: 0.85 / 1.5, pixelated: true,
   },
   'my-ult-residual': {
     file: 'fx-moye-ult-residual.png', frames: 15, w: 120, h: 78, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 3, delayMs: 167,

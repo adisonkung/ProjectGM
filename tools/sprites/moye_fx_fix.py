@@ -17,7 +17,8 @@ from PIL import Image
 STRIPS = [('s1-main', 13, 67), ('s1-impact1', 4, 36), ('s1-impact2', 7, 51), ('s2-main', 13, 168),
           ('s2-reappear', 3, 72), ('s2-impact', 8, 91), ('ult-trail', 6, 132), ('ult-arc1', 5, 115),
           ('ult-arc2', 4, 116), ('ult-arc3', 5, 124), ('ult-aura', 10, 124), ('ult-descent', 6, 88),
-          ('ult-impact', 7, 151), ('ult-residual', 15, 120)]
+          ('ult-impact', 7, 151), ('ult-residual', 15, 120),
+          ('ult-impact-h', 7, 152)]
 FEATHER = 10        # px faded in from a straight cut
 EDGE_MIN = 8        # opaque px on the content-box edge line that count as a cut
 DITHER = 0.9        # share of isolated opaque pixels that marks a checkerboard frame
