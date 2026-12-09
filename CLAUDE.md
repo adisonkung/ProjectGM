@@ -16,6 +16,28 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Yue Zheng painted rework — Claude, 2026-12-09
+
+User iloveimg-compressed_34.zip: new painted Yue Zheng motions. Reuse the old VFX, keep the timeline sync, and speed up the skills where possible.
+- **Sources:** `assets/heroes/YueZheng/` (read-only).
+  - idle, hurt, death and ultimate: 8 × 7 grids of 512 px. run: 8 × 6 of 512 px (one stride = 17 frames, drawn without weapons).
+  - basic_attack, skill1 and skill2: 8 × 7 grids of 1024 px.
+  - No portrait, banner, icons or cut-in in this set, so the old ones stay.
+- **Bake:** `python3 -I tools/sprites/yuezheng_v2.py [src] [public] [--json x] [--preview x.png]` writes `hero-yuezheng.png`.
+  - 28 × 8 cells of 260 × 170, root (130, 155), idle body 78 px, not pixelated.
+  - Sheet scales (SIFT vs idle F0): run 0.67, death 0.54 (drawn twice as large), basic 0.85, S1 0.714, S2 0.822.
+  - The painted arcs, streak and burst sit on the blade and shield, so those frames are skipped and the old VFX draw the flash. Skipped: basic F15–F17 / F26–F27, S1 F16–F20, S2 F13–F19.
+  - The old pixel bake `yuezheng.py` is superseded; `yuezheng_s1/s2/ult.py` still own the VFX strips.
+- **Rows / timing (faster than before):**
+  - idle 18 × 120 ms · run 17 × 45 ms · hurt 14 × 35 ms · die 26 × 60 ms.
+  - attack: thrust damage at 0.20 s, 0.65 s total.
+  - S1 Iron Wall Taunt: VFX at 0.24 s, taunt at 0.27 s, 0.92 s total (was 1.00 s).
+  - S2 Tiger Gate Ram: dash and wave at 0.16 s, contact at 0.28 s, 0.64 s total (was 0.87 s).
+  - Ult Mountain Seal Bastion: charge at 0.40 s (the 0.87 s charge VFX ends before the slam), ground contact at 1.45 s, 2.09 s total (was 2.20 s).
+- **VFX offsets:** the S1 wall and impact move to the new, further-forward shield: dx 81.25 / 98.75, dy −23.37. The S2 wave moves +5 px (dx 6.25).
+- **Kit:** unchanged.
+- **Spec:** the Yue Zheng block in `roster-remodel.spec.ts`. Karma 1324/1324. Review: `docs/reviews/yuezheng-rework/`.
+
 ## Tang Xun painted rework — Claude, 2026-12-09
 
 The user sent iloveimg-compressed_33.zip: new painted sheets in the green robe, plus portrait, banner and cut-in. Asked: reuse the old VFX; make the basic attack, S1 and S2 fast; S1 holds its last frame a moment before the knife leaves.

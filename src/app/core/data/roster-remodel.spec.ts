@@ -118,56 +118,42 @@ describe('Sylvara base art and provisional skill slots', () => {
   });
 });
 
-/** Yue Zheng — Iron Mountain Bastion (remodel #2): base sheet only, Tank baseline kit with the character's names */
-describe('Yue Zheng (3★ Tank, full sheet)', () => {
-  it('16 × 8 atlas 260 × 170: idle 6 · walk 8 · hurt 4 · attack 7 (damage F4) · die 6 · S1 10 · S2 12 · Ult Mountain Seal Bastion 16', () => {
+/** Yue Zheng — Iron Mountain Bastion (painted rework 2026-12-09, tools/sprites/yuezheng_v2.py): Tank kit, old VFX re-timed */
+describe('Yue Zheng (3★ Tank, painted motions)', () => {
+  it('28 × 8 painted atlas 260 × 170: idle 18 · run 17 · hurt 14 · die 26 · attack 19 · S1 24 · S2 15 · Ult 28, old VFX re-timed', () => {
     const sh = SHEETS['hero-yuezheng.png'];
-    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([16, 8, 260, 170]);
+    expect([sh.cols, sh.rows, sh.cellW, sh.cellH, sh.pixelated]).toEqual([28, 8, 260, 170, undefined]);
     const a = sh.anims;
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 6], [1, 8], [2, 4], [3, 7], [4, 6]]);
-    expect(a.attack!.events!.DAMAGE).toBe(3);
-    expect([a.skill!.row, a.skill!.frames]).toEqual([5, 10]);
-    // sync sheet: activation + main VFX T026, taunt / damage reduction T030 (step 5.4), recovery T048, 1.00 s in all
-    expect(a.skill!.events).toEqual(jasmine.objectContaining({ ANTICIPATION_PEAK: 4, SKILL_ACTIVATE: 5, VFX_SPAWN: 5, DAMAGE: 5.4, RECOVERY_START: 7 }));
-    const clk = clipClock(a.skill!);
-    expect(clk.total).toBeCloseTo(1.0, 6);
-    expect(clk.at(5) * 60).toBeCloseTo(26, 0);
-    expect(animTiming('hero-yuezheng.png', 'skill').hit * 60).toBeCloseTo(30, 0);
-    expect(clk.at(7) * 60).toBeCloseTo(48, 0);
+    expect((['idle', 'walk', 'hurt', 'die', 'attack', 'skill', 'skill2', 'ult'] as const).map(k => [a[k]!.row, a[k]!.frames]))
+      .toEqual([[0, 18], [1, 17], [2, 14], [3, 26], [4, 19], [5, 24], [6, 15], [7, 28]]);
+    const ms = (anim: 'attack' | 'skill' | 'skill2' | 'ult', e: string) =>
+      animEvents('hero-yuezheng.png', anim).filter(x => x.event === e).map(x => Math.round(x.t * 1000));
+    expect(ms('attack', 'DAMAGE')).toEqual([204]);
+    // S1 Iron Wall Taunt: shield thrust (VFX) 0.24 s → taunt + damage reduction 0.27 s → recovery 0.68 s · 0.92 s
+    expect(ms('skill', 'VFX_SPAWN')).toEqual([238]);
+    expect(ms('skill', 'DAMAGE')).toEqual([272]);
+    expect(ms('skill', 'RECOVERY_START')).toEqual([677]);
+    expect(clipClock(a.skill!).total).toBeCloseTo(0.915, 3);
     expect(fxFor('hero-yuezheng.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['yz-s1-main', 'yz-s1-impact']);
-    expect(Math.max(...a.skill!.steps!)).toBe(a.skill!.steps![6]);
-    // S2 Tiger Gate Ram: collision F8 (held) = damage / interrupt, the charge move starts on the first step F5
-    expect([a.skill2!.row, a.skill2!.frames, a.skill2!.move]).toEqual([6, 12, 4]);
-    // sync sheet: rush + main VFX T018, collision (damage / interrupt / stun / impact) T032, recovery T044, 0.87 s
-    expect(a.skill2!.events).toEqual(jasmine.objectContaining({ ANTICIPATION_PEAK: 3, STRIKE_START: 4, VFX_SPAWN: 4, DAMAGE: 7, RECOVERY_START: 9 }));
-    const c2 = clipClock(a.skill2!);
-    expect(c2.total * 60).toBeCloseTo(52, 0);
-    expect(c2.at(4) * 60).toBeCloseTo(18, 0);
-    expect(animTiming('hero-yuezheng.png', 'skill2').hit * 60).toBeCloseTo(32, 0);
-    expect(c2.at(9) * 60).toBeCloseTo(44, 0);
+    // the S1 wall sits on the new, further-forward shield
+    expect([FX['yz-s1-main'].dx, FX['yz-s1-impact'].dx]).toEqual([81.25, 98.75]);
+    // S2 Tiger Gate Ram: dash + wave 0.16 s → contact (damage / interrupt / stun / impact) 0.28 s · 0.64 s
+    expect(ms('skill2', 'VFX_SPAWN')).toEqual([160]);
+    expect(ms('skill2', 'DAMAGE')).toEqual([280]);
+    expect(clipClock(a.skill2!).total).toBeCloseTo(0.64, 3);
     expect(fxFor('hero-yuezheng.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['yz-s2-main']);
     expect(fxFor('hero-yuezheng.png', 'skill2', { on: 'impact' })).toEqual(['yz-s2-impact']);
-    // Ult Mountain Seal Bastion: F11 ground contact = the master sync frame (damage / interrupt / shields / taunt)
-    expect([a.ult!.row, a.ult!.frames]).toEqual([7, 16]);
-    expect(a.ult!.events).toEqual(jasmine.objectContaining({ STRIKE_START: 7, DAMAGE: 10, IMPACT: 10, RECOVERY_START: 13 }));
-    const cu = clipClock(a.ult!);
-    // sync sheet: 2.20 s · charge T040 · descent T096 · ground contact T100 (impact held to T130, no Main sheet) · recovery T122
-    expect(cu.total * 60).toBeCloseTo(132, 0);
-    expect(animTiming('hero-yuezheng.png', 'ult').hit * 60).toBeCloseTo(100, 0);
-    const ev = (e: string) => animEvents('hero-yuezheng.png', 'ult').find(x => x.event === e)!.t * 60;
-    expect(ev('CHARGE_START')).toBeCloseTo(40, 0);
-    expect(ev('STRIKE_START')).toBeCloseTo(96, 0);
+    // Ult Mountain Seal Bastion: charge 0.40 s (the 0.87 s charge VFX ends before the slam) → ground contact 1.45 s
+    expect(ms('ult', 'CHARGE_START')).toEqual([400]);
+    expect(ms('ult', 'STRIKE_START')).toEqual([1400]);
+    expect(ms('ult', 'DAMAGE')).toEqual([1450]);
+    expect(ms('ult', 'RECOVERY_START')).toEqual([1850]);
+    expect(clipClock(a.ult!).total).toBeCloseTo(2.09, 3);
+    expect(400 + fxDuration('yz-ult-charge')).toBeLessThan(1450);
     expect(animEvents('hero-yuezheng.png', 'ult').some(x => x.event === 'VFX_SPAWN')).toBeFalse();
-    expect(ev('RECOVERY_START')).toBeCloseTo(122, 0);
     expect(fxFor('hero-yuezheng.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['yz-ult-charge']);
     expect(fxFor('hero-yuezheng.png', 'ult', { on: 'impact' })).toEqual(['yz-ult-impact', 'yz-ult-field-back', 'yz-ult-field-front']);
-    expect(fxFor('hero-yuezheng.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual([]);
-    expect(FX['yz-ult-main-back']).toBeUndefined();
-    // impact sustains to T130: 16 frames × 33 ms ≈ 0.53 s
-    expect(fxDuration('yz-ult-impact')).toBeGreaterThan(500);
-    // the field loops as long as the taunt lasts (≈ 3 s), 18 frames after the hit
     expect(fxDuration('yz-ult-field-back')).toBeGreaterThan(3000);
-    expect(FX['yz-ult-field-back'].delayMs! * 60 / 1000).toBeCloseTo(18, 0);
     expect(HERO_BY_ID['yuezheng']).toEqual(jasmine.objectContaining({ cls: 'tank', star: 3, sprite: 'hero-yuezheng.png' }));
   });
 

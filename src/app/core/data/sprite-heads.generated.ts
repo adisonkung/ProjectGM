@@ -60,5 +60,5 @@ export const SPRITE_HEADS: Record<string, readonly (number | null)[]> = {
   'hero-sylvara.png': [77, 88, 84, 74, 94, 67, 53, 54],
   'hero-tangxun.png': [78, 76, 77, 78, 77, 77, 74, 78],
   'hero-vaelric.png': [76, 85, 75, 62, 76, 6, 58, 76],
-  'hero-yuezheng.png': [75, 82, 84, 82, 92, 76, 77, 56],
+  'hero-yuezheng.png': [76, 86, 77, 77, 76, 76, 80, 65],
 };

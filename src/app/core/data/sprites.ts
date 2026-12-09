@@ -672,57 +672,45 @@ export const SHEETS: Record<string, SheetDef> = {
     appliedStatusFx: { root: 'mf-s2-bind' },
     fieldFx: { start: 'mf-ult-main', loop: 'mf-ult-field', end: 'mf-ult-shatter', residual: 'mf-ult-residual' },
   },
-  // Yue Zheng — Iron Mountain Bastion (remodel #2, tools/sprites/yuezheng.py): base sheet + S1 (row 5) + S2 (row 6)
-  // + ult (row 7). Cell 260 × 170 like Aurel v2
-  // (the tower shield needs the width), feet 15 px above the cell bottom, idle body 78 px.
+  // Yue Zheng — Iron Mountain Bastion, painted rework (user 2026-12-09, assets/heroes/YueZheng → tools/sprites/yuezheng_v2.py):
+  // cell 260 × 170, root (130, 155), idle body 78 px, not pixelated · the old VFX strips (yuezheng_s1/s2/ult.py) are
+  // kept and re-timed; S1 / S2 offsets moved to the new shield (S1 +22 px forward, 11 px up; S2 +5 px)
   'hero-yuezheng.png': {
-    cols: 16, rows: 8, cellW: 260, cellH: 170, pixelated: true,
+    cols: 28, rows: 8, cellW: 260, cellH: 170,
     anchors: { feet: [0, 27.25], bodyCenter: [0, -20] },
     anims: {
-      idle: { row: 0, frames: 6 },
-      walk: { row: 1, frames: 8, ms: 80, pace: runPace(8, 80) },
-      hurt: { row: 2, frames: 4 },
-      // ready → raise the dao (F2–F3) → slash extended F4 = damage → recover to the shield stance
-      attack: { row: 3, frames: 7, ms: 95, events: { DAMAGE: 3, RECOVERY_START: 5 } },
-      die: { row: 4, frames: 6, ms: 120 },
-      // S1 Iron Wall Taunt — Timeline Sync Sheet (tools/sprites/yuezheng_s1.py, 60 FPS T000–T059 = 1.00 s):
-      // A ready / brace C01–C02 · B anticipation C03–C05 (C05 held T020–T025) · C activation C06 held T026–T035 —
-      // main VFX spawns T026, taunt + damage reduction T030 (DAMAGE at step 5.4) · D hold C07 T036–T047 · E recovery
-      // C08–C10 from T048 · feet planted, no travel · shake 2 px, no hit-stop
+      idle: { row: 0, frames: 18, ms: 120 },
+      walk: { row: 1, frames: 17, ms: 45, pace: runPace(17, 45) },
+      hurt: { row: 2, frames: 14, ms: 35 },
+      die: { row: 3, frames: 26, ms: 60 },
+      // stance → wind-up → thrust = damage (0.20 s) → pull back → stance · 0.65 s
+      attack: { row: 4, frames: 19, ms: 34, events: { DAMAGE: 6, RECOVERY_START: 10 } },
+      // S1 Iron Wall Taunt: brace → shield thrust (VFX 0.24 s) → shield out = taunt + damage reduction (0.27 s) → held →
+      // stance · 0.92 s (was 1.00 s)
       skill: {
-        row: 5, frames: 10, ms: 100,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [100, 100, 83, 50, 100, 167, 200, 67, 67, 66],
-        events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 4, SKILL_ACTIVATE: 5, VFX_SPAWN: 5, DAMAGE: 5.4, IMPACT: 5.4, RECOVERY_START: 7,
-        },
+        row: 5, frames: 24,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+        steps: [34, 34, 34, 34, 34, 34, 34, 34, 45, 45, 45, 45, 45, 45, 45, 45, 45, 34, 34, 34, 34, 34, 34, 34],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 6, SKILL_ACTIVATE: 7, VFX_SPAWN: 7, DAMAGE: 8, IMPACT: 8, RECOVERY_START: 17 },
         impact: { hitStopMs: 0, shakePx: 2, shakeMs: 50 },
       },
-      // S2 Tiger Gate Ram — Timeline Sync Sheet (tools/sprites/yuezheng_s2.py, 60 FPS T000–T051 = 0.87 s):
-      // A ready C01–C02 · B load C03–C04 (C04 = anticipation T014) · C charge C05–C07 from T018 (rush + main VFX) ·
-      // D collision C08 held T032–T037 = damage + interrupt + knockback + stun, impact at the contact point ·
-      // E push-through C09 · F recovery C10–C12 from T044 · shake up to 8 px peaking T036, no hit-stop
+      // S2 Tiger Gate Ram: stance → wind-up → bash (VFX 0.16 s, the engine dashes at cast start) → shield out = contact
+      // 0.28 s (damage + interrupt + knockback + stun) → stance · 0.64 s (was 0.87 s)
       skill2: {
-        row: 6, frames: 12, ms: 80, move: 4,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-        steps: [67, 67, 100, 67, 67, 50, 117, 100, 100, 50, 50, 32],
-        events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 3, STRIKE_START: 4, VFX_SPAWN: 4, DAMAGE: 7, IMPACT: 7, RECOVERY_START: 9,
-        },
+        row: 6, frames: 15, move: 4,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        steps: [40, 40, 40, 40, 60, 60, 40, 40, 40, 40, 40, 40, 40, 40, 40],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 3, STRIKE_START: 4, VFX_SPAWN: 4, DAMAGE: 6, IMPACT: 6, RECOVERY_START: 10 },
         impact: { hitStopMs: 0, shakePx: 7, shakeMs: 130 },
       },
-      // Ult Mountain Seal Bastion — Timeline Sync Sheet (tools/sprites/yuezheng_ult.py, 60 FPS T000–T131 = 2.20 s):
-      // A guard C01–C03 · B shield raise C04–C06 · C charge from T040 (C06 → C07 overhead at T056, held to T095;
-      // charge VFX peak T068–T078) · E descent C08–C10 T096–T099 · F GROUND CONTACT C11 T100 = master sync (interrupt +
-      // shields + taunt, impact VFX held to T130) · G impact sustain + field rise · field loop from T118 · H recovery C14 T122
+      // Ult Mountain Seal Bastion: shield up → overhead held through the charge (CHARGE_START 0.40 s, the charge VFX runs
+      // its full 0.87 s) → slam → ground contact 1.45 s = master sync (interrupt + shields + taunt, impact + field) →
+      // planted → rise · 2.09 s (was 2.20 s)
       ult: {
-        row: 7, frames: 16, ms: 90,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-        steps: [133,  83,  83,  133,  133,  367,  667,  17,  33,  17,  167,  100,  100,  67,  50,  50],
-        events: {
-          CAST_START: 0, CHARGE_START: 5.273, CHARGE_PEAK: 6.3, STRIKE_START: 7, DAMAGE: 10, IMPACT: 10,
-          RECOVERY_START: 13,
-        },
+        row: 7, frames: 28,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+        steps: [133, 134, 133, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 50, 50, 50, 50, 50, 50, 50, 50, 50, 40, 40, 40, 40, 40, 40],
+        events: { CAST_START: 0, CHARGE_START: 3, CHARGE_PEAK: 7, STRIKE_START: 13, DAMAGE: 14, IMPACT: 14, RECOVERY_START: 22 },
         impact: { hitStopMs: 0, shakePx: 10, shakeMs: 200, flashMs: 120 },
       },
     },
@@ -2631,19 +2619,19 @@ export const FX: Record<string, FxDef> = {
   // 14 px in front of the shield, peak T032 — not enemy damage
   'yz-s1-main': {
     file: 'fx-yuezheng-s1-main.png', frames: 17, w: 79, h: 101, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
-    pivot: [0.496, 0.4975], dx: 53.75, dy: -9.62, scale: 1 / 1.5, pixelated: true,
+    pivot: [0.496, 0.4975], dx: 81.25, dy: -23.37, scale: 1 / 1.5, pixelated: true,
   },
   'yz-s1-impact': {
     particles: ['sparks'],
     file: 'fx-yuezheng-s1-impact.png', frames: 11, w: 70, h: 69, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
-    pivot: [0.5008, 0.4949], dx: 71.25, dy: -9.62, scale: 1 / 1.5, pixelated: true,
+    pivot: [0.5008, 0.4949], dx: 98.75, dy: -23.37, scale: 1 / 1.5, pixelated: true,
   },
   // Yue Zheng S2 Tiger Gate Ram (tools/sprites/yuezheng_s2.py), sync-sheet order at 30 FPS, atlas px: the shield wave
   // rides with Yue Zheng in front of him (pivot = feet; the engine's CHARGE relocation happens at cast start) · the
   // collision burst plays on the target, on the side Yue Zheng hits from (−0.25 cell)
   'yz-s2-main': {
     file: 'fx-yuezheng-s2-main.png', frames: 15, w: 119, h: 96, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
-    pivot: [0.3519, 0.7271], dx: 0, dy: 27.25, scale: 1 / 1.5, pixelated: true,
+    pivot: [0.3519, 0.7271], dx: 6.25, dy: 27.25, scale: 1 / 1.5, pixelated: true,
   },
   // Mo Ye S1 Orchid Sever (tools/sprites/moye_s1.py): tracks baked in sync-sheet order at 30 FPS, atlas px, on the
   // TARGET (dx toward Mo Ye): main = the cut on the enemy's body centre from hit 1 (crescent of the big blade → the

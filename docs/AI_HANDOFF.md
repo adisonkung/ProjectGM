@@ -1,5 +1,14 @@
 # Current Development State
 
+## Yue Zheng painted rework — Claude, 2026-12-09
+
+The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.
+- `python3 -I tools/sprites/yuezheng_v2.py` bakes the new atlas: 28 × 8 cells of 260 × 170, not pixelated.
+- The old VFX are re-timed, and the S1 / S2 offsets are moved to the new shield.
+- Timing: S1 0.92 s, S2 0.64 s, Ult 2.09 s (contact at 1.45 s).
+- The kit is unchanged. There was no new UI art in this set.
+- Run `npm run sprites:optimize`, then restore `fx-fo-p2-loop`.
+
 ## Tang Xun painted rework — Claude, 2026-12-09
 
 The user sent new Tang Xun sheets in iloveimg-compressed_33.zip: idle, run, hurt, death, basic attack, S1, S2, portrait, banner and cut-in. They are stored in `assets/heroes/TangXun/`; do not edit them.
