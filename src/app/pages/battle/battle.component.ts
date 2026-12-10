@@ -890,17 +890,16 @@ export class BattleComponent implements OnDestroy {
 
     this.showBanner(win ? 'ชนะ!' : this.engine.result === 'timeout' ? 'หมดเวลา' : 'พ่ายแพ้…', BattleComponent.OUTRO_MS * this.speed());
     if (win) {
-      const swing = () => {
-        const anims = { ...this.anims() };
-        for (const u of this.engine.units) {
-          if (!isPlayerUnit(u) || !u.alive || !u.visible) continue;
-          this.facing.set(u.id, false);
-          anims[u.id] = { anim: 'attack', key: ++this.animKey, force: true };
-        }
-        this.anims.set(anims);
-        this.snapshot();
-      };
-      this.endTimers.push(setTimeout(swing, 350), setTimeout(swing, 1350));
+      // stage cleared: the survivors simply stand in idle facing forward (user 2026-12-10: no victory swings)
+      const anims = { ...this.anims() };
+      for (const u of this.engine.units) {
+        if (!isPlayerUnit(u) || !u.alive || !u.visible) continue;
+        this.facing.set(u.id, false);
+        this.movingUntil.delete(u.id); // the loop stops here: a walk still flagged would run on the spot
+        anims[u.id] = { anim: 'idle', key: ++this.animKey, force: true };
+      }
+      this.anims.set(anims);
+      this.snapshot();
     }
     this.endTimers.push(setTimeout(() => this.finish(), BattleComponent.OUTRO_MS));
   }
