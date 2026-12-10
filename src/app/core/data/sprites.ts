@@ -149,7 +149,9 @@ export interface SheetDef {
   fieldFx?: { start?: string; loop: string; end?: string; residual?: string;
     /** Defer loop playback until the formation finishes; default preserves existing overlays. */
     loopAfterStart?: boolean;
-    wave?: { rain: string; impact: string; leadMs: number; impactCells?: boolean } };
+    wave?: { rain: string; impact: string; leadMs: number; impactCells?: boolean;
+      /** rain loops for the whole field (one shower) instead of one wave per pulse */ loop?: boolean;
+      /** impact bursts per pulse (rotating cells); default all cells */ impactPerPulse?: number } };
   /** กระสุน (คีย์ของ FX) ของการยิงแต่ละแบบ · an array = one per shot of a multi-shot skill (repeat hit i; the last
    * entry repeats) — e.g. two rapid bolts then the final piercing shot */
   projectile?: Partial<Record<'attack' | SkillKind, string | string[]>>;
@@ -527,9 +529,9 @@ export const SHEETS: Record<string, SheetDef> = {
   // Supplied base clips, S1, S2 and Ultimate; original baked normal-attack FX remain intact.
   // User 2026-10-20: retain the original baked basic slash/flash, no destructive separation.
   'hero-vaelric.png': {
-    cols: 25, rows: 8, cellW: 260, cellH: 170, pixelated: true,
+    cols: 28, rows: 8, cellW: 260, cellH: 170, pixelated: true,
     anims: {
-      idle: { row: 0, frames: 25, ms: 85 }, walk: { row: 1, frames: 25, ms: 92, cycles: 4, pace: runPace(25, 92, 4) },
+      idle: { row: 0, frames: 28, ms: 85 }, walk: { row: 1, frames: 25, ms: 92, cycles: 4, pace: runPace(25, 92, 4) },
       hurt: { row: 2, frames: 25, ms: 25 }, die: { row: 4, frames: 25, ms: 65 },
       attack: { row: 3, frames: 25, ms: 35, events: { DAMAGE: 8, IMPACT: 8, RECOVERY_START: 15 } },
       // Supplied S1, provisional review: F8 is held for the complete 300ms timed dash; F9 starts on arrival.
@@ -636,7 +638,7 @@ export const SHEETS: Record<string, SheetDef> = {
     fx: { skill: ['sy2-s1-charge', 'sw-s1-impact'], skill2: ['sy2-s2-aura', 'sy2-s2-release', 'sw-s2-impact'],
       ult: ['sw-ult-charge', 'sw-ult-ascent'] },
     fieldFx: { start: 'sw-ult-field-start', loop: 'sw-ult-field-loop', residual: 'sw-ult-residual',
-      wave: { rain: 'sw-ult-rain', impact: 'sw-ult-impact', leadMs: 800, impactCells: true } },
+      wave: { rain: 'sw-ult-rain', impact: 'sw-ult-impact', leadMs: 0, impactCells: true, loop: true, impactPerPulse: 2 } },
     statusFx: { root: { start: 'sw-s2-root-start', loop: 'sw-s2-root-loop' } },
   },
   // ศัตรู: แผ่นของมอนสเตอร์สร้างจาก MONSTERS[*].animation ด้านล่าง (monsterSheet) ไม่ต้องเขียนซ้ำที่นี่

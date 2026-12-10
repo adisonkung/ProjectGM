@@ -70,7 +70,7 @@ describe('Sylvara painted rework (2026-12-10) and provisional skill slots', () =
     expect(sh.projectile!.skill).toBe('sw-s1-projectile');
     expect(sh.fx!.skill).toEqual(['sy2-s1-charge', 'sw-s1-impact']);
     expect(sh.fx!.skill2).toEqual(['sy2-s2-aura', 'sy2-s2-release', 'sw-s2-impact']);
-    expect(sh.fieldFx!.wave!.leadMs).toBe(800);
+    expect(sh.fieldFx!.wave).toEqual(jasmine.objectContaining({ rain: 'sw-ult-rain', loop: true, impactPerPulse: 2 }));
     expect(Object.keys(FX).filter(k => k.startsWith('sw-')).sort()).toEqual(['sw-basic-arrow', 'sw-s1-impact', 'sw-s1-projectile',
       'sw-s2-impact', 'sw-s2-projectile', 'sw-s2-root-loop', 'sw-s2-root-start',
       'sw-ult-ascent', 'sw-ult-charge', 'sw-ult-field-loop', 'sw-ult-field-start', 'sw-ult-impact', 'sw-ult-rain', 'sw-ult-residual']);
@@ -510,10 +510,10 @@ describe('Elira supplied base and pending production', () => {
 
 
 describe('Vaelric supplied base art and pending skill production', () => {
-  it('keeps all 25 base poses and explicit user-approved baked basic FX, without registering missing assets', () => {
+  it('keeps the 28-frame idle (user 2026-12-10), all 25 other base poses and explicit user-approved baked basic FX, without registering missing assets', () => {
     const sh = SHEETS['hero-vaelric.png'];
-    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([25, 8, 260, 170]);
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => sh.anims[k]!.frames)).toEqual([25,25,25,25,25]);
+    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([28, 8, 260, 170]);
+    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => sh.anims[k]!.frames)).toEqual([28,25,25,25,25]);
     expect(HERO_ART['vaelric']).toEqual({ portrait: 'portraits/vaelric.webp', s1: 'skills/vaelric-s1.webp',
       s2: 'skills/vaelric-s2.webp', ult: 'skills/vaelric-ult.webp', banner: 'banners/vaelric.webp' });
     expect(Object.keys(FX).filter(k => k.startsWith('vn-s')).sort()).toEqual(['vn-s1-impact', 'vn-s1-loop', 'vn-s1-main', 'vn-s2-impact-1', 'vn-s2-impact-2', 'vn-s2-impact-3']);

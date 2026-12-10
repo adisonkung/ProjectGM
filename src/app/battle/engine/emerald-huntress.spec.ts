@@ -132,7 +132,7 @@ describe('Sylvara Windwhisper — Emerald Huntress, Phase A', () => {
     expect(b.foes.every(f => f.hp < 1e6)).toBeTrue();
   });
 
-  it('Ult activates once with no projectile damage or burst, then hits exactly five times per occupant', () => {
+  it('Ult activates once with no projectile damage or burst, then hits twelve quick times per occupant (one continuous shower)', () => {
     const b = battle(1);
     b.caster.mana = 100;
     b.e.skills.use(b.caster, 'ult', kit().ult, b.foes[0]);
@@ -142,9 +142,9 @@ describe('Sylvara Windwhisper — Emerald Huntress, Phase A', () => {
     expect(launch.some(e => e.type === 'damage' || e.type === 'projectile')).toBeFalse();
     expect(b.foes[0].hp).toBe(1e6);
     const mana = b.caster.mana;
-    b.run(5);
+    b.run(3);
     const rain = b.e.drainEvents();
-    expect(rain.filter(e => e.type === 'damage' && e.dst === b.foes[0].id).length).toBe(5);
+    expect(rain.filter(e => e.type === 'damage' && e.dst === b.foes[0].id).length).toBe(12);
     expect(rain.filter(e => e.type === 'FIELD_ENDED' && e.reason === 'EXPIRED').length).toBe(1);
     expect(b.e.fields.active.length).toBe(0);
     expect(b.caster.mana).toBe(mana);
@@ -180,7 +180,7 @@ describe('Sylvara Windwhisper — Emerald Huntress, Phase A', () => {
     b.place(b.foes[1], { r: 2, c: 10 });
     b.run(4);
     expect(b.foes[1].hp).toBe(hp);
-    expect(b.e.drainEvents().filter(e => e.type === 'damage' && e.dst === b.foes[3].id).length).toBe(5);
+    expect(b.e.drainEvents().filter(e => e.type === 'damage' && e.dst === b.foes[3].id).length).toBe(12);
   });
 
   it('rain continues after the aimed target dies, cancels on source death and clears between encounters', () => {
@@ -209,7 +209,7 @@ describe('Sylvara Windwhisper — Emerald Huntress, Phase A', () => {
     expect(kit().ult.effects[0].type).toBe('FIELD');
   });
 
-  it('AI counts the real rectangle, and rank damage scales all five pulses without changing area or duration', () => {
+  it('AI counts the real rectangle, and rank damage scales all twelve pulses without changing area or duration', () => {
     const b = battle(3);
     b.place(b.foes[0], { r: 0, c: 6 });
     b.place(b.foes[1], { r: 1, c: 11 });
@@ -220,10 +220,10 @@ describe('Sylvara Windwhisper — Emerald Huntress, Phase A', () => {
     const field = r5.ult.effects[0];
     if (field.type !== 'FIELD') throw new Error('Missing rain field');
     expect(field.field.area).toBe('RECT_3X2');
-    expect(field.field.duration / field.field.interval).toBe(5);
+    expect(field.field.duration / field.field.interval).toBe(12);
     const damage = field.field.effects[0];
     if (damage.type !== 'DAMAGE') throw new Error('Missing pulse damage');
-    expect(damage.primary).toBeGreaterThan(0.6);
+    expect(damage.primary).toBeGreaterThan(0.25);
     expect(JSON.stringify(kit())).toBe(snapshot);
     expect(skillLines(r5.ult).some(l => l.includes('3×2'))).toBeTrue();
     const root = r5.skill2.effects.find(e => e.type === 'APPLY_STATUS');

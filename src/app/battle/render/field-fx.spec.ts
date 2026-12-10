@@ -47,50 +47,46 @@ describe('generic field visual lifecycle', () => {
     expect(s.player.positions(0).size).toBe(0);
   });
 
-  it('does not expire old effects or lead field pulses during an exclusive action', () => {
+  it('does not expire old effects during an exclusive action', () => {
     const s = scene();
-    s.player.handle({ ...start, area: 'RECT_3X2', duration: 5, interval: 1 }, 'hero-sylvara.png', 0, 0);
+    s.player.handle({ ...start, area: 'RECT_3X2', duration: 3, interval: 0.25 }, 'hero-sylvara.png', 0, 0);
     const shown = [...s.shown.keys()];
     s.player.hold(3, 999);
     s.player.advance(3.1);
-    expect(s.spawned).not.toContain('sw-ult-rain');
     for (const id of shown) expect(s.shown.has(id)).toBeTrue();
-    s.player.advance(3.3);
-    expect(s.spawned).toContain('sw-ult-rain');
+    expect(s.spawned.filter(n => n === 'sw-ult-rain').length).toBe(1);
   });
 
-  it('leads exactly five rain waves and renders each authoritative pulse once on the fixed six cells', () => {
+  it('plays one looping rain shower for the whole field and rotates two impacts per authoritative pulse', () => {
     const s = scene();
-    const field: FieldLifecycleEvent = { ...start, area: 'RECT_3X2', duration: 5, interval: 1 };
+    const field: FieldLifecycleEvent = { ...start, area: 'RECT_3X2', duration: 3, interval: 0.25 };
     s.player.handle(field, 'hero-sylvara.png', 16, 0);
-    s.player.advance(0.19);
-    expect(s.spawned.filter(n => n === 'sw-ult-rain').length).toBe(0);
-    for (let index = 0; index < 5; index++) {
-      s.player.advance(index + 0.2);
+    expect([...s.shown.values()].filter(f => f.name === 'sw-ult-rain')).toEqual([{ name: 'sw-ult-rain', loop: true }]);
+    for (let index = 0; index < 12; index++) {
+      s.player.advance(index * 0.25 + 0.2);
       const pulse: FieldLifecycleEvent = { ...field, type: 'FIELD_PULSED', index };
-      s.player.handle(pulse, undefined, 999, index + 1);
-      s.player.handle(pulse, undefined, 999, index + 1);
+      s.player.handle(pulse, undefined, 999, (index + 1) * 0.25);
+      s.player.handle(pulse, undefined, 999, (index + 1) * 0.25);
     }
-    expect(s.spawned.filter(n => n === 'sw-ult-rain').length).toBe(5);
-    expect(s.spawned.filter(n => n === 'sw-ult-impact').length).toBe(30);
-    s.player.handle({ ...field, type: 'FIELD_ENDED', reason: 'EXPIRED' }, undefined, 999, 5);
+    expect(s.spawned.filter(n => n === 'sw-ult-rain').length).toBe(1);
+    expect(s.spawned.filter(n => n === 'sw-ult-impact').length).toBe(24);
+    s.player.handle({ ...field, type: 'FIELD_ENDED', reason: 'EXPIRED' }, undefined, 999, 3);
+    expect([...s.shown.values()].some(f => f.name === 'sw-ult-rain')).toBeFalse();
     expect(s.spawned.filter(n => n === 'sw-ult-residual').length).toBe(1);
     const positions = [...s.player.positions(20).values()];
-    expect(positions).toContain({ r: 1, c: 4 });
-    expect(positions).toContain({ r: 2, c: 6 });
+    expect(positions).toContain({ r: 1.5, c: 5 }); // residual on the field centre, fixed world cell
     s.player.advance(7);
     expect(s.shown.size).toBe(0);
-    expect(s.spawned.filter(n => n === 'sw-ult-rain').length).toBe(5);
   });
 
-  it('cancels a falling wave and pending waves on source death, stage clear or reset', () => {
+  it('cancels the falling shower on source death, stage clear or reset', () => {
     for (const reason of ['SOURCE_DIED', 'CLEARED'] as const) {
       const s = scene();
-      const field: FieldLifecycleEvent = { ...start, area: 'RECT_3X2', duration: 5, interval: 1 };
+      const field: FieldLifecycleEvent = { ...start, area: 'RECT_3X2', duration: 3, interval: 0.25 };
       s.player.handle(field, 'hero-sylvara.png', 0, 0);
-      s.player.advance(0.6);
+      s.player.advance(0.1);
       expect(s.spawned).toContain('sw-ult-rain');
-      s.player.handle({ ...field, type: 'FIELD_ENDED', reason }, undefined, 0, 0.7);
+      s.player.handle({ ...field, type: 'FIELD_ENDED', reason }, undefined, 0, 0.2);
       s.player.advance(20);
       expect(s.shown.size).toBe(0);
       expect(s.spawned.filter(n => n === 'sw-ult-rain').length).toBe(1);

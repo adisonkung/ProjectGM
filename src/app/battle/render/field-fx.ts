@@ -38,8 +38,10 @@ export class FieldFxPlayback {
       const center = e.area === 'RECT_3X2' ? rect3x2Center(e.at) : e.area === 'RECT_6X3' ? rect6x3Center(e.at) : e.at;
       const world = { r: center.r, c: origin + center.c };
       const loopAt = def.loopAfterStart && def.start && FX[def.start] ? clock + fxLength(FX[def.start]) : undefined;
+      // A looping rain (`wave.loop`) is one continuous shower for the field's whole life.
       const ids = [this.spawn(def.start, world, false, clock, e.fieldId),
-        loopAt == null ? this.spawn(def.loop, world, true, clock, e.fieldId) : undefined]
+        loopAt == null ? this.spawn(def.loop, world, true, clock, e.fieldId) : undefined,
+        def.wave?.loop ? this.spawn(def.wave.rain, world, true, clock, e.fieldId) : undefined]
         .filter((id): id is number => id != null);
       this.fields.set(e.fieldId, { sprite, world, ids, started: clock, interval: e.interval ?? 0,
         duration: e.duration, loopAt, nextRain: 1, pulses: new Set(), area: e.area });
@@ -50,9 +52,12 @@ export class FieldFxPlayback {
       if (e.type === 'FIELD_PULSED') {
         if (field.pulses.has(e.index)) return;
         field.pulses.add(e.index);
-        const cells = def?.wave?.impactCells && field.area === 'RECT_3X2'
+        let cells = def?.wave?.impactCells && field.area === 'RECT_3X2'
           ? [-0.5, 0.5].flatMap(dr => [-1, 0, 1].map(dc => ({ r: field.world.r + dr, c: field.world.c + dc })))
           : [field.world];
+        // Fast pulses: a few cells per pulse, rotating, so every cell keeps flashing without stacking dozens of bursts.
+        const per = def?.wave?.impactPerPulse;
+        if (per && per < cells.length) cells = Array.from({ length: per }, (_, j) => cells[(e.index * 5 + j * 3) % cells.length]);
         for (const cell of cells) this.spawn(def?.wave?.impact, cell, false, clock, e.fieldId);
         return;
       }
@@ -75,7 +80,7 @@ export class FieldFxPlayback {
         f.loopAt = undefined;
       }
       const wave = SHEETS[f.sprite]?.fieldFx?.wave;
-      if (!wave || f.interval <= 0) continue;
+      if (!wave || wave.loop || f.interval <= 0) continue;
       while (f.nextRain * f.interval <= f.duration + 1e-9 &&
         f.started + f.nextRain * f.interval - wave.leadMs / 1000 <= clock + 1e-9) {
         this.spawn(wave.rain, f.world, false, clock, fieldId);

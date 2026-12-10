@@ -16,6 +16,13 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Vaelric idle v2 + Sylvara continuous arrow rain — Claude, 2026-12-10
+
+User Vaelric_Nocthar-idle-trimmed.zip: the old idle shook and swayed side to side; and Sylvara's Ult rain came in separate sets with damage spaced too far apart.
+- **Vaelric idle:** source `assets/heroes/VaelricV2/idle.png` (8 × 7 of 512, 55 frames, already registered). `python3 tools/sprites/vaelric_idle_v2.py` (run after `vaelric.py` / `vaelric_ult.py`) bakes every second frame (28) with ONE shared scale/offset (body 77 px, feet 154, alpha cut 96 for the pixelated sheet) into row 0 and widens the atlas to 28 cols; other rows untouched. `idle: 28 × 85 ms`.
+- **Sylvara Ult = one shower:** FIELD 3 × 2 now lasts 3 s with 12 pulses every 0.25 s at 25 % each (same 300 % total as the old five 60 % waves). `fieldFx.wave.loop` (new, generic) spawns the rain as one loop for the field's whole life (removed at expiry / cancel); `wave.impactPerPulse` 2 = two rotating cell bursts per pulse instead of six. `python3 tools/sprites/sylvara_ult_rain_loop.py` re-renders `fx-sylvara-ult-rain.png` as a seamless 48-frame loop of 44 drops; the falling-arrow source is gone, so the eight arrow stages are lifted out of the old strip once and cached in `tools/sprites/sylvara_ult_rain_stages.png`.
+- Specs: `emerald-huntress`, `field-fx`, `skill-review`, `sprite-lab`, `roster-remodel`. Karma 1324/1324.
+
 ## Sylvara painted rework + S1/S2 VFX — Claude, 2026-12-10
 
 User iloveimg-compressed_38.zip: new painted Sylvara sheets. The user asked for extra VFX on S1 and S2 so they don't look like the basic attack (the supplied `skill1.png` is the same file as `basic_attack.png`).

@@ -254,7 +254,7 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
   },
   // Sylvara Windwhisper — The Emerald Huntress (user 2026-10-17). Phase A values, not final balance.
   sylvara: {
-    id: 'sylvara', cls: 'archer', identity: 'Ranged DPS · Precision Shot · Root Setup · Five-wave Arrow Rain',
+    id: 'sylvara', cls: 'archer', identity: 'Ranged DPS · Precision Shot · Root Setup · Continuous Arrow Rain',
     kit: {
       attack: archer.attack,
       skill: {
@@ -275,10 +275,11 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
       ult: {
         ...archer.ult, name: 'ฝนศรมรกต', label: 'Emerald Skyfall',
         target: 'CLUSTER', fallback: ['NEAREST_ENEMY'], delivery: 'INSTANT',
-        // One visual ascent, then activation and five independent area pulses; no launch burst.
+        // One visual ascent, then one continuous shower (user 2026-12-10): 12 quick pulses over 3 s,
+        // 25 % each = the same 300 % total as the old five 60 % waves; no launch burst.
         effects: [{ type: 'FIELD', field: {
-          area: 'RECT_3X2', duration: 5, interval: 1,
-          effects: [{ type: 'DAMAGE', area: 'RECT_3X2', primary: 0.6, secondary: 0.6, damageType: 'PHYSICAL' }],
+          area: 'RECT_3X2', duration: 3, interval: 0.25,
+          effects: [{ type: 'DAMAGE', area: 'RECT_3X2', primary: 0.25, secondary: 0.25, damageType: 'PHYSICAL' }],
         } }],
         ai: { tier: 'HIGH_VALUE', minTargets: 1, countArea: 'RECT_3X2' },
       },

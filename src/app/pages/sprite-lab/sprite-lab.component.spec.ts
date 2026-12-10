@@ -85,7 +85,7 @@ describe('Sprite lab projectile area and status-owned Root review', () => {
     expect(lab.projectiles()).toEqual([]);
   }));
 
-  it('Ult shows one ascent, five rain waves and thirty cell impacts, then cleans the field and residue', fakeAsync(() => {
+  it('Ult shows one ascent, one continuous rain shower and rotating cell impacts, then cleans the field and residue', fakeAsync(() => {
     const lab = fixture.componentInstance;
     lab.play('ult');
     tick(701);
@@ -94,14 +94,15 @@ describe('Sprite lab projectile area and status-owned Root review', () => {
     expect(lab.projectiles()).toEqual([]);
     tick(500);
     expect(lab.fx().some(f => f.name === 'sw-ult-field-loop' && f.managed && f.loop)).toBeTrue();
+    expect(lab.fx().filter(f => f.name === 'sw-ult-rain' && f.loop).length).toBe(1);
     expect(lab.floats()).toEqual([]);
     for (let i = 0; i < 5; i++) {
-      tick(i === 0 ? 600 : 1000);
+      tick(500);
       expect(lab.fx().filter(f => f.name === 'sw-ult-rain').length).toBe(1);
     }
-    tick(400);
-    expect(lab.log().filter(l => l.text.startsWith('FIELD_PULSED')).length).toBe(5);
-    expect(lab.fx().filter(f => f.name === 'sw-ult-impact').length).toBe(6);
+    tick(600);
+    expect(lab.log().filter(l => l.text.startsWith('FIELD_PULSED')).length).toBe(12);
+    expect(lab.fx().some(f => f.name === 'sw-ult-rain')).toBeFalse();
     expect(lab.fx().some(f => f.name === 'sw-ult-field-loop')).toBeFalse();
     tick(1000);
     expect(lab.fx()).toEqual([]);
