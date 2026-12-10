@@ -15,7 +15,7 @@ Sources (palette PNG, cells in reading order, every sheet faces right):
   Kael-ultimate.png 1024 · 8 × 7 · ready → raise F10–F15 (charge, held) → slash 1 F16–F21 (painted arc) → back F22–F33
                      → slash 2, a full circle F34–F41 (the X wave leaves at F38) → stance F42–F55
 The painted arcs stay (they are the slash trails). Scale into idle space (SIFT vs idle F0, cross-checked by the body
-height and sheet to sheet): hurt 0.86 · death 0.87 · run 1.84 · basic 3.97 · S1 1.70 · S2 7.27 · Ult 1.69.
+height and sheet to sheet): hurt 0.86 · death 0.87 · run 1.84 · basic 3.97 · S1 1.70 · S2 6.7 · Ult 1.69.
 """
 import hashlib
 import itertools
@@ -36,7 +36,7 @@ K = BODY / IDLE_BODY
 SHEETS = {  # key → (file, cell, scale into idle space)
     'idle': ('Kael-idle.png', 512, 1.0), 'run': ('Kael-run.png', 512, 1.84), 'hurt': ('Kael-hurt.png', 512, 0.86),
     'death': ('Kael-death.png', 512, 0.87), 'atk': ('basic_attack.png', 400, 3.75), 's1': ('Kael-skill1.png', 1024, 1.70),
-    's2': ('kael_skill2.png', 250, 7.27), 'ult': ('Kael-ultimate.png', 1024, 1.69),
+    's2': ('kael_skill2.png', 250, 6.7), 'ult': ('Kael-ultimate.png', 1024, 1.69),
 }
 SPECKS = {}
 
@@ -165,7 +165,12 @@ def to_cell(im, s, fx, fy):
     f = im.astype(np.float32) / 255
     f[:, :, :3] *= f[:, :, 3:4]
     n = int(round(im.shape[0] * s))
-    r = cv2.resize(f, (n, n), interpolation=cv2.INTER_AREA)
+    if s <= 1:
+        r = cv2.resize(f, (n, n), interpolation=cv2.INTER_AREA)
+    else:  # the S2 sheet is drawn small (250 px cells) and has to be enlarged: Lanczos + a light unsharp mask
+        r = np.clip(cv2.resize(f, (n, n), interpolation=cv2.INTER_LANCZOS4), 0, 1)
+        r = np.clip(r + 0.6 * (r - cv2.GaussianBlur(r, (0, 0), 0.8)), 0, 1)
+        r[:, :, :3] = np.minimum(r[:, :, :3], r[:, :, 3:4])
     out = np.zeros((CH, CW, 4), np.float32)
     ox, oy = int(round(ROOT[0] - fx * s)), int(round(ROOT[1] - fy * s))
     xa, ya, xb, yb = max(0, ox), max(0, oy), min(CW, ox + n), min(CH, oy + n)
