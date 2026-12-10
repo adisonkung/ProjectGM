@@ -11,7 +11,7 @@ Sources (palette PNG, cells in reading order, every sheet faces right):
   Kael-death.png     512 · 8 × 7 · stagger → kneel F22–F41 → collapse F42–F44
   basic_attack.png   400 · 5 × 5 · 22 frames: raise F0–F5 → cut F6–F7 (painted arc) → thrust held F8–F17 → stance
   Kael-skill1.png   1024 · 8 × 4 · 26 frames: raise F0–F7 → back F8–F13 → cut F14–F16 (painted arc) → stance
-  kael_skill2.png    250 · 8 × 7 · cut 1 F14–F19 (painted arc) → rise F24–F31 → cut 2 F30–F39 (painted arc) → stance
+  kael_skill2_hd.png 1024 · 8 × 7 · cut 1 F14–F19 (painted arc) → rise F24–F31 → cut 2 F30–F39 (painted arc) → stance
   Kael-ultimate.png 1024 · 8 × 7 · ready → raise F10–F15 (charge, held) → slash 1 F16–F21 (painted arc) → back F22–F33
                      → slash 2, a full circle F34–F41 (the X wave leaves at F38) → stance F42–F55
 The painted arcs stay (they are the slash trails). Scale into idle space (SIFT vs idle F0, cross-checked by the body
@@ -36,9 +36,12 @@ K = BODY / IDLE_BODY
 SHEETS = {  # key → (file, cell, scale into idle space)
     'idle': ('Kael-idle.png', 512, 1.0), 'run': ('Kael-run.png', 512, 1.84), 'hurt': ('Kael-hurt.png', 512, 0.86),
     'death': ('Kael-death.png', 512, 0.87), 'atk': ('basic_attack.png', 400, 3.75), 's1': ('Kael-skill1.png', 1024, 1.70),
-    's2': ('kael_skill2.png', 250, 6.7), 'ult': ('Kael-ultimate.png', 1024, 1.69),
+    's2': ('kael_skill2_hd.png', 1024, 1.6357), 'ult': ('Kael-ultimate.png', 1024, 1.69),
 }
 SPECKS = {}
+# feet x measured on the old 250 px copy of the S2 sheet (124.5 × 1024/250): feet()'s 6 px toe band only catches
+# one toe on the 1024 px sheet and would shift the whole row 21 px forward
+FEET_X = {'s2': 509.95}
 
 
 def cells(path: Path, cell: int) -> list:
@@ -167,7 +170,7 @@ def to_cell(im, s, fx, fy):
     n = int(round(im.shape[0] * s))
     if s <= 1:
         r = cv2.resize(f, (n, n), interpolation=cv2.INTER_AREA)
-    else:  # the S2 sheet is drawn small (250 px cells) and has to be enlarged: Lanczos + a light unsharp mask
+    else:  # a sheet drawn smaller than idle space has to be enlarged: Lanczos + a light unsharp mask
         r = np.clip(cv2.resize(f, (n, n), interpolation=cv2.INTER_LANCZOS4), 0, 1)
         r = np.clip(r + 0.6 * (r - cv2.GaussianBlur(r, (0, 0), 0.8)), 0, 1)
         r[:, :, :3] = np.minimum(r[:, :, :3], r[:, :, 3:4])
@@ -190,6 +193,8 @@ def main():
         hashes[file] = hashlib.sha256((src / file).read_bytes()).hexdigest()
         S[k] = cells(src / file, cell)
         ref[k] = (scale, *feet(S[k][0]))
+        if k in FEET_X:
+            ref[k] = (scale, FEET_X[k], ref[k][2])
     off = ref['idle'][1] - head_x(S['idle'][0])
     ref['run'] = (SHEETS['run'][2], head_x(S['run'][0]) + off / SHEETS['run'][2], max(feet(f)[1] for f in S['run'][:32]))
     built = {a: (*r.build(), ev) for a, (r, ev) in rows().items()}
