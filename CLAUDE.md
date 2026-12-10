@@ -163,7 +163,8 @@ User: the transition looked stuck / hung mid-air, and the party ran ahead and th
 - The regroup right after a run completes at once (no `minRegroupDuration` wait). `STORY_RULES.cameraLag` is 0.5 → 0 (the field stays, 0 = in step). `waveClearPause` is 0.75 → 0.45.
 - **Frozen poses:** `quiesce` clears `u.plant`. At `ADVANCE_STARTED` the battle page force-ends every living hero's clip, so a leap or held swing no longer slides across the run frozen in its pose; the walk cycle takes over.
 - **Stage clear (user 2026-12-10):** no victory swings. When the stage is won, every living hero is forced to idle, facing forward, and its walk flag is cleared so nobody runs on the spot while the game loop is stopped (`finishSoon`).
-- Specs: `stage-flow.spec.ts` (4 updated, new 4b, revive edge case uses a hero who cannot walk). Karma 1325/1325. Checked on `/battle?floor=1&mode=tower&render=dom`: heroes run, facing forward, and stop on their spots with the scrolling map.
+- Specs: `stage-flow.spec.ts` (4 updated, new 4b, revive edge case uses a hero who cannot walk). Karma 1325/1325.
+- **Mid-run lurch fix (user 2026-12-10, "ยังกระตุก"):** measured per frame in the browser. The jerk was the board's same-cell stacking offset (`BoardComponent.spread`, up to ±28 % of a cell): heroes running at different speeds crossed each other's cells, so the offset switched on and off and they lurched sideways or stalled. A unit that is `moving` is no longer grouped; it stacks once it stops. Per-frame velocity jitter in the first run dropped about 3× (mean 0.065 → 0.024 cells/s). This applies in combat too: walkers overlap while they pass through. Spec in `board.component.spec.ts`. Karma 1326/1326. Checked on `/battle?floor=1&mode=tower&render=dom`: heroes run, facing forward, and stop on their spots with the scrolling map.
 
 ## Wave transition: run ahead + scrolling map — Claude, 2026-12-06
 

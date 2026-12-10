@@ -316,12 +316,18 @@ export class BoardComponent {
    */
   readonly spread = computed(() => {
     const groups = new Map<number, UnitView[]>();
+    const out = new Map<number, [number, number, number, number]>();
     for (const u of this.units()) {
       if (!u.alive) continue;
+      // a unit walking through (the party run between waves, a step in combat) is not shoved aside: grouping it with
+      // whoever stands on the cell it crosses made both lurch sideways mid-run (user 2026-12-10). It stacks once it stops.
+      if (u.moving) {
+        out.set(u.id, [0, 0, 0, 0]);
+        continue;
+      }
       const k = Math.round(u.r) * 1000 + Math.round(u.c);
       groups.set(k, [...(groups.get(k) ?? []), u]);
     }
-    const out = new Map<number, [number, number, number, number]>();
     for (const list of groups.values()) {
       const n = list.length;
       list.forEach((u, i) => {

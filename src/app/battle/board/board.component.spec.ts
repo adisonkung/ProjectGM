@@ -130,4 +130,14 @@ describe('BoardComponent', () => {
     const state=board.st.get(9)!;expect(state.draw[0]).toBe(600);expect(state.prev).toEqual(state.cur);
   });
 
+  it('does not shove a unit walking through a shared cell aside: stacking applies once it stands still', () => {
+    const a: UnitView = { id: 1, name: 'A', cls: 'fighter', side: 'ally', r: 1, c: 3, hpPct: 100, manaPct: 0, shieldPct: 0, alive: true, taunt: false };
+    const b: UnitView = { ...a, id: 2, name: 'B', c: 3.2 };
+    fixture.componentRef.setInput('units', [a, b]);
+    expect(component.spread().get(1)![0]).not.toBe(0);     // both standing on cell 3: spread apart
+    fixture.componentRef.setInput('units', [a, { ...b, moving: true }]);
+    expect(component.spread().get(1)).toEqual([0, 0, 0, 0]);  // B runs through: nobody is shoved
+    expect(component.spread().get(2)).toEqual([0, 0, 0, 0]);
+  });
+
 });
