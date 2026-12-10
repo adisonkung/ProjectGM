@@ -1,0 +1,10 @@
+{
+  "source": "assets/ui/cutins/linxue-cutin.png",
+  "file": "public/ui/cutins/linxue-cutin.webp",
+  "w": 1899,
+  "h": 828,
+  "hero": "หลินเสวี่ย",
+  "skill": "พิธีคืนวสันต์",
+  "source_sha256": "25dd202d73256b7dc810cc0310faa2117d7dd932fc9a65840473bcb00ea087a5",
+  "runtime_sha256": "61d4e6316200e201684f7b447ae7ce5935588bd812b9e837d2755be269019ed2"
+}

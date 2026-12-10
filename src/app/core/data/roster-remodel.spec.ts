@@ -357,17 +357,18 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, painted motions)', () 
   });
 });
 
-/** Lin Xue — Lotus Spirit Physician (remodel #5): base sheet only, Healer class ids arranged to her skills */
-describe('Lin Xue (3★ Healer / Support, base sheet)', () => {
-  it('21 × 8 atlas 260 × 170: idle 3 · walk 6 · hurt 3 · cast 6 (lotus released F4) · die 5 · S1 10 · S2 10 · Ult 21 · upright lotus projectile', () => {
+/** Lin Xue — Lotus Spirit Physician: painted rework (user 2026-12-10, tools/sprites/linxue_v2.py), old VFX timeline */
+describe('Lin Xue (3★ Healer / Support, painted rework)', () => {
+  it('27 × 8 painted atlas 260 × 170: idle 18 · walk 27 · hurt 14 · die 27 · cast (lotus released 0.25 s) · upright lotus from the staff', () => {
     const sh = SHEETS['hero-linxue.png'];
-    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([21, 8, 260, 170]);
+    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([27, 8, 260, 170]);
+    expect(sh.pixelated).toBeFalsy();
     const a = sh.anims;
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 3], [1, 6], [2, 3], [3, 6], [4, 5]]);
-    expect(a.attack!.events!.DAMAGE).toBe(3);
-    expect([a.skill!.row, a.skill!.frames]).toEqual([5, 10]);
-    expect([a.skill2!.row, a.skill2!.frames]).toEqual([6, 10]);
-    expect([a.ult!.row, a.ult!.frames]).toEqual([7, 21]);
+    expect((['idle', 'walk', 'hurt', 'die', 'attack', 'skill', 'skill2', 'ult'] as const).map(k => a[k]!.row)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect((['idle', 'walk', 'hurt', 'die'] as const).map(k => a[k]!.frames)).toEqual([18, 27, 14, 27]);
+    const dmg = animEvents('hero-linxue.png', 'attack').find(x => x.event === 'DAMAGE')!.t;
+    expect(dmg).toBeCloseTo(0.25, 1);
+    expect(FX['linxue-lotus'].muzzle).toBeDefined();
     expect(sh.projectile!.attack).toBe('linxue-lotus');
     expect(FX['linxue-lotus'].noRotate).toBeTrue();
     expect(HERO_BY_ID['linxue']).toEqual(jasmine.objectContaining({ name: 'หลินเสวี่ย', cls: 'healer', star: 3, sprite: 'hero-linxue.png' }));
@@ -401,7 +402,7 @@ describe('Lin Xue (3★ Healer / Support, base sheet)', () => {
     expect(ev('VFX_SPAWN')).toEqual([24]);
     expect(ev('DAMAGE')).toEqual([25, 31]);
     expect(ev('RECOVERY_START')).toEqual([36]);
-    expect(Math.max(...clip.root!.map(k => Math.abs(k[1])))).toBeLessThanOrEqual(4);
+    expect(clip.root).toBeUndefined();
     expect(clip.impact).toBeUndefined();
     expect(fxFor('hero-linxue.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['lx-s1-bloom']);
     expect(fxFor('hero-linxue.png', 'skill', { on: 'impact', hit: 0 })).toEqual([]);
@@ -425,7 +426,7 @@ describe('Lin Xue (3★ Healer / Support, base sheet)', () => {
     expect(ev('VFX_SPAWN')).toEqual([20]);
     expect(ev('DAMAGE')).toEqual([30, 38, 48]);
     expect(ev('RECOVERY_START')).toEqual([54]);
-    expect(Math.max(...clip.root!.map(k => Math.abs(k[1])))).toBeLessThanOrEqual(6);
+    expect(clip.root).toBeUndefined();
     expect(clip.impact).toBeUndefined();
     expect(fxFor('hero-linxue.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['lx-s2-main']);
     expect(FX['lx-s2-main'].at).toBe('target');
@@ -454,8 +455,12 @@ describe('Lin Xue (3★ Healer / Support, base sheet)', () => {
     expect(ev('VFX_SPAWN')).toEqual([70]);
     expect(ev('DAMAGE')).toEqual([92, 104, 114]);
     expect(ev('RECOVERY_START')).toEqual([134]);
-    expect(Math.max(...clip.root!.map(k => Math.abs(k[1])))).toBeLessThanOrEqual(4);
+    expect(clip.root).toBeUndefined();
     expect(clip.impact).toBeUndefined();
+    // the motion is shorter than the old Ult: the staff-planted frame is held still (one step > 1 s), never looped
+    expect(Math.max(...clip.steps!)).toBeGreaterThan(1000);
+    const held = clip.seq![clip.steps!.indexOf(Math.max(...clip.steps!))];
+    expect(clip.seq!.filter(f => f === held).length).toBe(1);
     expect(fxFor('hero-linxue.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['lx-ult-charge']);
     expect(FX['lx-ult-charge'].at).toBe('self');
     expect(fxFor('hero-linxue.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['lx-ult-main']);

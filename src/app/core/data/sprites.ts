@@ -961,60 +961,50 @@ export const SHEETS: Record<string, SheetDef> = {
     },
   },
   'hero-linxue.png': {
-    // Lin Xue (Lotus Spirit Physician) base rows from the user's sheet (tools/sprites/linxue.py) — rows 6–7 reserved
-    cols: 21, rows: 8, cellW: 260, cellH: 170, pixelated: true,
+    // Lin Xue painted rework (tools/sprites/linxue_v2.py, user 2026-12-10). The old VFX keep their old timeline.
+    cols: 27, rows: 8, cellW: 260, cellH: 170,
     anchors: { feet: [0, 27.25], bodyCenter: [0, -22] },
     anims: {
-      idle: { row: 0, frames: 3, ms: 180 },
-      walk: { row: 1, frames: 6, ms: 90, pace: runPace(6, 90) },
-      hurt: { row: 2, frames: 3, ms: 110 },
-      // raise staff F1–F3 → lotus released F4 (projectile) → recover F5–F6
-      attack: { row: 3, frames: 6, ms: 85, events: { DAMAGE: 3, RECOVERY_START: 4 } },
-      die: { row: 4, frames: 5, ms: 140 },
-      // S1 Lotus Prayer — production Timeline Sync Sheet (tools/sprites/linxue_s1.py, 60 FPS T000–T044 ≈ 0.75 s):
-      // target / ready C01 (find lowest-HP ally T002, lock T006) · prayer C02–C04 (T008, peak T014) · release C05–C07
-      // (T018, staff / hand release point T022) · hold C08: Heal Burst spawns on the primary T024 → PRIMARY HEAL T025 →
-      // peak T027 → nearby check T030 → SPLASH HEAL T031 · recovery C09 (T036) · C10 · root ≤ 2 px · no shake / zoom
-      skill: {
-        row: 5, frames: 10, ms: 75,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [117, 50, 67, 67, 33, 33, 33, 200, 83, 67],
-        events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 3.0, STRIKE_START: 4.0, SKILL_ACTIVATE: 6.0, VFX_SPAWN: 7.0,
-          DAMAGE: [7.083, 7.583], RECOVERY_START: 8.0,
-        },
-        root: [[0.0, 0.0, 0], [4.0, 0.0, 0], [5.0, 1.0, 0], [6.0, 2.0, 0], [7.917, 2.0, 0], [8.0, 1.9, 0], [8.8, 0.8, 0], [10.0, 0.0, 0]],
+      idle: { row: 0, frames: 18, ms: 120,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+        steps: [120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
       },
-      // S2 Spirit Mend — production Timeline Sync Sheet (tools/sprites/linxue_s2.py, 60 FPS T000–T062 = 1.05 s):
-      // ready C01 (select T003, lock T008) · raise staff C02 (cast T010) · channel C03 · gather C04 (peak T017) · release
-      // C05 = Main VFX spawns ON the ally T020 (seal T024, sweep T028) → CLEANSE T030 · follow-through C06: heal burst
-      // T036 → EMERGENCY HEAL T038 → Qi Guard forms T044 → QI GUARD T048 → stabilise T052 · recovery C07 (T054) – C10 ·
-      // root <= 4 px · no impact VFX, no shake / zoom
-      skill2: {
-        row: 6, frames: 10, ms: 105,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [150, 67, 67, 50, 267, 300, 50, 33, 33, 33],
-        events: {
-          CAST_START: 0, STRIKE_START: 1.25, ANTICIPATION_PEAK: 3.0, SKILL_ACTIVATE: 4.0, VFX_SPAWN: 4.0,
-          DAMAGE: [4.625, 5.111, 5.667], RECOVERY_START: 6.0,
-        },
-        root: [[0.0, 0.0, 0], [3.0, 0.0, 0], [3.333, 0.8, 0], [4.0, 3.0, 0], [4.25, 4.0, 0], [5.944, 4.0, 0], [6.0, 3.7, 0], [7.5, 1.0, 0], [8.5, 0.5, 0], [10.0, 0.0, 0]],
+      walk: { row: 1, frames: 27, ms: 40, cycles: 2, pace: runPace(27, 40, 2),
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+        steps: [40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40],
       },
-      // Ult Returning Spring Rite — production Timeline Sync Sheet (tools/sprites/linxue_ult.py, 60 FPS T000–T143 = 2.40 s):
-      // ready C01 · eyes close C02 (T008) · raise staff C03 (T016, charge VFX T018) · invoke C04 · channel C05–C09
-      // (build T030, high T044, peak T052) · release C10 (T060) · follow-through C11 = ULTIMATE_RELEASE T064, Main VFX on
-      // the formation T070 · C12: TEAM HEAL T092, TEAM CLEANSE T104 · C13: revival light on the chosen ally T114 → REVIVE
-      // T118 (REVIVE delay), blessing T124 · recovery C14–C21 (T134) · root <= 2 px · no hit-stop / shake
-      ult: {
-        row: 7, frames: 21, ms: 115,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-        steps: [133, 133, 100, 133, 100, 133, 67, 100, 100, 67, 400, 367, 400, 33, 17, 17, 33, 17, 17, 17, 16],
-        events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 1.0, CHARGE_START: 2.333, CHARGE_PEAK: 7.667,
-          FINAL_ANTICIPATION: 9.0, SKILL_ACTIVATE: 10.0, VFX_SPAWN: 10.25,
-          DAMAGE: [11.182, 11.727, 12.167], RECOVERY_START: 13.0,
-        },
-        root: [[0.0, 0.0, 0], [1.5, 0.0, 0], [3.25, 0.0, 0], [5.0, 0.0, 0], [7.0, 0.0, 0], [9.0, 0.0, 0], [10.0, 2.0, 0], [10.333, 2.0, 0], [10.833, 2.0, 0], [11.364, 2.0, 0], [11.909, 2.0, 0], [12.417, 2.0, 0], [12.917, 2.0, 0], [12.958, 2.0, 0], [21.0, 0.0, 0]],
+      hurt: { row: 2, frames: 14, ms: 35,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+        steps: [35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35],
+      },
+      die: { row: 3, frames: 27, ms: 60,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+        steps: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60],
+      },
+      // raise → staff points forward = lotus released 0.25 s → held → the raise played back
+      attack: { row: 4, frames: 11, ms: 31,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 6, 5, 4, 3, 2, 1, 0],
+        steps: [32, 31, 31, 32, 32, 31, 31, 32, 40, 40, 40, 26, 26, 26, 26, 26, 26, 26],
+        events: { DAMAGE: 8.0, RECOVERY_START: 11.0 },
+      },
+      // S1 Lotus Prayer, old timeline kept (VFX 0.40 s, heals 0.417 / 0.517 s, 0.75 s): lotus raised → held → played back
+      skill: { row: 5, frames: 14, ms: 39,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 9, 7, 5, 3, 13, 0],
+        steps: [40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 67, 66, 67, 25, 25, 25, 25, 25, 25],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 5.85, STRIKE_START: 7.525, SKILL_ACTIVATE: 9.175, VFX_SPAWN: 10.0, DAMAGE: [10.255, 11.755], RECOVERY_START: 13.0 },
+      },
+      // S2 Spirit Mend, old timeline kept (VFX 0.334 s, cleanse / heal / guard 0.50 / 0.63 / 0.80 s, 1.05 s)
+      skill2: { row: 6, frames: 27, ms: 39,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+        steps: [33, 34, 33, 34, 33, 33, 34, 33, 34, 33, 52, 51, 52, 51, 52, 51, 52, 51, 52, 51, 52, 25, 25, 24, 25, 25, 25],
+        events: { CAST_START: 0, STRIKE_START: 5.0, ANTICIPATION_PEAK: 8.503, SKILL_ACTIVATE: 10.0, VFX_SPAWN: 10.0, DAMAGE: [13.24, 15.82, 19.06], RECOVERY_START: 21.0 },
+      },
+      // Ult Returning Spring Rite, old timeline kept (release 1.07 s, heal / cleanse / revive 1.53 / 1.73 / 1.90 s,
+      // 2.40 s). The motion is shorter, so the staff-planted, arms-raised frame is held still (no loop) to the recovery
+      ult: { row: 7, frames: 21, ms: 89,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 18, 15, 12, 10, 5, 0],
+        steps: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 47, 46, 47, 46, 47, 47, 46, 47, 46, 47, 1167, 28, 28, 28, 27, 28, 28],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 2.217, CHARGE_START: 4.983, CHARGE_PEAK: 15.708, FINAL_ANTICIPATION: 18.562, SKILL_ACTIVATE: 20.0, VFX_SPAWN: 20.086, DAMAGE: [20.4, 20.572, 20.715], RECOVERY_START: 21.0 },
       },
     },
     projectile: { attack: 'linxue-lotus' },
@@ -2235,7 +2225,8 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-linxue-ult-revive.png', frames: 12, w: 90, h: 80, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact',
     hitIndex: 2, perHit: 1, exceptPrimary: true, pivot: [0.4968, 0.8935], dy: 27.25, scale: 1 / 1.5,
   },
-  'linxue-lotus': { file: 'fx-linxue-lotus.png', frames: 1, w: 22, h: 14, frameMs: 60, at: 'target', angle0: 0, scale: 1.3, noRotate: true, pixelated: true },
+  'linxue-lotus': { file: 'fx-linxue-lotus.png', frames: 1, w: 22, h: 14, frameMs: 60, at: 'target', angle0: 0, scale: 1.3, noRotate: true, pixelated: true,
+    muzzle: [30, -58.5] },
   // Mordrienne S1 Ashen Mark (tools/sprites/mordrienne_s1_vfx.py, baked at 2 × atlas px, pixelated). CastCharge: baked
   // along the clip's wand tip on a canvas anchored at her feet — grows f1 → f5 from 0.05 s to the release (0.30 s),
   // collapses in 75 ms

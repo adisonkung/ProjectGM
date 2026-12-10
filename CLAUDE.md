@@ -16,6 +16,20 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Lin Xue painted rework + loading runners — Claude, 2026-12-10
+
+User iloveimg-compressed_35.zip: new painted Lin Xue sheets, portrait, banner and cut-in. If the new Ult motion is shorter than the old one, hold the staff-planted frame (no loop). The loading screen runner changes from the goblin to Aren and Lysa running one after the other.
+- **Sources:** `assets/heroes/LinXue/` (read-only). 512 px cells, 8 × 7 grids; run is 8 × 6 (27 frames = two strides).
+- **Bake:** `python3 -I tools/sprites/linxue_v2.py` writes `hero-linxue.png`: 27 × 8 cells of 260 × 170, root (130, 155), body 80 px, not pixelated. Death is drawn larger (scale 0.598) and so is the Ult (0.646). It also writes the portrait (768) and banner (1600). The old pixel bake `linxue.py` is superseded; `linxue_s1/s2/ult.py` still own the VFX strips.
+- **Timing:** every skill keeps the old event times in ms, so the old VFX stay in sync.
+  - idle 18 × 120 ms · walk 27 × 40 ms (`cycles` 2) · hurt 14 × 35 ms · die 27 × 60 ms.
+  - attack: lotus released at 0.25 s (F23), 0.55 s total. `linxue-lotus` has `muzzle` [30, −58.5] (staff tip).
+  - S1 / S2: the same DAMAGE / RECOVERY times as the old sync sheets.
+  - Ult: the raise ends at 1.07 s, so the staff-planted frame (source F30) is held 1.17 s, then the clip returns to idle. 2.40 s total.
+- **Cut-in:** `assets/ui/cutins/linxue-cutin.png` + manifest → `ui/cutins/linxue-cutin.webp` (`export_bailong_cutin.py`), Nyra layout, baked text.
+- **Loading runners:** `python3 tools/ui/export_loading_runners.py` crops the walk rows of `hero-aren.png` / `hero-lysa.png` into `public/ui/battle-entry/{aren,lysa}-run.webp` (16 frames of 96 × 64). `BATTLE_ENTRY_ART` lists both. The entry screen draws them as black silhouettes, Aren in front and Lysa behind. Re-run the script after rebaking either atlas. `goblin-run.webp` stays on disk but is no longer used.
+- **Kit:** unchanged. **Specs:** Lin Xue block in `roster-remodel.spec.ts`, cut-in in `battle-fullscreen.spec.ts`. Karma 1324/1324.
+
 ## Tang Xun hand VFX + Yue Zheng S2 VFX — Claude, 2026-12-09
 
 User: Yue Zheng S2 VFX bigger and on the shield; Tang Xun's knives left his belly; Tang Xun's S1 / S2 looked like the basic attack.

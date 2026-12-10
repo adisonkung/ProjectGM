@@ -2,7 +2,7 @@
   <div #shade class="shade"></div>
   <div class="black"><div class="brand">ELDERVANE<span>{{ stageLabel() }} · {{ mapName() }}</span></div></div>
   <div class="loader" [class.complete]="percent === 100" [style.--progress]="percent + '%'">
-    <div class="runway" aria-hidden="true"><div class="runner"><i></i></div></div>
+    <div class="runway" aria-hidden="true"><div class="runner"><i class="lysa"></i><i class="aren"></i></div></div>
     <div class="load-copy"><span>{{ percent === 100 ? 'โหลดทรัพยากรครบแล้ว' : 'กำลังโหลดทรัพยากร' }}</span><b>{{ percent }}%</b></div>
     <div class="track" role="progressbar" aria-label="โหลดทรัพยากรสนามรบ" [attr.aria-valuenow]="percent" aria-valuemin="0" aria-valuemax="100"><i></i></div>
     <small>{{ mapName() }}</small>
