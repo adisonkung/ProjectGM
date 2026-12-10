@@ -841,54 +841,57 @@ export const SHEETS: Record<string, SheetDef> = {
     },
   },
   'hero-garrick.png': {
-    // Garrick Stoneward (The Iron Bell) base rows from the user's sheet (tools/sprites/garrick.py) — skill rows 5–7 reserved
-    cols: 14, rows: 8, cellW: 260, cellH: 170, pixelated: true,
+    // Garrick painted rework (user 2026-12-10, assets/heroes/GarrickV2 → tools/sprites/garrick_v2.py). Every skill keeps
+    // the old event times in ms (S1 activation 0.50 s · S2 contact 0.517 s · Ult activation 0.80 s), so the old VFX
+    // stay in sync. The basic attack is now a forward swing (hit 0.34 s, as before). The S2 dust is painted in.
+    cols: 35, rows: 8, cellW: 260, cellH: 170,
     anchors: { feet: [0, 27.25], bodyCenter: [0, -22] },
     anims: {
-      idle: { row: 0, frames: 5, ms: 170 },
-      walk: { row: 1, frames: 7, ms: 95, pace: runPace(7, 95) },
-      hurt: { row: 2, frames: 4, ms: 100 },
-      // ready F1 → wind back F2 → hammer overhead F3–F4 → slam into the ground F5 (spark) → follow-through F6–F7
-      attack: { row: 3, frames: 7, ms: 85, events: { DAMAGE: 4, RECOVERY_START: 5 } },
-      die: { row: 4, frames: 6, ms: 140 },
-      // S1 Brace for Impact — production Timeline Sync Sheet (tools/sprites/garrick_s1.py, 60 FPS F00–F65 = 1.10 s):
-      // preparation C01–C03 (lowers his centre of gravity) · guard activation C04–C06 (BRACE START F18, Main VFX rises
-      // F20, hammer planted F27) · SKILL ACTIVATION F30 = DR + taunt + counter armed + Guard Aura loop (C07–C08) ·
-      // settle C09–C10 (F50 → cast complete F65) · the aura keeps looping for the 3 s guard · root 0 · no shake
-      skill: {
-        row: 5, frames: 10, ms: 110,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [100, 100, 100, 83, 67, 50, 133, 200, 133, 134],
-        events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 2.0, STRIKE_START: 3.0, VFX_SPAWN: 3.4, SKILL_ACTIVATE: 6.0, DAMAGE: 6.0,
-          RECOVERY_START: 8.0,
-        },
+      idle: {
+        row: 0, frames: 27, ms: 120,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+        steps: [120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
       },
-      // S2 Hammerfall — production Timeline Sync Sheet (tools/sprites/garrick_s2.py, 60 FPS F00–F53 = 0.90 s): ready /
-      // weight shift C01–C02 · heavy wind-up C03–C05 (ANTICIPATION START F10) · ATTACK RELEASE F24 (C06, Main VFX at the
-      // hammer's contact point) · DAMAGE + BREAK 70 + KNOCKBACK + IMPACT F31 (C07, hammer head on the ground) ·
-      // RECOVERY F37 (C08–C10) · root 0 · hit-stop 50 ms + shake 4 px
+      walk: {
+        row: 1, frames: 32, ms: 30, cycles: 2, pace: runPace(32, 30, 2),
+      },
+      hurt: {
+        row: 2, frames: 15, ms: 30,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        steps: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+      },
+      attack: {
+        row: 4, frames: 22, ms: 29,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+        steps: [42, 43, 43, 42, 42, 43, 43, 42, 20, 20, 20, 20, 20, 20, 20, 20, 23, 24, 23, 23, 24, 23],
+        events: { DAMAGE: 8.0, RECOVERY_START: 16.0 },
+      },
+      die: {
+        row: 3, frames: 23, ms: 45,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+        steps: [45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45],
+      },
+      // S1 Brace for Impact: raise the hammer upright → activation 0.50 s → held → lower · 1.10 s
+      skill: {
+        row: 5, frames: 31, ms: 35,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
+        steps: [38, 39, 38, 39, 38, 39, 38, 39, 38, 39, 38, 39, 38, 42, 41, 42, 41, 42, 42, 41, 42, 27, 26, 27, 27, 27, 26, 27, 27, 26, 27],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 5.2, STRIKE_START: 7.8, VFX_SPAWN: 8.658, SKILL_ACTIVATE: 13.0, DAMAGE: 13.0, RECOVERY_START: 21.0 },
+      },
+      // S2 Hammerfall: raise → slam, contact + damage 0.517 s (painted dust) → rise · 1.02 s
       skill2: {
-        row: 6, frames: 10, ms: 90,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [83, 83, 100, 67, 67, 117, 100, 100, 83, 100],
-        events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 2.0, STRIKE_START: 5.0, VFX_SPAWN: 5.0, DAMAGE: 6.0, IMPACT: 6.0, RECOVERY_START: 7.0,
-        },
+        row: 6, frames: 35, ms: 29,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34],
+        steps: [29, 28, 29, 28, 29, 28, 29, 29, 28, 29, 28, 29, 28, 29, 117, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 5.845, STRIKE_START: 14.0, VFX_SPAWN: 14.0, DAMAGE: 15.0, IMPACT: 15.0, RECOVERY_START: 18.333 },
         impact: { hitStopMs: 50, shakePx: 4, shakeMs: 120 },
       },
-      // Ult Hold the Gate — production Timeline Sync Sheet (tools/sprites/garrick_ult.py, 60 FPS F00–F95 = 1.60 s):
-      // resolve C01–C03 · bastion summoning C04–C06 (ULTIMATE CAST START F18, Main VFX) · FORTRESS MANIFESTATION F36
-      // (C07–C08) · ULTIMATE ACTIVATION F48 = team DR + interception + taunt + stagger resistance (C09–C10) · settle
-      // C11–C12 (Main → Aura F60) · recovery C13–C14 (F78 → F95) · the 6 s buff + aura outlive the clip · root 0
+      // Ult Hold the Gate: raise the hammer overhead → peak 0.60 s → activation 0.80 s → held → the raise backwards · 1.60 s
       ult: {
-        row: 7, frames: 14, ms: 115,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-        steps: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 150, 150, 150, 150],
-        events: {
-          CAST_START: 0, CHARGE_START: 3.0, VFX_SPAWN: 3.0, CHARGE_PEAK: 6.0, SKILL_ACTIVATE: 8.0, DAMAGE: 8.0,
-          RECOVERY_START: 12.0,
-        },
+        row: 7, frames: 20, ms: 53,
+        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+        steps: [100, 56, 55, 56, 55, 56, 55, 56, 55, 56, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40],
+        events: { CAST_START: 0, CHARGE_START: 4.6, VFX_SPAWN: 4.6, CHARGE_PEAK: 10.0, SKILL_ACTIVATE: 13.333, DAMAGE: 13.333, RECOVERY_START: 22.5 },
         impact: { hitStopMs: 60, shakePx: 2, shakeMs: 120 },
       },
     },
@@ -2170,7 +2173,7 @@ export const FX: Record<string, FxDef> = {
   // at the primary's feet (F31 → peak F33 → dust ring F52) · the shock = the impact at 55 % / 60 % on every other unit hit
   'gr-s2-main': {
     file: 'fx-garrick-s2-main.png', frames: 30, w: 141, h: 113, frameMs: 16.67, at: 'self', orient: 'flip', on: 'vfx',
-    pivot: [0.4526, 0.8015], dx: 62.5, dy: 27.25, scale: 1 / 1.5,
+    pivot: [0.4526, 0.8015], dx: 76.25, dy: 27.25, scale: 1 / 1.5,
   },
   'gr-s2-impact': {
     file: 'fx-garrick-s2-impact.png', frames: 22, w: 99, h: 131, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact',

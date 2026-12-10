@@ -16,6 +16,14 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Garrick painted rework — Claude, 2026-12-10
+
+User iloveimg-compressed_37.zip: new painted Garrick sheets (the basic attack is the copy with the hammer fixed in this session). Old VFX and kit stay.
+- **Sources:** `assets/heroes/GarrickV2/` (read-only; `assets/heroes/Garrick` pixel sources unused). idle / run / hurt / death / S1 / Ult 8 × 7 or 8 × 6 of 512 · basic 5 × 5 of 400 (22 frames) · S2 8 × 7 of 1024. No portrait / banner / icons / cut-in: the old ones stay.
+- **Bake:** `python3 tools/sprites/garrick_v2.py [src] [public] [--json x] [--preview x.png]` → `hero-garrick.png` 35 × 8 cells of 260 × 170, root (130, 155), body 80 px, not pixelated. Scales into idle space (SIFT): run 1.136 · hurt 1.29 · death 1.6 (height) · basic 3.12 · S1 0.926 · S2 1.24 · Ult 1.39. Rows: idle 0 · walk 1 · hurt 2 · die 3 · attack 4 · S1 5 · S2 6 · Ult 7. The old pixel bake `garrick.py` is superseded; `garrick_s1/s2/ult.py` still own the VFX strips.
+- **Timing (old event times in ms kept):** idle 27 × 120 · run 32 × 30 (`cycles` 2) · hurt 15 × 30 · die 23 × 45 · basic forward swing, hit 0.34 s (0.64 s) · S1 raise hammer upright, activation 0.50 s (1.10 s) · S2 raise → slam, contact 0.517 s with painted dust (1.02 s) · Ult raise overhead, peak 0.60, activation 0.80, recovery 1.30 s while the raise plays backwards (1.60 s).
+- `gr-s2-main` dx 62.5 → 76.25 (the new hammer lands +41 px from the feet, + the 20 px push). Spec `iron-bell.spec.ts` updated. Karma 1324/1324.
+
 ## Kael painted rework + X-wave Ult — Claude, 2026-12-10
 
 User iloveimg-compressed_36.zip: new painted Kael sheets (basic_attack and kael_skill2 are the copies with the sword fixed in this session). Ult: charge → slash 1 with a slash trail → slash 2 releases an X-shaped energy wave rushing forward; Ult VFX bigger and faster.

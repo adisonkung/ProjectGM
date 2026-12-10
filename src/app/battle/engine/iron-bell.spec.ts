@@ -2,7 +2,7 @@ import { ENEMIES } from '../../core/data/enemies';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import { CLASS_KITS, kitOf } from '../../core/data/hero-skills';
 import { HERO_ART } from '../../core/data/hero-art';
-import { animEvents, FX, fxFor, SHEETS } from '../../core/data/sprites';
+import { animEvents, animTiming, FX, fxFor, SHEETS } from '../../core/data/sprites';
 import { STATUS_EFFECTS } from '../../core/data/status-effects';
 import { OwnedHero } from '../../core/models/hero';
 import { EnemyPlacement, StageDef } from '../../core/models/stage';
@@ -14,12 +14,13 @@ import { applyBuff, hasStatus } from './buffs';
 
 /** Garrick Stoneward — The Iron Bell (remodel #6): counter stance · hammer slam · team damage interception */
 describe('Garrick (3★ Tank, base sheet + kit)', () => {
-  it('14 × 8 atlas 260 × 170: idle 5 · walk 7 · hurt 4 · hammer slam 7 (damage F5) · die 6 · on the starter bench', () => {
+  it('painted 35 × 8 atlas 260 × 170: idle 27 · walk 32 · hurt 15 · die 23 · forward swing 22 (damage 0.34 s) · on the starter bench', () => {
     const sh = SHEETS['hero-garrick.png'];
-    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([14, 8, 260, 170]);
+    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([35, 8, 260, 170]);
     const a = sh.anims;
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 5], [1, 7], [2, 4], [3, 7], [4, 6]]);
-    expect(a.attack!.events!.DAMAGE).toBe(4);
+    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 27], [1, 32], [2, 15], [4, 22], [3, 23]]);
+    expect(a.attack!.events!.DAMAGE).toBe(8);
+    expect(Math.abs(animTiming('hero-garrick.png', 'attack').hit - 0.34)).toBeLessThan(0.01);
     expect(a.skill!.row).toBe(5);
     expect(HERO_BY_ID['garrick']).toEqual(jasmine.objectContaining({ name: 'การ์ริก', cls: 'tank', star: 3, sprite: 'hero-garrick.png' }));
     expect(HERO_ART['garrick']).toEqual(jasmine.objectContaining({
@@ -42,12 +43,12 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
     expect(aura.layer).toBeUndefined();
   });
 
-  it('S2 Hammerfall sync sheet: 0.90 s clip, release F24, damage + break + knockback + impact F31, recovery F37', () => {
+  it('S2 Hammerfall sync sheet: 1.02 s painted clip, release F24, damage + break + knockback + impact F31, recovery F37', () => {
     const ev = animEvents('hero-garrick.png', 'skill2');
     const at = (k: string) => ev.find(e => e.event === k)!.t;
     const a = SHEETS['hero-garrick.png'].anims.skill2!;
     expect(a.row).toBe(6);
-    expect(a.steps!.reduce((x, y) => x + y, 0)).toBe(900);
+    expect(a.steps!.reduce((x, y) => x + y, 0)).toBe(1017);
     expect(Math.abs(at('ANTICIPATION_PEAK') - 10 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('STRIKE_START') - 24 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('DAMAGE') - 31 / 60)).toBeLessThan(0.01);
@@ -61,7 +62,7 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
     const ev = animEvents('hero-garrick.png', 'ult');
     const at = (k: string) => ev.find(e => e.event === k)!.t;
     const a = SHEETS['hero-garrick.png'].anims.ult!;
-    expect([a.row, a.frames]).toEqual([7, 14]);
+    expect([a.row, a.frames]).toEqual([7, 20]);
     expect(a.steps!.reduce((x, y) => x + y, 0)).toBe(1600);
     expect(Math.abs(at('VFX_SPAWN') - 18 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('CHARGE_PEAK') - 36 / 60)).toBeLessThan(0.01);
