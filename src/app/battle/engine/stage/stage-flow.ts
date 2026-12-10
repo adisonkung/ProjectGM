@@ -39,6 +39,21 @@ export interface StageHost {
 export const TREASURE_TAG = 'treasure';
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
+/** a hero always runs at least this far forward on a wave advance (cells) */
+const ADVANCE_MARGIN = 1;
+/** run profile: quick start (first 12 %), steady run, gentle stop (last 22 %) — no slow ease-in "hang" */
+const RUN_ACCEL = 0.12;
+const RUN_DECEL = 0.22;
+export function runEase(t: number): number {
+  const a = RUN_ACCEL, d = RUN_DECEL, v = 1 / (1 - a / 2 - d / 2);
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  if (t < a) return (v * t * t) / (2 * a);
+  if (t <= 1 - d) return v * (a / 2 + (t - a));
+  const u = 1 - t;
+  return 1 - (v * u * u) / (2 * d);
+}
+interface Run { x0: number; y0: number; x1: number; y1: number; from?: number }
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /**
@@ -76,6 +91,10 @@ export class StageFlow {
   damageTaken = 0;
 
   private advance = { from: 0, to: 0, duration: 0 };
+  /** per-hero straight run of the current advance (start → new anchor) */
+  private runs = new Map<number, Run>();
+  /** the regroup right after an advance: the party arrived running, so it needs no settle time */
+  private afterAdvance = false;
   /** camera follow of the current advance (seconds since it started; null = no advance running / caught up) */
   private camTime: number | null = null;
   private regroupSpeed = new Map<number, number>();
@@ -457,14 +476,39 @@ export class StageFlow {
 
   // ------------------------------------------------------------------ advance / regroup
 
+  /**
+   * One continuous run (user 2026-12-10: "run forward straight into position, the scene scrolls until they're there"):
+   * every living hero runs from where the last wave left it straight to its NEW anchor while the camera scrolls in step
+   * with the formation — no late camera, no separate walk back afterwards. The advance is stretched (never shortened)
+   * so nobody's new anchor is behind them: a hero who chased deep into the old enemy side still runs forward.
+   */
   private startAdvance(): void {
     const from = this.formation.originPosition;
-    const to = from + this.rules.advanceDistance;
-    const duration = this.rules.advanceDistance / Math.max(0.1, this.rules.advanceSpeed);
+    const heroes = getActiveBattlefieldHeroes(this.host.units);
+    let need = 0;
+    for (const h of heroes) {
+      const a = this.formation.anchorOf(h.id);
+      if (a && h.moveSpeed > 0) need = Math.max(need, h.x - a.x + ADVANCE_MARGIN);
+    }
+    const dist = Math.max(this.rules.advanceDistance, Math.ceil(need));
+    const to = from + dist;
+    this.formation.originPosition = to; // anchors of the destination (restored right below)
+    const runs = new Map<number, Run>();
+    let longest = dist;
+    for (const h of heroes) {
+      const a = this.formation.anchorOf(h.id);
+      // a unit that cannot walk is carried along with the party (its offset is left to the regroup)
+      const end = a && h.moveSpeed > 0 ? { x: a.x, y: a.y } : { x: h.x + dist, y: h.y };
+      runs.set(h.id, { x0: h.x, y0: h.y, x1: end.x, y1: end.y });
+      longest = Math.max(longest, Math.hypot(end.x - h.x, end.y - h.y));
+    }
+    this.formation.originPosition = from;
+    const duration = longest / Math.max(0.1, this.rules.advanceSpeed);
     this.advance = { from, to, duration };
+    this.runs = runs;
     this.camTime = 0;
     this.setPhase(BattlePhase.ADVANCING);
-    for (const h of getActiveBattlefieldHeroes(this.host.units)) {
+    for (const h of heroes) {
       h.targetId = null;
       if (h.life === 'ALIVE') h.activity = 'ADVANCING';
     }
@@ -473,28 +517,37 @@ export class StageFlow {
 
   private updateAdvance(): void {
     const { from, to, duration } = this.advance;
-    const t = clamp(this.phaseTime / duration, 0, 1);
-    const origin = from + (to - from) * smooth(t);
-    const delta = origin - this.formation.originPosition;
-    this.formation.originPosition = origin;
-    // living heroes march with the party (no teleport); DEAD_HIDDEN heroes stay behind (they aren't in the world)
-    for (const h of getActiveBattlefieldHeroes(this.host.units)) h.x += delta;
+    const t = clamp(this.phaseTime / Math.max(1e-6, duration), 0, 1);
+    const k = runEase(t);
+    this.formation.originPosition = from + (to - from) * k;
+    // living heroes run (no teleport); DEAD_HIDDEN heroes stay behind (they aren't in the world)
+    for (const h of getActiveBattlefieldHeroes(this.host.units)) {
+      let r = this.runs.get(h.id);
+      if (!r) {
+        // revived mid-run: joins from where it stands
+        const a = this.formation.anchorOf(h.id);
+        r = { x0: h.x, y0: h.y, x1: (a?.x ?? h.x) + (to - this.formation.originPosition), y1: a?.y ?? h.y, from: k };
+        this.runs.set(h.id, r);
+      }
+      const f = r.from != null ? (k - r.from) / Math.max(1e-6, 1 - r.from) : k;
+      h.x = r.x0 + (r.x1 - r.x0) * f;
+      h.y = r.y0 + (r.y1 - r.y0) * f;
+    }
     if (t >= 1) {
-      this.host.emit({ type: 'ADVANCE_COMPLETED', origin });
+      this.formation.originPosition = to;
+      this.host.emit({ type: 'ADVANCE_COMPLETED', origin: to });
+      this.afterAdvance = true;
       this.startRegroup();
     }
   }
 
-  /**
-   * The camera follows an advance `cameraLag` s late (user 2026-12-06): the party first runs ahead on screen, then the
-   * scene scrolls after it and they settle into position — same easing and length as the march itself.
-   */
+  /** the camera scrolls in step with the formation during the run (and has arrived exactly when the party has) */
   private followCamera(dt: number): void {
     if (this.camTime == null) return;
     this.camTime += dt;
     const { from, to, duration } = this.advance;
     const t = clamp((this.camTime - this.rules.cameraLag) / Math.max(1e-6, duration), 0, 1);
-    this.cameraX = from + (to - from) * smooth(t);
+    this.cameraX = from + (to - from) * runEase(t);
     if (t >= 1) this.camTime = null;
   }
 
@@ -535,7 +588,9 @@ export class StageFlow {
     // readiness ignores dead heroes: only the living (and reviving) must reach their anchors
     const notReady = heroes.filter(h => !this.regroupReady.has(h.id)).map(h => h.id);
     const timedOut = this.phaseTime >= this.rules.maxRegroupDuration;
-    if ((!notReady.length && this.phaseTime >= this.rules.minRegroupDuration && this.camTime == null) || timedOut) {
+    const settled = this.afterAdvance || this.phaseTime >= this.rules.minRegroupDuration;
+    if ((!notReady.length && settled && this.camTime == null) || timedOut) {
+      this.afterAdvance = false;
       this.host.emit({ type: 'REGROUP_COMPLETED', timedOut: notReady.length > 0, notReady });
       this.readyNextWave();
     }

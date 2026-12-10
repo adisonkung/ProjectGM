@@ -789,6 +789,7 @@ export class BattleEngine {
       delete u.skillAction;
       delete u.dashMotion;
       delete u.actionFacing;
+      delete u.plant; // feet held for a clip that no longer plays
       u.castLock = 0;
     }
     this.clearFocus(reason);

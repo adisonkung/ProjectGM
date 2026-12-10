@@ -154,6 +154,16 @@ User: daily dungeons with 4 waves took too long; 2–3 waves is enough, and the 
 ### Ascension guardian art · Desktop
 
 - The Ascension Codex switches between the three left-facing guardian illustrations as the player changes guardian. Aegis uses the standing pose with the blue barrier. The Ascension rail uses a shared temple illustration, and the arena comes from the existing guardian-specific stage data.
+## Wave transition: one continuous run — Claude, 2026-12-10
+
+User: the transition looked stuck / hung mid-air, and the party ran ahead and then came back. Now the party runs forward and straight into place while the scene scrolls with it.
+- **One run:** `StageFlow.startAdvance` moves each living hero in a straight line from where the wave left it to its NEW anchor. It no longer marches and then regroups. The camera and formation origin share the same profile (`runEase`: quick start, steady run, gentle stop; replaces the smoothstep ease-in that read as a hang).
+- The advance is stretched (never shortened) so no hero's new anchor is behind them: distance = max(`advanceDistance`, how far the furthest chaser is ahead of its anchor + 1). The duration comes from the longest single run ÷ `advanceSpeed`.
+- A unit that cannot walk is carried with the party, as before. A hero revived mid-run joins from where it stands.
+- The regroup right after a run completes at once (no `minRegroupDuration` wait). `STORY_RULES.cameraLag` is 0.5 → 0 (the field stays, 0 = in step). `waveClearPause` is 0.75 → 0.45.
+- **Frozen poses:** `quiesce` clears `u.plant`. At `ADVANCE_STARTED` the battle page force-ends every living hero's clip, so a leap or held swing no longer slides across the run frozen in its pose; the walk cycle takes over.
+- Specs: `stage-flow.spec.ts` (4 updated, new 4b, revive edge case uses a hero who cannot walk). Karma 1325/1325. Checked on `/battle?floor=1&mode=tower&render=dom`: heroes run, facing forward, and stop on their spots with the scrolling map.
+
 ## Wave transition: run ahead + scrolling map — Claude, 2026-12-06
 
 User: in every mode with waves, after a wave the party runs forward a little, then into position, and the scene scrolls along (parallax).

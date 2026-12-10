@@ -8,9 +8,10 @@ export interface StageBattleRules {
   waveTransitionMode: WaveTransitionMode;
   /** columns the formation origin moves forward per Advance (3–5) */
   advanceDistance: number;
-  /** party march speed during Advance (columns / s) */
+  /** party run speed during Advance (cells / s of the longest single hero run; the camera scrolls in step) */
   advanceSpeed: number;
-  /** the camera starts following the advance this many seconds late, so the party visibly runs ahead first */
+  /** the camera starts following the advance this many seconds late (0 = scrolls in step with the party;
+   *  user 2026-12-10: a late camera made the party run ahead and then drift back on screen) */
   cameraLag: number;
   /** short "WAVE N CLEARED" beat before the transition (0.5–1.0 s) */
   waveClearPause: number;
@@ -51,8 +52,8 @@ export const STORY_RULES: StageBattleRules = {
   waveTransitionMode: WaveTransitionMode.ADVANCE_AND_REGROUP,
   advanceDistance: 4,
   advanceSpeed: 2,
-  cameraLag: 0.5,
-  waveClearPause: 0.75,
+  cameraLag: 0,
+  waveClearPause: 0.45,
   regroupDuration: 2,
   minRegroupDuration: 0.6,
   maxRegroupDuration: 3,

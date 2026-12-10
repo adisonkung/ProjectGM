@@ -1346,7 +1346,15 @@ export class BattleComponent implements OnDestroy {
           break;
         case 'ADVANCE_STARTED':
           fx.length = 0;
+          this.motionVisuals.clear();
           this.companionVisuals.clear();
+          // a clip still playing (a leap, a held swing) would slide across the run frozen in its pose: cut it, the
+          // walk cycle takes over from the movement
+          this.anims.update(anims => {
+            const next = { ...anims };
+            for (const u of this.engine.units) if (isPlayerUnit(u) && u.alive) next[u.id] = { anim: 'idle', key: ++this.animKey, force: true };
+            return next;
+          });
           this.fx.set([]);
           this.floats.set([]);
           this.projectiles.set([]);

@@ -120,10 +120,36 @@ describe('Stage / Wave / Transition flow', () => {
     s.until(() => s.of('ADVANCE_COMPLETED').length > 0);
     expect(s.of('ADVANCE_COMPLETED')[0].origin).toBe(4);
     expect(s.e.formation.originPosition).toBe(4);
-    // the camera follows cameraLag s late (the party runs ahead first) and has caught up by the next wave
-    expect(s.e.cameraX).toBeLessThan(4);
-    s.until(() => s.e.phase === BattlePhase.NEXT_WAVE_READY || s.e.phase === BattlePhase.WAVE_START || s.e.phase === BattlePhase.COMBAT);
+    // the camera scrolls in step with the party (no late catch-up) and has arrived with it
     expect(s.e.cameraX).toBe(4);
+  });
+
+  it('4b. the run is one continuous forward move: camera in step, nobody runs back, no settle stop', () => {
+    const s = session();
+    s.freeze();
+    s.run(0.2);
+    s.h('Warrior').x += 6; // chased deep into the old enemy side
+    s.clearWave();
+    s.until(s.phaseIs(BattlePhase.ADVANCING));
+    const prev = new Map(s.e.getAliveHeroes().map(u => [u.id, u.x]));
+    let backwards = 0;
+    let camGap = 0;
+    s.until(() => s.e.phase === BattlePhase.COMBAT || s.e.phase === BattlePhase.WAVE_START, 15, () => {
+      camGap = Math.max(camGap, Math.abs(s.e.cameraX - s.e.formation.originPosition));
+      for (const u of s.e.getAliveHeroes()) {
+        backwards = Math.max(backwards, prev.get(u.id)! - u.x);
+        prev.set(u.id, u.x);
+      }
+    });
+    expect(backwards).toBeLessThan(1e-9);
+    expect(camGap).toBeLessThan(1e-9);
+    // stretched so the chaser's new anchor is still ahead of it
+    const to = s.of('ADVANCE_STARTED')[0].to;
+    expect(to).toBeGreaterThan(4);
+    // arrived on the anchors while running: regroup completes at once, without the settle wait
+    const adv = s.of('ADVANCE_COMPLETED')[0].t;
+    expect(s.of('REGROUP_COMPLETED')[0].t - adv).toBeLessThan(0.11);
+    for (const u of s.e.getAliveHeroes()) expect(anchorDist(s.e, u)).toBeLessThan(1e-6);
   });
 
   it('5 + 7. living heroes follow the Advance without teleporting', () => {
@@ -573,11 +599,13 @@ describe('Stage / Wave / Transition flow', () => {
     s.run(0.2);
     const mage = s.h('Mage');
     s.kill(mage);
-    s.h('Warrior').x -= 3; // someone out of formation, so the regroup takes a moment
+    // someone stuck out of formation (carried along by the run, cannot walk back), so the regroup stays open a moment
+    s.h('Warrior').x -= 3;
+    s.h('Warrior').moveSpeed = 0;
     s.clearWave();
     s.until(s.phaseIs(BattlePhase.REGROUPING));
     expect(s.e.reviveHero({ unitId: mage.id, sourceId: 'shrine' }).ok).toBeTrue();
-    // the Warrior is walking through the Mage's anchor → nudged to a free spot next to it
+    // the Mage's anchor may be taken → nudged to a free spot next to it
     expect(anchorDist(s.e, mage)).toBeLessThanOrEqual(1 + 1e-9);
     s.until(() => s.e.waveIndex === 1);
     expect(s.of('HERO_REGROUP_READY').map(x => x.unit)).toContain(mage.id);
