@@ -1,5 +1,5 @@
 import { echoSpec, echoKit } from '../../core/rules/echo-trial';
-import { inBasicAttackRange, isMeleeRange, meleeStandY } from './melee-contact';
+import { inBasicAttackRange, isMeleeRange, MELEE_STANCE_SLACK, meleeStanceOffset, meleeStandY } from './melee-contact';
 import { BLADE_TRACE, SlashTraceDefinition } from '../../core/data/special-skills';
 import { CombatModifiers, ResistableStatus } from '../../core/models/progression';
 import { MANA_PER_ATTACK, MANA_PER_HIT, RECEIVE_GAUGE_ICD, START_CD } from '../../core/data/classes';
@@ -191,6 +191,13 @@ export interface BattleUnit {
    */
   x: number;
   y: number;
+  /**
+   * melee step-in (x offset from the centre of cell c, r) toward the latest foe it engaged. Kept while the unit stays
+   * in that cell, so it does not shuffle back to the centre between two foes; dropped at a wave change.
+   */
+  stance?: { c: number; r: number; x: number };
+  /** head start (cells) a walk out of a stance has on the next cell — the glide slows by it, so it does not arrive early */
+  stanceLead?: number;
   /** แนวรบตามฟอร์เมชัน (แถวหน้า/หลัง) ใช้เลือกเป้า */
   line: Line;
   /** wave this unit belongs to (0-based); -1 = not wave-bound (the player team) */
@@ -658,20 +665,53 @@ export class BattleEngine {
     }
   }
 
+  /** roots, stuns and active clips never cause a new approach: the body holds its stance */
+  private stanceHeld(u: BattleUnit): boolean {
+    return hasFlag(u, 'root') || hasFlag(u, 'stun') || !!u.casting || u.castLock > 0 || u.monster?.state === 'ATTACKING';
+  }
+
+  /** the melee foe a unit closes in on: its current target while that is valid and in (logical) reach */
+  private engagedFoe(u: BattleUnit, target?: BattleUnit): BattleUnit | undefined {
+    if (!isMeleeRange(u.range)) return undefined;
+    const t = target ?? this.units.find(t => t.id === u.targetId);
+    return t && this.isValidTarget(u, t) && unitDistance(u, t) <= u.range ? t : undefined;
+  }
+
   /** Fractional close-combat stance; roots/stuns and active clips never cause a new approach. */
   private glideTargetY(u: BattleUnit): number {
     if (!isMeleeRange(u.range)) return u.pos.r;
-    if (hasFlag(u, 'root') || hasFlag(u, 'stun') || u.casting || u.castLock > 0 || u.monster?.state === 'ATTACKING') return u.y;
-    const t = this.units.find(t => t.id === u.targetId);
-    if (t && this.isValidTarget(u, t) && unitDistance(u, t) <= u.range) return meleeStandY(u, t);
-    return u.pos.r;
+    if (this.stanceHeld(u)) return u.y;
+    const t = this.engagedFoe(u);
+    return t ? meleeStandY(u, t) : u.pos.r;
   }
 
-  /** still travelling into its logical cell (not a dash, which is part of a skill clip) */
+  /**
+   * Melee step-in in x (meleeStanceOffset): toward the engaged foe, held between foes while the unit keeps its cell.
+   * `target` = the foe of the swing about to start (prepareMeleeAttack); default = the unit's current target.
+   */
+  private glideTargetX(u: BattleUnit, target?: BattleUnit): number {
+    const centre = this.flow.formation.originPosition + u.pos.c;
+    if (!isMeleeRange(u.range) || u.footprint) return centre;
+    const s = u.stance, here = !!s && s.c === u.pos.c && s.r === u.pos.r;
+    // held while it stands in a stance of this cell: freeze where it is (a walk into a new cell still finishes as before)
+    if (this.stanceHeld(u)) return here && Math.abs(u.x - centre) <= MELEE_STANCE_SLACK + SETTLE_EPS ? u.x : centre;
+    const t = this.engagedFoe(u, target);
+    if (t) {
+      const x = meleeStanceOffset(u, t, isPlayerUnit(u) ? -1 : 1);
+      if (!target) u.stance = { c: u.pos.c, r: u.pos.r, x };
+      return centre + x;
+    }
+    return here ? centre + s!.x : centre;
+  }
+
+  /** still travelling into its logical cell / stance (not a dash, which is part of a skill clip) */
   private gliding(u: BattleUnit): boolean {
     if (u.dashMotion) return false;
-    const tx = this.flow.formation.originPosition + u.pos.c;
-    return Math.hypot(tx - u.x, this.glideTargetY(u) - u.y) > SETTLE_EPS;
+    const centre = this.flow.formation.originPosition + u.pos.c, tx = this.glideTargetX(u);
+    // between its cell centre and its stance counts as arrived: a re-target never holds a ready skill back
+    const lo = Math.min(centre, tx), hi = Math.max(centre, tx);
+    const dx = u.x < lo ? lo - u.x : u.x > hi ? u.x - hi : 0;
+    return Math.hypot(dx, this.glideTargetY(u) - u.y) > SETTLE_EPS;
   }
 
   /**
@@ -687,6 +727,8 @@ export class BattleEngine {
 
   /** one voluntary step on the grid (walking) — ends the stand of a clip that is past its hit */
   private walkStep(u: BattleUnit, cell: Cell): void {
+    const st = u.stance, dir = Math.sign(cell.c - u.pos.c);
+    u.stanceLead = st && st.c === u.pos.c && st.r === u.pos.r ? Math.max(0, st.x * dir) : 0;
     this.grid.move(u.id, u.pos, cell);
     u.pos = cell;
     if (u.plant && !u.plant.cast) delete u.plant;
@@ -707,7 +749,8 @@ export class BattleEngine {
   /** Plant the feet at the approached stance before an ordinary melee windup. No grid move or extra reach. */
   private prepareMeleeAttack(u:BattleUnit,target:BattleUnit):boolean {
     if(u.dashMotion)return false;
-    const tx=this.flow.formation.originPosition+u.pos.c;
+    // stepped in toward this foe first (glideTargetX): the swing never starts a full cell away
+    const tx=this.glideTargetX(u,target);
     if(Math.abs(tx-u.x)>SETTLE_EPS)return false;
     // Remove the tiny sampling remainder, so glide() cannot move the body after attack has been emitted.
     // Vertical contact already defines a valid stop. Do not chase a moving opponent's new stance after contact.
@@ -719,6 +762,7 @@ export class BattleEngine {
   private glide(dt: number, only?: number): void {
     const origin = this.flow.formation.originPosition;
     const ys = new Map(this.units.map(u => [u.id, this.glideTargetY(u)]));
+    const xs = new Map(this.units.map(u => [u.id, this.glideTargetX(u)]));
     for (const u of this.units) {
       if (only != null && u.id !== only) continue;
       // dead units stop where they fell (movement cancelled)
@@ -732,18 +776,25 @@ export class BattleEngine {
       }
       // an action clip is playing: the body stands still (no sliding attack / skill)
       if (this.planted(u)) { u.glideSpeed = 0; continue; }
-      const tx = origin + u.pos.c;
+      const tx = xs.get(u.id)!;
       const ty = ys.get(u.id)!;
       const d = Math.hypot(tx - u.x, ty - u.y);
-      if (d < 1e-4) { u.glideSpeed = 0; continue; }
+      if (d < 1e-4) { u.glideSpeed = 0; u.stanceLead = 0; continue; }
       // Cruise at the unit's real step cadence (one cell per step, steps are counted in whole ticks). A walk ramps up
       // over GLIDE_RAMP, so the body trails the logical step a little and is still travelling when the next step
       // arrives — one steady speed across cell borders instead of stop-and-go. Further behind than GLIDE_SLACK
       // (diagonals, knock-backs) → catches up proportionally. A unit that never walks is pushed at 1 cell / s.
       const base = u.moveSpeed > 0 ? walkCadence(effectiveMoveSpeed(u), dt) : 1;
-      const speed = Math.min(base * Math.max(1, d - GLIDE_SLACK), (u.glideSpeed ?? 0) + (base * dt) / GLIDE_RAMP);
+      // a melee step-in (glideTargetX) is covered in the time the walk into the cell centre took: no later swing
+      const lean = Math.abs(tx - (origin + u.pos.c));
+      // … and a walk that starts ahead, out of the stance of its previous cell, is slower by that head start
+      const pace = Math.max(0.5, 1 + lean - (u.stanceLead ?? 0));
+      const speed = Math.min(base * Math.max(pace, d - GLIDE_SLACK), (u.glideSpeed ?? 0) + (base * dt) / GLIDE_RAMP);
       u.glideSpeed = speed;
-      const step = Math.min(d, speed * dt);
+      let step = Math.min(d, speed * dt);
+      // walk speeds are whole steps per tick count, so a plain walk lands on the cell centre exactly; a stance / head start
+      // breaks that — land on it rather than leave a sliver for the swing to snap away
+      if ((lean > 0 || u.stanceLead) && d - step < SETTLE_EPS) step = d;
       u.x += ((tx - u.x) / d) * step;
       u.y += ((ty - u.y) / d) * step;
     }
@@ -788,6 +839,8 @@ export class BattleEngine {
       if (u.dashMotion || u.actionFacing?.motion) this.events.push({ type: 'animEvent', src: u.id, kind: u.actionFacing?.kind, event: 'DASH_END', name: 'DASH_CANCELLED' });
       delete u.skillAction;
       delete u.dashMotion;
+      delete u.stance;
+      delete u.stanceLead;
       delete u.actionFacing;
       delete u.plant; // feet held for a clip that no longer plays
       u.castLock = 0;

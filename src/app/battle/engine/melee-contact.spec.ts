@@ -5,7 +5,7 @@ import { STATUS_EFFECTS } from '../../core/data/status-effects';
 import { StageDef } from '../../core/models/stage';
 import { BattleEngine, BattleEvent, BattleUnit } from './battle-engine';
 import { applyBuff } from './buffs';
-import { ContactBody, inBasicAttackRange, meleeStandY } from './melee-contact';
+import { ContactBody, inBasicAttackRange, MELEE_STEP_IN, meleeStanceOffset, meleeStandY } from './melee-contact';
 
 const body = (r: number, c: number): ContactBody => ({ pos: { r, c }, x: c, y: r });
 
@@ -100,7 +100,7 @@ describe('Melee contact during real combat', () => {
     expect(b.h.y).toBe(1); expect(b.f.y).toBe(2);
   });
   it('same-lane contact still attacks without a vertical detour', () => {
-    const b = encounter(1, 1); b.stop(b.f, 'stun'); b.run(2);
+    const b = encounter(1, 1); b.stop(b.f, 'stun'); b.run(12);   // after its short step-in
     expect(b.events.some(e => e.type === 'attack' && e.src === b.h.id)).toBeTrue();
     expect(b.h.y).toBe(1);
   });
@@ -129,12 +129,12 @@ describe('Melee arrival before basic windup',()=>{
   const b=encounter(1,1);b.stop(b.f,'stun');b.h.range=1.5;b.h.x=5.75;
   let first:{x:number;y:number}|undefined;
   const off=b.e.subscribe(e=>{if(e.type==='attack'&&e.src===b.h.id&&!first)first={x:b.h.x,y:b.h.y};});
-  b.run(20);off();expect(first).toBeDefined();expect(first!.x).toBeCloseTo(6,8);expect(first!.y).toBe(1);
+  b.run(20);off();expect(first).toBeDefined();expect(first!.x).toBeCloseTo(6+MELEE_STEP_IN,8);expect(first!.y).toBe(1);
  });
  it('also plants a moving melee monster before emitting its attack event',()=>{
   const b=encounter(1,1);b.h.castLock=999;b.f.x=7.15;
   let first:number|undefined;const off=b.e.subscribe(e=>{if(e.type==='attack'&&e.src===b.f.id&&first==null)first=b.f.x;});
-  b.run(20);off();expect(first).toBeDefined();expect(first!).toBeCloseTo(7,8);
+  b.run(20);off();expect(first).toBeDefined();expect(first!).toBeCloseTo(7-MELEE_STEP_IN,8);
  });
  it('finishes exact-duration dash displacement before starting a normal melee swing',()=>{
   const b=encounter(1,1);b.stop(b.f,'stun');b.h.range=1.5;b.h.x=5.6;const start=b.e.time;
@@ -143,11 +143,67 @@ describe('Melee arrival before basic windup',()=>{
   b.run(25);off();expect(first).toBeDefined();expect(first!).toBeGreaterThanOrEqual(start+.5-1e-8);
  });
  it('does not swing if planting the last fraction would leave the target outside real reach',()=>{
-  const b=encounter(1,1);b.h.range=1;b.h.x=6.04;b.f.x=7.04;
+  // planted on its stance (6 + step) the foe, pushed past its own band, is still out of reach
+  const b=encounter(1,1);b.h.range=1;b.h.x=6+MELEE_STEP_IN-.04;b.f.x=7+MELEE_STEP_IN+.05;
   expect(b.e.skills.basic(b.h,b.f)).toBeFalse();
  });
  it('keeps ranged basic actions available while the shooter is repositioning',()=>{
   const b=encounter(1,1);b.h.range=5;b.h.x=5.6;b.stop(b.f,'stun');
   expect(b.e.skills.basic(b.h,b.f)).toBeTrue();
  });
+});
+
+
+describe('Melee step-in stance (user 2026-12-10: no swing from a full cell away)', () => {
+  it('steps toward the foe column, beside a foe in its own column, never moves the logical cell', () => {
+    const a = body(1, 6);
+    expect(meleeStanceOffset(a, body(1, 7), -1)).toBe(MELEE_STEP_IN);
+    expect(meleeStanceOffset(a, body(2, 5), -1)).toBe(-MELEE_STEP_IN);
+    expect(meleeStanceOffset(a, body(2, 6), -1)).toBe(-MELEE_STEP_IN); // a hero stands on its own (left) side
+    expect(meleeStanceOffset(a, body(2, 6), 1)).toBe(MELEE_STEP_IN);
+    expect(meleeStanceOffset({ ...a, footprint: { rows: 2, cols: 2, anchorR: 0, anchorC: 0 } }, body(1, 8), 1)).toBe(0);
+    expect(a.pos).toEqual({ r: 1, c: 6 });
+  });
+  it('closes in on a stunned foe before the first swing, then swings from there', () => {
+    const b = encounter(1, 1); b.stop(b.f, 'stun');
+    let at: number | undefined;
+    const off = b.e.subscribe(e => { if (e.type === 'attack' && e.src === b.h.id && at == null) at = b.h.x; });
+    b.run(40); off();
+    expect(at).toBeCloseTo(6 + MELEE_STEP_IN, 8);
+    expect(b.f.x).toBe(7);
+    expect(b.h.pos).toEqual({ r: 1, c: 6 });
+  });
+  it('two melee bodies trading blows end about half a cell apart', () => {
+    const b = encounter(1, 1);
+    const firsts = new Map<number, number>();
+    const off = b.e.subscribe(e => { if (e.type === 'attack' && !firsts.has(e.src)) firsts.set(e.src, e.src === b.h.id ? b.h.x : b.f.x); });
+    b.run(60); off();
+    expect(firsts.get(b.h.id)).toBeCloseTo(6 + MELEE_STEP_IN, 8);
+    expect(firsts.get(b.f.id)).toBeCloseTo(7 - MELEE_STEP_IN, 8);
+  });
+  it('stands beside a foe in its own column instead of on top of it', () => {
+    const b = encounter(1, 2); b.place(b.f, 2, 6); b.stop(b.f, 'stun');
+    let at: number | undefined;
+    const off = b.e.subscribe(e => { if (e.type === 'attack' && e.src === b.h.id && at == null) at = b.h.x; });
+    b.run(40); off();
+    expect(at).toBeCloseTo(6 - MELEE_STEP_IN, 8);
+  });
+  it('a stance shift of the target during the windup never turns the hit into a miss', () => {
+    const b = encounter(1, 1); b.stop(b.f, 'stun');
+    for (let i = 0; i < 40 && Math.abs(b.h.x - (6 + MELEE_STEP_IN)) > 1e-6; i++) b.tick();
+    b.stop(b.h, 'root');
+    expect(b.e.skills.basic(b.h, b.f)).toBeTrue();
+    b.f.x = 7 + MELEE_STEP_IN; const hp = b.f.hp; // the foe leaned away toward another hero
+    b.run(20);
+    expect(b.f.hp).toBeLessThan(hp);
+    expect(b.events.some(e => e.type === 'miss' && e.src === b.h.id)).toBeFalse();
+  });
+  it('keeps its stance once the foe is gone (no shuffle back to the cell centre)', () => {
+    const b = encounter(1, 1); b.stop(b.f, 'stun');
+    for (let i = 0; i < 40 && Math.abs(b.h.x - (6 + MELEE_STEP_IN)) > 1e-6; i++) b.tick();
+    b.stop(b.h, 'root');
+    b.f.hp = 0; b.f.alive = false; b.f.life = 'DEAD_VISIBLE';
+    b.run(4);
+    expect(b.h.x).toBeCloseTo(6 + MELEE_STEP_IN, 8);
+  });
 });

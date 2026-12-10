@@ -16,6 +16,7 @@
     "vaelric-ult-sync": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/vaelric-ult-sync.js",
     "hero-sim": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/hero-sim.js",
     "motion-audit": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/motion-audit.js",
+    "contact-audit": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/contact-audit.js",
     "bailong-ult-sim": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/bailong-ult-sim.js",
     "economy": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/economy.js",
     "gear-economy": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/gear-economy.js",

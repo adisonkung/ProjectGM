@@ -1,4 +1,4 @@
-import { inBasicAttackRange } from './melee-contact';
+import { inBasicAttackRange, MELEE_STANCE_SLACK } from './melee-contact';
 import { facingTowards, unitDistance } from './footprint';
 import { attackEventName, attackWindupOf, clipDuration, MONSTER_SKILLS, MONSTERS } from '../../core/data/monsters';
 import { AttackDefinition, isBossRank, MonsterDefinition, MonsterSkillDefinition, SkillCondition } from '../../core/models/monster';
@@ -408,7 +408,8 @@ export class MonsterController {
       return;
     }
     // small tolerance so a tiny step during the swing doesn't whiff
-    if (!inBasicAttackRange(u, t, def.stats.attackRange, a.hitTolerance)) {
+    // … and a stance shift of the target meanwhile (it stepped toward another foe) never turns the hit into a miss
+    if (!inBasicAttackRange(u, t, def.stats.attackRange, a.hitTolerance, MELEE_STANCE_SLACK)) {
       this.ctx.emit({ type: 'miss', src: u.id, dst: t.id });
       return;
     }

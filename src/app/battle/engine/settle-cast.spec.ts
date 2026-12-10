@@ -7,6 +7,7 @@ import { UnitSpec } from '../../core/models/unit';
 import { combatModifiers, skillRanksOf } from '../../core/rules/progression';
 import { heroStats } from '../../core/rules/stats';
 import { BattleEngine } from './battle-engine';
+import { MELEE_STEP_IN } from './melee-contact';
 
 /** user 2026-10-22: skills wait until the body has arrived in its cell (no sliding cast) · shared run cadence */
 describe('Settle before casting + shared run cadence', () => {
@@ -38,8 +39,10 @@ describe('Settle before casting + shared run cadence', () => {
     for (let i = 0; i < 40 && !cast; i++) {
       e.step(0.05);
       const ev = e.drainEvents().find(x => x.type === 'cast' && x.src === g.id);
+      // arrived = between its cell centre and its stance (stepped in toward the slime in front, melee-contact MELEE_STEP_IN)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if (ev) { cast = true; expect(Math.abs((e as any).flow.formation.originPosition + g.pos.c - g.x)).toBeLessThan(0.06); }
+      const centre = (e as any).flow.formation.originPosition + g.pos.c;
+      if (ev) { cast = true; expect(g.x).toBeGreaterThan(centre - 0.06); expect(g.x).toBeLessThan(centre + MELEE_STEP_IN + 0.06); }
     }
     expect(cast).toBeTrue();
   });

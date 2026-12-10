@@ -23,6 +23,9 @@ function battle(id = 'bailong', autoUlt = false) {
   (e as any).relocate(other, { r: 1, c: 4 }, 'blink');
   (e as any).relocate(foe, { r: 1, c: 6 }, 'blink');
   for (const u of e.units) { u.x = u.pos.c; u.y = u.pos.r; u.castLock = 0; u.dashMotion = undefined; }
+  // engaged melee bodies stand in their step-in stance (melee-contact MELEE_STEP_IN), not on the cell centre
+  hero.targetId = foe.id; foe.targetId = hero.id;
+  for (const u of e.units) u.x = (e as any).glideTargetX(u);
   foe.hp = foe.maxHp = 999999;
   hero.hp /= 2; // manual healing ultimates have a useful recipient
   hero.mana = hero.maxMana; other.mana = other.maxMana;

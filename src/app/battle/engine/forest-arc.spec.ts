@@ -15,6 +15,7 @@ import { heroStats } from '../../core/rules/stats';
 import { unitGeometry } from '../render/unit-geometry';
 import { BattleEngine, BattleEvent, BattleUnit } from './battle-engine';
 import { hasStatus } from './buffs';
+import { MELEE_STEP_IN } from './melee-contact';
 
 /** spec §4 canonical roster (16, both bosses included) */
 const ROSTER = ['forest_slime', 'forest_goblin', 'goblin_archer', 'forest_wolf', 'alpha_wolf', 'mushroom_creature', 'thorn_slime',
@@ -177,7 +178,8 @@ describe('Forest Arc — mechanics', () => {
       if (e.type === 'blink' && e.src === wraith.id) order.push({key: 'blink', at: b.e.time});
       if (e.type === 'castStart' && e.label === 'SPECTRAL SLASH') {
         expect(e.dst).toBe(target.id);
-        expect(wraith.x).toBe(b.e.formation.originPosition + wraith.pos.c);
+        // landed in its cell (within its melee step-in band — a blink in flight would be far away)
+        expect(Math.abs(wraith.x - (b.e.formation.originPosition + wraith.pos.c))).toBeLessThanOrEqual(MELEE_STEP_IN + 1e-9);
         order.push({key: 'slash', at: b.e.time});
       }
     });

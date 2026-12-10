@@ -140,4 +140,25 @@ describe('BoardComponent', () => {
     expect(component.spread().get(2)).toEqual([0, 0, 0, 0]);
   });
 
+  it('staggers bodies on one cell front to back, the front line toward the foe', () => {
+    const fighter: UnitView = { id: 1, name: 'F', cls: 'fighter', side: 'ally', r: 1, c: 3, hpPct: 100, manaPct: 0, shieldPct: 0, alive: true, taunt: false };
+    const tank: UnitView = { ...fighter, id: 2, name: 'T', cls: 'tank' };
+    fixture.componentRef.setInput('units', [fighter, tank]);
+    const [tx, ty, , ti] = component.spread().get(2)!, [fx, fy, , fi] = component.spread().get(1)!;
+    expect(tx).toBeGreaterThan(0); expect(ty).toBeGreaterThan(0); expect(ti).toBe(0);  // tank: front (right, lower)
+    expect(fx).toBeLessThan(0); expect(fy).toBeLessThan(0); expect(fi).toBe(1);        // behind it
+    fixture.componentRef.setInput('units', [{ ...fighter, side: 'enemy' }, { ...tank, side: 'enemy' }]);
+    expect(component.spread().get(2)![0]).toBeLessThan(0);                            // foes face left: mirrored
+  });
+
+  it('eases teammates on neighbouring cells apart sideways when they are drawn almost on top of each other', () => {
+    const a: UnitView = { id: 1, name: 'A', cls: 'tank', side: 'ally', r: 1, c: 3.4, hpPct: 100, manaPct: 0, shieldPct: 0, alive: true, taunt: false };
+    const b: UnitView = { ...a, id: 2, name: 'B', cls: 'fighter', r: 1.45, c: 3.55 };
+    fixture.componentRef.setInput('units', [a, b]);
+    const sa = component.spread().get(1)!, sb = component.spread().get(2)!;
+    expect(b.c + sb[0] / 100 - (a.c + sa[0] / 100)).toBeCloseTo(0.35, 6);  // B stays ahead, now 0.35 apart
+    fixture.componentRef.setInput('units', [a, { ...b, side: 'enemy' }]);
+    expect(component.spread().get(1)).toEqual([0, 0, 0, 0]);               // a foe in contact is left alone
+  });
+
 });

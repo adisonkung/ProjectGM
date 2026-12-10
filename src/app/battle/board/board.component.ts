@@ -139,6 +139,29 @@ export function damageFloat(anchor: Pick<FloatText, 'id' | 'r' | 'c'>, event: Ex
 }
 
 /** เอฟเฟกต์สกิลที่กำลังเล่นบนกระดาน */
+/** who stands in front when bodies share a cell: the front line toward the foe, the back line behind it */
+const FRONT_RANK: Record<HeroClass, number> = { tank: 0, fighter: 1, assassin: 2, archer: 3, mage: 4, healer: 5 };
+/** a mixed cell (both teams): each team is shifted this far (% of a cell) toward its own side */
+const STACK_HALF = 14;
+/** teammates on neighbouring cells closer than this (cells, x and y) are eased apart sideways */
+const NEAR_X = 0.35;
+const NEAR_Y = 0.6;
+
+/**
+ * Same-cell stacking (% of a cell, for a team facing right): a staggered line from front (lower, toward the foe) to
+ * back (higher, behind) so every body reads on its own instead of one pile (user 2026-12-10). Four or more: two rows.
+ */
+export function stackSlot(i: number, n: number): [number, number] {
+  if (n <= 1) return [0, 0];
+  if (n <= 3) {
+    const t = (n - 1) / 2 - i; // +front … −back
+    const [kx, ky] = n === 2 ? [24, 26] : [18, 20];
+    return [t * kx, t * ky];
+  }
+  const row = i % 2, col = Math.floor(i / 2), cols = Math.ceil(n / 2);
+  return [((cols - 1) / 2 - col) * (40 / Math.max(1, cols - 1)) + (row ? -6 : 6), row ? -14 : 12];
+}
+
 export interface FxView {
   /** Staged main strips must survive their semantic damage event. */
   retainOnActivate?: boolean;
@@ -311,7 +334,8 @@ export class BoardComponent {
   readonly cols = BOARD_COLS;
 
   /**
-   * ตัวที่ยืนช่องเดียวกัน: เลื่อนให้เหลื่อมกันเป็นชั้น ๆ (ซ้าย-ขวา และสูง-ต่ำสลับกัน)
+   * ตัวที่ยืนช่องเดียวกัน: เรียงเป็นแถวเฉียง หน้า (ต่ำกว่า ใกล้ศัตรู: แทงก์/นักสู้ก่อน) → หลัง (สูงกว่า) — `stackSlot`
+   * สองฝ่ายในช่องเดียว: แต่ละฝ่ายอยู่ครึ่งฝั่งของตัวเอง · แสดงผลอย่างเดียว เอนจินไม่รู้
    * คืน [dx%, dy%, ลำดับชั้น, ลำดับในกอง (ยกหลอดเลือดขึ้นทีละชั้นไม่ให้ทับกัน)] ตาม id
    */
   readonly spread = computed(() => {
@@ -329,16 +353,38 @@ export class BoardComponent {
       groups.set(k, [...(groups.get(k) ?? []), u]);
     }
     for (const list of groups.values()) {
-      const n = list.length;
-      list.forEach((u, i) => {
-        if (n === 1) {
-          out.set(u.id, [0, 0, 0, 0]);
-          return;
-        }
-        const dx = (i - (n - 1) / 2) * (56 / n);
-        const dy = i % 2 ? -10 : 6;
-        out.set(u.id, [dx, dy, dy > 0 ? 2 : 1, i]);
-      });
+      if (list.length === 1) {
+        out.set(list[0].id, [0, 0, 0, 0]);
+        continue;
+      }
+      // two teams on one cell: each keeps its own half (allies left, foes right), then staggers within it
+      const mixed = list.some(u => u.side !== list[0].side);
+      for (const side of [...new Set(list.map(u => u.side))]) {
+        const team = list.filter(u => u.side === side).sort((a, b) => FRONT_RANK[a.cls] - FRONT_RANK[b.cls] || a.id - b.id);
+        const toward = side === 'ally' ? 1 : -1;
+        team.forEach((u, i) => {
+          const [dx, dy] = stackSlot(i, team.length);
+          out.set(u.id, [toward * (dx - (mixed ? STACK_HALF : 0)), dy, dy > 0 ? 2 : 1, i]);
+        });
+      }
+    }
+    // teammates on neighbouring cells drawn almost on top of each other (a melee half-lane lean onto the next lane):
+    // ease them apart sideways, the front line forward
+    const still = this.units().filter(u => u.alive && !u.moving);
+    for (let i = 0; i < still.length; i++) {
+      for (let j = i + 1; j < still.length; j++) {
+        const a = still[i], b = still[j];
+        if (a.side !== b.side || (Math.round(a.r) === Math.round(b.r) && Math.round(a.c) === Math.round(b.c))) continue;
+        const oa = out.get(a.id)!, ob = out.get(b.id)!, toward = a.side === 'ally' ? 1 : -1;
+        const ahead = (a.c + oa[0] / 100 - (b.c + ob[0] / 100)) * toward;
+        if (Math.abs(ahead) >= NEAR_X || Math.abs(a.r + oa[1] / 100 - (b.r + ob[1] / 100)) >= NEAR_Y) continue;
+        // keep their order (the one already ahead stays ahead); a tie goes to the front line
+        const aFront = Math.abs(ahead) > 0.02 ? ahead > 0 : (FRONT_RANK[a.cls] - FRONT_RANK[b.cls] || a.id - b.id) <= 0;
+        const [front, back] = aFront ? [oa, ob] : [ob, oa];
+        const push = ((NEAR_X - Math.abs(ahead)) / 2) * 100 * toward;
+        front[0] += push;
+        back[0] -= push;
+      }
     }
     return out;
   });

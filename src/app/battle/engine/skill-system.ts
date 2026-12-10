@@ -1,4 +1,4 @@
-import { inBasicAttackRange, isMeleeRange } from './melee-contact';
+import { inBasicAttackRange, isMeleeRange, MELEE_STANCE_SLACK } from './melee-contact';
 import { unitDistance } from './footprint';
 import { kitOf } from '../../core/data/hero-skills';
 import { SKILL_RANK_LIMITS } from '../../core/data/skill-ranks';
@@ -689,7 +689,7 @@ export class SkillSystem {
           if (target.alive) last = { ...target.pos };
           const at = { ...last };
           if (slot === 'attack' && delivery === 'INSTANT' && target.side !== u.side && isMeleeRange(u.range)
-            && target.alive && !inBasicAttackRange(u, target, u.range)) {
+            && target.alive && !inBasicAttackRange(u, target, u.range, 0, MELEE_STANCE_SLACK)) {
             this.h.emit({ type: 'miss', src: u.id, dst: target.id });
             return;
           }
