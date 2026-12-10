@@ -35,7 +35,7 @@ K = BODY / IDLE_BODY
 
 SHEETS = {  # key → (file, cell, scale into idle space)
     'idle': ('Kael-idle.png', 512, 1.0), 'run': ('Kael-run.png', 512, 1.84), 'hurt': ('Kael-hurt.png', 512, 0.86),
-    'death': ('Kael-death.png', 512, 0.87), 'atk': ('basic_attack.png', 400, 3.97), 's1': ('Kael-skill1.png', 1024, 1.70),
+    'death': ('Kael-death.png', 512, 0.87), 'atk': ('basic_attack.png', 400, 3.75), 's1': ('Kael-skill1.png', 1024, 1.70),
     's2': ('kael_skill2.png', 250, 7.27), 'ult': ('Kael-ultimate.png', 1024, 1.69),
 }
 SPECKS = {}
