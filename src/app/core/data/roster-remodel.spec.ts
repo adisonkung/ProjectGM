@@ -50,16 +50,12 @@ describe('Roster remodel — Bai Long lead + new heroes', () => {
   });
 });
 
-describe('Sylvara base art and provisional skill slots', () => {
-  it('uses the supplied five base rows; skill production cannot accidentally become final via fallback', () => {
+describe('Sylvara painted rework (2026-12-10) and provisional skill slots', () => {
+  it('35 × 8 painted atlas: idle 28 · run 16 · hurt 14 · die 23 · attack 28 · S1 32 · S2 29 · Ult 35', () => {
     const sh = SHEETS['hero-sylvara.png'];
-    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([10, 8, 260, 170]);
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [sh.anims[k]!.row, sh.anims[k]!.frames]))
-      .toEqual([[0, 5], [1, 7], [2, 4], [3, 7], [4, 6]]);
-    expect(sh.anims.attack!.events!.PROJECTILE_SPAWN).toBe(4);
-    expect([sh.anims.skill!.row, sh.anims.skill!.frames]).toEqual([5, 10]);
-    expect([sh.anims.skill2!.row, sh.anims.skill2!.frames]).toEqual([6, 10]);
-    expect(sh.anims.ult!.row).toBe(7);
+    expect([sh.cols, sh.rows, sh.cellW, sh.cellH, sh.pixelated]).toEqual([35, 8, 260, 170, undefined]);
+    expect((['idle', 'walk', 'hurt', 'die', 'attack', 'skill', 'skill2', 'ult'] as const).map(k => [sh.anims[k]!.row, sh.anims[k]!.frames]))
+      .toEqual([[0, 28], [1, 16], [2, 14], [3, 23], [4, 28], [5, 32], [6, 29], [7, 35]]);
     expect(animEvents('hero-sylvara.png', 'ult').filter(e => e.event === 'PROJECTILE_SPAWN').length).toBe(1);
     expect(SYLVARA_PRODUCTION.timing).toBe('PROVISIONAL_REVIEW');
     expect(SYLVARA_PRODUCTION.clips.skill.state).toBe('PROVISIONAL_REVIEW');
@@ -72,7 +68,8 @@ describe('Sylvara base art and provisional skill slots', () => {
       s2: 'skills/sylvara-s2.webp', ult: 'skills/sylvara-ult.webp', banner: 'banners/sylvara.webp' });
     expect(sh.projectile!.attack).toBe('sw-basic-arrow');
     expect(sh.projectile!.skill).toBe('sw-s1-projectile');
-    expect(sh.fx!.skill).toBe('sw-s1-impact');
+    expect(sh.fx!.skill).toEqual(['sy2-s1-charge', 'sw-s1-impact']);
+    expect(sh.fx!.skill2).toEqual(['sy2-s2-aura', 'sy2-s2-release', 'sw-s2-impact']);
     expect(sh.fieldFx!.wave!.leadMs).toBe(800);
     expect(Object.keys(FX).filter(k => k.startsWith('sw-')).sort()).toEqual(['sw-basic-arrow', 'sw-s1-impact', 'sw-s1-projectile',
       'sw-s2-impact', 'sw-s2-projectile', 'sw-s2-root-loop', 'sw-s2-root-start',
@@ -83,34 +80,39 @@ describe('Sylvara base art and provisional skill slots', () => {
     const events = animEvents('hero-sylvara.png', 'skill');
     expect(events.filter(e => e.event === 'PROJECTILE_SPAWN').length).toBe(1);
     expect(events.filter(e => e.event === 'DAMAGE').length).toBe(1);
-    expect(animTiming('hero-sylvara.png', 'skill').hit).toBeCloseTo(0.5, 8);
-    expect(animTiming('hero-sylvara.png', 'skill').total).toBeCloseTo(10 / 12, 8);
+    expect(animTiming('hero-sylvara.png', 'skill').hit).toBeCloseTo(0.5, 3);
+    expect(animTiming('hero-sylvara.png', 'skill').total).toBeCloseTo(0.833, 3);
     for (const slot of ['attack'] as const) {
-      expect(animTiming('hero-sylvara.png', slot).hit).toBeCloseTo(0.34, 8);
-      expect(animTiming('hero-sylvara.png', slot).total).toBeCloseTo(0.595, 8);
+      expect(animTiming('hero-sylvara.png', slot).hit).toBeCloseTo(0.34, 3);
+      expect(animTiming('hero-sylvara.png', slot).total).toBeCloseTo(0.595, 3);
     }
+    // S1 reuses the basic-attack pose, so its own charge VFX (arrowhead, CHARGE_START → release) sets it apart
     expect(fxFor('hero-sylvara.png', 'skill', { on: 'cast' })).toEqual([]);
+    expect(fxFor('hero-sylvara.png', 'skill', { on: 'event', event: 'CHARGE_START' })).toEqual(['sy2-s1-charge']);
+    const charge = animEvents('hero-sylvara.png', 'skill').find(e => e.event === 'CHARGE_START')!.t;
+    expect(charge * 1000 + 15 * FX['sy2-s1-charge'].frameMs).toBeCloseTo(500, -1);
     expect(fxFor('hero-sylvara.png', 'skill', { on: 'impact' })).toEqual(['sw-s1-impact']);
   });
 
   it('Ult releases one arrow before field activation, with no impact burst or damaging projectile', () => {
     const events = animEvents('hero-sylvara.png', 'ult');
     expect(events.find(e => e.event === 'PROJECTILE_SPAWN')!.t).toBeCloseTo(0.7, 8);
-    expect(animTiming('hero-sylvara.png', 'ult').hit).toBeCloseTo(1.2, 8);
-    expect(animTiming('hero-sylvara.png', 'ult').total).toBeCloseTo(1.4, 8);
+    expect(animTiming('hero-sylvara.png', 'ult').hit).toBeCloseTo(1.2, 3);
+    expect(animTiming('hero-sylvara.png', 'ult').total).toBeCloseTo(1.4, 3);
     expect(fxFor('hero-sylvara.png', 'ult', { on: 'event', event: 'PROJECTILE_SPAWN' })).toEqual(['sw-ult-ascent']);
     expect(fxFor('hero-sylvara.png', 'ult', { on: 'impact' })).toEqual([]);
     expect(SHEETS['hero-sylvara.png'].projectile!.ult).toBeUndefined();
     expect(SYLVARA_PRODUCTION.clips.ult.finalSync).toBe('AWAITING_REVIEW');
   });
 
-  it('S2 release follows audited F5, keeps arrival-only 2×2 impact and a status-owned stable Root loop', () => {
+  it('S2 kneels and releases at 0.333 s with its own leaf aura / release burst, keeps arrival-only 2×2 impact and a status-owned stable Root loop', () => {
     const tm = animTiming('hero-sylvara.png', 'skill2');
-    expect(tm.hit).toBeCloseTo(4 / 12, 8);
-    expect(tm.total).toBeCloseTo(10 / 12, 8);
-    expect(SHEETS['hero-sylvara.png'].anims.skill2!.seq).toEqual([0, 1, 2, 3, 4, 5, 5, 7, 8, 9]);
+    expect(tm.hit).toBeCloseTo(0.333, 3);
+    expect(tm.total).toBeCloseTo(0.833, 3);
     expect(animEvents('hero-sylvara.png', 'skill2').filter(e => e.event === 'PROJECTILE_SPAWN').length).toBe(1);
     expect(fxFor('hero-sylvara.png', 'skill2', { on: 'cast' })).toEqual([]);
+    expect(fxFor('hero-sylvara.png', 'skill2', { on: 'event', event: 'CHARGE_START' })).toEqual(['sy2-s2-aura']);
+    expect(fxFor('hero-sylvara.png', 'skill2', { on: 'event', event: 'PROJECTILE_SPAWN' })).toEqual(['sy2-s2-release']);
     expect(fxFor('hero-sylvara.png', 'skill2', { on: 'impact' })).toEqual(['sw-s2-impact']);
     expect(FX['sw-s2-impact'].groundArea).toBe('SQUARE_2');
     expect(SHEETS['hero-sylvara.png'].statusFx!['root']).toEqual({ start: 'sw-s2-root-start', loop: 'sw-s2-root-loop' });

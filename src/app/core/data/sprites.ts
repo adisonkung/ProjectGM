@@ -326,11 +326,6 @@ const MIRELLE_BASIC_ATTACK: AnimDef = {
   row: 3, frames: 7, ms: 85, events: { PROJECTILE_SPAWN: 4, DAMAGE: 4, RECOVERY_START: 5 },
 };
 
-// Approved normal-attack action; each supplied skill has its own provisional row below.
-const SYLVARA_BASIC_ATTACK: AnimDef = {
-  row: 3, frames: 7, ms: 85, events: { PROJECTILE_SPAWN: 4, DAMAGE: 4, RECOVERY_START: 5 },
-};
-
 // Elira: supplied base and individual skill clips; all skill timings remain provisional review data.
 const ELIRA_BASIC_ATTACK: AnimDef = {
   row: 3, frames: 7, ms: 85, events: { PROJECTILE_SPAWN: 4, DAMAGE: 4, RECOVERY_START: 5 },
@@ -610,30 +605,36 @@ export const SHEETS: Record<string, SheetDef> = {
     fx: { skill: ['el-s1-main', 'el-s1-impact'], skill2: ['el-s2-main', 'el-s2-impact'], ult: 'el-ult-charge' },
     fieldFx: { start: 'el-ult-main', loop: 'el-ult-field', end: 'el-ult-dissolve', loopAfterStart: true },
   },
+  // Sylvara painted rework (user 2026-12-10, assets/heroes/SylvaraV2): tools/sprites/sylvara_v2.py. Old event times kept.
+  // S1 uses the basic-attack sheet with a longer held draw + its own emerald charge VFX; S2 kneels (own sheet) + leaf aura.
   'hero-sylvara.png': {
-    cols: 10, rows: 8, cellW: 260, cellH: 170, pixelated: true,
-    anchors: { feet: [0, 27.25], bodyCenter: [0, -22], ultNock: [30, -55] },
+    cols: 35, rows: 8, cellW: 260, cellH: 170,
+    anchors: { feet: [0, 27.25], bodyCenter: [0, -22], ultNock: [26.25, -70.25], arrowTip: [50, -47.75], s2Grip: [35, -26.5] },
     anims: {
-      idle: { row: 0, frames: 5 },
-      walk: { row: 1, frames: 7, ms: 85, pace: runPace(7, 85) },
-      hurt: { row: 2, frames: 4, ms: 100 },
-      attack: SYLVARA_BASIC_ATTACK,
-      die: { row: 4, frames: 6, ms: 130 },
-      // S1 provisional review: source10 poses, F7 releases once; actual damage/Impact are arrival-based.
-      skill: { row: 5, frames: 10, ms: 1000 / 12,
-        events: { CAST_START: 0, PROJECTILE_SPAWN: 6, DAMAGE: 6, IMPACT: 6, RECOVERY_START: 8 } },
-      // S2 source releases at F5 (F7 contains decorative volley streaks); one gameplay arrow, arrival-based area hit.
-      skill2: { row: 6, frames: 10, ms: 1000 / 12,
-        // Keep supplied F7 in the atlas; hold clean follow-through F6 instead of displaying its baked extra arrows.
-        seq: [0, 1, 2, 3, 4, 5, 5, 7, 8, 9],
-        events: { CAST_START: 0, PROJECTILE_SPAWN: 4, DAMAGE: 4, IMPACT: 4, RECOVERY_START: 7 } },
-      // Provisional: one F7 release at0.7s, visual ascent0.5s, field activation1.2s, recovery/end1.2/1.4s.
-      ult: { row: 7, frames: 10, ms: 1000 / 12, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [80, 80, 90, 100, 110, 240, 100, 400, 100, 100],
-        events: { CAST_START: 0, CHARGE_START: 1, PROJECTILE_SPAWN: 6, SKILL_ACTIVATE: 8, DAMAGE: 8, RECOVERY_START: 8 } },
+      idle: { row: 0, frames: 28, ms: 120 },
+      walk: { row: 1, frames: 16, ms: 45, pace: runPace(16, 45) },
+      hurt: { row: 2, frames: 14, ms: 35 },
+      die: { row: 3, frames: 23, ms: 60 },
+      // draw → release 0.34 s → settle
+      attack: { row: 4, frames: 28, seq: Array.from({ length: 28 }, (_, i) => i),
+        steps: [23, 22, 23, 23, 22, 23, 23, 22, 23, 23, 22, 23, 23, 22, 23, 20, 19, 20, 19, 20, 20, 19, 20, 20, 19, 20, 19, 20],
+        events: { PROJECTILE_SPAWN: 15.0, DAMAGE: 15.0, RECOVERY_START: 19.333 } },
+      // S1 Emerald Piercer: slower draw, charge 0.12 → peak 0.43 → release 0.50 s (as before)
+      skill: { row: 5, frames: 32, seq: Array.from({ length: 32 }, (_, i) => i),
+        steps: [21, 21, 21, 21, 21, 20, 21, 21, 21, 21, 21, 34, 34, 33, 34, 34, 33, 34, 34, 26, 25, 26, 25, 26, 26, 25, 26, 26, 25, 26, 25, 26],
+        events: { CAST_START: 0, CHARGE_START: 5.739, CHARGE_PEAK: 16.926, PROJECTILE_SPAWN: 19.0, DAMAGE: 19.0, IMPACT: 19.0, RECOVERY_START: 25.52 } },
+      // S2 Verdant Snare: kneel + deep draw, release 0.333 s (as before) → rise
+      skill2: { row: 6, frames: 29, seq: Array.from({ length: 29 }, (_, i) => i),
+        steps: [24, 24, 23, 24, 24, 24, 23, 24, 24, 24, 24, 23, 24, 24, 33, 34, 33, 33, 34, 33, 33, 34, 33, 33, 34, 33, 33, 34, 33],
+        events: { CAST_START: 0, CHARGE_START: 2.523, PROJECTILE_SPAWN: 14.0, DAMAGE: 14.0, IMPACT: 14.0, RECOVERY_START: 21.5 } },
+      // Ult: aim up, release 0.70 s, field 1.20 s (as before); the painted flying arrow is removed (sw-ult-ascent draws it)
+      ult: { row: 7, frames: 35, seq: Array.from({ length: 35 }, (_, i) => i),
+        steps: [80, 41, 42, 41, 41, 42, 41, 41, 42, 41, 41, 42, 41, 41, 42, 41, 17, 16, 17, 17, 16, 17, 50, 50, 50, 50, 50, 50, 50, 50, 40, 40, 40, 40, 40],
+        events: { CAST_START: 0, CHARGE_START: 1.0, PROJECTILE_SPAWN: 16.0, SKILL_ACTIVATE: 30.0, DAMAGE: 30.0, RECOVERY_START: 30.0 } },
     },
     projectile: { attack: 'sw-basic-arrow', skill: 'sw-s1-projectile', skill2: 'sw-s2-projectile' },
-    fx: { skill: 'sw-s1-impact', skill2: 'sw-s2-impact', ult: ['sw-ult-charge', 'sw-ult-ascent'] },
+    fx: { skill: ['sy2-s1-charge', 'sw-s1-impact'], skill2: ['sy2-s2-aura', 'sy2-s2-release', 'sw-s2-impact'],
+      ult: ['sw-ult-charge', 'sw-ult-ascent'] },
     fieldFx: { start: 'sw-ult-field-start', loop: 'sw-ult-field-loop', residual: 'sw-ult-residual',
       wave: { rain: 'sw-ult-rain', impact: 'sw-ult-impact', leadMs: 800, impactCells: true } },
     statusFx: { root: { start: 'sw-s2-root-start', loop: 'sw-s2-root-loop' } },
@@ -1777,6 +1778,19 @@ export const FX: Record<string, FxDef> = {
   'el-s1-impact': { file: 'fx-elira-s1-impact.png', frames: 8, w: 76, h: 83, frameMs: 75,
     at: 'target', on: 'impact', perHit: 1, dy: -22, fitCells: 0.85, orient: 'flip' },
   'el-basic-light': { file: 'fx-elira-basic-light.png', frames: 1, w: 16, h: 16, frameMs: 85, at: 'target', scale: 0.4 },
+  // Sylvara painted rework VFX (tools/sprites/sylvara_v2_vfx.py, drawn at 1 atlas px → scale 2/3)
+  'sy2-s1-charge': {
+    file: 'fx-sylvara-v2-s1-charge.png', frames: 20, w: 150, h: 150, frameMs: 25,
+    at: 'self', event: 'CHARGE_START', anchor: 'arrowTip', scale: 2 / 3, attach: true,
+  },
+  'sy2-s2-aura': {
+    file: 'fx-sylvara-v2-s2-aura.png', frames: 24, w: 220, h: 200, frameMs: 30,
+    at: 'self', event: 'CHARGE_START', pivot: [0.5, 0.8], dy: 27.25, scale: 2 / 3, layer: 'under', attach: true,
+  },
+  'sy2-s2-release': {
+    file: 'fx-sylvara-v2-s2-release.png', frames: 14, w: 160, h: 160, frameMs: 35,
+    at: 'self', event: 'PROJECTILE_SPAWN', anchor: 's2Grip', scale: 2 / 3, attach: true,
+  },
   'sw-ult-charge': {
     file: 'fx-sylvara-ult-charge.png', frames: 8, w: 124, h: 172, frameMs: 77.5,
     pivot: [0.5, 0.837209], at: 'self', event: 'CHARGE_START', dy: 27.25, fitCells: 1.45, layer: 'under', attach: true,
@@ -1806,7 +1820,7 @@ export const FX: Record<string, FxDef> = {
     pivot: [0.5, 0.867925], at: 'target', fitCells: 1, dy: 27.25, attach: false,
   },
   'sw-s2-projectile': {
-    file: 'fx-sylvara-s2-projectile.png', frames: 8, w: 148, h: 31, frameMs: 50, at: 'self',
+    file: 'fx-sylvara-s2-projectile.png', frames: 8, w: 148, h: 31, frameMs: 50, at: 'self', muzzle: [35, -18.5],
   },
   'sw-s2-impact': {
     file: 'fx-sylvara-s2-impact.png', frames: 8, w: 116, h: 116, frameMs: 65,
@@ -1822,7 +1836,7 @@ export const FX: Record<string, FxDef> = {
   },
   'sw-s1-projectile': {
     file: 'fx-sylvara-s1-projectile.png', frames: 8, w: 132, h: 33, frameMs: 50,
-    at: 'self',
+    at: 'self', muzzle: [35, -39.75],
   },
   'sw-s1-impact': {
     file: 'fx-sylvara-s1-impact.png', frames: 8, w: 68, h: 70, frameMs: 50,
@@ -1830,7 +1844,7 @@ export const FX: Record<string, FxDef> = {
   },
   'sw-basic-arrow': {
     file: 'fx-sylvara-basic-arrow.png', frames: 1, w: 18, h: 5, frameMs: 100,
-    at: 'self', pixelated: true,
+    at: 'self', pixelated: true, muzzle: [35, -39.75],
   },
   'mf-ult-charge': {
     file: 'fx-mirelle-ult-charge.png', frames: 8, w: 166, h: 214, frameMs: 125,

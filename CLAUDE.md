@@ -16,6 +16,15 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Sylvara painted rework + S1/S2 VFX — Claude, 2026-12-10
+
+User iloveimg-compressed_38.zip: new painted Sylvara sheets. The user asked for extra VFX on S1 and S2 so they don't look like the basic attack (the supplied `skill1.png` is the same file as `basic_attack.png`).
+- **Sources:** `assets/heroes/SylvaraV2/` (read-only). idle / run / hurt / death 8 × 7 of 512 · basic / skill1 / S2 / Ult 8 × 7 of 1024. No portrait / banner / icons: the old ones stay.
+- **Bake:** `python3 tools/sprites/sylvara_v2.py` → `hero-sylvara.png` 35 × 8 cells of 260 × 170, root (130, 155), body 78 px, not pixelated. Scales into idle space: run 2.14 · hurt 2.25 · death 1.07 · basic 2.04 · S2 1.50 · Ult 1.80. Rows: idle 0 · walk 1 · hurt 2 · **die 3 · attack 4** (swapped from the old pixel sheet) · S1 5 · S2 6 · Ult 7. Painted flying arrows (basic F29, Ult F31–F36) are cut with `body_only`. The old pixel bake `sylvara.py` is superseded; the old `sw-*` VFX stay.
+- **Timing (old event times kept):** idle 28 × 120 · run 16 × 45 · hurt 14 × 35 · die 23 × 60 · basic release 0.34 s (0.595 s) · S1 = the basic sheet with a slower held draw: CHARGE_START 0.12 → CHARGE_PEAK 0.43 → release 0.50 s (0.833 s) · S2 kneel + deep draw: CHARGE_START 0.06 → release 0.333 s (0.833 s) · Ult aim up, release 0.70 s, field 1.20 s (1.40 s).
+- **New VFX** `python3 tools/sprites/sylvara_v2_vfx.py` (emerald / gold, normal blend, aren_vfx helpers, 1 atlas px → scale 2/3): `sy2-s1-charge` (motes spiral into the arrowhead from CHARGE_START, flash + vertical wind ring at the release, anchor `arrowTip`) · `sy2-s2-aura` (leaf circle under the kneel + leaves spiralling up, burst outward on the release, under layer) · `sy2-s2-release` (flash + leaf shards + wind ring at the bow grip, anchor `s2Grip`, on PROJECTILE_SPAWN). Arrows leave the bow (`muzzle` on `sw-basic-arrow` / `sw-s1-projectile` / `sw-s2-projectile`). `ultNock` moved to the new aim-up pose.
+- **Specs:** the Sylvara block in `roster-remodel.spec.ts`, the S2 case in `sprite-lab.component.spec.ts`. Kit unchanged. Karma 1324/1324.
+
 ## Garrick painted rework — Claude, 2026-12-10
 
 User iloveimg-compressed_37.zip: new painted Garrick sheets (the basic attack is the copy with the hammer fixed in this session). Old VFX and kit stay.

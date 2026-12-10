@@ -68,7 +68,8 @@ describe('Sprite lab projectile area and status-owned Root review', () => {
     tick(351);
     expect(lab.projectiles().length).toBe(1);
     expect(lab.log().filter(l => l.text === 'PROJECTILE_SPAWN').length).toBe(1);
-    expect(lab.fx()).toEqual([]);
+    // only the caster's own S2 aura / release burst so far (no impact before the arrow lands)
+    expect(lab.fx().map(f => f.name)).toEqual(['sy2-s2-aura', 'sy2-s2-release']);
     expect(lab.floats()).toEqual([]);
     tick(360);
     expect(lab.fx().filter(f => f.name === 'sw-s2-impact').length).toBe(1);
