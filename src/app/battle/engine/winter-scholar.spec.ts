@@ -55,13 +55,15 @@ describe('Mirelle Frostglass — Winter Scholar, Phase A', () => {
     expect(HERO_ART['mirelle']).toEqual({ portrait: 'portraits/mirelle.webp',
       s1: 'skills/mirelle-s1.webp', s2: 'skills/mirelle-s2.webp', ult: 'skills/mirelle-ult.webp', banner: 'banners/mirelle.webp' });
     const sheet = SHEETS['hero-mirelle.png'];
-    expect([sheet.cols, sheet.rows, sheet.cellW, sheet.cellH]).toEqual([20, 8, 260, 170]);
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => sheet.anims[k]!.frames)).toEqual([5, 7, 4, 7, 6]);
-    expect([sheet.anims.skill!.row, sheet.anims.skill!.frames]).toEqual([5, 10]);
-    expect(sheet.anims.skill!.seq).toEqual(Array.from({ length: 10 }, (_, i) => i));
-    expect([sheet.anims.skill2!.row, sheet.anims.skill2!.frames]).toEqual([6, 20]);
-    expect([sheet.anims.ult!.row, sheet.anims.ult!.frames]).toEqual([7, 20]);
-    expect(sheet.anims.ult!.seq).toEqual(Array.from({ length: 20 }, (_, i) => i));
+    // painted rework (user 2026-12-10): 28 × 8 cells, not pixelated
+    expect([sheet.cols, sheet.rows, sheet.cellW, sheet.cellH, !!sheet.pixelated]).toEqual([28, 8, 260, 170, false]);
+    expect((['idle', 'walk', 'hurt', 'die', 'attack', 'skill', 'skill2', 'ult'] as const).map(k => sheet.anims[k]!.row))
+      .toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => sheet.anims[k]!.frames)).toEqual([16, 8, 14, 15, 21]);
+    expect([sheet.anims.skill!.frames, sheet.anims.skill2!.frames, sheet.anims.ult!.frames]).toEqual([26, 28, 27]);
+    expect(animTiming('hero-mirelle.png', 'attack').hit).toBeCloseTo(0.34, 2);
+    expect(animTiming('hero-mirelle.png', 'attack').total).toBeCloseTo(0.595, 3);
+    expect(FX['mf-basic-crystal'].muzzle).toBeDefined();
     expect(sheet.fieldFx?.loop).toBe('mf-ult-field');
     expect(sheet.projectile!.skill).toBe('mf-s1-projectile');
     expect(sheet.fx!.skill).toBe('mf-s1-impact');
@@ -90,18 +92,18 @@ describe('Mirelle Frostglass — Winter Scholar, Phase A', () => {
   });
 
   it('locks final weighted pose timing and keeps contact/field damage independent of the character ending', () => {
-    const expected = { skill: [10, 0.5, 0.665, 0.9], skill2: [20, 1, 1.36, 1.8], ult: [20, 1.2, 1.49, 1.8] };
+    // the painted rework keeps the final Sync event times (rounded to whole ms per step)
+    const expected = { skill: [0.5, 0.665, 0.9], skill2: [1, 1.36, 1.8], ult: [1.2, 1.49, 1.8] };
     for (const slot of ['skill', 'skill2', 'ult'] as const) {
-      const [count, hit, recovery, total] = expected[slot];
+      const [hit, recovery, total] = expected[slot];
       const a = SHEETS['hero-mirelle.png'].anims[slot]!;
-      expect(a.seq).toEqual(Array.from({ length: count }, (_, i) => i));
-      expect(a.steps!.length).toBe(count);
-      expect(animTiming('hero-mirelle.png', slot).hit).toBeCloseTo(hit, 8);
-      expect(animTiming('hero-mirelle.png', slot).total).toBeCloseTo(total, 8);
+      expect(a.steps!.length).toBe(a.seq!.length);
+      expect(animTiming('hero-mirelle.png', slot).hit).toBeCloseTo(hit, 2);
+      expect(animTiming('hero-mirelle.png', slot).total).toBeCloseTo(total, 3);
       const events = animEvents('hero-mirelle.png', slot);
-      expect(events.find(e => e.event === 'RECOVERY_START')!.t).toBeCloseTo(recovery, 8);
+      expect(events.find(e => e.event === 'RECOVERY_START')!.t).toBeCloseTo(recovery, 2);
       expect(events.filter(e => e.event === 'ANIMATION_END').length).toBe(1);
-      expect(events.find(e => e.event === 'ANIMATION_END')!.t).toBeCloseTo(total, 8);
+      expect(events.find(e => e.event === 'ANIMATION_END')!.t).toBeCloseTo(total, 3);
       expect(MIRELLE_PRODUCTION.clips[slot].syncSheet).toContain('_final_sync');
     }
     expect(FX['mf-ult-field'].frames * FX['mf-ult-field'].frameMs).toBe(800);

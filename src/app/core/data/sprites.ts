@@ -324,8 +324,11 @@ export const PX_TO_CELL = 165 / 132;
 export const FX_SCALE = 1.5;
 export const PROJECTILE_SCALE = 1.3;
 
+// Mirelle painted rework: point with the open grimoire, crystal at 0.34 s, the point played backwards to stance (0.595 s)
 const MIRELLE_BASIC_ATTACK: AnimDef = {
-  row: 3, frames: 7, ms: 85, events: { PROJECTILE_SPAWN: 4, DAMAGE: 4, RECOVERY_START: 5 },
+  row: 4, frames: 15, ms: 40, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 12, 10, 8, 6, 4, 2, 0],
+  steps: [26, 26, 26, 27, 26, 26, 26, 26, 26, 27, 26, 26, 26, 28, 29, 28, 28, 29, 28, 28, 29, 28],
+  events: { PROJECTILE_SPAWN: 13, DAMAGE: 13, RECOVERY_START: 16 },
 };
 
 // Elira: supplied base and individual skill clips; all skill timings remain provisional review data.
@@ -646,29 +649,31 @@ export const SHEETS: Record<string, SheetDef> = {
   // ช่อง 220 × 132 (ทวนยื่นเกินตัวได้, สเกลพิกเซลเท่าเดิม) · root = เท้ากลางล่าง (110, 117) · หันขวา · ตัวใหญ่ขึ้น 10 % จากรอบแรก
   // แถว: 0 idle 6 · 1 walk 8 · 2 hurt 4 · 3 attack 6 (แทงทวน) · 4 die 7 · 5 Dragon Thrust 10
   //      6 Sweeping Moon 12 · 7 Nine Dragon Sequence 20 (ไอปราณรอบทวนวาดติดมากับตัว — เก็บแบบโปร่งแสง)
-  // Mirelle: final Sync (user 2026-10-17), docs/timelines/mirelle/. Full poses + weighted anticipation/recovery.
+  // Mirelle painted rework (user 2026-12-10, assets/heroes/MirelleV2 → tools/sprites/mirelle_v2.py): cell 260 × 170,
+  // root (130, 155), idle body 78 px, not pixelated. Rows: idle 0 · walk 1 · hurt 2 · die 3 · attack 4 · S1 5 · S2 6 ·
+  // Ult 7. The final Sync event times (docs/timelines/mirelle/) are kept, so the old mf-* VFX stay in step.
   'hero-mirelle.png': {
-    cols: 20, rows: 8, cellW: 260, cellH: 170, pixelated: true,
+    cols: 28, rows: 8, cellW: 260, cellH: 170,
     anchors: { feet: [0, 27.25], bodyCenter: [0, -22] },
     anims: {
-      idle: { row: 0, frames: 5 },
-      walk: { row: 1, frames: 7, ms: 85, pace: runPace(7, 85) },
-      hurt: { row: 2, frames: 4, ms: 100 },
-      // Normal attack only: book/focus gathers F4, ice shard releases F5; contact is projectile arrival.
+      idle: { row: 0, frames: 16, ms: 140 },
+      walk: { row: 1, frames: 8, ms: 75, pace: runPace(8, 75) },
+      hurt: { row: 2, frames: 14, ms: 30 },
+      // Normal attack only: crystal released from the pointing hand at 0.34 s; contact is projectile arrival.
       attack: MIRELLE_BASIC_ATTACK,
-      die: { row: 4, frames: 6, ms: 130 },
-      // Final S1: release F7 at0.5s, recovery F9 at0.665s, end0.9s. Effects land on projectile arrival.
-      skill: { row: 5, frames: 10, ms: 1000 / 12, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [80, 70, 80, 90, 90, 90, 90, 75, 105, 130],
-        events: { CAST_START: 0, PROJECTILE_SPAWN: 6, DAMAGE: 6, IMPACT: 6, RECOVERY_START: 8 } },
-      // Final S2: actual20 poses, activation F13 at1s, recovery F17 at1.36s, end1.8s.
-      skill2: { row: 6, frames: 20, ms: 1000 / 12, seq: Array.from({ length: 20 }, (_, i) => i),
-        steps: [70, 70, 75, 75, 85, 110, 85, 85, 75, 85, 80, 105, 100, 90, 85, 85, 100, 105, 110, 125],
-        events: { CAST_START: 0, SKILL_ACTIVATE: 12, VFX_SPAWN: 12, DAMAGE: 12, IMPACT: 12, RECOVERY_START: 16 } },
-      // Final Ult: charge F3 at0.16s, activate F15 at1.2s, recovery F18 at1.49s, end1.8s. No cast burst.
-      ult: { row: 7, frames: 20, ms: 1000 / 12, seq: Array.from({ length: 20 }, (_, i) => i),
-        steps: [80, 80, 75, 75, 100, 110, 100, 100, 75, 75, 75, 75, 80, 100, 100, 90, 100, 100, 100, 110],
-        events: { CAST_START: 0, CHARGE_START: 2, SKILL_ACTIVATE: 14, VFX_SPAWN: 14, DAMAGE: 14, RECOVERY_START: 17 } },
+      die: { row: 3, frames: 21, ms: 60 },
+      // S1 Frost Needle: raise the hand → throw forward, release 0.5 s, recovery 0.665 s, end 0.9 s.
+      skill: { row: 5, frames: 26, ms: 40, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+        steps: [33, 34, 33, 33, 34, 33, 33, 34, 33, 33, 34, 33, 33, 34, 33, 36, 37, 36, 36, 37, 36, 37, 36, 36, 37, 36],
+        events: { CAST_START: 0, PROJECTILE_SPAWN: 15, DAMAGE: 15, IMPACT: 15, RECOVERY_START: 19.538 } },
+      // S2 Glassbind: book thrust → hand raised, activation 1.0 s, recovery 1.36 s, end 1.8 s (the raise played backwards).
+      skill2: { row: 6, frames: 28, ms: 40, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 19, 17, 15, 13, 10, 7, 4, 0],
+        steps: [58, 58, 57, 58, 58, 58, 57, 58, 58, 38, 39, 38, 38, 39, 38, 50, 50, 50, 50, 50, 60, 60, 60, 60, 60, 60, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44],
+        events: { CAST_START: 0, SKILL_ACTIVATE: 20, VFX_SPAWN: 20, DAMAGE: 20, IMPACT: 20, RECOVERY_START: 26 } },
+      // Ult Winterglass Field: the grimoire floats up, charge 0.16 s, activation 1.2 s, recovery 1.49 s, end 1.8 s.
+      ult: { row: 7, frames: 27, ms: 40, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 18, 14, 10, 6, 3, 0],
+        steps: [53, 54, 53, 61, 61, 62, 61, 61, 61, 61, 61, 62, 61, 61, 61, 61, 61, 62, 61, 61, 48, 49, 48, 48, 49, 48, 44, 45, 44, 44, 44, 45, 44],
+        events: { CAST_START: 0, CHARGE_START: 3, SKILL_ACTIVATE: 20, VFX_SPAWN: 20, DAMAGE: 20, RECOVERY_START: 26 } },
     },
     projectile: { attack: 'mf-basic-crystal', skill: 'mf-s1-projectile' },
     fx: { skill: 'mf-s1-impact', skill2: 'mf-s2-main', ult: 'mf-ult-charge' },
@@ -1882,7 +1887,7 @@ export const FX: Record<string, FxDef> = {
   // Mirelle S1 final Sync: reviewed source cuts/sizes; impact starts on actual contact, never on release.
   'mf-s1-projectile': {
     file: 'fx-mirelle-s1-projectile.png', frames: 7, w: 116, h: 50, frameMs: 50,
-    at: 'target', scale: 1, angle0: 0,
+    at: 'target', scale: 1, angle0: 0, muzzle: [30, -51],
   },
   'mf-s1-impact': {
     file: 'fx-mirelle-s1-impact.png', frames: 8, w: 68, h: 68, frameMs: 50,
@@ -1890,7 +1895,7 @@ export const FX: Record<string, FxDef> = {
   },
   'mf-basic-crystal': {
     file: 'fx-mirelle-basic-crystal.png', frames: 1, w: 25, h: 10, frameMs: 100,
-    at: 'target', pixelated: true, scale: 0.65,
+    at: 'target', pixelated: true, scale: 0.65, muzzle: [35, -44.75],
   },
   // ---- special-dungeon monsters (tools/sprites/dungeon/fx.py: 6 frames × 64 px, directional ones point right)
   'triple-volley': { file: 'fx-triple-volley.png', frames: 6, w: 64, h: 64, frameMs: 60, at: 'target', orient: 'flip', dy: -10, scale: 0.9 },

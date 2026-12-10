@@ -16,6 +16,14 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Mirelle painted rework — Claude, 2026-12-10
+
+User iloveimg-compressed_39.zip: new painted Mirelle sheets (she carries a grimoire). Old VFX, kit, portrait / banner / icons stay.
+- **Sources:** `assets/heroes/MirelleV2/` (read-only). idle / run 8 × 5 of 512 (33 frames; run stride = 8) · hurt / death / basic / S1 / S2 8 × 7 of 512 · Ult 8 × 7 of 1024. S1 has its own art (not a copy of the basic).
+- **Bake:** `python3 tools/sprites/mirelle_v2.py [src] [public] [--json x] [--preview x.png]` → `hero-mirelle.png` 28 × 8 cells of 260 × 170, root (130, 155), body 78 px, not pixelated. Scales into idle space (SIFT): run 0.95 · hurt 0.542 · death 0.47 · basic / S1 / S2 1.0 · Ult 0.75. Rows: idle 0 · walk 1 · hurt 2 · **die 3 · attack 4** · S1 5 · S2 6 · Ult 7. The old pixel bake `mirelle.py` is superseded; `mirelle_s1/s2/ult.py` + `mirelle_vfx.py` still own the VFX.
+- **Timing (final Sync event times kept):** idle 16 × 140 · run 8 × 75 · hurt 14 × 30 · die 21 × 60 · basic: open the book → point, crystal 0.34 s, the point played backwards (0.595 s) · S1 raise → throw, release 0.5 / recovery 0.665 / end 0.9 s · S2 book thrust → hand raised, activation 1.0 / recovery 1.36 / end 1.8 s · Ult grimoire floats up, charge 0.16 / activation 1.2 / recovery 1.49 / end 1.8 s. Basic and S2 / Ult sheets end held, so they come down by playing the raise backwards.
+- Projectiles leave the hand: `mf-basic-crystal` muzzle [35, −44.75], `mf-s1-projectile` [30, −51]. Spec `winter-scholar.spec.ts` updated. Karma 1324/1324.
+
 ## Vaelric idle v2 + Sylvara continuous arrow rain — Claude, 2026-12-10
 
 User Vaelric_Nocthar-idle-trimmed.zip: the old idle shook and swayed side to side; and Sylvara's Ult rain came in separate sets with damage spaced too far apart.
