@@ -16,6 +16,16 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Kael painted rework + X-wave Ult — Claude, 2026-12-10
+
+User iloveimg-compressed_36.zip: new painted Kael sheets (basic_attack and kael_skill2 are the copies with the sword fixed in this session). Ult: charge → slash 1 with a slash trail → slash 2 releases an X-shaped energy wave rushing forward; Ult VFX bigger and faster.
+- **Sources:** `assets/heroes/KaelV2/` (read-only; `assets/heroes/Kael/` keeps the old pixel sources). idle 8 × 6 / run, hurt, death 8 × 7 of 512 · basic 5 × 5 of 400 (22 frames) · S1 8 × 4 of 1024 (26) · S2 8 × 7 of 250 · Ult 8 × 7 of 1024. No portrait / banner / icons / cut-in: the old ones stay.
+- **Bake:** `python3 tools/sprites/kael_v2.py` → `hero-kael.png` 42 × 8 cells of 260 × 170, root (130, 155), body 78 px, not pixelated. Scales into idle space (SIFT + body height): hurt 0.86 · death 0.87 · run 1.84 · basic 3.97 · S1 1.70 · S2 7.27 · Ult 1.69. Feet / head measured without the silver blade (`solid`). The painted slash arcs stay in the frames. The old pixel bake `kael.py` is superseded.
+- **Timing:** idle 23 × 120 · run 32 × 30 (`cycles` 2) · hurt 14 × 32 · die 23 × 45 · basic hit 0.24 s (0.56 s) · S1 / S2 keep the old event times (S1 hit 0.50 s, 0.83 s; S2 hits 0.33 / 0.75 s, 1.17 s). The old S1 / S2 main slash VFX are unbound (the painted arcs replace them); the impacts stay.
+- **Ult (1.86 s):** raise → CHARGE_START 0.26 s, sword held 0.45 s → slash 1 STRIKE_START 0.80 s (`kl-ult-slash1` = the S1 ember arc ×1.4, add blend) → slash 2 (a full circle) → VFX_SPAWN + DAMAGE 1.40 s = `kl-ult-slam` + **`kl-ult-xwave`** → RECOVERY 1.56 s. Kit `travel` 7 → 12 cells / s (damage and area unchanged). Charge VFX ×1.3 and 20 ms frames; impact ×1.25.
+- **X wave:** `python3 tools/sprites/kael_ult_xwave.py` draws two crossed ember crescents in code (white-hot core, gold, ember glow, blood halo, speed streaks), ~1.9 cells tall, 16 × 33 ms with the 12 cells / s travel baked in (centre over cell k when that cell's damage resolves). `kl-ult-wave` (the old ground wave) stays defined, unbound, as a test fixture.
+- **Specs:** `ashen-vanguard.spec.ts` rewritten for the new sheet; `unit-clip.spec.ts` uses Yue Zheng as its plain-clip fixture. Karma 1324/1324.
+
 ## Lin Xue painted rework + loading runners — Claude, 2026-12-10
 
 User iloveimg-compressed_35.zip: new painted Lin Xue sheets, portrait, banner and cut-in. If the new Ult motion is shorter than the old one, hold the staff-planted frame (no loop). The loading screen runner changes from the goblin to Aren and Lysa running one after the other.

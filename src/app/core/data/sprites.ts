@@ -898,66 +898,59 @@ export const SHEETS: Record<string, SheetDef> = {
     },
   },
   'hero-kael.png': {
-    // Kael Ashen Vanguard (tools/sprites/kael.py, sources = assets/heroes/Kael): base rows cut per connected figure ·
-    // row 5 = S1 Sundering Edge · row 6 = S2 Relentless Cross (14 frames → 14 columns) · row 7 = Ult Ashen Rupture
-    cols: 14, rows: 8, cellW: 260, cellH: 170, pixelated: true,
+    // Kael painted rework (user 2026-12-10, assets/heroes/KaelV2 → tools/sprites/kael_v2.py). The painted slash arcs
+    // stay in the frames (they are the trails), so the old S1 / S2 main slash VFX are no longer bound; the impacts
+    // keep the old timeline (S1 hit 0.50 s, S2 hits 0.33 / 0.75 s, basic 0.24 s).
+    cols: 42, rows: 8, cellW: 260, cellH: 170,
     anchors: { feet: [0, 27.25], bodyCenter: [0, -22] },
     anims: {
-      idle: { row: 0, frames: 5, ms: 170 },
-      walk: { row: 1, frames: 7, ms: 85, pace: runPace(7, 85) },
-      hurt: { row: 2, frames: 4, ms: 100 },
-      // ready F1 → sword raised F2 → overhead cut F3 (arc) → forward thrust F4 (arc = contact) → extended F5 → recover F6–F7
-      attack: { row: 3, frames: 7, ms: 80, events: { DAMAGE: 3, RECOVERY_START: 5 } },
-      die: { row: 4, frames: 6, ms: 140 },
-      // S1 Sundering Edge — kael_timeline_v2 skill_1 (tools/sprites/kael_s1.py, 12 FPS provisional = 83.3 ms / frame,
-      // 0.83 s): READY F1 · LOWER F2 · DRAW_BACK F3 · WIND_UP F4 · MAX_ANTICIPATION F5 · ATTACK_RELEASE F6 (Main VFX) ·
-      // HIT_1 F7 (damage once + Impact VFX) · FOLLOW_THROUGH F8 · RECOVERY F9 · READY_END F10 · root 0 · light shake
+      idle: { row: 0, frames: 23, ms: 120 },
+      walk: { row: 1, frames: 32, ms: 30, cycles: 2, pace: runPace(32, 30, 2) },
+      hurt: { row: 2, frames: 14, ms: 32 },
+      die: { row: 3, frames: 23, ms: 45 },
+      // raise → cut (painted arc) → blade forward = the hit 0.24 s → held → stance · 0.56 s
+      attack: {
+        row: 4, frames: 17,
+        seq: [0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10,  11,  12,  13,  14,  15,  16],
+        steps: [30,  30,  30,  30,  30,  30,  30,  30,  32,  32,  32,  32,  32,  40,  40,  40,  40],
+        events: {DAMAGE:  8.0,  RECOVERY_START:  13.0},
+      },
+      // S1 Sundering Edge: raise → draw back → cut (painted arc, 0.42 s) → hit 0.50 s → stance · 0.83 s
       skill: {
-        row: 5, frames: 10, ms: 83,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [83, 83, 83, 83, 83, 83, 83, 83, 83, 86],
-        events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 4, STRIKE_START: 5, VFX_SPAWN: 5, DAMAGE: 6, IMPACT: 6, RECOVERY_START: 8,
-        },
+        row: 5, frames: 23,
+        seq: [0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10,  11,  12,  13,  14,  15,  16,  17,  18,  19,  20,  21,  22],
+        steps: [35,  34,  35,  34,  35,  34,  35,  34,  35,  34,  35,  35,  42,  41,  102,  29,  29,  28,  29,  29,  29,  28,  29],
+        events: {CAST_START:  0,  ANTICIPATION_PEAK:  8.684,  STRIKE_START:  12.0,  VFX_SPAWN:  12.0,  DAMAGE:  14.0,  IMPACT:  14.0,  RECOVERY_START:  17.226},
         impact: { hitStopMs: 0, shakePx: 2, shakeMs: 90 },
       },
-      // S2 Relentless Cross — kael_timeline_v2 skill_2 (tools/sprites/kael_s2.py, 14 frames 2 × 7, 12 FPS provisional =
-      // 1.17 s): RELEASE_HORIZONTAL F4 (main 1) · HIT_1 horizontal cut F5 · FOLLOW_THROUGH F6 (F4–F6 blade redrawn as
-      // a horizontal sweep, kael_s2_edit.py) · RELEASE_RISING F9 (main 2) · HIT_2 rising reverse diagonal F10 ·
-      // RECOVERY F13 — two DAMAGE events = kit repeat 2 (each hit index resolves once)
+      // S2 Relentless Cross: cut 1 (painted arc) hit 0.33 s → rise → cut 2 overhead (painted arc) hit 0.75 s → stance
+      // · 1.17 s — two DAMAGE events = kit repeat 2
       skill2: {
-        row: 6, frames: 14, ms: 83,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-        steps: [83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 88],
-        events: {
-          CAST_START: 0, ANTICIPATION_PEAK: 2, STRIKE_START: [3, 8], VFX_SPAWN: [3, 8], DAMAGE: [4, 9], IMPACT: [4, 9],
-          RECOVERY_START: 12,
-        },
+        row: 6, frames: 36,
+        seq: [0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10,  11,  12,  13,  14,  15,  16,  17,  18,  19,  20,  21,  22,  23,  24,  25,  26,  27,  28,  29,  30,  31,  32,  33,  34,  35],
+        steps: [35,  35,  35,  35,  35,  35,  35,  35,  35,  31,  31,  31,  31,  31,  32,  33,  33,  32,  32,  33,  33,  32,  27,  26,  27,  27,  26,  27,  27,  26,  27,  40,  40,  40,  40,  40],
+        events: {CAST_START:  0,  ANTICIPATION_PEAK:  7.143,  STRIKE_START:  [8.286,  21.077],  DAMAGE:  [9.548,  22.637],  IMPACT:  [9.548,  22.637],  RECOVERY_START:  31.65},
         impact: [{ hitStopMs: 0, shakePx: 2, shakeMs: 80 }, { hitStopMs: 0, shakePx: 3, shakeMs: 110 }],
       },
-      // Ult Ashen Rupture — kael_timeline_v2 ultimate (tools/sprites/kael_ult.py, 10 frames held per frame = 1.57 s —
-      // user 2026-10: bigger, slower, a longer charge): READY F1 · CHARGE F2–F5 (ember vortex from CHARGE_START) · F6
-      // held 0.3 s at the peak (CHARGE_PEAK) · a fast cut F7 · RELEASE F8 = the ground wave spawns AND the travelling
-      // DAMAGE starts (kit `travel` 7 cells/s: front line cell 1 → 4, each unit hit once as the wave reaches it, one
-      // impact per collision, the last one hardest + flash) · RECOVERY F9–F10
+      // Ult Ashen Rupture (user 2026-12-10): ready → sword raised = charge (CHARGE_START 0.26 s, held 0.45 s) → slash 1
+      // with its painted arc (0.80 s) → back → slash 2, a full circle: the blade passes the front at 1.40 s = the X wave
+      // leaves (VFX_SPAWN) and the travelling damage starts (kit `travel` 12 cells / s: cell 1 → 4, one hit per unit
+      // as the X reaches it, the last one hardest) → stance · 1.86 s
       ult: {
-        row: 7, frames: 10, ms: 83,
-        seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        steps: [83, 133, 133, 150, 167, 300, 67, 167, 167, 200],
-        events: {
-          CAST_START: 0, CHARGE_START: 1, CHARGE_PEAK: 5, STRIKE_START: 6, VFX_SPAWN: 7, DAMAGE: 7, RECOVERY_START: 8,
-        },
-        // F8 the sword slams the ground (+ the S1 burst, `kl-ult-slam`) — felt before the wave's first collision
-        eventFeel: { VFX_SPAWN: { hitStopMs: 50, shakePx: 7, shakeMs: 180, flashMs: 80, zoomPct: 5 } },
+        row: 7, frames: 42,
+        seq: [0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10,  11,  12,  13,  14,  15,  16,  17,  18,  19,  20,  21,  22,  23,  24,  25,  26,  27,  28,  29,  30,  31,  32,  33,  34,  35,  36,  37,  38,  39,  40,  41],
+        steps: [80,  30,  30,  30,  30,  30,  30,  30,  30,  30,  450,  35,  35,  40,  40,  40,  40,  30,  30,  30,  30,  30,  30,  30,  40,  40,  40,  40,  40,  40,  40,  40,  30,  30,  30,  30,  30,  30,  30,  30,  30,  30],
+        events: {CAST_START:  0,  CHARGE_START:  7.0,  CHARGE_PEAK:  10.667,  STRIKE_START:  [11.0,  24.0],  FINAL_ANTICIPATION:  24.0,  VFX_SPAWN:  28.0,  DAMAGE:  28.0,  RECOVERY_START:  32.0},
+        eventFeel: { VFX_SPAWN: { hitStopMs: 50, shakePx: 8, shakeMs: 200, zoomPct: 5 } },
         impact: [
           { hitStopMs: 0, shakePx: 4, shakeMs: 120 }, { hitStopMs: 0, shakePx: 4, shakeMs: 120 },
-          { hitStopMs: 0, shakePx: 5, shakeMs: 140 }, { hitStopMs: 60, shakePx: 8, shakeMs: 220, flashMs: 120 },
+          { hitStopMs: 0, shakePx: 5, shakeMs: 140 }, { hitStopMs: 60, shakePx: 9, shakeMs: 240, flashMs: 120 },
         ],
       },
     },
     fx: {
-      skill: ['kl-s1-main', 'kl-s1-impact'], skill2: ['kl-s2-main1', 'kl-s2-main2', 'kl-s2-impact1', 'kl-s2-impact2'],
-      ult: ['kl-ult-charge', 'kl-ult-slam', 'kl-ult-wave', 'kl-ult-impact'],
+      skill: ['kl-s1-impact'], skill2: ['kl-s2-impact1', 'kl-s2-impact2'],
+      ult: ['kl-ult-charge', 'kl-ult-slash1', 'kl-ult-slam', 'kl-ult-xwave', 'kl-ult-impact'],
     },
   },
   'hero-linxue.png': {
@@ -2131,24 +2124,38 @@ export const FX: Record<string, FxDef> = {
   },
   'kl-ult-charge': {
     particles: ['ember-rise'],
-    file: 'fx-kael-ult-charge.png', frames: 30, w: 232, h: 268, frameMs: 33.33, at: 'self', orient: 'flip',
-    event: 'CHARGE_START', layer: 'under', pivot: [0.5007, 0.9395], dy: 27.25, scale: 1 / 1.5, blend: 'add',
+    file: 'fx-kael-ult-charge.png', frames: 30, w: 232, h: 268, frameMs: 20, at: 'self', orient: 'flip',
+    event: 'CHARGE_START', layer: 'under', pivot: [0.5007, 0.9395], dy: 27.25, scale: 1 / 1.15, blend: 'add',
   },
-  // F8 ground slam (user 2026-10): the S1 impact burst (kael_s1_impact_vfx.png) reused at the blade's ground contact,
-  // ~1.7 × his width with the ember bloom, drawn under the wave
+  // the X wave's launch: the S1 impact burst at the blade as it passes the front (VFX_SPAWN), under the X
   'kl-ult-slam': {
     particles: ['embers', 'debris', 'dust'],
     file: 'fx-kael-ult-slam.png', frames: 27, w: 170, h: 141, frameMs: 16.67, at: 'self', orient: 'flip', on: 'vfx',
-    pivot: [0.472, 0.8996], dx: 65, dy: 27.25, scale: 1 / 1.5,
+    pivot: [0.472, 0.8996], dx: 65, dy: 27.25, scale: 1 / 1.25,
   },
+  // slash 1 (user 2026-12-10: the first cut leaves a slash trail): the S1 ember arc, bigger, on the painted arc of
+  // the cut (STRIKE_START #0 + 60 ms = the arc frame F18)
+  'kl-ult-slash1': {
+    particles: [{ name: 'embers', count: 14 }],
+    file: 'fx-kael-s1-main.png', frames: 23, w: 138, h: 92, frameMs: 16.67, delayMs: 60, at: 'self', orient: 'flip',
+    event: 'STRIKE_START', eventIndex: 0, pivot: [0.5768, 0.9792], dx: 55, dy: 27.25, scale: 1 / 1.1, blend: 'add',
+  },
+  // the old ground wave (no longer bound since the X wave; kept as a test fixture of a long travelling strip)
   'kl-ult-wave': {
     file: 'fx-kael-ult-wave.png', frames: 20, w: 446, h: 175, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
     pivot: [0.1081, 0.9211], dx: 50, dy: 27.25, scale: 1 / 1.5,
   },
+  // X wave (user 2026-12-10, tools/sprites/kael_ult_xwave.py): two crossed ember crescents rushing down the lane, ~1.9
+  // cells tall · its travel baked in at the kit's 12 cells / s (centre over cell k when that cell's damage resolves) ·
+  // 16 × 33 ms, fading after ~5 cells · pivot = his feet
+  'kl-ult-xwave': {
+    file: 'fx-kael-ult-xwave.png', frames: 16, w: 710, h: 200, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
+    attach: false, pivot: [0.0986, 0.91], dy: 27.25, scale: 1 / 1.5, blend: 'add',
+  },
   'kl-ult-impact': {
     particles: ['sparks'],
     file: 'fx-kael-ult-impact.png', frames: 8, w: 156, h: 177, frameMs: 50, at: 'target', orient: 'flip', on: 'impact',
-    perHit: 6, pivot: [0.5013, 0.5009], dx: -7.5, dy: -12.75, scale: 1 / 1.5,
+    perHit: 6, pivot: [0.5013, 0.5009], dx: -7.5, dy: -12.75, scale: 1 / 1.2,
   },
   'gr-s1-main': {
     file: 'fx-garrick-s1-main.png', frames: 34, w: 129, h: 159, frameMs: 16.67, at: 'self', orient: 'flip', on: 'vfx',

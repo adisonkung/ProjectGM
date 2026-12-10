@@ -13,12 +13,13 @@ import { SkillHost, SkillSystem } from './skill-system';
 
 /** Kael Ashen Vanguard (remodel #7): guard-breaking cut · two-slash combo · sword wave down the lane */
 describe('Kael (3★ Fighter, base sheet + kit)', () => {
-  it('14 × 8 atlas 260 × 170 (S2 = 14 frames): idle 5 · run 7 · hurt 4 · cut → thrust 7 (damage F4) · die 6 · on the starter bench', () => {
+  it('painted rework: 42 × 8 atlas 260 × 170 (not pixelated) · idle 23 · run 32 (2 strides) · hurt 14 · die 23 · basic hit 0.24 s', () => {
     const sh = SHEETS['hero-kael.png'];
-    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([14, 8, 260, 170]);
+    expect([sh.cols, sh.rows, sh.cellW, sh.cellH, !!sh.pixelated]).toEqual([42, 8, 260, 170, false]);
     const a = sh.anims;
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 5], [1, 7], [2, 4], [3, 7], [4, 6]]);
-    expect(a.attack!.events!.DAMAGE).toBe(3);
+    expect((['idle', 'walk', 'hurt', 'die', 'attack'] as const).map(k => [a[k]!.row, a[k]!.frames])).toEqual([[0, 23], [1, 32], [2, 14], [3, 23], [4, 17]]);
+    expect(a.walk!.cycles).toBe(2);
+    expect(animEvents('hero-kael.png', 'attack').filter(e => e.event === 'DAMAGE').map(e => Math.round(e.t * 1000))).toEqual([240]);
     expect(HERO_BY_ID['kael']).toEqual(jasmine.objectContaining({ name: 'เคล', cls: 'fighter', star: 3, sprite: 'hero-kael.png' }));
     expect(HERO_ART['kael']).toEqual({
       portrait: 'portraits/kael.webp', s1: 'skills/kael-s1.webp', s2: 'skills/kael-s2.webp', ult: 'skills/kael-ult.webp',
@@ -26,55 +27,51 @@ describe('Kael (3★ Fighter, base sheet + kit)', () => {
     });
   });
 
-  it('S1 Sundering Edge (timeline v2): 10 frames at 83.3 ms, Main VFX F6, exactly one damage + impact F7, recovery F9', () => {
+  it('S1 Sundering Edge keeps the old timeline (0.83 s, hit 0.50 s); the painted arc is the slash, the impact stays', () => {
     const a = SHEETS['hero-kael.png'].anims.skill!;
-    expect([a.row, a.frames]).toEqual([5, 10]);
-    expect(a.steps!.reduce((x, y) => x + y, 0)).toBe(833);
+    expect([a.row, a.frames]).toEqual([5, 23]);
+    expect(a.steps!.reduce((x, y) => x + y, 0)).toBe(830);
     const ev = animEvents('hero-kael.png', 'skill');
-    const at = (k: string) => ev.filter(e => e.event === k).map(e => e.t);
-    expect(at('VFX_SPAWN').map(t => Math.round(t * 1000))).toEqual([415]);
-    expect(at('DAMAGE').map(t => Math.round(t * 1000))).toEqual([498]);
-    expect(at('RECOVERY_START').map(t => Math.round(t * 1000))).toEqual([664]);
-    expect(fxFor('hero-kael.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['kl-s1-main']);
+    const at = (k: string) => ev.filter(e => e.event === k).map(e => Math.round(e.t * 1000));
+    expect(at('DAMAGE')).toEqual([498]);
+    expect(at('RECOVERY_START')).toEqual([664]);
+    expect(fxFor('hero-kael.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual([]);
     expect(fxFor('hero-kael.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['kl-s1-impact']);
-    expect([FX['kl-s1-main'].at, FX['kl-s1-impact'].at]).toEqual(['self', 'target']);
     expect(kitOf('kael', 'fighter').skill.repeat).toBeUndefined();
   });
 
-  it('S2 Relentless Cross (timeline v2): 14 frames 2 × 7, hits F5 / F10 = kit repeat 2, main + impact VFX per hit', () => {
+  it('S2 Relentless Cross keeps the old hits (0.33 / 0.75 s = kit repeat 2), one impact per hit', () => {
     const a = SHEETS['hero-kael.png'].anims.skill2!;
-    expect([a.row, a.frames]).toEqual([6, 14]);
-    expect(a.steps!.reduce((x, y) => x + y, 0)).toBe(1167);
+    expect([a.row, a.frames]).toEqual([6, 36]);
+    expect(a.steps!.reduce((x, y) => x + y, 0)).toBe(1170);
     const ev = animEvents('hero-kael.png', 'skill2');
     const at = (k: string) => ev.filter(e => e.event === k).map(e => Math.round(e.t * 1000));
     expect(at('DAMAGE')).toEqual([332, 747]);
-    expect(at('VFX_SPAWN')).toEqual([249, 664]);
     expect(kitOf('kael', 'fighter').skill2.repeat!.count).toBe(2);
-    expect(fxFor('hero-kael.png', 'skill2', { on: 'event', event: 'VFX_SPAWN', index: 0 })).toEqual(['kl-s2-main1']);
-    expect(fxFor('hero-kael.png', 'skill2', { on: 'event', event: 'VFX_SPAWN', index: 1 })).toEqual(['kl-s2-main2']);
     expect(fxFor('hero-kael.png', 'skill2', { on: 'impact', hit: 0 })).toEqual(['kl-s2-impact1']);
     expect(fxFor('hero-kael.png', 'skill2', { on: 'impact', hit: 1 })).toEqual(['kl-s2-impact2']);
   });
 
-  it('Ult Ashen Rupture: 10 frames held to 1.57 s, charge F2 → held peak F6, wave + travelling damage from F8, recovery F9', () => {
+  it('Ult Ashen Rupture (user 2026-12-10): charge → slash 1 → slash 2 launches the X wave at 1.40 s, travel 12 cells / s', () => {
     const a = SHEETS['hero-kael.png'].anims.ult!;
-    expect([a.row, a.frames]).toEqual([7, 10]);
-    expect(a.steps!.reduce((x, y) => x + y, 0)).toBe(1567);
+    expect([a.row, a.frames]).toEqual([7, 42]);
+    expect(a.steps!.reduce((x, y) => x + y, 0)).toBe(1860);
     const ev = animEvents('hero-kael.png', 'ult');
     const at = (k: string) => ev.filter(e => e.event === k).map(e => Math.round(e.t * 1000));
-    expect(at('CHARGE_START')).toEqual([83]);
-    expect(at('CHARGE_PEAK')).toEqual([666]);
-    expect(at('VFX_SPAWN')).toEqual([1033]);
-    expect(at('DAMAGE')).toEqual([1033]);
-    expect(at('RECOVERY_START')).toEqual([1200]);
+    expect(at('CHARGE_START')).toEqual([260]);
+    expect(at('STRIKE_START')).toEqual([800, 1240]);
+    expect(at('VFX_SPAWN')).toEqual([1400]);
+    expect(at('DAMAGE')).toEqual([1400]);
+    expect(at('RECOVERY_START')).toEqual([1560]);
     expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['kl-ult-charge']);
-    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['kl-ult-slam', 'kl-ult-wave']);
-    expect(FX['kl-ult-slam'].file).toBe('fx-kael-ult-slam.png');                 // the S1 impact burst at the ground slam
-    expect(eventFeelOf('hero-kael.png', 'ult', 'VFX_SPAWN')).toEqual(jasmine.objectContaining({ shakePx: 7 }));
-    expect(eventFeelOf('hero-kael.png', 'ult', 'CHARGE_START')).toBeUndefined();
+    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 0 })).toEqual(['kl-ult-slash1']);
+    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 1 })).toEqual([]);
+    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['kl-ult-slam', 'kl-ult-xwave']);
+    expect(FX['kl-ult-xwave'].file).toBe('fx-kael-ult-xwave.png');
+    expect(eventFeelOf('hero-kael.png', 'ult', 'VFX_SPAWN')).toEqual(jasmine.objectContaining({ shakePx: 8 }));
     expect(fxFor('hero-kael.png', 'ult', { on: 'impact', hit: 2 })).toEqual(['kl-ult-impact']);
     expect(FX['kl-ult-impact'].perHit).toBe(6);
-    expect(kitOf('kael', 'fighter').ult.effects[0]).toEqual(jasmine.objectContaining({ travel: 7 }));
+    expect(kitOf('kael', 'fighter').ult.effects[0]).toEqual(jasmine.objectContaining({ travel: 12 }));
   });
 
   it('Sundering Edge / Relentless Cross / Ashen Rupture keep the Fighter ids + cooldowns (Bai Long slot order), no interrupt', () => {
@@ -200,7 +197,7 @@ describe('Kael (3★ Fighter, base sheet + kit)', () => {
     expect(foes.map((f, i) => hp[i] - f.hp > 0)).toEqual([true, true, true, true, false, false]);
   });
 
-  it('Ashen Rupture travels at 7 cells/s: cell k resolves at (k − 0.5) / 7 s, one impact per collision, each unit hit once', () => {
+  it('Ashen Rupture travels at 12 cells/s: cell k resolves at (k − 0.5) / 12 s, one impact per collision, each unit hit once', () => {
     const b = battle([0, 1].map(c => ({ enemy: 'forest_slime', r: 0, c })));
     const [a, z] = b.foes();
     for (const f of [a, z]) f.hp = f.maxHp = 1e6;
@@ -208,7 +205,7 @@ describe('Kael (3★ Fighter, base sheet + kit)', () => {
     b.place(a, { r, c: c + 1 });
     b.place(z, { r, c: c + 3 });
     const { q, events } = rupture(b);
-    expect(q.map(p => +p.d.toFixed(3))).toEqual([0.071, 0.214, 0.357, 0.5]);
+    expect(q.map(p => +p.d.toFixed(3))).toEqual([0.042, 0.125, 0.208, 0.292]);
     q[0].fn();
     const hpA = a.hp;
     expect(hpA).toBeLessThan(1e6);

@@ -3,7 +3,8 @@ import { clipTimeline, UnitClip } from './unit-clip';
 
 /** the Pixi renderer's clip logic: one clock in, a pose out — the same rules as the DOM unit sprite */
 describe('UnitClip (one-clock character animation)', () => {
-  const kael = SHEETS['hero-kael.png'];
+  // a painted hero with plain per-frame clips (attack / walk on `ms`), as the shared fixture
+  const kael = SHEETS['hero-yuezheng.png'];
   const a = kael.anims;
 
   it('idle breathes on the real-time clock (never sped up by x2 / x4) and is frozen when the clock is', () => {
@@ -64,15 +65,16 @@ describe('UnitClip (one-clock character animation)', () => {
     expect(c.name).toBe('die');
   });
 
-  it('choreographed clips follow seq + steps (Kael Ult holds: F6 for 300 ms)', () => {
-    const ult = a.ult!;
+  it('choreographed clips follow seq + steps (Kael Ult holds the raised sword for 450 ms)', () => {
+    const ult = SHEETS['hero-kael.png'].anims.ult!;
     const tl = clipTimeline(ult, 'ult', { anim: 'ult' });
     const steps = ult.steps!;
     expect(tl.duration).toBeCloseTo(steps.reduce((x, y) => x + y, 0) / 1000, 6);
-    const startF6 = steps.slice(0, 5).reduce((x, y) => x + y, 0) / 1000;
-    expect(tl.frameAt(startF6 + 0.01)).toBe(ult.seq![5]);
-    expect(tl.frameAt(startF6 + 0.29)).toBe(ult.seq![5]);
-    expect(tl.frameAt(startF6 + 0.31)).toBe(ult.seq![6]);
+    const hold = steps.indexOf(450);
+    const start = steps.slice(0, hold).reduce((x, y) => x + y, 0) / 1000;
+    expect(tl.frameAt(start + 0.01)).toBe(ult.seq![hold]);
+    expect(tl.frameAt(start + 0.44)).toBe(ult.seq![hold]);
+    expect(tl.frameAt(start + 0.46)).toBe(ult.seq![hold + 1]);
   });
 
   it('Phantom Crossing holds F8 throughout movement and preserves every recovery pose before Idle', () => {

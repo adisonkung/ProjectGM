@@ -209,6 +209,7 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-kael-ult-impact.png': { url: 'opt/fx-kael-ult-impact.webp' },
   'fx-kael-ult-slam.png': { url: 'opt/fx-kael-ult-slam.webp', cols: 24, rows: 2 },
   'fx-kael-ult-wave.png': { url: 'opt/fx-kael-ult-wave.webp', cols: 9, rows: 3 },
+  'fx-kael-ult-xwave.png': { url: 'opt/fx-kael-ult-xwave.webp', cols: 5, rows: 4 },
   'fx-linxue-lotus.png': { url: 'opt/fx-linxue-lotus.webp' },
   'fx-linxue-s1-bloom.png': { url: 'opt/fx-linxue-s1-bloom.png' },
   'fx-linxue-s1-splash.png': { url: 'opt/fx-linxue-s1-splash.webp' },
