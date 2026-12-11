@@ -75,10 +75,12 @@
 
   @for (entry of combatText(); track entry.f.id) {
     <div class="float-wrap" [class.ultimate-visual]="foregroundVisual(entry.f.id)" [style.z-index]="visualZ(entry.f.id, 110, 520)" [attr.data-visual]="entry.f.id" [style.transform]="entry.pos">
+      <div class="float-lift" [style.translate]="entry.stack.translate" [style.opacity]="entry.stack.opacity">
       <span class="float" [class]="entry.f.kind">
         @if (entry.label) { <span class="float-label">{{ entry.label }}</span> }
         @if (entry.value) { <b class="float-value" [attr.data-value]="entry.value">{{ entry.value }}</b> }
       </span>
+      </div>
     </div>
   }
   </div>

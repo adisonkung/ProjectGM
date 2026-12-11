@@ -5,7 +5,7 @@ import { FxTrack } from '../../core/models/fx';
 import { FxAnchors } from '../render/fx-anchor';
 import { MockVisual } from '../../core/data/visuals';
 import { BackgroundDef } from '../../core/data/backgrounds';
-import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, linkedSignal, NgZone, output, signal, untracked, viewChildren } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, NgZone, output, signal, untracked, viewChildren } from '@angular/core';
 import { HeroClass } from '../../core/models/hero';
 import { Side } from '../../core/models/unit';
 import type { BattleEvent } from '../engine/battle-engine';
@@ -118,7 +118,8 @@ export interface ZoneView {
 
 type FloatAmountKind = 'dmg' | 'crit' | 'dot' | 'reflect' | 'soulLink' | 'heal' | 'shield' | 'revive';
 type FloatMessageKind = 'skill' | 'cleanse' | 'block' | 'interrupt' | 'immune' | 'buff' | 'miss' | 'break';
-export type FloatText = { id: number; r: number; c: number } & (
+/** `unit` = the unit the number belongs to (its column follows that unit's drawn body when it is alone in the cell) */
+export type FloatText = { id: number; r: number; c: number; unit?: number } & (
   | { kind: FloatAmountKind; amount: number; label?: string; text?: never }
   | { kind: FloatMessageKind; text: string; amount?: never; label?: never }
 );
@@ -126,10 +127,15 @@ const FLOAT_LABELS: Record<FloatAmountKind, string> = {
   dmg: '', crit: 'คริติคอล!', dot: 'ดาเมจต่อเนื่อง', reflect: 'สะท้อน!', soulLink: 'รับแทน!',
   heal: 'ฟื้นฟู', shield: 'โล่', revive: 'คืนชีพ!',
 };
-const FLOAT_OFFSETS = [[0, 0], [-50, -46], [50, 46], [50, -92], [-50, 92]] as const;
+/** px a number pushes the older ones above it up: value only · label + value · crit (label + big value) */
+const FLOAT_STEP = { plain: 22, labelled: 36, crit: 48 } as const;
+/** newest numbers kept readable per unit; older ones fade, the rest are hidden */
+const FLOAT_VISIBLE = 4;
+/** sideways nudge (% of a cell) alternating per number, so two neighbours never sit exactly on top of each other (words stay centred) */
+const FLOAT_JITTER = 7;
 const FLOAT_NUMBER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
-export function damageFloat(anchor: Pick<FloatText, 'id' | 'r' | 'c'>, event: Extract<BattleEvent, { type: 'damage' }>): FloatText {
+export function damageFloat(anchor: Pick<FloatText, 'id' | 'r' | 'c' | 'unit'>, event: Extract<BattleEvent, { type: 'damage' }>): FloatText {
   if (event.amount <= 0) return { ...anchor, kind: 'block', text: 'บล็อก' };
   return {
     ...anchor, amount: event.amount,
@@ -235,43 +241,45 @@ export interface AnimState {
 export class BoardComponent {
   readonly units = input<UnitView[]>([]);
   readonly floats = input<FloatText[]>([]);
-  private readonly floatSlots = linkedSignal<FloatText[], Map<number, number>>({
-    source: this.floats,
-    computation: (floats, previous): Map<number, number> => {
-      const slots = new Map<number, number>();
-      const cells = new Map<string, Set<number>>();
-      const slotsAt = (f: FloatText) => {
-        const cell = `${Math.round(f.r)}:${Math.round(f.c)}`;
-        let used = cells.get(cell);
-        if (!used) cells.set(cell, used = new Set<number>());
-        return used;
-      };
-      // Keep a number in its original slot until it expires.
-      for (const f of floats) {
-        const slot = previous?.value.get(f.id);
-        if (slot === undefined) continue;
-        slotsAt(f).add(slot);
-        slots.set(f.id, slot);
-      }
-      for (const f of floats) {
-        if (slots.has(f.id)) continue;
-        const used = slotsAt(f);
-        const free = FLOAT_OFFSETS.findIndex((_, index) => !used.has(index));
-        const slot = free < 0 ? f.id % FLOAT_OFFSETS.length : free;
-        used.add(slot);
-        slots.set(f.id, slot);
-      }
-      return slots;
-    },
+  /**
+   * Combat numbers stack in one column per cell: the newest sits at the head, each older one is pushed up by the height
+   * of the newer ones (FLOAT_STEP) and fades; beyond FLOAT_VISIBLE they are hidden. Numbers of every unit in the cell
+   * share the column (two side-by-side columns would overlap — a number is wider than the same-cell stack offset); when
+   * they all belong to one unit (`unit`) the column follows that unit's drawn body (`spread`).
+   */
+  readonly combatText = computed(() => {
+    const floats = this.floats(), spread = this.spread();
+    const groups = new Map<string, FloatText[]>();
+    for (const f of floats) {
+      const key = `${Math.round(f.r)}:${Math.round(f.c)}`;
+      let g = groups.get(key);
+      if (!g) groups.set(key, g = []);
+      g.push(f);
+    }
+    const lift = new Map<number, { px: number; rank: number; sx: number; sy: number }>();
+    for (const g of groups.values()) {
+      g.sort((x, y) => y.id - x.id);
+      const owner = g[0].unit;
+      const [sx, sy] = owner != null && g.every(f => f.unit === owner) ? spread.get(owner) ?? [0, 0] : [0, 0];
+      let px = 0;
+      g.forEach((f, rank) => {
+        lift.set(f.id, { px, rank, sx, sy });
+        const labelled = f.amount !== undefined && !!(f.label ?? FLOAT_LABELS[f.kind]);
+        px += f.kind === 'crit' ? FLOAT_STEP.crit : labelled ? FLOAT_STEP.labelled : FLOAT_STEP.plain;
+      });
+    }
+    return floats.map(f => {
+      const { px, rank, sx, sy } = lift.get(f.id)!;
+      const dx = sx + (f.amount === undefined ? 0 : f.id % 2 ? FLOAT_JITTER : -FLOAT_JITTER);   // words stay centred
+      const c = Math.max(.25, Math.min(this.cols - 1.25, f.c + dx / 100));
+      const pos = this.pos(f.r, c, 0, sy);
+      const stack = { translate: `0 ${-px}px`, opacity: rank >= FLOAT_VISIBLE ? 0 : rank >= 2 ? 1 - (rank - 1) * .25 : 1 };
+      if (f.amount === undefined) return { f, pos, stack, label: f.text };
+      const gain = f.kind === 'heal' || f.kind === 'shield' || f.kind === 'revive';
+      const value = (gain ? '+' : '') + FLOAT_NUMBER.format(f.amount);
+      return { f, pos, stack, label: f.label ?? FLOAT_LABELS[f.kind], value };
+    });
   });
-  readonly combatText = computed(() => this.floats().map(f => {
-    const [dx, dy] = FLOAT_OFFSETS[this.floatSlots().get(f.id) ?? 0];
-    const c = Math.max(.25, Math.min(this.cols - 1.25, f.c + dx / 100));
-    if (f.amount === undefined) return { f, pos: this.pos(f.r, c, 0, dy), label: f.text };
-    const gain = f.kind === 'heal' || f.kind === 'shield' || f.kind === 'revive';
-    const value = (gain ? '+' : '') + FLOAT_NUMBER.format(f.amount);
-    return { f, pos: this.pos(f.r, c, 0, dy), label: f.label ?? FLOAT_LABELS[f.kind], value };
-  }));
   readonly fx = input<FxView[]>([]);
   readonly zones = input<ZoneView[]>([]);
   readonly projectiles = input<ProjectileView[]>([]);

@@ -22,7 +22,7 @@ describe('BoardComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('separates same-cell hits without shifting a number when the preceding hit expires', () => {
+  it('keeps the newest number in place when an older one expires', () => {
     const anchor = { id: 1, r: 1, c: 7 };
     const hit = { type: 'damage', dst: 9, amount: 4826, blocked: 0, crit: true } as const;
     const crit = damageFloat(anchor, hit);
@@ -40,6 +40,33 @@ describe('BoardComponent', () => {
     fixture.componentRef.setInput('floats', [dot]);
     fixture.detectChanges();
     expect(second.style.transform).toBe(slot);
+  });
+
+  it('stacks a cell\'s numbers in one column: newest at the head, older pushed up and faded', () => {
+    const hit = { type: 'damage', dst: 9, amount: 120, blocked: 0, crit: false } as const;
+    const floats = [1, 2, 3, 4, 5].map(id => damageFloat({ id, r: 1, c: 7, unit: 9 }, { ...hit, crit: id === 4 }));
+    fixture.componentRef.setInput('floats', floats);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const lift = (id: number) => el.querySelector<HTMLElement>(`[data-visual="${id}"] .float-lift`)!;
+    const up = (id: number) => -parseFloat(lift(id).style.translate.split(' ')[1] || '0');
+    expect(up(5)).toBe(0);                       // newest at the head
+    expect(up(4)).toBeGreaterThan(up(5));        // each older one above the newer ones
+    expect(up(3) - up(4)).toBeGreaterThan(up(4) - up(5));   // a crit takes more room
+    expect(up(1)).toBeGreaterThan(up(2));
+    expect(Number(lift(5).style.opacity)).toBe(1);
+    expect(Number(lift(2).style.opacity)).toBeLessThan(1);
+    expect(Number(lift(1).style.opacity)).toBe(0);  // fifth number is hidden
+    // another unit's number in the same cell joins the same column (side-by-side columns would overlap)
+    fixture.componentRef.setInput('floats', [...floats, damageFloat({ id: 6, r: 1, c: 7, unit: 10 }, hit)]);
+    fixture.detectChanges();
+    expect(up(6)).toBe(0);
+    expect(up(5)).toBeGreaterThan(0);
+    // a number in the next cell has its own column
+    fixture.componentRef.setInput('floats', [...floats, damageFloat({ id: 7, r: 1, c: 8, unit: 11 }, hit)]);
+    fixture.detectChanges();
+    expect(up(7)).toBe(0);
+    expect(up(5)).toBe(0);
   });
 
   it('keeps only the Ultimate caster and its new effects above the persistent DOM backdrop', () => {

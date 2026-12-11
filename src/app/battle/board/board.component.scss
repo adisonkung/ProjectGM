@@ -160,6 +160,12 @@ app-projectile.px { visibility: hidden; }
   z-index: 110;
   transition: none;
 }
+// one column per unit: older numbers glide up as newer ones arrive, and fade out of the column
+.float-lift {
+  position: absolute;
+  inset: 0;
+  transition: translate 140ms ease-out, opacity 160ms linear;
+}
 
 @font-face {
   font-family: 'Barlow Condensed Combat';
@@ -198,10 +204,9 @@ app-projectile.px { visibility: hidden; }
   &.heal { --float-color: #a2f7bd; }
   &.shield, &.block, &.cleanse { --float-color: #b6eaff; }
   &.revive, &.skill { --float-color: #ffe5a9; }
-  &.skill { top: -4%; }
-  &.interrupt { --float-color: #d5f7ff; top: -20%; }
-  &.immune { --float-color: #ffc3c0; top: -20%; }
-  &.buff { --float-color: #ffd3a3; top: -24%; }
+  &.interrupt { --float-color: #d5f7ff; }
+  &.immune { --float-color: #ffc3c0; }
+  &.buff { --float-color: #ffd3a3; }
   &.miss { --float-color: #dbd5dc; }
   &.break { --float-color: #ffc883; --float-label-size: 15px; }
 }
@@ -268,6 +273,7 @@ app-projectile.px { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .unit { transition: none; }
   .float, .crit .float-value::after { animation: none; }
+  .float-lift { transition: none; }
   .crit .float-value::after { display: none; }
 }
 

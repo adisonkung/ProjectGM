@@ -1395,7 +1395,7 @@ export class BattleComponent implements OnDestroy {
           else this.castAim.delete(e.src);
           set(e.src, e.kind);
           const p = posOf(e.src);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: e.skill, kind: 'skill' });
+          floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.src, text: e.skill, kind: 'skill' });
           if (e.kind === 'ult' && isPlayerUnit(unitOf(e.src))) this.ultCutIn(unitOf(e.src), e.skill);
           addFx(e.src, e.dst, e.kind, { on: 'cast' });
           this.companionVisuals.handle(e.src, unitOf(e.src)?.sprite, e.kind, 'cast', this.engine.time);
@@ -1455,12 +1455,12 @@ export class BattleComponent implements OnDestroy {
               fx.push({ id: ++this.floatId, ...p, name, angle: 0, flip: !!this.facing.get(e.dst), offset: fxOffset(name), follow: e.dst });
             }
           }
-          floats.push(damageFloat({ id: ++this.floatId, ...p }, e));
+          floats.push(damageFloat({ id: ++this.floatId, ...p, unit: e.dst }, e));
           break;
         }
         case 'shield': {
           const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, ...p, amount: e.amount, kind: 'shield' });
+          floats.push({ id: ++this.floatId, ...p, unit: e.dst, amount: e.amount, kind: 'shield' });
           // ตัวผู้ให้มีเอฟเฟกต์ท่าไม้ตายอยู่แล้ว ส่วนเพื่อนได้โดมโล่เล็ก
           const ward = SHEETS[unitOf(e.src).sprite ?? '']?.shieldFx;
           if (e.src !== e.dst && ward && FX[ward]) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: ward, angle: 0 });
@@ -1468,7 +1468,7 @@ export class BattleComponent implements OnDestroy {
         }
         case 'cleanse': {
           const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, ...p, text: 'ชำระล้าง', kind: 'cleanse' });
+          floats.push({ id: ++this.floatId, ...p, unit: e.dst, text: 'ชำระล้าง', kind: 'cleanse' });
           break;
         }
         case 'projectile': {
@@ -1511,12 +1511,12 @@ export class BattleComponent implements OnDestroy {
           if (e.src === e.dst) for (const name of selfReviveFx(unitOf(e.dst).sprite))
             fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, offset: fxOffset(name),
               under: FX[name].layer === 'under', follow: fxAttached(name) ? e.dst : undefined });
-          floats.push({ id: ++this.floatId, ...p, amount: e.amount, kind: 'revive' });
+          floats.push({ id: ++this.floatId, ...p, unit: e.dst, amount: e.amount, kind: 'revive' });
           break;
         }
         case 'heal': {
           const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, ...p, amount: e.amount, kind: 'heal' });
+          floats.push({ id: ++this.floatId, ...p, unit: e.dst, amount: e.amount, kind: 'heal' });
           // เอฟเฟกต์ฮีลของผู้รักษา (ถ้าแผ่นกำหนดไว้)
           const hf = e.src != null ? SHEETS[unitOf(e.src).sprite ?? '']?.healFx : undefined;
           if (hf && FX[hf]) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: hf, angle: 0 });
@@ -1528,14 +1528,14 @@ export class BattleComponent implements OnDestroy {
           break;
         case 'breakGauge': {
           const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: `BREAK ${e.value}/${e.max}`, kind: 'break' });
+          floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.dst, text: `BREAK ${e.value}/${e.max}`, kind: 'break' });
           break;
         }
         case 'broken': {
           this.fx.update(list => list.filter(f => f.owner !== e.dst));
           fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.dst));
           const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: 'BREAK!!', kind: 'break' });
+          floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.dst, text: 'BREAK!!', kind: 'break' });
           this.dropZones(e.dst);
           const exposed=unitOf(e.dst).buffs.find(b=>b.def.flags?.includes('broken'));
           this.showBanner(`💥 BREAK! ${exposed?.def.name??'บอสเสียหลัก'} ${Math.ceil(exposed?.remaining??3)} วิ — รับดาเมจ +${Math.round(((exposed?.def.modifiers.damageTakenMultiplier??1.25)-1)*100)}%`,1600);
@@ -1554,7 +1554,7 @@ export class BattleComponent implements OnDestroy {
           break;
         case 'pulse': {
           const p = posOf(e.src);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: e.name, kind: 'skill' });
+          floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.src, text: e.name, kind: 'skill' });
           this.flashHeroes('#6b2bd6');
           break;
         }
@@ -1568,7 +1568,7 @@ export class BattleComponent implements OnDestroy {
             set(e.src, 'cast', { castTime: e.castTime, castClip: sk?.clip });
           }
           const p = posOf(e.src);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: e.skill, kind: 'skill' });
+          floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.src, text: e.skill, kind: 'skill' });
           break;
         }
         case 'fx': {
@@ -1645,7 +1645,7 @@ export class BattleComponent implements OnDestroy {
             }
           }
           const p = posOf(e.src);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: e.name + '!', kind: 'skill' });
+          floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.src, text: e.name + '!', kind: 'skill' });
           this.castFx.delete(e.src);
           this.interrupted.delete(e.src);
           break;
@@ -1658,7 +1658,7 @@ export class BattleComponent implements OnDestroy {
           if (name) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0,
             offset: fxOffset(name), under: FX[name].layer === 'under', follow: fxAttached(name) ? e.dst : undefined });
           const text = e.buff === 'alpha_howl_buff' ? (e.refreshed ? 'ATK↑ ต่อเวลา' : 'ATK +25%') : e.refreshed ? '' : e.name;
-          if (text) floats.push({ id: ++this.floatId, r: p.r, c: p.c, text, kind: 'buff' });
+          if (text) floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.dst, text, kind: 'buff' });
           break;
         }
         case 'retaliateStart': {
@@ -1672,12 +1672,12 @@ export class BattleComponent implements OnDestroy {
         case 'retaliate': {
           // Blood Reprisal peak: label the eruption on the holder
           const p = posOf(e.src);
-          floats.push({ id: ++this.floatId, ...p, text: 'โลหิตตอบแทน', kind: 'skill' });
+          floats.push({ id: ++this.floatId, ...p, unit: e.src, text: 'โลหิตตอบแทน', kind: 'skill' });
           break;
         }
         case 'miss': {
           const p = posOf(e.src);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: 'MISS', kind: 'miss' });
+          floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.src, text: 'MISS', kind: 'miss' });
           break;
         }
         case 'interrupt': {
@@ -1686,14 +1686,14 @@ export class BattleComponent implements OnDestroy {
           this.dropZones(e.dst);
           this.interrupted.add(e.dst);
           const p = posOf(e.dst);
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: 'INTERRUPTED!', kind: 'interrupt' });
+          floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.dst, text: 'INTERRUPTED!', kind: 'interrupt' });
           set(e.dst, 'hurt', { force: true });
           break;
         }
         case 'immune': {
           const p = posOf(e.dst);
           const casting = unitOf(e.dst).casting?.def.name === e.skill;
-          floats.push({ id: ++this.floatId, r: p.r, c: p.c, text: casting ? 'UNINTERRUPTIBLE' : `IMMUNE ${e.skill}`, kind: 'immune' });
+          floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.dst, text: casting ? 'UNINTERRUPTIBLE' : `IMMUNE ${e.skill}`, kind: 'immune' });
           break;
         }
         case 'castCancel':

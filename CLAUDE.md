@@ -16,6 +16,13 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Combat numbers in one column — Claude, 2026-12-11
+
+User: damage numbers were scattered; asked for them to cluster, easy to read and not cluttered, and picked "one column above the head".
+- `BoardComponent.combatText`: numbers and words of one cell share one column. The newest sits at the head; each older one is pushed up by the height of the newer ones (`FLOAT_STEP` px: value 22 · label + value 36 · crit 48) and glides there (`.float-lift`, translate 140 ms). Rank 2–3 fade, rank 4+ hidden (`FLOAT_VISIBLE`). Numbers alternate ±7 % of a cell sideways (`FLOAT_JITTER`); words stay centred. Replaces the old five scattered slots (`FLOAT_OFFSETS`).
+- One column per cell, not per unit: two units in a cell drew side-by-side columns that overlapped. `FloatText.unit` (set by the battle page on every float) moves the column onto that unit's drawn body when it is alone in the cell.
+- The per-kind `top` offsets of skill / interrupt / immune / buff words are gone; the column spaces them. Presentation only. Spec in `board.component.spec.ts`.
+
 ## Melee step-in + tidy stacking — Claude, 2026-12-10
 
 User: melee hits and skills started too far from the target; bodies standing close or stacked looked cluttered. Measured with `npm run contact-audit -- [floors] [seeds] [--pairs] [--wait] [--results]` (`tools/dev/contact-audit.ts`, starter team, real battles): every melee swing started 1.0 cell from its target (centre to centre), and heroes shared a cell with another hero 27 % of combat time (mostly Bai Long + Yue Zheng, Lin Xue + Tang Xun).
