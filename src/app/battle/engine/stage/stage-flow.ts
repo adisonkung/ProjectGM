@@ -503,7 +503,7 @@ export class StageFlow {
       longest = Math.max(longest, Math.hypot(end.x - h.x, end.y - h.y));
     }
     this.formation.originPosition = from;
-    const duration = longest / Math.max(0.1, this.rules.advanceSpeed);
+    const duration = Math.min(longest / Math.max(0.1, this.rules.advanceSpeed), Math.max(0.1, this.rules.maxAdvanceDuration ?? Infinity));
     this.advance = { from, to, duration };
     this.runs = runs;
     this.camTime = 0;

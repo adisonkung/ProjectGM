@@ -10,6 +10,9 @@ export interface StageBattleRules {
   advanceDistance: number;
   /** party run speed during Advance (cells / s of the longest single hero run; the camera scrolls in step) */
   advanceSpeed: number;
+  /** a long advance (a hero chased deep into the old enemy side, so the party has far to go) never takes longer
+   *  than this: the run speeds up instead (user 2026-12-11: the stretched run and its scroll dragged on) */
+  maxAdvanceDuration: number;
   /** the camera starts following the advance this many seconds late (0 = scrolls in step with the party;
    *  user 2026-12-10: a late camera made the party run ahead and then drift back on screen) */
   cameraLag: number;
@@ -52,6 +55,7 @@ export const STORY_RULES: StageBattleRules = {
   waveTransitionMode: WaveTransitionMode.ADVANCE_AND_REGROUP,
   advanceDistance: 4,
   advanceSpeed: 2,
+  maxAdvanceDuration: 2.5,
   cameraLag: 0,
   waveClearPause: 0.45,
   regroupDuration: 2,

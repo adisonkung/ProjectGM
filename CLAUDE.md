@@ -16,6 +16,14 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Wave run cap + stage-end cleanup + Ultimate over stacked units — Claude, 2026-12-11
+
+User: the run between waves was slow when heroes had chased deep into the enemy side; projectiles and buff VFX stayed stuck after a wave / stage clear; with units stacked, an Ultimate looked chipped, with dark patches over it.
+- **Run cap:** `StageBattleRules.maxAdvanceDuration` 2.5 s (story / arena / defense). A stretched advance (a hero far ahead of its new anchor) runs faster instead of taking longer; the camera uses the same duration. Measured on floor 2: a 10-cell run 5 s → 2.5 s.
+- **Stage end:** `finishSoon` stops the game loop, so the visual tasks it drives (projectile removal, hit FX) never ran and the status / field / motion loops froze. Now it clears those loops and every managed or unit-owned FX at once, skips the status sync while ending, and pumps `advanceVisualTasks` on a 50 ms real-time timer (in `endTimers`) until in-flight projectiles finish. Checked: nothing left 1.5 s after STAGE_CLEARED.
+- **Ultimate over stacked units:** the DOM bars / status icons / level labels / numbers of everyone but the caster sat above the Pixi canvas (unit z ≈ 30–90 > canvas host z 6), dimmed by a filter, so they lay dark patches over the skill — worst on the caster's own cell. In `.pixi-live.ultimate-scene` they now drop to z 4 (under the canvas): the canvas dimmer darkens them and the Ultimate draws over them. Presentation only.
+- Karma 1338/1338.
+
 ## Elira painted rework + area FX on the logical lane — Claude, 2026-12-11
 
 User iloveimg-compressed-2.zip: new painted Elira sheets, portrait, banner and cut-in. And: "area skill VFX pop onto the wrong lane (cast on the middle lane, shows on the top one) — check every hero".

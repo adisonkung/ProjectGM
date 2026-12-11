@@ -877,7 +877,18 @@ export class BattleComponent implements OnDestroy {
   private endTimers: ReturnType<typeof setTimeout>[] = [];
   static readonly OUTRO_MS = 2400;
   private finishSoon(): void {
-    this.fx.update(list => list.filter(f => f.owner == null));
+    // the game loop stops here: loops driven by the battle clock (buff auras, fields, motion trails) would freeze on
+    // their last frame, so they go now; projectiles / one-shot FX still in flight finish on a real-time clock
+    this.statusVisuals.clear();
+    this.fieldVisuals.clear();
+    this.motionVisuals.clear();
+    this.fx.update(list => list.filter(f => f.owner == null && !f.managed));
+    const step = 50;
+    const pump = setInterval(() => {
+      this.advanceVisualTasks(step * this.speed());
+      if (!this.visualTasks.length) clearInterval(pump);
+    }, step);
+    this.endTimers.push(pump);
     const win = this.engine.result === 'win';
     this.ending.set(true);
     // rewards are saved right away (leaving during the outro loses nothing); only the popup waits
@@ -986,7 +997,7 @@ export class BattleComponent implements OnDestroy {
     this.specialCharge.set(e.specialCharge);
     this.specialReady.set(this.running() && e.canUseSpecial());
     const byId = new Map(e.units.map(u => [u.id, u]));
-    this.statusVisuals.sync(e.units.filter(u => u.alive && u.visible).flatMap(u => u.buffs.filter(b => b.remaining > 0).map(b => ({
+    if (!this.ending() && !this.result()) this.statusVisuals.sync(e.units.filter(u => u.alive && u.visible).flatMap(u => u.buffs.filter(b => b.remaining > 0).map(b => ({
       target: u.id, source: b.sourceId, status: b.def.id, sprite: SHEETS[u.sprite ?? '']?.statusFx?.[b.def.id] ? u.sprite : byId.get(b.sourceId)?.sprite, at: this.actorScreenOf(u),
     }))), e.time);
     this.companionVisuals.sync(e.units.filter(u => u.visible || !u.alive).map(u => ({ id: u.id, sprite: u.sprite,
