@@ -122,44 +122,17 @@ a { text-decoration: none; }
   .sub { font: 500 12px $thai; color: #D9D4CB; }
 }
 
-// ---------------------------------------------------------------- expanded menu
+// ---------------------------------------------------------------- shared panel frame (banner picker; the menu is app-home-menu)
 .veil { position: absolute; inset: 0; z-index: 20; background: rgba(4,4,6,.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fade .2s; }
-.menu-panel { position: absolute; z-index: 25; right: 32px; top: 100px; width: 600px; padding: 1px; border-radius: 10px; animation: drop .22s ease-out;
-  background: linear-gradient(160deg, $cream, #C99A52 25%, rgba(140,98,42,.35) 50%, #C99A52 78%, $cream); box-shadow: 0 24px 60px rgba(0,0,0,.7), 0 0 40px rgba(230,190,120,.15); }
 .panel-in { position: relative; overflow: hidden; border-radius: 9px; padding: 22px 24px 20px;
   background: radial-gradient(120% 70% at 85% 0%, rgba($acc, .18), rgba($acc, 0) 60%), linear-gradient(180deg, rgba(22,22,26,.95), rgba(8,8,10,.97));
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .deco { position: absolute; right: -90px; top: -90px; width: 260px; height: 260px; opacity: .35; animation: spin 60s linear infinite;
   circle { fill: none; stroke: $gold; } .dash { stroke-dasharray: 2 7; } }
-:is(.menu-panel, .banner-panel) header { position: relative; display: flex; align-items: center; gap: 12px;
+.banner-panel header { position: relative; display: flex; align-items: center; gap: 12px;
   small { font: 700 14px $tech; letter-spacing: .42em; color: $gold; }
   h2 { margin: 0; font: 600 20px $thai; color: #FFF6E6; }
   i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(230,200,138,.5), rgba(230,200,138,0)); } }
-.boss { position: relative; display: flex; align-items: center; gap: 16px; width: 100%; margin-top: 18px; height: 74px; padding: 0 16px; border-radius: 6px; overflow: hidden;
-  background: linear-gradient(100deg, rgba($acc, .42), rgba($acc, .12) 60%, #111114); box-shadow: inset 0 0 0 1px rgba(243,220,164,.6), inset 0 1px 0 rgba(255,240,220,.25);
-  .sweep { position: absolute; top: 0; bottom: 0; width: 26%; background: linear-gradient(90deg, transparent, rgba(255,241,207,.16), transparent); animation: sweep 4s ease-in-out infinite; }
-  .orb { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: $cream; background: radial-gradient(circle at 50% 35%, #38383E, #0E0E10 72%); box-shadow: 0 0 0 1.5px $gold-hi, 0 0 16px rgba(243,200,120,.5); }
-  .bc { display: flex; flex-direction: column; gap: 1px; flex: 1; span { display: flex; align-items: center; gap: 8px; } }
-  b { font: 700 18px $thai; color: #FFF6E6; }
-  em { padding: 1px 7px; border-radius: 3px; font: 700 11px $tech; font-style: normal; letter-spacing: .12em; color: #fff; background: $red; }
-  small { font: 700 11px $tech; letter-spacing: .22em; color: $acc-hi; }
-  .join { font: 600 14px $thai; color: $cream; }
-}
-.tiles { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
-.tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 124px; border-radius: 6px;
-  background: linear-gradient(180deg, rgba(255,241,207,.05), rgba(255,241,207,.015)); box-shadow: inset 0 0 0 1px rgba(230,200,138,.16); transition: background .2s, box-shadow .2s;
-  &:is(:hover, :focus-visible, .art-active) { outline: none; background: linear-gradient(180deg, rgba($acc, .26), rgba($acc, .06)); box-shadow: inset 0 0 0 1px $acc, 0 0 22px rgba($acc, .3);
-    .ring { box-shadow: 0 0 0 1.5px $acc, 0 0 0 4px rgba(8,8,10,.85), 0 0 16px rgba($acc, .6); } b { color: $acc-hi; } }
-  .ring { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: $gold-hi; background: radial-gradient(circle at 50% 35%, #2E2E33, #0C0C0E 72%);
-    box-shadow: 0 0 0 1.5px #D9B977, 0 0 0 4px rgba(8,8,10,.85), 0 0 0 5px rgba(230,200,138,.3); transition: box-shadow .2s; }
-  b { font: 600 15px/1.1 $thai; color: #F7EEDC; }
-  small { margin-top: -6px; font: 700 10px $tech; letter-spacing: .24em; color: #A6A29B; }
-  .pill { position: absolute; right: 12px; top: 10px; padding: 1px 7px; border-radius: 3px; font: 700 11px $tech; letter-spacing: .08em; color: #fff; background: $red;
-    &.soft { background: $acc-dk; } &.dot-only { width: 8px; height: 8px; padding: 0; border-radius: 50%; top: 14px; right: 16px; } }
-}
-.menu-panel footer { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 16px; font: 600 12px $tech; letter-spacing: .2em; color: #8C7D64;
-  i { flex: 1; height: 1px; background: rgba(230,200,138,.2); } }
-
 // ---------------------------------------------------------------- banner picker
 .banner-panel { position: absolute; z-index: 25; right: 32px; top: 100px; width: 640px; padding: 1px; border-radius: 10px; animation: drop .22s ease-out;
   background: linear-gradient(160deg, $cream, #C99A52 25%, rgba(140,98,42,.35) 50%, #C99A52 78%, $cream); box-shadow: 0 24px 60px rgba(0,0,0,.7);
@@ -186,7 +159,7 @@ a { text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .sweep, .ember { display: none; }
-  .deco, .veil, .menu-panel, .banner-panel, .notice { animation: none; }
+  .deco, .veil, .banner-panel, .notice { animation: none; }
   .slide, .card, .card .bg, .mn, .tile, .tile .ring, .dots button { transition: none; }
   .card:is(.art-active, :focus-visible), .card:is(.art-active, :focus-visible) .bg { transform: none; }
 }

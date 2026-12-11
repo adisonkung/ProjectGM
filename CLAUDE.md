@@ -16,6 +16,13 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## One quick menu on every page — Claude, 2026-12-11
+
+User: make every page's menu look like Home's, and keep it on top (on some pages it sat behind the page and could not be used or closed).
+- Home's panel (world boss + 8 tiles + ELDERVANE footer) is now `pages/home/home-menu.component` (`app-home-menu`). Home uses it with `[detached]="false"` (stays on its scaled board). `app-collection-header` (every other page + the app shell toolbar) uses it detached: the host moves to `<body>` as a fixed layer, z-index 2000, undoing `html.ui-zoom`, so no page stacking context can cover it. The old plain list (`.collection-menu`, `destinations`) is gone.
+- Tiles keep their routes. The banner tile on other pages goes to `/home?banners=1`, which opens Home's banner picker. The header's "soon" notice sits at z 2100, above the menu.
+- Checked at 1440×900 on /home, /heroes, /team, /tower, /gacha, /forge, /armory, /missions, /dungeons/training, /island, /guild: panel on top, 8 tiles, veil click closes. Karma 1338/1338.
+
 ## Wave run cap + stage-end cleanup + Ultimate over stacked units — Claude, 2026-12-11
 
 User: the run between waves was slow when heroes had chased deep into the enemy side; projectiles and buff VFX stayed stuck after a wave / stage clear; with units stacked, an Ultimate looked chipped, with dark patches over it.

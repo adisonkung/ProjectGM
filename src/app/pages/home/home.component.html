@@ -98,35 +98,9 @@
     </div>
   </div>
 
-  <!-- expanded menu -->
+  <!-- expanded menu (shared with every page header) -->
   @if (menuOpen()) {
-    <div class="veil" (click)="closeMenu()" aria-hidden="true"></div>
-    <section id="home-menu" class="menu-panel" role="dialog" aria-modal="true" aria-label="เมนู" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
-      <div class="panel-in">
-        <svg class="deco" viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="120" /><circle cx="130" cy="130" r="104" class="dash" /></svg>
-        <header>
-          <app-home-glyph name="spark" [size]="20" />
-          <small>MENU</small><h2>เมนู</h2><i aria-hidden="true"></i>
-        </header>
-        <button type="button" class="boss" appHomeMotion #bossMotion="homeMotion" (click)="soon()">
-          <i class="sweep" aria-hidden="true"></i>
-          <span class="orb"><app-home-icon name="boss" [size]="42" [active]="bossMotion.active()" [short]="bossMotion.short()" /></span>
-          <span class="bc"><span><b>{{ boss.title }}</b><em>LIVE</em></span><small>WORLD BOSS · ENDS {{ boss.ends }}</small></span>
-          <span class="join">เข้าร่วม ›</span>
-        </button>
-        <div class="tiles">
-          @for (t of tiles(); track t.th) {
-            <button type="button" class="tile" appHomeMotion #tileMotion="homeMotion" (click)="tile(t)">
-              @if (t.badge) { <span class="pill" [class.soft]="t.badge.includes('/')">{{ t.badge }}</span> }
-              @if (t.dot) { <i class="pill dot-only" aria-hidden="true"></i> }
-              <span class="ring"><app-home-icon [name]="t.icon" [size]="39" [active]="tileMotion.active()" [short]="tileMotion.short()" /></span>
-              <b>{{ t.th }}</b><small>{{ t.en }}</small>
-            </button>
-          }
-        </div>
-        <footer aria-hidden="true"><i></i>ELDERVANE<i></i></footer>
-      </div>
-    </section>
+    <app-home-menu menuId="home-menu" [detached]="false" (closed)="menuOpen.set(false)" (banners)="openBanners()" (soon)="soon()" />
   }
 
   <!-- banner picker -->

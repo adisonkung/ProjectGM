@@ -22,10 +22,6 @@
   @if (panel() === 'mail') { <app-mail-window (closed)="panel.set(null)" /> }
   @if (panel() === 'news') { <app-news-window (closed)="panel.set(null)" (openMail)="panel.set('mail')" /> }
   @if (menuOpen()) {
-    <div class="panel-veil" (click)="menuOpen.set(false)" aria-hidden="true"></div>
-    <section id="collection-quick-menu" class="collection-menu" role="dialog" aria-modal="true" aria-labelledby="collection-menu-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
-      <header><h2 id="collection-menu-title">เมนู</h2><button type="button" aria-label="ปิดเมนู" (click)="menuOpen.set(false)">×</button></header>
-      <nav aria-label="เมนูหลัก">@for (d of destinations; track d.path) { <a [routerLink]="d.path" (click)="menuOpen.set(false)"><app-line-icon [name]="d.icon" [size]="25" />{{ d.name }}@if (d.path === '/missions' && missionsReady()) { <span class="menu-pill">{{ missionsReady() }}</span> }</a> }</nav>
-    </section>
+    <app-home-menu menuId="collection-quick-menu" (closed)="menuOpen.set(false)" (banners)="goBanners()" (soon)="soon()" />
   }
   @if (notice()) { <div class="collection-notice" role="status">{{ notice() }}<button type="button" aria-label="ปิดข้อความ" (click)="notice.set('')">×</button></div> }

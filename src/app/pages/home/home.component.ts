@@ -3,7 +3,7 @@ import { merchantNew } from '../../core/rules/merchant';
 import { IslandProfileComponent } from '../../shared/island-profile.component';
 import { A11yModule } from '@angular/cdk/a11y';
 import { Component, computed, effect, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DAILY_BONUS } from '../../core/data/economy';
 import { HERO_ART, heroArt } from '../../core/data/hero-art';
 import { HEROES } from '../../core/data/heroes';
@@ -22,6 +22,7 @@ import { NewsWindowComponent } from '../inbox/news-window.component';
 import { HomeBagComponent } from './home-bag.component';
 import { HomeCardArtComponent } from './home-card-art.component';
 import { HomeIconComponent } from './home-icon.component';
+import { HomeMenuComponent } from './home-menu.component';
 import { HomeMotionDirective } from './home-motion.directive';
 import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 import { HomeToolbarComponent } from './home-toolbar.component';
@@ -46,7 +47,7 @@ export const HOME_NAV = [
  */
 @Component({
   selector: 'app-home',
-  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeGlyphComponent, HomeCardArtComponent, HomeToolbarComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, MailWindowComponent, NewsWindowComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeGlyphComponent, HomeCardArtComponent, HomeToolbarComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, MailWindowComponent, NewsWindowComponent, HomeMenuComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -55,6 +56,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly roster = inject(RosterService);
   private readonly isl = inject(IslandService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly account = inject(AccountService);
 
   // ---------------------------------------------------------------- scale to window
@@ -193,6 +195,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // the banner tile on other pages' menu lands here (/home?banners=1)
+    if (this.route.snapshot.queryParamMap.get('banners') === '1') this.bannerOpen.set(true);
     this.fit();
     this.isl.sync();
     this.restartAuto();
