@@ -1,5 +1,10 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 
+
+## Mirelle ice VFX — Codex, 2026-12-12
+
+User requested S2 ground ice eruption / shatter and an elaborate held ice domain inspired by this game's Mordrienne. New original transparent source plates: `assets/generated/mirelle-ice/`. Bake `python3 tools/sprites/mirelle_ice_vfx.py`, then `npm run sprites:optimize`. Five new independent strips (512×400, ground pivot 256,288): S2 eruption, Ultimate rise, domain loop, collapse, frost fade. New animated snow / low mist presets run in Pixi on the game clock. Continuous loop emitters now last with their owning FX and are removed with it. Domain rises for 800 ms, then holds until the existing authoritative six-second field expiry; death / stage cancellation removes it without an expiry explosion. Kit values, areas, status rules, character clips and cast timings are unchanged. DOM keeps the baked animations; code particles remain Pixi-only per the existing renderer contract. Review assets and browser runner: `docs/reviews/mirelle-ice-vfx/`, `tools/dev/mirelle-ice-browser.cjs`. Validation: app/spec typechecks, 1,339 Karma tests, five strip geometry/alpha checks, and real Desktop browser lifecycle checks pass. Branch `wip/codex-mirelle-ice-vfx`, based on origin/master `05fd4b1e`; this is not a new confirmed canonical-local sync point.
+
 > **Status of the shared rule set: CANONICAL** — ผู้ใช้อนุมัติ 2026-10-16 · กฎร่วมกับ Codex อยู่ใน `AGENTS.md` + `docs/*` (แก้กฎได้เมื่อผู้ใช้อนุมัติเท่านั้น)
 >
 > **CLAUDE.md = Claude implementation notebook (สมุดบันทึกการพัฒนาของ Claude) ไม่ใช่ rulebook หลัก** — เก็บบันทึกการ implement ปัจจุบัน, ประวัติฟีเจอร์, รายละเอียดรายฮีโร่, renderer, พฤติกรรมที่รู้แล้ว · ถ้าขัดกับเอกสาร canonical หรือโค้ดปัจจุบัน → ทำตามลำดับ source of truth แล้วรายงาน/แก้บันทึกที่เก่า · **ห้ามใช้ไฟล์นี้เป็นหลักฐาน** เรื่อง ID ฮีโร่ถัดไป, ของใน registry ตอนนี้, ไฟล์ที่มีอยู่, สถานะ branch, ค่าพลังในเกม — ต้องเช็กจาก repo ก่อนเสมอ

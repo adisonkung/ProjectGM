@@ -40,6 +40,27 @@ export interface ParticleDef {
 export type ParticleRef = string | { name: string; colors?: number[]; count?: number; scale?: number; duration?: number };
 
 export const PARTICLES: Record<string, ParticleDef> = {
+  /** Ice-field snow and low mist: game-clock emission owned by the persistent FX. */
+  'frost-drift': {
+    count: 14, rate: 24, life: [0.8, 1.8], speed: [0.2, 0.7], angle: [-155, -25], gravity: -0.12, drag: 0.7,
+    size: [0.025, 0.065], sizeEnd: 0.2, colors: [0xeaffff, 0x9ee8ff, 0xc4dfff],
+    blend: 'add', shape: 'chunk', area: [3.2, 1.1], spin: [-100, 100],
+  },
+  'frost-mist': {
+    count: 3, rate: 5, life: [0.8, 1.5], speed: [0.15, 0.35], angle: [-170, -10], gravity: -0.08, drag: 0.5,
+    size: [0.22, 0.4], sizeEnd: 1.7, colors: [0x78bbdf, 0x9ddcec],
+    blend: 'normal', shape: 'puff', area: [3.1, 0.65],
+  },
+  'frost-eruption': {
+    count: 24, life: [0.35, 0.8], speed: [0.8, 2.8], angle: [-140, -40], gravity: 2.8, drag: 0.4,
+    size: [0.035, 0.1], sizeEnd: 0.3, colors: [0xf0ffff, 0x6ddaff, 0xb0f4ff],
+    blend: 'add', shape: 'chunk', area: [1.8, 0.3], spin: [-240, 240],
+  },
+  'frost-shatter': {
+    count: 60, life: [0.35, 0.85], speed: [1.4, 4.5], angle: [-175, -5], gravity: 5, drag: 0.25,
+    size: [0.04, 0.14], sizeEnd: 0.1, colors: [0xffffff, 0x7de1ff, 0xafd2ff],
+    blend: 'add', shape: 'chunk', area: [3, 0.9], spin: [-360, 360],
+  },
   /** hit sparks: thin streaks flying out of the contact point */
   sparks: {
     count: 12, life: [0.18, 0.38], speed: [5, 11], angle: [-180, 180], gravity: 10, drag: 0.05,

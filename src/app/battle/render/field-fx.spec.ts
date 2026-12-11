@@ -18,7 +18,7 @@ describe('generic field visual lifecycle', () => {
     const s = scene();
     s.player.handle(start, 'hero-mirelle.png', 16, 2);
     s.player.handle(start, 'hero-mirelle.png', 16, 2);
-    expect(s.spawned).toEqual(['mf-ult-main', 'mf-ult-field']);
+    expect(s.spawned).toEqual(['mf-ult-main']);
     s.player.advance(5); // cast animation and formation have ended, but the field is still alive
     expect([...s.shown.values()]).toEqual([{ name: 'mf-ult-field', loop: true }]);
     expect([...s.player.positions(20).values()]).toEqual([{ r: 1, c: 5 }]);
@@ -38,13 +38,28 @@ describe('generic field visual lifecycle', () => {
       s.player.handle({ ...start, type: 'FIELD_ENDED', reason }, undefined, 0, 0.2);
       s.player.advance(10);
       expect(s.shown.size).toBe(0);
-      expect(s.spawned).toEqual(['mf-ult-main', 'mf-ult-field']);
+      expect(s.spawned).toEqual(['mf-ult-main']);
     }
     const s = scene();
     s.player.handle(start, 'hero-mirelle.png', 0, 0);
     s.player.clear();
     expect(s.shown.size).toBe(0);
     expect(s.player.positions(0).size).toBe(0);
+  });
+
+  it('hands the ice rise to one held domain and cancels it without an expiry explosion', () => {
+    const s = scene();
+    s.player.handle(start, 'hero-mirelle.png', 0, 0);
+    s.player.advance(0.79);
+    expect(s.spawned).toEqual(['mf-ult-main']);
+    s.player.advance(0.8);
+    expect([...s.shown.values()]).toEqual([{ name: 'mf-ult-field', loop: true }]);
+    s.player.advance(4.8);
+    expect(s.spawned.filter(n => n === 'mf-ult-field').length).toBe(1);
+    s.player.handle({ ...start, type: 'FIELD_ENDED', reason: 'SOURCE_DIED' }, undefined, 0, 4.8);
+    s.player.advance(8);
+    expect(s.shown.size).toBe(0);
+    expect(s.spawned).not.toContain('mf-ult-shatter');
   });
 
   it('does not expire old effects during an exclusive action', () => {

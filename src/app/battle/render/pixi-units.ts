@@ -476,7 +476,7 @@ export class PixiUnitLayer {
         for (const ref of d.particles ?? []) {
           const pd = particleDef(ref);
           if (pd) {
-            const emitter = new Emitter(pd, at.x / cell, at.y / cell, at.flip, this.rng, fxLength(d));
+            const emitter = new Emitter(pd, at.x / cell, at.y / cell, at.flip, this.rng, f.loop ? Infinity : fxLength(d));
             this.emitterOwners.set(emitter, id);
             this.emitters.push(emitter);
           }
@@ -664,6 +664,11 @@ export class PixiUnitLayer {
     let n = 0;
     for (let i = this.emitters.length - 1; i >= 0; i--) {
       const em = this.emitters[i];
+      const owner = this.emitterOwners.get(em);
+      if (em.duration === Infinity && (owner == null || !this.fxs.has(owner))) {
+        this.emitters.splice(i, 1);
+        continue;
+      }
       em.step(this.focus && (this.emitterOwners.get(em) ?? 0) <= this.focus.afterId ? 0 : dt);
       if (em.done) {
         this.emitters.splice(i, 1);

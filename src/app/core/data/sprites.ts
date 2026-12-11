@@ -669,7 +669,7 @@ export const SHEETS: Record<string, SheetDef> = {
   //      6 Sweeping Moon 12 · 7 Nine Dragon Sequence 20 (ไอปราณรอบทวนวาดติดมากับตัว — เก็บแบบโปร่งแสง)
   // Mirelle painted rework (user 2026-12-10, assets/heroes/MirelleV2 → tools/sprites/mirelle_v2.py): cell 260 × 170,
   // root (130, 155), idle body 78 px, not pixelated. Rows: idle 0 · walk 1 · hurt 2 · die 3 · attack 4 · S1 5 · S2 6 ·
-  // Ult 7. The final Sync event times (docs/timelines/mirelle/) are kept, so the old mf-* VFX stay in step.
+  // Ult 7. Final Sync event times are preserved; the new ice strips keep the same semantic triggers.
   'hero-mirelle.png': {
     cols: 28, rows: 8, cellW: 260, cellH: 170,
     anchors: { feet: [0, 27.25], bodyCenter: [0, -22] },
@@ -696,7 +696,7 @@ export const SHEETS: Record<string, SheetDef> = {
     projectile: { attack: 'mf-basic-crystal', skill: 'mf-s1-projectile' },
     fx: { skill: 'mf-s1-impact', skill2: 'mf-s2-main', ult: 'mf-ult-charge' },
     appliedStatusFx: { root: 'mf-s2-bind' },
-    fieldFx: { start: 'mf-ult-main', loop: 'mf-ult-field', end: 'mf-ult-shatter', residual: 'mf-ult-residual' },
+    fieldFx: { start: 'mf-ult-main', loop: 'mf-ult-field', end: 'mf-ult-shatter', residual: 'mf-ult-residual', loopAfterStart: true },
   },
   // Yue Zheng — Iron Mountain Bastion, painted rework (user 2026-12-09, assets/heroes/YueZheng → tools/sprites/yuezheng_v2.py):
   // cell 260 × 170, root (130, 155), idle body 78 px, not pixelated · the old VFX strips (yuezheng_s1/s2/ult.py) are
@@ -1876,28 +1876,31 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-mirelle-ult-charge.png', frames: 8, w: 166, h: 214, frameMs: 125,
     at: 'self', event: 'CHARGE_START', pivot: [0.5, 174 / 214], dy: 27.25, fitCells: 1.3, layer: 'under',
   },
+  // New ice-domain plates: tools/sprites/mirelle_ice_vfx.py. Fixed ground pivot in every phase.
   'mf-ult-main': {
-    file: 'fx-mirelle-ult-main.png', frames: 8, w: 304, h: 252, frameMs: 100,
-    at: 'target', fitCells: 3, pivot: [0.5, 190 / 252], dy: 27.25, layer: 'under', attach: false,
+    file: 'fx-mirelle-ult-rise.png', frames: 16, w: 512, h: 400, frameMs: 50,
+    at: 'target', fitCells: 3.8, pivot: [0.5, 0.72], dy: 27.25, layer: 'under', attach: false,
+    particles: ['frost-eruption'],
   },
   'mf-ult-field': {
-    // Keep the formation's final crystal silhouette until the field ends.
-    file: 'fx-mirelle-ult-field.png', frames: 16, w: 304, h: 252, frameMs: 50, delayMs: 800,
-    at: 'target', fitCells: 3, pivot: [0.5, 190 / 252], dy: 27.25, layer: 'under', attach: false,
+    file: 'fx-mirelle-ult-domain.png', frames: 24, w: 512, h: 400, frameMs: 75,
+    at: 'target', fitCells: 3.8, pivot: [0.5, 0.72], dy: 27.25, layer: 'under', attach: false,
+    particles: ['frost-drift', 'frost-mist'],
   },
   'mf-ult-shatter': {
-    // User-requested larger visual finisher; gameplay remains the fixed 3x3 control field.
-    file: 'fx-mirelle-ult-shatter.png', frames: 8, w: 376, h: 268, frameMs: 80,
-    at: 'target', fitCells: 4.2, pivot: [0.5, 199 / 268], dy: 27.25, attach: false,
+    file: 'fx-mirelle-ult-collapse.png', frames: 20, w: 512, h: 400, frameMs: 40,
+    at: 'target', fitCells: 3.8, pivot: [0.5, 0.72], dy: 27.25, attach: false,
+    particles: ['frost-shatter'],
   },
   'mf-ult-residual': {
-    file: 'fx-mirelle-ult-residual.png', frames: 4, w: 304, h: 252, frameMs: 100, fadeOutMs: 250,
-    at: 'target', fitCells: 3, pivot: [0.5, 190 / 252], dy: 27.25, layer: 'under', attach: false,
+    file: 'fx-mirelle-ult-frostfade.png', frames: 12, w: 512, h: 400, frameMs: 65,
+    at: 'target', fitCells: 3.8, pivot: [0.5, 0.72], dy: 27.25, layer: 'under', attach: false,
   },
   'mf-s2-main': {
-    file: 'fx-mirelle-s2-main.png', frames: 8, w: 256, h: 224, frameMs: 100,
-    at: 'target', groundArea: 'SQUARE_2', on: 'vfx', fitCells: 2,
-    orient: 'flip', pivot: [0.5, 160 / 224], dy: 27.25, layer: 'under', attach: false,
+    file: 'fx-mirelle-s2-eruption.png', frames: 24, w: 512, h: 400, frameMs: 45,
+    at: 'target', groundArea: 'SQUARE_2', on: 'vfx', fitCells: 2.5,
+    orient: 'flip', pivot: [0.5, 0.72], dy: 27.25, layer: 'under', attach: false,
+    particles: ['frost-eruption'],
   },
   'mf-s2-bind': {
     file: 'fx-mirelle-s2-bind.png', frames: 8, w: 96, h: 82, frameMs: 100,

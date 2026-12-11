@@ -1,5 +1,10 @@
 # Current Development State
 
+
+## Mirelle ice VFX — Codex, 2026-12-12
+
+User requested S2 ground ice eruption / shatter and an elaborate held ice domain inspired by this game's Mordrienne. New original transparent source plates: `assets/generated/mirelle-ice/`. Bake `python3 tools/sprites/mirelle_ice_vfx.py`, then `npm run sprites:optimize`. Five new independent strips (512×400, ground pivot 256,288): S2 eruption, Ultimate rise, domain loop, collapse, frost fade. New animated snow / low mist presets run in Pixi on the game clock. Continuous loop emitters now last with their owning FX and are removed with it. Domain rises for 800 ms, then holds until the existing authoritative six-second field expiry; death / stage cancellation removes it without an expiry explosion. Kit values, areas, status rules, character clips and cast timings are unchanged. DOM keeps the baked animations; code particles remain Pixi-only per the existing renderer contract. Review assets and browser runner: `docs/reviews/mirelle-ice-vfx/`, `tools/dev/mirelle-ice-browser.cjs`. Validation: app/spec typechecks, 1,339 Karma tests, five strip geometry/alpha checks, and real Desktop browser lifecycle checks pass. Branch `wip/codex-mirelle-ice-vfx`, based on origin/master `05fd4b1e`; this is not a new confirmed canonical-local sync point.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

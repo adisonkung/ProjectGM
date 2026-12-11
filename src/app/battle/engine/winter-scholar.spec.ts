@@ -106,8 +106,8 @@ describe('Mirelle Frostglass — Winter Scholar, Phase A', () => {
       expect(events.find(e => e.event === 'ANIMATION_END')!.t).toBeCloseTo(total, 3);
       expect(MIRELLE_PRODUCTION.clips[slot].syncSheet).toContain('_final_sync');
     }
-    expect(FX['mf-ult-field'].frames * FX['mf-ult-field'].frameMs).toBe(800);
-    expect(FX['mf-ult-shatter'].fitCells).toBe(4.2);
+    expect(FX['mf-ult-field'].frames * FX['mf-ult-field'].frameMs).toBe(1800);
+    expect(FX['mf-ult-shatter'].fitCells).toBe(3.8);
   });
 
   it('Frost Needle upgrades an existing Slow on a Chilled target, and later weaker Slow cannot dilute it', () => {

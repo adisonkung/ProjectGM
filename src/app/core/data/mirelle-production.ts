@@ -5,6 +5,7 @@ interface ProducedClip {
   clip: 'skill' | 'skill2' | 'ult';
   state: 'FINAL_SYNC';
   syncSheet: string;
+  vfxReview?: string;
   events: SemanticEvent[];
   assets: { key: string; file: string; role: 'PROJECTILE' | 'CHARGE' | 'MAIN' | 'IMPACT' | 'FIELD' | 'RESIDUAL'; optional?: boolean }[];
 }
@@ -22,7 +23,8 @@ export const MIRELLE_PRODUCTION = {
     s2: 'art/incoming/mirelle/s2',
     ult: 'art/incoming/mirelle/ult',
     art: 'art/incoming/mirelle/art',
-    ultFieldLoop: 'art/incoming/mirelle/ult/ult_field_loop.png',
+    ultFieldLoop: 'assets/generated/mirelle-ice/domain.png',
+    iceVfx: 'assets/generated/mirelle-ice',
   },
   expectedSheet: 'hero-mirelle.png',
   expectedPortrait: 'portraits/mirelle.webp',
@@ -38,21 +40,23 @@ export const MIRELLE_PRODUCTION = {
     },
     skill2: {
       clip: 'skill2', state: 'FINAL_SYNC', syncSheet: 'docs/timelines/mirelle/mirelle_s2_final_sync',
+      vfxReview: 'docs/reviews/mirelle-ice-vfx',
       events: ['CAST_START', 'SKILL_ACTIVATE', 'VFX_SPAWN', 'DAMAGE', 'IMPACT', 'RECOVERY_START', 'ANIMATION_END'],
       assets: [
-        { key: 'mf-s2-main', file: 'fx-mirelle-s2-main.png', role: 'MAIN' },
+        { key: 'mf-s2-main', file: 'fx-mirelle-s2-eruption.png', role: 'MAIN' },
         { key: 'mf-s2-bind', file: 'fx-mirelle-s2-bind.png', role: 'IMPACT', optional: true },
       ],
     },
     ult: {
       clip: 'ult', state: 'FINAL_SYNC', syncSheet: 'docs/timelines/mirelle/mirelle_ult_final_sync',
+      vfxReview: 'docs/reviews/mirelle-ice-vfx',
       events: ['CAST_START', 'CHARGE_START', 'SKILL_ACTIVATE', 'VFX_SPAWN', 'RECOVERY_START', 'ANIMATION_END'],
       assets: [
         { key: 'mf-ult-charge', file: 'fx-mirelle-ult-charge.png', role: 'CHARGE' },
-        { key: 'mf-ult-main', file: 'fx-mirelle-ult-main.png', role: 'MAIN' },
-        { key: 'mf-ult-field', file: 'fx-mirelle-ult-field.png', role: 'FIELD' },
-        { key: 'mf-ult-shatter', file: 'fx-mirelle-ult-shatter.png', role: 'IMPACT', optional: true },
-        { key: 'mf-ult-residual', file: 'fx-mirelle-ult-residual.png', role: 'RESIDUAL', optional: true },
+        { key: 'mf-ult-main', file: 'fx-mirelle-ult-rise.png', role: 'MAIN' },
+        { key: 'mf-ult-field', file: 'fx-mirelle-ult-domain.png', role: 'FIELD' },
+        { key: 'mf-ult-shatter', file: 'fx-mirelle-ult-collapse.png', role: 'IMPACT', optional: true },
+        { key: 'mf-ult-residual', file: 'fx-mirelle-ult-frostfade.png', role: 'RESIDUAL', optional: true },
       ],
     },
   } satisfies Record<'skill' | 'skill2' | 'ult', ProducedClip>,

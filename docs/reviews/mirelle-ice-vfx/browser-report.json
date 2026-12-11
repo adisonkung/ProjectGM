@@ -1,0 +1,70 @@
+{
+  "viewport": "1440x1000 DPR2",
+  "errors": [],
+  "checks": "held snow, late snow, natural expiry, cancellation, DOM fallback",
+  "captures": [
+    {
+      "name": "reference-mordrienne",
+      "fx": [
+        "mo-ult-field"
+      ],
+      "pixi": true,
+      "snow": []
+    },
+    {
+      "name": "s2-erupt",
+      "fx": [
+        "mf-s2-main"
+      ],
+      "pixi": true,
+      "snow": []
+    },
+    {
+      "name": "s2-shatter",
+      "fx": [
+        "mf-s2-main"
+      ],
+      "pixi": true,
+      "snow": []
+    },
+    {
+      "name": "ult-held",
+      "fx": [
+        "mf-ult-field"
+      ],
+      "pixi": true,
+      "snow": [
+        27,
+        5
+      ]
+    },
+    {
+      "name": "ult-late",
+      "fx": [
+        "mf-ult-field"
+      ],
+      "pixi": true,
+      "snow": [
+        33,
+        6
+      ]
+    },
+    {
+      "name": "ult-collapse",
+      "fx": [
+        "mf-ult-shatter",
+        "mf-ult-residual"
+      ],
+      "pixi": true,
+      "snow": []
+    },
+    {
+      "name": "ult-dom",
+      "fx": [
+        "mf-ult-field"
+      ],
+      "pixi": false,
+      "snow": []
+    }
+  ]
+}

@@ -273,7 +273,7 @@ describe('BattleComponent', () => {
     caster.sprite = 'hero-mirelle.png';
     const base = { fieldId: 1, src: caster.id, at: { r: 1, c: 9 }, area: 'ADJACENT_8' as const, duration: 6 };
     host.handleEvents([{ ...base, type: 'FIELD_STARTED' }]);
-    expect(component.fx().some(f => f.name === 'mf-ult-field' && f.loop && f.managed)).toBeTrue();
+    expect(component.fx().some(f => f.name === 'mf-ult-main' && !f.loop && f.managed)).toBeTrue();
     host.handleEvents([{ ...base, type: 'FIELD_ENDED', reason: 'SOURCE_DIED' }]);
     expect(component.fx()).toEqual([]);
     host.handleEvents([{ ...base, fieldId: 2, type: 'FIELD_STARTED' }]);
