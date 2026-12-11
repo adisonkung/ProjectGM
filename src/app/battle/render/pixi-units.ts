@@ -13,6 +13,7 @@ import { LOOK_COLORS, RING_BOX, UnitLook } from './unit-look';
 import { sheetFxNames } from './battle-assets';
 import { BattleLoadToken } from './battle-entry-assets';
 import { PlaybackClocks, UltimatePlayback } from './exclusive-playback';
+import { ECHO_AURA } from './echo-aura';
 
 let prepareRegistered = false;
 
@@ -138,7 +139,7 @@ export class PixiUnitLayer {
   private readonly ultimateParticles: Container;
   private shadeBounds = '';
   private readonly partSprites: Sprite[] = [];
-  private echoSmokeTexture?: Texture;
+  private echoAura?: Texture[][];
   private echoSmokeLoading = false;
   private echoSmokeDisposed = false;
   private readonly partTex = new Map<ParticleShape, Texture>();
@@ -160,7 +161,7 @@ export class PixiUnitLayer {
     this.overFx.sortableChildren = true;
     this.overFx.zIndex = Z_OVER;
     if (filters) {
-      this.echoOutline = new filters.OutlineFilter({ thickness: 1, color: 0xa58ade, alpha: .45, quality: .1 });
+      this.echoOutline = new filters.OutlineFilter({ thickness: 1.5, color: 0xc0287a, alpha: .7, quality: .1 });
       this.bloom = new filters.AdvancedBloomFilter({ threshold: 0.55, bloomScale: 0.9, brightness: 1, blur: 6, quality: 4 });
       this.overFx.filters = [this.bloom];
     }
@@ -256,7 +257,8 @@ export class PixiUnitLayer {
     this.frames.clear();
     this.textures.clear();
     this.echoOutline?.destroy();
-    this.echoSmokeDisposed = true; // Assets owns the one cached wisp texture across battle sessions.
+    this.echoSmokeDisposed = true; // Assets owns the two aura strips across battle sessions; only the frame views go.
+    this.echoAura?.flat().forEach(t => t.destroy(false));
     for (const texture of this.crispTextures.values()) texture.destroy(true);
     this.crispTextures.clear();
     for (const t of this.chunks.values()) t.destroy(true);
@@ -700,35 +702,36 @@ export class PixiUnitLayer {
     for (let i = n; i < this.partSprites.length; i++) this.partSprites[i].visible = false;
   }
 
-  /** Shared tapered wisp artwork, three owned sprites; no blurred cloud billboards. */
+  /** Echo shadow aura: baked dark-flame loops (tools/vfx/echo_aura.py), back layer behind the body,
+   *  front layer (wisps + embers) over it. Two owned sprites per Echo, frames sliced once from shared strips. */
   private drawEchoSmoke(s: UnitGfx, u: PixiUnit, cell: number, idleNow: number): void {
     const active = !!u.look?.echo && !!u.look.rings?.includes('echo');
     if (!active) { s.smoke?.forEach(p => p.visible = false); return; }
-    if (!this.echoSmokeTexture) {
+    if (!this.echoAura) {
       if (!this.echoSmokeLoading) {
         this.echoSmokeLoading = true;
-        this.pixi.Assets.load<Texture>('/vfx/echo-shadow-wisp.svg').then(texture => {
-          if (!this.echoSmokeDisposed) this.echoSmokeTexture = texture;
+        Promise.all(ECHO_AURA.files.map(f => this.pixi.Assets.load<Texture>(f))).then(strips => {
+          if (this.echoSmokeDisposed) return;
+          const { frames, w, h } = ECHO_AURA;
+          this.echoAura = strips.map(t => Array.from({ length: frames }, (_, i) =>
+            new this.pixi.Texture({ source: t.source, frame: new this.pixi.Rectangle(i * w, 0, w, h) })));
         }).catch(() => { /* Missing presentation art never blocks combat. */ });
       }
       return;
     }
-    if (!s.smoke) s.smoke = Array.from({ length: 3 }, () => {
-      const p = new this.pixi.Sprite(this.echoSmokeTexture);
-      p.anchor.set(.5, 1);
+    if (!s.smoke) s.smoke = this.echoAura.map(set => {
+      const p = new this.pixi.Sprite(set[0]);
+      p.anchor.set(.5, ECHO_AURA.feet);
       this.stage.addChild(p); return p;
     });
+    const { frames, fps, cells } = ECHO_AURA;
+    const frame = this.reduced ? 0 : Math.floor(idleNow * fps + u.id * 7) % frames;
     s.smoke.forEach((p, i) => {
-      const progress = this.reduced ? .45 : (idleNow / 4.2 + i / 3 + u.id * .137) % 1;
-      const wave = Math.sin(progress * Math.PI * 2 + i * 1.7);
-      const side = i === 1 ? 1 : -1;
-      p.position.set(u.x + cell * (.5 + side * (.34 + wave * .045)), u.y + cell * (.99 - progress * .23));
-      p.width = cell * (i === 2 ? .20 : .35);
-      p.height = cell * (i === 0 ? .90 : .65);
-      p.scale.x = Math.abs(p.scale.x) * side;
-      p.rotation = side * wave * .045;
-      p.alpha = Math.sin(progress * Math.PI) * .62 * u.alpha;
-      p.zIndex = u.z - .03; p.visible = p.alpha > .001;
+      p.texture = this.echoAura![i][frame];
+      p.position.set(u.x + cell / 2, u.y + cell * .96);
+      p.width = cell * cells; p.height = p.width * ECHO_AURA.h / ECHO_AURA.w;
+      p.alpha = (i ? .85 : 1) * u.alpha;
+      p.zIndex = u.z + (i ? .03 : -.03); p.visible = p.alpha > .001;
     });
   }
 
@@ -746,16 +749,15 @@ export class PixiUnitLayer {
       if (s.filterKey?.split('|')[0] !== want) {
         tone.reset();
         if (look.echo) {
-          tone.saturate(-.55, false);
-          tone.brightness(.66, true);
-          tone.tint(0xb5a1eb, true);
+          // luminance → dark violet (white robe ≈ #6b47b3, mid tones near black); same read as the DOM .echo-actor filter
+          tone.matrix = [0.1316, 0.2583, 0.0502, 0, -0.02, 0.0867, 0.1702, 0.0331, 0, -0.02, 0.2153, 0.4226, 0.0821, 0, -0.01, 0, 0, 0, 1, 0];
         } else if (look.broken) {
           tone.brightness(0.6, false);
           tone.sepia(true);
         } else {
           tone.desaturate();
         }
-        tone.alpha = 0.6;
+        tone.alpha = look.echo ? 0.95 : 0.6;
       }
       if (look.broken && !this.reduced) sp.position.x += (idleNow % 0.2 < 0.1 ? 0 : 2) * px;
     }
@@ -812,8 +814,8 @@ export class PixiUnitLayer {
                 const rise = this.reduced ? .4 : (idleNow * .35 + i * .31 + u.id * .17) % 1;
                 g.rect((i - 1) * rx * .6, cy - rise * cell * .7, 1.5 * px, 2 * px).fill({ color: col, alpha: .4 * (1 - rise) });
               }
-              g.ellipse(0, cy, rx * 1.15, ry * 1.4).fill({ color: 0x4c3478, alpha: .13 });
-              g.ellipse(0, cy, rx, ry).stroke({ color: col, width: px, alpha: .30 });
+              g.ellipse(0, cy, rx * 1.3, ry * 1.5).fill({ color: 0x07030c, alpha: .45 });
+              g.ellipse(0, cy, rx, ry).stroke({ color: 0xc0287a, width: px, alpha: .45 });
             } else {
               g.ellipse(0, cy, rx + 3 * px, ry + 3 * px).stroke({ color: col, width: 4 * px, alpha: 0.25 });
               g.ellipse(0, cy, rx, ry).stroke({ color: col, width: 2 * px, alpha: 1 });

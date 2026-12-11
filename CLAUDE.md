@@ -16,6 +16,13 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Darker Echo shadows + dark-flame aura — Claude, 2026-12-11
+
+User: Skill Trial Echo clones should look darker and fiercer, with a new dark shadow aura.
+- **Body:** Pixi echo tone is now a luminance → dark-violet ColorMatrix (white robe ≈ #6b47b3, mid tones near black, alpha .95) + crimson `OutlineFilter` (#c0287a). DOM `.echo-actor` (styles.scss) gives the same read (grayscale → dark → violet + crimson edge). Ground pool darker with a crimson rim (Pixi ring + `.unit.echo::before`).
+- **Aura:** baked dark-flame loop replaces the SVG wisps: `python3 tools/vfx/echo_aura.py public/vfx [--preview x.png]` → `echo-aura-back.webp` (flame shell + veil behind the body) and `echo-aura-front.webp` (black wisps + crimson/violet embers), 24 frames 208 × 280, seamless (periodic noise, seed 4127). Shared by Pixi (`battle/render/echo-aura.ts` `ECHO_AURA`, 12 fps, 1.3 cells, per-unit phase) and DOM `.echo-smoke` (battle + /echo-lab). Reduced motion = frame 0. `echo-shadow-wisp.svg` is no longer used.
+- Presentation only. Karma 1338/1338. Checked Pixi + DOM on `/battle?farm=trial_2`.
+
 ## One quick menu on every page — Claude, 2026-12-11
 
 User: make every page's menu look like Home's, and keep it on top (on some pages it sat behind the page and could not be used or closed).
