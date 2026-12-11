@@ -37,6 +37,26 @@ SHEETS = {  # key → (file, cell, scale into idle space)
     's2': ('skill2.png', 512, 1.58), 'ult': ('ultimate.png', 512, 2.085),
 }
 SPECKS = {}
+# The painted sheets were coloured unevenly: attack / S1 / S2 read ~14 % brighter and more saturated than idle /
+# run / hurt / death / Ult (user 2026-12-11). Every sheet is matched per channel (mean / std of its opaque F0 body,
+# where all of them stand) to the average of the bright set, so every action has one tone.
+TONE_REF = ('atk', 's1', 's2')
+
+
+def tone_stats(f):
+    rgb = f[..., :3][f[..., 3] > 200].astype(np.float32)
+    return rgb.mean(0), rgb.std(0)
+
+
+def tone_match(frames, src, dst):
+    (mu, sd), (mt, st) = src, dst
+    out = []
+    for f in frames:
+        g = f.copy()
+        rgb = (g[..., :3].astype(np.float32) - mu) / np.maximum(sd, 1) * st + mt
+        g[..., :3] = np.clip(rgb, 0, 255).round().astype(np.uint8)
+        out.append(g)
+    return out
 
 
 def cells(path: Path, cell: int) -> list:
@@ -165,6 +185,10 @@ def main():
         hashes[file] = hashlib.sha256((src / file).read_bytes()).hexdigest()
         S[k] = cells(src / file, cell)
         ref[k] = (scale, *feet(S[k][0]))
+    stats = {k: tone_stats(S[k][0]) for k in S}
+    target = tuple(np.mean([stats[k][j] for k in TONE_REF], 0) for j in (0, 1))
+    for k in S:
+        S[k] = tone_match(S[k], stats[k], target)
     off = ref['idle'][1] - head_x(S['idle'][0])
     ref['run'] = (SHEETS['run'][2], head_x(S['run'][0]) + off / SHEETS['run'][2], max(feet(f)[1] for f in S['run'][:8]))
     built = {a: (*r.build(), ev) for a, (r, ev) in rows().items()}
