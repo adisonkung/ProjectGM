@@ -1616,22 +1616,22 @@ export const FX: Record<string, FxDef> = {
     particles: [{ name: 'debris', colors: [0x96805f, 0x6e4b2d], count: 8, scale: 0.7 }, { name: 'sparks', colors: [0xffd25f, 0xffa528], count: 10 }] },
   'hn-s2-burst': { file: 'fx-han-s2-burst.png', frames: 16, w: 140, h: 190, frameMs: 40, at: 'self', event: 'CHARGE_START',
     pivot: [0.5, 175 / 190], dy: 27.5, scale: 5 / 9, attach: true },
-  // loops while iron_body lasts (statusFx): soft flames hugging the body, drawn over the character, low intensity
-  'hn-s2-aura': { file: 'fx-han-s2-aura.png', frames: 24, w: 140, h: 190, frameMs: 60, at: 'self',
-    pivot: [0.5, 175 / 190], dy: 27.5, scale: 4 / 9, attach: true, opacity: 0.75 },
+  // Physical orbiting fragments and earth dust persist exactly while Iron Body is active.
+  'hn-s2-aura': { file: 'fx-han-s2-stone-orbit.png', frames: 32, w: 220, h: 240, frameMs: 50, at: 'self',
+    pivot: [0.5, 208 / 240], dy: 27.5, scale: 0.5, attach: true, opacity: 0.95 },
   'hn-ult-charge': { file: 'fx-han-ult-charge.png', frames: 20, w: 200, h: 210, frameMs: 40, at: 'self', event: 'CHARGE_START',
     layer: 'under', pivot: [0.5, 190 / 210], dy: 27.5, scale: 4 / 9, attach: true, particles: ['ember-rise'] },
-  'hn-ult-mountain': { file: 'fx-han-ult-mountain.png', frames: 26, w: 320, h: 260, frameMs: 45, at: 'self', event: 'SKILL_ACTIVATE',
-    layer: 'under', pivot: [0.5, 240 / 260], dy: 27.5, scale: 4 / 9 },
+  'hn-ult-mountain': { file: 'fx-han-ult-stone-rise.png', frames: 20, w: 384, h: 384, frameMs: 50, at: 'self', event: 'SKILL_ACTIVATE',
+    layer: 'under', pivot: [0.5, 300 / 384], dy: 27.5, fitCells: 3.2, attach: false },
   // the outward pulse = the taunt going out (no damage), from the staff foot
   'hn-ult-pulse': { file: 'fx-han-ult-pulse.png', frames: 18, w: 420, h: 170, frameMs: 40, at: 'self', event: 'SKILL_ACTIVATE',
     layer: 'under', pivot: [0.5, 140 / 170], dx: 35, dy: 27.5, scale: 4 / 9,
     particles: [{ name: 'debris', colors: [0x96805f, 0x6e4b2d], count: 12 }, { name: 'dust', colors: [0xb48c5a], count: 8 }] },
   'hn-ult-taunt': { file: 'fx-han-ult-taunt.png', frames: 14, w: 90, h: 90, frameMs: 40, at: 'target',
     dy: -40, scale: 4 / 9, attach: true },
-  // loops while unshakable_mountain lasts (statusFx): angular mountain contours behind the body (distinct from Iron Body)
-  'hn-ult-aura': { file: 'fx-han-ult-aura.png', frames: 24, w: 170, h: 200, frameMs: 70, at: 'self',
-    layer: 'under', pivot: [0.5, 185 / 200], dy: 27.5, scale: 4 / 9, attach: true, opacity: 0.85 },
+  // The stone manifestation settles into a breathing ward; the status still owns its entire lifetime.
+  'hn-ult-aura': { file: 'fx-han-ult-stone-ward.png', frames: 12, w: 384, h: 384, frameMs: 90, delayMs: 650, at: 'self',
+    layer: 'under', pivot: [0.5, 300 / 384], dy: 27.5, fitCells: 3.2, attach: true, opacity: 0.78 },
   'ly-bolt': { file: 'fx-lysa-bolt.png', frames: 6, w: 66, h: 40, frameMs: 60, at: 'target', angle0: 0, scale: 2 / 3,
     muzzle: [112.5, -29.75] },
   'ly-atk-flare': { file: 'fx-lysa-atk-flare.png', frames: 8, w: 48, h: 48, frameMs: 35, at: 'self', delayMs: 280,

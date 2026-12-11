@@ -1,5 +1,10 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 
+
+## Han — floating stone Iron Body / spirit-mountain Ultimate, Codex, 2026-12-12
+
+S2 now loops physical faceted rocks around Han with rising earth dust while `iron_body` is active. Ultimate main is a newly generated painted rock massif with gold-lit fissures, code-animated ground rise, debris and shock rings; it settles into a matching status-owned ward, replacing the old mountain outline. New source: `assets/generated/han-stone/spirit-mountain.png`; bake `python3 tools/sprites/han_stone_vfx.py`, then optimize. Three new strips replace S2 aura / Ult main / Ult ward. The original character, kit values, durations and event timings are unchanged. The sprite lab now uses actual-engine playback for self status skills and includes their complete durations / expiry, rather than previewing fake hits or leaving a six-second buff stuck at the old short replay endpoint. Review: `docs/reviews/han-stone-vfx/`, browser runner `tools/dev/han-stone-browser.cjs`. Branch `wip/codex-han-stone-vfx` starts at origin/master 05fd4b1e; prior Mirelle / Fei work remains on separate pushed task branches. No new canonical-local sync point is claimed.
+
 > **Status of the shared rule set: CANONICAL** — ผู้ใช้อนุมัติ 2026-10-16 · กฎร่วมกับ Codex อยู่ใน `AGENTS.md` + `docs/*` (แก้กฎได้เมื่อผู้ใช้อนุมัติเท่านั้น)
 >
 > **CLAUDE.md = Claude implementation notebook (สมุดบันทึกการพัฒนาของ Claude) ไม่ใช่ rulebook หลัก** — เก็บบันทึกการ implement ปัจจุบัน, ประวัติฟีเจอร์, รายละเอียดรายฮีโร่, renderer, พฤติกรรมที่รู้แล้ว · ถ้าขัดกับเอกสาร canonical หรือโค้ดปัจจุบัน → ทำตามลำดับ source of truth แล้วรายงาน/แก้บันทึกที่เก่า · **ห้ามใช้ไฟล์นี้เป็นหลักฐาน** เรื่อง ID ฮีโร่ถัดไป, ของใน registry ตอนนี้, ไฟล์ที่มีอยู่, สถานะ branch, ค่าพลังในเกม — ต้องเช็กจาก repo ก่อนเสมอ
@@ -299,9 +304,9 @@ User spec "ELDERVANE TOWER — HERO SPECIFICATION # HAN — THE IRON WANDERER" p
 - **VFX:** `python3 tools/sprites/han_vfx.py` (amber / gold / bronze, normal blend, aren_vfx helpers) → 10 `fx-han-*` strips, then `npm run sprites:optimize`.
   - Basic: staff arc on the caster (`attackFx`).
   - S1: downward trail (STRIKE_START) + golden burst with stone chips and a ground shockwave on the target.
-  - S2: rising burst (CHARGE_START) + `statusFx.iron_body` soft flame loop over the body.
-  - Ult: charge at the feet + a three-peak mountain silhouette rising behind Han + a flat taunt pulse from the staff foot. `appliedStatusFx.taunted` puts a chevron pulse only on foes that really got the taunt. `statusFx.unshakable_mountain` is an angular mountain-contour loop behind Han, distinct from Iron Body.
-  - **Scale note:** FX width = w × PX_TO_CELL × scale × FX_SCALE (1.5), so `scale 4/9` = 2/3 atlas px per drawn px. The mountain and pulse use 2/3.
+  - S2 (user 2026-12-12): rising burst (CHARGE_START) + `statusFx.iron_body` loop of physical floating stone fragments and earth motes from `han_stone_vfx.py`.
+  - Ult (user 2026-12-12): charge at the feet + an ImageGen textured spirit mountain with gold-lit faults, a code-animated rise / debris burst, and the existing flat taunt pulse from the staff foot. `appliedStatusFx.taunted` puts a chevron pulse only on foes that really got the taunt. `statusFx.unshakable_mountain` keeps the textured stone ward breathing behind Han while the real damage-reduction buff lasts.
+  - **Scale note:** FX width = w × PX_TO_CELL × scale × FX_SCALE (1.5), so `scale 4/9` = 2/3 atlas px per drawn px. The refreshed mountain uses `fitCells: 3.2`; the old pulse keeps 2/3.
 - **Specs:** `battle/engine/iron-wanderer.spec.ts` (kit, real interrupt on a casting mage, no-interrupt plain hit, Iron Body refresh, taunt all / immunity / expiry / release on death, Iron Body + DR coexisting, VFX bindings). The `hero-combat` interrupt-carrier list gains `han.skill`. Karma 1289/1289. Preview: `docs/reviews/han-vfx/`.
 
 ## Fei — Archer · Fivefold Spirit Arrow — Claude, 2026-12-07

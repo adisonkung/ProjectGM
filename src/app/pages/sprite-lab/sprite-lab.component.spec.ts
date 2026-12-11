@@ -237,3 +237,19 @@ describe('Sprite lab hero guard status badges', () => {
     lab.play('idle');
   }));
 });
+
+
+describe('Han default self-buff preview', () => {
+  it('shows the actual Iron Body orbit until expiry, with no fake damage on training targets', fakeAsync(() => {
+    TestBed.configureTestingModule({imports: [SpriteLabComponent], providers: [
+      {provide: ActivatedRoute, useValue: {snapshot: {queryParamMap: convertToParamMap({hero: 'han', render: 'dom'})}}},
+    ]});
+    const fixture = TestBed.createComponent(SpriteLabComponent), lab = fixture.componentInstance;
+    lab.play('skill2'); tick(1000);
+    expect(lab.fx().some(f => f.name === 'hn-s2-aura' && f.loop)).toBeTrue();
+    expect(lab.floats().some(f => f.kind === 'dmg')).toBeFalse();
+    tick(6000);
+    expect(lab.fx().some(f => f.name === 'hn-s2-aura')).toBeFalse();
+    lab.reset(); tick(8000); fixture.destroy();
+  }));
+});

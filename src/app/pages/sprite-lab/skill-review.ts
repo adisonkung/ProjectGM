@@ -84,7 +84,8 @@ export function skillReview(heroId: string, slot: SkillKind, casterCell: Cell, t
   snapshot();
   // Combat's fixed 50 ms step, including status expiry; automatic attacks/movement stay frozen for the demo.
   const fieldDuration = Math.max(0, ...skill.effects.filter(e => e.type === 'FIELD').map(e => e.field.duration));
-  const seconds = Math.max(animTiming(hero.sprite, slot).total + 1, animTiming(hero.sprite, slot).hit + Math.max(4.2, fieldDuration + 1.2));
+  const statusDuration = Math.max(0, ...skill.effects.filter(e => e.type === 'APPLY_STATUS').map(e => e.duration ?? STATUS_EFFECTS[e.status]?.duration ?? 0));
+  const seconds = Math.max(animTiming(hero.sprite, slot).total + 1, animTiming(hero.sprite, slot).hit + Math.max(4.2, fieldDuration + 1.2, statusDuration + 1.2));
   for (let i = 0; i < Math.ceil(seconds / 0.05); i++) { freeze(); engine.step(0.05); snapshot(); }
   return { ids, samples };
 }

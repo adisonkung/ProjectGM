@@ -1,5 +1,10 @@
 # Current Development State
 
+
+## Han — floating stone Iron Body / spirit-mountain Ultimate, Codex, 2026-12-12
+
+S2 now loops physical faceted rocks around Han with rising earth dust while `iron_body` is active. Ultimate main is a newly generated painted rock massif with gold-lit fissures, code-animated ground rise, debris and shock rings; it settles into a matching status-owned ward, replacing the old mountain outline. New source: `assets/generated/han-stone/spirit-mountain.png`; bake `python3 tools/sprites/han_stone_vfx.py`, then optimize. Three new strips replace S2 aura / Ult main / Ult ward. The original character, kit values, durations and event timings are unchanged. The sprite lab now uses actual-engine playback for self status skills and includes their complete durations / expiry, rather than previewing fake hits or leaving a six-second buff stuck at the old short replay endpoint. Review: `docs/reviews/han-stone-vfx/`, browser runner `tools/dev/han-stone-browser.cjs`. Branch `wip/codex-han-stone-vfx` starts at origin/master 05fd4b1e; prior Mirelle / Fei work remains on separate pushed task branches. No new canonical-local sync point is claimed.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.
