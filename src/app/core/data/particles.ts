@@ -40,6 +40,12 @@ export interface ParticleDef {
 export type ParticleRef = string | { name: string; colors?: number[]; count?: number; scale?: number; duration?: number };
 
 export const PARTICLES: Record<string, ParticleDef> = {
+  /** Short-lived living qi motes; emission ends with the held charge, then drains inside its fade. */
+  'jade-qi': {
+    count: 8, rate: 24, life: [0.24, 0.4], speed: [1.2, 3.2], angle: [-120, -60], gravity: -0.6, drag: 0.5,
+    size: [0.025, 0.06], sizeEnd: 0.2, colors: [0xeaffd7, 0x82eeb2, 0xffdc8a],
+    blend: 'add', shape: 'dot', area: [1.5, 0.2],
+  },
   /** hit sparks: thin streaks flying out of the contact point */
   sparks: {
     count: 12, life: [0.18, 0.38], speed: [5, 11], angle: [-180, 180], gravity: 10, drag: 0.05,

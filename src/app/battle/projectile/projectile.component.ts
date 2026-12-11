@@ -1,5 +1,6 @@
 import { Component, ElementRef, afterNextRender, computed, inject, input, viewChild } from '@angular/core';
 import { gridPosition, spriteUrl, stripGrid } from '../../core/data/sprite-files';
+import { projectilePath } from '../render/fx-clip';
 import { FX, PROJECTILE_SCALE, PX_TO_CELL } from '../../core/data/sprites';
 
 /**
@@ -50,8 +51,15 @@ export class ProjectileComponent {
       const ms = this.flight() / this.speed();
       const host = this.host.nativeElement;
       host.style.transform = t(b);
-      host.animate([{ transform: t(a) }, { transform: t(b) }], { duration: ms, easing: 'linear' });
+      const path = d.flightArc ? Array.from({ length: 33 }, (_, i) => {
+        const p = projectilePath(d, a, b, i / 32);
+        return { offset: i / 32, transform: t(p) };
+      }) : [{ transform: t(a) }, { transform: t(b) }];
+      host.animate(path, { duration: ms, easing: 'linear' });
       const el = this.el().nativeElement;
+      if (d.flightArc) el.animate(Array.from({ length: 33 }, (_, i) => ({ offset: i / 32,
+        transform: `translate(-50%, -50%) rotate(${projectilePath(d, a, b, i / 32).angle}deg)`,
+      })), { duration: ms, fill: 'forwards', easing: 'linear' });
       const flyFrames = Math.max(1, d.frames - 1);
       const g = this.grid();
       const x = (i: number) => gridPosition(i, g); // one-frame bolt: 0 % (no NaN)

@@ -255,6 +255,10 @@ export interface FxDef {
   delayMs?: number;
   /** play the strip this many times back to back (a looping field, e.g. a bastion that lasts as long as its taunt) */
   repeat?: number;
+  /** Presentation-only perpendicular flight bow, in cells; zero at both endpoints. */
+  flightArc?: number;
+  /** Use the caster's locked facing for the muzzle, even when a split arrow targets behind them. */
+  muzzleFacing?: 'caster';
   /**
    * stays on the unit it was placed on and moves with it (an aura / guard / field that lasts while the unit walks).
    * Default: on for a lingering layer on a unit (`repeat` or `fadeOutMs`, at 'self' / 'target'), off otherwise —
@@ -317,7 +321,7 @@ export const fxWidthCells = (d: FxDef): number => d.fitCells ?? (d.w * PX_TO_CEL
 export function projectileOrigin(name: string, from: { x: number; y: number }, toX: number, fallbackFace = 1): { x: number; y: number } {
   const mz = FX[name]?.muzzle;
   if (!mz) return from;
-  const face = Math.sign(toX - from.x) || fallbackFace;
+  const face = FX[name]?.muzzleFacing === 'caster' ? fallbackFace : Math.sign(toX - from.x) || fallbackFace;
   return { x: from.x + (face * mz[0]) / 100, y: from.y + mz[1] / 100 };
 }
 
@@ -1116,8 +1120,8 @@ export const SHEETS: Record<string, SheetDef> = {
     // (tools/sprites/fei_vfx.py, ivory / jade / pale gold). Bow tip: standing draw +30, −59 · kneeling +28, −45 atlas px.
     cols: 43, rows: 8, cellW: 220, cellH: 190,
     anchors: { feet: [0, 27.5], bodyCenter: [0, -25], bowTip: [36, -46.25], bowTipKneel: [35, -28.75] },
-    projectile: { attack: 'fe-arrow', skill: 'fe-s1-arrow', skill2: 'fe-s2-arrow', ult: 'fe-ult-arrow' },
-    fx: { skill: ['fe-s1-hit'], skill2: ['fe-s2-charge', 'fe-s2-hit'], ult: ['fe-ult-charge-back', 'fe-ult-charge', 'fe-ult-flash', 'fe-ult-hit'] },
+    projectile: { attack: 'fe-arrow', skill: 'fe-s1-arrow', skill2: 'fe-s2-arrow', ult: ['fe-ult-arrow-a', 'fe-ult-arrow-b', 'fe-ult-arrow-c', 'fe-ult-arrow-d', 'fe-ult-arrow-e'] },
+    fx: { skill: ['fe-s1-hit'], skill2: ['fe-s2-charge', 'fe-s2-hit'], ult: ['fe-ult-aura-rise-back', 'fe-ult-aura-rise-front', 'fe-ult-charge-back', 'fe-ult-charge', 'fe-ult-tip-charge', 'fe-ult-flash', 'fe-ult-hit'] },
     anims: {
       idle: { row: 0, frames: 18, ms: 120 },
       walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
@@ -1135,9 +1139,12 @@ export const SHEETS: Record<string, SheetDef> = {
         steps: [50, 50, 55, 60, 70, 80, 90, 100, 110, 60, 55, 55, 55, 60, 60, 65, 65, 70, 70],
         events: { CAST_START: 0, CHARGE_START: 4, CHARGE_PEAK: 8, DAMAGE: 9, RECOVERY_START: 12 },
         impact: { hitStopMs: 50, shakePx: 4, shakeMs: 140 } },
-      // Ult Fivefold Spirit Arrow: kneel 0–0.4 s → drawn hold = charge 0.4–0.8 s → five spirit arrows 0.80 / 1.00 /
-      // 1.20 / 1.40 / 1.60 s (each at its own random enemy, re-draw between) → recoil → rise · 2.15 s
-      ult: { row: 7, frames: 43, ms: 50, events: { CAST_START: 0, CHARGE_START: 7, CHARGE_PEAK: 15, DAMAGE: [16, 20, 24, 28, 32], RECOVERY_START: 34 },
+      // One release at 1.60 s. Reuse the existing kneel/hold poses, then ONE recoil and rise.
+      // Total cast lock remains 2.15 s; the extra hold replaces the old four redraw/release motions.
+      ult: { row: 7, frames: 43, ms: 50,
+        seq: [...Array.from({ length: 16 }, (_, i) => i), ...Array.from({ length: 16 }, (_, i) => 12 + i % 4),
+          16, 17, ...Array.from({ length: 9 }, (_, i) => 34 + i)],
+        events: { CAST_START: 0, CHARGE_START: 7, CHARGE_PEAK: 31, PROJECTILE_SPAWN: 32, DAMAGE: 32, RECOVERY_START: 34 },
         eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 200 } },
         impact: { hitStopMs: 0, shakePx: 2, shakeMs: 80 } },
     },
@@ -1529,15 +1536,25 @@ export const FX: Record<string, FxDef> = {
     muzzle: [37.5, -38.25] },
   'fe-s2-hit': { file: 'fx-fei-s2-hit.png', frames: 12, w: 110, h: 110, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
     dy: -25, scale: 2 / 3, particles: [{ name: 'sparks', colors: [0x78ebaa, 0xffd76e], count: 14 }] },
-  'fe-ult-charge-back': { file: 'fx-fei-ult-charge-back.png', frames: 24, w: 120, h: 150, frameMs: 50, at: 'self',
-    event: 'CHARGE_START', layer: 'under', pivot: [0.5, 130 / 150], dy: 27.5, scale: 2 / 3, attach: true },
-  'fe-ult-charge': { file: 'fx-fei-ult-charge.png', frames: 24, w: 120, h: 150, frameMs: 50, at: 'self',
-    event: 'CHARGE_START', pivot: [0.5, 130 / 150], dy: 27.5, scale: 2 / 3, attach: true, opacity: 0.85,
-    particles: ['spirit-rise'] },
-  'fe-ult-flash': { file: 'fx-fei-ult-flash.png', frames: 8, w: 64, h: 64, frameMs: 35, at: 'self', event: 'PROJECTILE_SPAWN',
-    dx: 35, dy: -28.75, scale: 2 / 3, attach: true },
-  'fe-ult-arrow': { file: 'fx-fei-ult-arrow.png', frames: 6, w: 150, h: 36, frameMs: 45, at: 'target', angle0: 0, scale: 2 / 3,
-    muzzle: [35, -20.75] },
+  // Aura rises .35–.65 s, loops until the skill ends at 2.15 s, then fades for 400 ms.
+  'fe-ult-aura-rise-back': { file: 'fx-fei-ult-aura-rise-back.png', frames: 12, w: 240, h: 320, frameMs: 25,
+    at: 'self', event: 'CHARGE_START', layer: 'under', pivot: [0.5, 269 / 320], dy: 27.5, scale: 0.5, attach: true },
+  'fe-ult-aura-rise-front': { file: 'fx-fei-ult-aura-rise-front.png', frames: 12, w: 240, h: 320, frameMs: 25,
+    at: 'self', event: 'CHARGE_START', pivot: [0.5, 269 / 320], dy: 27.5, scale: 0.5, attach: true, opacity: 0.85 },
+  'fe-ult-charge-back': { file: 'fx-fei-ult-charge-loop-back.png', frames: 8, w: 240, h: 320, frameMs: 93.75,
+    repeat: 2, delayMs: 300, fadeOutMs: 400, at: 'self', event: 'CHARGE_START', layer: 'under',
+    pivot: [0.5, 269 / 320], dy: 27.5, scale: 0.5, attach: true },
+  'fe-ult-charge': { file: 'fx-fei-ult-charge-loop-front.png', frames: 8, w: 240, h: 320, frameMs: 93.75,
+    repeat: 2, delayMs: 300, fadeOutMs: 400, at: 'self', event: 'CHARGE_START',
+    pivot: [0.5, 269 / 320], dy: 27.5, scale: 0.5, attach: true, opacity: 0.85, particles: [{ name: 'jade-qi', duration: 1.5 }] },
+  'fe-ult-tip-charge': { file: 'fx-fei-ult-tip-charge.png', frames: 25, w: 120, h: 120, frameMs: 50,
+    fadeOutMs: 120, at: 'self', event: 'CHARGE_START', dx: 35, dy: -28.75, scale: 2 / 3, attach: true },
+  'fe-ult-flash': { file: 'fx-fei-ult-split-release.png', frames: 12, w: 200, h: 180, frameMs: 35,
+    at: 'self', event: 'PROJECTILE_SPAWN', dx: 35, dy: -28.75, scale: 2 / 3, attach: true },
+  ...Object.fromEntries([-0.7, -0.35, 0, 0.35, 0.7].map((flightArc, i) => [`fe-ult-arrow-${'abcde'[i]}`, {
+    file: 'fx-fei-ult-split-arrow.png', frames: 6, w: 150, h: 36, frameMs: 45,
+    at: 'target', angle0: 0, scale: 2 / 3, flightArc, muzzleFacing: 'caster', muzzle: [35, -20.75],
+  } satisfies FxDef])),
   'fe-ult-hit': { file: 'fx-fei-ult-hit.png', frames: 12, w: 100, h: 100, frameMs: 35, at: 'target', on: 'impact', perHit: 1,
     dy: -25, scale: 2 / 3, particles: [{ name: 'sparks', colors: [0x78ebaa, 0xfaf8e1, 0xffd76e], count: 10 }] },
   // Raven VFX (user 2026-12-09, tools/sprites/raven_vfx.py): drawn at 1.5 × atlas px (scale 4 / 9), normal blending

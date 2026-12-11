@@ -237,3 +237,21 @@ describe('Sprite lab hero guard status badges', () => {
     lab.play('idle');
   }));
 });
+
+
+describe('Fei split-release lab review', () => {
+  it('uses the actual engine to preview five simultaneous arrows from one charged bow tip', fakeAsync(() => {
+    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ hero: 'fei', render: 'dom', distance: '5' }) } } },
+    ] });
+    const fixture = TestBed.createComponent(SpriteLabComponent), lab = fixture.componentInstance;
+    lab.play('ult'); tick(1500);
+    expect(lab.projectiles().length).toBe(0);
+    tick(200);
+    const bolts = lab.projectiles();
+    expect(bolts.length).toBe(5);
+    expect(new Set(bolts.map(p => JSON.stringify(p.from))).size).toBe(1);
+    lab.reset(); tick(8000); expect(lab.projectiles()).toEqual([]);
+    fixture.destroy();
+  }));
+});

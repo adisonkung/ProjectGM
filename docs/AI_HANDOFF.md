@@ -1,5 +1,10 @@
 # Current Development State
 
+
+## Fei — charged five-arrow split, Codex, 2026-12-12
+
+User replaced five rapid releases with kneel/charge → ONE release at 1.60 s. `repeat.count=5`, `gap=0`, `retarget=RANDOM` and one DAMAGE marker use the existing engine to spawn five arrows together, including all five on a lone survivor. Per-arrow damage remains 0.65 and total clip length remains 2.15 s; this explicitly changes the release timing. Runtime pose `seq` removes the four redraws and reuses the original atlas. New charge VFX include an ImageGen eight-frame body aura split into rise/back/front layers, bow-tip charge and split flash; `tools/sprites/fei_ult_charge.py` builds the assets, then optimize. `FxDef.flightArc` drives shared Pixi/DOM fan paths; `muzzleFacing="caster"` keeps targets behind the shooter on the same bow tip. Random volleys now use actual engine playback in the sprite lab. Validation: app/spec types, 1,344 Karma tests, real Pixi/DOM browser checks and 12 team smoke battles pass. Review: `docs/reviews/fei-ult-charge/`. Branch `wip/codex-fei-ult-charge` from `origin/master` 05fd4b1e. Mirelle's earlier task remains on its separate pushed branch. No new confirmed canonical-local sync point is claimed.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

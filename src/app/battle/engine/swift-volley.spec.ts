@@ -26,13 +26,16 @@ describe('Fei — Arrow Shot · Swift Volley · Piercing Shot · Fivefold Spirit
       enemies: Array.from({ length: n }, (_, i) => ({ enemy: 'forest_slime', r: i % 2, c: i % 3 })) };
     const e = new BattleEngine({ allies: [spec('fei', 4, 1)], stage, enemyTemplates: ENEMIES, seed });
     const log: BattleEvent[] = [];
+    const shotTimes: number[] = [];
     const step = () => {
       e.units.filter(u => u.side === 'enemy').forEach(u => { u.castLock = 1e9; });
       // only the shot under test: no AI skills, and no basic arrows unless asked
       const f = e.units.find(u => u.heroId === 'fei');
       if (f) { f.cd1 = f.cd2 = 1e9; if (!basic) f.atkCd = 1e9; }
       e.step(DT);
-      log.push(...e.drainEvents());
+      const events = e.drainEvents();
+      log.push(...events);
+      shotTimes.push(...events.filter(x => x.type === 'projectile' && x.kind === 'ult').map(() => e.time));
     };
     const run = (sec: number) => { for (let i = 0; i < Math.round(sec / DT) && !e.result; i++) step(); };
     step();
@@ -45,13 +48,13 @@ describe('Fei — Arrow Shot · Swift Volley · Piercing Shot · Fivefold Spirit
       fei.castLock = 0;
       e.skills.use(fei, slot, kit()[slot], t);
     };
-    return { e, log, run, step, fei, foes, of, shots, cast };
+    return { e, log, shotTimes, run, step, fei, foes, of, shots, cast };
   }
 
   it('is a 1★ Archer (existing class, class ids) on the starter bench with a sheet', () => {
     expect(HERO_BY_ID['fei']).toEqual(jasmine.objectContaining({ cls: 'archer', star: 1, sprite: 'hero-fei.png' }));
     expect([kit().skill.id, kit().skill2.id, kit().ult.id]).toEqual([CLASS_KITS.archer.skill.id, CLASS_KITS.archer.skill2.id, CLASS_KITS.archer.ult.id]);
-    expect(SHEETS['hero-fei.png'].projectile).toEqual({ attack: 'fe-arrow', skill: 'fe-s1-arrow', skill2: 'fe-s2-arrow', ult: 'fe-ult-arrow' });
+    expect(SHEETS['hero-fei.png'].projectile).toEqual({ attack: 'fe-arrow', skill: 'fe-s1-arrow', skill2: 'fe-s2-arrow', ult: ['fe-ult-arrow-a', 'fe-ult-arrow-b', 'fe-ult-arrow-c', 'fe-ult-arrow-d', 'fe-ult-arrow-e'] });
   });
 
   it('1. Arrow Shot: one arrow per attack, the clip shows one release', () => {
@@ -106,12 +109,15 @@ describe('Fei — Arrow Shot · Swift Volley · Piercing Shot · Fivefold Spirit
   });
 
   it('9–13. Fivefold Spirit Arrow: kneel clip, five spirit arrows at random enemies, all five on a lone enemy', () => {
-    expect(animTiming('hero-fei.png', 'ult').hits.length).toBe(5);
+    expect(animTiming('hero-fei.png', 'ult').hits.length).toBe(1);
     expect(SHEETS['hero-fei.png'].anims['ult']?.events?.['CHARGE_START']).toBeDefined();
     const b = battle(3, 3);
     b.cast('ult');
-    b.run(3);
+    b.run(1.5);
+    expect(b.shots('ult').length).toBe(0);
+    b.run(1.5);
     expect(b.shots('ult').length).toBe(5);
+    expect(new Set(b.shotTimes).size).toBe(1);
     const lone = battle(1);
     lone.cast('ult');
     lone.run(3);
@@ -120,11 +126,33 @@ describe('Fei — Arrow Shot · Swift Volley · Piercing Shot · Fivefold Spirit
     expect(new Set(arrows.map(a => a.dst)).size).toBe(1);
   });
 
+  it('the split release samples all distant lanes and still resolves all five arrows on a lone survivor', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 16; seed++) {
+      const b = battle(3, seed);
+      b.foes().forEach((f, i) => { f.pos = { r: i, c: 14 }; });
+      b.cast('ult'); b.run(4);
+      expect(b.shots('ult').length).toBe(5);
+      expect(new Set(b.shotTimes).size).toBe(1);
+      b.shots('ult').forEach(p => seen.add(b.e.units.find(f => f.id === p.dst)!.pos.r));
+    }
+    expect([...seen].sort()).toEqual([0, 1, 2]);
+    const lone = battle(1); lone.cast('ult'); lone.run(3);
+    expect(lone.of('damage').filter(d => d.dst === lone.foes()[0].id).length).toBe(5);
+  });
+
+  it('death during charge cancels the single release', () => {
+    const b = battle(3); b.cast('ult'); b.run(.8);
+    (b.e as any).applyDamage(b.fei, b.fei.hp + 1, false);
+    b.run(3); expect(b.shots('ult').length).toBe(0);
+  });
+
   it('14–16. a defeated enemy leaves the pool; with nobody left the remaining shots stop', () => {
     const b = battle(2);
     const [a, z] = b.foes();
     b.cast('ult', a);
-    b.run(0.85); // the first spirit arrow is out
+    b.run(0.85); // still charging; a dead aimed target must leave the release pool
+    expect(b.shots('ult').length).toBe(0);
     (b.e as any).applyDamage(a, a.hp + 1, false);
     b.run(3);
     const later = b.shots('ult').slice(1);

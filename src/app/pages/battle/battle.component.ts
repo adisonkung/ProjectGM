@@ -1497,7 +1497,7 @@ export class BattleComponent implements OnDestroy {
           // ตกจากฟ้า: เริ่มเหนือเป้า 3 ช่อง เยื้องมาทางฝั่งผู้ยิง
           const dir = isPlayerUnit(src) ? -1 : 1;
           const from = e.sky ? { x: to.x + dir * 1.2, y: to.y - 3.2 }
-            : projectileOrigin(name, { x: p.c, y: p.r + SCENERY_ROWS }, to.x, -dir);
+            : projectileOrigin(name, { x: p.c, y: p.r + SCENERY_ROWS }, to.x, (src.actionFacing?.left ?? this.facing.get(src.id) ?? dir > 0) ? -1 : 1);
           // piercing blade: keeps flying past the target at the same speed (visual only — damage already timed)
           let end = to, flight = e.flight * 1000;
           const over = FX[name].overshoot;

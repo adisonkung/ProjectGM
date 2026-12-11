@@ -1,0 +1,21 @@
+{
+  "cell": [
+    240,
+    320
+  ],
+  "pivot": [
+    120,
+    269
+  ],
+  "frames": 8,
+  "frameMs": 93.75,
+  "repeat": 2,
+  "riseMs": 300,
+  "startMs": 350,
+  "releaseMs": 1600,
+  "skillEndMs": 2150,
+  "fadeOutMs": 400,
+  "imagegenSource": "assets/generated/fei-ult/aura-imagegen.png",
+  "generator": "tools/sprites/fei_ult_charge.py",
+  "loopPeriodMs": 750
+}

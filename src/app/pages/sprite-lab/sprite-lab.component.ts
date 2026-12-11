@@ -215,7 +215,7 @@ export class SpriteLabComponent implements OnDestroy {
   private readonly boardEl = viewChild(BoardComponent, { read: ElementRef });
 
   private enginePlayback(skill: SkillDefinition): boolean {
-    return this.engineReview || skill.action?.type === 'STATIONARY' || skill.movement?.type === 'DASH_PATH' || skill.target === 'LOWEST_HP_ALLY' || skill.effects.some(e => e.type === 'FIELD') || (skill.delivery === 'PROJECTILE' && skill.effects.some(e => e.type === 'DAMAGE' && e.area !== 'SINGLE'));
+    return this.engineReview || skill.repeat?.retarget === 'RANDOM' || skill.action?.type === 'STATIONARY' || skill.movement?.type === 'DASH_PATH' || skill.target === 'LOWEST_HP_ALLY' || skill.effects.some(e => e.type === 'FIELD') || (skill.delivery === 'PROJECTILE' && skill.effects.some(e => e.type === 'DAMAGE' && e.area !== 'SINGLE'));
   }
 
   selectActor(value:string):void {
@@ -699,7 +699,7 @@ export class SpriteLabComponent implements OnDestroy {
           if (name && FX[name]) {
             const p: ProjectileView = { id: ++this.id, name, flight: e.flight * 1000,
               from: e.sky ? { x: to.c + (from.c < to.c ? -1.2 : 1.2), y: to.r + SCENERY_ROWS - 3.2 }
-                : projectileOrigin(name, { x: from.c, y: from.r + SCENERY_ROWS }, to.c), to: { x: to.c, y: to.r + SCENERY_ROWS } };
+                : projectileOrigin(name, { x: from.c, y: from.r + SCENERY_ROWS }, to.c, from.flip ? -1 : 1), to: { x: to.c, y: to.r + SCENERY_ROWS } };
             this.projectiles.update(l => [...l, p]);
             this.at(projectileLife(p.flight) / 1000, () => this.projectiles.update(l => l.filter(x => x.id !== p.id)));
           }
