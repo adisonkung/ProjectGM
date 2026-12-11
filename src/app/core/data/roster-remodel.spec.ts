@@ -480,26 +480,25 @@ describe('Lin Xue (3★ Healer / Support, painted rework)', () => {
   });
 });
 
-describe('Elira supplied base and pending production', () => {
-  it('registers all five base actions while keeping unsupplied slots on an explicit provisional fallback', () => {
+describe('Elira painted rework', () => {
+  it('bakes the painted rows and keeps the old skill event times so the el-* VFX stay in sync', () => {
     const sh = SHEETS['hero-elira.png'];
-    expect([sh.cols, sh.rows, sh.cellW, sh.cellH]).toEqual([10, 8, 260, 170]);
-    expect((['idle', 'walk', 'hurt', 'attack', 'die'] as const).map(k => sh.anims[k]!.frames)).toEqual([5, 7, 4, 7, 6]);
+    expect([sh.cols, sh.rows, sh.cellW, sh.cellH, !!sh.pixelated]).toEqual([21, 8, 260, 170, false]);
+    expect((['idle', 'walk', 'hurt', 'die', 'attack'] as const).map(k => sh.anims[k]!.row)).toEqual([0, 1, 2, 3, 4]);
+    expect(animTiming('hero-elira.png', 'attack').hit).toBeCloseTo(0.34, 2);
+    expect(animTiming('hero-elira.png', 'attack').total).toBeCloseTo(0.595, 2);
     expect(sh.anims.ult!.row).toBe(7);
-    expect(sh.anims.ult!.frames).toBe(10);
     expect(animTiming('hero-elira.png', 'ult').hit).toBeCloseTo(0.5, 6);
-    expect(animTiming('hero-elira.png', 'ult').total).toBeCloseTo(10 / 12, 6);
+    expect(animTiming('hero-elira.png', 'ult').total).toBeCloseTo(10 / 12, 2);
     expect(sh.fieldFx!.loopAfterStart).toBeTrue();
     expect(fxFor('hero-elira.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['el-ult-charge']);
     expect(sh.fx!.skill).toEqual(['el-s1-main', 'el-s1-impact']);
     expect(sh.anims.skill2!.row).toBe(6);
-    expect(sh.anims.skill2!.frames).toBe(10);
     expect(animTiming('hero-elira.png', 'skill2').hit).toBeCloseTo(0.5, 6);
     expect(fxFor('hero-elira.png', 'skill2', { on: 'impact' })).toEqual(['el-s2-main', 'el-s2-impact']);
     expect(sh.anims.skill!.row).toBe(5);
-    expect(sh.anims.skill!.frames).toBe(10);
     expect(animTiming('hero-elira.png', 'skill').hit).toBeCloseTo(0.5, 6);
-    expect(animTiming('hero-elira.png', 'skill').total).toBeCloseTo(10 / 12, 6);
+    expect(animTiming('hero-elira.png', 'skill').total).toBeCloseTo(10 / 12, 2);
     expect(fxFor('hero-elira.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['el-s1-main']);
     expect(fxFor('hero-elira.png', 'skill', { on: 'impact' })).toEqual(['el-s1-impact']);
     expect(HERO_ART['elira']).toEqual({ portrait: 'portraits/elira.webp', s1: 'skills/elira-s1.webp',

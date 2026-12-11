@@ -49,7 +49,7 @@ import { PlacementComponent } from '../../battle/placement/placement.component';
 import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
 import { playImpactFeel } from '../../battle/impact-feel/impact-feel';
 import { BoardRenderer, savedRenderer, saveRenderer } from '../../battle/render/renderer-pref';
-import { animOf, appliedStatusFx, retaliateFx, selfReviveFx, CLASS_PROJECTILE, FX, fxFor, eventFeelOf, fxAttached, fxOffset, FxTrigger, fxWidthCells, impactFeelOf, projectileOf, projectileOrigin, SHEETS, SkillKind } from '../../core/data/sprites';
+import { animOf, appliedStatusFx, retaliateFx, selfReviveFx, CLASS_PROJECTILE, FX, fxFor, eventFeelOf, fxAttached, fxGround, fxOffset, FxTrigger, fxWidthCells, impactFeelOf, projectileOf, projectileOrigin, SHEETS, SkillKind } from '../../core/data/sprites';
 import { edgeBeamStretch, groundFxCell } from '../../battle/render/fx-clip';
 import { FieldFxPlayback } from '../../battle/render/field-fx';
 import { BattleEngine, BattleEvent, BattleResult, BattleUnit } from '../../battle/engine/battle-engine';
@@ -1239,7 +1239,7 @@ export class BattleComponent implements OnDestroy {
     const set = (id: number, anim: AnimState['anim'], extra: Partial<AnimState> = {}) => (anims[id] = { anim, key: ++this.animKey, ...extra });
     /** FX layers of this skill that start on this trigger (data: FxDef.on / event / hitIndex / perHit / anchor / layer) */
     const addFx = (src: number, dst: number | undefined, kind: SkillKind, trig: FxTrigger, hits?: number[], bonus?: number[],
-      from?: { x: number; y: number }) => {
+      from?: { x: number; y: number }, hitCell?: { r: number; c: number }) => {
       const sprite = unitOf(src).sprite;
       for (const name of fxFor(sprite, kind, trig)) {
         const def = FX[name];
@@ -1266,12 +1266,18 @@ export class BattleComponent implements OnDestroy {
         for (const id of at) {
           const q = id === src ? p : posOf(id);
           if (def.span && q === p) continue; // a tether to himself (no ally to link) draws nothing
-          const areaCell = (def.groundArea && this.groundLock.get(src)) || groundFxCell(def, def.groundFromBodyFront?bodyFrontCell(unitOf(src),unitOf(src).actionFacing?.left??!!this.facing.get(src)):unitOf(src).pos, aim?.at ?? unitOf(id).pos,
-            unitOf(src).actionFacing?.left ?? this.facing.get(src));
-          if (def.groundArea && !this.groundLock.has(src)) this.groundLock.set(src, areaCell);
+          const casterCell = def.groundFromBodyFront ? bodyFrontCell(unitOf(src), unitOf(src).actionFacing?.left ?? !!this.facing.get(src)) : unitOf(src).pos;
+          const casterLeft = unitOf(src).actionFacing?.left ?? this.facing.get(src);
+          // the hit reports where its area really resolved: that wins over the cast-start aim / an earlier lock
+          const landed = def.groundArea && hitCell ? groundFxCell(def, casterCell, hitCell, casterLeft) : undefined;
+          const areaCell = landed ?? ((def.groundArea && this.groundLock.get(src)) || groundFxCell(def, casterCell, aim?.at ?? unitOf(id).pos, casterLeft));
+          if (def.groundArea && (landed || !this.groundLock.has(src))) this.groundLock.set(src, areaCell);
+          // a floor mark sits on the unit's logical lane (where the area is resolved), not on its leaning / stacked body
+          const body = this.engine.units.find(u => u.id === id);
+          const onLane = !def.groundArea && fxGround(name) && !!body && !body.footprint && !(id === src && from);
           const cell = def.groundArea
             ? { r: areaCell.r, c: areaCell.c + this.engine.formation.originPosition - this.engine.cameraX }
-            : q;
+            : onLane ? { r: body!.pos.r, c: q.c } : q;
           const rotate = q !== p && def.orient !== 'flip';
           let angle = rotate ? (Math.atan2(q.r - p.r, q.c - p.c) * 180) / Math.PI : 0;
           // หันตามผู้ใช้ (หรือตามทิศไปหาเป้าหมาย ถ้าเป้าไม่ได้อยู่คอลัมน์เดียวกัน)
@@ -1307,7 +1313,7 @@ export class BattleComponent implements OnDestroy {
         const at = d.groundArea ? groundFxCell(d,origin,origin,flip) : origin;
         const position = d.groundArea && !d.groundFromBodyFront
           ? { r: at.r, c: at.c + this.engine.formation.originPosition - this.engine.cameraX }
-          : { r: d.centerOnLanes ? (LANES - 1) / 2 : p.r + at.r - u.pos.r, c: p.c + at.c - u.pos.c };
+          : { r: d.centerOnLanes ? (LANES - 1) / 2 : fxGround(name) && !u.footprint ? at.r : p.r + at.r - u.pos.r, c: p.c + at.c - u.pos.c };
         const stretch = d.toBoardEdge ? edgeBeamStretch(d, position.c, flip, offset) : undefined;
         const angle = d.at === 'self' && d.orient === 'rotate'
           ? Math.atan2(-.25 - offset[1] / 100, fxWidthCells(d) * (flip ? -1 : 1)) * 180 / Math.PI - (flip ? 180 : 0) : 0;
@@ -1404,7 +1410,7 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'impact': {
-          addFx(e.src, e.dst, e.kind, { on: 'impact', hit: e.index }, e.hits, e.bonus);
+          addFx(e.src, e.dst, e.kind, { on: 'impact', hit: e.index }, e.hits, e.bonus, undefined, e.cell);
           this.companionVisuals.handle(e.src, unitOf(e.src)?.sprite, e.kind, 'impact', this.engine.time);
           // contact feel authored on the clip (AnimDef.impact, per hit): hit-stop + shake (+ flash) — only on a real hit
           if (e.hits?.length !== 0) {

@@ -638,7 +638,7 @@ export class SkillSystem {
         // contact presentation after the effects resolved: which units this hit really damaged (impact FX per target)
         if (authoredImpact) this.h.emit({ type: 'animEvent', src: u.id, event: 'IMPACT', name: `${s.id.toUpperCase()}_IMPACT`, kind: kind as SkillKind, index });
         const bonus = this.bonused.length ? { bonus: this.bonused.map(f => f.id) } : {};
-        this.h.emit({ type: 'impact', src: u.id, dst, kind: kind as SkillKind, index, hits: shown.map(f => f.id), ...bonus });
+        this.h.emit({ type: 'impact', src: u.id, dst, kind: kind as SkillKind, index, hits: shown.map(f => f.id), cell: { ...at }, ...bonus });
       }
       if (mv?.type === 'DASH_THROUGH' && (!mv.firstHitOnly || index === 0)) this.dashThrough(u, primary, at);
     };

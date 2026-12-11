@@ -59,13 +59,15 @@ export const ULTIMATE_CUTINS: Readonly<Record<string, UltimateCutinArt>> = {
   // Lin Xue rework (user 2026-12-10, iloveimg-compressed_35.zip): baked title + name badge, Nyra layout
   linxue: { ...plate('linxue', '#ffb5cf'), file: 'ui/cutins/linxue-cutin.webp', ratio: '1899 / 828',
     bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
+  // Elira rework (user 2026-12-11, iloveimg-compressed-2.zip): baked title + name badge, Nyra layout
+  elira: { ...plate('elira', '#ffe0a1'), file: 'ui/cutins/elira-cutin.webp', ratio: '1899 / 828',
+    bakedText: true, stageWidth: '76vw', embeddedNameFrame: true },
   yuezheng: lockedPlate('yuezheng', '#ffbd55', 1899, 828),
   moye: lockedPlate('moye', '#ff5267', 1899, 828),
   garrick: lockedPlate('garrick', '#e7c37a', 1899, 828, 'locked-next-five'),
   kael: lockedPlate('kael', '#ff9145', 1899, 828, 'locked-next-five'),
   mirelle: lockedPlate('mirelle', '#a9e8ff', 1899, 828, 'locked-next-five'),
   sylvara: lockedPlate('sylvara', '#9be66a', 1899, 828, 'locked-next-five'),
-  elira: lockedPlate('elira', '#ffe0a1', 1899, 828, 'locked-next-five'),
   vaelric: lockedPlate('vaelric', '#e5cbdc', 1899, 828, 'locked-final-five'),
   draeven: lockedPlate('draeven', '#e84b60', 1899, 828, 'locked-final-five'),
   mordrienne: lockedPlate('mordrienne', '#98c9aa', 1899, 828, 'locked-final-five'),

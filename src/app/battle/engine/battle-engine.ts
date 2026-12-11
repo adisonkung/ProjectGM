@@ -50,7 +50,8 @@ export type BattleEvent =
   /** one unique live enemy intersected by a committed path dash; not a status or a damage event */
   | { type: 'dashMark'; src: number; dst: number }
   /** จังหวะที่สกิลโดนจริง (ตรงเฟรม hit ของท่า) — ใช้เล่นเอฟเฟกต์ที่เป้าหมาย */
-  | { type: 'impact'; src: number; dst?: number; kind: SkillKind; index?: number; hits?: number[]; bonus?: number[] }
+  /** `cell` = the logical cell the area of this hit resolved around (ground-placed FX are drawn there) */
+  | { type: 'impact'; src: number; dst?: number; kind: SkillKind; index?: number; hits?: number[]; bonus?: number[]; cell?: Cell }
   /** ย้ายตัวแบบวาร์ป (ไม่ต้องเลื่อนตัวบนจอ) */
   | { type: 'blink'; src: number }
   /** hurt = play the hit reaction (monsters: rate-limited, never while attacking/casting) */

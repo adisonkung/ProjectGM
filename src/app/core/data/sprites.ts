@@ -261,6 +261,13 @@ export interface FxDef {
    * a slash, wave or burst stays where it happened.
    */
   attach?: boolean;
+  /**
+   * A floor mark of the skill's area (a slam, a field, a rune circle): placed on the unit's LOGICAL lane (`pos.r`), where
+   * the engine resolves the area, never on its drawn body — a melee body leans up to half a lane toward a diagonal foe
+   * (meleeStandY) and stacked bodies are staggered, so a mark on the body landed a lane off the cells really hit.
+   * Default (`fxGround`): `groundArea`, or an `under` layer that does not ride a unit. Body impacts stay on the body.
+   */
+  onLane?: boolean;
   /** size the frame to this many board cells wide (e.g. an area burst matching the skill's hit area), instead of w × scale */
   fitCells?: number;
   /** Optional independent height in board cells for a rectangular area layer. */
@@ -333,7 +340,9 @@ const MIRELLE_BASIC_ATTACK: AnimDef = {
 
 // Elira: supplied base and individual skill clips; all skill timings remain provisional review data.
 const ELIRA_BASIC_ATTACK: AnimDef = {
-  row: 3, frames: 7, ms: 85, events: { PROJECTILE_SPAWN: 4, DAMAGE: 4, RECOVERY_START: 5 },
+  row: 4, frames: 13, ms: 34, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 9, 8, 6, 4, 3, 12, 0],
+  steps: [34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 28, 29, 28, 28, 29, 28, 28, 29, 28],
+  events: { PROJECTILE_SPAWN: 10, DAMAGE: 10, RECOVERY_START: 13 },
 };
 /**
  * Shared run cadence (user 2026-10-22: every hero runs with Draeven's rhythm). One walk cycle covers RUN_STRIDE cells of
@@ -591,20 +600,29 @@ export const SHEETS: Record<string, SheetDef> = {
     motionFx: { skill: { start: 'vn-s1-main', loop: 'vn-s1-loop' } },
     fx: { skill: ['vn-s1-impact'], skill2: ['vn-s2-impact-1', 'vn-s2-impact-2', 'vn-s2-impact-3'] },
   },
+  // Elira painted rework (user 2026-12-11, tools/sprites/elira_v2.py): old event times kept so the el-* VFX stay in sync
   'hero-elira.png': {
-    cols: 10, rows: 8, cellW: 260, cellH: 170, pixelated: true,
+    cols: 21, rows: 8, cellW: 260, cellH: 170,
     anchors: { feet: [0, 27.25], bodyCenter: [0, -22] },
     anims: {
-      idle: { row: 0, frames: 5 }, walk: { row: 1, frames: 7, ms: 85, pace: runPace(7, 85) },
-      hurt: { row: 2, frames: 4, ms: 100 }, attack: ELIRA_BASIC_ATTACK,
-      die: { row: 4, frames: 6, ms: 130 },
-      // Supplied 10 poses, trial 12 FPS: one heal at F7; S2/Ult retain base fallbacks.
-      skill: { row: 5, frames: 10, ms: 1000 / 12,
-        events: { CAST_START: 0, VFX_SPAWN: 2, SKILL_ACTIVATE: 6, DAMAGE: 6, RECOVERY_START: 8 } },
-      skill2: { row: 6, frames: 10, ms: 1000 / 12,
-        events: { CAST_START: 0, SKILL_ACTIVATE: 6, DAMAGE: 6, RECOVERY_START: 8 } },
-      ult: { row: 7, frames: 10, ms: 1000 / 12,
-        events: { CAST_START: 0, CHARGE_START: 1, SKILL_ACTIVATE: 6, DAMAGE: 6, RECOVERY_START: 8 } },
+      idle: { row: 0, frames: 14, ms: 140 },
+      walk: { row: 1, frames: 8, ms: 75, pace: runPace(8, 75) },
+      hurt: { row: 2, frames: 14, ms: 30 },
+      // Light bolt leaves the staff gem at 0.34 s (staff raised → pointed), the raise played backwards to come down.
+      attack: ELIRA_BASIC_ATTACK,
+      die: { row: 3, frames: 21, ms: 60 },
+      // S1: staff drawn in to pray, ring 0.167 s, heal 0.50 s, recovery 0.667 s, end 0.833 s.
+      skill: { row: 5, frames: 14, ms: 42, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 9, 5, 3, 0],
+        steps: [42, 42, 41, 42, 42, 41, 42, 42, 41, 42, 41, 42, 84, 83, 41, 42, 42, 41],
+        events: { CAST_START: 0, VFX_SPAWN: 4, SKILL_ACTIVATE: 12, DAMAGE: 12, RECOVERY_START: 14 } },
+      // S2: hand forward, shield 0.50 s, recovery 0.667 s, end 0.833 s.
+      skill2: { row: 6, frames: 11, ms: 63, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 5, 3, 10, 0],
+        steps: [62, 63, 63, 62, 62, 63, 63, 62, 84, 83, 41, 42, 42, 41],
+        events: { CAST_START: 0, SKILL_ACTIVATE: 8, DAMAGE: 8, RECOVERY_START: 10 } },
+      // Ult: kneels in prayer, charge 0.083 s, sanctuary 0.50 s, recovery 0.667 s, end 0.833 s.
+      ult: { row: 7, frames: 12, ms: 52, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 7, 5, 3, 0],
+        steps: [42, 41, 52, 52, 52, 53, 52, 52, 52, 52, 84, 83, 41, 42, 42, 41],
+        events: { CAST_START: 0, CHARGE_START: 2, SKILL_ACTIVATE: 10, DAMAGE: 10, RECOVERY_START: 12 } },
     },
     projectile: { attack: 'el-basic-light' },
     fx: { skill: ['el-s1-main', 'el-s1-impact'], skill2: ['el-s2-main', 'el-s2-impact'], ult: 'el-ult-charge' },
@@ -1575,9 +1593,9 @@ export const FX: Record<string, FxDef> = {
   'ny-ult-vanish': { file: 'fx-nyra-warp-out.png', frames: 12, w: 84, h: 104, frameMs: 35, event: 'VANISH_START', at: 'self', dx: 50, dy: -42.5, scale: 4 / 9, attach: true, followFacing: true },
   // the giant crystal: manifest high above the area → hang → plunge; its tip touches the ground on the last frame =
   // DAMAGE (13 × 35 ms = STRIKE_START → DAMAGE 0.455 s). No damage during the descent
-  'ny-ult-giant': { file: 'fx-nyra-ult-giant.png', frames: 13, w: 220, h: 420, frameMs: 35, at: 'target', event: 'STRIKE_START',
+  'ny-ult-giant': { onLane: true, file: 'fx-nyra-ult-giant.png', frames: 13, w: 220, h: 420, frameMs: 35, at: 'target', event: 'STRIKE_START',
     orient: 'flip', pivot: [0.5, 400 / 420], dy: 27.5, scale: 4 / 9, attach: false },
-  'ny-ult-impact': { file: 'fx-nyra-ult-impact.png', frames: 22, w: 380, h: 260, frameMs: 40, at: 'target', on: 'impact',
+  'ny-ult-impact': { onLane: true, file: 'fx-nyra-ult-impact.png', frames: 22, w: 380, h: 260, frameMs: 40, at: 'target', on: 'impact',
     orient: 'flip', pivot: [0.5, 190 / 260], dy: 27.5, scale: 4 / 9, attach: false,
     particles: [{ name: 'debris', colors: [0x6030a0, 0x9451d6], count: 18 }, { name: 'sparks', colors: [0xc48af5, 0xf4deff], count: 20 },
       { name: 'dust', colors: [0x8a6aa8], count: 10 }] },
@@ -1784,7 +1802,8 @@ export const FX: Record<string, FxDef> = {
     at: 'self', on: 'vfx', pivot: [0.5, 0.872222], dy: 27.25, fitCells: 1.1, orient: 'flip', layer: 'under' },
   'el-s1-impact': { file: 'fx-elira-s1-impact.png', frames: 8, w: 76, h: 83, frameMs: 75,
     at: 'target', on: 'impact', perHit: 1, dy: -22, fitCells: 0.85, orient: 'flip' },
-  'el-basic-light': { file: 'fx-elira-basic-light.png', frames: 1, w: 16, h: 16, frameMs: 85, at: 'target', scale: 0.4 },
+  'el-basic-light': { file: 'fx-elira-basic-light.png', frames: 1, w: 16, h: 16, frameMs: 85, at: 'target', scale: 0.4,
+    muzzle: [23.5, -18] },
   // Sylvara painted rework VFX (tools/sprites/sylvara_v2_vfx.py, drawn at 1 atlas px → scale 2/3)
   'sy2-s1-charge': {
     file: 'fx-sylvara-v2-s1-charge.png', frames: 20, w: 150, h: 150, frameMs: 25,
@@ -1976,7 +1995,7 @@ export const FX: Record<string, FxDef> = {
     blend: 'add',
     particles: [{ name: 'spirit-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a] }, { name: 'ember-rise', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], scale: 0.9 }],
   },
-  'tx-ult-main': {
+  'tx-ult-main': { onLane: true,
     file: 'fx-tangxun-ult-main.png', frames: 45, w: 248, h: 244, frameMs: 115 / 3, at: 'target', orient: 'flip', on: 'vfx',
     delayMs: 200, // ult v7 (user 2026-12-09): the storm forms a moment after the throw
     pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3.3,
@@ -1987,7 +2006,7 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-tangxun-ult-blades-rear.png', frames: 90, w: 248, h: 244, frameMs: 115 / 6, at: 'target',
     orient: 'flip', on: 'vfx', pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3, layer: 'under',
   },
-  'tx-ult-blades-front': {
+  'tx-ult-blades-front': { onLane: true,
     file: 'fx-tangxun-ult-blades-front.png', frames: 90, w: 248, h: 244, frameMs: 115 / 6, at: 'target',
     orient: 'flip', on: 'vfx', pivot: [0.5, 203 / 244], dy: 24.75, fitCells: 3,
   },
@@ -2017,7 +2036,7 @@ export const FX: Record<string, FxDef> = {
     pivot: [0.5, 0.5], dy: 24.75, scale: 1.5 / 1.5,
     particles: [{ name: 'dust', colors: [0xcfe8d8, 0x9cc4ac], count: 14, scale: 1.3 }],
   },
-  'tx-ult-impact': {
+  'tx-ult-impact': { onLane: true,
     file: 'fx-tangxun-ult-impact.png', frames: 12, w: 280, h: 264, frameMs: 115 / 3, at: 'target', orient: 'flip', on: 'impact', hitIndex: 4,
     pivot: [0.5, 225 / 264], dy: 24.75, fitCells: 3.45,
     particles: [
@@ -2114,7 +2133,7 @@ export const FX: Record<string, FxDef> = {
   // (no travel) · review 2: ONE cell ahead — centred on the middle of the front cell, F1 two cells tall (half of the
   // lanes above and below = the damage column up / front / down) · review 3: 2.4 cells tall, the biggest slash F1
   // held 3 frames · 10 × 37.5 ms (F1 0–0.11 s, decay to 0.375 s) + 200 ms fade · pivot = his feet
-  'dr-s2-wave': {
+  'dr-s2-wave': { onLane: true,
     file: 'fx-draeven-s2-wave.png', frames: 10, w: 362, h: 395, frameMs: 37.5, fadeOutMs: 200, at: 'self',
     event: 'VFX_SPAWN', attach: false, orient: 'flip', pivot: [0.058, 0.6101], dy: 27.25, scale: 1 / 3,
   },
@@ -2136,7 +2155,7 @@ export const FX: Record<string, FxDef> = {
   // Final Impact Burst: DAMAGE / IMPACT 1.10 s (sword hits the ground) — F1 at max size at once (no build-up), F1–F3 to
   // 1.30 s, decay F4–F6 to 1.55 s, residual F7–F8 to 1.80 s (14 × 50 ms baked) + 100 ms fade · ground detonation
   // centred on the 2 × 3 area ahead (1.5 cells forward, on the ground), F1 spread ~2.6 cells · in front
-  'dr-ult-impact': {
+  'dr-ult-impact': { onLane: true,
     file: 'fx-draeven-ult-impact.png', frames: 14, w: 446, h: 535, frameMs: 50, fadeOutMs: 100, at: 'self',
     attach: false, orient: 'flip', pivot: [0.5, 0.871], dx: 150, dy: 27.25, scale: 1 / 3,
   },
@@ -2152,7 +2171,7 @@ export const FX: Record<string, FxDef> = {
     event: 'CHARGE_START', layer: 'under', pivot: [0.5007, 0.9395], dy: 27.25, scale: 1 / 1.15, blend: 'add',
   },
   // the X wave's launch: the S1 impact burst at the blade as it passes the front (VFX_SPAWN), under the X
-  'kl-ult-slam': {
+  'kl-ult-slam': { onLane: true,
     particles: ['embers', 'debris', 'dust'],
     file: 'fx-kael-ult-slam.png', frames: 27, w: 170, h: 141, frameMs: 16.67, at: 'self', orient: 'flip', on: 'vfx',
     pivot: [0.472, 0.8996], dx: 65, dy: 27.25, scale: 1 / 1.25,
@@ -2165,14 +2184,14 @@ export const FX: Record<string, FxDef> = {
     event: 'STRIKE_START', eventIndex: 0, pivot: [0.5768, 0.9792], dx: 55, dy: 27.25, scale: 1 / 1.1, blend: 'add',
   },
   // the old ground wave (no longer bound since the X wave; kept as a test fixture of a long travelling strip)
-  'kl-ult-wave': {
+  'kl-ult-wave': { onLane: true,
     file: 'fx-kael-ult-wave.png', frames: 20, w: 446, h: 175, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
     pivot: [0.1081, 0.9211], dx: 50, dy: 27.25, scale: 1 / 1.5,
   },
   // X wave (user 2026-12-10, tools/sprites/kael_ult_xwave.py): two crossed ember crescents rushing down the lane, ~1.9
   // cells tall · its travel baked in at the kit's 12 cells / s (centre over cell k when that cell's damage resolves) ·
   // 16 × 33 ms, fading after ~5 cells · pivot = his feet
-  'kl-ult-xwave': {
+  'kl-ult-xwave': { onLane: true,
     file: 'fx-kael-ult-xwave.png', frames: 16, w: 710, h: 200, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
     attach: false, pivot: [0.0986, 0.91], dy: 27.25, scale: 1 / 1.5, blend: 'add',
   },
@@ -2192,7 +2211,7 @@ export const FX: Record<string, FxDef> = {
   // Garrick S2 Hammerfall (tools/sprites/garrick_s2.py, 60 FPS): the Main VFX 20 px ahead of the hammer's ground contact
   // (+50 px in front of his feet — user: the swing + first burst read too close to him; F24 dust → swing arc → STONE BURST F31 → shock ring → fades F53, over him) · the Impact VFX
   // at the primary's feet (F31 → peak F33 → dust ring F52) · the shock = the impact at 55 % / 60 % on every other unit hit
-  'gr-s2-main': {
+  'gr-s2-main': { onLane: true,
     file: 'fx-garrick-s2-main.png', frames: 30, w: 141, h: 113, frameMs: 16.67, at: 'self', orient: 'flip', on: 'vfx',
     pivot: [0.4526, 0.8015], dx: 76.25, dy: 27.25, scale: 1 / 1.5,
   },
@@ -2964,6 +2983,13 @@ export function selfReviveFx(sprite: string | undefined): string[] {
 export function retaliateFx(sprite: string | undefined, status: string): string | undefined {
   const name = sprite ? SHEETS[sprite]?.retaliateFx?.[status] : undefined;
   return name && FX[name] ? name : undefined;
+}
+
+/** a floor mark: drawn on the unit's logical lane, not its drawn body (FxDef.onLane) */
+export function fxGround(name: string): boolean {
+  const d = FX[name];
+  if (!d || d.at === 'allies') return false;
+  return d.onLane ?? (!!d.groundArea || (d.layer === 'under' && !fxAttached(name)));
 }
 
 export function fxAttached(name: string): boolean {
