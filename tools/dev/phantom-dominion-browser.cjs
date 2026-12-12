@@ -3,6 +3,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const movie = process.env.MOVIE === '1';
+const ultOnly = movie && process.env.ULT_ONLY === '1';
 const before = process.env.BEFORE === '1';
 const base = process.env.LAB_URL || 'http://127.0.0.1:4200';
 const out = 'docs/reviews/phantom-dominion';
@@ -18,7 +19,7 @@ const timings = {
     const errors = [];
     fs.mkdirSync(out, { recursive: true });
     const heroes = process.env.HERO ? [process.env.HERO] : Object.keys(timings);
-    const interval = 25;
+    const interval = ultOnly ? 1000 / 60 : 25;
     for (const hero of heroes) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: movie ? 1 : 2 });
       page.on('pageerror', error => errors.push(error.message));
@@ -60,16 +61,18 @@ const timings = {
       const y = Math.round(stage.y + (actor.r + 2.32) * cell);
       const clip = { x, y, width: 748, height: 490 };
       let frame = 0;
-      if (movie) fs.mkdirSync('/tmp/phantom-dominion/' + (before ? 'before-' : '') + hero, { recursive: true });
+      const frameDir = '/tmp/phantom-dominion/' + (before ? 'before-' : '') + hero + (ultOnly ? '-ult' : '');
+      if (movie) fs.mkdirSync(frameDir, { recursive: true });
       for (const [index, action] of ['skill', 'skill2', 'ult'].entries()) {
+        if (ultOnly && action !== 'ult') continue;
         await play(action);
         const end = (hero === 'vaelric' ? [1250, 1500, 4600] : [2250, 1900, 3200])[index];
-        const times = movie ? Array.from({ length: end / interval }, (_, i) => (i+1)*interval) : timings[hero][index];
+        const times = movie ? Array.from({ length: Math.round(end / interval) }, (_, i) => Math.round((i+1)*interval)) : timings[hero][index];
         let previous = 0;
         for (const time of times) {
           await page.clock.runFor(time - previous);
           previous = time;
-          const path = movie ? '/tmp/phantom-dominion/' + (before ? 'before-' : '') + hero + '/' + String(frame++).padStart(3, '0') + '.jpg'
+          const path = movie ? frameDir + '/' + String(frame++).padStart(3, '0') + '.jpg'
             : out + '/' + hero + '-' + action + '-' + time + (before ? '-before' : '-after') + '.jpg';
           await page.screenshot({ clip: action === 'ult' ? { ...clip, x: Math.round(x + (hero === 'vaelric' ? -.25 : -.07)*cell) } : clip, type: 'jpeg', quality: movie ? 95 : 88, path });
           if (!movie) {

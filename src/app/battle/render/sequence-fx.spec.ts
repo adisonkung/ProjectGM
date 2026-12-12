@@ -26,7 +26,6 @@ describe('V5 outward phantom execution presentation', () => {
     const frames=(f:typeof a)=>[.001,.081,.161].map(t=>fxPoseAt(FX[f.name],t,false,f.track).frame+1);
     expect(frames(a)).toEqual([29,31,33]);expect(frames(b)).toEqual([31,33,34]);
     expect(full.filter(f=>f.role!=='return')).toEqual(short.filter(f=>f.role!=='return'));
-    expect(FX['vn-ult-cuts'].fitCells).toBe(2.95);
   });
   it('opens forward and reverses the retreat, then charges immediately with a continuous summon and complete impact',()=>{
     const all=plan(7),retreat=all.filter(f=>f.role==='retreat');
@@ -86,11 +85,26 @@ describe('V5 outward phantom execution presentation', () => {
       expect(fade.every((a,i)=>i===0||a<fade[i-1])).toBeTrue();expect(pose(f,4.331).done).toBeTrue();
     }
     for(const f of trails){expect(pose(f,f.delayMs!/1000+.01).reveal).toBeLessThan(.2);expect(pose(f,3.7).alpha).toBeGreaterThan(.57);expect(f.under).toBeFalse();expect(f.scale).toBe(1.32);}
-    const cuts=all.filter(f=>f.role==='cut');expect(cuts.length).toBe(1);
-    expect([1.921,2.101,2.281,2.501,2.741,2.971].map(t=>pose(cuts[0],t).frame)).toEqual([0,4,9,14,20,26]);
-    expect(pose(cuts[0],3.76+.001).frame).toBe(46);expect(pose(cuts[0],3.931).alpha).toBeGreaterThan(.9);
     const aura=all.find(f=>f.role==='aura')!;expect(pose(aura,3).alpha).toBeGreaterThan(pose(aura,2).alpha);
     expect(all.filter(f=>f.track).every(f=>!pose(f,4.331).visible)).toBeTrue();expect(all.length).toBe(30);
+  });
+  it('keeps the A2 marks on the target through all six beats and fades them together after the hit', () => {
+    const cues = plan(7);
+    const cuts = cues.filter(f => f.role === 'cut');
+    expect(cuts.length).toBe(1);
+    const cut = cuts[0], def = FX[cut.name];
+    expect(cut.follow).toBe(2);
+    expect(cut.delayMs).toBe(1920);
+    expect(def.fitCells).toBe(5.45);
+    const pose = (ms: number) => fxPoseAt(def, (ms-cut.delayMs!)/1000, false, cut.track);
+    const beats = cues.filter(f => f.role === 'phantom').map(f => pose(f.delayMs!+1));
+    expect(beats.map(p => p.frame)).toEqual([0, 10, 21, 34, 49, 63]);
+    expect(beats.every(p => p.alpha === 1)).toBeTrue();
+    const hit = animTiming(sprite, 'ult').hits[0]*1000;
+    expect(pose(hit).alpha).toBeCloseTo(1, 6);
+    expect(pose(hit+60).alpha).toBeCloseTo(.5, 6);
+    expect(pose(hit+119).frame).toBe(def.frames-1);
+    expect(pose(hit+121).done).toBeTrue();
   });
   it('randomizes all six original poses/directions and five ribbons independently of caster facing; edges stay visible',()=>{
     const seenTrails=new Set<string>(),seenOrders=new Set<string>();

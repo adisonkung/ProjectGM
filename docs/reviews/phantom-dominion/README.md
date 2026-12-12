@@ -1,6 +1,10 @@
 # Vaelric and Draeven skill comparisons
 
-Open [the gallery](index.html) for playback, half speed, skill jumps and 17 pairs of stills. Both videos show the prior pass on the left and the current pass on the right. Vaelric compares silver and crimson. The Draeven comparison is unchanged. Each skill starts from a fresh Sprite Lab cast. The videos cut to the next skill before long buffs expire.
+[Vaelric A2 · current ultimate](vaelric-a2.mp4) shows one full Sprite Lab cast at 60 fps. Straight strokes arrive at 1.92, 2.10, 2.28, 2.50, 2.74 and 2.97 s. All six stay until the hit at 3.93 s and fade by 4.05 s. Rebuild just this strip with `node tools/sprites/vaelric_cuts.cjs` (Playwright and Chromium, optionally set `CHROME_BIN`), then run `npm run sprites:optimize`.
+
+## Earlier comparisons
+
+Open [the gallery](index.html) for playback, half speed, skill jumps and 17 pairs of stills. Both videos show the prior pass on the left and the revision from that comparison on the right. Vaelric compares silver and crimson. The Draeven comparison is unchanged. Each skill starts from a fresh Sprite Lab cast. The videos cut to the next skill before long buffs expire.
 
 | Clip | Skill 1 | Skill 2 | Ultimate | Final hit |
 | --- | ---: | ---: | ---: | ---: |
@@ -14,6 +18,15 @@ Open [the gallery](index.html) for playback, half speed, skill jumps and 17 pair
 [Blood Debt retaliation](counter.webp) shows the standalone sprite at half speed with a pause at the end. The training targets never attack, so the fifth incoming hit cannot occur in this recording.
 
 ## Reproduce the review
+
+For the current A2 video, start the development server on port 4200 and run the following with Playwright and Chromium available.
+
+```bash
+HERO=vaelric MOVIE=1 ULT_ONLY=1 node tools/dev/phantom-dominion-browser.cjs
+ffmpeg -framerate 60 -i /tmp/phantom-dominion/vaelric-ult/%03d.jpg -frames:v 276 -c:v libx264 -pix_fmt yuv420p -crf 15 -movflags +faststart docs/reviews/phantom-dominion/vaelric-a2.mp4
+```
+
+For the earlier comparisons, use the following steps with the after captures from `737e432a`.
 
 1. Run `python3 tools/sprites/phantom_dominion.py` with NumPy and Pillow, followed by `npm run sprites:optimize`. The original Vaelric ultimate strips are in `assets/generated/phantom-dominion/vaelric-v5/` (from `05fd4b1e`). Draeven uses `assets/generated/phantom-dominion/spirits.png`.
 2. Start the Angular development server on port 4200. Run `node tools/dev/phantom-dominion-browser.cjs` with Playwright and Chromium available at `/usr/bin/chromium`. Set `LAB_URL` for a different server or `HERO=vaelric` or `HERO=draeven` to capture one hero. This records the stills and visible effects, checks that the effects finish and writes `after.json`.

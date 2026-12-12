@@ -583,8 +583,9 @@ export const SHEETS: Record<string, SheetDef> = {
         outward: { cells: 2, peak: 3.93, fadeMs: 400, attackMs: 120,
           trails: Array.from({length:5},(_,n)=>`vn-ult-dash-${n+1}`) },
       })),
-      { at: 1.92, names: ['vn-ult-cuts'], role: 'cut', track: { durationMs: 2410,
-        alpha: [[0,.92],[120,.66],[1050,.83],[2009,.83],[2010,1],[2050,.78],[2210,.34],[2330,.07],[2410,0]],
+      // A2: all six marks persist until the single execution hit at 3.93 s.
+      { at: 1.92, names: ['vn-ult-cuts'], role: 'cut', track: { durationMs: 2130,
+        alpha: [[0,1],[2010,1],[2070,.5],[2130,0]],
       } },
       { at: 3.32, names: ['vn-ult-return-full'], variants: { short: ['vn-ult-return-short'] }, role: 'return',
         track: { durationMs: 240, alpha: [[0,.9],[160,.85],[240,0]] } },
@@ -1731,8 +1732,8 @@ export const FX: Record<string, FxDef> = {
   // The retreat reverses on the second cue. All charge phases share one ground pivot.
   'vn-ult-retreat': { file: 'fx-vaelric-ult-retreat.png', frames: 10, w: 228, h: 216,
     frameMs: 40, at: 'self', fitCells: 2.48, pivot: [.5, 181/216], dy: 27.25, attach: true },
-  'vn-ult-cuts': { file: 'fx-vaelric-ult-cuts.png', frames: 60, w: 252, h: 240,
-    frameMs: 40, at: 'target', fitCells: 2.95, pivot: [.5,.5], dy: -18, attach: true },
+  'vn-ult-cuts': { file: 'fx-vaelric-ult-cuts.png', frames: 128, w: 240, h: 240,
+    frameMs: 1000/60, at: 'target', fitCells: 5.45, pivot: [.5,.5], dy: -18, attach: true },
   ...Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`vn-ult-dash-${i+1}`, {
     file: `fx-vaelric-ult-dash-${i+1}.png`, frames: 8, w: 232, h: 78, frameMs: 30, repeat: 11,
     at: 'target' as const, fitCells: 2/(1-.05625), pivot: [.05625,.5] as [number,number],

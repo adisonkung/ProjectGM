@@ -321,22 +321,6 @@ def shadow_stream(f, t, index):
         stamp(f, glow(PEARL), x, y, 16, a*.88, 3)
 
 
-def funeral(f, t):
-    # Match each new painted crosscut to the first frame of its phantom.
-    frame = round(t*59)
-    beats = (0, 4, 9, 14, 20, 26)
-    index = max(i for i, beat in enumerate(beats) if frame >= beat)
-    age = frame-beats[index]
-    x, y = 126, 120
-    art = original('cuts', index, 6)
-    # The original centre is at (128, 200). Retain the entire visible area.
-    stamp(f, art, x, y, 173, 1, 270)
-    light(f, x, y, 44, ease((4-age)/4), SCARLET, 27)
-    if frame >= 26:
-        scatter(f, (frame-26)/24, x, y, 108, 102, 68, 92, reverse=True)
-        light(f, x, y, 59, pulse((frame-26)/32, .74, .76), SCARLET, -17)
-
-
 def execution(f, t):
     # The supplied impact peaks four frames in, 160 ms after the clip starts.
     i = round(t*11)
@@ -356,7 +340,7 @@ def vaelric():
     bake('vaelric-ult-vanish', (250, 212), 34, vanish)
     for i in range(5):
         bake(f'vaelric-ult-dash-{i+1}', (232, 78), 8, lambda f, t: shadow_stream(f, t, i), True)
-    bake('vaelric-ult-cuts', (252, 240), 60, funeral)
+    # The A2 cut strip is baked separately by node tools/sprites/vaelric_cuts.cjs.
     bake('vaelric-ult-impact', (308, 248), 12, execution)
 
 
