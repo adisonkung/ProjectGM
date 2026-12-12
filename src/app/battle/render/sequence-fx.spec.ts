@@ -19,7 +19,7 @@ describe('V5 outward phantom execution presentation', () => {
     expect(pose(peak+.001).alpha).toBeGreaterThan(.84);
     expect(pose(peak+401).done).toBeTrue();
   });
-  it('compares full and shortened raven bursts on reappearance without changing other visual cues',()=>{
+  it('compares full and shortened shadow bursts on reappearance without changing other visual cues',()=>{
     const full=plan(7),short=sequenceFx(sprite,'ult',1,2,7,id=>id===2?{r:1,c:7}:{r:1,c:5},false,'short');
     const a=full.find(f=>f.role==='return')!,b=short.find(f=>f.role==='return')!;
     expect(a.delayMs).toBe(3320);expect(b.delayMs).toBe(3320);
@@ -36,7 +36,7 @@ describe('V5 outward phantom execution presentation', () => {
     expect([0,1,2,3,4].map(i=>show(retreat[1],i*.08+.001).frame)).toEqual([9,7,5,3,1]);
     expect(retreat.every(f=>f.lockAfterMs===0)).toBeTrue();
     expect(retreat[1].delayMs!+retreat[1].track!.durationMs).toBe(800);
-    const main=all.filter(f=>['vn-ult-charge','vn-ult-loop','vn-ult-vanish'].includes(f.name));
+    const main=all.filter(f=>['vn-ult-charge','vn-ult-vanish'].includes(f.name));
     expect(main[0].delayMs).toBe(800);
     const shown=(t:number)=>main.flatMap(f=>{const p=fxPoseAt(FX[f.name],t-f.delayMs!/1000);return p.visible?[p.frame+1]:[];});
     expect([0.8,0.88,0.96,1.04,1.16,1.28,1.4,1.52,1.6,1.68,1.76,1.84].map(t=>shown(t+.001)[0]))
@@ -46,6 +46,19 @@ describe('V5 outward phantom execution presentation', () => {
     expect(impact.follow).toBe(2);expect(impact.followY).toBe(1);
     expect(impact.delayMs).toBe(3770);expect(fxLength(FX[impact.name])).toBe(.48);
     expect(fxPoseAt(FX[impact.name],.161).frame).toBe(4);
+  });
+  it('keeps the front and back of the crimson orbit in phase until the vanish cue', () => {
+    const pair = plan(7).filter(f => f.role === 'charge');
+    expect(pair.map(f => f.under)).toEqual([true, false]);
+    expect(pair.map(f => f.name)).toEqual(['vn-ult-charge', 'vn-ult-orbit']);
+    for (const f of pair) {
+      expect(f.follow).toBe(1);
+      expect(f.delayMs).toBe(800);
+      expect(f.track!.durationMs).toBe(720);
+      const pose = (t: number) => fxPoseAt(FX[f.name], t, false, f.track);
+      for (let i = 0; i < 18; i++) expect(pose(i*.04+.001).frame).toBe(i);
+      expect(pose(.721).done).toBeTrue();
+    }
   });
   it('holds all original17 poses: preparation during reappearance, main F8, F9 return and exactly300ms F10 silence',()=>{
     const tl=clipTimeline(SHEETS[sprite].anims.ult!,'ult',{anim:'ult'});

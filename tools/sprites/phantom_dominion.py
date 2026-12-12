@@ -10,13 +10,10 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'public/sprites'
 ART = Image.open(ROOT / 'assets/generated/phantom-dominion/spirits.png').convert('RGBA')
-# Moonlit feather highlights use the source raven's blue channel for the midtones.
-r, g, b, alpha = ART.crop((0, 0, 637, 592)).split()
-RAVEN = Image.merge('RGBA', (b, g.point(lambda v: min(255, v*1.34)), r.point(lambda v: min(255, v*1.55)), alpha))
 CROWN = ART.crop((637, 0, 1254, 571))
 RIFT = ART.crop((625, 678, 1254, 1146))
-INK, IRIS = (19, 8, 68), (107, 178, 255)
-VIOLET, MOON = (144, 78, 255), (249, 253, 255)
+INK, GARNET = (16, 1, 13), (105, 0, 22)
+SCARLET, PEARL = (248, 0, 44), (255, 227, 215)
 RED, AMBER, HEAT = (234, 9, 14), (255, 103, 12), (255, 242, 169)
 
 
@@ -50,12 +47,12 @@ def glow(rgb):
     return im
 
 
-def light(f, x, y, r, a, color=IRIS, angle=0):
+def light(f, x, y, r, a, color=SCARLET, angle=0):
     stamp(f, glow(color), x, y, r*2, a)
     stamp(f, glow((255, 254, 230)), x, y, r*.87, a)
     if r >= 8:
         for turn in [angle, angle+90]:
-            stamp(f, glow(MOON if color in (IRIS, VIOLET) else HEAT), x, y, r*2, a, r*.16, turn)
+            stamp(f, glow(PEARL if color in (SCARLET, GARNET) else HEAT), x, y, r*2, a, r*.16, turn)
 
 
 def brush(f, path, radius, a, fire=False):
@@ -74,7 +71,7 @@ def brush(f, path, radius, a, fire=False):
     layer = Image.new('RGBA', tuple((high-low)*3))
     pen = ImageDraw.Draw(layer)
     palette = ((88, 1, 25), RED, AMBER, (255, 188, 50), HEAT) if fire else (
-        INK, (65, 31, 159), VIOLET, (157, 175, 255), MOON)
+        INK, (32, 0, 10), GARNET, SCARLET, PEARL)
     for k in range(21):
         v = k/20
         c = min(3, k//5)
@@ -90,7 +87,7 @@ def brush(f, path, radius, a, fire=False):
 
 
 def slash(f, t, start, mid, end, width):
-    """One silver leading edge, a silk afterimage and a travelling point of light."""
+    """One crimson leading edge, a silk afterimage and a travelling point of light."""
     if not 0 < t < 1:
         return
     start, mid, end = np.array([start, mid, end], dtype=float)
@@ -108,7 +105,7 @@ def slash(f, t, start, mid, end, width):
         path += np.outer(np.sin(pi*u)*width*(gap*(1+.5*age)-.56*age), normal)
         brush(f, path, width*weight*(1-.57*age), pulse(age, .1, .36)*(1 if not delay else .74))
         if not delay:
-            light(f, *path[-1], width*2, pulse(age/.52), VIOLET, -24)
+            light(f, *path[-1], width*2, pulse(age/.52), GARNET, -24)
 
 
 def scatter(f, t, x, y, rx, ry, n, seed, fire=False, reverse=False):
@@ -126,46 +123,87 @@ def scatter(f, t, x, y, rx, ry, n, seed, fire=False, reverse=False):
         px = x+rx*cos(rad)*reach
         py = y+ry*(sin(rad)*reach+.52*q*q-.38*q)
         a = pulse(q, .085, .37)
-        color = AMBER if fire else (VIOLET if i%2 else IRIS)
+        color = AMBER if fire else (GARNET if i%2 else SCARLET)
         if i%4 == 0:
             light(f, px, py, size*1.5, a, color)
         else:
             angle = -180/pi*(rad+spin*q*q)
             length = size*(2.7-1.6*q)
             stamp(f, glow(color), px, py, length*1.45, a, size*1.32, angle)
-            stamp(f, glow(HEAT if fire else MOON), px, py, length, a, size*.61, angle)
+            if fire or i%3:
+                stamp(f, glow(HEAT if fire else PEARL), px, py, length, a, size*.61, angle)
+            else:
+                stamp(f, cinder(), px, py, length, a, size*.8, angle)
 
 
-def spiral(f, phase, x, y, rx, height, a, count=47):
-    rng = Random(13)
-    for i in range(count):
-        q = (phase+rng.random()) % 1
-        theta = tau*(.57*q+rng.random())
-        radius = rx*rng.uniform(.54, 1)
-        size = rng.uniform(5, 14)
-        px, py = x+radius*cos(theta), y+.14*rx*sin(theta)-height*q
-        level = sin(pi*q)*a
-        if i%3:
-            light(f, px, py, size, level, IRIS)
+@lru_cache(None)
+def original(name, index=0, count=1):
+    """Vaelric's supplied V5 art, extracted from the original game strips."""
+    path = ROOT / 'assets/generated/phantom-dominion/vaelric-v5' / f'fx-vaelric-ult-{name}.png'
+    with Image.open(path) as sheet:
+        width = sheet.width//count
+        return sheet.crop((index*width, 0, (index+1)*width, sheet.height)).convert('RGBA')
+
+
+@lru_cache(None)
+def cinder():
+    # Curved, two-tone flecks spin individually as the vortex pulls them up.
+    im = Image.new('RGBA', (72, 32))
+    draw = ImageDraw.Draw(im)
+    draw.polygon([(1, 3), (32, 11), (52, 8), (71, 1), (52, 22), (28, 30)], fill=INK)
+    draw.polygon([(1, 3), (30, 20), (53, 16), (71, 1), (52, 22), (28, 30)], fill=GARNET)
+    draw.polygon([(30, 26), (55, 17), (71, 1), (54, 21)], fill=SCARLET)
+    return im
+
+
+def vortex(f, phase, x, y, radius, height, power, front=None):
+    """Lift soot from a pool of shadow. The two flows orbit in depth, with
+    independent particle lifetimes and a clear centre for the caster."""
+    if power < .005:
+        return
+    if not front:
+        stamp(f, glow(INK), x, y, radius*2.26, power, 53)
+        stamp(f, glow(SCARLET), x, y-5, radius*1.95, power, 28)
+    rng = Random(141)
+    particles = []
+    # Matched pairs exchange places over a half turn. This closes the 12-frame
+    # loop without doubling angular speed or jumping across the seam.
+    for j in range(120):
+        age = (phase+rng.random()) % 1
+        angle = pi*(phase+.98*age)+rng.gauss(0, .38)
+        width = radius*(.94-.37*age+.11*cos(tau*age))*rng.uniform(.63, 1.05)
+        scale = rng.uniform(.5, 1.15)
+        for theta in (angle, angle+pi):
+            depth = sin(theta)
+            px = x+width*cos(theta)
+            py = y+width*.19*depth-height*age**1.3
+            a = power*ease(age/.11)*ease((1-age)/.37)*(.79+.21*depth)
+            if front is not None:
+                # Blend between the two depth passes and keep soot off the face.
+                near = ease((depth+.22)/.44)*ease((.82-age)/.29)
+                a *= near if front else 1-near
+                if front and j%4 == 0:
+                    a *= .35
+            particles.append((depth, j, px, py, a, scale, theta))
+    for _, j, px, py, a, scale, theta in sorted(particles):
+        if j%4 == 0:
+            stamp(f, glow(INK), px, py, 54*scale, a, 41*scale)
+        elif j%4 == 1:
+            stamp(f, cinder(), px, py, 18*scale, a, 7*scale*(1+.73*cos(theta)),
+                  26+48*sin(theta)+j%3*24)
         else:
-            stamp(f, glow(VIOLET), px, py, size, level, 2.3*size, 32*sin(theta))
-
-
-def moon_mist(f, phase, x, y, rx, a):
-    # The orbit lifts into a pair of trailing veils, always open over the face.
-    stamp(f, glow(INK), x, y, rx*2.23, a, 71)
-    stamp(f, glow(VIOLET), x, y-4, rx*2.2, a, 48)
-    u = np.linspace(0, 1, 110)
-    for side in (-1, 1):
-        theta = tau*(phase+.5*u)+side*1.4
-        xx = x+side*rx*(.88*np.sin(pi*u*.93-.39)+.09*np.sin(theta))
-        yy = y+side*11*np.sin(pi*u*2)-u**2*(114+24*cos(tau*phase+side))
-        brush(f, np.column_stack((xx, yy)), 5.5, a*.72)
-        light(f, xx[60], yy[60], 13, a, IRIS)
-        for j in range(6):
-            q = (phase+j/6) % 1
-            px, py = x+side*rx*(.67+.24*sin(pi*q)), y-115*q
-            stamp(f, glow(IRIS), px, py, 18, .72*sin(pi*q)*a, 58, side*28*cos(pi*q))
+            stamp(f, glow(SCARLET), px, py, 25*scale, a, 16*scale)
+            stamp(f, glow(PEARL), px, py, 4*scale, a, 10*scale, 68*sin(theta))
+    # Dust at the base completes one orbit across the loop seam.
+    for i in range(53):
+        theta = tau*(phase+i/53)
+        if front is not None and (sin(theta) > 0) != front:
+            continue
+        px = x+radius*(.76+.17*sin(i*9))*cos(theta)
+        py = y+.16*radius*sin(theta)-5*cos(3*theta+i)
+        stamp(f, glow(SCARLET if i%3 else INK), px, py, 26, power, 9, -14*cos(theta))
+        if i%6 == 0:
+            light(f, px, py, 10, power, SCARLET)
 
 
 def bake(name, size, count, draw, loop=False):
@@ -179,21 +217,28 @@ def bake(name, size, count, draw, loop=False):
 
 
 def crossing(f, t):
-    # The raven's beak leads the dash. Its wake continues in the opposite direction.
-    u = np.linspace(0, 1, 80)
-    for i in range(3):
-        y = 92+(i-1)*26*np.sin(pi*u)+11*np.sin(i+u*6-t*tau)
-        brush(f, np.column_stack((15+164*u, y)), 4 if i else 9, .76)
-    stamp(f, RAVEN, 154, 85-3*sin(t*tau), 199, 1, 137+18*sin(t*tau))
-    for i in range(27):
-        q = (i*.61+t) % 1
-        light(f, 214-193*q, 92+sin(i*9+q*3)*54*q, 8, sin(q*pi), IRIS if i%2 else VIOLET)
+    # Streaks and dark flecks peel away from the dash, with no static summon.
+    rng = Random(65)
+    for j in range(110):
+        age = (t+rng.random()) % 1
+        px = 211-181*age
+        py = 89+rng.uniform(-1, 1)*(44+21*age)+8*sin(tau*age+j)
+        a = sin(pi*age)**.68
+        if j%3 == 0:
+            stamp(f, glow(INK), px, py, 83, a, 45)
+        elif j%3 == 1:
+            stamp(f, cinder(), px, py, 41*age+9, a, 10, 13*sin(age*tau+j))
+        else:
+            stamp(f, glow(SCARLET), px, py, 64, a, 11)
+            stamp(f, glow(PEARL), px, py, 26, a, 3)
+    stamp(f, original('dash-1'), 143, 87, 208, .96, 58, 180)
+    light(f, 210, 87, 31, .86+.13*cos(t*tau), SCARLET)
 
 
 def contact(f, t):
     for i, (p, q) in enumerate([((26, 157), (127, 21)), ((32, 29), (122, 160)), ((14, 101), (143, 74))]):
         slash(f, (t-i*.125)/.75, p, (77, 92), q, 8)
-    light(f, 77, 92, 59, pulse(t, .26, .33), IRIS, 26)
+    light(f, 77, 92, 59, pulse(t, .26, .33), SCARLET, 26)
     scatter(f, t, 77, 92, 65, 76, 47, 9)
 
 
@@ -209,109 +254,94 @@ def requiem(f, t, hit):
     slash(f, (t-.06)/.94, *echo[hit], 8)
     if hit == 2:
         slash(f, (t-.13)/.87, (232, 127), (92, 83), (169, 21), 10)
-    light(f, 136, 88, 52+9*hit, pulse(t, .18, .22), IRIS, 36-64*hit)
+    light(f, 136, 88, 52+9*hit, pulse(t, .18, .22), SCARLET, 36-64*hit)
     scatter(f, t, 136, 88, 122, 76, 51+hit*15, 45+hit)
 
 
 def retreat(f, t):
-    r = 93*(.92-.68*ease(t))
-    a = ease(t/.36)
-    moon_mist(f, t*.68, 114, 181, 92, a)
-    stamp(f, glow(VIOLET), 114, 123, 2.2*r, a, 195)
-    for side in (-1, 1):
-        slash(f, .72*t, (114+side*35, 192), (114+side*r*.92, 109),
-              (114-side*27, 27), 10)
-    spiral(f, t, 114, 184, r, 156, a)
-    light(f, 114, 119, 72, ease((t-.52)/.48), IRIS)
+    # Keep the original five painted silhouettes. Fill the intervals with
+    # migrating shadow dust, then let the existing return cue reverse the strip.
+    k = 4*t
+    i = int(k)
+    for frame, alpha in [(i, 1-k+i), (i+1, k-i)]:
+        if alpha > 0:
+            art = original('retreat', frame, 5)
+            stamp(f, art, 114, 104, 167, alpha, 179)
+    vortex(f, .43*t, 114, 181, 86, 149, .79*ease(t/.56))
+
+
+def charge_front(f, t):
+    i = round(t*17)
+    power = ease((i+1)/7)
+    vortex(f, (i-6)/12, 125, 174, 98, 118+36*power, power, front=True)
 
 
 def vanish(f, t):
-    # 6-frame gathering, 12 frames of breathing, 10 of collapse, 6 of return.
+    # 240 ms gather, 480 ms orbit, 400 ms collapse and a separate 240 ms return.
     i = round(t*33)
-    returning = i >= 28
     phase = (i-6)/12
-    q = (i-18)/9
-    a = ease((i+1)/7)*ease((28-i)/5)
-    if returning:
-        a = 1-ease((i-28)/5)
-    open_wing = (.43+.53*a+.04*sin(phase*tau))
     x, y = 125, 174
-    stamp(f, glow(VIOLET), x, 121, 224, a, 210)
-    moon_mist(f, phase, x, y, 103, a)
-    spiral(f, phase, x, y, 107, 163, a, count=72)
-    if returning:
-        scatter(f, (i-27)/6, x, 113, 101, 83, 63, 82)
+    if i >= 28:
+        q = (i-28)/5
+        stamp(f, original('vanish', 7+(i-28)//2, 10), x, 101, 238, 1-q, 201)
+        scatter(f, (i-27)/6, x, 113, 101, 83, 66, 82)
+        return
+    power = ease((i+1)/7)
+    collapse = ease((i-18)/6)
+    fade = ease((27-i)/4)
+    # Elevate the particles then draw them sharply into a single point. The
+    # glow is under the pose until vanish, when the cross-flash takes over.
+    stamp(f, glow(INK), x, 109, 202, power*fade, 189)
+    stamp(f, glow(GARNET), x, 125, 153, power*fade, 160)
+    vortex(f, phase, x, y-67*collapse, 98*(1-.86*collapse),
+           (118+36*power)*(1-.91*collapse), power*fade, front=False if i < 18 else None)
+    if i < 18:
+        # Use only the grounding ink splash. The arc above the shoulders
+        # comes entirely from particles exchanging depth as they climb.
+        stamp(f, original('vanish', min(1, i//2), 10), x, 101, 238, .8, 201)
+        focus = 110-49*power+6*sin(phase*tau)
+        stamp(f, glow(SCARLET), x, 103, 53, power, 177)
+        stamp(f, glow(PEARL), x, 97, 8, power, 152)
+        light(f, x, focus, 39, power*(.8+.19*cos(phase*tau)), SCARLET)
     else:
-        px = 116+46*ease(q)
-        stamp(f, RAVEN, px, 99-12*sin(tau*phase)-21*ease(q),
-              187*open_wing, a, 140*open_wing+16*cos(tau*phase), -12+9*sin(tau*phase))
-    light(f, x, 120, 57, a*(.44+.53*ease(q)), IRIS)
-    if 0 < q < 1:
-        slash(f, q, (36, 187), (153, 104), (197, 21), 14)
+        stamp(f, original('vanish', 5+(i-18)//2, 10), x, 101, 238, fade, 201)
+        light(f, x, 106, 93, pulse((i-18)/9, .55, .62), SCARLET, 15)
+        scatter(f, (i-18)/9, x, 99, 107, 79, 57, 61, reverse=True)
 
 
 def shadow_stream(f, t, index):
-    # Animated texture phase repeats in 240 ms independently of the outward reveal.
-    # Leave space around the central victim when six trails overlap. Loose
-    # feathers carry the direction while the thin core appears in short bursts.
-    rng = Random(84+index)
-    for i in range(14):
-        q = (t+rng.random()) % 1
-        x = 23+191*q
-        y = 39+rng.uniform(-19, 19)*sin(pi*q)+5*sin(7*q+i)
+    # Preserve the five ink trails and the engine's outward reveal. A pulse
+    # passes through each one every 240 ms without replaying the initial hit.
+    stamp(f, original(f'dash-{index+1}'), 116, 39, 232, .96, 31)
+    for i in range(12):
+        q = (t+i*.31) % 1
         a = sin(pi*q)
-        if i % 3:
-            length = rng.uniform(10, 37)
-            angle = 9*sin(6*q+i)
-            stamp(f, glow(VIOLET if i%2 else IRIS), x, y, 1.6*length, a, 13, angle)
-            stamp(f, glow(MOON), x, y, length, a*.77, 4, angle)
-        else:
-            u = np.linspace(0, 1, 32)
-            path = np.column_stack((x+(u-.5)*29, y+4*np.sin(pi*u)+u*9*sin(6*q+index)))
-            brush(f, path, 3, a*.86)
-    for i in range(16):
-        q = (t+i*.36) % 1
-        light(f, 22+186*q, 39+20*sin(i*7+5*q), 7, sin(pi*q), VIOLET if i%2 else IRIS)
+        x, y = 16+195*q, 39+10*q*sin(i*9+q*4+index)
+        stamp(f, glow(SCARLET), x, y, 37, a*.78, 10)
+        stamp(f, glow(PEARL), x, y, 16, a*.88, 3)
 
 
 def funeral(f, t):
-    ms = round(t*59)*40
+    # Match each new painted crosscut to the first frame of its phantom.
+    frame = round(t*59)
+    beats = (0, 4, 9, 14, 20, 26)
+    index = max(i for i, beat in enumerate(beats) if frame >= beat)
+    age = frame-beats[index]
     x, y = 126, 120
-    for i, beat in enumerate([0, 180, 360, 580, 820, 1050]):
-        age = (ms-beat)/455
-        if age < 0:
-            continue
-        angle = [2.44, .84, 1.44, -.3, .34, 1.92][i]
-        dx, dy = 102*cos(angle), 103*sin(angle)
-        slash(f, .12+.88*age, (x-dx, y-dy), (x+13*sin(angle), y-13*cos(angle)),
-              (x+dx, y+dy), 10)
-    # A pair of rotating crescents holds the six hits together, then converges.
-    power = ease(ms/970)*ease((2280-ms)/335)
-    r = 38+49*ease(ms/1680)-64*ease((ms-1840)/340)
-    for side in (-1, 1):
-        u = np.linspace(0, 1, 112)
-        theta = 2.76*u+ms*.0027
-        xx = x+side*r*np.cos(theta)
-        yy = y+side*r*.84*np.sin(theta)
-        brush(f, np.column_stack((xx, yy)), 8, power)
-        light(f, xx[-1], yy[-1], 21, power, IRIS)
-    scatter(f, (ms-1000)/1010, x, y, 111, 105, 93, 32, reverse=True)
-    light(f, x, y, 25+35*ease((ms-1450)/555), ease((2380-ms)/400), IRIS, 23)
+    art = original('cuts', index, 6)
+    # The original centre is at (128, 200). Retain the entire visible area.
+    stamp(f, art, x, y, 173, 1, 270)
+    light(f, x, y, 44, ease((4-age)/4), SCARLET, 27)
+    if frame >= 26:
+        scatter(f, (frame-26)/24, x, y, 108, 102, 68, 92, reverse=True)
+        light(f, x, y, 59, pulse((frame-26)/32, .74, .76), SCARLET, -17)
 
 
 def execution(f, t):
-    # Two scything wings close on the 160 ms hit and unravel into starlight.
-    q = t*12/4
-    x, y = 154, 140
-    a = pulse(t, .31, .39)
-    stamp(f, glow(VIOLET), x, y, 282, a, 225)
-    for side in (-1, 1):
-        slash(f, q*.78, (x+side*117, 46), (x+side*98, 160), (x, y), 13)
-        slash(f, (q-.79)/2.21, (x-side*122, 172), (x+side*61, 127),
-              (x+side*123, 26), 21)
-    stamp(f, glow(IRIS), x, 208, 244*ease(q), a, 47)
-    scatter(f, (q-.74)/2.01, x, y-13, 139, 94, 96, 41)
-    light(f, x, y, 134, pulse(q/2.35, .425, .435)**3, IRIS, 16)
+    # The supplied impact peaks four frames in, 160 ms after the clip starts.
+    i = round(t*11)
+    floor = (211, 211, 212, 211, 211, 211, 211, 212, 209, 212, 211, 211)[i]
+    f.alpha_composite(original('impact', i, 12), (0, 208-floor))
 
 
 def vaelric():
@@ -322,6 +352,7 @@ def vaelric():
     for i in range(3):
         bake(f'vaelric-s2-impact-{i+1}', (276, 184), 16, lambda f, t: requiem(f, t, i))
     bake('vaelric-ult-retreat', (228, 216), 10, retreat)
+    bake('vaelric-ult-orbit', (250, 212), 18, charge_front)
     bake('vaelric-ult-vanish', (250, 212), 34, vanish)
     for i in range(5):
         bake(f'vaelric-ult-dash-{i+1}', (232, 78), 8, lambda f, t: shadow_stream(f, t, i), True)

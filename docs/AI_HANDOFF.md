@@ -4,8 +4,8 @@
 
 Independent review branch `wip/codex-vaelric-draeven-vfx` from `origin/master` at `05fd4b1e`. All six skill presentations use new sprite strips. No hero art, balance or combat logic changed. Sprite Lab now samples visible self-buffs until expiry.
 
-- The revised art replaces serrations and shards with smooth silver-violet sweeps for Vaelric and rolling plasma for Draeven. Keep the source strips, optimized WebP files and review captures in sync. The comparisons show the earlier serrated pass on the left.
-- Generation and review instructions are in `docs/reviews/phantom-dominion/README.md`. The generator uses the source art in `assets/generated/phantom-dominion/spirits.png`.
+- Vaelric alone was revised again after review. His crimson charge uses matching front and back particles instead of a static bird. The six accumulating cuts and impact use the original V5 artwork. The gallery compares the silver and crimson versions. Draeven retains his previous solar effects.
+- Generation and review instructions are in `docs/reviews/phantom-dominion/README.md`. The generator uses the source art in `assets/generated/phantom-dominion/`.
 - Check the two MP4 comparisons and the separate Blood Debt counter sprite. Stationary targets in Sprite Lab cannot trigger the retaliatory hit.
 - Regression coverage is in `sequence-fx.spec.ts`, `fx-clip.spec.ts` and `skill-review.spec.ts`. Review before merging.
 

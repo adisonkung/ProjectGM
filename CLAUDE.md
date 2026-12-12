@@ -18,7 +18,7 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 
 ## Vaelric and Draeven skill VFX — Codex, 2026-12-12
 
-- Vaelric's indigo raven accompanies his S1 dash. The silver-violet crescents overlap on the three S2 hits, with a fading afterimage. The ultimate pairs two rotating crescents with a final crossing flash. Ultimate uses a reversible retreat, a 34-frame summon/return strip, five animated trails and a 60-frame cut sequence. Keep the six phantom poses and the single hit at 3.93 s.
+- Vaelric uses the original black/crimson palette, a travelling shadow for S1, and smooth red cuts for S2. No raven or paired side strokes. The ultimate charge splits its 18 frames across two simultaneous 720 ms passes (`vn-ult-charge` behind the caster, `vn-ult-orbit` in front). The supplied V5 retreat, trails, accumulated crosscuts and 12-frame final impact are sourced from `assets/generated/phantom-dominion/vaelric-v5/`. Keep the six phantom poses and single hit at 3.93 s.
 - Draeven's Blood Debt keeps a molten pool with drifting embers after taunt. The fifth incoming hit triggers a twisting column of fire. S2 charges behind him before a breaking wave of fire. The ultimate raises a crown over an eclipse and leaves a smaller halo for the remaining buff.
 - Sprite Lab samples visible self-buffs through expiry. The combat rules, hero poses, hit timings and stats are unchanged.
 - Rebuild the effects with `python3 tools/sprites/phantom_dominion.py` and `npm run sprites:optimize`. See `docs/reviews/phantom-dominion/` for the original and revised Pixi captures.

@@ -567,8 +567,8 @@ export const SHEETS: Record<string, SheetDef> = {
         track: { durationMs: 400, alpha: [[0,1],[400,1]] } },
       { at: .4, names: ['vn-ult-retreat'], role: 'retreat', freezeAtStart: true,
         track: { durationMs: 400, frames: Array.from({ length: 10 }, (_, i): [number, number] => [40*i, 9-i]), alpha: [[0,1],[400,1]] } },
-      { at: .8, names: ['vn-ult-charge'], role: 'charge', track: { durationMs: 240, alpha: [[0,1],[240,1]] } },
-      { at: 1.04, names: ['vn-ult-loop'], role: 'charge', track: { durationMs: 480, alpha: [[0,1],[480,1]] } },
+      { at: .8, names: ['vn-ult-charge'], role: 'charge', track: { durationMs: 720, alpha: [[0,1],[720,1]] } },
+      { at: .8, names: ['vn-ult-orbit'], role: 'charge', track: { durationMs: 720, alpha: [[0,1],[720,1]] } },
       { at: 1.52, names: ['vn-ult-vanish'], role: 'vanish', track: { durationMs: 400, alpha: [[0,1],[400,1]] } },
       { at: 1.92, names: ['vn-ult-aura'], role: 'aura', track: {
         durationMs: 2410,
@@ -1726,7 +1726,7 @@ export const FX: Record<string, FxDef> = {
   'ae-death': { file: 'fx-aegis-death.png', frames: 10, w: 210, h: 180, frameMs: 65,
     at: 'self', fitCells: 1.6, dy: -75, delayMs: 350 },
 
-  // V5 supplied retreat, six accumulated states and five whole ribbons (runtime reveal).
+  // V5 ink artwork with animated particles. Both halves of the orbit follow the same pose.
   // Phantom Crossing and Funeral of a Thousand Cuts (tools/sprites/phantom_dominion.py).
   // The retreat reverses on the second cue. All charge phases share one ground pivot.
   'vn-ult-retreat': { file: 'fx-vaelric-ult-retreat.png', frames: 10, w: 228, h: 216,
@@ -1749,10 +1749,10 @@ export const FX: Record<string, FxDef> = {
     w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true },
   'vn-ult-return-short': { file: 'fx-vaelric-ult-vanish.png', frames: 4, stripFrames: 34, from: 30,
     w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true },
-  'vn-ult-charge': { file: 'fx-vaelric-ult-vanish.png', frames: 6, stripFrames: 34, from: 0,
+  'vn-ult-charge': { file: 'fx-vaelric-ult-vanish.png', frames: 18, stripFrames: 34, from: 0,
     w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true, layer: 'under' },
-  'vn-ult-loop': { file: 'fx-vaelric-ult-vanish.png', frames: 12, stripFrames: 34, from: 6,
-    w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true, layer: 'under' },
+  'vn-ult-orbit': { file: 'fx-vaelric-ult-orbit.png', frames: 18,
+    w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true },
   'vn-ult-vanish': { file: 'fx-vaelric-ult-vanish.png', frames: 10, stripFrames: 34, from: 18,
     w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true },
   'vn-ult-impact': { file: 'fx-vaelric-ult-impact.png', frames: 12,
@@ -1773,7 +1773,7 @@ export const FX: Record<string, FxDef> = {
   'vn-s2-impact-3': { file: 'fx-vaelric-s2-impact-3.png', frames: 16, w: 276, h: 184, frameMs: 25,
     at: 'self', groundArea: 'FRONT_RECT_2X3', on: 'impact', hitIndex: 2, attach: false, orient: 'flip',
     pivot: [0.5, 120 / 184], fitCells: 3.68, dy: 27.25 },
-  // Attached raven wake ends at DASH_END. Each recipient gets one three-stroke burst.
+  // Attached shadow wake ends at DASH_END. Each recipient gets one three-stroke burst.
   'vn-s1-main': { file: 'fx-vaelric-s1-main.png', frames: 8, w: 160, h: 164, frameMs: 20,
     at: 'self', dy: -22.125, fitCells: 1.8, attach: true },
   'vn-s1-loop': { file: 'fx-vaelric-s1-loop.png', frames: 12, w: 262, h: 177, frameMs: 25,

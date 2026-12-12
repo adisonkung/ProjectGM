@@ -154,7 +154,7 @@
       "vn-ult-retreat",
       "vn-ult-retreat",
       "vn-ult-charge",
-      "vn-ult-loop",
+      "vn-ult-orbit",
       "vn-ult-vanish",
       "vn-ult-aura",
       "vn-ult-phantom-5",
@@ -204,7 +204,8 @@
       "CHARGE_START"
     ],
     "fx": [
-      "vn-ult-loop",
+      "vn-ult-charge",
+      "vn-ult-orbit",
       "vn-ult-vanish",
       "vn-ult-aura",
       "vn-ult-phantom-5",
@@ -233,7 +234,8 @@
       "vn-ult-residual"
     ],
     "visible": [
-      "vn-ult-loop"
+      "vn-ult-charge",
+      "vn-ult-orbit"
     ]
   },
   {

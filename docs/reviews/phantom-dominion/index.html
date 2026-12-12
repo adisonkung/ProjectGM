@@ -17,13 +17,14 @@ figure { margin:0; background:#191e33 }
 figcaption { text-align:center; padding:8px }
 </style>
 <h1>Vaelric และ Draeven</h1>
-<p>ภาพจากสนามทดสอบ ด้านซ้ายเป็นเวอร์ชันขอบหยัก ด้านขวาเป็นเวอร์ชันขอบเรียบ เล่นพร้อมกันที่ 40 เฟรมต่อวินาที</p>
+<p>ภาพจากสนามทดสอบ ด้านซ้ายเป็นเวอร์ชันก่อนปรับ ด้านขวาเป็นเวอร์ชันล่าสุด เล่นพร้อมกันที่ 40 เฟรมต่อวินาที</p>
 <nav aria-label="เลือกตัวละครและช่วงเวลา">
   <button data-hero="vaelric" aria-pressed="true">Vaelric</button>
   <button data-hero="draeven" aria-pressed="false">Draeven</button>
   <button data-start="0">สกิล 1</button>
   <button data-start="1.25">สกิล 2</button>
   <button data-start="2.75">อัลติ</button>
+  <button id="charge">ชาร์จอัลติ</button>
   <button id="peak"></button>
   <button id="speed" aria-pressed="false">เล่นช้า 0.5×</button>
 </nav>
@@ -36,7 +37,7 @@ figcaption { text-align:center; padding:8px }
 <img src="counter.webp" style="width:302px;background:#242639" alt="กระแสเพลิงพุ่งขึ้นเมื่อหนี้เลือดทำงาน">
 <script>
 const shots = {
-  vaelric: [['skill',435,'พุ่งผ่าน'],['skill',715,'ฟันเป้าหมาย'],['skill2',475,'ฟันครั้งแรก'],['skill2',738,'ฟันสวน'],['skill2',995,'ตราคำสาป'],['ult',255,'ถอย'],['ult',1270,'เรียกอีกา'],['ult',2460,'ร่างเงาโจมตี'],['ult',3150,'รวมพลัง'],['ult',3950,'ปิดฉาก']],
+  vaelric: [['skill',435,'พุ่งผ่าน'],['skill',715,'ฟันเป้าหมาย'],['skill2',475,'ฟันครั้งแรก'],['skill2',738,'ฟันสวน'],['skill2',995,'ตราคำสาป'],['ult',255,'ถอย'],['ult',1270,'ชาร์จพลังเงา'],['ult',2460,'ร่างเงาโจมตี'],['ult',3150,'รวมพลัง'],['ult',3950,'ปิดฉาก']],
   draeven: [['skill',390,'ยั่วยุ'],['skill',1230,'หนี้เลือด'],['skill2',595,'ชาร์จ'],['skill2',1080,'คลื่นโลหิต'],['ult',875,'ชูดาบ'],['ult',1260,'กระแทกพื้น'],['ult',2200,'อำนาจโลหิต']]
 };
 const video = document.querySelector('video');
@@ -70,6 +71,7 @@ function pick(id) {
 }
 for (const b of document.querySelectorAll('[data-hero]')) b.onclick = () => pick(b.dataset.hero);
 for (const b of document.querySelectorAll('[data-start]')) b.onclick = () => jump(Number(b.dataset.start));
+document.querySelector('#charge').onclick = () => jump(hero === 'vaelric' ? 3.55 : 4.15);
 peak.onclick = () => jump(hero === 'vaelric' ? 4.65 : 5.07);
 speed.onclick = () => {
   video.defaultPlaybackRate = video.playbackRate = video.playbackRate === 1 ? .5 : 1;

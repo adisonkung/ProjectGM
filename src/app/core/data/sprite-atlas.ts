@@ -389,6 +389,7 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-vaelric-ult-dash-4.png': { url: 'opt/fx-vaelric-ult-dash-4.webp' },
   'fx-vaelric-ult-dash-5.png': { url: 'opt/fx-vaelric-ult-dash-5.webp' },
   'fx-vaelric-ult-impact.png': { url: 'opt/fx-vaelric-ult-impact.webp' },
+  'fx-vaelric-ult-orbit.png': { url: 'opt/fx-vaelric-ult-orbit.webp', cols: 16, rows: 2 },
   'fx-vaelric-ult-phantom-1.png': { url: 'opt/fx-vaelric-ult-phantom-1.webp' },
   'fx-vaelric-ult-phantom-2.png': { url: 'opt/fx-vaelric-ult-phantom-2.webp' },
   'fx-vaelric-ult-phantom-3.png': { url: 'opt/fx-vaelric-ult-phantom-3.webp' },

@@ -25,7 +25,7 @@ describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
   const base: FxDef = { file: 'x.png', frames: 6, w: 100, h: 50, frameMs: 50, at: 'self' };
 
   it('keeps Vaelric’s authored floor anchors stable through the reverse retreat, charge and impact',()=>{
-    const anchors = { 'vn-ult-retreat': 181, 'vn-ult-charge': 174, 'vn-ult-loop': 174,
+    const anchors = { 'vn-ult-retreat': 181, 'vn-ult-charge': 174, 'vn-ult-orbit': 174,
       'vn-ult-vanish': 174, 'vn-ult-return-full': 174, 'vn-ult-impact': 208 };
     for (const [name, floor] of Object.entries(anchors)) {
       const d=FX[name];
