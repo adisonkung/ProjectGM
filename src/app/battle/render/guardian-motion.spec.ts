@@ -1,6 +1,6 @@
 import { guardianPose, AEGIS_BEAM_MOTION } from './guardian-motion';
 import { FX, SHEETS } from '../../core/data/sprites';
-import { fxLength } from './fx-clip';
+import { fxLength, fxPoseAt } from './fx-clip';
 import { AEGIS_SKILLS } from '../../core/data/aegis-sentinel';
 
 describe('guardian art offset and beam recoil',()=>{
@@ -16,6 +16,29 @@ describe('guardian art offset and beam recoil',()=>{
   expect(guardianPose('enemy-aegis-sentinel.png',2.9).walking).toBeTrue();
   expect(guardianPose('enemy-aegis-sentinel.png',m.returnUntil)).toEqual({forward:1,walking:false});
   for(const t of [m.recoil,m.holdUntil,m.returnUntil])expect(Math.abs(guardianPose('enemy-aegis-sentinel.png',t-.00001).forward-guardianPose('enemy-aegis-sentinel.png',t+.00001).forward)).toBeLessThan(.001);
+ });
+ it('finishes each charge on the activation clock, including the delayed lance light',()=>{
+  const clips=SHEETS['enemy-aegis-sentinel.png'].monsterFx!;
+  for(const id of ['aegis_guard','aegis_judgement','aegis_lance']){
+   const skill=AEGIS_SKILLS[id], clip=clips[skill.clip!];
+   expect(clip.cast!.length).toBeGreaterThan(0);
+   for(const key of clip.cast!){
+    const fx=FX[key], track=clip.tracks![key];
+    expect(fxLength(fx)).withContext(key).toBeCloseTo(skill.castTime,5);
+    if (track) expect(track.durationMs).toBeCloseTo(skill.castTime*1000,5);
+    expect(fxPoseAt(fx,skill.castTime-.1,false,track).visible).toBeTrue();
+    expect(fxPoseAt(fx,skill.castTime,false,track).done).toBeTrue();
+   }
+  }
+  expect(fxLength(FX['ae-s1-in'])*1000).toBe(FX['ae-s1-loop'].delayMs!);
+  expect(FX['ae-s1-in'].pivot).toEqual(FX['ae-s1-loop'].pivot);
+ });
+ it('starts and settles the two-cell return gently',()=>{
+  const m=AEGIS_BEAM_MOTION;
+  const at=(t:number)=>guardianPose('enemy-aegis-sentinel.png',m.holdUntil+t*(m.returnUntil-m.holdUntil)).forward;
+  expect(at(.1)).toBeLessThan(-.9);
+  expect(at(.5)).toBeCloseTo(0);
+  expect(at(.9)).toBeGreaterThan(.9);
  });
  it('keeps the beam, muzzle, held firing pose and recovery on the same release clock',()=>{
   expect(fxLength(FX['ae-s2-beam'])).toBeCloseTo(AEGIS_BEAM_MOTION.holdUntil);
