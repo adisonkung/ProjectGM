@@ -2,6 +2,8 @@
 
 ## Garrick and Yue Zheng bastion VFX — Codex, 2026-12-12
 
+Follow-up on the same branch: user wanted both 3★ heroes to read above Han’s revised VFX. Larger lion gate and jade mountain, stronger S1 cast crests, brighter status seals, and wider waves at activation. Reference and live captures in `docs/reviews/bastion-vfx/three-star/`.
+
 Branch `wip/codex-garrick-yuezheng-vfx`, based on fetched `origin/master` `05fd4b1e`. The earlier Mirelle, Fei, Han and Nyra changes are on their own review branches.
 - S1 guard crests and loops use actual statuses. Garrick's Ultimate combines a bronze lion gate with its team ward seals. Yue Zheng's Ultimate combines a continuous gold and jade charge, painted mountain impact, and ground seal that fades after the cast.
 - Source and bake: `assets/generated/bastion-vfx/` and `tools/sprites/bastion_vfx.py`. The optimizer atlas retains the unrelated `fx-fo-p2-loop` output.

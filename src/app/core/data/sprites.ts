@@ -745,7 +745,7 @@ export const SHEETS: Record<string, SheetDef> = {
     fx: {
       skill: ['yz-s1-main', 'yz-s1-impact'],
       skill2: ['yz-s2-main', 'yz-s2-impact'],
-      ult: ['yz-ult-charge', 'yz-ult-impact', 'yz-ult-field-back', 'yz-ult-field-front'],
+      ult: ['yz-ult-charge', 'yz-ult-impact', 'yz-ult-wave', 'yz-ult-field-back', 'yz-ult-field-front'],
     },
   },
   // Mo Ye — Shadow Orchid Blade, rework (user 2026-12-09, assets/heroes/MoYe → tools/sprites/moye_v2.py): painted,
@@ -930,7 +930,7 @@ export const SHEETS: Record<string, SheetDef> = {
     },
     fx: {
       skill: ['gr-s1-main'], skill2: ['gr-s2-main', 'gr-s2-impact', 'gr-s2-shock'],
-      ult: ['gr-ult-main'],
+      ult: ['gr-ult-main', 'gr-ult-wave'],
     },
   },
   'hero-kael.png': {
@@ -2210,11 +2210,11 @@ export const FX: Record<string, FxDef> = {
   // Gold brace crest and loose embers. The ground seal loops only while Brace Counter is active.
   'gr-s1-main': {
     file: 'fx-garrick-s1-brace.png', frames: 24, w: 184, h: 176, frameMs: 24, at: 'self', on: 'vfx',
-    pivot: [.5, 145 / 176], dy: 27.25, fitCells: 1.55, attach: true,
+    pivot: [.5, 145 / 176], dy: 27.25, fitCells: 1.95, attach: true,
   },
   'gr-s1-aura': {
     file: 'fx-garrick-s1-guard.png', frames: 24, w: 176, h: 156, frameMs: 40, at: 'self', layer: 'under',
-    pivot: [.5, 128 / 156], dy: 27.25, fitCells: 1.55, attach: true,
+    pivot: [.5, 128 / 156], dy: 27.25, fitCells: 2, attach: true,
   },
   // Garrick S2 Hammerfall (tools/sprites/garrick_s2.py, 60 FPS): the Main VFX 20 px ahead of the hammer's ground contact
   // (+50 px in front of his feet — user: the swing + first burst read too close to him; F24 dust → swing arc → STONE BURST F31 → shock ring → fades F53, over him) · the Impact VFX
@@ -2235,11 +2235,15 @@ export const FX: Record<string, FxDef> = {
   // Hold the Gate: rise from the floor seal, pulse on activation, dissolve into the status-owned seals.
   'gr-ult-main': {
     file: 'fx-garrick-ult-gate.png', frames: 36, w: 360, h: 280, frameMs: 32, at: 'self', on: 'vfx',
-    layer: 'under', pivot: [.5, 234 / 280], dy: 27.25, fitCells: 3.65, attach: true,
+    layer: 'under', pivot: [.5, 234 / 280], dy: 27.25, fitCells: 5.2, attach: true,
+  },
+  'gr-ult-wave': {
+    file: 'fx-garrick-ult-wave.png', frames: 27, w: 480, h: 232, frameMs: 30, at: 'self', on: 'impact',
+    layer: 'under', pivot: [.5, 163 / 232], dy: 27.25, fitCells: 6.8, attach: false, onLane: false,
   },
   'gr-ult-aura': {
     file: 'fx-garrick-ult-seal.png', frames: 24, w: 236, h: 186, frameMs: 45, at: 'self', layer: 'under',
-    pivot: [.5, 152 / 186], dy: 27.25, fitCells: 2.1, attach: true,
+    pivot: [.5, 152 / 186], dy: 27.25, fitCells: 3, attach: true,
   },
   'gr-ult-ward': {
     file: 'fx-garrick-ult-ward.png', frames: 24, w: 128, h: 140, frameMs: 45, at: 'target', layer: 'under',
@@ -2687,15 +2691,15 @@ export const FX: Record<string, FxDef> = {
   // 14 px in front of the shield, peak T032 — not enemy damage
   'yz-s1-main': {
     file: 'fx-yuezheng-s1-wall.png', frames: 24, w: 144, h: 144, frameMs: 23, at: 'self', orient: 'flip', on: 'vfx',
-    dx: 81.25, dy: -23.37, fitCells: 1.3, attach: true,
+    dx: 81.25, dy: -23.37, fitCells: 1.65, attach: true,
   },
   'yz-s1-impact': {
     file: 'fx-yuezheng-s1-pulse.png', frames: 20, w: 128, h: 128, frameMs: 20, at: 'self', orient: 'flip', on: 'vfx',
-    dx: 98.75, dy: -23.37, fitCells: 1.25, attach: true,
+    dx: 98.75, dy: -23.37, fitCells: 1.55, attach: true,
   },
   'yz-s1-aura': {
     file: 'fx-yuezheng-s1-guard.png', frames: 24, w: 176, h: 156, frameMs: 40, at: 'self', layer: 'under',
-    pivot: [.5, 128 / 156], dy: 27.25, fitCells: 1.5, attach: true,
+    pivot: [.5, 128 / 156], dy: 27.25, fitCells: 2, attach: true,
   },
   // Yue Zheng S2 Tiger Gate Ram (tools/sprites/yuezheng_s2.py), sync-sheet order at 30 FPS, atlas px: the shield wave
   // rides with Yue Zheng in front of him (pivot = feet; the engine's CHARGE relocation happens at cast start) · the
@@ -2780,22 +2784,26 @@ export const FX: Record<string, FxDef> = {
   // Mountain Seal Bastion: spirals build from charge to contact, then a rising mountain plate and seal.
   'yz-ult-charge': {
     file: 'fx-yuezheng-ult-gather.png', frames: 35, w: 288, h: 220, frameMs: 30, at: 'self',
-    event: 'CHARGE_START', layer: 'under', pivot: [.5, 182 / 220], dy: 27.25, fitCells: 2.5, attach: true,
+    event: 'CHARGE_START', layer: 'under', pivot: [.5, 182 / 220], dy: 27.25, fitCells: 3.1, attach: true,
   },
   'yz-ult-impact': {
-    file: 'fx-yuezheng-ult-mountain.png', frames: 36, w: 384, h: 300, frameMs: 30, at: 'self', on: 'impact',
-    layer: 'under', pivot: [.5, 242 / 300], dy: 27.25, fitCells: 3.8, attach: false,
+    file: 'fx-yuezheng-ult-mountain.png', frames: 36, w: 384, h: 310, frameMs: 30, at: 'self', on: 'impact',
+    layer: 'under', pivot: [.5, 252 / 310], dy: 27.25, fitCells: 5.05, attach: false, onLane: false,
     particles: [{ name: 'dust', colors: [0x8d7847], count: 9 }, { name: 'sparks', colors: [0xf2dda0, 0xc4cf78], count: 12 }],
+  },
+  'yz-ult-wave': {
+    file: 'fx-yuezheng-ult-wave.png', frames: 27, w: 480, h: 232, frameMs: 30, at: 'self', on: 'impact',
+    layer: 'under', pivot: [.5, 163 / 232], dy: 27.25, fitCells: 6.8, attach: false, onLane: false,
   },
   'yz-ult-field-back': {
     file: 'fx-yuezheng-ult-seal-back.png', frames: 24, w: 304, h: 184, frameMs: 40, at: 'self',
     on: 'impact', layer: 'under', delayMs: 320, repeat: 3, fadeOutMs: 380,
-    pivot: [.5, 138 / 184], dy: 27.25, fitCells: 2.8, attach: true,
+    pivot: [.5, 138 / 184], dy: 27.25, fitCells: 3.45, attach: true,
   },
   'yz-ult-field-front': {
     file: 'fx-yuezheng-ult-seal-front.png', frames: 24, w: 304, h: 184, frameMs: 40, at: 'self',
     on: 'impact', delayMs: 320, repeat: 3, fadeOutMs: 380,
-    pivot: [.5, 138 / 184], dy: 27.25, fitCells: 2.8, attach: true,
+    pivot: [.5, 138 / 184], dy: 27.25, fitCells: 3.45, attach: true,
   },
   'yz-ult-ward': {
     file: 'fx-yuezheng-ult-ward.png', frames: 24, w: 128, h: 128, frameMs: 25, at: 'target',

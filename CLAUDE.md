@@ -91,6 +91,8 @@ User iloveimg-compressed_38.zip: new painted Sylvara sheets. The user asked for 
 
 ## Garrick and Yue Zheng bastion VFX — Codex, 2026-12-12
 
+Follow-up 3★ pass requested as a step above Han’s revised visuals. The lion gate and Yue Zheng’s mountain have 5.2 / 5.05-cell canvases, brighter contrasting backlight, and paired 6.8-cell activation waves. The waves play on each actual impact cue. S1 guard crests open in two pieces, and orbiting fragments sit above the status-owned ward rings. Desktop reference and updated captures: `docs/reviews/bastion-vfx/three-star/`.
+
 - S1 guard crests and status-owned ground auras for Garrick's `brace_counter` and Yue Zheng's `taunt_guard`.
 - Garrick's Hold the Gate raises a gold lion fortress from CHARGE_START and pulses at activation (0.80 s). `gate_stance` and `gate_ward` use distinct loops that follow their actual recipients until the statuses expire.
 - Yue Zheng's Mountain Seal Bastion charges from 0.40 s through contact at 1.45 s. The impact raises a gold and jade mountain seal and hands off to a layered fading circle. The existing shield presentation hook draws a crest on teammates when they receive their shields.

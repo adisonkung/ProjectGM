@@ -148,6 +148,58 @@ def place_landmark(frame, art, center, width, rise, opacity):
     frame.alpha_composite(plate, (round(x - width / 2), round(y - height)))
 
 
+def crest_halo(frame, center, rx, ry, phase, palette, opacity):
+    """Backlight the silhouette with a broken halo and moving lance-shaped rays."""
+    rays = canvas(frame.size)
+    draw = ImageDraw.Draw(rays)
+    x, y = center
+    bounds = (x - rx, y - ry, x + rx, y + ry)
+    for offset in (0, 90, 180, 270):
+        angle = offset + phase * 24
+        draw.arc(bounds, angle, angle + 57, fill=rgba(palette.rim, opacity * .72), width=5)
+        draw.arc(bounds, angle + 5, angle + 50, fill=rgba(palette.light, opacity), width=2)
+    for index in range(11):
+        angle = math.pi + math.pi * index / 10
+        sx, sy = math.cos(angle), math.sin(angle)
+        reach = 1.12 + .12 * math.sin(phase * TAU + index)
+        draw.polygon([(x + sx * rx * .65 - 3, y + sy * ry * .65),
+                      (x + sx * rx * reach, y + sy * ry * reach),
+                      (x + sx * rx * .65 + 9, y + sy * ry * .65 + 3)], fill=rgba(palette.rim, opacity * .46))
+    composite_glow(frame, rays, 7)
+
+
+def activation_wave(frame, t, palette, towers):
+    """A broad double wave and staggered pillars of light at skill activation."""
+    center = (240, 163)
+    overlay = canvas(frame.size)
+    draw = ImageDraw.Draw(overlay)
+    for delay, radius in [(0, 205), (.12, 177)]:
+        if t >= delay:
+            travel = clamp((t - delay) / (.80 - delay))
+            # The wave reaches its broadest readable silhouette before it thins off the field.
+            x_radius = 23 + radius * math.sin(travel * math.pi / 2)
+            amount = envelope(travel, .07, .36)
+            ring(draw, center, x_radius, x_radius * .235, TAU * travel, palette, amount, glyphs=delay == 0)
+    rng = random.Random(38)
+    for index in range(19):
+        angle = index * TAU / 19
+        life = clamp((t - (index % 5) * .042) / .58)
+        alpha = envelope(life, .15, .42)
+        reach = 42 + 176 * smooth(life)
+        x = center[0] + math.cos(angle) * reach
+        y = center[1] + math.sin(angle) * reach * .22
+        height = rng.uniform(24, 92) * math.sin(life * math.pi)
+        if towers and index % 3 == 0:
+            draw.polygon([(x - 9, y), (x - 4, y - height), (x, y - height - 8),
+                          (x + 5, y - height), (x + 9, y)], fill=rgba(palette.rim, alpha * .82))
+        elif not towers:
+            slant = math.cos(angle) * 32
+            draw.polygon([(x - 5, y), (x + slant, y - height), (x + 7, y - 4)],
+                         fill=rgba(palette.rim, alpha * .72))
+        draw.line((x, y, x + math.cos(angle) * 10, y - height), fill=rgba(palette.light, alpha), width=2)
+    composite_glow(frame, overlay, 5)
+
+
 def guard_cast(frame, t, palette, center, feet):
     overlay = canvas(frame.size)
     draw = ImageDraw.Draw(overlay)
@@ -163,19 +215,34 @@ def guard_cast(frame, t, palette, center, feet):
     inner = [(x + (px - x) * .77, y + (py - y) * .77) for px, py in points]
     draw.line(inner + [inner[0]], fill=rgba(palette.light, opacity * .68), width=2, joint='curve')
     draw.line([(x - 17, y + 8), (x, y - 13), (x + 17, y + 8)], fill=rgba(palette.light, opacity), width=3)
+    # Side plates open away from the crest and catch a moving bright edge.
+    for sign in (-1, 1):
+        edge = width + 14 * smooth(t / .38)
+        wing = [(x + sign * edge, y - 32), (x + sign * (edge + 12), y - 18),
+                (x + sign * (edge + 10), y + 16), (x + sign * edge, y + 31)]
+        draw.line(wing, fill=rgba(palette.shadow, opacity * .85), width=7)
+        draw.line(wing, fill=rgba(palette.rim, opacity), width=3)
     if feet:
         ring(draw, feet, 77, 21, t * TAU, palette, opacity * .6)
     motes(draw, (x, y + height), t * TAU, 55, 108, palette, opacity, count=14)
     composite_glow(frame, overlay)
 
 
-def guard_loop(frame, t, palette, center, radius, height, opacity):
+def guard_loop(frame, t, palette, center, radius, height, opacity, shards=False):
     overlay = canvas(frame.size)
     draw = ImageDraw.Draw(overlay)
     phase = t * TAU
     ring(draw, center, radius, radius * .29, phase, palette, opacity)
     motes(draw, center, phase, radius * .78, height, palette, opacity, count=15)
     x, y = center
+    if shards:
+        for index in range(6):
+            angle = phase + index * TAU / 6
+            px = x + math.cos(angle) * radius * .84
+            py = y + math.sin(angle) * radius * .27 - 12 - 6 * math.sin(angle * 2)
+            silhouette = [(px - 5, py + 2), (px, py - 8), (px + 5, py), (px, py + 7)]
+            draw.polygon(silhouette, fill=rgba(palette.shadow, opacity), outline=rgba(palette.rim, opacity))
+            draw.line((px, py - 8, px + 5, py), fill=rgba(palette.light, opacity), width=2)
     for groove in range(5):
         angle = phase + TAU * groove / 5
         life = (t + groove / 5) % 1
@@ -190,16 +257,15 @@ def guard_loop(frame, t, palette, center, radius, height, opacity):
 def garrick_gate(frame, t, art):
     center = (180, 234)
     palette = LION
-    rise = smooth((t - .10) / .33)
-    place_landmark(frame, art, center, 304, rise, envelope(t, .40, .59) * .95)
+    rise = smooth((t - .08) / .35)
+    presence = envelope(t, .34, .70)
+    crest_halo(frame, (180, 89), 133, 59, t, palette, presence)
+    place_landmark(frame, art, center, 320, rise, presence)
     overlay = canvas(frame.size)
     draw = ImageDraw.Draw(overlay)
     opacity = envelope(t, .14, .58)
     ring(draw, center, 148, 34, t * TAU, palette, opacity)
     motes(draw, center, t * TAU, 150, 178, palette, opacity)
-    activation = .5 / 1.152
-    if t >= activation:
-        shock(draw, center, clamp((t - activation) / .53), 150, palette, 1)
     composite_glow(frame, overlay, 5)
 
 
@@ -227,12 +293,13 @@ def yue_charge(frame, t):
 
 
 def yue_mountain(frame, t, art):
-    center = (192, 242)
+    center = (192, 252)
     palette = MOUNTAIN
-    place_landmark(frame, art, center, 326, smooth(t / .21), envelope(t, .19, .50) * .95)
+    presence = envelope(t, .115, .60)
+    crest_halo(frame, (192, 113), 143, 72, 1 - t, palette, presence)
+    place_landmark(frame, art, center, 352, smooth(t / .13), presence)
     overlay = canvas(frame.size)
     draw = ImageDraw.Draw(overlay)
-    shock(draw, center, clamp(t * 1.42), 169, palette, .94)
     x, y = center
     flare = envelope(t, .06, .16)
     draw.polygon([(x - 48, y), (x - 8, y - 21), (x, y - 144), (x + 9, y - 21), (x + 48, y), (x, y + 12)],
@@ -264,9 +331,10 @@ def yue_field(frame, t, front):
 def main():
     gate, mountain = plate_halves()
     forge_strip('garrick-s1-brace', (184, 176), 24, lambda f, t: guard_cast(f, t, LION, (92, 83), (92, 145)))
-    forge_strip('garrick-s1-guard', (176, 156), 24, lambda f, t: guard_loop(f, t, LION, (88, 128), 70, 104, .74))
+    forge_strip('garrick-s1-guard', (176, 156), 24, lambda f, t: guard_loop(f, t, LION, (88, 128), 73, 110, .88, shards=True))
     forge_strip('garrick-ult-gate', (360, 280), 36, lambda f, t: garrick_gate(f, t, gate))
-    forge_strip('garrick-ult-seal', (236, 186), 24, lambda f, t: guard_loop(f, t, LION, (118, 152), 102, 134, .58))
+    forge_strip('garrick-ult-wave', (480, 232), 27, lambda f, t: activation_wave(f, t, LION, towers=True))
+    forge_strip('garrick-ult-seal', (236, 186), 24, lambda f, t: guard_loop(f, t, LION, (118, 152), 102, 134, .71, shards=True))
     forge_strip('garrick-ult-ward', (128, 140), 24, lambda f, t: guard_loop(f, t, LION, (64, 113), 46, 93, .52))
     forge_strip('yuezheng-s1-wall', (144, 144), 24, lambda f, t: guard_cast(f, t, MOUNTAIN, (72, 72), None))
 
@@ -277,9 +345,10 @@ def main():
         composite_glow(frame, overlay)
 
     forge_strip('yuezheng-s1-pulse', (128, 128), 20, shield_flash)
-    forge_strip('yuezheng-s1-guard', (176, 156), 24, lambda f, t: guard_loop(f, t, MOUNTAIN, (88, 128), 70, 100, .73))
+    forge_strip('yuezheng-s1-guard', (176, 156), 24, lambda f, t: guard_loop(f, t, MOUNTAIN, (88, 128), 73, 108, .88, shards=True))
     forge_strip('yuezheng-ult-gather', (288, 220), 35, yue_charge)
-    forge_strip('yuezheng-ult-mountain', (384, 300), 36, lambda f, t: yue_mountain(f, t, mountain))
+    forge_strip('yuezheng-ult-mountain', (384, 310), 36, lambda f, t: yue_mountain(f, t, mountain))
+    forge_strip('yuezheng-ult-wave', (480, 232), 27, lambda f, t: activation_wave(f, t, MOUNTAIN, towers=False))
     forge_strip('yuezheng-ult-seal-back', (304, 184), 24, lambda f, t: yue_field(f, t, False))
     forge_strip('yuezheng-ult-seal-front', (304, 184), 24, lambda f, t: yue_field(f, t, True))
     forge_strip('yuezheng-ult-ward', (128, 128), 24, lambda f, t: guard_cast(f, t, MOUNTAIN, (64, 59), None))

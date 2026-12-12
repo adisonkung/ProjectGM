@@ -154,7 +154,7 @@ describe('Yue Zheng (3★ Tank, painted motions)', () => {
     expect(400 + fxDuration('yz-ult-charge')).toBe(1450);
     expect(animEvents('hero-yuezheng.png', 'ult').some(x => x.event === 'VFX_SPAWN')).toBeFalse();
     expect(fxFor('hero-yuezheng.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['yz-ult-charge']);
-    expect(fxFor('hero-yuezheng.png', 'ult', { on: 'impact' })).toEqual(['yz-ult-impact', 'yz-ult-field-back', 'yz-ult-field-front']);
+    expect(fxFor('hero-yuezheng.png', 'ult', { on: 'impact' })).toEqual(['yz-ult-impact', 'yz-ult-wave', 'yz-ult-field-back', 'yz-ult-field-front']);
     expect(fxDuration('yz-ult-field-back')).toBeGreaterThan(3000);
     expect(HERO_BY_ID['yuezheng']).toEqual(jasmine.objectContaining({ cls: 'tank', star: 3, sprite: 'hero-yuezheng.png' }));
   });
