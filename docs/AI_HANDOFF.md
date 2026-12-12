@@ -1,5 +1,13 @@
 # Current Development State
 
+## Kael · Ultimate charge — Codex, 2026-12-13
+
+Branch `wip/codex-kael-ult-charge` starts from the verified `origin/master` base `05fd4b1e`. Only the charge art and its playback changed. The first slash trail still begins at 860 ms and the X wave launches at 1400 ms.
+
+- Rebuild the two strips with `python3 tools/sprites/kael_ult_charge.py` after any legacy Kael Ult bake, then run `npm run sprites:optimize`.
+- `kl-ult-charge` runs behind Kael from 260 ms. The foreground `kl-ult-orbit` starts 90 ms later and repeats twice before fading. The binding and timing checks live in `ashen-vanguard.spec.ts` and `fx-clip.spec.ts`.
+- [Review the desktop Pixi capture](reviews/kael-charge/kael-charge.mp4) at full speed followed by a quarter-speed replay of the charge.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

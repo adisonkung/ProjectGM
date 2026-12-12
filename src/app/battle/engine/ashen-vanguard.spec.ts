@@ -63,7 +63,7 @@ describe('Kael (3★ Fighter, base sheet + kit)', () => {
     expect(at('VFX_SPAWN')).toEqual([1400]);
     expect(at('DAMAGE')).toEqual([1400]);
     expect(at('RECOVERY_START')).toEqual([1560]);
-    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['kl-ult-charge']);
+    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['kl-ult-charge', 'kl-ult-orbit']);
     expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 0 })).toEqual(['kl-ult-slash1']);
     expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 1 })).toEqual([]);
     expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['kl-ult-slam', 'kl-ult-xwave']);

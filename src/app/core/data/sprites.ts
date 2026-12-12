@@ -979,7 +979,7 @@ export const SHEETS: Record<string, SheetDef> = {
     },
     fx: {
       skill: ['kl-s1-impact'], skill2: ['kl-s2-impact1', 'kl-s2-impact2'],
-      ult: ['kl-ult-charge', 'kl-ult-slash1', 'kl-ult-slam', 'kl-ult-xwave', 'kl-ult-impact'],
+      ult: ['kl-ult-charge', 'kl-ult-orbit', 'kl-ult-slash1', 'kl-ult-slam', 'kl-ult-xwave', 'kl-ult-impact'],
     },
   },
   'hero-linxue.png': {
@@ -2095,11 +2095,6 @@ export const FX: Record<string, FxDef> = {
     on: 'impact', hitIndex: 1, dx: -12.5, dy: 27.25, scale: 1 / 1.5,
     pivot: [0.481, 0.981],
   },
-  // Kael Ult Ashen Rupture (tools/sprites/kael_ult.py, every layer with an ember bloom — user 2026-10: bigger, an
-  // ultimate): the charge vortex behind him from CHARGE_START (30 FPS, ~2.4 × his width, its biggest frame held still
-  // through the held F6 — user 2026-10, drawn into the sword on the cut) · the ground wave from VFX_SPAWN (30 FPS strip, ~1.9 × his height, its travel along
-  // the front line baked in at the kit's 7 cells/s — leading edge reaches cell k at (k − 0.5) / 7 s, when that cell's
-  // damage resolves) · a burst (~1.6 × body) on every unit each collision hit (one impact event per cell)
   // Draeven S1 Blood Debt (user 2026-10-26, tools/sprites/draeven_s1_vfx.py, magenta-keyed, frames cut by connected
   // pieces so nothing is clipped; baked at 2 × atlas px, scale 1/3 = 1 atlas px, 80 atlas px = 1 cell). No Taunt
   // Activation (user: too fast — start straight on the loop).
@@ -2165,10 +2160,18 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-draeven-ult-dominion.png', frames: 8, w: 222, h: 283, frameMs: 100, delayMs: 600, at: 'self',
     layer: 'under', pivot: [0.5, 0.788], dy: 27.25, scale: 1 / 3,
   },
+  // Kael Ashen Rupture (tools/sprites/kael_ult_charge.py). The back pass feeds the blade
+  // from CHARGE_START until the first painted arc at STRIKE_START + 60 ms.
   'kl-ult-charge': {
     particles: ['ember-rise'],
-    file: 'fx-kael-ult-charge.png', frames: 30, w: 232, h: 268, frameMs: 20, at: 'self', orient: 'flip',
-    event: 'CHARGE_START', layer: 'under', pivot: [0.5007, 0.9395], dy: 27.25, scale: 1 / 1.15, blend: 'add',
+    file: 'fx-kael-ult-charge.png', frames: 36, w: 304, h: 320, frameMs: 1000 / 60, at: 'self', orient: 'flip',
+    event: 'CHARGE_START', layer: 'under', pivot: [0.5, 278 / 320], dy: 27.25, fitCells: 304 / 80, blend: 'add', attach: true,
+  },
+  // Two 225 ms circuits during the held pose (350–800 ms). Fade as the sword moves.
+  'kl-ult-orbit': {
+    file: 'fx-kael-ult-orbit.png', frames: 15, w: 244, h: 182, frameMs: 15, at: 'self', orient: 'flip',
+    event: 'CHARGE_START', delayMs: 90, repeat: 2, fadeOutMs: 60, pivot: [0.5, 146 / 182], dy: 27.25,
+    fitCells: 244 / 80, blend: 'add', attach: true,
   },
   // the X wave's launch: the S1 impact burst at the blade as it passes the front (VFX_SPAWN), under the X
   'kl-ult-slam': { onLane: true,
