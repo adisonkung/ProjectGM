@@ -553,7 +553,7 @@ export const SHEETS: Record<string, SheetDef> = {
       skill2: { row: 6, frames: 25, ms: 50,
         events: { CAST_START: 0, STRIKE_START: 7, DAMAGE: [8, 13, 18], IMPACT: [8, 13, 18], RECOVERY_START: 19 } },
       // User 2026-10-21: prepare during the reverse retreat; charge immediately at its800ms end.
-      // F10 silence is exactly300ms; recovery and the12-frame final Impact run independently.
+      // F10 silence is exactly 300 ms. Recovery and the 12-frame final impact run independently.
       ult: { row: 7, frames: 17, ms: 50, seq: Array.from({ length: 17 }, (_, i) => i),
         steps: [450, ...Array(6).fill(50), 2570, 150, 300, ...Array(7).fill(50)],
         opacity: [[0,1],[.319999/.45,1],[.32/.45,0],[.399999/.45,0],[.4/.45,.12],[6.4,1],
@@ -564,9 +564,9 @@ export const SHEETS: Record<string, SheetDef> = {
     },
     sequenceFx: { ult: [
       { at: 0, names: ['vn-ult-retreat'], role: 'retreat', freezeAtStart: true,
-        track: { durationMs: 400, frames: [[0,0],[80,1],[160,2],[240,3],[320,4]], alpha: [[0,1],[400,1]] } },
+        track: { durationMs: 400, alpha: [[0,1],[400,1]] } },
       { at: .4, names: ['vn-ult-retreat'], role: 'retreat', freezeAtStart: true,
-        track: { durationMs: 400, frames: [[0,4],[80,3],[160,2],[240,1],[320,0]], alpha: [[0,1],[400,1]] } },
+        track: { durationMs: 400, frames: Array.from({ length: 10 }, (_, i): [number, number] => [40*i, 9-i]), alpha: [[0,1],[400,1]] } },
       { at: .8, names: ['vn-ult-charge'], role: 'charge', track: { durationMs: 240, alpha: [[0,1],[240,1]] } },
       { at: 1.04, names: ['vn-ult-loop'], role: 'charge', track: { durationMs: 480, alpha: [[0,1],[480,1]] } },
       { at: 1.52, names: ['vn-ult-vanish'], role: 'vanish', track: { durationMs: 400, alpha: [[0,1],[400,1]] } },
@@ -584,7 +584,6 @@ export const SHEETS: Record<string, SheetDef> = {
           trails: Array.from({length:5},(_,n)=>`vn-ult-dash-${n+1}`) },
       })),
       { at: 1.92, names: ['vn-ult-cuts'], role: 'cut', track: { durationMs: 2410,
-        frames: [[0,0],[180,1],[360,2],[580,3],[820,4],[1050,5]],
         alpha: [[0,.92],[120,.66],[1050,.83],[2009,.83],[2010,1],[2050,.78],[2210,.34],[2330,.07],[2410,0]],
       } },
       { at: 3.32, names: ['vn-ult-return-full'], variants: { short: ['vn-ult-return-short'] }, role: 'return',
@@ -1728,64 +1727,60 @@ export const FX: Record<string, FxDef> = {
     at: 'self', fitCells: 1.6, dy: -75, delayMs: 350 },
 
   // V5 supplied retreat, six accumulated states and five whole ribbons (runtime reveal).
-  'vn-ult-retreat': { ground: [203,204,204,205,205], file: 'fx-vaelric-ult-retreat.png', frames: 5, w: 204, h: 220,
-    frameMs: 80, at: 'self', scale: .6, pivot: [.5,208/220], dy: 27.25, pixelated: true, attach: true },
-  'vn-ult-cuts': { file: 'fx-vaelric-ult-cuts.png', frames: 6, w: 256, h: 400,
-    frameMs: 180, at: 'target', scale: .4, pivot: [.5,.5], dy: -18, pixelated: true, attach: true },
+  // Phantom Crossing and Funeral of a Thousand Cuts (tools/sprites/phantom_dominion.py).
+  // The retreat reverses on the second cue. All charge phases share one ground pivot.
+  'vn-ult-retreat': { file: 'fx-vaelric-ult-retreat.png', frames: 10, w: 228, h: 216,
+    frameMs: 40, at: 'self', fitCells: 2.48, pivot: [.5, 181/216], dy: 27.25, attach: true },
+  'vn-ult-cuts': { file: 'fx-vaelric-ult-cuts.png', frames: 60, w: 252, h: 240,
+    frameMs: 40, at: 'target', fitCells: 2.95, pivot: [.5,.5], dy: -18, attach: true },
   ...Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`vn-ult-dash-${i+1}`, {
-    file: `fx-vaelric-ult-dash-${i+1}.png`, frames: 1, w: 560, h: 64, frameMs: 120,
+    file: `fx-vaelric-ult-dash-${i+1}.png`, frames: 8, w: 232, h: 78, frameMs: 30, repeat: 11,
     at: 'target' as const, fitCells: 2/(1-.05625), pivot: [.05625,.5] as [number,number],
-    dy: -18, pixelated: true, attach: true,
+    dy: -18, attach: true,
   }])),
-  // Reuse original strips as held runtime layers; no new/baked artwork.
-  'vn-ult-cut': { file: 'fx-vaelric-s1-impact.png', frames: 1, from: 3, stripFrames: 8,
-    w: 96, h: 255, frameMs: 40, at: 'target', scale: .34, pixelated: true,
-    pivot: [.5,.5200276243], dy: -22.125, attach: true },
-  'vn-ult-residual': { file: 'fx-vaelric-ult-vanish.png', frames: 1, from: 8, stripFrames: 10,
-    w: 238, h: 201, frameMs: 80, at: 'target', scale: .22, pixelated: true,
-    pivot: [.5,.5], attach: true, blend: 'add' },
-  'vn-ult-aura': { file: 'fx-vaelric-ult-vanish.png', frames: 1, from: 3, stripFrames: 10,
-    w: 238, h: 201, frameMs: 80, at: 'target', scale: .68, pixelated: true,
-    pivot: [.5,0.8606965174129353], dy: 27.25, attach: true, layer: 'under' },
-  // Reuse the approved Crimson Vanish tail for a short reappearance flash; review both frame ranges.
-  'vn-ult-return-full': { ground: [174,172,174,172,173,173,173,173,174,173], file: 'fx-vaelric-ult-vanish.png', frames: 3, stripFrames: 10, from: 7,
-    w: 238, h: 201, frameMs: 80, at: 'self', scale: .62, pixelated: true,
-    pivot: [.5,0.8606965174129353], dy: 28.5, attach: true },
-  'vn-ult-return-short': { ground: [174,172,174,172,173,173,173,173,174,173], file: 'fx-vaelric-ult-vanish.png', frames: 2, stripFrames: 10, from: 8,
-    w: 238, h: 201, frameMs: 80, at: 'self', scale: .62, pixelated: true,
-    pivot: [.5,0.8606965174129353], dy: 28.5, attach: true },
-  'vn-ult-charge': { ground: [174,172,174,172,173,173,173,173,174,173], file: 'fx-vaelric-ult-vanish.png', frames: 3, stripFrames: 10, from: 0,
-    w: 238, h: 201, frameMs: 80, at: 'self', scale: .6, pivot: [.5, 0.8606965174129353], dy: 28.5, attach: true },
-  'vn-ult-loop': { ground: [174,172,174,172,173,173,173,173,174,173], file: 'fx-vaelric-ult-vanish.png', frames: 2, stripFrames: 10, from: 3, repeat: 2,
-    w: 238, h: 201, frameMs: 120, at: 'self', scale: .6, pivot: [.5, 0.8606965174129353], dy: 28.5, attach: true },
-  'vn-ult-vanish': { ground: [174,172,174,172,173,173,173,173,174,173], file: 'fx-vaelric-ult-vanish.png', frames: 5, stripFrames: 10, from: 5,
-    w: 238, h: 201, frameMs: 80, at: 'self', scale: .6, pivot: [.5, 0.8606965174129353], dy: 28.5, attach: true },
-  'vn-ult-impact': { ground: [211,211,212,211,211,211,211,212,209,212,211,211], file: 'fx-vaelric-ult-impact.png', frames: 12,
-    w: 308, h: 248, frameMs: 40, at: 'target', scale: .8, pivot: [.5, 0.8508064516129032], dy: 28.5, attach: true },
+  'vn-ult-cut': { file: 'fx-vaelric-s1-impact.png', frames: 1, from: 5, stripFrames: 16,
+    w: 154, h: 184, frameMs: 40, at: 'target', fitCells: 1.28, pivot: [.5,.5], dy: -22.125, attach: true },
+  'vn-ult-residual': { file: 'fx-vaelric-ult-vanish.png', frames: 6, from: 28, stripFrames: 34,
+    w: 250, h: 212, frameMs: 60, at: 'target', fitCells: 1.66, pivot: [.5,.5], attach: true, blend: 'add' },
+  'vn-ult-aura': { file: 'fx-vaelric-ult-vanish.png', frames: 12, from: 6, stripFrames: 34, repeat: 6,
+    w: 250, h: 212, frameMs: 40, at: 'target', fitCells: 2.95,
+    pivot: [.5,174/212], dy: 27.25, attach: true, layer: 'under' },
+  'vn-ult-return-full': { file: 'fx-vaelric-ult-vanish.png', frames: 6, stripFrames: 34, from: 28,
+    w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true },
+  'vn-ult-return-short': { file: 'fx-vaelric-ult-vanish.png', frames: 4, stripFrames: 34, from: 30,
+    w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true },
+  'vn-ult-charge': { file: 'fx-vaelric-ult-vanish.png', frames: 6, stripFrames: 34, from: 0,
+    w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true, layer: 'under' },
+  'vn-ult-loop': { file: 'fx-vaelric-ult-vanish.png', frames: 12, stripFrames: 34, from: 6,
+    w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true, layer: 'under' },
+  'vn-ult-vanish': { file: 'fx-vaelric-ult-vanish.png', frames: 10, stripFrames: 34, from: 18,
+    w: 250, h: 212, frameMs: 40, at: 'self', fitCells: 2.7, pivot: [.5,174/212], dy: 27.25, attach: true },
+  'vn-ult-impact': { file: 'fx-vaelric-ult-impact.png', frames: 12,
+    w: 308, h: 248, frameMs: 40, at: 'target', scale: .8, pivot: [.5, 208/248], dy: 27.25, attach: true },
   ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`vn-ult-phantom-${i + 1}`, {
     file: `fx-vaelric-ult-phantom-${i + 1}.png`, frames: 1, w: 300, h: 220,
     frameMs: 80, fadeOutMs: 40, at: 'target' as const, scale: 2/3,
     pivot: [.5, 190/220] as [number, number], dy: 27.25, attach: true,
   }])),
 
-  // Content-cut s2.zip poses with transparent gutters; preserve reviewed world pixels-per-cell while restoring full extents.
-  'vn-s2-impact-1': { file: 'fx-vaelric-s2-impact-1.png', frames: 8, w: 197, h: 145, frameMs: 1000 / 24,
+  // Three moving cuts on one locked rectangle. The 250 ms beat overlaps the fading tail.
+  'vn-s2-impact-1': { file: 'fx-vaelric-s2-impact-1.png', frames: 16, w: 276, h: 184, frameMs: 25,
     at: 'self', groundArea: 'FRONT_RECT_2X3', on: 'impact', hitIndex: 0, attach: false, orient: 'flip',
-    pivot: [0.5, 120 / 145], fitCells: 197 * 2.25 / 126, dy: 27.25 },
-  'vn-s2-impact-2': { file: 'fx-vaelric-s2-impact-2.png', frames: 8, w: 197, h: 145, frameMs: 1000 / 24,
+    pivot: [0.5, 120 / 184], fitCells: 3.68, dy: 27.25 },
+  'vn-s2-impact-2': { file: 'fx-vaelric-s2-impact-2.png', frames: 16, w: 276, h: 184, frameMs: 25,
     at: 'self', groundArea: 'FRONT_RECT_2X3', on: 'impact', hitIndex: 1, attach: false, orient: 'flip',
-    pivot: [0.5, 120 / 145], fitCells: 197 * 2.25 / 126, dy: 27.25 },
-  'vn-s2-impact-3': { file: 'fx-vaelric-s2-impact-3.png', frames: 8, w: 197, h: 145, frameMs: 1000 / 24,
+    pivot: [0.5, 120 / 184], fitCells: 3.68, dy: 27.25 },
+  'vn-s2-impact-3': { file: 'fx-vaelric-s2-impact-3.png', frames: 16, w: 276, h: 184, frameMs: 25,
     at: 'self', groundArea: 'FRONT_RECT_2X3', on: 'impact', hitIndex: 2, attach: false, orient: 'flip',
-    pivot: [0.5, 120 / 145], fitCells: 197 * 2.25 / 126, dy: 27.25 },
-  // Supplied s1.zip: event-owned Main/Loop end on actual dash arrival.
-  'vn-s1-main': { file: 'fx-vaelric-s1-main.png', frames: 8, w: 131, h: 350, frameMs: 12.5,
-    at: 'self', dy: -22.125, pivot: [0.5, 0.4716850829], scale: 1 / 1.5, attach: true },
-  'vn-s1-loop': { file: 'fx-vaelric-s1-loop.png', frames: 8, w: 104, h: 277, frameMs: 25,
-    at: 'self', dy: -22.125, pivot: [0.5, 0.4806629834], scale: 1 / 1.5, attach: true },
-  'vn-s1-impact': { file: 'fx-vaelric-s1-impact.png', frames: 8, w: 96, h: 255, frameMs: 40,
+    pivot: [0.5, 120 / 184], fitCells: 3.68, dy: 27.25 },
+  // Attached raven wake ends at DASH_END. Each recipient gets one three-stroke burst.
+  'vn-s1-main': { file: 'fx-vaelric-s1-main.png', frames: 8, w: 160, h: 164, frameMs: 20,
+    at: 'self', dy: -22.125, fitCells: 1.8, attach: true },
+  'vn-s1-loop': { file: 'fx-vaelric-s1-loop.png', frames: 12, w: 262, h: 177, frameMs: 25,
+    at: 'self', dy: -22.125, pivot: [.7,.5], fitCells: 2.85, attach: true },
+  'vn-s1-impact': { file: 'fx-vaelric-s1-impact.png', frames: 16, w: 154, h: 184, frameMs: 25,
     at: 'target', on: 'impact', hitIndex: 0, perHit: 'all', hitsOnly: true, dy: -22.125,
-    pivot: [0.5, 0.5200276243], scale: 1 / 1.5, attach: true, orient: 'flip' },
+    fitCells: 1.68, attach: true, orient: 'flip' },
   'el-ult-charge': { file: 'fx-elira-ult-charge.png', frames: 10, w: 112, h: 157, frameMs: 40,
     at: 'self', event: 'CHARGE_START', pivot: [0.5, 0.89172], dy: 27.25, fitCells: 1.5, orient: 'flip', layer: 'under' },
   'el-ult-main': { file: 'fx-elira-ult-main.png', frames: 8, w: 520, h: 440, frameMs: 100,
@@ -2100,70 +2095,46 @@ export const FX: Record<string, FxDef> = {
   // through the held F6 — user 2026-10, drawn into the sword on the cut) · the ground wave from VFX_SPAWN (30 FPS strip, ~1.9 × his height, its travel along
   // the front line baked in at the kit's 7 cells/s — leading edge reaches cell k at (k − 0.5) / 7 s, when that cell's
   // damage resolves) · a burst (~1.6 × body) on every unit each collision hit (one impact event per cell)
-  // Draeven S1 Blood Debt (user 2026-10-26, tools/sprites/draeven_s1_vfx.py, magenta-keyed, frames cut by connected
-  // pieces so nothing is clipped; baked at 2 × atlas px, scale 1/3 = 1 atlas px, 80 atlas px = 1 cell). No Taunt
-  // Activation (user: too fast — start straight on the loop).
-  // Taunt Loop from the moment the skill starts (review 2): one cycle as a cast FX (8 × 85.5 ms = 0.684 s = CAST_START
-  // → the taunt at F12), then the status-owned loop (statusFx) takes over at frame 0 — seamless, and it lives exactly
-  // as long as Blood Debt · ring ~1.3 cells on his ground pivot (feet dy 27.25 %) · behind him
+  // Draeven (tools/sprites/phantom_dominion.py). One 684 ms orbit before Blood Debt owns the loop.
   'dr-s1-loop-lead': {
-    file: 'fx-draeven-s1-loop.png', frames: 8, w: 230, h: 219, frameMs: 85.5, at: 'self', on: 'cast', attach: true,
-    layer: 'under', pivot: [0.5, 0.8356], dy: 27.25, scale: 1 / 3,
+    file: 'fx-draeven-s1-loop.png', frames: 19, w: 222, h: 208, frameMs: 36, at: 'self', on: 'cast', attach: true,
+    layer: 'under', pivot: [.5, 168/208], dy: 27.25, fitCells: 2.16,
   },
   'dr-s1-loop': {
-    file: 'fx-draeven-s1-loop.png', frames: 8, w: 230, h: 219, frameMs: 85.5, at: 'self',
-    layer: 'under', pivot: [0.5, 0.8356], dy: 27.25, scale: 1 / 3,
+    file: 'fx-draeven-s1-loop.png', frames: 19, w: 222, h: 208, frameMs: 36, at: 'self',
+    layer: 'under', pivot: [.5, 168/208], dy: 27.25, fitCells: 2.16,
   },
-  // Crimson Spike Eruption (Blood Reprisal): from the threshold hit (`retaliateStart`) · source speed 40 ms per key
-  // with the biggest spikes (f5) held 160 ms — 11 frames: f1–f4 0–0.16 s, f5 0.16–0.32 s = the eruption's damage +
-  // heal at its start (retaliation.delay 0.16), f6–f8 to 0.44 s + 150 ms fade (review 2: punchier, a little smaller)
-  // · burst core on his body centre (atlas 141, 118 → dx −4 px, dy −37 px from the feet) · ~2.25 cells · in front
+  // Counter burst grows for five frames before the 160 ms retaliation hit.
   'dr-s1-eruption': {
-    file: 'fx-draeven-s1-eruption.png', frames: 11, w: 372, h: 362, frameMs: 40, fadeOutMs: 150, at: 'self',
-    orient: 'flip', pivot: [0.5, 0.7597], dx: -4 * 1.25, dy: 27.25 - 37 * 1.25, scale: 1 / 3,
+    file: 'fx-draeven-s1-eruption.png', frames: 20, w: 302, h: 274, frameMs: 32, at: 'self',
+    orient: 'flip', pivot: [.5, 209/274], dy: 27.25, fitCells: 2.86,
   },
-  // Draeven S2 Sovereign's Reprisal (user 2026-10-26, tools/sprites/draeven_s2_vfx.py, magenta-keyed; no impact VFX)
-  // Charge: from 0.05 s of the cast, 8 × 81.25 ms build to the end of the F12 hold (0.70 s, peak f7 ~0.6 s), fades 220 ms as the
-  // sword swings · ring ~1.4 cells on his ground pivot, the crimson swirl over him
   'dr-s2-charge': {
-    file: 'fx-draeven-s2-charge.png', frames: 8, w: 260, h: 231, frameMs: 81.25, delayMs: 50, fadeOutMs: 220,
-    at: 'self', on: 'cast', attach: true, orient: 'flip', pivot: [0.5, 0.8745], dy: 27.25, scale: 1 / 3,
+    file: 'fx-draeven-s2-charge.png', frames: 20, w: 226, h: 232, frameMs: 32.5, delayMs: 50, fadeOutMs: 180,
+    at: 'self', on: 'cast', attach: true, layer: 'under', orient: 'flip', pivot: [.5, 183/232], dy: 27.25, fitCells: 2.24,
   },
-  // Main Crimson Wave: VFX_SPAWN = the release / DAMAGE (0.98 s): F1 already at max size, then it shrinks away IN PLACE
-  // (no travel) · review 2: ONE cell ahead — centred on the middle of the front cell, F1 two cells tall (half of the
-  // lanes above and below = the damage column up / front / down) · review 3: 2.4 cells tall, the biggest slash F1
-  // held 3 frames · 10 × 37.5 ms (F1 0–0.11 s, decay to 0.375 s) + 200 ms fade · pivot = his feet
+  // The wave is fully extended at VFX_SPAWN, fixed one cell forward through its decay.
   'dr-s2-wave': { onLane: true,
-    file: 'fx-draeven-s2-wave.png', frames: 10, w: 362, h: 395, frameMs: 37.5, fadeOutMs: 200, at: 'self',
-    event: 'VFX_SPAWN', attach: false, orient: 'flip', pivot: [0.058, 0.6101], dy: 27.25, scale: 1 / 3,
+    file: 'fx-draeven-s2-wave.png', frames: 18, w: 256, h: 316, frameMs: 32, at: 'self',
+    event: 'VFX_SPAWN', attach: false, orient: 'flip', pivot: [42/256, 202/316], dy: 27.25, fitCells: 2.56,
   },
-  // Draeven Ult Blood Dominion (user 2026-10-26, tools/sprites/draeven_ult_vfx.py, magenta-keyed, baked at 2 × atlas px)
-  // Body Charge Aura (review: from the moment the ultimate starts): cast FX, f1–f8 build once (0.40 s) then breathes
-  // 8 7 6 5 6 7 8 … slower and smooth (100 ms per key with a cross-faded in-between, baked) until the Final Impact — 22 × 50 ms = 1.10 s = DAMAGE, then gone (60 ms fade) · crimson-black
-  // aura around him, ring ~1.35 cells on the ground pivot · behind him so he stays clearly visible
   'dr-ult-body': {
-    file: 'fx-draeven-ult-body.png', frames: 22, w: 228, h: 275, frameMs: 50, fadeOutMs: 60, at: 'self',
-    on: 'cast', attach: true, layer: 'under', pivot: [0.5, 0.8873], dy: 27.25, scale: 1 / 3,
+    file: 'fx-draeven-ult-body.png', frames: 33, w: 308, h: 318, frameMs: 100/3, fadeOutMs: 60, at: 'self',
+    on: 'cast', attach: true, layer: 'under', pivot: [.5, 256/318], dy: 27.25, fitCells: 3.08,
   },
-  // Sword Charge: 0.65 s (CHARGE_START + 50 ms), 8 × 37.5 ms build to the strike + 150 ms fade into the swing · aura coil
-  // only (no sword drawn), its long axis turned onto the blade of the hold pose and centred on it (atlas 147, 63.5 →
-  // feet 145, 155: dx 2 px, dy −91.5 px) · over the real sword
+  // Centre the coil on the blade of the held pose until STRIKE_START.
   'dr-ult-sword': {
-    file: 'fx-draeven-ult-sword.png', frames: 8, w: 156, h: 88, frameMs: 37.5, delayMs: 50, fadeOutMs: 150, at: 'self',
-    event: 'CHARGE_START', attach: true, orient: 'flip', pivot: [0.5, 0.5], dx: 2.5, dy: 27.25 - 91.5 * 1.25, scale: 1 / 3,
+    file: 'fx-draeven-ult-sword.png', frames: 12, w: 190, h: 112, frameMs: 25, delayMs: 50, fadeOutMs: 150, at: 'self',
+    event: 'CHARGE_START', attach: true, orient: 'flip', pivot: [.5,.5], dx: 2.5, dy: 27.25 - 91.5 * 1.25, fitCells: 1.42,
   },
-  // Final Impact Burst: DAMAGE / IMPACT 1.10 s (sword hits the ground) — F1 at max size at once (no build-up), F1–F3 to
-  // 1.30 s, decay F4–F6 to 1.55 s, residual F7–F8 to 1.80 s (14 × 50 ms baked) + 100 ms fade · ground detonation
-  // centred on the 2 × 3 area ahead (1.5 cells forward, on the ground), F1 spread ~2.6 cells · in front
   'dr-ult-impact': { onLane: true,
-    file: 'fx-draeven-ult-impact.png', frames: 14, w: 446, h: 535, frameMs: 50, fadeOutMs: 100, at: 'self',
-    attach: false, orient: 'flip', pivot: [0.5, 0.871], dx: 150, dy: 27.25, scale: 1 / 3,
+    file: 'fx-draeven-ult-impact.png', frames: 25, w: 380, h: 365, frameMs: 32, at: 'self',
+    attach: false, orient: 'flip', pivot: [.5, 284/365], dx: 150, dy: 27.25, fitCells: 3.87,
   },
-  // Blood Dominion loop: owned by the sovereign_dominion status (statusFx), shows 0.6 s after it lands (1.70 s, after the
-  // impact) and loops 8 × 100 ms while the buff lasts · ring ~1.3 cells on his ground pivot · behind him
+  // The crown joins Blood Debt 600 ms after the slam and stays for the actual buff.
   'dr-ult-dominion': {
-    file: 'fx-draeven-ult-dominion.png', frames: 8, w: 222, h: 283, frameMs: 100, delayMs: 600, at: 'self',
-    layer: 'under', pivot: [0.5, 0.788], dy: 27.25, scale: 1 / 3,
+    file: 'fx-draeven-ult-dominion.png', frames: 32, w: 256, h: 236, frameMs: 40, delayMs: 600, at: 'self',
+    layer: 'under', pivot: [.5, 198/236], dy: 27.25, fitCells: 2.45,
   },
   'kl-ult-charge': {
     particles: ['ember-rise'],

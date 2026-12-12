@@ -1,0 +1,619 @@
+[
+  {
+    "hero": "vaelric",
+    "action": "skill",
+    "time": 435,
+    "actor": {
+      "r": 1,
+      "c": 6,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 25 key poses (choreographed) = 1.11 s",
+      "CAST_START",
+      "DASH_START",
+      "MARK 2"
+    ],
+    "fx": [
+      "vn-s1-main",
+      "vn-s1-loop"
+    ],
+    "visible": [
+      "vn-s1-loop"
+    ]
+  },
+  {
+    "hero": "vaelric",
+    "action": "skill",
+    "time": 715,
+    "actor": {
+      "r": 1,
+      "c": 8,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 25 key poses (choreographed) = 1.11 s",
+      "CAST_START",
+      "DASH_START",
+      "MARK 2",
+      "MARK 3",
+      "DASH_END",
+      "DAMAGE",
+      "IMPACT",
+      "DAMAGE",
+      "IMPACT",
+      "DAMAGE",
+      "IMPACT"
+    ],
+    "fx": [
+      "vn-s1-impact",
+      "vn-s1-impact"
+    ],
+    "visible": [
+      "vn-s1-impact",
+      "vn-s1-impact"
+    ]
+  },
+  {
+    "hero": "vaelric",
+    "action": "skill2",
+    "time": 475,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 25 frames × 50 ms = 1.25 s",
+      "CAST_START",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT"
+    ],
+    "fx": [
+      "vn-s2-impact-1"
+    ],
+    "visible": [
+      "vn-s2-impact-1"
+    ]
+  },
+  {
+    "hero": "vaelric",
+    "action": "skill2",
+    "time": 738,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 25 frames × 50 ms = 1.25 s",
+      "CAST_START",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "DAMAGE",
+      "IMPACT"
+    ],
+    "fx": [
+      "vn-s2-impact-1",
+      "vn-s2-impact-2"
+    ],
+    "visible": [
+      "vn-s2-impact-2"
+    ]
+  },
+  {
+    "hero": "vaelric",
+    "action": "skill2",
+    "time": 995,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 25 frames × 50 ms = 1.25 s",
+      "CAST_START",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "DAMAGE",
+      "IMPACT",
+      "DAMAGE",
+      "curse_mark → 2 (applied)",
+      "curse_mark → 3 (applied)",
+      "IMPACT",
+      "RECOVERY_START"
+    ],
+    "fx": [
+      "vn-s2-impact-2",
+      "vn-s2-impact-3"
+    ],
+    "visible": [
+      "vn-s2-impact-3"
+    ]
+  },
+  {
+    "hero": "vaelric",
+    "action": "ult",
+    "time": 255,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 17 key poses (choreographed) = 4.12 s",
+      "CAST_START"
+    ],
+    "fx": [
+      "vn-ult-retreat",
+      "vn-ult-retreat",
+      "vn-ult-charge",
+      "vn-ult-loop",
+      "vn-ult-vanish",
+      "vn-ult-aura",
+      "vn-ult-phantom-5",
+      "vn-ult-phantom-5",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-4",
+      "vn-ult-phantom-4",
+      "vn-ult-dash-1",
+      "vn-ult-phantom-2",
+      "vn-ult-phantom-2",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-6",
+      "vn-ult-phantom-6",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-1",
+      "vn-ult-phantom-1",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-3",
+      "vn-ult-phantom-3",
+      "vn-ult-dash-2",
+      "vn-ult-cuts",
+      "vn-ult-return-full",
+      "vn-ult-impact",
+      "vn-ult-residual",
+      "vn-ult-residual",
+      "vn-ult-residual"
+    ],
+    "visible": [
+      "vn-ult-retreat"
+    ]
+  },
+  {
+    "hero": "vaelric",
+    "action": "ult",
+    "time": 1270,
+    "actor": {
+      "r": 1,
+      "c": 4,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 17 key poses (choreographed) = 4.12 s",
+      "CAST_START",
+      "BLINK",
+      "VANISH_START",
+      "REAPPEAR_START",
+      "CHARGE_START"
+    ],
+    "fx": [
+      "vn-ult-loop",
+      "vn-ult-vanish",
+      "vn-ult-aura",
+      "vn-ult-phantom-5",
+      "vn-ult-phantom-5",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-4",
+      "vn-ult-phantom-4",
+      "vn-ult-dash-1",
+      "vn-ult-phantom-2",
+      "vn-ult-phantom-2",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-6",
+      "vn-ult-phantom-6",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-1",
+      "vn-ult-phantom-1",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-3",
+      "vn-ult-phantom-3",
+      "vn-ult-dash-2",
+      "vn-ult-cuts",
+      "vn-ult-return-full",
+      "vn-ult-impact",
+      "vn-ult-residual",
+      "vn-ult-residual",
+      "vn-ult-residual"
+    ],
+    "visible": [
+      "vn-ult-loop"
+    ]
+  },
+  {
+    "hero": "vaelric",
+    "action": "ult",
+    "time": 2460,
+    "actor": {
+      "r": 1,
+      "c": 4,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 17 key poses (choreographed) = 4.12 s",
+      "CAST_START",
+      "BLINK",
+      "VANISH_START",
+      "REAPPEAR_START",
+      "CHARGE_START"
+    ],
+    "fx": [
+      "vn-ult-aura",
+      "vn-ult-phantom-5",
+      "vn-ult-phantom-5",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-4",
+      "vn-ult-phantom-4",
+      "vn-ult-dash-1",
+      "vn-ult-phantom-2",
+      "vn-ult-phantom-2",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-6",
+      "vn-ult-phantom-6",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-1",
+      "vn-ult-phantom-1",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-3",
+      "vn-ult-phantom-3",
+      "vn-ult-dash-2",
+      "vn-ult-cuts",
+      "vn-ult-return-full",
+      "vn-ult-impact",
+      "vn-ult-residual",
+      "vn-ult-residual",
+      "vn-ult-residual"
+    ],
+    "visible": [
+      "vn-ult-aura",
+      "vn-ult-phantom-5",
+      "vn-ult-phantom-5",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-4",
+      "vn-ult-phantom-4",
+      "vn-ult-dash-1",
+      "vn-ult-phantom-2",
+      "vn-ult-phantom-2",
+      "vn-ult-dash-3",
+      "vn-ult-cuts"
+    ]
+  },
+  {
+    "hero": "vaelric",
+    "action": "ult",
+    "time": 3150,
+    "actor": {
+      "r": 1,
+      "c": 4,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 17 key poses (choreographed) = 4.12 s",
+      "CAST_START",
+      "BLINK",
+      "VANISH_START",
+      "REAPPEAR_START",
+      "CHARGE_START"
+    ],
+    "fx": [
+      "vn-ult-aura",
+      "vn-ult-phantom-5",
+      "vn-ult-phantom-5",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-4",
+      "vn-ult-phantom-4",
+      "vn-ult-dash-1",
+      "vn-ult-phantom-2",
+      "vn-ult-phantom-2",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-6",
+      "vn-ult-phantom-6",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-1",
+      "vn-ult-phantom-1",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-3",
+      "vn-ult-phantom-3",
+      "vn-ult-dash-2",
+      "vn-ult-cuts",
+      "vn-ult-return-full",
+      "vn-ult-impact",
+      "vn-ult-residual",
+      "vn-ult-residual",
+      "vn-ult-residual"
+    ],
+    "visible": [
+      "vn-ult-aura",
+      "vn-ult-phantom-5",
+      "vn-ult-phantom-5",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-4",
+      "vn-ult-phantom-4",
+      "vn-ult-dash-1",
+      "vn-ult-phantom-2",
+      "vn-ult-phantom-2",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-6",
+      "vn-ult-phantom-6",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-1",
+      "vn-ult-phantom-1",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-3",
+      "vn-ult-phantom-3",
+      "vn-ult-dash-2",
+      "vn-ult-cuts"
+    ]
+  },
+  {
+    "hero": "vaelric",
+    "action": "ult",
+    "time": 3950,
+    "actor": {
+      "r": 1,
+      "c": 4,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 17 key poses (choreographed) = 4.12 s",
+      "CAST_START",
+      "BLINK",
+      "VANISH_START",
+      "REAPPEAR_START",
+      "CHARGE_START",
+      "REAPPEAR_START",
+      "VFX_SPAWN",
+      "RECOVERY_START",
+      "DAMAGE",
+      "IMPACT"
+    ],
+    "fx": [
+      "vn-ult-aura",
+      "vn-ult-phantom-5",
+      "vn-ult-phantom-5",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-4",
+      "vn-ult-phantom-4",
+      "vn-ult-dash-1",
+      "vn-ult-phantom-2",
+      "vn-ult-phantom-2",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-6",
+      "vn-ult-phantom-6",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-1",
+      "vn-ult-phantom-1",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-3",
+      "vn-ult-phantom-3",
+      "vn-ult-dash-2",
+      "vn-ult-cuts",
+      "vn-ult-impact",
+      "vn-ult-residual",
+      "vn-ult-residual",
+      "vn-ult-residual"
+    ],
+    "visible": [
+      "vn-ult-aura",
+      "vn-ult-phantom-5",
+      "vn-ult-phantom-5",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-4",
+      "vn-ult-phantom-4",
+      "vn-ult-dash-1",
+      "vn-ult-phantom-2",
+      "vn-ult-phantom-2",
+      "vn-ult-dash-3",
+      "vn-ult-phantom-6",
+      "vn-ult-phantom-6",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-1",
+      "vn-ult-phantom-1",
+      "vn-ult-dash-5",
+      "vn-ult-phantom-3",
+      "vn-ult-phantom-3",
+      "vn-ult-dash-2",
+      "vn-ult-cuts",
+      "vn-ult-impact"
+    ]
+  },
+  {
+    "hero": "draeven",
+    "action": "skill",
+    "time": 390,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 28 frames × 57 ms = 1.60 s",
+      "CAST_START"
+    ],
+    "fx": [
+      "dr-s1-loop-lead"
+    ],
+    "visible": [
+      "dr-s1-loop-lead"
+    ]
+  },
+  {
+    "hero": "draeven",
+    "action": "skill",
+    "time": 1230,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 28 frames × 57 ms = 1.60 s",
+      "CAST_START",
+      "DAMAGE",
+      "taunted → 2 (applied)",
+      "taunted → 3 (applied)",
+      "blood_debt → 1 (applied)",
+      "SKILL_ACTIVATE",
+      "RECOVERY_START"
+    ],
+    "fx": [
+      "dr-s1-loop"
+    ],
+    "visible": [
+      "dr-s1-loop"
+    ]
+  },
+  {
+    "hero": "draeven",
+    "action": "skill2",
+    "time": 595,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 27 key poses (choreographed) = 1.85 s",
+      "CAST_START",
+      "CHARGE_START"
+    ],
+    "fx": [
+      "dr-s2-charge"
+    ],
+    "visible": [
+      "dr-s2-charge"
+    ]
+  },
+  {
+    "hero": "draeven",
+    "action": "skill2",
+    "time": 1080,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 27 key poses (choreographed) = 1.85 s",
+      "CAST_START",
+      "CHARGE_START",
+      "STRIKE_START",
+      "DAMAGE",
+      "blood_brand → 2 (applied)",
+      "IMPACT",
+      "VFX_SPAWN"
+    ],
+    "fx": [
+      "dr-s2-wave"
+    ],
+    "visible": [
+      "dr-s2-wave"
+    ]
+  },
+  {
+    "hero": "draeven",
+    "action": "ult",
+    "time": 875,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 28 key poses (choreographed) = 1.80 s",
+      "CAST_START",
+      "CHARGE_START"
+    ],
+    "fx": [
+      "dr-ult-body",
+      "dr-ult-sword"
+    ],
+    "visible": [
+      "dr-ult-body",
+      "dr-ult-sword"
+    ]
+  },
+  {
+    "hero": "draeven",
+    "action": "ult",
+    "time": 1260,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 28 key poses (choreographed) = 1.80 s",
+      "CAST_START",
+      "CHARGE_START",
+      "CHARGE_PEAK",
+      "STRIKE_START",
+      "DAMAGE",
+      "blood_brand → 2 (applied)",
+      "blood_brand → 3 (applied)",
+      "sovereign_dominion → 1 (applied)",
+      "taunted → 2 (applied)",
+      "taunted → 3 (applied)",
+      "blood_debt → 1 (applied)",
+      "IMPACT",
+      "RECOVERY_START"
+    ],
+    "fx": [
+      "dr-ult-dominion",
+      "dr-s1-loop",
+      "dr-ult-impact"
+    ],
+    "visible": [
+      "dr-s1-loop",
+      "dr-ult-impact"
+    ]
+  },
+  {
+    "hero": "draeven",
+    "action": "ult",
+    "time": 2200,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 28 key poses (choreographed) = 1.80 s",
+      "CAST_START",
+      "CHARGE_START",
+      "CHARGE_PEAK",
+      "STRIKE_START",
+      "DAMAGE",
+      "blood_brand → 2 (applied)",
+      "blood_brand → 3 (applied)",
+      "sovereign_dominion → 1 (applied)",
+      "taunted → 2 (applied)",
+      "taunted → 3 (applied)",
+      "blood_debt → 1 (applied)",
+      "IMPACT",
+      "RECOVERY_START",
+      "ANIMATION_END"
+    ],
+    "fx": [
+      "dr-ult-dominion",
+      "dr-s1-loop"
+    ],
+    "visible": [
+      "dr-ult-dominion",
+      "dr-s1-loop"
+    ]
+  }
+]

@@ -24,17 +24,23 @@ describe('Dark Mist footing', () => {
 describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
   const base: FxDef = { file: 'x.png', frames: 6, w: 100, h: 50, frameMs: 50, at: 'self' };
 
-  it('grounds all Ultimate charge/reappearance/Impact source frames at the visible alpha edge, independent of scale',()=>{
-    for(const name of ['vn-ult-retreat','vn-ult-charge','vn-ult-loop','vn-ult-vanish','vn-ult-return-full','vn-ult-impact']) {
+  it('keeps Vaelric’s authored floor anchors stable through the reverse retreat, charge and impact',()=>{
+    const anchors = { 'vn-ult-retreat': 181, 'vn-ult-charge': 174, 'vn-ult-loop': 174,
+      'vn-ult-vanish': 174, 'vn-ult-return-full': 174, 'vn-ult-impact': 208 };
+    for (const [name, floor] of Object.entries(anchors)) {
       const d=FX[name];
-      for(let frame=0;frame<d.ground!.length;frame++) for(const scale of [.8,1,1.3]) {
+      for(let frame=0;frame<d.frames;frame++) for(const scale of [.8,1,1.3]) {
         const p=fxPivot(d,frame),at=fxPlacement(d,80,160,240,false,0,undefined,scale);
         const top=at.y-p[1]*at.height;
-        expect(top+d.ground![frame]/d.h*at.height).toBeCloseTo(240+80*(.5+d.dy!/100),7);
+        expect(top+floor/d.h*at.height).toBeCloseTo(240+80*(.5+d.dy!/100),7);
       }
     }
-    expect(fxPivot(FX['vn-ult-impact'],2)[1]).toBe(212/248);
-    expect(fxPivot(FX['vn-ult-impact'],8)[1]).toBe(209/248);
+  });
+
+  it('supports frame-specific floor registration for uneven source rows', () => {
+    const d = FX['fo-mist-form'];
+    expect(fxPivot(d, 2)[1]).toBe(291/d.h);
+    expect(fxPivot(d, 4)[1]).toBe(248/d.h);
   });
 
   it('plays the strip at frameMs per frame, then is done', () => {
@@ -113,7 +119,7 @@ describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
       const d = FX[name];
       for (const cell of [40, 72]) for (const left of [false, true]) {
         const p = fxPlacement(d, cell, 200, 100, left, 0);
-        // Generated24-pose registration uses row120. Actor feet: cell96% minus15 atlas px.
+        // Generated sweep registration uses row120. Actor feet: cell96% minus15 atlas px.
         const floor = p.y - d.pivot![1] * p.height + 120 * p.width / d.w;
         const feet = 100 + cell * .96 - 15 * cell * 1.65 / 132;
         expect(floor).toBeCloseTo(feet, 8);

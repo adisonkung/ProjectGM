@@ -1,5 +1,13 @@
 # Current Development State
 
+## Vaelric and Draeven skill VFX — Codex, 2026-12-12
+
+Independent review branch `wip/codex-vaelric-draeven-vfx` from `origin/master` at `05fd4b1e`. All six skill presentations use new sprite strips. No hero art, balance or combat logic changed. Sprite Lab now samples visible self-buffs until expiry.
+
+- Generation and review instructions are in `docs/reviews/phantom-dominion/README.md`. The generator uses the source art in `assets/generated/phantom-dominion/spirits.png`.
+- Check the two MP4 comparisons and the separate Blood Debt counter sprite. Stationary targets in Sprite Lab cannot trigger the retaliatory hit.
+- Regression coverage is in `sequence-fx.spec.ts`, `fx-clip.spec.ts` and `skill-review.spec.ts`. Review before merging.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

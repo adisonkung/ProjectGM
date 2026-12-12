@@ -219,7 +219,7 @@ describe('Hollow Requiem actual-engine sync', () => {
     for (let hit=0;hit<3;hit++) {
       const names = fxFor('hero-vaelric.png','skill2',{on:'impact',hit});
       expect(names).toEqual([`vn-s2-impact-${hit+1}`]);
-      expect(FX[names[0]].frames).toBe(8); expect(FX[names[0]].frameMs).toBeCloseTo(1000/24,8);
+      expect(FX[names[0]].frames).toBe(16); expect(FX[names[0]].frameMs).toBe(25);
       expect(FX[names[0]].at).toBe('self'); expect(FX[names[0]].attach).toBeFalse();
       expect(FX[names[0]].perHit).toBeUndefined();
       expect(FX[names[0]].groundArea).toBe('FRONT_RECT_2X3');
@@ -233,5 +233,17 @@ describe('Hollow Requiem actual-engine sync', () => {
     // Edge rectangles clip at the board, never shift toward a recipient or back onto the caster.
     expect(groundFxCell(d, {r:0,c:14}, {r:2,c:15}, false)).toEqual({r:0,c:15.5});
     expect(groundFxCell({...d,w:900,h:1}, {r:2,c:1}, {r:0,c:0}, true)).toEqual({r:2,c:-.5});
+  });
+});
+
+describe('Draeven status-owned visuals', () => {
+  it('keeps the preview running until Blood Debt and the crown expire', () => {
+    for (const slot of ['skill', 'ult'] as const) {
+      const { samples } = skillReview('draeven', slot, {r: 1, c: 5}, [{id: 2, pos: {r: 1, c: 6}}]);
+      const active = samples.find(s => s.t > 5.5)!.statuses[1].map(b => b.id);
+      expect(active).toContain('blood_debt');
+      if (slot === 'ult') expect(active).toContain('sovereign_dominion');
+      expect(samples.at(-1)!.statuses[1].filter(b => active.includes(b.id))).toEqual([]);
+    }
   });
 });

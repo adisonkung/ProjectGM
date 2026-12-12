@@ -12,33 +12,35 @@ describe('V5 outward phantom execution presentation', () => {
     const a=pose(180),b=pose(420),mid=pose(240);
     expect(a.alpha).toBeCloseTo(b.alpha,8);expect(a.reveal).toBeCloseTo(b.reveal!,8);
     expect(mid.alpha).toBeGreaterThan(a.alpha);expect(a.alpha).toBeGreaterThan(.57);
-    expect([a,b,mid].every(p=>p.frame===0&&p.reveal!>=.94)).toBeTrue();
+    expect(a.frame).toBe(b.frame);
+    expect(a.frame).not.toBe(mid.frame);
+    expect([a,b,mid].every(p=>p.reveal!>=.94)).toBeTrue();
     const peak=(3.93-start)*1000;
     expect(pose(peak+.001).alpha).toBeGreaterThan(.84);
     expect(pose(peak+401).done).toBeTrue();
   });
-  it('compares original VAN F8–F10 and F9–F10 on reappearance without changing other visual cues',()=>{
+  it('compares full and shortened raven bursts on reappearance without changing other visual cues',()=>{
     const full=plan(7),short=sequenceFx(sprite,'ult',1,2,7,id=>id===2?{r:1,c:7}:{r:1,c:5},false,'short');
     const a=full.find(f=>f.role==='return')!,b=short.find(f=>f.role==='return')!;
     expect(a.delayMs).toBe(3320);expect(b.delayMs).toBe(3320);
     const frames=(f:typeof a)=>[.001,.081,.161].map(t=>fxPoseAt(FX[f.name],t,false,f.track).frame+1);
-    expect(frames(a)).toEqual([8,9,10]);expect(frames(b)).toEqual([9,10,10]);
+    expect(frames(a)).toEqual([29,31,33]);expect(frames(b)).toEqual([31,33,34]);
     expect(full.filter(f=>f.role!=='return')).toEqual(short.filter(f=>f.role!=='return'));
-    expect(FX['vn-ult-cuts'].scale).toBe(.4);
+    expect(FX['vn-ult-cuts'].fitCells).toBe(2.95);
   });
-  it('opens forward and reverses the retreat, then charges immediately with the original main VAN sequence and complete Impact',()=>{
+  it('opens forward and reverses the retreat, then charges immediately with a continuous summon and complete impact',()=>{
     const all=plan(7),retreat=all.filter(f=>f.role==='retreat');
     expect(retreat.map(f=>f.delayMs)).toEqual([0,400]);
     const show=(f:typeof retreat[number],t:number)=>fxPoseAt(FX[f.name],t,false,f.track);
-    expect([0,1,2,3,4].map(i=>show(retreat[0],i*.08+.001).frame)).toEqual([0,1,2,3,4]);
-    expect([0,1,2,3,4].map(i=>show(retreat[1],i*.08+.001).frame)).toEqual([4,3,2,1,0]);
+    expect([0,1,2,3,4].map(i=>show(retreat[0],i*.08+.001).frame)).toEqual([0,2,4,6,8]);
+    expect([0,1,2,3,4].map(i=>show(retreat[1],i*.08+.001).frame)).toEqual([9,7,5,3,1]);
     expect(retreat.every(f=>f.lockAfterMs===0)).toBeTrue();
     expect(retreat[1].delayMs!+retreat[1].track!.durationMs).toBe(800);
     const main=all.filter(f=>['vn-ult-charge','vn-ult-loop','vn-ult-vanish'].includes(f.name));
     expect(main[0].delayMs).toBe(800);
     const shown=(t:number)=>main.flatMap(f=>{const p=fxPoseAt(FX[f.name],t-f.delayMs!/1000);return p.visible?[p.frame+1]:[];});
     expect([0.8,0.88,0.96,1.04,1.16,1.28,1.4,1.52,1.6,1.68,1.76,1.84].map(t=>shown(t+.001)[0]))
-      .toEqual([1,2,3,4,5,4,5,6,7,8,9,10]);
+      .toEqual([1,3,5,7,10,13,16,19,21,23,25,27]);
     expect(shown(1.921)).toEqual([]);
     const impact=all.find(f=>f.name==='vn-ult-impact')!;
     expect(impact.follow).toBe(2);expect(impact.followY).toBe(1);
@@ -72,8 +74,8 @@ describe('V5 outward phantom execution presentation', () => {
     }
     for(const f of trails){expect(pose(f,f.delayMs!/1000+.01).reveal).toBeLessThan(.2);expect(pose(f,3.7).alpha).toBeGreaterThan(.57);expect(f.under).toBeFalse();expect(f.scale).toBe(1.32);}
     const cuts=all.filter(f=>f.role==='cut');expect(cuts.length).toBe(1);
-    expect([1.921,2.101,2.281,2.501,2.741,2.971].map(t=>pose(cuts[0],t).frame)).toEqual([0,1,2,3,4,5]);
-    expect(pose(cuts[0],3.76).frame).toBe(5);expect(pose(cuts[0],3.931).alpha).toBeGreaterThan(.9);
+    expect([1.921,2.101,2.281,2.501,2.741,2.971].map(t=>pose(cuts[0],t).frame)).toEqual([0,4,9,14,20,26]);
+    expect(pose(cuts[0],3.76+.001).frame).toBe(46);expect(pose(cuts[0],3.931).alpha).toBeGreaterThan(.9);
     const aura=all.find(f=>f.role==='aura')!;expect(pose(aura,3).alpha).toBeGreaterThan(pose(aura,2).alpha);
     expect(all.filter(f=>f.track).every(f=>!pose(f,4.331).visible)).toBeTrue();expect(all.length).toBe(30);
   });
