@@ -104,6 +104,49 @@ describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
     expect(fxPlacement(d, 40, 0, 0, false, 0, [0, 0]).x).toBe(20);              // resolved anchor offset wins
   });
 
+  it('keeps both Bai Long dragon layers continuous across the five phases of the cast', () => {
+    let start = 0;
+    for (const phase of ['charge', 'twirl', 'breath', 'dive', 'slam']) {
+      const back = FX[`bl-ult4-${phase}-back`], front = FX[`bl-ult4-${phase}-front`];
+      expect(back.layer).toBe('under');
+      expect(front.layer).not.toBe('under');
+      expect(front.bakedBloom).toBeTrue();
+      for (const d of [back, front]) {
+        expect(d.anchor).toBe('feet');
+        expect(d.on).toBe('cast');
+        expect(d.orient).toBe('flip');
+        expect(d.frameMs).toBeCloseTo(1000 / 60, 6);
+        expect(d.frames).toBe(back.frames);
+        expect(d.delayMs! / 1000).toBeCloseTo(start, 6);
+        expect(fxPlacement(d, 80, 0, 0, false, 0).width).toBeCloseTo(d.w, 6);
+        expect(fxPoseAt(d, start + .001).frame).toBe(0);
+        expect(fxPoseAt(d, fxLength(d) - .001).frame).toBe(d.frames - 1);
+      }
+      start = fxLength(front);
+    }
+    expect(start).toBeCloseTo(3.55, 6);
+  });
+
+  it('keeps the crossing of the Kael X wave on the travelling hit in either direction', () => {
+    const d = FX['kl-ult-xwave'];
+    expect(d.onLane).toBeTrue();
+    expect(d.orient).toBe('flip');
+    expect(d.attach).toBeFalse();
+    expect(fxLength(d)).toBeCloseTo(32 / 60, 6);
+    for (const flip of [false, true]) {
+      const box = fxPlacement(d, 80, 0, 0, flip, 0);
+      for (let k = 1; k <= 5; k++) {
+        const t = (k - .5) / 12;
+        const pose = fxPoseAt(d, t);
+        expect(pose.visible).toBeTrue();
+        // Atlas x = foot + 40 px at launch, then 16 px per frame.
+        const px = 160 + 16 * pose.frame - fxPivot(d)[0] * d.w;
+        const offset = px * box.width / d.w * (box.flip ? -1 : 1);
+        expect(Math.abs(offset - (flip ? -1 : 1) * k * 80)).toBeLessThanOrEqual(8.001);
+      }
+    }
+  });
+
   it('Kael Ult charge glow is additive light', () => {
     expect(FX['kl-ult-charge'].blend).toBe('add');
   });

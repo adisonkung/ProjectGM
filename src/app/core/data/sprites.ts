@@ -292,6 +292,8 @@ export interface FxDef {
   particles?: ParticleRef[];
   /** 'add' = additive light (glows brighten what is behind instead of covering it) — Pixi blendMode 'add', DOM plus-lighter */
   blend?: 'add';
+  /** The strip contains its own bloom. Keep painted details out of Pixi’s second glow pass. */
+  bakedBloom?: boolean;
   /** กระสุน: ทิศที่ภาพวาดชี้อยู่ (องศา, 0 = ขวา, 90 = ลง) — เฟรมสุดท้ายคือตอนกระทบ */
   angle0?: number;
   /** กระสุน: ไม่หมุนตามทิศที่บิน (ดอกบัวลอยตั้งตรงเสมอ) */
@@ -2188,12 +2190,11 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-kael-ult-wave.png', frames: 20, w: 446, h: 175, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
     pivot: [0.1081, 0.9211], dx: 50, dy: 27.25, scale: 1 / 1.5,
   },
-  // X wave (user 2026-12-10, tools/sprites/kael_ult_xwave.py): two crossed ember crescents rushing down the lane, ~1.9
-  // cells tall · its travel baked in at the kit's 12 cells / s (centre over cell k when that cell's damage resolves) ·
-  // 16 × 33 ms, fading after ~5 cells · pivot = his feet
+  // Ashen Rupture wave (tools/sprites/kael_ult_xwave.py). Its crossing travels 16 atlas px per
+  // frame at 60 fps, starting half a cell ahead of Kael. The red edges use normal compositing.
   'kl-ult-xwave': { onLane: true,
-    file: 'fx-kael-ult-xwave.png', frames: 16, w: 710, h: 200, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
-    attach: false, pivot: [0.0986, 0.91], dy: 27.25, scale: 1 / 1.5, blend: 'add',
+    file: 'fx-kael-ult-xwave.png', frames: 32, w: 816, h: 280, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'vfx',
+    attach: false, pivot: [120 / 816, 216 / 280], dy: 27.25, scale: 1 / 1.5,
   },
   'kl-ult-impact': {
     particles: ['sparks'],
@@ -2452,48 +2453,47 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-bailong-sweeping-moon-hit.png', frames: 8, w: 160, h: 145, frameMs: 55, at: 'target', orient: 'flip', on: 'impact',
     perHit: 3, dy: -16.5, scale: 0.43, pixelated: true,
   },
-  // ---- Bai Long Ultimate v4 (user 2026-12-05, tools/sprites/bailong_ult_vfx_bake.py — the approved hybrid preview
-  //      rendered without the character: per phase, 'under' = behind the units, 'over' = in front; baked at 1.25 px per
-  //      atlas px → scale 1 / 1.875; every layer plays from the cast on the ult clip's own step timing) ----
+  // ---- Bai Long Ultimate v4 (tools/sprites/bailong_ult_vfx_bake.json). Each phase shares
+  // one 60 fps clock for the two depth layers. The dragon uses 80 atlas pixels per cell.
   'bl-ult4-charge-back': {
-    file: 'fx-bailong-ult-v4-charge-back.png', frames: 30, w: 245, h: 195, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 0, anchor: 'feet', pivot: [0.498, 0.8513], scale: 1 / 1.875, attach: false, layer: 'under',
+    file: 'fx-bailong-ult-v4-charge-back.png', frames: 59, w: 314, h: 210, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 0, anchor: 'feet', pivot: [0.4904, 0.7857], scale: 1 / 1.5, attach: false, layer: 'under',
   },
   'bl-ult4-charge-front': {
-    file: 'fx-bailong-ult-v4-charge-front.png', frames: 30, w: 262, h: 166, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 0, anchor: 'feet', pivot: [0.458, 0.9036], scale: 1 / 1.875, attach: false,
+    file: 'fx-bailong-ult-v4-charge-front.png', frames: 59, w: 308, h: 177, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 0, anchor: 'feet', pivot: [0.3961, 0.8475], scale: 1 / 1.5, attach: false, bakedBloom: true,
   },
   'bl-ult4-twirl-back': {
-    file: 'fx-bailong-ult-v4-twirl-back.png', frames: 23, w: 272, h: 210, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 1000, anchor: 'feet', pivot: [0.5331, 0.8762], scale: 1 / 1.875, attach: false, layer: 'under',
+    file: 'fx-bailong-ult-v4-twirl-back.png', frames: 46, w: 322, h: 231, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 59 * 1000 / 60, anchor: 'feet', pivot: [0.5963, 0.8745], scale: 1 / 1.5, attach: false, layer: 'under',
   },
   'bl-ult4-twirl-front': {
-    file: 'fx-bailong-ult-v4-twirl-front.png', frames: 23, w: 277, h: 176, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 1000, anchor: 'feet', pivot: [0.4801, 0.8523], scale: 1 / 1.875, attach: false,
+    file: 'fx-bailong-ult-v4-twirl-front.png', frames: 46, w: 336, h: 236, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 59 * 1000 / 60, anchor: 'feet', pivot: [0.4435, 0.7458], scale: 1 / 1.5, attach: false, bakedBloom: true,
   },
   'bl-ult4-breath-back': {
-    file: 'fx-bailong-ult-v4-breath-back.png', frames: 11, w: 235, h: 142, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 1767, anchor: 'feet', pivot: [0.5702, 1.3732], scale: 1 / 1.875, attach: false, layer: 'under',
+    file: 'fx-bailong-ult-v4-breath-back.png', frames: 23, w: 262, h: 175, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 105 * 1000 / 60, anchor: 'feet', pivot: [0.6183, 1.3029], scale: 1 / 1.5, attach: false, layer: 'under',
   },
   'bl-ult4-breath-front': {
-    file: 'fx-bailong-ult-v4-breath-front.png', frames: 11, w: 430, h: 170, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 1767, anchor: 'feet', pivot: [0.2977, 0.9471], scale: 1 / 1.875, attach: false,
+    file: 'fx-bailong-ult-v4-breath-front.png', frames: 23, w: 370, h: 267, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 105 * 1000 / 60, anchor: 'feet', pivot: [0.3757, 0.7378], scale: 1 / 1.5, attach: false, bakedBloom: true,
   },
   'bl-ult4-dive-back': {
-    file: 'fx-bailong-ult-v4-dive-back.png', frames: 22, w: 270, h: 389, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 2133, anchor: 'feet', pivot: [0.5593, 0.8817], scale: 1 / 1.875, attach: false, layer: 'under',
+    file: 'fx-bailong-ult-v4-dive-back.png', frames: 44, w: 312, h: 365, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 128 * 1000 / 60, anchor: 'feet', pivot: [0.625, 0.9205], scale: 1 / 1.5, attach: false, layer: 'under',
   },
   'bl-ult4-dive-front': {
-    file: 'fx-bailong-ult-v4-dive-front.png', frames: 22, w: 419, h: 399, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 2133, anchor: 'feet', pivot: [0.3389, 0.8997], scale: 1 / 1.875, attach: false,
+    file: 'fx-bailong-ult-v4-dive-front.png', frames: 44, w: 390, h: 410, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 128 * 1000 / 60, anchor: 'feet', pivot: [0.3897, 0.8268], scale: 1 / 1.5, attach: false, bakedBloom: true,
   },
   'bl-ult4-slam-back': {
-    file: 'fx-bailong-ult-v4-slam-back.png', frames: 21, w: 557, h: 107, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 2867, anchor: 'feet', pivot: [0.2837, 0.757], scale: 1 / 1.875, attach: false, layer: 'under',
+    file: 'fx-bailong-ult-v4-slam-back.png', frames: 41, w: 425, h: 335, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 172 * 1000 / 60, anchor: 'feet', pivot: [0.2753, 0.9552], scale: 1 / 1.5, attach: false, layer: 'under',
   },
   'bl-ult4-slam-front': {
-    file: 'fx-bailong-ult-v4-slam-front.png', frames: 21, w: 603, h: 478, frameMs: 33.333, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 2867, anchor: 'feet', pivot: [0.3201, 0.8013], scale: 1 / 1.875, attach: false,
+    file: 'fx-bailong-ult-v4-slam-front.png', frames: 41, w: 489, h: 416, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
+    delayMs: 172 * 1000 / 60, anchor: 'feet', pivot: [0.3231, 0.8293], scale: 1 / 1.5, attach: false, bakedBloom: true,
   },
   // ---- Bai Long S1 Dragon Thrust (user 2026-12-05, tools/sprites/bailong_s1_vfx.py from assets/heroes/BaiLong/v4/vfx,
   //      black background unmixed; baked at 2 × board size = 160 px per cell → scale 1/3) ----
