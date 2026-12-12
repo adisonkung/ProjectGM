@@ -5,6 +5,8 @@
  */
 export interface BackgroundDef {
   file: string;
+  /** Cropped layers for the full-screen tower camera, back to front. */
+  planes?: readonly ParallaxPlane[];
   /** Single fixed arena image; no repeating/parallax split during a stationary duel. */
   arena?: boolean;
   /** Authored full-screen art: tree-line fraction, used to fit all three lanes above the party dock. */
@@ -21,6 +23,27 @@ export interface BackgroundDef {
   zoom: number;
 }
 
+export interface ParallaxPlane {
+  name: 'sky' | 'range' | 'trees' | 'ground';
+  file: string;
+  k: number;
+  /** Placement in the original painting's vertical pixel coordinates. */
+  top: number;
+  height: number;
+}
+
+// tools/backgrounds/tower-layers.mjs leaves ten pixels of overlap at the tree line.
+function towerPlanes(theme: string, vistaHeight: number, line: number): ParallaxPlane[] {
+  const plane = (name: ParallaxPlane['name'], k: number, top: number, height: number): ParallaxPlane =>
+    ({ name, file: 'backgrounds/tower/' + theme + '-' + name + '.webp', k, top, height });
+  return [
+    plane('sky', .065, 0, vistaHeight),
+    plane('range', .23, 0, vistaHeight),
+    plane('trees', .54, 0, line + 10),
+    plane('ground', 1, line, 941 - line),
+  ];
+}
+
 export const BACKGROUNDS: Record<string, BackgroundDef> = {
   'ascension-aegis': {file:'backgrounds/ascension-aegis.webp',w:1672,h:941,cut:.5,zoom:1,arena:true,skyRows:1.4,groundRows:.8},
   'ascension-jadecrest': {file:'backgrounds/ascension-jadecrest.webp',w:1672,h:941,cut:.48,zoom:1,arena:true},
@@ -29,9 +52,9 @@ export const BACKGROUNDS: Record<string, BackgroundDef> = {
   'equipment-hunt': { file: 'backgrounds/equipment-hunt.webp', w: 1672, h: 941, cut: .505, zoom: 1, arena: true, battlefieldCut: .505 },
   'skill-trial-library': { file: 'backgrounds/skill-trial-library.webp', w: 1672, h: 941, cut: .51, zoom: 1, arena: true, battlefieldCut: .51 },
   /** ป่าดอกซากุระกลางวัน — ภาพเต็มจอจากผู้ใช้ 2026-11-18 */
-  'forest-1': { file: 'backgrounds/forest-1.webp', w: 1672, h: 941, cut: .57, zoom: 1, arena: true, battlefieldCut: .57 },
+  'forest-1': { file: 'backgrounds/forest-1.webp', w: 1672, h: 941, cut: .57, zoom: 1, arena: true, battlefieldCut: .57, planes: towerPlanes('forest', 446, 534) },
   /** ป่าสนธยา พระจันทร์ เห็ดเรืองแสง ตะเกียง — ภาพเต็มจอจากผู้ใช้ */
-  'twilight-1': { file: 'backgrounds/twilight-1.webp', w: 1672, h: 941, cut: .565, zoom: 1, arena: true, battlefieldCut: .565 },
+  'twilight-1': { file: 'backgrounds/twilight-1.webp', w: 1672, h: 941, cut: .565, zoom: 1, arena: true, battlefieldCut: .565, planes: towerPlanes('twilight', 540, 530) },
   /** ป่ามืดหมอกลง ต้นไม้ตาย วิญญาณสีเขียว — ภาพเต็มจอจากผู้ใช้ */
-  'misty-1': { file: 'backgrounds/misty-1.webp', w: 1672, h: 941, cut: .56, zoom: 1, arena: true, battlefieldCut: .56 },
+  'misty-1': { file: 'backgrounds/misty-1.webp', w: 1672, h: 941, cut: .56, zoom: 1, arena: true, battlefieldCut: .56, planes: towerPlanes('misty', 534, 524) },
 };

@@ -89,6 +89,46 @@ describe('BattleComponent full screen / loading / ultimate cut-in', () => {
   });
   afterEach(() => component.ngOnDestroy());
 
+  it('preloads just the active tower theme and keeps the original painting outside the tower', () => {
+    const load = spyOn(TestBed.inject(BattlePreloadService), 'load').and.callThrough();
+    component.mode.set('lab');
+    expect(component.mapPlanes()).toBeUndefined();
+    component.mode.set('tower');
+    for (const stage of STAGES) {
+      component.floor.set(stage.floor);
+      const planes = component.mapPlanes()!;
+      expect(planes.map(p => p.name)).toEqual(['sky', 'range', 'trees', 'ground']);
+      expect(planes[2].height).toBeGreaterThan(planes[3].top);
+      expect(planes[3].top + planes[3].height).toBe(component.background()!.h);
+    }
+    component.floor.set(1);
+    component.enter();
+    const images = load.calls.mostRecent().args[0].images;
+    expect(images.filter(f => f.startsWith('/backgrounds/tower/')))
+      .toEqual(component.mapPlanes()!.map(p => '/' + p.file));
+    component.exitStage();
+  });
+
+  it('moves the tower layers in depth order, with the floor locked to fractional camera motion', () => {
+    component.mode.set('tower');
+    component.start();
+    fixture.detectChanges();
+    const map: HTMLElement = fixture.nativeElement.querySelector('.battle-map-art');
+    map.style.setProperty('--pan-cell', '80px');
+    map.style.setProperty('--shift', '2.5');
+    const strips = Array.from(map.querySelectorAll<HTMLElement>('.strip'));
+    const offsets = strips.map(el => -new DOMMatrix(getComputedStyle(el).transform).m41);
+    expect(offsets.length).toBe(4);
+    expect(offsets[0]).toBeGreaterThan(0);
+    expect(offsets[0]).toBeLessThan(offsets[1]);
+    expect(offsets[1]).toBeLessThan(offsets[2]);
+    expect(offsets[2]).toBeLessThan(offsets[3]);
+    expect(offsets[3]).toBeCloseTo(200);
+    const width = strips[3].firstElementChild!.getBoundingClientRect().width;
+    map.style.setProperty('--shift', String(2.5 + 2 * width / 80));
+    expect(-new DOMMatrix(getComputedStyle(strips[3]).transform).m41).toBeCloseTo(200);
+  });
+
   it('the fight takes the whole window (html.battle-full) and gives it back on leaving the stage', () => {
     expect(document.documentElement.classList.contains('battle-full')).toBeFalse();
     component.start();

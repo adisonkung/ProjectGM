@@ -1,5 +1,13 @@
 # Current Development State
 
+## Tower battle parallax — Codex, 2026-12-13
+
+Branch `wip/codex-tower-parallax` started from confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. Review this branch separately before merging.
+
+- All three tower themes use four cropped layers driven by the existing board camera. No changes to the engine, lane sizing, floor selection or balance.
+- Rebuild with `node tools/backgrounds/tower-layers.mjs` and ImageMagick. Original indexed maps remain unchanged. [Desktop screenshots, camera sweep and wave check](reviews/tower-parallax/README.md).
+- Regression coverage in `battle-fullscreen.spec.ts` checks depth order, fractional movement, repeat distance and preload scope.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

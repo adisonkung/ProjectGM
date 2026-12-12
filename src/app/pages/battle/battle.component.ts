@@ -301,6 +301,7 @@ export class BattleComponent implements OnDestroy {
       : d?.stage ?? (this.nightmare() ? nightmareStage(this.floor()) : STAGES[this.floor() - 1]);
   });
   readonly background = computed(() => BACKGROUNDS[this.stage().background ?? ''] ?? null);
+  readonly mapPlanes = computed(() => this.mode() === 'tower' ? this.background()?.planes : undefined);
   /** ก่อนกดเริ่ม: แสดงกระดานจัดตำแหน่ง */
   readonly placing = computed(() => !this.running() && !this.result() && !this.loading() && !this.directEntry());
   /**
@@ -352,7 +353,8 @@ export class BattleComponent implements OnDestroy {
     const files = battleSpriteFiles([...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())]);
     const sprites = files.map(spriteUrl);
     // the stage art, and every team member's key art (the ultimate cut-in shows it)
-    const images = [this.background()?.file, ...team.flatMap(u => { const a = heroArt(u.heroId!); return [a?.banner, a?.portrait, ULTIMATE_CUTINS[u.heroId!]?.file, ...(ULTIMATE_CUTINS[u.heroId!]?.layers ?? [])]; })]
+    const images = [this.background()?.file, ...(this.mapPlanes() ?? []).map(p => p.file),
+      ...team.flatMap(u => { const a = heroArt(u.heroId!); return [a?.banner, a?.portrait, ULTIMATE_CUTINS[u.heroId!]?.file, ...(ULTIMATE_CUTINS[u.heroId!]?.layers ?? [])]; })]
       .filter((f): f is string => !!f).map(f => '/' + f).concat(Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
     void (async () => {

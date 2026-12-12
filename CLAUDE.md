@@ -16,6 +16,12 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Parallax ฉากต่อสู้หอคอย — Codex, 2026-12-13
+
+- หอคอยชั้น 1–3 ป่าซากุระ, 4–7 ป่าสนธยา, 8–10 ป่าหมอก ใช้ `mapPlanes` เฉพาะฉากต่อสู้เต็มจอในโหมด tower รวม Nightmare โหลด 4 รูปของธีมปัจจุบันก่อนเริ่ม ส่วนฉากจัดทีมและโหมดอื่นใช้ภาพเดิม
+- `PanArtComponent` ใช้ `--shift` จากกล้องของ Board ตามเดิม ท้องฟ้า 0.065× วิวไกล 0.23× ต้นไม้ 0.54× พื้น 1× พื้นกับแนวไม้ต่อซ้ำทิศเดิมและซ้อนกัน 10 px ตรงขอบหญ้า
+- `node tools/backgrounds/tower-layers.mjs` ใช้ ImageMagick สร้าง WebP จากภาพเดิมและวิวไกลที่สร้างเพิ่มใน `assets/backgrounds/tower-vistas.png` ดู [ภาพเทียบและคลิป](docs/reviews/tower-parallax/README.md)
+
 ## Darker Echo shadows + dark-flame aura — Claude, 2026-12-11
 
 User: Skill Trial Echo clones should look darker and fiercer, with a new dark shadow aura.
