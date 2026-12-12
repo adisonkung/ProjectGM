@@ -6,7 +6,7 @@ import { SHEETS, FX } from '../../core/data/sprites';
 import { UnitSpec } from '../../core/models/unit';
 import { heroStats } from '../../core/rules/stats';
 import { createBattle } from '../battle-session';
-import { fxPlacement, fxPoseAt } from '../render/fx-clip';
+import { fxLength, fxPlacement, fxPoseAt, groundFxCell } from '../render/fx-clip';
 import { BattleEvent, BattleUnit } from './battle-engine';
 import { footprintBounds, occupiesCell } from './footprint';
 import { hasStatus } from './buffs';
@@ -36,15 +36,22 @@ describe('Jadecrest Guardian integration',()=>{
     }
     expect(MONSTERS['moonblade_ronin@1']).toBeDefined(); // existing saved/review encounters stay valid
   });
-  it('plays one peak-frame paw burst and keeps both S1 layers in front, front-impact last',()=>{
+  it('centres the crystal fan under the targets in both directions with a short paw flash in front',()=>{
     const b=SHEETS['enemy-jadecrest-guardian.png'].monsterFx!['stomp'];
     expect(b.activate).toEqual(['jc-s1-paw','jc-s1-front']);
-    expect(FX['jc-s1-front'].frames).toBe(5);
-    expect(FX['jc-s1-paw'].frames).toBe(1);
+    const fan=FX['jc-s1-front'];
+    expect(fan.groundFromBodyFront).toBeTrue();
+    expect(fan.groundArea).toBe('FRONT_RECT_2X3');
+    expect(fxLength(fan)).toBeCloseTo(.8);
+    expect(fan.frameMs).toBeLessThan(34);
+    expect(fxPoseAt(FX['jc-s1-paw'],.05).frame).toBeGreaterThan(0);
     expect(fxPoseAt(FX['jc-s1-paw'],.05).visible).toBeTrue();
     expect(fxPoseAt(FX['jc-s1-paw'],.25).done).toBeTrue();
-    expect(FX['jc-s1-front'].layer).not.toBe('under');expect(FX['jc-s1-paw'].layer).not.toBe('under');
+    expect(fan.layer).toBe('under');
+    expect(FX['jc-s1-paw'].layer).not.toBe('under');
     for (const left of [true, false]) {
+      const front={r:2,c:left?8:11};
+      expect(groundFxCell(fan,front,front,left)).toEqual({r:2,c:left?6.5:12.5});
       expect(fxPlacement(FX['jc-s1-front'],80,0,0,left,0).flip).toBe(left);
       expect(fxPlacement(FX['jc-s3-wave'],80,0,0,left,0).flip).toBe(left);
     }
@@ -62,11 +69,41 @@ describe('Jadecrest Guardian integration',()=>{
     const trail=sh.monsterFx!['pounce'].tracks!['jc-s2-trail'];
     expect(fxPoseAt(FX['jc-s2-trail'],1.1,false,trail).visible).toBeFalse();
     expect(fxPoseAt(FX['jc-s2-trail'],1.35,false,trail).visible).toBeTrue();
-    expect(fxPoseAt(FX['jc-s2-trail'],1.35,false,trail).frame).toBe(2);
+    expect(fxPoseAt(FX['jc-s2-trail'],1.35,false,trail).frame).toBe(6);
     expect(fxPoseAt(FX['jc-s2-trail'],1.35,false,trail).dy).toBeLessThan(-60);
     expect(FX['jc-s2-land'].pivot).toEqual(FX['jc-s2-rim'].pivot);
     expect(FX['jc-s2-land'].dy).toBe(FX['jc-s2-rim'].dy);
     expect(FX['jc-s3-charge'].anchor).toBe('roarCharge');expect(sh.anchors!['roarCharge'][0]).toBeCloseTo(131.25 * sh.displayScale! / 1.25, 5);
+  });
+  it('loops the pounce warning through both phases and retires the trail on landing',()=>{
+    const binding=SHEETS['enemy-jadecrest-guardian.png'].monsterFx!['pounce'];
+    const trail=binding.tracks!['jc-s2-trail'];
+    const mark=FX['jc-pounce-warning'];
+    expect(mark.file).not.toBe(FX['jc-s2-ripple'].file);
+    expect(fxLength(mark)).toBeCloseTo(1.2);
+    // Sample either side of the seam. In seconds, .6 / .025 rounds just below 24.
+    expect(fxPoseAt(mark,.599)).toEqual(jasmine.objectContaining({visible:true,frame:23}));
+    expect(fxPoseAt(mark,.601)).toEqual(jasmine.objectContaining({visible:true,frame:0}));
+    expect(fxPoseAt(FX['jc-s2-trail'],1.5,false,trail).dy).toBeCloseTo(-112.5);
+    expect(fxPoseAt(FX['jc-s2-trail'],1.8,false,trail).done).toBeTrue();
+    for(const name of binding.activate!) {
+      expect(fxLength(FX[name])).toBeCloseTo(.8);
+      expect(FX[name].attach).toBeFalse();
+      expect(FX[name].dy).toBe(27.25);
+    }
+  });
+  it('follows the raised paws and draws the pearl up to the roar on the cast clock',()=>{
+    const fx=SHEETS['enemy-jadecrest-guardian.png'].monsterFx!;
+    const paw=fx['stomp'].tracks!;
+    for(const name of ['jc-s1-near','jc-s1-far']){
+      expect(fxPoseAt(FX[name],.4,false,paw[name]).visible).toBeFalse();
+      expect(fxPoseAt(FX[name],.95,false,paw[name]).dy!).toBeLessThan(-250);
+      expect(fxPoseAt(FX[name],1.3,false,paw[name]).done).toBeTrue();
+    }
+    const charge=FX['jc-s3-charge'],track=fx['roar'].tracks!['jc-s3-charge'];
+    expect(fxPoseAt(charge,1.55,false,track).dy!).toBeLessThan(fxPoseAt(charge,1,false,track).dy!);
+    expect(fxPoseAt(charge,1.6,false,track).done).toBeTrue();
+    expect(FX['jc-s3-wave'].anchor).toBe('mouth');
   });
   it('commits a free full-body destination, travels for 0.6 seconds, and damages only on landing',()=>{
     const s=duel('jadecrest_pounce');

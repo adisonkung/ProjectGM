@@ -1,5 +1,13 @@
 # Current Development State
 
+## Jadecrest Guardian skill presentation — Codex, 2026-12-13
+
+Branch `wip/codex-jadecrest-vfx` starts at confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. The previous Aegis presentation branch is separate.
+
+- All three Jadecrest tiers share the new effects. Stomp charges both paws, Pounce uses distinct targeting and landing effects, and Roar releases a spectral tiger from the muzzle. The supplied actor and combat rules are unchanged.
+- [Desktop comparison, clip and rebuild notes](reviews/jadecrest/README.md). The offline bake produces 13 strips with 386 frames. Runtime assets grow by 6,758,813 bytes. The unrelated Forest Oblivion loop is preserved.
+- Regression coverage checks the mirrored Stomp footprint, ground and paw layers, warning loop, flight timing, landing alignment and mouth charge.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.
