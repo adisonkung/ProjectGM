@@ -145,13 +145,13 @@ describe('Yue Zheng (3★ Tank, painted motions)', () => {
     expect(clipClock(a.skill2!).total).toBeCloseTo(0.64, 3);
     expect(fxFor('hero-yuezheng.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['yz-s2-main']);
     expect(fxFor('hero-yuezheng.png', 'skill2', { on: 'impact' })).toEqual(['yz-s2-impact']);
-    // Ult Mountain Seal Bastion: charge 0.40 s (the 0.87 s charge VFX ends before the slam) → ground contact 1.45 s
+    // Ult Mountain Seal Bastion: the charge runs from 0.40 s through ground contact at 1.45 s.
     expect(ms('ult', 'CHARGE_START')).toEqual([400]);
     expect(ms('ult', 'STRIKE_START')).toEqual([1400]);
     expect(ms('ult', 'DAMAGE')).toEqual([1450]);
     expect(ms('ult', 'RECOVERY_START')).toEqual([1850]);
     expect(clipClock(a.ult!).total).toBeCloseTo(2.09, 3);
-    expect(400 + fxDuration('yz-ult-charge')).toBeLessThan(1450);
+    expect(400 + fxDuration('yz-ult-charge')).toBe(1450);
     expect(animEvents('hero-yuezheng.png', 'ult').some(x => x.event === 'VFX_SPAWN')).toBeFalse();
     expect(fxFor('hero-yuezheng.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['yz-ult-charge']);
     expect(fxFor('hero-yuezheng.png', 'ult', { on: 'impact' })).toEqual(['yz-ult-impact', 'yz-ult-field-back', 'yz-ult-field-front']);

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garrick &amp; Yue Zheng · VFX review</title>
+<style>
+  body { margin: 28px auto; max-width: 1180px; padding: 0 18px; background: #171713; color: #f0ead8; font: 16px/1.55 system-ui; }
+  h1, h2 { color: #f7d189; }
+  h3 { margin: 20px 0 7px; }
+  a { color: #fae6b3; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  figure { margin: 0; padding: 8px; border: 1px solid #504939; background: #23211a; }
+  img { display: block; width: 100%; }
+  figcaption { padding: 4px; }
+  section { margin: 24px 0 44px; }
+  .animation img { max-height: 260px; width: auto; margin: auto; }
+</style>
+<h1>Garrick และ Yue Zheng</h1>
+<p>ภาพ VFX ก่อนและหลังจาก Sprite Lab บน Desktop 1440 × 1000 DPR 2 โหมด Pixi และระบบต่อสู้จริง กดภาพเพื่อดูไฟล์ขนาดเต็ม</p>
+<div id="comparison"></div>
+<section>
+  <h2>ตัวอย่างแผ่นแอนิเมชัน</h2>
+  <div class="pair animation">
+    <figure><img src="garrick-gate.webp" alt="ป้อมสิงโตผุดขึ้นจากวงและสลาย"><figcaption>Garrick · ป้อมสิงโต</figcaption></figure>
+    <figure><img src="yuezheng-mountain.webp" alt="ผนึกภูผาผุดขึ้นพร้อมคลื่นกระแทก"><figcaption>Yue Zheng · ผนึกภูผา</figcaption></figure>
+  </div>
+  <p><a href="../../../assets/generated/bastion-vfx/landmarks.png">ภาพต้นฉบับจาก ImageGen</a> · <a href="after.json">ผลตรวจในตัวเรนเดอร์</a></p>
+</section>
+<script>
+  const comparison = document.querySelector('#comparison');
+  const heroes = [['garrick', 'Garrick'], ['yuezheng', 'Yue Zheng']];
+  const beats = [['s1', 'S1 · ตั้งรับ'], ['ult', 'Ultimate · เอฟเฟกต์หลัก'], ['linger', 'Ultimate · หลังร่าย']];
+  const screenshot = (name, caption) => `<figure><a href="${name}.jpg"><img src="${name}.jpg" alt="${caption}" loading="lazy"></a><figcaption>${caption}</figcaption></figure>`;
+  for (const [id, name] of heroes) {
+    const section = document.createElement('section');
+    section.innerHTML = `<h2>${name}</h2>` + beats.map(([beat, title]) => `<h3>${title}</h3><div class="pair">${
+      screenshot(`${id}-${beat}-before`, 'ก่อน') + screenshot(`${id}-${beat}-after`, 'หลัง')}</div>`).join('')
+      + `<h3>Ultimate · ชาร์จ</h3>${screenshot(`${id}-charge-after`, 'หลัง')}`;
+    comparison.append(section);
+  }
+</script>
+</html>

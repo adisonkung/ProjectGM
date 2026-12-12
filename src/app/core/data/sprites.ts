@@ -729,8 +729,8 @@ export const SHEETS: Record<string, SheetDef> = {
         events: { CAST_START: 0, ANTICIPATION_PEAK: 3, STRIKE_START: 4, VFX_SPAWN: 4, DAMAGE: 6, IMPACT: 6, RECOVERY_START: 10 },
         impact: { hitStopMs: 0, shakePx: 7, shakeMs: 130 },
       },
-      // Ult Mountain Seal Bastion: shield up → overhead held through the charge (CHARGE_START 0.40 s, the charge VFX runs
-      // its full 0.87 s) → slam → ground contact 1.45 s = master sync (interrupt + shields + taunt, impact + field) →
+      // Ult Mountain Seal Bastion: shield up → overhead charge (0.40 s) → slam (1.45 s master sync for interrupt,
+      // shield, taunt, mountain and field) →
       // planted → rise · 2.09 s (was 2.20 s)
       ult: {
         row: 7, frames: 28,
@@ -740,6 +740,8 @@ export const SHEETS: Record<string, SheetDef> = {
         impact: { hitStopMs: 0, shakePx: 10, shakeMs: 200, flashMs: 120 },
       },
     },
+    statusFx: { taunt_guard: { loop: 'yz-s1-aura' } },
+    shieldFx: 'yz-ult-ward',
     fx: {
       skill: ['yz-s1-main', 'yz-s1-impact'],
       skill2: ['yz-s2-main', 'yz-s2-impact'],
@@ -921,9 +923,14 @@ export const SHEETS: Record<string, SheetDef> = {
         impact: { hitStopMs: 60, shakePx: 2, shakeMs: 120 },
       },
     },
+    statusFx: {
+      brace_counter: { loop: 'gr-s1-aura' },
+      gate_stance: { loop: 'gr-ult-aura' },
+      gate_ward: { loop: 'gr-ult-ward' },
+    },
     fx: {
-      skill: ['gr-s1-main', 'gr-s1-aura'], skill2: ['gr-s2-main', 'gr-s2-impact', 'gr-s2-shock'],
-      ult: ['gr-ult-main', 'gr-ult-aura'],
+      skill: ['gr-s1-main'], skill2: ['gr-s2-main', 'gr-s2-impact', 'gr-s2-shock'],
+      ult: ['gr-ult-main'],
     },
   },
   'hero-kael.png': {
@@ -2200,13 +2207,14 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-kael-ult-impact.png', frames: 8, w: 156, h: 177, frameMs: 50, at: 'target', orient: 'flip', on: 'impact',
     perHit: 6, pivot: [0.5013, 0.5009], dx: -7.5, dy: -12.75, scale: 1 / 1.2,
   },
+  // Gold brace crest and loose embers. The ground seal loops only while Brace Counter is active.
   'gr-s1-main': {
-    file: 'fx-garrick-s1-main.png', frames: 34, w: 129, h: 159, frameMs: 16.67, at: 'self', orient: 'flip', on: 'vfx',
-    pivot: [0.4945, 0.6589], dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-garrick-s1-brace.png', frames: 24, w: 184, h: 176, frameMs: 24, at: 'self', on: 'vfx',
+    pivot: [.5, 145 / 176], dy: 27.25, fitCells: 1.55, attach: true,
   },
   'gr-s1-aura': {
-    file: 'fx-garrick-s1-aura.png', frames: 8, w: 100, h: 91, frameMs: 93.75, at: 'self', orient: 'flip', on: 'impact',
-    hitIndex: 0, repeat: 4, fadeOutMs: 300, pivot: [0.4963, 0.7614], dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-garrick-s1-guard.png', frames: 24, w: 176, h: 156, frameMs: 40, at: 'self', layer: 'under',
+    pivot: [.5, 128 / 156], dy: 27.25, fitCells: 1.55, attach: true,
   },
   // Garrick S2 Hammerfall (tools/sprites/garrick_s2.py, 60 FPS): the Main VFX 20 px ahead of the hammer's ground contact
   // (+50 px in front of his feet — user: the swing + first burst read too close to him; F24 dust → swing arc → STONE BURST F31 → shock ring → fades F53, over him) · the Impact VFX
@@ -2224,17 +2232,18 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-garrick-s2-shock.png', frames: 15, w: 55, h: 73, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact',
     hitIndex: 0, perHit: 6, exceptPrimary: true, pivot: [0.512, 0.8104], dy: 27.25, scale: 1 / 1.5,
   },
-  // Garrick Ult Hold the Gate (tools/sprites/garrick_ult.py): the lion fortress once at his feet (F18 seal → F36 gates →
-  // F48 full fortress → recedes → gone F78, 30 FPS) · the lighter persistent aura from F60 (activation + 200 ms) for the
-  // 6 s buff (125 ms steps: seal → gates rise → breathe → sink) · both BEHIND him — he stands inside the bastion
+  // Hold the Gate: rise from the floor seal, pulse on activation, dissolve into the status-owned seals.
   'gr-ult-main': {
-    particles: [{ name: 'dust', count: 14 }, { name: 'embers', colors: [0xfff6d0, 0xffd76a, 0xe0a83a] }],
-    file: 'fx-garrick-ult-main.png', frames: 30, w: 202, h: 203, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
-    layer: 'under', pivot: [0.5185, 0.8322], dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-garrick-ult-gate.png', frames: 36, w: 360, h: 280, frameMs: 32, at: 'self', on: 'vfx',
+    layer: 'under', pivot: [.5, 234 / 280], dy: 27.25, fitCells: 3.65, attach: true,
   },
   'gr-ult-aura': {
-    file: 'fx-garrick-ult-aura.png', frames: 46, w: 139, h: 146, frameMs: 125, at: 'self', orient: 'flip', on: 'impact',
-    hitIndex: 0, layer: 'under', delayMs: 200, fadeOutMs: 300, pivot: [0.4979, 0.767], dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-garrick-ult-seal.png', frames: 24, w: 236, h: 186, frameMs: 45, at: 'self', layer: 'under',
+    pivot: [.5, 152 / 186], dy: 27.25, fitCells: 2.1, attach: true,
+  },
+  'gr-ult-ward': {
+    file: 'fx-garrick-ult-ward.png', frames: 24, w: 128, h: 140, frameMs: 45, at: 'target', layer: 'under',
+    pivot: [.5, 113 / 140], anchor: 'feet', fitCells: 1.1, attach: true,
   },
   'lx-s1-bloom': {
     particles: ['petals'],
@@ -2677,13 +2686,16 @@ export const FX: Record<string, FxDef> = {
   // activation pose (stable): grows T026–T031, shimmers through the hold, breaks at recovery · impact = taunt pressure
   // 14 px in front of the shield, peak T032 — not enemy damage
   'yz-s1-main': {
-    file: 'fx-yuezheng-s1-main.png', frames: 17, w: 79, h: 101, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
-    pivot: [0.496, 0.4975], dx: 81.25, dy: -23.37, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-yuezheng-s1-wall.png', frames: 24, w: 144, h: 144, frameMs: 23, at: 'self', orient: 'flip', on: 'vfx',
+    dx: 81.25, dy: -23.37, fitCells: 1.3, attach: true,
   },
   'yz-s1-impact': {
-    particles: ['sparks'],
-    file: 'fx-yuezheng-s1-impact.png', frames: 11, w: 70, h: 69, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
-    pivot: [0.5008, 0.4949], dx: 98.75, dy: -23.37, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-yuezheng-s1-pulse.png', frames: 20, w: 128, h: 128, frameMs: 20, at: 'self', orient: 'flip', on: 'vfx',
+    dx: 98.75, dy: -23.37, fitCells: 1.25, attach: true,
+  },
+  'yz-s1-aura': {
+    file: 'fx-yuezheng-s1-guard.png', frames: 24, w: 176, h: 156, frameMs: 40, at: 'self', layer: 'under',
+    pivot: [.5, 128 / 156], dy: 27.25, fitCells: 1.5, attach: true,
   },
   // Yue Zheng S2 Tiger Gate Ram (tools/sprites/yuezheng_s2.py), sync-sheet order at 30 FPS, atlas px: the shield wave
   // rides with Yue Zheng in front of him (pivot = feet; the engine's CHARGE relocation happens at cast start) · the
@@ -2765,32 +2777,29 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-yuezheng-s2-impact.png', frames: 9, w: 96, h: 92, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact',
     pivot: [0.501, 0.7375], dx: -25, dy: 27.25, scale: 1.4 / 1.5, pixelated: true,
   },
-  // Yue Zheng Ult Mountain Seal Bastion (tools/sprites/yuezheng_ult.py): painted VFX with soft alpha (not pixelated),
-  // baked in sync-sheet order at 30 FPS, atlas px, pivot = Yue Zheng's feet · charge (2.7 body heights) from
-  // CHARGE_START behind him · impact on the hit (T100), placed 14 px ahead of the shield contact point G and held to
-  // T130 (replaces the old Main/bastion sheet) · field loop centred on his feet 18 frames after the hit (T118), split at
-  // the near ground ring (back under the units / ring over), 10 × 83 ms × 4 = 3.3 s ≈ the taunt, then fades —
-  // the FX stays where it spawned (world position)
+  // Mountain Seal Bastion: spirals build from charge to contact, then a rising mountain plate and seal.
   'yz-ult-charge': {
-    file: 'fx-yuezheng-ult-charge.png', frames: 26, w: 156, h: 216, frameMs: 33.33, at: 'self', orient: 'flip',
-    event: 'CHARGE_START', layer: 'under',
-    pivot: [0.45, 0.9796], dx: 0, dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-yuezheng-ult-gather.png', frames: 35, w: 288, h: 220, frameMs: 30, at: 'self',
+    event: 'CHARGE_START', layer: 'under', pivot: [.5, 182 / 220], dy: 27.25, fitCells: 2.5, attach: true,
   },
   'yz-ult-impact': {
-    particles: ['debris', 'dust'],
-    file: 'fx-yuezheng-ult-impact.png', frames: 16, w: 141, h: 154, frameMs: 33.33, at: 'self', orient: 'flip',
-    on: 'impact',
-    pivot: [0.2056, 0.9828], dx: 0, dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-yuezheng-ult-mountain.png', frames: 36, w: 384, h: 300, frameMs: 30, at: 'self', on: 'impact',
+    layer: 'under', pivot: [.5, 242 / 300], dy: 27.25, fitCells: 3.8, attach: false,
+    particles: [{ name: 'dust', colors: [0x8d7847], count: 9 }, { name: 'sparks', colors: [0xf2dda0, 0xc4cf78], count: 12 }],
   },
   'yz-ult-field-back': {
-    file: 'fx-yuezheng-ult-field-back.png', frames: 10, w: 210, h: 274, frameMs: 83.33, at: 'self', orient: 'flip',
-    on: 'impact', layer: 'under', delayMs: 300, repeat: 4, fadeOutMs: 400,
-    pivot: [0.489, 0.9741], dx: 0, dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-yuezheng-ult-seal-back.png', frames: 24, w: 304, h: 184, frameMs: 40, at: 'self',
+    on: 'impact', layer: 'under', delayMs: 320, repeat: 3, fadeOutMs: 380,
+    pivot: [.5, 138 / 184], dy: 27.25, fitCells: 2.8, attach: true,
   },
   'yz-ult-field-front': {
-    file: 'fx-yuezheng-ult-field-front.png', frames: 10, w: 210, h: 274, frameMs: 83.33, at: 'self', orient: 'flip',
-    on: 'impact', delayMs: 300, repeat: 4, fadeOutMs: 400,
-    pivot: [0.489, 0.9741], dx: 0, dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-yuezheng-ult-seal-front.png', frames: 24, w: 304, h: 184, frameMs: 40, at: 'self',
+    on: 'impact', delayMs: 320, repeat: 3, fadeOutMs: 380,
+    pivot: [.5, 138 / 184], dy: 27.25, fitCells: 2.8, attach: true,
+  },
+  'yz-ult-ward': {
+    file: 'fx-yuezheng-ult-ward.png', frames: 24, w: 128, h: 128, frameMs: 25, at: 'target',
+    anchor: 'bodyCenter', fitCells: 1.15, attach: true,
   },
   'bl3-residual': {
     file: 'fx-bailong-v3-residual.png', frames: 6, w: 190, h: 270, frameMs: 70, at: 'self', orient: 'flip', on: 'impact',

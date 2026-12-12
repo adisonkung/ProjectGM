@@ -1480,7 +1480,10 @@ export class BattleComponent implements OnDestroy {
           floats.push({ id: ++this.floatId, ...p, unit: e.dst, amount: e.amount, kind: 'shield' });
           // ตัวผู้ให้มีเอฟเฟกต์ท่าไม้ตายอยู่แล้ว ส่วนเพื่อนได้โดมโล่เล็ก
           const ward = SHEETS[unitOf(e.src).sprite ?? '']?.shieldFx;
-          if (e.src !== e.dst && ward && FX[ward]) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: ward, angle: 0 });
+          if (e.src !== e.dst && ward && FX[ward]) {
+            fx.push({ id: ++this.floatId, ...p, name: ward, angle: 0, offset: fxOffset(ward, unitOf(e.dst).sprite),
+              under: FX[ward].layer === 'under', follow: fxAttached(ward) ? e.dst : undefined });
+          }
           break;
         }
         case 'cleanse': {

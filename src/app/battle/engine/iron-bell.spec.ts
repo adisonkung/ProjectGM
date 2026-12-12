@@ -29,7 +29,7 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
     }));
   });
 
-  it('S1 Brace for Impact sync sheet: 1.10 s clip, brace start F18, activation (DR + taunt + counter) F30, aura loops 3 s', () => {
+  it('S1 Brace for Impact syncs its crest to the cast and its aura to Brace Counter', () => {
     const ev = animEvents('hero-garrick.png', 'skill');
     const at = (k: string) => ev.find(e => e.event === k)!.t;
     expect(SHEETS['hero-garrick.png'].anims.skill!.steps!.reduce((x, y) => x + y, 0)).toBe(1100);
@@ -37,10 +37,8 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
     expect(Math.abs(at('DAMAGE') - 30 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('VFX_SPAWN') - 20 / 60)).toBeLessThan(0.01);
     expect(fxFor('hero-garrick.png', 'skill', { on: 'event', event: 'VFX_SPAWN' }).map(f => FX[f].layer ?? 'over')).toEqual(['over']);
-    const aura = FX['gr-s1-aura'];
-    expect(aura.frames * aura.frameMs * aura.repeat!).toBe(3000);
-    expect(fxFor('hero-garrick.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['gr-s1-aura']);
-    expect(aura.layer).toBeUndefined();
+    expect(fxFor('hero-garrick.png', 'skill', { on: 'impact', hit: 0 })).toEqual([]);
+    expect(SHEETS['hero-garrick.png'].statusFx?.['brace_counter'].loop).toBe('gr-s1-aura');
   });
 
   it('S2 Hammerfall sync sheet: 1.02 s painted clip, release F24, damage + break + knockback + impact F31, recovery F37', () => {
@@ -69,11 +67,11 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
     expect(Math.abs(at('DAMAGE') - 48 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('RECOVERY_START') - 78 / 60)).toBeLessThan(0.01);
     expect(fxFor('hero-garrick.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['gr-ult-main']);
-    expect(fxFor('hero-garrick.png', 'ult', { on: 'impact', hit: 0 })).toEqual(['gr-ult-aura']);
-    const aura = FX['gr-ult-aura'];
-    const lasts = aura.delayMs! + aura.frames * aura.frameMs;
-    expect(Math.abs(lasts - STATUS_EFFECTS['gate_ward'].duration * 1000)).toBeLessThan(150);
-    expect([FX['gr-ult-main'].layer, aura.layer]).toEqual(['under', 'under']);
+    expect(fxFor('hero-garrick.png', 'ult', { on: 'impact', hit: 0 })).toEqual([]);
+    const statusFx = SHEETS['hero-garrick.png'].statusFx!;
+    expect(statusFx['gate_stance'].loop).toBe('gr-ult-aura');
+    expect(statusFx['gate_ward'].loop).toBe('gr-ult-ward');
+    expect(FX['gr-ult-main'].layer).toBe('under');
   });
 
   it('Brace for Impact / Hammerfall / Hold the Gate keep the Tank class ids + cooldowns', () => {

@@ -8,7 +8,7 @@ import { StageDef, wavesOf } from '../../core/models/stage';
  * cues, death / contact sparks). Shared by the Pixi texture warm-up and the pre-battle loading screen.
  */
 export function sheetFxNames(def: SheetDef): string[] {
-  return [...(def.preloadFx ?? []), def.deathFx, ...Object.values(def.damageFx ?? {}),
+  return [...(def.preloadFx ?? []), def.deathFx, def.shieldFx, ...Object.values(def.damageFx ?? {}),
     ...Object.values(def.monsterFx ?? {}).flatMap(f => [...(f.cast ?? []), ...(f.activate ?? [])]),
     ...Object.values(def.fx ?? {}).flat(), ...(def.attackFx ?? []), ...Object.values(def.projectile ?? {}).flat(),
     ...Object.values(def.motionFx ?? {}).flatMap(f => [f.start, f.loop]),

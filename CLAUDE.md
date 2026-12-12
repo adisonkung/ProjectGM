@@ -89,6 +89,13 @@ User iloveimg-compressed_38.zip: new painted Sylvara sheets. The user asked for 
 - **New VFX** `python3 tools/sprites/sylvara_v2_vfx.py` (emerald / gold, normal blend, aren_vfx helpers, 1 atlas px → scale 2/3): `sy2-s1-charge` (motes spiral into the arrowhead from CHARGE_START, flash + vertical wind ring at the release, anchor `arrowTip`) · `sy2-s2-aura` (leaf circle under the kneel + leaves spiralling up, burst outward on the release, under layer) · `sy2-s2-release` (flash + leaf shards + wind ring at the bow grip, anchor `s2Grip`, on PROJECTILE_SPAWN). Arrows leave the bow (`muzzle` on `sw-basic-arrow` / `sw-s1-projectile` / `sw-s2-projectile`). `ultNock` moved to the new aim-up pose.
 - **Specs:** the Sylvara block in `roster-remodel.spec.ts`, the S2 case in `sprite-lab.component.spec.ts`. Kit unchanged. Karma 1324/1324.
 
+## Garrick and Yue Zheng bastion VFX — Codex, 2026-12-12
+
+- S1 guard crests and status-owned ground auras for Garrick's `brace_counter` and Yue Zheng's `taunt_guard`.
+- Garrick's Hold the Gate raises a gold lion fortress from CHARGE_START and pulses at activation (0.80 s). `gate_stance` and `gate_ward` use distinct loops that follow their actual recipients until the statuses expire.
+- Yue Zheng's Mountain Seal Bastion charges from 0.40 s through contact at 1.45 s. The impact raises a gold and jade mountain seal and hands off to a layered fading circle. The existing shield presentation hook draws a crest on teammates when they receive their shields.
+- ImageGen source: `assets/generated/bastion-vfx/landmarks.png`. `tools/sprites/bastion_vfx.py` bakes the runtime strips. Desktop comparison and reproducible captures: `docs/reviews/bastion-vfx/`.
+
 ## Garrick painted rework — Claude, 2026-12-10
 
 User iloveimg-compressed_37.zip: new painted Garrick sheets (the basic attack is the copy with the hammer fixed in this session). Old VFX and kit stay.
