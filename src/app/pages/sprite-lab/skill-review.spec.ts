@@ -237,7 +237,7 @@ describe('Hollow Requiem actual-engine sync', () => {
 });
 
 describe('Draeven status-owned visuals', () => {
-  it('keeps the preview running until Blood Debt and the Dominion orbit expire', () => {
+  it('keeps the preview running until Blood Debt and the Dominion aura expire', () => {
     for (const slot of ['skill', 'ult'] as const) {
       const { samples } = skillReview('draeven', slot, {r: 1, c: 5}, [{id: 2, pos: {r: 1, c: 6}}]);
       const active = samples.find(s => s.t > 5.5)!.statuses[1].map(b => b.id);

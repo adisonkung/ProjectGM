@@ -1,4 +1,6 @@
-"""Bake Vaelric and Draeven skill VFX with NumPy and Pillow. Follow with npm run sprites:optimize."""
+"""Bake Vaelric's effects (except A2) and Draeven's Blood Debt.
+Draeven S2 and Ultimate use draeven_s2_vfx.py and draeven_ult_vfx.py.
+Follow with npm run sprites:optimize."""
 from functools import lru_cache
 from math import pi, tau, sin, cos
 from pathlib import Path
@@ -469,139 +471,11 @@ def eruption(f, t):
     scatter(f, (t-.13)/.87, 151, 135, 148, 132, 109, 65)
 
 
-def reprisal(f, t):
-    # Funnel droplets toward the hand behind his shoulder during the drawn-back pose.
-    a = ease(t/.66)
-    blood_mist(f, .64*t, 113, 183, 88, 165, a, 33)
-    # Draw the same curve as the release in reverse behind his back.
-    angle = np.linspace(.98*pi*t-1.5, .98*pi*t+1.26, 112)
-    path = np.column_stack((110+79*np.cos(angle), 105+76*np.sin(angle)))
-    stream(f, path, 14, a)
-    light(f, *path[-17], 28, a, BLOOD, -18)
-    scatter(f, t, 63, 86, 52, 66, 50, 78, reverse=True)
-    light(f, 63, 86, 28+35*a, a, BLOOD, -32)
-
-
-def crimson_wave(f, t):
-    # A single smooth crescent at full reach on impact. Its tail sweeps down and evaporates.
-    a = ease((1-t)/.8)
-    u = np.linspace(.86*ease(t), 1, 140)
-    theta = (u-.5)*3.61
-    x = 76+(116-18*t)*np.cos(theta)+13*u
-    y = 156+(124-16*t)*np.sin(theta)
-    stream(f, np.column_stack((x, y)), 33*(1-.79*t), a)
-    q = (ease(t/.69)-.5)*3.1
-    light(f, 82+(116-18*t)*cos(q), 156+(124-16*t)*sin(q), 69, a, BLOOD, 13)
-    scatter(f, t, 140, 152, 105, 143, 105, 33)
-
-
-def coronation(f, t):
-    # A rotating mantle folds down as the heavy swing starts at 950 ms.
-    a = ease(t/.52)
-    lift = a*(1-ease((t-.86)/.18))
-    tide(f, 154, 256, 122*a, 2*t, a)
-    stamp(f, glow(WINE), 154, 153, 283, a, 274)
-    blood_mist(f, t, 154, 256, 115, 224, a, 91, 248)
-    orbit(f, 154, 216-86*lift, 119*a, 65*lift, .88*t, 16, a)
-    scatter(f, t, 154, 145, 147, 130, 85, 82, reverse=True)
-
-
-def edge(f, t):
-    # The held blade is nearly horizontal. A ribbon of light flows from guard to tip.
-    a = ease(t/.45)
-    u = np.linspace(0, 1, 90)
-    path = np.column_stack((14+162*u, 56+16*np.sin(tau*(u-.57*t))))
-    stream(f, path, 10, a)
-    stamp(f, glow(BLOOD), 95, 56, 188, a, 70)
-    light(f, 30+126*t, 56+16*sin(tau*t*.43), 40, a, BLOOD)
-
-
-@lru_cache(None)
-def relic():
-    """Spectral greatsword from the Blood Dominion icon, point at (88, 262)."""
-    art = Image.new('RGBA', (176*3, 264*3))
-    pen = ImageDraw.Draw(art)
-
-    def polygon(points, color):
-        pen.polygon([(3*x, 3*y) for x, y in points], fill=color)
-
-    def mirror(points, color):
-        polygon(points, color)
-        polygon([(176-x, y) for x, y in points], color)
-
-    # Hilt and ruby pommel.
-    polygon([(78, 15), (88, 2), (98, 15), (95, 61), (81, 61)], QUARTZ)
-    polygon([(80, 15), (88, 5), (96, 15), (93, 61), (83, 61)], INK)
-    polygon([(82, 15), (88, 8), (94, 15), (88, 21)], BLOOD)
-    for y in range(26, 57, 6):
-        polygon([(82, y), (94, y-4), (94, y-2), (82, y+3)], (159, 31, 34))
-    # The long bevel reflects red along one face and almost white along the other.
-    mirror([(88, 52), (62, 64), (73, 196), (88, 262)], QUARTZ)
-    mirror([(88, 56), (65, 65), (75, 195), (88, 257)], BLOOD)
-    mirror([(88, 56), (69, 67), (78, 191), (88, 245)], INK)
-    polygon([(88, 67), (107, 70), (98, 187), (88, 240)], WINE)
-    mirror([(88, 77), (80, 97), (88, 219)], BLOOD)
-    mirror([(88, 92), (85, 103), (88, 202)], QUARTZ)
-    # Swept guard with a recessed, faceted jewel.
-    mirror([(88, 49), (44, 56), (20, 45), (5, 30), (13, 56), (33, 71),
-            (57, 75), (88, 106)], QUARTZ)
-    mirror([(88, 51), (44, 59), (21, 49), (10, 40), (17, 55), (35, 69),
-            (58, 72), (88, 102)], INK)
-    mirror([(88, 65), (47, 65), (20, 54), (34, 65), (60, 70), (88, 91)], BLOOD)
-    mirror([(88, 41), (66, 68), (88, 98)], WINE)
-    mirror([(88, 47), (71, 68), (88, 91)], QUARTZ)
-    mirror([(88, 51), (75, 68), (88, 86)], BLOOD)
-    mirror([(88, 56), (83, 68), (88, 81)], QUARTZ)
-    return art
-
-
-def dominion_burst(f, t):
-    # Slam on the first frame. Ripples spread out while droplets rise and fall.
-    x, y = 190, 284
-    a = ease((1-t)/.54)
-    flash = ease((.47-t)/.41)
-    tide(f, x, y, 120+43*ease(t/.45), t*1.6, a, .35)
-    stamp(f, glow(WINE), x, 179, 379, a, 349)
-    stamp(f, glow(BLOOD), x, 163, 162, a, 325)
-    blood_mist(f, t*.71, x, y, 143, 244, a, 11, 215)
-    sink = 16*ease(t/.16)+8*ease(t)
-    stamp(f, relic(), x, y-130+sink, 176, a)
-    light(f, x, y-194+sink, 57, a, BLOOD, 32)
-    # Sweep the impact reflection back up the blade.
-    light(f, x, y-35-147*ease(t/.54), 49, pulse(t/.59), BLOOD, 16)
-    # One helix spirals up the blade. Let the guard remain visible above the spray.
-    u = np.linspace(0, 1, 174)
-    az = tau*(1.26*u+.63*t)
-    r = (134-50*u)*(1-.35*t)
-    # Constant pitch avoids a cusp at the projected left and right extrema.
-    path = np.column_stack((x+r*np.cos(az), y-8-173*u-49*t))
-    stream(f, path, 12, a)
-    light(f, *path[103], 31, a, BLOOD, -12)
-    scatter(f, .08+.92*t, x, 218, 173, 127, 152, 17)
-    stamp(f, glow(BLOOD), x, y-12, 355, a, 91)
-    stamp(f, glow(QUARTZ), x, y-8, 319, flash, 26)
-    light(f, x, y-13, 132, flash, BLOOD, 9)
-
-
-def dominion(f, t):
-    # Blood Debt already supplies the floor and mist while both buffs are active.
-    # Half a turn exchanges the identical crescents across the loop boundary.
-    a = .87+.12*cos(tau*t)
-    orbit(f, 128, 120+12*sin(tau*t), 102, 46*cos(tau*t), t*.5, 10, a)
-    blood_mist(f, t, 128, 198, 105, 186, a, 107, 88)
-
-
-def draeven():
+def draeven_s1():
     bake('draeven-s1-loop', (222, 208), 27, debt, True)
     bake('draeven-s1-eruption', (302, 274), 24, eruption)
-    bake('draeven-s2-charge', (226, 232), 26, reprisal)
-    bake('draeven-s2-wave', (256, 316), 24, crimson_wave)
-    bake('draeven-ult-body', (308, 318), 44, coronation)
-    bake('draeven-ult-sword', (190, 112), 15, edge)
-    bake('draeven-ult-impact', (380, 365), 32, dominion_burst)
-    bake('draeven-ult-dominion', (256, 236), 40, dominion, True)
 
 
 if __name__ == '__main__':
     vaelric()
-    draeven()
+    draeven_s1()

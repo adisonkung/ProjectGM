@@ -37,7 +37,7 @@ describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
     }
   });
 
-  it('hands Draeven’s mist to Blood Debt seamlessly and keeps the Dominion orbit on the same foot pivot', () => {
+  it('hands Draeven’s mist to Blood Debt seamlessly and keeps the Dominion aura on the same foot pivot', () => {
     const lead = FX['dr-s1-loop-lead'], debt = FX['dr-s1-loop'], orbit = FX['dr-ult-dominion'];
     expect(lead.file).toBe(debt.file);
     expect(fxLength(lead)).toBeCloseTo(.684, 6);
@@ -45,21 +45,27 @@ describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
     expect(fxPoseAt(debt, .684001, true).frame).toBe(0);
     expect(fxPoseAt(orbit, .599, true).visible).toBeFalse();
     expect(fxPoseAt(orbit, .601, true).frame).toBe(0);
-    expect(fxPoseAt(orbit, 1.879, true).frame).toBe(orbit.frames-1);
-    expect(fxPoseAt(orbit, 1.881, true).frame).toBe(0);
-    for (const [def, floor] of [[lead, 168], [debt, 168], [orbit, 198]] as const) {
+    expect(fxPoseAt(orbit, 1.399, true).frame).toBe(orbit.frames-1);
+    expect(fxPoseAt(orbit, 1.401, true).frame).toBe(0);
+    for (const [def, floor] of [[lead, 168], [debt, 168], [orbit, 223]] as const) {
       expect(def.layer).toBe('under');
-      expect(fxPivot(def)[1]*def.h).toBeCloseTo(floor, 6);
+      expect(fxPivot(def)[1]*def.h).toBeCloseTo(floor, 1);
       expect(def.dy).toBe(lead.dy);
     }
   });
 
-  it('keeps Draeven’s counter peak, crescent and final slam on their original cues', () => {
+  it('keeps Draeven’s counter peak, painted wave and ground burst on their original cues', () => {
     const counter = FX['dr-s1-eruption'], wave = FX['dr-s2-wave'], slam = FX['dr-ult-impact'];
     expect(fxPoseAt(counter, .161).frame).toBe(6);
     expect(fxLength(counter)).toBeCloseTo(.64, 6);
     expect(wave.event).toBe('VFX_SPAWN');
-    expect(fxLength(wave)).toBeCloseTo(.576, 6);
+    expect(fxLength(wave)).toBeCloseTo(.575, 6);
+    expect(fxPoseAt(wave, .374).frame).toBe(wave.frames-1);
+    expect(fxPoseAt(wave, .475).alpha).toBeLessThan(1);
+    expect(fxPoseAt(wave, .475).visible).toBeTrue();
+    expect(fxPoseAt(slam, .699).frame).toBe(slam.frames-1);
+    expect(fxPoseAt(slam, .750).alpha).toBeLessThan(1);
+    expect(fxPoseAt(slam, .750).visible).toBeTrue();
     expect(fxLength(slam)).toBeCloseTo(.8, 6);
     expect(slam.dx).toBe(150);
     for (const def of [wave, slam]) {

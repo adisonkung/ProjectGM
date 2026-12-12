@@ -2,11 +2,11 @@
 
 ## Vaelric and Draeven skill VFX — Codex, 2026-12-12
 
-Independent review branch `wip/codex-vaelric-draeven-vfx` from `origin/master` at `05fd4b1e`. All six skill presentations use new sprite strips. No hero art, balance or combat logic changed. Sprite Lab now samples visible self-buffs until expiry.
+Independent review branch `wip/codex-vaelric-draeven-vfx` from `origin/master` at `05fd4b1e`. No hero art, balance or combat logic changed. Sprite Lab now samples visible self-buffs until expiry.
 
 - Vaelric’s crimson charge uses matching front and back particles instead of a static bird. The approved A2 straight cuts now build up on the target from 1.92 s, hold through the V5 impact at 3.93 s and fade together by 4.05 s. See `docs/reviews/phantom-dominion/vaelric-a2.mp4` for the 60 fps Pixi capture. The side-by-side gallery covers earlier passes.
-- Draeven's eight strips now use his original blood-red palette. The taunt builds rising mist, Reprisal sweeps one smooth crescent and Blood Dominion calls down the greatsword from his icon. The orbit follows the live status. Rebuild Draeven only with `PYTHONPATH=tools/sprites python3 -c 'import phantom_dominion as p; p.draeven()'` and `npm run sprites:optimize`. See `draeven-blood.mp4` and `counter.webp` in the gallery directory.
-- Generation and review instructions are in `docs/reviews/phantom-dominion/README.md`. Vaelric uses the source art in `assets/generated/phantom-dominion/`. Draeven’s effects are procedural.
+- Draeven keeps the revised Blood Debt mist and retaliation. For S2 and Ultimate, the six original painted strips, placements and timings are restored from `05fd4b1e`. The shared generator now only writes S1 for Draeven. See `draeven-blood.mp4` and `counter.webp` in the gallery directory.
+- Generation and review instructions are in `docs/reviews/phantom-dominion/README.md`. Vaelric uses the source art in `assets/generated/phantom-dominion/`. Draeven S2 and Ultimate use source art from `assets/heroes/Draeven/vfx/`.
 - Check the two MP4 comparisons and the separate Blood Debt counter sprite. Stationary targets in Sprite Lab cannot trigger the retaliatory hit.
 - Regression coverage is in `sequence-fx.spec.ts`, `fx-clip.spec.ts` and `skill-review.spec.ts`. Review before merging.
 

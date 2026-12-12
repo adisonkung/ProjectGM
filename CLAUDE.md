@@ -19,9 +19,9 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 ## Vaelric and Draeven skill VFX — Codex, 2026-12-12
 
 - Vaelric uses the original black/crimson palette, a travelling shadow for S1, and smooth red cuts for S2. No raven or paired side strokes. The ultimate charge splits its 18 frames across two simultaneous 720 ms passes (`vn-ult-charge` behind the caster, `vn-ult-orbit` in front). The A2 cut strip accumulates six straight crimson strokes at 60 fps, holds all six through the final hit and fades as one over 120 ms. The supplied V5 retreat, trails and 12-frame final impact are sourced from `assets/generated/phantom-dominion/vaelric-v5/`. Keep the six phantom poses and single hit at 3.93 s.
-- Draeven uses his original blood red, ink and white highlights. Blood Debt hands its 684 ms mist loop to the status at taunt. The fifth hit triggers a 160 ms wind-up and a circular counter. S2 gathers behind the sword and releases one smooth crescent on the front lane. The ultimate plants a spectral sword at 1.10 s. Two arcs orbit during Dominion from 1.70 s. See `docs/reviews/phantom-dominion/draeven-blood.mp4`.
+- Draeven uses his original blood red, ink and white highlights. Blood Debt hands its 684 ms mist loop to the status at taunt. The fifth hit triggers a 160 ms wind-up and a circular counter. S2 and Ultimate use the six original painted strips from 05fd4b1e. The wave holds its largest pose at 0.98 s, the ground burst opens on contact at 1.10 s and the Dominion loop starts at 1.70 s. See `docs/reviews/phantom-dominion/draeven-blood.mp4`.
 - Sprite Lab samples visible self-buffs through expiry. The combat rules, hero poses, hit timings and stats are unchanged.
-- Rebuild the effects with `python3 tools/sprites/phantom_dominion.py`, `node tools/sprites/vaelric_cuts.cjs` (Playwright and Chromium), then `npm run sprites:optimize`. See `docs/reviews/phantom-dominion/` for the original and revised Pixi captures.
+- Rebuild with `python3 tools/sprites/phantom_dominion.py` (Vaelric and Draeven S1), `python3 tools/sprites/draeven_s2_vfx.py`, `python3 tools/sprites/draeven_ult_vfx.py`, `node tools/sprites/vaelric_cuts.cjs` (Playwright and Chromium), then `npm run sprites:optimize`. See `docs/reviews/phantom-dominion/` for the original and revised Pixi captures.
 
 ## Darker Echo shadows + dark-flame aura — Claude, 2026-12-11
 

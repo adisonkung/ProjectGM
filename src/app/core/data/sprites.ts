@@ -2110,32 +2110,35 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-draeven-s1-eruption.png', frames: 24, w: 302, h: 274, frameMs: 160/6, at: 'self',
     orient: 'flip', pivot: [.5, 209/274], dy: 27.25, fitCells: 2.86,
   },
+  // Draeven S2 (draeven_s2_vfx.py). The original swirl crosses the caster until the swing.
   'dr-s2-charge': {
-    file: 'fx-draeven-s2-charge.png', frames: 26, w: 226, h: 232, frameMs: 25, delayMs: 50, fadeOutMs: 180,
-    at: 'self', on: 'cast', attach: true, layer: 'under', orient: 'flip', pivot: [.5, 183/232], dy: 27.25, fitCells: 2.24,
+    file: 'fx-draeven-s2-charge.png', frames: 8, w: 260, h: 231, frameMs: 81.25, delayMs: 50, fadeOutMs: 220,
+    at: 'self', on: 'cast', attach: true, orient: 'flip', pivot: [0.5, 0.8745], dy: 27.25, scale: 1 / 3,
   },
-  // The wave is fully extended at VFX_SPAWN, fixed one cell forward through its decay.
+  // The painted wave holds its largest pose for three frames, one cell ahead on the damage lane.
   'dr-s2-wave': { onLane: true,
-    file: 'fx-draeven-s2-wave.png', frames: 24, w: 256, h: 316, frameMs: 24, at: 'self',
-    event: 'VFX_SPAWN', attach: false, orient: 'flip', pivot: [42/256, 202/316], dy: 27.25, fitCells: 2.56,
+    file: 'fx-draeven-s2-wave.png', frames: 10, w: 362, h: 395, frameMs: 37.5, fadeOutMs: 200, at: 'self',
+    event: 'VFX_SPAWN', attach: false, orient: 'flip', pivot: [0.058, 0.6101], dy: 27.25, scale: 1 / 3,
   },
+  // Blood Dominion (draeven_ult_vfx.py). The aura builds for 400 ms and breathes until contact.
   'dr-ult-body': {
-    file: 'fx-draeven-ult-body.png', frames: 44, w: 308, h: 318, frameMs: 25, fadeOutMs: 60, at: 'self',
-    on: 'cast', attach: true, layer: 'under', pivot: [.5, 256/318], dy: 27.25, fitCells: 3.08,
+    file: 'fx-draeven-ult-body.png', frames: 22, w: 228, h: 275, frameMs: 50, fadeOutMs: 60, at: 'self',
+    on: 'cast', attach: true, layer: 'under', pivot: [0.5, 0.8873], dy: 27.25, scale: 1 / 3,
   },
-  // Centre the gleam on the blade of the held pose until STRIKE_START.
+  // Align the coil with the held blade between charge and strike.
   'dr-ult-sword': {
-    file: 'fx-draeven-ult-sword.png', frames: 15, w: 190, h: 112, frameMs: 20, delayMs: 50, fadeOutMs: 150, at: 'self',
-    event: 'CHARGE_START', attach: true, orient: 'flip', pivot: [.5,.5], dx: 2.5, dy: 27.25 - 91.5 * 1.25, fitCells: 1.42,
+    file: 'fx-draeven-ult-sword.png', frames: 8, w: 156, h: 88, frameMs: 37.5, delayMs: 50, fadeOutMs: 150, at: 'self',
+    event: 'CHARGE_START', attach: true, orient: 'flip', pivot: [0.5, 0.5], dx: 2.5, dy: 27.25 - 91.5 * 1.25, scale: 1 / 3,
   },
+  // The ground burst opens at full size at 1.10 s, centred on the two columns ahead.
   'dr-ult-impact': { onLane: true,
-    file: 'fx-draeven-ult-impact.png', frames: 32, w: 380, h: 365, frameMs: 25, at: 'self',
-    attach: false, orient: 'flip', pivot: [.5, 284/365], dx: 150, dy: 27.25, fitCells: 3.87,
+    file: 'fx-draeven-ult-impact.png', frames: 14, w: 446, h: 535, frameMs: 50, fadeOutMs: 100, at: 'self',
+    attach: false, orient: 'flip', pivot: [0.5, 0.871], dx: 150, dy: 27.25, scale: 1 / 3,
   },
-  // The orbit joins Blood Debt 600 ms after the slam and stays for the actual buff.
+  // The painted loop follows the status from 600 ms after impact.
   'dr-ult-dominion': {
-    file: 'fx-draeven-ult-dominion.png', frames: 40, w: 256, h: 236, frameMs: 32, delayMs: 600, at: 'self',
-    layer: 'under', pivot: [.5, 198/236], dy: 27.25, fitCells: 2.45,
+    file: 'fx-draeven-ult-dominion.png', frames: 8, w: 222, h: 283, frameMs: 100, delayMs: 600, at: 'self',
+    layer: 'under', pivot: [0.5, 0.788], dy: 27.25, scale: 1 / 3,
   },
   'kl-ult-charge': {
     particles: ['ember-rise'],

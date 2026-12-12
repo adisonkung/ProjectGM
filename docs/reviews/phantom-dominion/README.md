@@ -2,7 +2,7 @@
 
 [Vaelric A2 · current ultimate](vaelric-a2.mp4) shows one full Sprite Lab cast at 60 fps. Straight strokes arrive at 1.92, 2.10, 2.28, 2.50, 2.74 and 2.97 s. All six stay until the hit at 3.93 s and fade by 4.05 s. Rebuild just this strip with `node tools/sprites/vaelric_cuts.cjs` (Playwright and Chromium, optionally set `CHROME_BIN`), then run `npm run sprites:optimize`.
 
-[Draeven · current skills](draeven-blood.mp4) shows Blood Debt at 0 s, Sovereign’s Reprisal at 2.25 s and Blood Dominion at 4.15 s. The sword lands at 5.25 s. The training targets never attack. See the separate [retaliation at half speed](counter.webp) for the fifth incoming hit. Rebuild the eight strips with `PYTHONPATH=tools/sprites python3 -c 'import phantom_dominion as p; p.draeven()'`, then `npm run sprites:optimize`.
+[Draeven · current skills](draeven-blood.mp4) shows Blood Debt at 0 s, Sovereign’s Reprisal at 2.25 s and Blood Dominion at 4.15 s. The painted wave strikes at 3.23 s and the original ground burst lands at 5.25 s. The training targets never attack. See the separate [retaliation at half speed](counter.webp) for the fifth incoming hit. Rebuild Blood Debt with `PYTHONPATH=tools/sprites python3 -c 'import phantom_dominion as p; p.draeven_s1()'`. The other two skills use the painted art from `05fd4b1e`. Run `python3 tools/sprites/draeven_s2_vfx.py`, `python3 tools/sprites/draeven_ult_vfx.py`, then `npm run sprites:optimize`.
 
 ## Earlier comparisons
 
