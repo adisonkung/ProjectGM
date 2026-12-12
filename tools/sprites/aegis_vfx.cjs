@@ -455,34 +455,103 @@ bake('beam',480,216,32,(_,phase)=>{
   c.fillRect(0,-108,480,216);
 });
 
-// The second Judgement layer occupies the warned three columns, beginning on
-// the near side of the footprint. It is only light, with no extra hit events.
-bake('judgement-gate',360,300,26,t=>{
-  const floor=225;
-  const k=ease(t*4), life=sin(PI*sat(t*1.04))**.6;
-  glow(180,floor,180,67,'#ff9100',life);
-  local(180,floor,0,life,()=>{
-    c.scale(1,1.55);
-    seal(0,0,151*k,.45*t,true,.92);
+// S2. The near column erupts on contact, followed by the centre and far
+// columns one frame apart. The strip mirrors with the attacker's facing.
+function judgementPillar(i, age) {
+  const rise = ease(age/145), collapse = sat((age-275)/390);
+  const h = (i ? 293 : 380) * (.14+.86*rise) * (1-.93*collapse**2);
+  const w = (i ? 32 : 42) * (1+.35*(1-rise)) * (1-.84*collapse);
+  const life = 1-collapse**1.6;
+  local(i*97,0,0,life,()=>{
+    glow(0,-h*.46,76,h*.6,'#ff6400',.92);
+    glow(0,-h*.45,w*1.6,h*.58,gold);
+    const rim = gradient(0,0,0,-h,['#fffbcd','#ff9900cc','#ffca49c0','#fff09400']);
+    const core = gradient(0,0,0,-h,['#ffffff','#fffdeb','#fff9af','#fff6cc50']);
+    // Flaring feet and vaulted capitals frame the much brighter shaft.
+    for (const sign of [-1,1]) local(0,0,0,1,()=>{
+      c.scale(sign,1);
+      c.beginPath();
+      c.moveTo(0,0);
+      c.lineTo(57,0);
+      c.bezierCurveTo(w*.55,-h*.13,w,-h*.61,w*1.28,-h*.9);
+      c.lineTo(0,-h);
+      c.closePath();
+      paint(rim);
+      c.beginPath();
+      c.moveTo(w*.8,0);
+      c.quadraticCurveTo(w*.38,-h*.76,w*1.18,-h*.9);
+      c.quadraticCurveTo(w*.64,-h*.87,0,-h);
+      paint(null,ivory,1.7);
+      poly([[0,0],[w*.76,0],[w*.4,-h*.36],[w*.3,-h*.83],[0,-h]],core);
+      local(0,-h*.83,0,rise,()=>{
+        feather(0,0,w*1.3,-h*.13,w*.38,gold,ivory);
+      });
+    });
+    glow(0,-h*.4,w*.65,h*.56,'#ffffff',.94);
+    glow(0,-h*.91,62,32,gold);
+    local(0,-h*.91,0,rise,()=>{
+      ring(0,0,w*1.32,w*.27,ivory,1.8);
+      jewel(0,0,w*.62);
+      star(0,-w*.73,w*.54,ivory,1.8);
+    });
+    motes(0,0,48,h,age/650,36,gold);
+    glow(0,-18,76,66,'#ffab12');
+    star(0,-5,44*(1-collapse),ivory);
   });
-  for(let i=-1;i<=1;i++) {
-    const f=sat((t-.065*(i+1))*1.25);
-    const h=185*ease(f*4)*(1-.8*f*f);
-    const w=20+16*sin(f*PI);
-    local(180+i*97,floor,0,sat(f*8)*sat(2-2*f),()=>{
-      glow(0,-h*.41,w*1.9,h*.74,'#ff8100',.78);
-      glow(0,-h*.45,w,h*.7,gold,.92);
-      const ray=gradient(0,-h,0,0,['#ffc34400','#ffb41490','#fff4a5f0','#fffefb']);
-      poly([[-w,-h],[w,-h],[6,0],[-6,0]],ray);
-      for (const sign of [-1,1]) {
-        const x=sign*w;
-        poly([[x,-h*.82],[x+sign*3,-h*.51],[x*.39,0]],ray);
-        feather(0,0,sign*61,-54-18*k,14, gold,ivory);
+}
+
+// Lift fractured stone into the light, with faster sparks trailing the blast.
+function judgementDebris(t) {
+  for (let i=0;i<102;i++) {
+    const rock=i%4===0, side=rand(i+128)>.5 ? 1 : -1;
+    const f=sat((t-.085*rand(i+17))*(1.08+.68*rand(i+9)));
+    const x=(rand(i+14)-.5)*147 + side*ease(f)*(24+73*rand(i+42));
+    const y=rand(i+51)*54 - 4*f*(1-f)*(54+rand(i+72)*(rock ? 138 : 264));
+    const r=(rock ? 5+rand(i+45)*9 : 1+rand(i+15)*3)*(1-.48*f);
+    local(x,y,side*(i+f*7),sat(20*f)*sat(4-4*f),()=>{
+      if (rock) {
+        poly([[-r,-r*.4],[0,-r],[r,-r*.25],[r*.67,r*.67],[-r*.42,r]],'#563229',gold,1.2);
+        poly([[-r,-r*.4],[0,-r],[r,-r*.25],[0,-r*.07]],ivory);
+        poly([[0,-r*.07],[r,-r*.25],[r*.67,r*.67],[-r*.42,r]],'#211f37');
+      } else {
+        glow(0,0,r*3,r*6,gold);
+        diamond(r*.64,r*(1+4*(1-f)),ivory);
       }
-      jewel(0,-h*.85,14);
-      star(0,-h*.85,15,ivory,2.1);
-      star(0,0,32*(1-f),ice);
-      motes(0,0,39,h,f,24,gold);
     });
   }
+}
+
+bake('judgement-gate',360,520,26,t=>{
+  const ms=t*750, blast=ease(ms/210), fade=sat((1-t)*3.5);
+  local(180,430,0,fade,()=>{
+    const radius=56+105*blast;
+    glow(0,-14,180,93,'#ff6700');
+    local(0,0,0,1,()=>{
+      c.scale(1,1.55);
+      seal(0,0,radius,.45*t,true,.94);
+    });
+    for(const i of [-1,0,1]) {
+      const age=ms-(i+1)*30;
+      if(age>=0) judgementPillar(i,age);
+    }
+    // Immediate white-hot contact flattens into a travelling pressure ring.
+    const flash=(1-sat(ms/230))**2;
+    glow(0,-26,179,116,'#ffbf33',.44+flash);
+    glow(0,-8,175,65,'#ffffff',flash);
+    local(0,0,0,1-sat(ms/270),()=>{
+      for(let i=0;i<26;i++) {
+        const x=(rand(i+51)-.5)*178;
+        const dx=(x<0 ? -1 : 1)*(29+52*rand(i+11))*(.3+.7*blast);
+        const h=(65+91*rand(i+22))*(.23+.77*blast);
+        feather(x,0,dx,-h,14+18*rand(i),gold,ivory);
+      }
+      glow(0,-18,144,48,ivory);
+    });
+    glow(0,-7,179,14,ivory,1-t);
+    local(0,0,0,1-sat(ms/365),()=>{
+      ring(0,0,radius+8,radius*.42,ivory,3+11*(1-blast));
+      ring(0,0,radius,radius*.39,gold,2);
+    });
+    judgementDebris(t);
+  });
 });

@@ -2,7 +2,11 @@
 
 [Watch all three skills at game speed](aegis.mp4)
 
-The left column shows the previous game at `05fd4b1e`. The right column shows the new VFX at the same simulation times. The full screenshots below include the boss bar and party controls.
+[Compare the S2 impact at normal and half speed](judgement.mp4) · [Same-frame detail](judgement.jpg)
+
+The S2 comparison pairs the first revision (`0d42bb93`, left) with the current strike (right). Both run on the same game clock. The spear now lands on activation. The three pillars start 30 ms apart and the taller central column peaks above the falling debris.
+
+The left column in the overview below shows the previous game at `05fd4b1e`. The right column shows the new VFX at the same simulation times. The full screenshots below include the boss bar and party controls.
 
 ![Before and after in the Ascension arena](comparison.jpg)
 

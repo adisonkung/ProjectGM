@@ -5,6 +5,7 @@
 Branch `wip/codex-aegis-sentinel-vfx` is based on confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. Review separately before merge.
 
 - New Guard, Judgement and Lance VFX and an eased stance return for Aegis only. The actor sheet, skill definitions, Break rules, gameplay timings, hit areas and other guardians are unchanged.
+- S2 follow-up to confirmed branch tip `0d42bb93` starts the contact pose on activation, emits three taller pillars 30 ms apart and adds a ring of debris. The floor pivot stays at the warning location. See the [side-by-side replay](reviews/aegis-sentinel/judgement.mp4).
 - See [desktop comparisons, video and bake instructions](reviews/aegis-sentinel/README.md). The offline VFX build uses `@napi-rs/canvas@0.1.100`. The optimizer's unrelated removal of the Forest Oblivion loop was excluded.
 - App and spec typechecks and 1,341 Karma tests passed. Coverage includes interrupted Guard, broken Lance, cast timing, contact placement and return motion.
 

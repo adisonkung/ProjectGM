@@ -94,6 +94,7 @@ describe('BattleComponent', () => {
     expect(zone.c).toBe(6+host.engine.formation.originPosition-host.engine.cameraX);expect(zone.w).toBe(3);
     host.handleEvents([{type:'skillActivated',src:boss.id,skill:'aegis_judgement',name:'S2',targets:[]}]);
     const gate=component.fx().find(f=>f.name==='ae-judgement-gate')!;
+    expect(component.anims()[boss.id]).toEqual(jasmine.objectContaining({ castClip: 'judgement', castTime: 0 }));
     expect(gate.c).toBe(zone.c+1);
     expect(gate.follow).toBeUndefined();
     expect(gate.under).toBeTrue();

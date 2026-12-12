@@ -1649,7 +1649,8 @@ export class BattleComponent implements OnDestroy {
           this.fx.update(list => list.filter(f => f.owner !== e.src || f.retainOnActivate));
           fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.src || f.retainOnActivate));
           // Start the grounded pose on the impact tick, even if the visual clock is a frame behind.
-          if (skill?.leapTravel) set(e.src, 'cast', { castTime: 0, castClip: skill.clip, force: true });
+          const judgement = caster.sprite === 'enemy-aegis-sentinel.png' && skill?.clip === 'judgement';
+          if (skill?.leapTravel || judgement) set(e.src, 'cast', { castTime: 0, castClip: skill.clip, force: true });
           if (lance) set(e.src, 'cast', { castTime: 0, castClip: 'lance_firing', force: true });
           monsterFx(e.src, skill?.clip, 'activate');
           this.flash(e.src, e.skill);
