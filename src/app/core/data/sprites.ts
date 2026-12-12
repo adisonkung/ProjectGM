@@ -2096,45 +2096,45 @@ export const FX: Record<string, FxDef> = {
   // through the held F6 — user 2026-10, drawn into the sword on the cut) · the ground wave from VFX_SPAWN (30 FPS strip, ~1.9 × his height, its travel along
   // the front line baked in at the kit's 7 cells/s — leading edge reaches cell k at (k − 0.5) / 7 s, when that cell's
   // damage resolves) · a burst (~1.6 × body) on every unit each collision hit (one impact event per cell)
-  // Draeven (tools/sprites/phantom_dominion.py). One 684 ms orbit before Blood Debt owns the loop.
+  // Draeven (tools/sprites/phantom_dominion.py). The rising mist loops once in 684 ms before Blood Debt takes over.
   'dr-s1-loop-lead': {
-    file: 'fx-draeven-s1-loop.png', frames: 19, w: 222, h: 208, frameMs: 36, at: 'self', on: 'cast', attach: true,
+    file: 'fx-draeven-s1-loop.png', frames: 27, w: 222, h: 208, frameMs: 684/27, at: 'self', on: 'cast', attach: true,
     layer: 'under', pivot: [.5, 168/208], dy: 27.25, fitCells: 2.16,
   },
   'dr-s1-loop': {
-    file: 'fx-draeven-s1-loop.png', frames: 19, w: 222, h: 208, frameMs: 36, at: 'self',
+    file: 'fx-draeven-s1-loop.png', frames: 27, w: 222, h: 208, frameMs: 684/27, at: 'self',
     layer: 'under', pivot: [.5, 168/208], dy: 27.25, fitCells: 2.16,
   },
-  // Counter burst grows for five frames before the 160 ms retaliation hit.
+  // Counter burst grows for six frames before the 160 ms retaliation hit.
   'dr-s1-eruption': {
-    file: 'fx-draeven-s1-eruption.png', frames: 20, w: 302, h: 274, frameMs: 32, at: 'self',
+    file: 'fx-draeven-s1-eruption.png', frames: 24, w: 302, h: 274, frameMs: 160/6, at: 'self',
     orient: 'flip', pivot: [.5, 209/274], dy: 27.25, fitCells: 2.86,
   },
   'dr-s2-charge': {
-    file: 'fx-draeven-s2-charge.png', frames: 20, w: 226, h: 232, frameMs: 32.5, delayMs: 50, fadeOutMs: 180,
+    file: 'fx-draeven-s2-charge.png', frames: 26, w: 226, h: 232, frameMs: 25, delayMs: 50, fadeOutMs: 180,
     at: 'self', on: 'cast', attach: true, layer: 'under', orient: 'flip', pivot: [.5, 183/232], dy: 27.25, fitCells: 2.24,
   },
   // The wave is fully extended at VFX_SPAWN, fixed one cell forward through its decay.
   'dr-s2-wave': { onLane: true,
-    file: 'fx-draeven-s2-wave.png', frames: 18, w: 256, h: 316, frameMs: 32, at: 'self',
+    file: 'fx-draeven-s2-wave.png', frames: 24, w: 256, h: 316, frameMs: 24, at: 'self',
     event: 'VFX_SPAWN', attach: false, orient: 'flip', pivot: [42/256, 202/316], dy: 27.25, fitCells: 2.56,
   },
   'dr-ult-body': {
-    file: 'fx-draeven-ult-body.png', frames: 33, w: 308, h: 318, frameMs: 100/3, fadeOutMs: 60, at: 'self',
+    file: 'fx-draeven-ult-body.png', frames: 44, w: 308, h: 318, frameMs: 25, fadeOutMs: 60, at: 'self',
     on: 'cast', attach: true, layer: 'under', pivot: [.5, 256/318], dy: 27.25, fitCells: 3.08,
   },
-  // Centre the coil on the blade of the held pose until STRIKE_START.
+  // Centre the gleam on the blade of the held pose until STRIKE_START.
   'dr-ult-sword': {
-    file: 'fx-draeven-ult-sword.png', frames: 12, w: 190, h: 112, frameMs: 25, delayMs: 50, fadeOutMs: 150, at: 'self',
+    file: 'fx-draeven-ult-sword.png', frames: 15, w: 190, h: 112, frameMs: 20, delayMs: 50, fadeOutMs: 150, at: 'self',
     event: 'CHARGE_START', attach: true, orient: 'flip', pivot: [.5,.5], dx: 2.5, dy: 27.25 - 91.5 * 1.25, fitCells: 1.42,
   },
   'dr-ult-impact': { onLane: true,
-    file: 'fx-draeven-ult-impact.png', frames: 25, w: 380, h: 365, frameMs: 32, at: 'self',
+    file: 'fx-draeven-ult-impact.png', frames: 32, w: 380, h: 365, frameMs: 25, at: 'self',
     attach: false, orient: 'flip', pivot: [.5, 284/365], dx: 150, dy: 27.25, fitCells: 3.87,
   },
-  // The crown joins Blood Debt 600 ms after the slam and stays for the actual buff.
+  // The orbit joins Blood Debt 600 ms after the slam and stays for the actual buff.
   'dr-ult-dominion': {
-    file: 'fx-draeven-ult-dominion.png', frames: 32, w: 256, h: 236, frameMs: 40, delayMs: 600, at: 'self',
+    file: 'fx-draeven-ult-dominion.png', frames: 40, w: 256, h: 236, frameMs: 32, delayMs: 600, at: 'self',
     layer: 'under', pivot: [.5, 198/236], dy: 27.25, fitCells: 2.45,
   },
   'kl-ult-charge': {

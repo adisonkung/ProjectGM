@@ -4,8 +4,9 @@
 
 Independent review branch `wip/codex-vaelric-draeven-vfx` from `origin/master` at `05fd4b1e`. All six skill presentations use new sprite strips. No hero art, balance or combat logic changed. Sprite Lab now samples visible self-buffs until expiry.
 
-- Vaelric alone was revised again after review. His crimson charge uses matching front and back particles instead of a static bird. The approved A2 straight cuts now build up on the target from 1.92 s, hold through the V5 impact at 3.93 s and fade together by 4.05 s. See `docs/reviews/phantom-dominion/vaelric-a2.mp4` for the 60 fps Pixi capture. The side-by-side gallery covers earlier passes. Draeven retains his previous solar effects.
-- Generation and review instructions are in `docs/reviews/phantom-dominion/README.md`. The generator uses the source art in `assets/generated/phantom-dominion/`.
+- Vaelric’s crimson charge uses matching front and back particles instead of a static bird. The approved A2 straight cuts now build up on the target from 1.92 s, hold through the V5 impact at 3.93 s and fade together by 4.05 s. See `docs/reviews/phantom-dominion/vaelric-a2.mp4` for the 60 fps Pixi capture. The side-by-side gallery covers earlier passes.
+- Draeven's eight strips now use his original blood-red palette. The taunt builds rising mist, Reprisal sweeps one smooth crescent and Blood Dominion calls down the greatsword from his icon. The orbit follows the live status. Rebuild Draeven only with `PYTHONPATH=tools/sprites python3 -c 'import phantom_dominion as p; p.draeven()'` and `npm run sprites:optimize`. See `draeven-blood.mp4` and `counter.webp` in the gallery directory.
+- Generation and review instructions are in `docs/reviews/phantom-dominion/README.md`. Vaelric uses the source art in `assets/generated/phantom-dominion/`. Draeven’s effects are procedural.
 - Check the two MP4 comparisons and the separate Blood Debt counter sprite. Stationary targets in Sprite Lab cannot trigger the retaliatory hit.
 - Regression coverage is in `sequence-fx.spec.ts`, `fx-clip.spec.ts` and `skill-review.spec.ts`. Review before merging.
 

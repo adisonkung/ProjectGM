@@ -2,6 +2,8 @@
 
 [Vaelric A2 · current ultimate](vaelric-a2.mp4) shows one full Sprite Lab cast at 60 fps. Straight strokes arrive at 1.92, 2.10, 2.28, 2.50, 2.74 and 2.97 s. All six stay until the hit at 3.93 s and fade by 4.05 s. Rebuild just this strip with `node tools/sprites/vaelric_cuts.cjs` (Playwright and Chromium, optionally set `CHROME_BIN`), then run `npm run sprites:optimize`.
 
+[Draeven · current skills](draeven-blood.mp4) shows Blood Debt at 0 s, Sovereign’s Reprisal at 2.25 s and Blood Dominion at 4.15 s. The sword lands at 5.25 s. The training targets never attack. See the separate [retaliation at half speed](counter.webp) for the fifth incoming hit. Rebuild the eight strips with `PYTHONPATH=tools/sprites python3 -c 'import phantom_dominion as p; p.draeven()'`, then `npm run sprites:optimize`.
+
 ## Earlier comparisons
 
 Open [the gallery](index.html) for playback, half speed, skill jumps and 17 pairs of stills. Both videos show the prior pass on the left and the revision from that comparison on the right. Vaelric compares silver and crimson. The Draeven comparison is unchanged. Each skill starts from a fresh Sprite Lab cast. The videos cut to the next skill before long buffs expire.
@@ -15,13 +17,14 @@ Open [the gallery](index.html) for playback, half speed, skill jumps and 17 pair
 
 [Skill 2 sweeps](sweeps.jpg) and [ultimate auras](auras.jpg) compare the same frame from each capture. Vaelric is above Draeven.
 
-[Blood Debt retaliation](counter.webp) shows the standalone sprite at half speed with a pause at the end. The training targets never attack, so the fifth incoming hit cannot occur in this recording.
-
 ## Reproduce the review
 
-For the current A2 video, start the development server on port 4200 and run the following with Playwright and Chromium available.
+For the current videos, start the development server on port 4200 and run the following with Playwright and Chromium available.
 
 ```bash
+HERO=draeven MOVIE=1 node tools/dev/phantom-dominion-browser.cjs
+ffmpeg -framerate 40 -i /tmp/phantom-dominion/draeven/%03d.jpg -frames:v 294 -c:v libx264 -pix_fmt yuv420p -crf 15 -movflags +faststart docs/reviews/phantom-dominion/draeven-blood.mp4
+ffmpeg -framerate 75/4 -i public/sprites/fx-draeven-s1-eruption.png -vf "loop=loop=23:size=1:start=0,crop=302:274:302*n:0,tpad=stop_mode=clone:stop_duration=0.48,format=bgra" -c:v libwebp_anim -quality 91 -loop 0 docs/reviews/phantom-dominion/counter.webp
 HERO=vaelric MOVIE=1 ULT_ONLY=1 node tools/dev/phantom-dominion-browser.cjs
 ffmpeg -framerate 60 -i /tmp/phantom-dominion/vaelric-ult/%03d.jpg -frames:v 276 -c:v libx264 -pix_fmt yuv420p -crf 15 -movflags +faststart docs/reviews/phantom-dominion/vaelric-a2.mp4
 ```

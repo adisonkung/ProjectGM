@@ -9,12 +9,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'public/sprites'
-ART = Image.open(ROOT / 'assets/generated/phantom-dominion/spirits.png').convert('RGBA')
-CROWN = ART.crop((637, 0, 1254, 571))
-RIFT = ART.crop((625, 678, 1254, 1146))
 INK, GARNET = (16, 1, 13), (105, 0, 22)
 SCARLET, PEARL = (248, 0, 44), (255, 227, 215)
-RED, AMBER, HEAT = (234, 9, 14), (255, 103, 12), (255, 242, 169)
 
 
 def ease(t):
@@ -52,10 +48,10 @@ def light(f, x, y, r, a, color=SCARLET, angle=0):
     stamp(f, glow((255, 254, 230)), x, y, r*.87, a)
     if r >= 8:
         for turn in [angle, angle+90]:
-            stamp(f, glow(PEARL if color in (SCARLET, GARNET) else HEAT), x, y, r*2, a, r*.16, turn)
+            stamp(f, glow(PEARL), x, y, r*2, a, r*.16, turn)
 
 
-def brush(f, path, radius, a, fire=False):
+def brush(f, path, radius, a):
     """Sweep a continuous colour gradient across a tapered, antialiased ribbon."""
     if a < .01 or radius < .1:
         return
@@ -70,8 +66,7 @@ def brush(f, path, radius, a, fire=False):
     # The outer edge is a single unbroken curve. Only the inside carries a wash.
     layer = Image.new('RGBA', tuple((high-low)*3))
     pen = ImageDraw.Draw(layer)
-    palette = ((88, 1, 25), RED, AMBER, (255, 188, 50), HEAT) if fire else (
-        INK, (32, 0, 10), GARNET, SCARLET, PEARL)
+    palette = (INK, (32, 0, 10), GARNET, SCARLET, PEARL)
     for k in range(21):
         v = k/20
         c = min(3, k//5)
@@ -108,7 +103,7 @@ def slash(f, t, start, mid, end, width):
             light(f, *path[-1], width*2, pulse(age/.52), GARNET, -24)
 
 
-def scatter(f, t, x, y, rx, ry, n, seed, fire=False, reverse=False):
+def scatter(f, t, x, y, rx, ry, n, seed, reverse=False):
     """Seed each mote once. Its glow follows the direction of travel."""
     rng = Random(seed)
     for i in range(n):
@@ -123,15 +118,15 @@ def scatter(f, t, x, y, rx, ry, n, seed, fire=False, reverse=False):
         px = x+rx*cos(rad)*reach
         py = y+ry*(sin(rad)*reach+.52*q*q-.38*q)
         a = pulse(q, .085, .37)
-        color = AMBER if fire else (GARNET if i%2 else SCARLET)
+        color = GARNET if i%2 else SCARLET
         if i%4 == 0:
             light(f, px, py, size*1.5, a, color)
         else:
             angle = -180/pi*(rad+spin*q*q)
             length = size*(2.7-1.6*q)
             stamp(f, glow(color), px, py, length*1.45, a, size*1.32, angle)
-            if fire or i%3:
-                stamp(f, glow(HEAT if fire else PEARL), px, py, length, a, size*.61, angle)
+            if i%3:
+                stamp(f, glow(PEARL), px, py, length, a, size*.61, angle)
             else:
                 stamp(f, cinder(), px, py, length, a, size*.8, angle)
 
@@ -206,12 +201,25 @@ def vortex(f, phase, x, y, radius, height, power, front=None):
             light(f, px, py, 10, power, SCARLET)
 
 
+@lru_cache(None)
+def feather(size):
+    # Taper low-energy bloom before it reaches a neighbouring cell.
+    w, h = size
+    y, x = np.mgrid[:h, :w]
+    d = np.minimum(np.minimum(x, w-1-x), np.minimum(y, h-1-y))
+    u = np.minimum(1, d/14)
+    return u*u*(3-2*u)
+
+
 def bake(name, size, count, draw, loop=False):
     w, h = size
     strip = Image.new('RGBA', (w*count, h))
     for i in range(count):
         f = Image.new('RGBA', size)
         draw(f, i/(count if loop else count-1))
+        if name.startswith('draeven-'):
+            alpha = np.asarray(f.getchannel('A'))
+            f.putalpha(Image.fromarray(np.uint8(alpha*feather(size))))
         strip.paste(f, (i*w, 0))
     strip.save(OUT / ('fx-'+name+'.png'), compress_level=5)
 
@@ -344,198 +352,254 @@ def vaelric():
     bake('vaelric-ult-impact', (308, 248), 12, execution)
 
 
-def corona(f, x, y, rx, ry, phase, a, eclipse=0, wave=False, opening=False):
-    """A liquid solar surface. Advect colour inside a smooth elliptical rim.
+# Draeven: oxblood, lacquer black and a hot white reflection (original skill icons).
+BLOOD, WINE, QUARTZ = (234, 0, 13), (65, 0, 8), (255, 231, 223)
 
-    Radius stays independent of the noise so even the hottest edge is continuous.
-    For the travelling wave, open the left side and let the colour roll inward.
-    """
-    if a < .005 or min(rx, ry) < 1:
+
+def tide(f, x, y, radius, phase, alpha, depth=.245):
+    """A shallow pool with a rolling caustic. The outside contour stays elliptical."""
+    if alpha < .005 or radius < 1:
         return
-    yy, xx = np.indices((f.height, f.width), dtype=np.float32)
-    dx, dy = (xx-x)/rx, (yy-y)/ry
+    yy, xx = np.ogrid[:f.height, :f.width]
+    dx, dy = (xx-x)/radius, (yy-y)/(radius*depth)
     r = np.hypot(dx, dy)
-    theta = np.arctan2(dy, dx)
-    t = tau*phase
-    swirl = theta+2.8*(1-r)
-    flow = .5+.24*np.sin(3*swirl-t)+.16*np.sin(5*swirl+t+2*np.cos(theta*3-t))+.1*np.cos(9*swirl-2*t)
-    width = (.34 if wave else .13)+(.16 if wave else .075)*flow
-    dist = (r-1)/width
-    rim = np.exp(-((r-1)*41)**2)
-    mantle = np.exp(-dist**2*2.3)
-    bloom = np.exp(-dist**2*.85)
-    inner = np.clip((1-r)*12, 0, 1)
-    band = .5+.5*np.sin(r*59+swirl*2+t+flow*7)
-    band *= .64+.36*np.sin(18*swirl+t+flow*5)
-    # Concentric eddies move under the unbroken outer lip.
-    plasma = (.47+.53*band)*flow*np.exp(-((dist+.75)**2)*2)
-    intensity = np.clip(.08*bloom+mantle*(.15+.49*flow+.37*band)+rim*.54+plasma*.82, 0, 1)
-    colors = np.array([[48, 1, 19], [158, 3, 28], [240, 22, 9], [255, 117, 8],
-                       [255, 196, 52], [255, 250, 185]])
-    alpha = np.maximum(eclipse*inner, np.clip(bloom*(.52+flow)+mantle*.6+rim, 0, 1))
-    if wave:
-        # A single broad breaker, with an open tail facing the caster.
-        alpha *= np.clip((np.cos(theta)+.45)*1.45, 0, 1)
-    if opening:
-        alpha *= np.clip(.5+1.16*np.cos(2*theta-t), 0, 1)
-    # Let the far bloom fade inside the cell even at maximum expansion.
-    border = np.minimum(np.minimum(xx, f.width-1-xx), np.minimum(yy, f.height-1-yy))
-    fade = np.minimum(1, border/20)
-    alpha *= fade*fade*(3-2*fade)
-    pixels = np.empty((*r.shape, 4), dtype=np.uint8)
-    for c in range(3):
-        pixels[:, :, c] = np.interp(intensity, np.linspace(0, 1, len(colors)), colors[:, c])
-    pixels[:, :, 3] = np.clip(alpha*(255*a), 0, 255)
+    az = np.arctan2(dy, dx)
+    bend = 2*az-tau*phase+3*(1-r)
+    glint = (.5+.5*np.cos(bend))**3
+    wave = .5+.5*np.sin(r*23+np.sin(bend)*2-tau*phase)
+    lip = np.exp(-((r-.9)*22)**2)
+    shine = lip*(.46+.65*glint)+(.07+.29*glint)*wave
+    shade = .07+.13*r+shine+.23*np.exp(-((r-.9)*7)**2)
+    pixels = np.empty((f.height, f.width, 4), dtype=np.uint8)
+    for i, colors in enumerate(zip(INK, WINE, BLOOD, (255, 61, 50), QUARTZ)):
+        pixels[:, :, i] = np.interp(shade, [0, .25, .54, .76, 1], colors)
+    pixels[:, :, 3] = 255*alpha*np.clip((1.14-r)*5, 0, 1)*(.69+.31*np.minimum(1, shine*3))
     f.alpha_composite(Image.fromarray(pixels))
+    for i in range(2):
+        theta = pi*(phase+i)
+        light(f, x+.9*radius*cos(theta), y+.9*radius*depth*sin(theta), radius*.24, alpha, BLOOD, -8)
 
 
-def embers(f, phase, x, y, radius, a, n):
-    # Small molten beads drift up and cool, without a jump at the loop seam.
-    rng = Random(47)
-    for i in range(n):
-        q = (phase+rng.random()) % 1
-        theta = (i/n+phase)*tau
-        px = x+radius*cos(theta)*(.98-.23*q)
-        py = y+radius*(.21*sin(theta)-q*1.38)
-        size = rng.uniform(6, 18)
-        opacity = a*sin(pi*q)
-        stamp(f, glow(RED), px, py, size*1.42, opacity, size*2)
-        stamp(f, glow(HEAT), px, py, size*.75, opacity, size, 21*sin(theta))
+@lru_cache(None)
+def droplet():
+    """Liquid bead with a dark rim and an off-axis specular highlight."""
+    bead = Image.new('RGBA', (44, 64))
+    pen = ImageDraw.Draw(bead)
+    pen.ellipse((2, 1, 42, 62), fill=INK)
+    pen.ellipse((6, 6, 41, 60), fill=WINE)
+    pen.ellipse((10, 14, 40, 60), fill=BLOOD)
+    pen.ellipse((11, 10, 30, 49), fill=(134, 0, 9))
+    pen.ellipse((9, 12, 18, 26), fill=QUARTZ)
+    return bead
+
+
+def blood_mist(f, phase, x, y, radius, height, power, seed, count=132):
+    """Rise through a rotating volume. Each particle resets at zero opacity."""
+    rng = Random(seed)
+    for j in range(count):
+        u = (phase+rng.random()) % 1
+        theta = rng.uniform(0, tau)+u*pi*1.19
+        spread = radius*rng.uniform(.45, 1)*(.7+.3*sin(pi*u))
+        px = x+spread*cos(theta)
+        py = y+spread*.21*sin(theta)-height*u**1.35*rng.uniform(.68, 1)
+        a = power*pulse(u, .16, .48)*(.78+.22*sin(theta))
+        s = rng.uniform(.57, 1.21)
+        if j < count*.37:
+            stamp(f, glow(INK if j%3 else BLOOD), px, py, 55*s, a, 76*s, 35*sin(theta))
+        elif j%4 == 0:
+            stamp(f, glow(BLOOD), px, py, 26*s, a)
+            stamp(f, droplet(), px, py, 9*s, a, 13*s, 42*sin(theta))
+        else:
+            stamp(f, glow(BLOOD), px, py, 23*s, a, 19*s)
+            stamp(f, glow(QUARTZ), px, py, 8*s, a, 12*s, 46*sin(theta))
+
+
+def stream(f, path, width, power):
+    """Continuous satin stroke, with a narrow specular band on its leading edge."""
+    if power < .005 or width < .4:
+        return
+    u = np.linspace(0, 1, len(path))
+    velocity = np.gradient(path, axis=0)
+    normal = np.column_stack((-velocity[:, 1], velocity[:, 0]))
+    normal /= np.maximum(.001, np.linalg.norm(normal, axis=1, keepdims=True))
+    # Constrain the inner edge at tight turns so it never folds back on itself.
+    curvature = np.linalg.norm(np.gradient(normal, axis=0), axis=1)
+    limit = .64*np.linalg.norm(velocity, axis=1)/np.maximum(curvature, .001)
+    w = np.minimum(limit, width*np.sin(pi*u)**1.18*(.57+.93*u))[:, None]
+    margin = int(width*1.5)+3
+    low = np.floor(path.min(axis=0)).astype(int)-margin
+    high = np.ceil(path.max(axis=0)).astype(int)+margin
+    silk = Image.new('RGBA', tuple((high-low)*3))
+    pen = ImageDraw.Draw(silk)
+    for left, right, color in [(-1.03, 1.16, INK), (-.86, 1.03, WINE), (-.77, .88, (152, 0, 9)),
+                               (-.66, .5, BLOOD), (-.59, -.05, (255, 48, 42)), (-.46, -.26, QUARTZ),
+                               (.27, .72, WINE), (.55, .62, BLOOD)]:
+        polygon = np.vstack((path+left*w*normal, (path+right*w*normal)[::-1]))
+        pen.polygon(np.rint((polygon-low)*3).astype('i').ravel().tolist(), fill=(*color, round(255*power)))
+    part = silk.resize(tuple(high-low), Image.Resampling.LANCZOS)
+    f.alpha_composite(part.filter(ImageFilter.GaussianBlur(width*.43)), tuple(low))
+    f.alpha_composite(part, tuple(low))
+
+
+def orbit(f, x, y, radius, height, phase, width, power):
+    # Two smooth arcs pass around the same tilted orbit, never fixed on the sides.
+    for i in range(2):
+        theta = np.linspace(-2.68, 0, 96)+tau*phase+i*pi
+        xx = radius*np.cos(theta)
+        yy = radius*.41*np.sin(theta)-height*np.cos(theta)
+        stream(f, np.column_stack((x+xx, y+yy)), width, power)
+        light(f, x+xx[-18], y+yy[-18], width*2.8, power, BLOOD, -17)
 
 
 def debt(f, t):
     x, y = 111, 168
-    stamp(f, glow(RED), x, y-19, 196, .94, 119)
-    corona(f, x, y, 85, 22, t, 1, .54)
-    # Two staggered ribbons of heat rise from opposite sides of the pool.
-    u = np.linspace(-1, 1, 114)
-    for j in range(2):
-        side = 2*j-1
-        h = 78+16*cos(t*tau+j*pi)
-        xx = x+side*(55+17*np.cos(3*u+t*tau+j*pi)+18*u)
-        yy = y+4-h*(u+1)*.5
-        brush(f, np.column_stack((xx, yy)), 9, .75, True)
-    embers(f, t, x, y, 86, 1, 46)
-    for i in range(3):
-        theta = tau*(i/3+t)
-        light(f, x+85*cos(theta), y+22*sin(theta), 18, 1, AMBER)
+    stamp(f, glow(WINE), x, y-33, 209, .97, 133)
+    tide(f, x, y, 88+3*cos(t*tau), t*2, 1)
+    blood_mist(f, t, x, y, 87, 152, 1, 214, 195)
 
 
 def eruption(f, t):
-    # Twisting jets crest at the retaliation hit 160 ms after the trigger.
-    a = pulse(t, .26, .41)
+    # Counterstrike: a pressure wave breaks through the pool at 160 ms.
     rise = ease(t/.26)
-    x, y = 151, 209
-    corona(f, x, y, 116*rise, 32*rise, t, pulse(t, .15, .55), .71)
-    u = np.linspace(0, 1, 120)
-    h = rise*(179+12*sin(pi*t))
-    stamp(f, glow(AMBER), x, y-h*.43, 142, a, 210)
-    for i in range(3):
-        theta = tau*(i/3+u*.6+t*.86)
-        radius = (88-43*u)*rise
-        path = np.column_stack((x+radius*np.cos(theta), y-h*u+radius*.19*np.sin(theta)))
-        brush(f, path, 21, a, True)
-    light(f, x, y-64*rise, 123, pulse(t, .26, .32), AMBER)
-    scatter(f, (t-.09)/.91, x, 137, 139, 111, 94, 42, True)
+    a = pulse(t, .26, .4)
+    tide(f, 151, 209, 126*rise, t, pulse(t, .13, .45))
+    blood_mist(f, t, 151, 209, 109, 195*rise, a, 41)
+    orbit(f, 151, 196-75*rise, 119*rise, 38*rise, t*.72, 16, a)
+    light(f, 151, 144, 128, pulse(t, .26, .3), BLOOD, 12)
+    scatter(f, (t-.13)/.87, 151, 135, 148, 132, 109, 65)
 
 
 def reprisal(f, t):
-    # The small eclipse spins up behind the shoulders before the crest is released.
-    a = ease(t/.65)
-    r = 79*(.42+.58*a)
-    stamp(f, glow(RED), 113, 112, 218, a, 213)
-    corona(f, 113, 109, r, r, t, a, opening=True)
-    for i in (-1, 1):
-        theta = pi*t+(i+1)*pi/2+.76
-        light(f, 113+r*cos(theta), 109+r*sin(theta), 37, a, AMBER, 27)
-    scatter(f, t, 113, 112, 106, 102, 67, 78, True, True)
+    # Funnel droplets toward the hand behind his shoulder during the drawn-back pose.
+    a = ease(t/.66)
+    blood_mist(f, .64*t, 113, 183, 88, 165, a, 33)
+    # Draw the same curve as the release in reverse behind his back.
+    angle = np.linspace(.98*pi*t-1.5, .98*pi*t+1.26, 112)
+    path = np.column_stack((110+79*np.cos(angle), 105+76*np.sin(angle)))
+    stream(f, path, 14, a)
+    light(f, *path[-17], 28, a, BLOOD, -18)
+    scatter(f, t, 63, 86, 52, 66, 50, 78, reverse=True)
+    light(f, 63, 86, 28+35*a, a, BLOOD, -32)
 
 
 def crimson_wave(f, t):
-    # A rolling wall of fire. The outer front is at full reach on contact.
-    a = ease((1-t)/.79)
-    x, y = 77+16*t, 155+10*t
-    rx, ry = 111-39*t*t, 103-19*t*t
-    corona(f, x, y, rx, ry, t, a, .59, True)
-    u = np.linspace(0, 1, 126)
-    # The lower curl turns back into the core as the front breaks.
-    theta = -1.68+u*(5.6+1.3*t)+t*.69
-    r = 1-.79*u**2
-    xx = x+13+rx*r*np.cos(theta)
-    yy = y+14+ry*r*np.sin(theta)
-    brush(f, np.column_stack((xx, yy)), 26*(1-.56*t), a, True)
-    light(f, xx[43], yy[43], 75, a, AMBER, 8)
-    scatter(f, t, 137, 155, 109, 137, 100, 33, True)
+    # A single smooth crescent at full reach on impact. Its tail sweeps down and evaporates.
+    a = ease((1-t)/.8)
+    u = np.linspace(.86*ease(t), 1, 140)
+    theta = (u-.5)*3.61
+    x = 76+(116-18*t)*np.cos(theta)+13*u
+    y = 156+(124-16*t)*np.sin(theta)
+    stream(f, np.column_stack((x, y)), 33*(1-.79*t), a)
+    q = (ease(t/.69)-.5)*3.1
+    light(f, 82+(116-18*t)*cos(q), 156+(124-16*t)*sin(q), 69, a, BLOOD, 13)
+    scatter(f, t, 140, 152, 105, 143, 105, 33)
 
 
 def coronation(f, t):
-    x, y = 154, 256
-    a = ease(t/.43)
-    rise = ease((t-.08)/.58)
-    r = 117*(.49+.51*rise)
-    stamp(f, glow(RED), x, 155, 298, a, 301)
-    corona(f, x, y, 119, 33, t, a, .61)
-    corona(f, x, 161, r, r, t, a, .88)
-    stamp(f, CROWN, x, 184-99*rise+6*sin(11*t), 159+32*rise, a, 141)
-    embers(f, t, x, y, 133, a, 89)
-    light(f, x, 116-26*rise, 61, a, AMBER, 30)
+    # A rotating mantle folds down as the heavy swing starts at 950 ms.
+    a = ease(t/.52)
+    lift = a*(1-ease((t-.86)/.18))
+    tide(f, 154, 256, 122*a, 2*t, a)
+    stamp(f, glow(WINE), 154, 153, 283, a, 274)
+    blood_mist(f, t, 154, 256, 115, 224, a, 91, 248)
+    orbit(f, 154, 216-86*lift, 119*a, 65*lift, .88*t, 16, a)
+    scatter(f, t, 154, 145, 147, 130, 85, 82, reverse=True)
 
 
 def edge(f, t):
-    # A reflection sliding along the blade, without a sawtooth outline.
-    a = ease(t/.66)
-    stamp(f, glow(RED), 95, 56, 189, a, 61)
-    u = np.linspace(0, 1, 80)
-    path = np.column_stack((13+164*u, 56+6*np.sin(pi*u)*cos(t*pi)))
-    brush(f, path, 13, a, True)
-    light(f, 28+t*136, 56, 43, a, AMBER)
-    scatter(f, t, 96, 56, 82, 35, 46, 68, True, True)
+    # The held blade is nearly horizontal. A ribbon of light flows from guard to tip.
+    a = ease(t/.45)
+    u = np.linspace(0, 1, 90)
+    path = np.column_stack((14+162*u, 56+16*np.sin(tau*(u-.57*t))))
+    stream(f, path, 10, a)
+    stamp(f, glow(BLOOD), 95, 56, 188, a, 70)
+    light(f, 30+126*t, 56+16*sin(tau*t*.43), 40, a, BLOOD)
+
+
+@lru_cache(None)
+def relic():
+    """Spectral greatsword from the Blood Dominion icon, point at (88, 262)."""
+    art = Image.new('RGBA', (176*3, 264*3))
+    pen = ImageDraw.Draw(art)
+
+    def polygon(points, color):
+        pen.polygon([(3*x, 3*y) for x, y in points], fill=color)
+
+    def mirror(points, color):
+        polygon(points, color)
+        polygon([(176-x, y) for x, y in points], color)
+
+    # Hilt and ruby pommel.
+    polygon([(78, 15), (88, 2), (98, 15), (95, 61), (81, 61)], QUARTZ)
+    polygon([(80, 15), (88, 5), (96, 15), (93, 61), (83, 61)], INK)
+    polygon([(82, 15), (88, 8), (94, 15), (88, 21)], BLOOD)
+    for y in range(26, 57, 6):
+        polygon([(82, y), (94, y-4), (94, y-2), (82, y+3)], (159, 31, 34))
+    # The long bevel reflects red along one face and almost white along the other.
+    mirror([(88, 52), (62, 64), (73, 196), (88, 262)], QUARTZ)
+    mirror([(88, 56), (65, 65), (75, 195), (88, 257)], BLOOD)
+    mirror([(88, 56), (69, 67), (78, 191), (88, 245)], INK)
+    polygon([(88, 67), (107, 70), (98, 187), (88, 240)], WINE)
+    mirror([(88, 77), (80, 97), (88, 219)], BLOOD)
+    mirror([(88, 92), (85, 103), (88, 202)], QUARTZ)
+    # Swept guard with a recessed, faceted jewel.
+    mirror([(88, 49), (44, 56), (20, 45), (5, 30), (13, 56), (33, 71),
+            (57, 75), (88, 106)], QUARTZ)
+    mirror([(88, 51), (44, 59), (21, 49), (10, 40), (17, 55), (35, 69),
+            (58, 72), (88, 102)], INK)
+    mirror([(88, 65), (47, 65), (20, 54), (34, 65), (60, 70), (88, 91)], BLOOD)
+    mirror([(88, 41), (66, 68), (88, 98)], WINE)
+    mirror([(88, 47), (71, 68), (88, 91)], QUARTZ)
+    mirror([(88, 51), (75, 68), (88, 86)], BLOOD)
+    mirror([(88, 56), (83, 68), (88, 81)], QUARTZ)
+    return art
 
 
 def dominion_burst(f, t):
-    # The crown's eclipse detonates into a solar shockwave. Uncover the targets
-    # from the centre out, while the hot edge and embers linger on the ground.
+    # Slam on the first frame. Ripples spread out while droplets rise and fall.
     x, y = 190, 284
-    a = ease((1-t)/.67)
-    rise = 1-(1-min(1, t/.48))**3
-    stamp(f, RIFT, x, y, 341, a*.79, 126-36*t)
-    corona(f, x, y, 148, 43, t, a, .47)
-    r = 70+60*rise
-    cy = y-74-51*rise
-    corona(f, x, cy, r, r, t, a, .92*ease(1-t/.56))
-    stamp(f, glow(RED), x, cy, 340, a, 296)
-    stamp(f, glow(AMBER), x, cy, 295, a, 238)
-    # Broad, short-lived flare across the impact axis.
-    stamp(f, glow(HEAT), x, cy+12, 369, a, 46)
-    for side in (-1, 1):
-        u = np.linspace(0, 1, 130)
-        theta = pi*(.41-u*1.37-.6*t)
-        reach = r*(1.03-.57*u**3)
-        path = np.column_stack((x+side*reach*np.cos(theta), cy+reach*np.sin(theta)))
-        brush(f, path, 19, a, True)
-    light(f, x, cy, 149, ease((.58-t)/.5), AMBER, 12)
-    scatter(f, t, x, 176, 172, 144, 176, 94, True)
+    a = ease((1-t)/.54)
+    flash = ease((.47-t)/.41)
+    tide(f, x, y, 120+43*ease(t/.45), t*1.6, a, .35)
+    stamp(f, glow(WINE), x, 179, 379, a, 349)
+    stamp(f, glow(BLOOD), x, 163, 162, a, 325)
+    blood_mist(f, t*.71, x, y, 143, 244, a, 11, 215)
+    sink = 16*ease(t/.16)+8*ease(t)
+    stamp(f, relic(), x, y-130+sink, 176, a)
+    light(f, x, y-194+sink, 57, a, BLOOD, 32)
+    # Sweep the impact reflection back up the blade.
+    light(f, x, y-35-147*ease(t/.54), 49, pulse(t/.59), BLOOD, 16)
+    # One helix spirals up the blade. Let the guard remain visible above the spray.
+    u = np.linspace(0, 1, 174)
+    az = tau*(1.26*u+.63*t)
+    r = (134-50*u)*(1-.35*t)
+    # Constant pitch avoids a cusp at the projected left and right extrema.
+    path = np.column_stack((x+r*np.cos(az), y-8-173*u-49*t))
+    stream(f, path, 12, a)
+    light(f, *path[103], 31, a, BLOOD, -12)
+    scatter(f, .08+.92*t, x, 218, 173, 127, 152, 17)
+    stamp(f, glow(BLOOD), x, y-12, 355, a, 91)
+    stamp(f, glow(QUARTZ), x, y-8, 319, flash, 26)
+    light(f, x, y-13, 132, flash, BLOOD, 9)
 
 
 def dominion(f, t):
-    # The crown and eclipse sit above the separately timed Blood Debt aura.
-    a = .83+.14*cos(t*tau)
-    stamp(f, glow(RED), 128, 106, 234, a, 208)
-    r = 85+3*sin(t*tau)
-    corona(f, 128, 113, r, r, t, a, .62)
-    stamp(f, CROWN, 128, 51+6*sin(t*tau), 119, a, 88)
-    embers(f, t, 128, 190, 100, .91, 34)
+    # Blood Debt already supplies the floor and mist while both buffs are active.
+    # Half a turn exchanges the identical crescents across the loop boundary.
+    a = .87+.12*cos(tau*t)
+    orbit(f, 128, 120+12*sin(tau*t), 102, 46*cos(tau*t), t*.5, 10, a)
+    blood_mist(f, t, 128, 198, 105, 186, a, 107, 88)
 
 
 def draeven():
-    bake('draeven-s1-loop', (222, 208), 19, debt, True)
-    bake('draeven-s1-eruption', (302, 274), 20, eruption)
-    bake('draeven-s2-charge', (226, 232), 20, reprisal)
-    bake('draeven-s2-wave', (256, 316), 18, crimson_wave)
-    bake('draeven-ult-body', (308, 318), 33, coronation)
-    bake('draeven-ult-sword', (190, 112), 12, edge)
-    bake('draeven-ult-impact', (380, 365), 25, dominion_burst)
-    bake('draeven-ult-dominion', (256, 236), 32, dominion, True)
+    bake('draeven-s1-loop', (222, 208), 27, debt, True)
+    bake('draeven-s1-eruption', (302, 274), 24, eruption)
+    bake('draeven-s2-charge', (226, 232), 26, reprisal)
+    bake('draeven-s2-wave', (256, 316), 24, crimson_wave)
+    bake('draeven-ult-body', (308, 318), 44, coronation)
+    bake('draeven-ult-sword', (190, 112), 15, edge)
+    bake('draeven-ult-impact', (380, 365), 32, dominion_burst)
+    bake('draeven-ult-dominion', (256, 236), 40, dominion, True)
 
 
 if __name__ == '__main__':
