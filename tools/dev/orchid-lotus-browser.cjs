@@ -17,7 +17,8 @@ const timings = {
     const report = [];
     const errors = [];
     fs.mkdirSync(out, { recursive: true });
-    const heroes = Object.keys(timings);
+    const heroes = process.env.HERO ? [process.env.HERO] : Object.keys(timings);
+    const interval = process.env.FPS === '50' ? 20 : 40;
     for (const hero of heroes) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: movie ? 1 : 2 });
       page.on('pageerror', error => errors.push(error.message));
@@ -63,7 +64,7 @@ const timings = {
       for (const [index, action] of ['skill', 'skill2', 'ult'].entries()) {
         await play(action);
         const end = [1200, 1640, 2800][index];
-        const times = movie ? Array.from({length:end / 40}, (_, i) => (i+1)*40) : timings[hero][index];
+        const times = movie ? Array.from({ length: end / interval }, (_, i) => (i+1)*interval) : timings[hero][index];
         let previous = 0;
         for (const time of times) {
           await page.clock.runFor(time - previous);
@@ -87,6 +88,10 @@ const timings = {
       await page.close();
     }
     assert.deepEqual(errors, []);
-    if (!movie) fs.writeFileSync(out + (before ? '/before.json' : '/after.json'), JSON.stringify(report, null, 2) + '\n');
+    if (!movie) {
+      const path = out + (before ? '/before.json' : '/after.json');
+      const other = fs.existsSync(path) ? JSON.parse(fs.readFileSync(path, 'utf8')).filter(x => !heroes.includes(x.hero)) : [];
+      fs.writeFileSync(path, JSON.stringify([...report, ...other], null, 2) + '\n');
+    }
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

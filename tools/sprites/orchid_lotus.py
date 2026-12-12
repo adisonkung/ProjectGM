@@ -5,7 +5,7 @@ from pathlib import Path
 from random import Random
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / 'assets/generated/orchid-lotus'
@@ -29,13 +29,13 @@ def read_plates():
     flower.paste((0, 0, 0, 0), (598, 216, 639, 275))
     bird = spring.crop((597, 0, 1254, 610))
     bird.paste((0, 0, 0, 0), (0, 275, 50, 610))
-    return (tile(dark, (0, 0, 624, 626), 300), tile(dark, (627, 0, 1254, 627), 270),
+    return (tile(dark, (0, 0, 624, 626), 300),
             tile(dark, (0, 648, 623, 1240), 210), tile(dark, (628, 638, 1254, 1240), 160),
             tile(flower, (0, 0, 639, 610), 280), tile(bird, (0, 0, 657, 610), 180),
             tile(spring, (0, 672, 781, 1190), 248), tile(spring, (791, 632, 1254, 1225), 88))
 
 
-BUTTERFLY, CUT, INK, ORCHID, LOTUS, CRANE, WAVE, PETAL = read_plates()
+BUTTERFLY, INK, ORCHID, LOTUS, CRANE, WAVE, PETAL = read_plates()
 
 
 def smooth(t):
@@ -92,93 +92,185 @@ def drift(f, t, x, y, radius, height, amount, count, dark=False):
             flare(f, px, py, 4 + size * .38, WINE if dark else HONEY, a)
 
 
-def scatter(f, t, x, y, rx, ry, count, seed, horizontal=False):
-    """A ballistic spray. The final thrust sends most of the particles past the contact."""
+def stroke(draw, points, radius, color, opacity):
+    """Offset a sampled path along its normals. Both tips taper to a point."""
+    if opacity < .015:
+        return
+    velocity = np.gradient(points, axis=0)
+    normals = np.column_stack((-velocity[:, 1], velocity[:, 0]))
+    normals /= np.maximum(.001, np.linalg.norm(normals, axis=1, keepdims=True))
+    offset = normals * radius[:, None]
+    outline = np.vstack((points + offset, (points - offset)[::-1]))
+    draw.polygon([tuple(p) for p in np.rint(3 * outline).astype(int)],
+                 fill=(*color, round(255 * min(1, opacity))))
+
+
+def cut(f, t, start, contact, end, width, seed, intensity=1):
+    """Draw the moving edge, its delayed ink wake and the fibres it sheds.
+
+    The three points describe the full sweep in the target's local space.
+    Every pass resamples a different interval of that path as the edge advances.
+    """
+    if not 0 < t < 1:
+        return
+    start, contact, end = np.array([start, contact, end], dtype=float)
+    bend = contact - (start + end) / 2
+    direction = end - start
+    rng = Random(seed)
+    layer = Image.new('RGBA', (3*f.width, 3*f.height))
+    pen = ImageDraw.Draw(layer)
+
+    def tip(age):
+        return 1 - (1 - min(1, age / .53)) ** 1.85
+
+    def brush(age, thickness, offset, color, opacity, wobble, first=0, last=1):
+        if not 0 < age < 1:
+            return
+        head = min(last, tip(age))
+        tail = max(first, smooth((age - .115) / .885))
+        if head - tail < .01:
+            return
+        u = np.linspace(tail, head, 72)
+        curve = 4 * u * (1 - u)
+        path = start + np.outer(u, direction) + np.outer(curve, bend)
+        # The trailing ink expands outwards after contact, leaving the core thin and fast.
+        drift = curve * (offset + .29 * age + wobble * np.sin(17*u + seed - age*9))
+        path += np.outer(drift, bend * .30 + np.array([-direction[1], direction[0]]) * .053)
+        phase = (u - tail) / (head - tail)
+        taper = np.sin(pi * phase) ** .83 * (.34 + .84 * phase)
+        texture = 1 + wobble * (.85 * np.sin(u*79 + seed - age*18) + .55*np.sin(u*147 + age*9))
+        radius = thickness * width * taper * texture * (1 - .77 * age)
+        stroke(pen, path, radius, color, intensity * opacity * pulse(age, .15, .46))
+
+    # Irregular slivers break away from the back of the slash before its final fade.
+    for i in range(13):
+        start_u = rng.uniform(0, .76)
+        brush(t - rng.uniform(.01, .13), rng.uniform(.038, .19), rng.uniform(-1.7, 1.3),
+              ((48, 1, 34), (165, 4, 60), (249, 24, 86))[i % 3], .87, .39,
+              start_u, min(1, start_u + rng.uniform(.09, .38)))
+    brush(t - .075, 1.18, -.32, (52, 2, 36), .83, .20)
+    brush(t - .04, .92, -.20, (147, 2, 59), .96, .15)
+    brush(t - .018, .68, -.06, (237, 0, 80), 1, .09)
+    brush(t, .47, .08, (255, 62, 116), 1, .035)
+    brush(t, .25, .14, (255, 212, 224), 1, .015)
+    brush(t, .13, .16, (255, 255, 249), 1, 0)
+    brush(t - .043, .067, -.60, (255, 131, 176), .93, .045, .14, .93)
+    # Eject small ink chips along the local tangent as the edge passes. Each chip moves
+    # independently of the shortening tail and keeps its initial velocity between frames.
+    for i in range(36):
+        born = rng.uniform(.04, .38)
+        speed = rng.uniform(.035, .18)
+        drift = rng.uniform(-.13, .13)
+        radius = rng.uniform(.035, .12) * width
+        q = (t - born) / .51
+        if not 0 < q < 1:
+            continue
+        u = tip(born)
+        tangent = direction + 4 * (1 - 2*u) * bend
+        tangent /= max(1, np.linalg.norm(tangent))
+        velocity = speed * tangent + drift * np.array([-tangent[1], tangent[0]])
+        velocity *= min(f.size) * .77
+        pos = start + u*direction + 4*u*(1-u)*bend + velocity*q
+        chip = pos + np.outer([-.2, 0, .1], velocity * (1 - q))
+        stroke(pen, chip, np.array([0, radius, 0]), ((92, 0, 41), WINE, (255, 183, 209))[i % 3],
+               intensity * pulse(q, .13, .42))
+    blade = layer.resize(f.size, Image.Resampling.LANCZOS)
+    f.alpha_composite(blade.filter(ImageFilter.GaussianBlur(width * .32)))
+    f.alpha_composite(blade)
+
+
+def sparks(f, t, x, y, rx, ry, seed, count=30, thrust=False):
+    """Throw pointed petals from contact. Individual drag and gravity bend their paths."""
     rng = Random(seed)
     for i in range(count):
-        q = (t - .14 * rng.random()) / .86
-        a = pulse(q, .09, .55)
+        q = (t - .12 * rng.random()) / .88
         angle = rng.uniform(0, tau)
-        reach = (1 - (1 - q)**3) * rng.uniform(.48, 1)
-        vx = cos(angle) if not horizontal else .32 + .68 * cos(angle)
-        px = x + vx * rx * reach
-        py = y + sin(angle) * ry * reach + (.48*q*q - .28*q) * ry
-        size = rng.uniform(7, 21) * min(1, rx / 66)
-        if i % 6 == 1:
-            flap = abs(cos(q * 10 + i))
-            stamp(f, BUTTERFLY, px, py, size * (.5 + .88 * flap), a, angle * 28, height=size)
-        elif i % 3 == 0:
-            stamp(f, ORCHID, px, py, size, a, 260 * q + i * 31, height=size * .53)
+        speed = rng.uniform(.42, 1)
+        size = rng.uniform(5, 14)
+        spin = rng.uniform(-250, 250)
+        if not 0 < q < 1:
+            continue
+        v = cos(angle)
+        dx = (.34 + .66 * v if thrust else v) * rx
+        dy = sin(angle) * ry
+        reach = (1 - (1 - q)**3) * speed
+        px = x + dx * reach
+        py = y + dy * reach + (.44*q*q - .30*q) * ry
+        a = pulse(q, .09, .38)
+        if i % 4 == 0:
+            stamp(f, ORCHID, px, py, size, a, angle * 57 + spin * q, height=size * .48)
+        elif i % 4 == 1:
+            flare(f, px, py, size * .57, WINE, a)
         else:
-            flare(f, px, py, size * .66, WINE, a)
+            # Shortening streaks give way to tumbling flecks as the spray slows down.
+            length = size * (.26 + 1.16 * (1 - q)**3)
+            stamp(f, PETAL, px, py, length * .29, a, 118 - angle*57 + spin*q*q,
+                  height=length)
 
 
-def sweep(f, x, y, t, length, tilt, direction, alpha):
-    # Swing the bright lip past the target, with the thick trailing ink on the outside.
-    angle = tilt + direction * (44 - 77 * smooth(t / .78))
-    w = length * (.51 + .49 * smooth(t / .36))
-    stamp(f, CUT, x + direction * (t - .32) * length * .22, y, w,
-          alpha, angle, direction > 0, w * .55)
+def glint(f, x, y, size, a):
+    flare(f, x, y, size, WINE, a)
+    for angle in (34, -56):
+        stamp(f, light((255, 239, 250)), x, y, size*1.68, a, angle, height=size*.24)
 
 
 def sever(f, t):
-    # The second stroke crosses the first 250 ms after the initial thrust.
-    for start, length, tilt, direction in [(0, 112, 44, 1), (.469, 132, -41, -1)]:
-        q = (t - start) / .531
-        if 0 < q < 1:
-            sweep(f, 91, 91, q, length, tilt, direction, pulse(q, .16, .38))
+    # Curved leading cut, then a rising countercut 15 frames (250 ms) later.
+    frame = 32*t
+    cut(f, frame/21, (31, 19), (104, 88), (34, 161), 13, 7)
+    cut(f, (frame - 15)/17, (28, 152), (91, 87), (153, 34), 12, 14)
 
 
 def contact(f, t, second):
     x, y = f.width / 2, f.height / 2
-    if second:
-        stamp(f, ORCHID, x, y, 58 + 36 * smooth(t / .55), pulse(t, .19, .29) * .8, 45 * t)
-    flare(f, x, y, x * .8, WINE, pulse(t, .11, .21))
-    scatter(f, t, x, y, x - 8, y * .75, 26 if second else 15, 87 if second else 34)
+    glint(f, x, y, x * .84, pulse(t, .11, .18))
+    sparks(f, t, x, y, x - 10, y * .73, 87 if second else 34, 32 if second else 19)
 
 
 def vanish(f, t, ultimate):
-    # Three independent clouds and a flock leave the original cell. Reappearance has its own cue.
-    for i in range(3):
-        q = (t - i * .09) / .82
-        a = pulse(q, .16, .34)
-        px = 60 + (120 - 25*i) * smooth(q / .82)
-        py = 72 + (i - 1) * 14 - 12 * q
-        stamp(f, INK, px, py, 109 + 49 * smooth(q), .88 * a, i * 8 - 9, True)
-    for i in range(7 if ultimate else 5):
-        q = (t - i * .027) / .82
-        a = pulse(q, .17, .59)
-        px = 52 + (191 - i*16) * smooth(q / .94)
-        py = 69 + 35 * sin(i * 4 + q * 3) * smooth(q / .44)
-        size = 42 - i*4
-        stamp(f, BUTTERFLY, px, py, size * (.35 + .64 * abs(cos(10*q+i))), a,
-              -55 + i * 9, height=size)
-    flare(f, 54, 68, 56, WINE, pulse(t, .1, .15))
+    # A tight curl unspools along the movement direction while the departure smoke dissipates.
+    trail = smooth(t / .68)
+    a = pulse(t, .19, .29)
+    stamp(f, INK, 57 + trail*79, 68, 105 + 88*trail, .53*a, 4, True, 89)
+    cut(f, t, (14, 105), (127, 59), (258, 77), 14, 9)
+    cut(f, (t-.08)/.92, (29, 30), (123, 78), (247, 52), 8, 24, .91)
+    for i in range(5 if ultimate else 3):
+        q = (t - i*.032) / .86
+        px = 50 + (194 - i*24) * smooth(q / .95)
+        py = 66 + 39*sin(i*4 + q*4) * smooth(q/.44)
+        size = 29 - i*3
+        stamp(f, BUTTERFLY, px, py, size*(.26 + .74*abs(cos(11*q+i))), pulse(q, .19, .56),
+              -54 + i*12, height=size)
+    sparks(f, t, 75, 65, 164, 51, 52, thrust=True)
 
 
 def return_shadow(f, t):
-    a = pulse(t, .22, .37)
-    for side in [-1, 1]:
-        stamp(f, INK, 92 + side * (13 + 21*t), 87 - 30*t, 94, .55*a, side * 54, side < 0)
-    stamp(f, BUTTERFLY, 92, 68, 45 + 82 * smooth(t / .47), .79 * a, height=108)
-    scatter(f, t, 92, 80, 80, 59, 27, 22)
+    # Keep the new pose readable through a low rising spiral.
+    stamp(f, INK, 92, 112 - 32*t, 101 + 36*t, .42*pulse(t, .19, .27), 14)
+    cut(f, t, (155, 127), (42, 92), (124, 32), 9, 11)
+    cut(f, (t - .09)/.91, (19, 110), (137, 74), (89, 18), 6, 18, .81)
+    sparks(f, t, 92, 84, 78, 60, 22)
 
 
 def cross(f, t):
-    for side in [-1, 1]:
-        q = (t - (.08 if side > 0 else 0)) / .9
-        if 0 < q < 1:
-            sweep(f, 110, 105, q, 163, side * 49, side, pulse(q, .17, .28))
-    flare(f, 110, 105, 75, WINE, pulse(t, .13, .18))
-    scatter(f, t, 110, 105, 96, 80, 41, 31)
+    cut(f, t, (26, 51), (110, 105), (192, 172), 16, 18)
+    cut(f, (t - .064)/.936, (49, 185), (110, 105), (177, 24), 12, 28)
+    cut(f, (t - .24)/.76, (30, 157), (168, 97), (98, 32), 8, 45, .81)
+    glint(f, 110, 105, 79, pulse(t/.64, .18, .26))
+    sparks(f, t, 110, 105, 95, 81, 31, 44)
 
 
 def spinning_cut(f, t, step):
-    # A 90 ms lead-in from each STRIKE_START before contact.
-    side = (1, -1, 1)[step]
-    sweep(f, 127, 110, t, 167 + step * 14, (23, -40, 9)[step], side, pulse(t, .31, .43))
-    flare(f, 127, 110, 64, WINE, pulse((t - .20) / .80, .14, .22))
-    scatter(f, (t - .24) / .76, 127, 110, 107, 78, 26 + step * 4, 17 + step)
+    # Lead with the tip. The widest part of each crescent meets the 90 ms strike cue.
+    paths = [((27, 48), (162, 110), (24, 183)),
+             ((218, 170), (87, 110), (229, 39)),
+             ((14, 162), (161, 107), (51, 18))]
+    cut(f, t, *paths[step], 15 + 2*step, 13 + step)
+    if step == 2:
+        cut(f, (t - .13)/.87, (26, 50), (135, 117), (231, 183), 10, 19)
+    hit = (t - .21) / .79
+    glint(f, 127, 110, 54 + 5*step, pulse(hit/.64, .17, .24))
+    sparks(f, hit, 127, 110, 110, 86, 17 + step, 24 + step*5)
 
 
 def wings(f, t):
@@ -194,20 +286,19 @@ def wings(f, t):
 
 
 def execution(f, t):
-    # A lateral thrust through the target. The shot and its fading debris use separate layers.
-    advance = smooth(t / .29)
-    a = pulse(t, .15, .35)
-    for side in [-1, 1]:
-        stamp(f, INK, 139 + advance*57, 99 + side*17, 276, .75*a, side*12, True, 78)
-        stamp(f, CUT, 126 + advance*79, 100 + side*12, 160 + advance*126, a, side * (4 + 12*t), True, 59)
-    flare(f, 138, 100, 93, WINE, pulse(t, .15, .24))
-    scatter(f, t, 138, 100, 245, 77, 76, 36, True)
+    # A short, fast horizontal core followed by two diverging petal wakes.
+    cut(f, t / .78, (14, 113), (181, 96), (386, 82), 18, 22)
+    cut(f, (t - .035)/.965, (45, 36), (172, 111), (321, 178), 13, 36)
+    cut(f, (t - .07)/.93, (61, 175), (160, 90), (345, 24), 11, 15)
+    glint(f, 138, 100, 105, pulse(t/.64, .14, .21))
+    sparks(f, t, 138, 100, 244, 78, 36, 78, thrust=True)
 
 
 def remnants(f, t):
-    a = pulse(t, .18, .33)
-    stamp(f, ORCHID, 161, 105, 80 + 105 * smooth(t / .72), .72*a, 35*t)
-    scatter(f, t, 161, 108, 144, 87, 53, 97)
+    # Two staggered curls recoil from the thrust and disintegrate behind the target.
+    cut(f, t, (31, 72), (220, 116), (97, 190), 15, 3, .87)
+    cut(f, (t - .08)/.92, (266, 167), (82, 131), (206, 32), 10, 22, .88)
+    sparks(f, t, 161, 108, 144, 86, 97, 53)
 
 
 def tide(f, t, x, y, radius, a):

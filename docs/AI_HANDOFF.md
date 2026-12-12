@@ -4,7 +4,7 @@
 
 Branch `wip/codex-moye-linxue-vfx` starts at fetched `origin/master` `05fd4b1e`. Other hero VFX branches remain independent. No change to character sheets, combat events, targeting or balance. Canonical-local sync metadata below still applies.
 
-- Six skills use 20 new painted tracks. Mo Ye has ink, shadow butterflies and crimson orchids. Lin Xue has lotus blooms, a glass guard, jade waves and returning cranes.
+- Six skills use 20 tracks. After feedback on `d79734e0`, 12 Mo Ye tracks now use moving blade tips, tapered ink trails and scattered petals. The Ultimate charge wings and all of Lin Xue's tracks are unchanged. Compare the two Mo Ye versions in `docs/reviews/orchid-lotus/moye-comparison.mp4` at half speed.
 - Sources are in `assets/generated/orchid-lotus/`. Use `tools/sprites/orchid_lotus.py` for all six skills and regenerate the atlas while retaining `fx-fo-p2-loop`.
 - See `docs/reviews/orchid-lotus/index.html` for the side-by-side Pixi recording and timed comparisons, and the adjacent README for how to repeat them. App and spec typechecks, the Desktop capture checks, and all 1,339 Karma specs passed.
 
