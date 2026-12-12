@@ -1,5 +1,5 @@
-# Bastion landmark plate
+# Guardian VFX source plates
 
-`landmarks.png` is a transparent ImageGen plate. The left half is Garrick's bronze fortress with a gold lion keystone. The right half is Yue Zheng's jade and ochre mountain seal. The plate contains both source silhouettes at full resolution.
+The transparent ImageGen atlas `guardians.png` contains the winged sapphire lion, vermilion dragon and their two shield crests. The dragon shield also supplies the jade pearl. The second atlas `accents.png` contains a feather, maple leaf, blue flame and cloud bank. `landmarks.png` is the source of the earlier gate and mountain designs, retained for reference.
 
-`python3 tools/sprites/bastion_vfx.py` splits the plate and bakes the landmark reveals, expanding impacts, charge ribbons, and guard loops. Build the runtime atlas with `npm run sprites:optimize`. The project handoff records the unrelated `fx-fo-p2-loop` retention step.
+Run `python3 tools/sprites/bastion_vfx.py` with Pillow and NumPy, then `npm run sprites:optimize`. The project handoff records the unrelated `fx-fo-p2-loop` retention step.

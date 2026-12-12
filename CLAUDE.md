@@ -91,12 +91,12 @@ User iloveimg-compressed_38.zip: new painted Sylvara sheets. The user asked for 
 
 ## Garrick and Yue Zheng bastion VFX — Codex, 2026-12-12
 
-Follow-up 3★ pass requested as a step above Han’s revised visuals. The lion gate and Yue Zheng’s mountain have 5.2 / 5.05-cell canvases, brighter contrasting backlight, and paired 6.8-cell activation waves. The waves play on each actual impact cue. S1 guard crests open in two pieces, and orbiting fragments sit above the status-owned ward rings. Desktop reference and updated captures: `docs/reviews/bastion-vfx/three-star/`.
+The latest pass replaces the gold gate, jade mountain and geometric line effects. Earlier comparisons remain in `docs/reviews/bastion-vfx/three-star/`. See `docs/reviews/bastion-vfx/guardians/` for the current Desktop Pixi clip, captures and event log.
 
-- S1 guard crests and status-owned ground auras for Garrick's `brace_counter` and Yue Zheng's `taunt_guard`.
-- Garrick's Hold the Gate raises a gold lion fortress from CHARGE_START and pulses at activation (0.80 s). `gate_stance` and `gate_ward` use distinct loops that follow their actual recipients until the statuses expire.
-- Yue Zheng's Mountain Seal Bastion charges from 0.40 s through contact at 1.45 s. The impact raises a gold and jade mountain seal and hands off to a layered fading circle. The existing shield presentation hook draws a crest on teammates when they receive their shields.
-- ImageGen source: `assets/generated/bastion-vfx/landmarks.png`. `tools/sprites/bastion_vfx.py` bakes the runtime strips. Desktop comparison and reproducible captures: `docs/reviews/bastion-vfx/`.
+- S1 crests appear behind their casters. Garrick's silver wings and sapphire flames follow Brace Counter. Yue Zheng's dragon crest stays clear of the enemy while leaves burst at the original shield thrust position. The cloud aura follows Taunt Guard.
+- Hold the Gate summons a winged lion that opens at 0.80 s, sends out blue fire and sheds silver feathers. Gate Stance and Gate Ward still use their own status loops.
+- Mountain Seal Bastion gathers a jade pearl at 0.40 s and releases a vermilion dragon at 1.45 s. Two cloud layers orbit the caster. The existing shield hook displays a dragon shield on recipients. Skill names, balance, S2 and action timings stay the same.
+- Rebuild with `python3 tools/sprites/bastion_vfx.py` (Pillow and NumPy) and the sprite optimizer. ImageGen source plates are `assets/generated/bastion-vfx/guardians.png` and `accents.png`.
 
 ## Garrick painted rework — Claude, 2026-12-10
 

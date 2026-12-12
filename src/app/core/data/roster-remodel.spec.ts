@@ -137,8 +137,9 @@ describe('Yue Zheng (3★ Tank, painted motions)', () => {
     expect(ms('skill', 'RECOVERY_START')).toEqual([677]);
     expect(clipClock(a.skill!).total).toBeCloseTo(0.915, 3);
     expect(fxFor('hero-yuezheng.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['yz-s1-main', 'yz-s1-impact']);
-    // the S1 wall sits on the new, further-forward shield
-    expect([FX['yz-s1-main'].dx, FX['yz-s1-impact'].dx]).toEqual([81.25, 98.75]);
+    // Keep the crest behind the caster at melee range. The leaves follow the shield thrust.
+    expect(FX['yz-s1-main'].layer).toBe('under');
+    expect([FX['yz-s1-main'].dx, FX['yz-s1-impact'].dx]).toEqual([0, 98.75]);
     // S2 Tiger Gate Ram: dash + wave 0.16 s → contact (damage / interrupt / stun / impact) 0.28 s · 0.64 s
     expect(ms('skill2', 'VFX_SPAWN')).toEqual([160]);
     expect(ms('skill2', 'DAMAGE')).toEqual([280]);

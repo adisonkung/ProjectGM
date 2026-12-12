@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garrick และ Yue Zheng • อสูรผู้พิทักษ์</title>
+<style>
+  body { max-width: 1264px; margin: 32px auto; padding: 0 24px; background: #10141f; color: #edf2ff; font: 16px/1.6 system-ui; }
+  h1,h2 { line-height: 1.3; margin: 28px 0 10px; }
+  p { color: #c5cede; margin: 8px 0 18px; }
+  a { color: #b9d7ff; }
+  video,img { display:block; width:100%; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  figure { margin: 0; background: #202737; }
+  figcaption { padding: 9px 16px; }
+  figure:first-child { color:#9edcff; }
+  figure:last-child { color:#ffb199; }
+  summary { margin:24px 0 12px; cursor:pointer; }
+</style>
+<h1>Garrick และ Yue Zheng</h1>
+<p>ซ้ายเป็น Garrick ขวาเป็น Yue Zheng คลิปเริ่มจากสกิลบัฟ แล้วตัดไปตอนใช้อัลติของทั้งคู่ในสนาม Pixi</p>
+<video src="skills.mp4" autoplay muted playsinline loop controls aria-label="เทียบสกิลบัฟและอัลติในสนาม"></video>
+<h2>อัลติ</h2>
+<div class="pair">
+<figure><a href="garrick-ult-after.jpg"><img src="garrick-ult-after.jpg" alt="สิงโตปีกเงิน"></a><figcaption>Garrick • สิงโตปีกเงินกางปีกเหนือคลื่นไฟไพลิน</figcaption></figure>
+<figure><a href="yuezheng-ult-after.jpg"><img src="yuezheng-ult-after.jpg" alt="มังกรแดงชาด"></a><figcaption>Yue Zheng • มังกรแดงชาดโอบมุกหยกเหนือเมฆเพลิง</figcaption></figure>
+</div>
+<details><summary>ดูภาพเวอร์ชันก่อนแก้และเทียบกับ Han</summary>
+<div class="pair">
+<figure><img src="../three-star/garrick-ult-after.jpg" alt="ป้อมแบบเดิม"><figcaption>Garrick • ป้อมสิงโตเดิม</figcaption></figure>
+<figure><img src="../three-star/yuezheng-ult-after.jpg" alt="ภูเขาแบบเดิม"><figcaption>Yue Zheng • ภูเขาเดิม</figcaption></figure>
+</div>
+<p><a href="../three-star/han-ult-reference.jpg">ภาพอ้างอิงอัลติของ Han ในสเกลสนามเดียวกัน</a></p>
+</details>
+<h2>จังหวะของสกิล</h2>
+<p>ภาพจาก Sprite Lab บน Desktop ที่ความละเอียด 1440 × 1000 และ DPR 2 กดภาพเพื่อดูขนาดเต็ม</p>
+<div id="stages"></div>
+<script>
+for (const [stage, name] of [['s1','เปิดบัฟ'],['buff','ระหว่างบัฟ'],['charge','ชาร์จอัลติ'],['linger','หลังพลังหลักสลาย']]) {
+  const pair = document.createElement('section');
+  pair.className = 'pair';
+  for (const [hero, label] of [['garrick','Garrick'],['yuezheng','Yue Zheng']]) {
+    const src = hero + '-' + stage + '-after.jpg';
+    pair.insertAdjacentHTML('beforeend', '<figure><a href="'+src+'"><img loading="lazy" src="'+src+'" alt="'+label+' '+name+'"></a><figcaption>'+label+' • '+name+'</figcaption></figure>');
+  }
+  document.querySelector('#stages').append(pair);
+}
+</script>
+</html>

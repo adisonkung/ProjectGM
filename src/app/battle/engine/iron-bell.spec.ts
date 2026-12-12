@@ -36,7 +36,8 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
     expect(Math.abs(at('STRIKE_START') - 18 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('DAMAGE') - 30 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('VFX_SPAWN') - 20 / 60)).toBeLessThan(0.01);
-    expect(fxFor('hero-garrick.png', 'skill', { on: 'event', event: 'VFX_SPAWN' }).map(f => FX[f].layer ?? 'over')).toEqual(['over']);
+    expect(fxFor('hero-garrick.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['gr-s1-main']);
+    expect(FX['gr-s1-main'].layer).toBe('under');
     expect(fxFor('hero-garrick.png', 'skill', { on: 'impact', hit: 0 })).toEqual([]);
     expect(SHEETS['hero-garrick.png'].statusFx?.['brace_counter'].loop).toBe('gr-s1-aura');
   });

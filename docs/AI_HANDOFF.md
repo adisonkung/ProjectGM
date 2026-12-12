@@ -2,12 +2,11 @@
 
 ## Garrick and Yue Zheng bastion VFX — Codex, 2026-12-12
 
-Follow-up on the same branch: user wanted both 3★ heroes to read above Han’s revised VFX. Larger lion gate and jade mountain, stronger S1 cast crests, brighter status seals, and wider waves at activation. Reference and live captures in `docs/reviews/bastion-vfx/three-star/`.
+Branch `wip/codex-garrick-yuezheng-vfx` continues the 3★ VFX review based on `05fd4b1e`. Mirelle, Fei, Han and Nyra remain on separate branches. The latest request replaces the similar gold palettes, line effects and Han-like mountain.
 
-Branch `wip/codex-garrick-yuezheng-vfx`, based on fetched `origin/master` `05fd4b1e`. The earlier Mirelle, Fei, Han and Nyra changes are on their own review branches.
-- S1 guard crests and loops use actual statuses. Garrick's Ultimate combines a bronze lion gate with its team ward seals. Yue Zheng's Ultimate combines a continuous gold and jade charge, painted mountain impact, and ground seal that fades after the cast.
-- Source and bake: `assets/generated/bastion-vfx/` and `tools/sprites/bastion_vfx.py`. The optimizer atlas retains the unrelated `fx-fo-p2-loop` output.
-- Desktop Pixi comparisons, animated sheets, and capture details are in `docs/reviews/bastion-vfx/`. Canonical-local sync metadata farther down this file still applies. App and spec types, 1,338 Karma tests, sprite optimization, and Desktop browser assertions passed.
+- Garrick uses a winged silver lion, sapphire flames and feathers. Yue Zheng uses a coiling vermilion dragon, jade pearl, drifting clouds and maple leaves. Both S1 crests render behind the heroes. Only the leaves project beyond Yue Zheng's shield. Status ownership, skill timings, S2 and balance are unchanged.
+- The 15 strips come from `tools/sprites/bastion_vfx.py` and two ImageGen plates in `assets/generated/bastion-vfx/`. The atlas retains the unrelated `fx-fo-p2-loop` output.
+- Current clip, screenshots, reproduction steps and earlier comparison links are in `docs/reviews/bastion-vfx/guardians/`. Canonical-local sync metadata farther down still applies.
 
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
