@@ -19,6 +19,7 @@
       "vn-s1-loop"
     ],
     "visible": [
+      "vn-s1-main",
       "vn-s1-loop"
     ]
   },
@@ -100,6 +101,7 @@
       "vn-s2-impact-2"
     ],
     "visible": [
+      "vn-s2-impact-1",
       "vn-s2-impact-2"
     ]
   },
@@ -131,6 +133,7 @@
       "vn-s2-impact-3"
     ],
     "visible": [
+      "vn-s2-impact-2",
       "vn-s2-impact-3"
     ]
   },
