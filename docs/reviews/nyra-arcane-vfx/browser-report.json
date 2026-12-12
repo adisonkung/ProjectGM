@@ -1,0 +1,147 @@
+{
+  "viewport": "1440x1000 DPR2",
+  "errors": [],
+  "captures": [
+    {
+      "name": "s2-stones",
+      "seconds": 1.04,
+      "pixi": true,
+      "fx": [
+        "ny-s2-rune",
+        "ny-s2-erupt",
+        "ny-s2-hit",
+        "ny-s2-hit",
+        "ny-s2-hit",
+        "ny-s2-hit"
+      ],
+      "log": [
+        "skill2 start · 30 key poses (choreographed) = 1.59 s",
+        "CAST_START",
+        "VANISH_START",
+        "CHARGE_START",
+        "STRIKE_START",
+        "VFX_SPAWN",
+        "DAMAGE",
+        "IMPACT"
+      ],
+      "visible": [
+        "ny-s2-rune",
+        "ny-s2-erupt",
+        "ny-s2-hit",
+        "ny-s2-hit",
+        "ny-s2-hit",
+        "ny-s2-hit"
+      ]
+    },
+    {
+      "name": "ult-charge",
+      "seconds": 1.05,
+      "pixi": true,
+      "fx": [
+        "ny-ult-circle",
+        "ny-ult-aura-back",
+        "ny-ult-aura-front",
+        "ny-ult-charge"
+      ],
+      "log": [
+        "ult start · 29 key poses (choreographed) = 2.60 s",
+        "CAST_START",
+        "CHARGE_START"
+      ],
+      "visible": [
+        "ny-ult-circle",
+        "ny-ult-aura-back",
+        "ny-ult-aura-front",
+        "ny-ult-charge"
+      ]
+    },
+    {
+      "name": "ult-giant",
+      "seconds": 1.67,
+      "pixi": true,
+      "fx": [
+        "ny-ult-circle",
+        "ny-ult-aura-back",
+        "ny-ult-aura-front",
+        "ny-ult-vanish",
+        "ny-ult-giant",
+        "ny-crystal"
+      ],
+      "log": [
+        "ult start · 29 key poses (choreographed) = 2.60 s",
+        "CAST_START",
+        "CHARGE_START",
+        "CHARGE_PEAK",
+        "VANISH_START",
+        "STRIKE_START"
+      ],
+      "visible": [
+        "ny-ult-circle",
+        "ny-ult-aura-back",
+        "ny-ult-aura-front",
+        "ny-ult-vanish",
+        "ny-ult-giant",
+        "ny-crystal"
+      ]
+    },
+    {
+      "name": "ult-impact",
+      "seconds": 1.98,
+      "pixi": true,
+      "fx": [
+        "ny-ult-circle",
+        "ny-ult-aura-back",
+        "ny-ult-aura-front",
+        "ny-crystal",
+        "ny-ult-impact",
+        "ny-ult-hit",
+        "ny-ult-hit",
+        "ny-ult-hit"
+      ],
+      "log": [
+        "ult start · 29 key poses (choreographed) = 2.60 s",
+        "CAST_START",
+        "CHARGE_START",
+        "CHARGE_PEAK",
+        "VANISH_START",
+        "STRIKE_START",
+        "DAMAGE",
+        "IMPACT"
+      ],
+      "visible": [
+        "ny-ult-circle",
+        "ny-ult-aura-back",
+        "ny-ult-aura-front",
+        "ny-crystal",
+        "ny-ult-impact",
+        "ny-ult-hit",
+        "ny-ult-hit",
+        "ny-ult-hit"
+      ]
+    },
+    {
+      "name": "ult-ended",
+      "seconds": 3.08,
+      "pixi": true,
+      "fx": [
+        "ny-crystal"
+      ],
+      "log": [
+        "ult start · 29 key poses (choreographed) = 2.60 s",
+        "CAST_START",
+        "CHARGE_START",
+        "CHARGE_PEAK",
+        "VANISH_START",
+        "STRIKE_START",
+        "DAMAGE",
+        "IMPACT",
+        "RECOVERY_START",
+        "REAPPEAR_START",
+        "ANIMATION_END"
+      ],
+      "visible": [
+        "ny-crystal"
+      ]
+    }
+  ]
+}

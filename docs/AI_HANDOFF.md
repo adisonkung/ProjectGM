@@ -1,5 +1,15 @@
 # Current Development State
 
+## Nyra arcane VFX revision — Codex, 2026-12-12
+
+Branch `wip/codex-nyra-arcane-vfx`, based on fetched `origin/master` `05fd4b1e`; no merge/deploy. This is a separate task branch from the earlier Mirelle/Fei/Han work.
+- S2: approved rune untouched; new ImageGen rune-stone trio arranged as seven differently sized emerging stones.
+- Ult: rotating purple feet circle, layered purple-black rising smoke/motes through recovery, soft fade; larger crowned sky monolith hovering higher, with matching stone shatter. Existing hit timings, kit and crystal companion lifecycle preserved.
+- Source plates + manifest: `assets/generated/nyra-arcane/`. Generator: `tools/sprites/nyra_arcane_vfx.py`. Optimized atlas generated, unrelated `fx-fo-p2-loop` retained.
+- Desktop evidence: `docs/reviews/nyra-arcane-vfx/index.html`; reproducible actual-engine captures: `tools/dev/nyra-arcane-browser.cjs`.
+- Validation: app/spec typechecks, full Karma **1339/1339**, sprite optimizer and Desktop browser assertions passed.
+- Last confirmed canonical-local synchronization metadata elsewhere in this note is unchanged; this branch base is not a new confirmed canonical-local sync point.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

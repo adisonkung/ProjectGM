@@ -236,6 +236,17 @@ User iloveimg-compressed_32.zip: new painted Mo Ye motion set; reuse the old VFX
 - **VFX edge fix (user 2026-12-09, "แหว่ง"):** some old `fx-moye-*` frames had been split from a neighbouring frame along a straight line, so the art ended in a hard edge, and their fade frames were a 1-px checkerboard. The sources are gone, so `python3 -I tools/sprites/moye_fx_fix.py` repairs the strips in place: it fades every straight cut over 10 px and replaces each checkerboard frame with the nearest solid frame at 50 % / 25 % opacity. Frame counts and timing are unchanged. Running it again does nothing.
 - **Horizontal VFX only (user 2026-12-09):** the new Ult has no leap or downward stab, so `my-ult-descent` (the falling crescent) is removed and `my-ult-impact` is the old upward burst turned 90° to lie along the final thrust, centred on the target's body (`python3 -I tools/sprites/moye_fx_horizontal.py` → `fx-moye-ult-impact-h.png`, then `moye_fx_fix.py` softens its cut edge). Every other Mo Ye VFX was already horizontal.
 
+## Nyra arcane VFX revision — Codex, 2026-12-12
+
+User: keep S2's approved rune, improve the emerging stones; add a looping purple floor circle and rising purple-black charge aura to Ult; make its sky stone larger and higher.
+- Branch `wip/codex-nyra-arcane-vfx`, based on fetched `origin/master` `05fd4b1e`. Gameplay, damage events and companion lifecycle unchanged.
+- ImageGen plates: `assets/generated/nyra-arcane/{eruption-stones,sky-monolith}.png`. `python3 tools/sprites/nyra_arcane_vfx.py` produces six RGBA strips. S2 uses three distinct silhouettes arranged as seven staggered stones, 18 × 40 ms. `ny-s2-rune` data and original PNG are unchanged.
+- Ult adds `ny-ult-circle`, `ny-ult-aura-back`, `ny-ult-aura-front`: feet-anchored rotating glyph ring, depth-separated purple-black wisps and motes spiraling up to head height. Three 16-frame loops from CHARGE_START .35 s until clip end 2.595 s, then fade 350 ms. Original crystal charge/vanish still hides/restores the companion correctly.
+- Sky monolith: crowned, rune-carved stone, visible height 300 source px at scale .5 (2.8125 cells, versus 1 cell before). Its hovering tip is 2.34375 cells above ground (before 2). Same 13 × 35 ms descent and DAMAGE at 1.875 s. The 22 × 40 ms impact now fragments the matching generated stone rather than the previous small crystal.
+- Optimizer generated the atlas and repacked strips; retained unrelated `fx-fo-p2-loop` through the generator. Original hero sources and old canonical Nyra PNGs unchanged.
+- Validation: app/spec typechecks, full Karma **1339/1339**, sprite optimizer and Desktop browser assertions passed.
+- Desktop source/actual and before/after review: `docs/reviews/nyra-arcane-vfx/index.html`. Actual Pixi/engine screenshots at 1440 × 1000 DPR2; automated capture checks charge layers, eruption/impact events, cleanup and no browser errors.
+
 ## Nyra — Mage · Arcane Catastrophe — Claude, 2026-12-09
 
 User spec "NYRA — THE ASHEN APPRENTICE" + iloveimg-compressed_31.zip. Nyra is hero 21, `nyra` / ไนรา: 2★, Dark Fantasy, ranged magic DPS, existing **mage** class, added to `STARTER_BENCH`. All values are provisional until the Patch 1 balance pass. The same zip carried Raven's cut-in (`raven-cutin.png`) → `ULTIMATE_CUTINS.raven`; his Ult's Thai name now matches the art: **ขวานพิฆาตทมิฬ**.

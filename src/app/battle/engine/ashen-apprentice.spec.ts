@@ -160,6 +160,25 @@ describe('Nyra — Arcane Bolt · Amethyst Rush · Amethyst Eruption · Arcane C
     expect(fxFor(SPRITE, 'ult', { on: 'impact' })).toEqual(['ny-ult-impact', 'ny-ult-hit']);
   });
 
+  it('Ult body/feet charge loops through recovery and fades after the clip; the separate crystal keeps its own lifecycle', () => {
+    const start = animEvents(SPRITE, 'ult').find(e => e.event === 'CHARGE_START')!.t;
+    const end = animTiming(SPRITE, 'ult').total;
+    const charge = fxFor(SPRITE, 'ult', { on: 'event', event: 'CHARGE_START' });
+    for (const name of ['ny-ult-circle', 'ny-ult-aura-back', 'ny-ult-aura-front']) {
+      expect(charge).toContain(name);
+      const fx = FX[name];
+      expect(fx.at).toBe('self');
+      expect(fx.attach).toBeTrue();
+      expect(fx.repeat).toBeGreaterThan(1);
+      expect(start + fxLength(fx) - fx.fadeOutMs! / 1000).toBeCloseTo(end, 6);
+      expect(start + fxLength(fx)).toBeGreaterThan(end);
+    }
+    expect(charge).toContain('ny-ult-charge');
+    expect(FX['ny-ult-circle'].layer).toBe('under');
+    expect(FX['ny-ult-aura-back'].layer).toBe('under');
+    expect(FX['ny-ult-aura-front'].layer).toBeUndefined();
+  });
+
   describe('crystal companion controller', () => {
     function rig() {
       const live = new Map<number, string>();

@@ -1227,7 +1227,7 @@ export const SHEETS: Record<string, SheetDef> = {
     attackFx: ['ny-atk-flare'],
     projectile: { attack: 'ny-bolt', skill: 'ny-rush' },
     fx: { skill: ['ny-s1-charge'], skill2: ['ny-s2-rune', 'ny-s2-erupt', 'ny-s2-hit'],
-      ult: ['ny-ult-charge', 'ny-ult-vanish', 'ny-ult-giant', 'ny-ult-impact', 'ny-ult-hit'] },
+      ult: ['ny-ult-circle', 'ny-ult-aura-back', 'ny-ult-aura-front', 'ny-ult-charge', 'ny-ult-vanish', 'ny-ult-giant', 'ny-ult-impact', 'ny-ult-hit'] },
     companion: {
       loop: 'ny-crystal', vanish: 'ny-warp-out', reappear: 'ny-warp-in',
       clips: {
@@ -1583,20 +1583,30 @@ export const FX: Record<string, FxDef> = {
     attach: false, particles: [{ name: 'sparks', colors: [0x9451d6, 0xf4deff], count: 14 }] },
   'ny-s2-rune': { file: 'fx-nyra-s2-rune.png', frames: 20, w: 260, h: 120, frameMs: 41, at: 'target', groundArea: 'SQUARE_2',
     event: 'CHARGE_START', orient: 'flip', scale: 4 / 9, layer: 'under', attach: false },
-  'ny-s2-erupt': { file: 'fx-nyra-s2-erupt.png', frames: 18, w: 260, h: 230, frameMs: 40, at: 'target', groundArea: 'SQUARE_2',
-    event: 'VFX_SPAWN', orient: 'flip', pivot: [0.5, 190 / 230], scale: 4 / 9, attach: false,
+  // ImageGen rune-carved stones, seven staggered sizes; the approved S2 floor rune above is unchanged.
+  // tools/sprites/nyra_arcane_vfx.py assembles the stones, monolith and matching shatter from transparent plates.
+  'ny-s2-erupt': { file: 'fx-nyra-s2-stones.png', frames: 18, w: 384, h: 320, frameMs: 40, at: 'target', groundArea: 'SQUARE_2',
+    event: 'VFX_SPAWN', orient: 'flip', pivot: [0.5, 250 / 320], fitCells: 2.4, attach: false,
     particles: [{ name: 'debris', colors: [0x6030a0, 0x9451d6], count: 12 }] },
   'ny-s2-hit': { file: 'fx-nyra-bolt-hit.png', frames: 12, w: 120, h: 120, frameMs: 35, at: 'target', on: 'impact', perHit: 6,
     dy: -22, scale: 4 / 9, attach: false },
   'ny-ult-charge': { file: 'fx-nyra-ult-charge.png', frames: 25, w: 140, h: 150, frameMs: 40, event: 'CHARGE_START', at: 'self', dx: 50, dy: -42.5, scale: 4 / 9, attach: true, followFacing: true,
     particles: [{ name: 'ember-rise', colors: [0x9451d6, 0xe0a2ff, 0x351458] }] },
+  // Three complete loops from CHARGE_START (.35) to clip end (2.595), then a soft release.
+  // The companion charge above still owns the floating crystal; these are feet/body layers only.
+  'ny-ult-circle': { file: 'fx-nyra-ult-circle.png', frames: 16, w: 256, h: 128, frameMs: 2245 / 48, repeat: 3, fadeOutMs: 350,
+    event: 'CHARGE_START', at: 'self', pivot: [.5, 68 / 128], dy: 27.5, fitCells: 1.7, attach: true, layer: 'under' },
+  'ny-ult-aura-back': { file: 'fx-nyra-ult-aura-back.png', frames: 16, w: 200, h: 240, frameMs: 2245 / 48, repeat: 3, fadeOutMs: 350,
+    event: 'CHARGE_START', at: 'self', pivot: [.5, 210 / 240], dy: 27.5, fitCells: 1.5, attach: true, layer: 'under' },
+  'ny-ult-aura-front': { file: 'fx-nyra-ult-aura-front.png', frames: 16, w: 200, h: 240, frameMs: 2245 / 48, repeat: 3, fadeOutMs: 350,
+    event: 'CHARGE_START', at: 'self', pivot: [.5, 210 / 240], dy: 27.5, fitCells: 1.5, attach: true },
   'ny-ult-vanish': { file: 'fx-nyra-warp-out.png', frames: 12, w: 84, h: 104, frameMs: 35, event: 'VANISH_START', at: 'self', dx: 50, dy: -42.5, scale: 4 / 9, attach: true, followFacing: true },
   // the giant crystal: manifest high above the area → hang → plunge; its tip touches the ground on the last frame =
   // DAMAGE (13 × 35 ms = STRIKE_START → DAMAGE 0.455 s). No damage during the descent
-  'ny-ult-giant': { onLane: true, file: 'fx-nyra-ult-giant.png', frames: 13, w: 220, h: 420, frameMs: 35, at: 'target', event: 'STRIKE_START',
-    orient: 'flip', pivot: [0.5, 400 / 420], dy: 27.5, scale: 4 / 9, attach: false },
-  'ny-ult-impact': { onLane: true, file: 'fx-nyra-ult-impact.png', frames: 22, w: 380, h: 260, frameMs: 40, at: 'target', on: 'impact',
-    orient: 'flip', pivot: [0.5, 190 / 260], dy: 27.5, scale: 4 / 9, attach: false,
+  'ny-ult-giant': { onLane: true, file: 'fx-nyra-ult-monolith.png', frames: 13, w: 320, h: 720, frameMs: 35, at: 'target', event: 'STRIKE_START',
+    orient: 'flip', pivot: [0.5, 680 / 720], dy: 27.5, scale: .5, attach: false },
+  'ny-ult-impact': { onLane: true, file: 'fx-nyra-ult-shatter.png', frames: 22, w: 384, h: 480, frameMs: 40, at: 'target', on: 'impact',
+    orient: 'flip', pivot: [0.5, 420 / 480], dy: 27.5, scale: .5, attach: false,
     particles: [{ name: 'debris', colors: [0x6030a0, 0x9451d6], count: 18 }, { name: 'sparks', colors: [0xc48af5, 0xf4deff], count: 20 },
       { name: 'dust', colors: [0x8a6aa8], count: 10 }] },
   'ny-ult-hit': { file: 'fx-nyra-rush-hit.png', frames: 16, w: 140, h: 140, frameMs: 35, at: 'target', on: 'impact', perHit: 9,
