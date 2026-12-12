@@ -209,13 +209,15 @@ describe('Mo Ye (3★ Assassin, base sheet)', () => {
   const ms = (anim: 'skill' | 'skill2' | 'ult', e: string) =>
     animEvents('hero-moye.png', anim).filter(x => x.event === e).map(x => Math.round(x.t * 1000));
 
-  it('S1 Orchid Sever (rework): two thrusts, hits 200 / 450 ms, 0.76 s, the old FX on the target per hit', () => {
+  it('S1 Orchid Sever (rework): two thrusts, hits 200 / 450 ms, 0.76 s, crossing cuts on the target', () => {
     expect(clipClock(SHEETS['hero-moye.png'].anims.skill!).total).toBeCloseTo(0.762, 2);
     expect(ms('skill', 'DAMAGE')).toEqual([200, 450]);
     expect(ms('skill', 'STRIKE_START')).toEqual([150, 415]);
     expect(kitOf('moye', 'assassin').skill.repeat!.count).toBe(2);
     expect(fxFor('hero-moye.png', 'skill', { on: 'impact', hit: 0 }).sort()).toEqual(['my-s1-impact1', 'my-s1-main']);
     expect(fxFor('hero-moye.png', 'skill', { on: 'impact', hit: 1 })).toEqual(['my-s1-impact2']);
+    // The second sweep starts 15 frames after the first and meets the second thrust.
+    expect(Math.round(15 * FX['my-s1-main'].frameMs)).toBe(ms('skill', 'DAMAGE')[1] - ms('skill', 'DAMAGE')[0]);
     expect(['my-s1-main', 'my-s1-impact1', 'my-s1-impact2'].every(k => FX[k].at === 'target')).toBeTrue();
   });
 
@@ -235,6 +237,21 @@ describe('Mo Ye (3★ Assassin, base sheet)', () => {
     expect(fxFor('hero-moye.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['my-s2-main']);
     expect(fxFor('hero-moye.png', 'skill2', { on: 'event', event: 'REAPPEAR_START' })).toEqual(['my-s2-reappear']);
     expect(fxFor('hero-moye.png', 'skill2', { on: 'impact' })).toEqual(['my-s2-impact']);
+  });
+
+  it('keeps blink smoke at the departure point and opens the wings through the finishing hit', () => {
+    for (const key of ['my-s2-main', 'my-ult-trail']) expect(FX[key].attach).toBeFalse();
+    expect(FX['my-s2-reappear'].attach).toBeTrue();
+    expect(FX['my-ult-aura'].attach).toBeTrue();
+    expect(FX['my-ult-aura'].layer).toBe('under');
+    const hits = ms('ult', 'DAMAGE');
+    const starts = ms('ult', 'STRIKE_START');
+    for (const index of [0, 1, 2]) {
+      const key = 'my-ult-arc' + (index + 1);
+      expect(fxFor('hero-moye.png', 'ult', { on: 'event', event: 'STRIKE_START', index })).toEqual([key]);
+      expect(starts[index] + fxDuration(key)).toBeGreaterThan(hits[index]);
+    }
+    expect(ms('ult', 'CHARGE_START')[0] + fxDuration('my-ult-aura')).toBeGreaterThan(hits[3]);
   });
 
   it('Ult Thousand Petal Execution (rework): blink · spinning slashes 555 / 780 / 1050 ms · thrust FINAL 1545 ms heaviest, ≈ 2.0 s', () => {
@@ -411,7 +428,7 @@ describe('Lin Xue (3★ Healer / Support, painted rework)', () => {
     expect(fxFor('hero-linxue.png', 'skill', { on: 'impact', hit: 1 })).toEqual(['lx-s1-splash']);
     expect(FX['lx-s1-splash'].exceptPrimary).toBeTrue();
     // nearby copy = 65 % of the primary burst
-    expect(FX['lx-s1-splash'].w / FX['lx-s1-bloom'].w).toBeLessThan(0.7);
+    expect(FX['lx-s1-splash'].fitCells! / FX['lx-s1-bloom'].fitCells!).toBeLessThan(0.7);
     // the burst peaks (strip frame 4 at 60 FPS: spawn T024 → T027) two frames after the primary heal
     expect(24 + Math.round(3 * FX['lx-s1-bloom'].frameMs / (1000 / 60))).toBe(27);
     const k = kitOf('linxue', 'healer').skill;
@@ -439,8 +456,12 @@ describe('Lin Xue (3★ Healer / Support, painted rework)', () => {
     // the Main VFX runs T020–T067; the guard shell starts T058 and covers the 4 s Qi Guard
     expect(FX['lx-s2-main'].frames).toBe(48);
     const g = FX['lx-s2-guard'];
+    const wash = FX['lx-s2-main'];
+    expect([g.pivot, g.dy, g.fitCells]).toEqual([wash.pivot, wash.dy, wash.fitCells]);
+    expect(wash.attach).toBeTrue();
+    expect(Math.abs(fxDuration('lx-s2-guard') - 4000)).toBeLessThan(5);
     expect(48 + Math.round(g.delayMs! / (1000 / 60))).toBe(58);
-    expect((g.delayMs! + g.frames * g.frameMs * g.repeat! + g.fadeOutMs!) / 1000).toBeCloseTo(4, 0);
+    expect(20 + wash.frames).toBeGreaterThan(48 + g.delayMs! / (1000 / 60));
     const k = kitOf('linxue', 'healer').skill2;
     expect(k.repeat!.count).toBe(3);
     expect(k.effects.map(e => [e.type, e.onHits])).toEqual([['CLEANSE', [0]], ['HEAL', [1]], ['SHIELD', [2]]]);
@@ -472,8 +493,9 @@ describe('Lin Xue (3★ Healer / Support, painted rework)', () => {
     expect(fxFor('hero-linxue.png', 'ult', { on: 'impact', hit: 1 })).toEqual([]);
     expect(fxFor('hero-linxue.png', 'ult', { on: 'impact', hit: 2 })).toEqual(['lx-ult-revive']);
     expect(FX['lx-ult-revive'].exceptPrimary).toBeTrue();
-    // charge drains by T073 (4 frames over the field) · field ends on the clip end T143
-    expect(18 + FX['lx-ult-charge'].frames).toBe(74);
+    // Keep charge petals moving through the first 14 field frames, then finish the field at T143.
+    const overlap = ev('CHARGE_START')[0] + fxDuration('lx-ult-charge') * .06 - ev('VFX_SPAWN')[0];
+    expect(overlap).toBeCloseTo(14, 1);
     expect(70 + FX['lx-ult-main'].frames).toBe(144);
     const rev = kitOf('linxue', 'healer').ult.effects[2] as { delay?: number };
     expect(Math.round(rev.delay! * 60)).toBe(4);

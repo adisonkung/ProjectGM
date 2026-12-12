@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mo Ye • Lin Xue — ภาพสกิลในเกม</title>
+<style>
+  body { max-width: 1320px; margin: 28px auto; padding: 0 24px; background: #11131d; color: #f9f5ef; font: 16px/1.55 system-ui; }
+  h1,h2 { margin: 26px 0 8px; line-height:1.25 }
+  p { margin: 6px 0 16px; color: #c7ccdb }
+  video,img { width: 100%; display: block }
+  .names, .pair { display: grid; grid-template-columns:1fr 1fr; text-align:center }
+  .names { font-size: 21px; font-weight: 600; color: #ff93b3; padding: 8px 0 }
+  .names span:last-child { color: #93f5df }
+  .pair { gap: 12px; margin: 8px 0 20px }
+  figure { background: #202431; margin: 0 }
+  figcaption { padding: 8px }
+  button,select { font:inherit; color:inherit; background:#272e43; border:1px solid #444d68; border-radius:8px; padding:6px 14px; cursor:pointer; margin:4px }
+  button:hover,select:hover { background: #384263 }
+  nav { margin: 10px 0 32px; text-align:center }
+</style>
+<h1>กล้วยไม้เงาและบัวสวรรค์</h1>
+<p>สกิล 1 สกิล 2 และอัลติจากสนามทดสอบ Pixi คลิปตัดช่วงรอระหว่างสกิลออก</p>
+<div class="names"><span>Mo Ye</span><span>Lin Xue</span></div>
+<video src="skills.mp4" controls autoplay loop muted playsinline></video>
+<nav aria-label="เลือกช่วงในคลิป">
+  <button data-time="0">สกิล 1</button>
+  <button data-time="1.2">สกิล 2</button>
+  <button data-time="2.84">อัลติ</button>
+  <button data-time="4.24">ช่วงปล่อยพลัง</button>
+  <button id="slow">เล่นช้า 0.5×</button>
+</nav>
+<h2>ภาพก่อนและหลัง</h2>
+<p>เทียบที่เวลาเดียวกันในสนามขนาดเท่ากัน กดภาพเพื่อดูขนาดเต็ม</p>
+<select id="hero" aria-label="เลือกตัวละคร"><option value="moye">Mo Ye</option><option value="linxue">Lin Xue</option></select>
+<select id="action" aria-label="เลือกสกิล"><option value="ult">อัลติ</option><option value="skill">สกิล 1</option><option value="skill2">สกิล 2</option></select>
+<section id="gallery"></section>
+<h2>เอฟเฟกต์คืนชีพของ Lin Xue</h2>
+<p>ในคลิปไม่มีเพื่อนร่วมทีมล้ม ภาพด้านล่างแยกเล่นเฉพาะสไปรต์ที่ปรากฏตรงตัวผู้คืนชีพที่ความเร็ว 0.25×</p>
+<img src="revive.webp" style="width:200px;background:#193633;border-radius:12px" alt="นกกระเรียนพุ่งขึ้นจากผิวน้ำหยก">
+<script>
+const film = document.querySelector('video');
+for (const b of document.querySelectorAll('[data-time]')) b.onclick = () => {
+  film.currentTime = Number(b.dataset.time);
+  film.play();
+};
+const slow = document.querySelector('#slow');
+slow.onclick = () => {
+  film.playbackRate = film.playbackRate === 1 ? .5 : 1;
+  slow.textContent = film.playbackRate === 1 ? 'เล่นช้า 0.5×' : 'ความเร็วปกติ';
+};
+const hero = document.querySelector('#hero');
+const action = document.querySelector('#action');
+const times = {
+  moye: {skill:[300,540], skill2:[315,725], ult:[680,1430,1700]},
+  linxue: {skill:[515,670], skill2:[740,1350], ult:[940,1610,1990]},
+};
+function compare() {
+  document.querySelector('#gallery').innerHTML = times[hero.value][action.value].map(time =>
+    '<div class="pair">' + ['before','after'].map(stage => {
+      const src = [hero.value,action.value,time,stage].join('-')+'.jpg';
+      const caption = (stage==='before'?'ก่อนปรับ':'หลังปรับ')+' · '+(time/1000)+' วินาที';
+      return '<figure><a href="'+src+'"><img src="'+src+'" alt="'+caption+'"></a><figcaption>'+caption+'</figcaption></figure>';
+    }).join('') + '</div>').join('');
+}
+hero.onchange = action.onchange = compare;
+compare();
+</script>
+</html>

@@ -747,10 +747,9 @@ export const SHEETS: Record<string, SheetDef> = {
     },
   },
   // Mo Ye — Shadow Orchid Blade, rework (user 2026-12-09, assets/heroes/MoYe → tools/sprites/moye_v2.py): painted,
-  // 260 × 200 cells, feet 15 px above the cell bottom, idle body 76 px. The painted arcs / flashes are keyed out of the
-  // sheets; the old purple VFX strips (fx-moye-*) are kept and re-timed to the new motions below. Slow source motions
-  // are cut down: hurt 0.48 s · basic hit 0.24 s · S1 hits 0.20 / 0.45 s · S2 damage 0.60 s · Ult hits 0.56 / 0.78 /
-  // 1.05 / 1.55 s (≈ 2.0 s).
+  // 260 × 200 cells, feet 15 px above the cell bottom, idle body 76 px. The attack and Ultimate retain their painted
+  // highlights. Shadow butterflies and orchid petals use the original motion cues.
+  // S1 hits 0.20 / 0.45 s · S2 damage 0.60 s · Ult hits 0.56 / 0.78 / 1.05 / 1.55 s.
   'hero-moye.png': {
     cols: 33, rows: 8, cellW: 260, cellH: 200,
     anchors: { feet: [0, 27.5], bodyCenter: [0, -20] },
@@ -983,7 +982,7 @@ export const SHEETS: Record<string, SheetDef> = {
     },
   },
   'hero-linxue.png': {
-    // Lin Xue painted rework (tools/sprites/linxue_v2.py, user 2026-12-10). The old VFX keep their old timeline.
+    // Lin Xue painted rework (tools/sprites/linxue_v2.py, user 2026-12-10). The lotus and crane effects keep the original event timings.
     cols: 27, rows: 8, cellW: 260, cellH: 170,
     anchors: { feet: [0, 27.25], bodyCenter: [0, -22] },
     anims: {
@@ -2236,44 +2235,36 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-garrick-ult-aura.png', frames: 46, w: 139, h: 146, frameMs: 125, at: 'self', orient: 'flip', on: 'impact',
     hitIndex: 0, layer: 'under', delayMs: 200, fadeOutMs: 300, pivot: [0.4979, 0.767], dy: 27.25, scale: 1 / 1.5,
   },
+  // Lotus Prayer (tools/sprites/orchid_lotus.py). Smaller blossoms mark adjacent heals.
   'lx-s1-bloom': {
-    particles: ['petals'],
-    file: 'fx-linxue-s1-bloom.png', frames: 20, w: 86, h: 99, frameMs: 16.67, at: 'target', orient: 'flip', on: 'vfx',
-    pivot: [0.5082, 0.5021], dy: -22.75, scale: 1 / 1.5,
+    file: 'fx-linxue-s1-bloom.png', frames: 35, w: 176, h: 188, frameMs: 16.67, at: 'target', orient: 'flip', on: 'vfx', layer: 'under',
+    pivot: [.5, .82], dy: 27.25, attach: true, fitCells: 2.35,
   },
   'lx-s1-splash': {
-    file: 'fx-linxue-s1-splash.png', frames: 12, w: 57, h: 65, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact',
-    hitIndex: 1, perHit: 8, exceptPrimary: true, pivot: [0.5045, 0.5024], dy: -17.75, scale: 1 / 1.5,
+    file: 'fx-linxue-s1-splash.png', frames: 24, w: 112, h: 124, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact', hitIndex: 1, perHit: 8, exceptPrimary: true,
+    pivot: [.5, .82], dy: 27.25, layer: 'under', attach: true, fitCells: 1.5,
   },
-  // Lin Xue S2 Spirit Mend (tools/sprites/linxue_s2.py, 60 FPS): the whole revised Main VFX on the ally's feet (seal >
-  // sweep > lock > heal burst > Qi Guard dome > stabilise > residual > fade, T020–T067, cross-faded holds) — no impact
-  // VFX · then the runtime Qi Guard shell: the stabilised dome at 35–48 % breathing every 0.5 s from T058 for the
-  // rest of the 4 s guard (repeat 7 + fade) instead of keeping the Main VFX alive
+  // Spirit Mend. T020 water surge hands off to the phase-matched glass shell at T058.
   'lx-s2-main': {
-    file: 'fx-linxue-s2-main.png', frames: 48, w: 131, h: 132, frameMs: 16.67, at: 'target', orient: 'flip', on: 'vfx',
-    pivot: [0.5016, 0.9218], dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-linxue-s2-main.png', frames: 48, w: 180, h: 180, frameMs: 16.67, at: 'target', orient: 'flip', on: 'vfx', layer: 'under',
+    pivot: [.5, 154 / 180], dy: 27.25, attach: true, fitCells: 2.14,
   },
   'lx-s2-guard': {
-    file: 'fx-linxue-s2-guard.png', frames: 30, w: 126, h: 127, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact',
-    hitIndex: 2, delayMs: 167, repeat: 7, fadeOutMs: 300, pivot: [0.5006, 0.9198], dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-linxue-s2-guard.png', frames: 30, w: 180, h: 180, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact', hitIndex: 2,
+    pivot: [.5, 154 / 180], dy: 27.25, delayMs: 167, repeat: 7, fadeOutMs: 330, fitCells: 2.14,
   },
-  // Lin Xue Ult Returning Spring Rite (tools/sprites/linxue_ult.py, 60 FPS): the Charge VFX around her feet (wide, low;
-  // T018 → peak T052 → drains T064–T073) · the Main VFX = the ritual field on the centre of the living allied formation
-  // (`at: 'allies'`, T070–T143: spring → lotus → team blessing / heal wave → cleanse sweep → revival light → peak aura →
-  // fade; baked at half resolution, scale ×2) · the revival cue = the Main VFX revival light, localized on the dead ally
-  // the REVIVE beat picked (T114 → peak on the revive T118 → gone T125) · no impact VFX, no per-ally heal pulse
+  // Returning Spring Rite. Charge at the caster, bloom at the formation centre, crane at the revive recipient.
   'lx-ult-charge': {
-    file: 'fx-linxue-ult-charge.png', frames: 56, w: 123, h: 112, frameMs: 16.67, at: 'self', orient: 'flip', event: 'CHARGE_START',
-    layer: 'under', pivot: [0.5053, 0.8963], dx: 5, dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-linxue-ult-charge.png', frames: 66, w: 244, h: 224, frameMs: 16.67, at: 'self', orient: 'flip', event: 'CHARGE_START', layer: 'under',
+    pivot: [.5, 186 / 224], dy: 27.25, attach: true, fitCells: 3.18,
   },
   'lx-ult-main': {
-    particles: [{ name: 'petals', count: 26 }],
-    file: 'fx-linxue-ult-main.png', frames: 74, w: 151, h: 129, frameMs: 16.67, at: 'allies', orient: 'flip', on: 'vfx',
-    layer: 'under', pivot: [0.5029, 0.8979], dy: 27.25, scale: 2 / 1.5,
+    file: 'fx-linxue-ult-main.png', frames: 74, w: 416, h: 304, frameMs: 16.67, at: 'allies', orient: 'flip', on: 'vfx', layer: 'under',
+    pivot: [.5, 243 / 304], dy: 27.25, fitCells: 5.66,
   },
   'lx-ult-revive': {
-    file: 'fx-linxue-ult-revive.png', frames: 12, w: 90, h: 80, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact',
-    hitIndex: 2, perHit: 1, exceptPrimary: true, pivot: [0.4968, 0.8935], dy: 27.25, scale: 1 / 1.5,
+    file: 'fx-linxue-ult-revive.png', frames: 26, w: 200, h: 246, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact', hitIndex: 2, perHit: 1, exceptPrimary: true,
+    pivot: [.5, 208 / 246], dy: 27.25, layer: 'under', onLane: false, fitCells: 2.38,
   },
   'linxue-lotus': { file: 'fx-linxue-lotus.png', frames: 1, w: 22, h: 14, frameMs: 60, at: 'target', angle0: 0, scale: 1.3, noRotate: true, pixelated: true,
     muzzle: [30, -58.5] },
@@ -2694,72 +2685,61 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-yuezheng-s2-main.png', frames: 15, w: 119, h: 96, frameMs: 33.33, at: 'self', orient: 'flip', on: 'vfx',
     pivot: [0.62, 0.62], dx: 65, dy: -35.25, scale: 1.5 / 1.5, pixelated: true, attach: true,
   },
-  // Mo Ye S1 Orchid Sever (tools/sprites/moye_s1.py): tracks baked in sync-sheet order at 30 FPS, atlas px, on the
-  // TARGET (dx toward Mo Ye): main = the cut on the enemy's body centre from hit 1 (crescent of the big blade → the
-  // crossing slash peaks with hit 2) · impact per hit at the blade contact (hit 1 small, hit 2 stronger)
+  // Orchid Sever (tools/sprites/orchid_lotus.py). Both cuts cross on the target, 250 ms apart.
   'my-s1-main': {
-    file: 'fx-moye-s1-main.png', frames: 13, w: 67, h: 87, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact',
-    hitIndex: 0, pivot: [0.6658, 0.5006], dx: -7.5, dy: -22.75, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-s1-main.png', frames: 33, w: 182, h: 182, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact', hitIndex: 0,
+    pivot: [.5, .5], dy: -22.75, fitCells: 2.22,
   },
   'my-s1-impact1': {
-    particles: [{ name: 'sparks', colors: [0xf3e0ff, 0xc58cff, 0x8a4ad6], count: 8 }],
-    file: 'fx-moye-s1-impact1.png', frames: 4, w: 36, h: 43, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact',
-    hitIndex: 0, delayMs: 33, pivot: [0.5336, 0.4965], dx: -17.5, dy: -25.25, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-s1-impact1.png', frames: 15, w: 118, h: 118, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact', hitIndex: 0,
+    pivot: [.5, .5], dy: -22.75, fitCells: 1.53,
   },
   'my-s1-impact2': {
-    file: 'fx-moye-s1-impact2.png', frames: 7, w: 51, h: 61, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact',
-    hitIndex: 1, delayMs: 17, pivot: [0.5389, 0.5016], dx: -17.5, dy: -25.25, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-s1-impact2.png', frames: 21, w: 154, h: 154, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact', hitIndex: 1,
+    pivot: [.5, .5], dy: -22.75, fitCells: 1.96,
   },
-  // Mo Ye S2 Phantom Step (tools/sprites/moye_s2.py), 30 FPS strips in timeline order: the dash trail at her ORIGIN
-  // (VFX_SPAWN T010, pivot = left-centre on her body, stretched 2 tiles along the path, gone by T035) · the shadow /
-  // petal cluster where she comes back (REAPPEAR_START T028, after the blink) · the X burst on the target (T040, peak T042)
+  // Phantom Step. Smoke stays at the origin. Wings unfold at the actual blink destination.
   'my-s2-main': {
-    file: 'fx-moye-s2-main.png', frames: 13, w: 168, h: 80, frameMs: 33.33, at: 'self', on: 'vfx', layer: 'under',
-    pivot: [0.006, 0.4981], dx: 5, dy: -20.25, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-s2-main.png', frames: 23, w: 280, h: 138, frameMs: 20, at: 'self', orient: 'flip', on: 'vfx', layer: 'under',
+    pivot: [54 / 280, .5], dy: -20.25, attach: false, onLane: false, fitCells: 3.4,
   },
   'my-s2-reappear': {
-    particles: ['mist'],
-    file: 'fx-moye-s2-reappear.png', frames: 3, w: 72, h: 43, frameMs: 33.33, at: 'self', event: 'REAPPEAR_START',
-    pivot: [0.5, 0.4186], dx: 5, dy: -22.75, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-s2-reappear.png', frames: 18, w: 184, h: 160, frameMs: 20, at: 'self', orient: 'flip', event: 'REAPPEAR_START', layer: 'under',
+    pivot: [.5, .5], dy: -20.25, attach: true, fitCells: 2.5,
   },
   'my-s2-impact': {
-    file: 'fx-moye-s2-impact.png', frames: 8, w: 91, h: 91, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact',
-    pivot: [0.5167, 0.4989], dx: -17.5, dy: -25.25, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-s2-impact.png', frames: 22, w: 220, h: 210, frameMs: 20, at: 'target', orient: 'flip', on: 'impact',
+    pivot: [.5, .5], dy: -22.75, fitCells: 2.73,
   },
-  // Mo Ye Ult Thousand Petal Execution (tools/sprites/moye_ult.py), 30 FPS strips in timeline order: vanish trail at
-  // her origin (VFX_SPAWN T016) · slash arcs on the target per STRIKE_START (T030 / T046 / T060, arc 2 mirrored) ·
-  // petal vortex around her at the top of the leap (CHARGE_START = AIRBORNE T080, grows to the dive) · descending
-  // crescent over the target (T096) · final impact on the target's ground contact (T104) · residual from T114 (no damage)
+  // Thousand Petal Execution. The opening cuts each have 90 ms of wind-up. Wings span the final thrust.
   'my-ult-trail': {
-    file: 'fx-moye-ult-trail.png', frames: 6, w: 132, h: 58, frameMs: 33.33, at: 'self', on: 'vfx', layer: 'under',
-    pivot: [0.0076, 0.5637], dx: 5.0, dy: -20.25, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-ult-trail.png', frames: 19, w: 280, h: 138, frameMs: 20, at: 'self', orient: 'flip', on: 'vfx', layer: 'under',
+    pivot: [54 / 280, .5], dy: -20.25, attach: false, onLane: false, fitCells: 3.4,
   },
   'my-ult-arc1': {
-    file: 'fx-moye-ult-arc1.png', frames: 5, w: 115, h: 82, frameMs: 33.33, at: 'target', orient: 'flip', event: 'STRIKE_START', eventIndex: 0,
-    pivot: [0.5354, 0.5593], dx: -7.5, dy: -22.75, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-ult-arc1.png', frames: 19, w: 254, h: 220, frameMs: 16.67, at: 'target', orient: 'flip', event: 'STRIKE_START', eventIndex: 0,
+    pivot: [.5, .5], dy: -22.75, fitCells: 2.75,
   },
   'my-ult-arc2': {
-    file: 'fx-moye-ult-arc2.png', frames: 4, w: 116, h: 87, frameMs: 33.33, at: 'target', orient: 'flip', event: 'STRIKE_START', eventIndex: 1, delayMs: 33,
-    pivot: [0.5336, 0.4577], dx: -7.5, dy: -22.75, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-ult-arc2.png', frames: 19, w: 254, h: 220, frameMs: 16.67, at: 'target', orient: 'flip', event: 'STRIKE_START', eventIndex: 1,
+    pivot: [.5, .5], dy: -22.75, fitCells: 3.05,
   },
   'my-ult-arc3': {
-    file: 'fx-moye-ult-arc3.png', frames: 5, w: 124, h: 83, frameMs: 33.33, at: 'target', orient: 'flip', event: 'STRIKE_START', eventIndex: 2, delayMs: 33,
-    pivot: [0.5352, 0.5082], dx: -7.5, dy: -22.75, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-ult-arc3.png', frames: 19, w: 254, h: 220, frameMs: 16.67, at: 'target', orient: 'flip', event: 'STRIKE_START', eventIndex: 2,
+    pivot: [.5, .5], dy: -22.75, fitCells: 3.35,
   },
   'my-ult-aura': {
-    file: 'fx-moye-ult-aura.png', frames: 10, w: 124, h: 74, frameMs: 33.33, at: 'self', event: 'CHARGE_START', layer: 'under',
-    pivot: [0.5, 0.5], dx: 5, dy: -20.25, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-ult-aura.png', frames: 24, w: 316, h: 230, frameMs: 24, at: 'self', orient: 'flip', event: 'CHARGE_START', layer: 'under',
+    pivot: [.5, .65], dy: -20.25, attach: true, fitCells: 4.36,
   },
-  // user 2026-12-09: the new Ult ends on a horizontal thrust (no leap / downward stab), so the descending crescent is
-  // gone and the final impact is the old upward burst turned to lie along the thrust (tools/sprites/moye_fx_horizontal.py)
+  // The horizontal finisher travels beyond contact. The last orchid disperses behind the target.
   'my-ult-impact': {
-    particles: [{ name: 'sparks', colors: [0xf3e0ff, 0xc58cff, 0x8a4ad6], count: 20 }, 'mist'],
-    file: 'fx-moye-ult-impact-h.png', frames: 7, w: 152, h: 151, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 3,
-    pivot: [0.25, 0.55], dx: -7.5, dy: -22.75, scale: 0.85 / 1.5, pixelated: true,
+    file: 'fx-moye-ult-impact-h.png', frames: 22, w: 400, h: 200, frameMs: 20, at: 'target', orient: 'flip', on: 'impact', hitIndex: 3,
+    pivot: [138 / 400, .5], dy: -22.75, fitCells: 4.85,
   },
   'my-ult-residual': {
-    file: 'fx-moye-ult-residual.png', frames: 15, w: 120, h: 78, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact', hitIndex: 3, delayMs: 167,
-    pivot: [0.5, 0.5], dx: -10.0, dy: -10.25, scale: 1 / 1.5, pixelated: true,
+    file: 'fx-moye-ult-residual.png', frames: 28, w: 322, h: 224, frameMs: 25, at: 'target', orient: 'flip', on: 'impact', hitIndex: 3, delayMs: 105,
+    pivot: [.5, .5], dy: -22.75, layer: 'under', onLane: false, fitCells: 3.9,
   },
   'yz-s2-impact': {
     file: 'fx-yuezheng-s2-impact.png', frames: 9, w: 96, h: 92, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact',

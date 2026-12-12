@@ -107,6 +107,14 @@ User iloveimg-compressed_36.zip: new painted Kael sheets (basic_attack and kael_
 - **X wave:** `python3 tools/sprites/kael_ult_xwave.py` draws two crossed ember crescents in code (white-hot core, gold, ember glow, blood halo, speed streaks), ~1.9 cells tall, 16 × 33 ms with the 12 cells / s travel baked in (centre over cell k when that cell's damage resolves). `kl-ult-wave` (the old ground wave) stays defined, unbound, as a test fixture.
 - **Specs:** `ashen-vanguard.spec.ts` rewritten for the new sheet; `unit-clip.spec.ts` uses Yue Zheng as its plain-clip fixture. Karma 1324/1324.
 
+## Mo Ye and Lin Xue skill VFX — Codex, 2026-12-12
+
+The user requested more dramatic, smoother S1, S2 and Ultimate effects. The painted character sheets, motion timings and gameplay stay intact. For the current 20 separate effects run `python3 tools/sprites/orchid_lotus.py` with NumPy and Pillow, then the sprite optimizer. This supersedes the older VFX bakes for these skills. Source plates are `assets/generated/orchid-lotus/{orchid,lotus}.png`. Desktop Pixi comparison and recording instructions are in `docs/reviews/orchid-lotus/`.
+
+- Mo Ye uses crimson orchid petals and shadow butterflies. S1 cuts cross 250 ms apart. S2 leaves ink on the departure cell and opens wings at reappearance. Ultimate builds three painted cuts on STRIKE_START, opens wings through the 1.545 s thrust, then disperses into petals.
+- Lin Xue uses jade water and pink lotus blossoms. S1 splashes have a smaller bloom than the primary heal. S2 matches the glass guard to the rising water at T058. Ultimate overlaps the charge and team field by 14 frames at 60 Hz. Two cranes lift from the flower. The revive recipient has a separate cue.
+- The current spec covers the blink anchors, finisher, overlapping charge, shield alignment and four-second lifetime. The timing and character source notes below remain applicable.
+
 ## Lin Xue painted rework + loading runners — Claude, 2026-12-10
 
 User iloveimg-compressed_35.zip: new painted Lin Xue sheets, portrait, banner and cut-in. If the new Ult motion is shorter than the old one, hold the staff-planted frame (no loop). The loading screen runner changes from the goblin to Aren and Lysa running one after the other.

@@ -1,5 +1,13 @@
 # Current Development State
 
+## Mo Ye and Lin Xue skill VFX — Codex, 2026-12-12
+
+Branch `wip/codex-moye-linxue-vfx` starts at fetched `origin/master` `05fd4b1e`. Other hero VFX branches remain independent. No change to character sheets, combat events, targeting or balance. Canonical-local sync metadata below still applies.
+
+- Six skills use 20 new painted tracks. Mo Ye has ink, shadow butterflies and crimson orchids. Lin Xue has lotus blooms, a glass guard, jade waves and returning cranes.
+- Sources are in `assets/generated/orchid-lotus/`. Use `tools/sprites/orchid_lotus.py` for all six skills and regenerate the atlas while retaining `fx-fo-p2-loop`.
+- See `docs/reviews/orchid-lotus/index.html` for the side-by-side Pixi recording and timed comparisons, and the adjacent README for how to repeat them. App and spec typechecks, the Desktop capture checks, and all 1,339 Karma specs passed.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.
