@@ -1,0 +1,458 @@
+[
+  {
+    "hero": "elira",
+    "action": "skill",
+    "time": 440,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 18 key poses (choreographed) = 0.83 s",
+      "CAST_START",
+      "VFX_SPAWN"
+    ],
+    "fx": [
+      "el-s1-main"
+    ],
+    "visible": [
+      "el-s1-main"
+    ]
+  },
+  {
+    "hero": "elira",
+    "action": "skill",
+    "time": 775,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 18 key poses (choreographed) = 0.83 s",
+      "CAST_START",
+      "VFX_SPAWN",
+      "DAMAGE",
+      "HEAL_APPLY → 2 (+10066)",
+      "SKILL_ACTIVATE",
+      "RECOVERY_START"
+    ],
+    "fx": [
+      "el-s1-impact"
+    ],
+    "visible": [
+      "el-s1-impact"
+    ]
+  },
+  {
+    "hero": "elira",
+    "action": "skill2",
+    "time": 800,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 14 key poses (choreographed) = 0.83 s",
+      "CAST_START",
+      "DAMAGE",
+      "PROTECTION_APPLY → 2 (+31)",
+      "SKILL_ACTIVATE",
+      "RECOVERY_START"
+    ],
+    "fx": [
+      "el-s2-main",
+      "el-s2-impact"
+    ],
+    "visible": [
+      "el-s2-main",
+      "el-s2-impact"
+    ]
+  },
+  {
+    "hero": "elira",
+    "action": "skill2",
+    "time": 1190,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 14 key poses (choreographed) = 0.83 s",
+      "CAST_START",
+      "DAMAGE",
+      "PROTECTION_APPLY → 2 (+31)",
+      "SKILL_ACTIVATE",
+      "RECOVERY_START",
+      "ANIMATION_END"
+    ],
+    "fx": [
+      "el-s2-main"
+    ],
+    "visible": [
+      "el-s2-main"
+    ]
+  },
+  {
+    "hero": "elira",
+    "action": "ult",
+    "time": 370,
+    "actor": {
+      "r": 1,
+      "c": 3,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 16 key poses (choreographed) = 0.83 s",
+      "CAST_START",
+      "CHARGE_START"
+    ],
+    "fx": [
+      "el-ult-charge"
+    ],
+    "visible": [
+      "el-ult-charge"
+    ]
+  },
+  {
+    "hero": "elira",
+    "action": "ult",
+    "time": 910,
+    "actor": {
+      "r": 1,
+      "c": 3,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 16 key poses (choreographed) = 0.83 s",
+      "CAST_START",
+      "CHARGE_START",
+      "DAMAGE",
+      "FIELD_STARTED",
+      "SKILL_ACTIVATE",
+      "RECOVERY_START",
+      "ANIMATION_END"
+    ],
+    "fx": [
+      "el-ult-main"
+    ],
+    "visible": [
+      "el-ult-main"
+    ]
+  },
+  {
+    "hero": "elira",
+    "action": "ult",
+    "time": 2010,
+    "actor": {
+      "r": 1,
+      "c": 3,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 16 key poses (choreographed) = 0.83 s",
+      "CAST_START",
+      "CHARGE_START",
+      "DAMAGE",
+      "FIELD_STARTED",
+      "SKILL_ACTIVATE",
+      "RECOVERY_START",
+      "ANIMATION_END",
+      "FIELD_PULSED · 1"
+    ],
+    "fx": [
+      "el-ult-field"
+    ],
+    "visible": [
+      "el-ult-field"
+    ]
+  },
+  {
+    "hero": "elira",
+    "action": "ult",
+    "time": 6830,
+    "actor": {
+      "r": 1,
+      "c": 3,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 16 key poses (choreographed) = 0.83 s",
+      "CAST_START",
+      "CHARGE_START",
+      "DAMAGE",
+      "FIELD_STARTED",
+      "SKILL_ACTIVATE",
+      "RECOVERY_START",
+      "ANIMATION_END",
+      "FIELD_PULSED · 1",
+      "FIELD_PULSED · 2",
+      "FIELD_PULSED · 3",
+      "FIELD_PULSED · 4",
+      "FIELD_PULSED · 5",
+      "FIELD_PULSED · 6",
+      "FIELD_ENDED · EXPIRED"
+    ],
+    "fx": [
+      "el-ult-dissolve"
+    ],
+    "visible": [
+      "el-ult-dissolve"
+    ]
+  },
+  {
+    "hero": "lucien",
+    "action": "skill",
+    "time": 350,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 27 frames × 45 ms = 1.21 s",
+      "CAST_START",
+      "DAMAGE",
+      "HEAL_APPLY → 2 (+6054)",
+      "sacred_burden → 1 (applied)",
+      "IMPACT",
+      "ANTICIPATION_PEAK"
+    ],
+    "fx": [
+      "lu-s1-cross",
+      "lu-s1-heal",
+      "lu-s1-gain"
+    ],
+    "visible": [
+      "lu-s1-cross",
+      "lu-s1-heal",
+      "lu-s1-gain"
+    ]
+  },
+  {
+    "hero": "lucien",
+    "action": "skill",
+    "time": 570,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 27 frames × 45 ms = 1.21 s",
+      "CAST_START",
+      "DAMAGE",
+      "HEAL_APPLY → 2 (+6054)",
+      "sacred_burden → 1 (applied)",
+      "IMPACT",
+      "ANTICIPATION_PEAK"
+    ],
+    "fx": [
+      "lu-s1-cross",
+      "lu-s1-heal",
+      "lu-s1-gain"
+    ],
+    "visible": [
+      "lu-s1-cross",
+      "lu-s1-heal",
+      "lu-s1-gain"
+    ]
+  },
+  {
+    "hero": "lucien",
+    "action": "skill2",
+    "time": 540,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 28 frames × 64 ms = 1.79 s",
+      "CAST_START",
+      "CHARGE_START"
+    ],
+    "fx": [
+      "lu-s2-source",
+      "lu-s2-link"
+    ],
+    "visible": [
+      "lu-s2-source",
+      "lu-s2-link"
+    ]
+  },
+  {
+    "hero": "lucien",
+    "action": "skill2",
+    "time": 855,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 28 frames × 64 ms = 1.79 s",
+      "CAST_START",
+      "CHARGE_START",
+      "DAMAGE",
+      "martyr_veil → 2 (applied)",
+      "sacred_burden → 1 (applied)",
+      "sacred_burden → 1 (applied)",
+      "IMPACT"
+    ],
+    "fx": [
+      "lu-s2-source",
+      "lu-s2-link",
+      "lu-s2-absorb"
+    ],
+    "visible": [
+      "lu-s2-source",
+      "lu-s2-link",
+      "lu-s2-absorb"
+    ]
+  },
+  {
+    "hero": "lucien",
+    "action": "ult",
+    "time": 1270,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 26 key poses (choreographed) = 3.60 s",
+      "CAST_START",
+      "CHARGE_START",
+      "CHARGE_PEAK"
+    ],
+    "fx": [
+      "lu-ult-aura",
+      "lu-ult-staff"
+    ],
+    "visible": [
+      "lu-ult-aura",
+      "lu-ult-staff"
+    ]
+  },
+  {
+    "hero": "lucien",
+    "action": "ult",
+    "time": 2480,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 26 key poses (choreographed) = 3.60 s",
+      "CAST_START",
+      "CHARGE_START",
+      "CHARGE_PEAK",
+      "FINAL_ANTICIPATION",
+      "DAMAGE",
+      "HEAL_APPLY → 2 (+8036)",
+      "HEAL_APPLY → 3 (+8036)",
+      "miracle_ward → 1 (applied)",
+      "miracle_ward → 2 (applied)",
+      "miracle_ward → 3 (applied)",
+      "miracle_recovery → 1 (applied)",
+      "miracle_recovery → 2 (applied)",
+      "miracle_recovery → 3 (applied)",
+      "IMPACT"
+    ],
+    "fx": [
+      "lu-ult-aura",
+      "lu-ult-staff",
+      "lu-ult-release",
+      "lu-ult-wave",
+      "lu-ult-ally-release",
+      "lu-ult-ally-release"
+    ],
+    "visible": [
+      "lu-ult-aura",
+      "lu-ult-staff",
+      "lu-ult-release"
+    ]
+  },
+  {
+    "hero": "lucien",
+    "action": "ult",
+    "time": 2950,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 26 key poses (choreographed) = 3.60 s",
+      "CAST_START",
+      "CHARGE_START",
+      "CHARGE_PEAK",
+      "FINAL_ANTICIPATION",
+      "DAMAGE",
+      "HEAL_APPLY → 2 (+8036)",
+      "HEAL_APPLY → 3 (+8036)",
+      "miracle_ward → 1 (applied)",
+      "miracle_ward → 2 (applied)",
+      "miracle_ward → 3 (applied)",
+      "miracle_recovery → 1 (applied)",
+      "miracle_recovery → 2 (applied)",
+      "miracle_recovery → 3 (applied)",
+      "IMPACT"
+    ],
+    "fx": [
+      "lu-ult-aura",
+      "lu-ult-release",
+      "lu-ult-wave",
+      "lu-ult-ally-release",
+      "lu-ult-ally-release"
+    ],
+    "visible": [
+      "lu-ult-release",
+      "lu-ult-wave",
+      "lu-ult-ally-release"
+    ]
+  },
+  {
+    "hero": "lucien",
+    "action": "ult",
+    "time": 3210,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 26 key poses (choreographed) = 3.60 s",
+      "CAST_START",
+      "CHARGE_START",
+      "CHARGE_PEAK",
+      "FINAL_ANTICIPATION",
+      "DAMAGE",
+      "HEAL_APPLY → 2 (+8036)",
+      "HEAL_APPLY → 3 (+8036)",
+      "miracle_ward → 1 (applied)",
+      "miracle_ward → 2 (applied)",
+      "miracle_ward → 3 (applied)",
+      "miracle_recovery → 1 (applied)",
+      "miracle_recovery → 2 (applied)",
+      "miracle_recovery → 3 (applied)",
+      "IMPACT",
+      "RECOVERY_START"
+    ],
+    "fx": [
+      "lu-ult-wave",
+      "lu-ult-ally-release",
+      "lu-ult-ally-release"
+    ],
+    "visible": [
+      "lu-ult-wave",
+      "lu-ult-ally-release",
+      "lu-ult-ally-release"
+    ]
+  }
+]

@@ -469,7 +469,7 @@ export const SHEETS: Record<string, SheetDef> = {
   },
   // Lucien Valthorne — The Black Saint (user 2026-10-28, tools/sprites/lucien.py + lucien_vfx.py from
   // assets/heroes/Lucien): painted art (not pixelated) · idle 78 px · 28 × 8 cells · the S1 / S2 / Ult rows come from the
-  // user's own staff-raise sheets · VFX from the user's magenta sheets (lucien_vfx.py) · timings provisional (no
+  // user's own staff-raise sheets · VFX from hearth_miracle.py for skills and lucien_vfx.py for basics · timings provisional (no
   // Timeline Sync yet) · normal attack = staff glint + dark-sacred bolt (procedural `lu-bolt`)
   'hero-lucien.png': {
     cols: 28, rows: 8, cellW: 260, cellH: 170,
@@ -494,7 +494,7 @@ export const SHEETS: Record<string, SheetDef> = {
       skill2: { row: 6, frames: 28, ms: 64, events: { CAST_START: 0, CHARGE_START: 3, DAMAGE: 9, IMPACT: 9, RECOVERY_START: 20 } },
       // Ult Black Miracle: entry 0–0.40 → raise (CHARGE_START: sacred ash aura under him, StaffCharge on the staff
       // head) → staff up 1.00 (CHARGE_PEAK) → hold / prayer → release 2.30 = DAMAGE (all Burden consumed: team heal +
-      // ward + recovery · BurdenRelease on him → at its peak (frame 6, +0.30 s) ONE healing wave expands from him over
+      // ward + recovery · BurdenRelease on him → at its peak (frame 10, +0.30 s) ONE healing wave expands from him over
       // the allied side · each healed ally gets BurdenRelease when the wave reaches it) → lower → 3.60
       ult: { row: 7, frames: 26, ms: 100, seq: Array.from({ length: 26 }, (_, i) => i),
         steps: [...Array(4).fill(100), ...Array(7).fill(86), ...Array(5).fill(260), ...Array(8).fill(100), 250, 250],
@@ -1786,22 +1786,23 @@ export const FX: Record<string, FxDef> = {
   'vn-s1-impact': { file: 'fx-vaelric-s1-impact.png', frames: 8, w: 96, h: 255, frameMs: 40,
     at: 'target', on: 'impact', hitIndex: 0, perHit: 'all', hitsOnly: true, dy: -22.125,
     pivot: [0.5, 0.5200276243], scale: 1 / 1.5, attach: true, orient: 'flip' },
-  'el-ult-charge': { file: 'fx-elira-ult-charge.png', frames: 10, w: 112, h: 157, frameMs: 40,
-    at: 'self', event: 'CHARGE_START', pivot: [0.5, 0.89172], dy: 27.25, fitCells: 1.5, orient: 'flip', layer: 'under' },
-  'el-ult-main': { file: 'fx-elira-ult-main.png', frames: 8, w: 520, h: 440, frameMs: 100,
-    at: 'target', pivot: [0.5, 335 / 440], dy: 27.25, fitCells: 6, orient: 'flip', layer: 'under' },
-  'el-ult-field': { file: 'fx-elira-ult-field.png', frames: 8, w: 520, h: 440, frameMs: 100,
-    at: 'target', pivot: [0.5, 335 / 440], dy: 27.25, fitCells: 6, orient: 'flip', layer: 'under' },
-  'el-ult-dissolve': { file: 'fx-elira-ult-dissolve.png', frames: 8, w: 520, h: 440, frameMs: 100, fadeOutMs: 300,
-    at: 'target', pivot: [0.5, 335 / 440], dy: 27.25, fitCells: 6, orient: 'flip', layer: 'under' },
-  'el-s2-main': { file: 'fx-elira-s2-main.png', frames: 16, w: 118, h: 148, frameMs: 1000 / 12,
-    at: 'target', on: 'impact', perHit: 1, pivot: [0.5, 0.905405], dy: 27.25, fitCells: 1.25, orient: 'flip', attach: true, layer: 'under' },
-  'el-s2-impact': { file: 'fx-elira-s2-impact.png', frames: 8, w: 80, h: 103, frameMs: 75,
-    at: 'target', on: 'impact', perHit: 1, dy: -22, fitCells: 0.85, orient: 'flip', attach: true },
-  'el-s1-main': { file: 'fx-elira-s1-main.png', frames: 8, w: 114, h: 180, frameMs: 1000 / 24,
-    at: 'self', on: 'vfx', pivot: [0.5, 0.872222], dy: 27.25, fitCells: 1.1, orient: 'flip', layer: 'under' },
-  'el-s1-impact': { file: 'fx-elira-s1-impact.png', frames: 8, w: 76, h: 83, frameMs: 75,
-    at: 'target', on: 'impact', perHit: 1, dy: -22, fitCells: 0.85, orient: 'flip' },
+  // Hearthlight Sanctuary (tools/sprites/hearth_miracle.py): 800 ms formation + four 1300 ms loops.
+  'el-ult-charge': { file: 'fx-elira-ult-charge.png', frames: 18, w: 208, h: 234, frameMs: 30,
+    at: 'self', event: 'CHARGE_START', pivot: [0.5, 202 / 234], dy: 27.25, fitCells: 2.06, orient: 'flip', layer: 'under' },
+  'el-ult-main': { file: 'fx-elira-ult-main.png', frames: 20, w: 432, h: 360, frameMs: 40,
+    at: 'target', pivot: [0.5, 270 / 360], dy: 27.25, fitCells: 6, orient: 'flip', layer: 'under' },
+  'el-ult-field': { file: 'fx-elira-ult-field.png', frames: 26, w: 432, h: 360, frameMs: 50,
+    at: 'target', pivot: [0.5, 270 / 360], dy: 27.25, fitCells: 6, orient: 'flip', layer: 'under' },
+  'el-ult-dissolve': { file: 'fx-elira-ult-dissolve.png', frames: 20, w: 432, h: 360, frameMs: 40,
+    at: 'target', pivot: [0.5, 270 / 360], dy: 27.25, fitCells: 6, orient: 'flip', layer: 'under' },
+  'el-s2-main': { file: 'fx-elira-s2-main.png', frames: 36, w: 204, h: 218, frameMs: 37,
+    at: 'target', on: 'impact', perHit: 1, pivot: [0.5, 180 / 218], dy: 27.25, fitCells: 1.96, orient: 'flip', attach: true, layer: 'under' },
+  'el-s2-impact': { file: 'fx-elira-s2-impact.png', frames: 20, w: 152, h: 168, frameMs: 32,
+    at: 'target', on: 'impact', perHit: 1, pivot: [0.5, 0.5], dy: -22, fitCells: 1.48, orient: 'flip', attach: true },
+  'el-s1-main': { file: 'fx-elira-s1-main.png', frames: 18, w: 172, h: 208, frameMs: 30,
+    at: 'self', on: 'vfx', pivot: [0.5, 176 / 208], dy: 27.25, fitCells: 1.78, orient: 'flip', layer: 'under' },
+  'el-s1-impact': { file: 'fx-elira-s1-impact.png', frames: 24, w: 172, h: 196, frameMs: 32,
+    at: 'target', on: 'impact', perHit: 1, attach: true, pivot: [0.5, 164 / 196], dy: 27.25, fitCells: 1.74, orient: 'flip' },
   'el-basic-light': { file: 'fx-elira-basic-light.png', frames: 1, w: 16, h: 16, frameMs: 85, at: 'target', scale: 0.4,
     muzzle: [23.5, -18] },
   // Sylvara painted rework VFX (tools/sprites/sylvara_v2_vfx.py, drawn at 1 atlas px → scale 2/3)
@@ -2361,60 +2362,58 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-mordrienne-ult-field-end.png', frames: 8, w: 260, h: 338, frameMs: 90, fadeOutMs: 120, at: 'target',
     pivot: [0.5, 212 / 338], dy: 27.25, scale: 0.914286, layer: 'under', attach: false,
   },
-  // Lucien Valthorne (tools/sprites/lucien_vfx.py, baked at 2 × atlas px → scale 1/3, painted, not pixelated).
+  // Lucien Valthorne (tools/sprites/hearth_miracle.py). Staff tracks baked at 2 × atlas px → scale 1/3.
   // Staff-tracked strips (s1-cross, ult-staff, atk-glow) sit on a canvas anchored on his feet (pivot = root) and carry
   // the staff head of every clip frame, so they follow the staff while he moves it.
   'lu-s1-cross': {
-    file: 'fx-lucien-s1-cross.png', frames: 27, w: 123, h: 253, frameMs: 45, at: 'self', on: 'cast',
-    pivot: [0.34146, 0.98814], dy: 27.25, scale: 1 / 3, attach: true,
+    file: 'fx-lucien-s1-cross.png', frames: 27, w: 162, h: 280, frameMs: 45, at: 'self', on: 'cast',
+    pivot: [62 / 162, 274 / 280], dy: 27.25, scale: 1 / 3, attach: true,
   },
   'lu-s1-heal': {
-    file: 'fx-lucien-s1-heal.png', frames: 10, w: 139, h: 102, frameMs: 60, at: 'target',
-    pivot: [0.4982, 0.78922], dy: 27.25, scale: 1 / 3, attach: true,
+    file: 'fx-lucien-s1-heal.png', frames: 20, w: 206, h: 222, frameMs: 36, at: 'target',
+    pivot: [0.5, 190 / 222], dy: 27.25, fitCells: 1.75, orient: 'flip', attach: true,
   },
   'lu-s1-gain': {
-    file: 'fx-lucien-s1-gain.png', frames: 10, w: 185, h: 217, frameMs: 50, at: 'self',
-    pivot: [0.5027, 0.84332], dy: 27.25, scale: 1 / 3, attach: true,
+    file: 'fx-lucien-s1-gain.png', frames: 18, w: 206, h: 222, frameMs: 35, at: 'self',
+    pivot: [0.5, 190 / 222], dy: 27.25, fitCells: 1.62, layer: 'under', attach: true,
   },
   'lu-s2-source': {
-    file: 'fx-lucien-s2-source.png', frames: 12, w: 186, h: 248, frameMs: 100, fadeOutMs: 150, at: 'target',
-    event: 'CHARGE_START', pivot: [0.50269, 0.76613], dy: 27.25, scale: 1 / 3, attach: true,
+    file: 'fx-lucien-s2-source.png', frames: 32, w: 252, h: 238, frameMs: 40, at: 'target',
+    event: 'CHARGE_START', pivot: [0.5, 200 / 238], dy: 27.25, fitCells: 2.03, orient: 'flip', attach: true,
   },
-  // Burden Link tether: from the linked ally's chest back to Lucien (span), grow f1–f4 → breathe → release f6–f8
+  // Burden Link grows from the ally to Lucien over the 384 ms raise.
   'lu-s2-link': {
-    file: 'fx-lucien-s2-link.png', frames: 12, w: 180, h: 68, frameMs: 100, fadeOutMs: 150, at: 'target',
-    event: 'CHARGE_START', span: true, pivot: [0, 0.5], dy: -22, scale: 1 / 3, attach: false,
+    file: 'fx-lucien-s2-link.png', frames: 32, w: 256, h: 84, frameMs: 40, at: 'target',
+    event: 'CHARGE_START', span: true, pivot: [0, 0.5], dy: -22, fitCells: 2, attach: false,
   },
   'lu-s2-absorb': {
-    file: 'fx-lucien-s2-absorb.png', frames: 10, w: 191, h: 229, frameMs: 65, at: 'self',
-    pivot: [0.53534, 0.84498], dy: 27.25, scale: 1 / 3, attach: true,
+    file: 'fx-lucien-s2-absorb.png', frames: 24, w: 252, h: 238, frameMs: 35, at: 'self',
+    pivot: [0.5, 200 / 238], dy: 27.25, fitCells: 2.13, layer: 'under', attach: true,
   },
   // sacred ash aura under him from the raise (user 2026-10-28: replaces Ult_Charge): build → breathe → dissolve
   'lu-ult-aura': {
-    file: 'fx-lucien-ult-aura.png', frames: 21, w: 236, h: 276, frameMs: 120, at: 'self', event: 'CHARGE_START',
-    pivot: [0.49894, 0.81522], dy: 27.25, scale: 1 / 3, layer: 'under', attach: true,
+    file: 'fx-lucien-ult-aura.png', frames: 63, w: 350, h: 292, frameMs: 40, at: 'self', event: 'CHARGE_START',
+    pivot: [0.5, 245 / 292], dy: 27.25, fitCells: 3.98, layer: 'under', attach: true,
   },
   'lu-ult-staff': {
-    file: 'fx-lucien-ult-staff.png', frames: 33, w: 121, h: 229, frameMs: 75, at: 'self', event: 'CHARGE_START',
-    pivot: [0.1405, 0.99127], dy: 27.25, scale: 1 / 3, attach: true,
+    file: 'fx-lucien-ult-staff.png', frames: 62, w: 162, h: 280, frameMs: 40, at: 'self', event: 'CHARGE_START',
+    pivot: [62 / 162, 274 / 280], dy: 27.25, scale: 1 / 3, attach: true,
   },
   'lu-ult-release': {
-    file: 'fx-lucien-ult-release.png', frames: 10, w: 269, h: 313, frameMs: 60, at: 'self',
-    pivot: [0.50465, 0.83067], dy: 27.25, scale: 1 / 3, attach: true,
+    file: 'fx-lucien-ult-release.png', frames: 22, w: 244, h: 254, frameMs: 100 / 3, at: 'self',
+    pivot: [0.5, 217 / 254], dy: 27.25, fitCells: 2.28, attach: true,
   },
   // ONE team-heal wave from his feet over the allied side (user 2026-10-28): starts once BurdenRelease reaches its
-  // peak (frame 6 = +300 ms), grows linearly from a 0.54-cell ring radius to 3 cells in 6 × 70 ms (5.86 cells/s), then
-  // fades at full size · ground perspective (ring band stretched to reach the lanes above / below, dome kept low) ·
-  // stays where it was released
+  // peak (frame 10 = +300 ms). The crest grows from .54 to 3 cells over 10 × 42 ms, then fades in place.
   'lu-ult-wave': {
-    file: 'fx-lucien-ult-wave.png', frames: 12, w: 1110, h: 734, frameMs: 70, fadeOutMs: 120, delayMs: 300, at: 'self',
-    pivot: [0.49427, 0.64168], dy: 27.25, scale: 1 / 3, layer: 'under', attach: false,
+    file: 'fx-lucien-ult-wave.png', frames: 21, w: 540, h: 360, frameMs: 42, delayMs: 300, at: 'self',
+    pivot: [0.5, 215 / 360], dy: 27.25, fitCells: 540 / 81, layer: 'under', attach: false,
   },
   // each healed ally (not Lucien — he has his own) gets the same BurdenRelease when the wave reaches it
   'lu-ult-ally-release': {
-    file: 'fx-lucien-ult-release.png', frames: 10, w: 269, h: 313, frameMs: 60, delayMs: 300, at: 'target',
+    file: 'fx-lucien-ult-release.png', frames: 22, w: 244, h: 254, frameMs: 100 / 3, delayMs: 300, at: 'target',
     perHit: 'all', exceptPrimary: true, arrival: { from: 0.54, speed: 5.86 },
-    pivot: [0.50465, 0.83067], dy: 27.25, scale: 1 / 3, attach: true,
+    pivot: [0.5, 217 / 254], dy: 27.25, fitCells: 2.28, orient: 'flip', attach: true,
   },
   'lu-atk-glow': {
     file: 'fx-lucien-atk-glow.png', frames: 6, w: 52, h: 178, frameMs: 50, fadeOutMs: 100, delayMs: 120, at: 'self',

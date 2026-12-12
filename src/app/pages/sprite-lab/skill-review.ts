@@ -6,6 +6,7 @@ import { kitOf } from '../../core/data/hero-skills';
 import { MONSTERS } from '../../core/data/monsters';
 import { STATUS_EFFECTS } from '../../core/data/status-effects';
 import { animTiming, SkillKind } from '../../core/data/sprites';
+import { SkillDefinition } from '../../core/models/combat';
 import { Cell, Side } from '../../core/models/unit';
 import { heroStats } from '../../core/rules/stats';
 
@@ -18,11 +19,18 @@ export interface ReviewSample {
   positions: Record<number, { r: number; c: number; flip?: boolean }>;
 }
 
+// Keep the actors on the board and the review engine on the same team for support skills.
+export function usesTrainingAllies(skill: SkillDefinition): boolean {
+  return skill.target === 'LOWEST_HP_ALLY' || skill.target === 'LOWEST_HP_OTHER_ALLY'
+    || skill.effects.some(e => (e.type === 'FIELD' && e.field.aura?.team === 'ALLY')
+      || (e.type === 'HEAL' && e.area === 'ALL_ALLIES' && skill.target === 'SELF'));
+}
+
 /** Isolated training targets, one actual engine cast. Never reads/writes the player's save or changes kit data. */
 export function skillReview(heroId: string, slot: SkillKind, casterCell: Cell, targets: ReviewTarget[], monsterId = 'forest_slime', sourceSide: Side = 'ally') {
   const hero = HERO_BY_ID[heroId];
   const skill = kitOf(heroId, hero.cls)[slot];
-  const alliedTargets = skill.target === 'LOWEST_HP_ALLY' || skill.effects.some(e => e.type === 'FIELD' && e.field.aura?.team === 'ALLY');
+  const alliedTargets = usesTrainingAllies(skill);
   const trainingHero = HERO_BY_ID['bailong'];
   const enemy = MONSTERS[monsterId] ? monsterId : 'forest_slime';
   const engine = new BattleEngine({

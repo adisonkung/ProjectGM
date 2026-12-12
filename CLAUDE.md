@@ -38,6 +38,13 @@ User: the run between waves was slow when heroes had chased deep into the enemy 
 - **Ultimate over stacked units:** the DOM bars / status icons / level labels / numbers of everyone but the caster sat above the Pixi canvas (unit z ≈ 30–90 > canvas host z 6), dimmed by a filter, so they lay dark patches over the skill — worst on the caster's own cell. In `.pixi-live.ultimate-scene` they now drop to z 4 (under the canvas): the canvas dimmer darkens them and the Ultimate draws over them. Presentation only.
 - Karma 1338/1338.
 
+## Elira and Lucien skill effects — Codex, 2026-12-12
+
+- The current bake for all six skills is `python3 tools/sprites/hearth_miracle.py`, then `npm run sprites:optimize`. It combines the source plate in `assets/generated/hearth-miracle/crests.png` with procedural animation. Older skill bakes overwrite these tracks. Keep the original character sheets and basic attacks.
+- Elira's blessing rises from the recipient. The shield facets rotate behind the ally. The sanctuary stays at the selected world position and plays 800 ms of formation, four 1300 ms loops and a visual dissolve on natural expiry.
+- Lucien's ruby follows the staff heads in `lucien_report.json`. The tether grows from ally to caster, then ash and wings rise around him. Ultimate charge begins at 400 ms. The team wave starts 300 ms after release (frame 10) and expands from 0.54 to 3 cells over 420 ms. Ally copies use the existing distance-based arrival.
+- Sprite Lab now supplies training allies for other-ally targeting and self-cast team heals, spans the tether and honours arrival delays. Compare all skills in `docs/reviews/hearth-miracle/index.html`.
+
 ## Elira painted rework + area FX on the logical lane — Claude, 2026-12-11
 
 User iloveimg-compressed-2.zip: new painted Elira sheets, portrait, banner and cut-in. And: "area skill VFX pop onto the wrong lane (cast on the middle lane, shows on the top one) — check every hero".
