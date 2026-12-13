@@ -1,5 +1,5 @@
 import { fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
-import { preloadBattle, PreloadResult } from './battle-preload';
+import { battlePreloadConcurrency, preloadBattle, PreloadResult } from './battle-preload';
 
 describe('strict battle asset readiness', () => {
   let decode: (url: string) => Promise<boolean>;
@@ -9,6 +9,12 @@ describe('strict battle asset readiness', () => {
       const image = { src: '', decoding: '', decode: () => decode(image.src).then(ok => ok ? undefined : Promise.reject(new Error('missing'))) };
       return image as unknown as HTMLImageElement;
     });
+  });
+  it('keeps requests within the Pixi worker pool without throttling DOM decoding', () => {
+    expect(battlePreloadConcurrency(true, 3)).toBe(3);
+    expect(battlePreloadConcurrency(true, 0)).toBe(4); // Pixi fallback
+    expect(battlePreloadConcurrency(true, 12)).toBe(6);
+    expect(battlePreloadConcurrency(false, 3)).toBe(6);
   });
   it('deduplicates files and never reports failed images as complete', async () => {
     decode = url => Promise.resolve(url !== '/missing');

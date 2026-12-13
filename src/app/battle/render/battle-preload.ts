@@ -17,6 +17,12 @@ export interface PreloadResult {
 }
 const CONCURRENCY = 6;
 
+// Pixi's WorkerManager takes the newest queued image first. Oversubscribing its
+// pool can leave early sprites waiting behind a whole stage until they time out.
+export function battlePreloadConcurrency(pixi: boolean, cores: number): number {
+  return pixi ? Math.min(CONCURRENCY, Math.max(1, cores || 4)) : CONCURRENCY;
+}
+
 function bounded<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   return new Promise(resolve => {
     const timer = setTimeout(() => resolve(null), ms);
@@ -57,7 +63,8 @@ export async function preloadBattle(job: PreloadJob): Promise<PreloadResult> {
       report();
     }
   };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, files.length) }, worker));
+  const limit = battlePreloadConcurrency(!!assets && sprites.size > 0, globalThis.navigator?.hardwareConcurrency);
+  await Promise.all(Array.from({ length: Math.min(limit, files.length) }, worker));
   return result;
 }
 

@@ -5,6 +5,7 @@
 - Task branch `wip/codex-tower-portal` starts at confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. Awaiting review.
 - The desktop challenge and replay actions open the same 1.85 s camera move. Boss waves select gold, Nightmare overrides all floors with crimson. The existing direct battle query and BattleEntry loader are unchanged.
 - The portal uses the original climb art, one generated WebP atlas and a Web Audio cue. See `tools/vfx/tower_portal.cpp` and `tools/audio/tower_warp.py` to rebuild.
+- The original Pixi worker queue could starve two early sprites during cold entry on a 3-core browser. The shared preload now caps parallel Pixi work at its pool size, up to the existing limit of 6. Same per-file timeout, completion checks and retry UI.
 - The separate Solar Oculus branch also extends SoundService. Retain both cue sets and a single preload method when merging both branches.
 
 ## Yue Zheng painted rework — Claude, 2026-12-09
