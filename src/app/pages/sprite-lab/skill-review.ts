@@ -92,17 +92,19 @@ export function skillReview(heroId: string, slot: SkillKind, casterCell: Cell, t
   snapshot();
   // Combat's fixed 50 ms step, including status expiry; automatic attacks/movement stay frozen for the demo.
   const fieldDuration = Math.max(0, ...skill.effects.filter(e => e.type === 'FIELD').map(e => e.field.duration));
+  // Statuses that last until consumed (Infinity, e.g. Lucien's Sacred Burden) must not stretch the replay forever.
+  const finite = (s: number) => Number.isFinite(s) ? s : 0;
   const protectionDuration = Math.max(0, ...skill.effects.map(effect => {
-    if (effect.type === 'APPLY_STATUS') return effect.duration ?? STATUS_EFFECTS[effect.status]?.duration ?? 0;
+    if (effect.type === 'APPLY_STATUS') return finite(effect.duration ?? STATUS_EFFECTS[effect.status]?.duration ?? 0);
     if (effect.type === 'SHIELD') return effect.duration;
     return 0;
   }));
-  const statusDuration = Math.max(0, ...skill.effects.filter(e => e.type === 'APPLY_STATUS').map(e => e.duration ?? STATUS_EFFECTS[e.status]?.duration ?? 0));
+  const statusDuration = Math.max(0, ...skill.effects.filter(e => e.type === 'APPLY_STATUS').map(e => finite(e.duration ?? STATUS_EFFECTS[e.status]?.duration ?? 0)));
   // Keep sampling self-buffs that own visible loops through their real expiry.
   const loops = SHEETS[hero.sprite ?? '']?.statusFx;
   const loopDuration = Math.max(0, ...skill.effects.map(e =>
     e.type === 'APPLY_STATUS' && e.to === 'SELF' && loops?.[e.status]
-      ? (e.duration ?? STATUS_EFFECTS[e.status]?.duration ?? 0) : 0));
+      ? finite(e.duration ?? STATUS_EFFECTS[e.status]?.duration ?? 0) : 0));
   const timing = animTiming(hero.sprite, slot);
   const seconds = Math.max(timing.total + 1, timing.hit + Math.max(4.2, fieldDuration + 1.2, protectionDuration + .35, statusDuration + 1.2, loopDuration + .2));
   for (let i = 0; i < Math.ceil(seconds / 0.05); i++) { freeze(); engine.step(0.05); snapshot(); }
