@@ -19,7 +19,9 @@ export function guardianPose(sprite: string | undefined, sinceRelease?: number):
   if (sinceRelease < m.holdUntil) return {forward:1-m.cells,walking:false};
   if (sinceRelease < m.returnUntil) {
     const t=(sinceRelease-m.holdUntil)/(m.returnUntil-m.holdUntil);
-    return {forward:1-m.cells*(1-t),walking:true};
+    // Ease the return into the original stance without changing the recoil distance or duration.
+    const progress=t*t*(3-2*t);
+    return {forward:1-m.cells*(1-progress),walking:true};
   }
   return {forward:1,walking:false};
 }

@@ -26,6 +26,23 @@ describe('BattleComponent', () => {
     fixture.detectChanges();
   });
 
+  it('clears the prayer on interrupt and both lance charge layers on Break', fakeAsync(() => {
+    component.start();component.openMenu();
+    const host=component as unknown as {engine:BattleEngine;handleEvents(events:BattleEvent[]):void};
+    const boss=host.engine.units.find(u=>u.side==='enemy')!, hero=host.engine.units.find(u=>u.side==='ally')!;
+    boss.sprite='enemy-aegis-sentinel.png';
+    const active=()=>component.fx().filter(f=>f.owner===boss.id).map(f=>f.name);
+    host.handleEvents([{type:'castStart',src:boss.id,skill:'aegis_guard',label:'S1',castTime:2.5,interruptible:true}]);
+    expect(active()).toEqual(['ae-s1-prayer']);
+    host.handleEvents([{type:'interrupt',src:hero.id,dst:boss.id,skill:'aegis_guard'}]);
+    expect(active()).toEqual([]);
+    host.handleEvents([{type:'castStart',src:boss.id,skill:'aegis_lance',label:'S3',castTime:3,interruptible:false}]);
+    expect(active()).toEqual(['ae-astrolabe','ae-s2-charge']);
+    host.handleEvents([{type:'broken',src:hero.id,dst:boss.id,skill:'aegis_lance'}]);
+    expect(active()).toEqual([]);
+    tick(2000);component.ngOnDestroy();discardPeriodicTasks();
+  }));
+
   it('keeps the Break pose through same-batch and later hits, and resolves the shield FX anchor/facing', fakeAsync(() => {
     component.start();component.openMenu();
     const host=component as unknown as {engine:BattleEngine;handleEvents(events:BattleEvent[]):void;snapshot():void};
@@ -76,6 +93,11 @@ describe('BattleComponent', () => {
     const zone=component.zones().find(z=>z.kind==='telegraph')!;
     expect(zone.c).toBe(6+host.engine.formation.originPosition-host.engine.cameraX);expect(zone.w).toBe(3);
     host.handleEvents([{type:'skillActivated',src:boss.id,skill:'aegis_judgement',name:'S2',targets:[]}]);
+    const gate=component.fx().find(f=>f.name==='ae-judgement-gate')!;
+    expect(component.anims()[boss.id]).toEqual(jasmine.objectContaining({ castClip: 'judgement', castTime: 0 }));
+    expect(gate.c).toBe(zone.c+1);
+    expect(gate.follow).toBeUndefined();
+    expect(gate.under).toBeTrue();
     const wave=component.fx().find(f=>f.name==='ae-s3-wave')!;expect(wave.c).toBe(10+host.engine.formation.originPosition-host.engine.cameraX);expect(wave.offset).toEqual(fxOffset('ae-s3-wave', boss.sprite));
     tick(2000);component.ngOnDestroy();discardPeriodicTasks();
   }));

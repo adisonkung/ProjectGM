@@ -1466,6 +1466,13 @@ for (const clip of new Set([...Object.values(SHEETS['enemy-solar-oculus.png'].an
 
 const AEGIS_VISUAL_SCALE = approvedMonsterScale('enemy-aegis-sentinel.png');
 const AEGIS_BARRIER_RATIO = AEGIS_VISUAL_SCALE / 1.6;
+// The source tip curve holds each body pose then jumps in 1 ms. Blend the
+// light across pose changes and let it descend to the contact point on release.
+const judgementLight: NonNullable<FxTrack['motion']> = AEGIS_S3_TIP_MOTION.map(([t,x,y],i) =>
+  [t * .6 + (i === 0 ? 0 : i % 2 ? -33 : 33), x * AEGIS_VISUAL_SCALE, y * AEGIS_VISUAL_SCALE]);
+judgementLight.push([1800, (117.5 - AEGIS_S3_TIP_ANCHOR[0]) * AEGIS_VISUAL_SCALE,
+  (11 - AEGIS_S3_TIP_ANCHOR[1]) * AEGIS_VISUAL_SCALE]);
+
 // Aegis: all tiers share one source-pixel sheet, status-owned barrier and core effects.
 Object.assign(SHEETS['enemy-aegis-sentinel.png'], {
   displayScale:AEGIS_VISUAL_SCALE,pixelated: true, hitFlashStrength: .35,
@@ -1474,9 +1481,16 @@ Object.assign(SHEETS['enemy-aegis-sentinel.png'], {
   statusFx: { aegis_guard: { start: 'ae-s1-in', loop: 'ae-s1-loop' }, broken: { loop: 'ae-core' }, aegis_exposed: {loop:'ae-core'} },
   damageFx: { aegis_guard: 'ae-s1-hit' }, deathFx: 'ae-death',
   monsterFx: {
-    lance: { cast: ['ae-s2-charge'], activate: ['ae-s2-muzzle', 'ae-s2-beam'] },
-    judgement: { cast: ['ae-s3-ground-charge','ae-s3-charge'], activate: ['ae-s3-wave'], tracks: {
-      'ae-s3-charge': { durationMs: 1800, alpha: [[0,0],[72,.8],[600,1],[1800,1]], motion: AEGIS_S3_TIP_MOTION.map(([t,x,y])=>[t*.6,x*AEGIS_VISUAL_SCALE,y*AEGIS_VISUAL_SCALE] as [number,number,number]) },
+    guard: { cast: ['ae-s1-prayer'], tracks: {
+      'ae-s1-prayer': { durationMs: 2500, alpha: [[0,0],[160,1]] },
+    } },
+    // Existing ae-s2 keys are Light Lance (slot 3), ae-s3 keys are Judgement (slot 2).
+    lance: { cast: ['ae-astrolabe', 'ae-s2-charge'], activate: ['ae-s2-muzzle', 'ae-s2-beam'], tracks: {
+      'ae-astrolabe': { durationMs: 3000, alpha: [[0,0],[240,.95],[2580,.95],[3000,0]] },
+      // The delayed tip uses the strip clock. A track here would retire it before release.
+    } },
+    judgement: { cast: ['ae-s3-ground-charge','ae-s3-charge'], activate: ['ae-s3-wave', 'ae-judgement-gate'], tracks: {
+      'ae-s3-charge': { durationMs: 1800, alpha: [[0,0],[72,.8],[600,1],[1800,1]], motion: judgementLight },
       'ae-s3-ground-charge': { durationMs: 1800, alpha: [[0,0],[108,1],[1800,1]] },
     } },
   },
@@ -1697,31 +1711,38 @@ export const FX: Record<string, FxDef> = {
   ...JADECREST_FX,
   'ae-attack-thrust': { file: 'fx-aegis-thrust.png', frames: 6, w: 120, h: 48, frameMs: 35,
     at: 'self', anchor: 'weaponTip', delayMs: 270, scale: .55, pivot: [.15,.5], attach: true, blend: 'add' },
-  'ae-s1-in': { file: 'fx-aegis-barrier-in.png', frames: 5, w: 300, h: 250, frameMs: 70,
-    at: 'self', fitCells: 6.496 * AEGIS_BARRIER_RATIO, pivot: [.5,.84], dy: 35, attach: true },
+  // tools/sprites/aegis_vfx.cjs. Prayer and shell use the same foot pivot.
+  'ae-s1-prayer': { file: 'fx-aegis-s1-prayer.png', frames: 60, w: 340, h: 280, frameMs: 2500/60,
+    at: 'self', fitCells: 7.38 * AEGIS_BARRIER_RATIO, pivot: [.5,217/280], dy: 28.5, attach: true, layer: 'under' },
+  'ae-s1-in': { file: 'fx-aegis-barrier-in.png', frames: 14, w: 340, h: 280, frameMs: 25,
+    at: 'self', fitCells: 7.38 * AEGIS_BARRIER_RATIO, pivot: [.5,217/280], dy: 28.5, opacity: .8, attach: true },
   'ae-s1-loop': { file: 'fx-aegis-barrier-loop.png', frames: 64, w: 340, h: 280, frameMs: 40,
-    at: 'self', fitCells: 7.36 * AEGIS_BARRIER_RATIO, pivot: [.5,.77], dy: 35, delayMs: 350, attach: true },
-  'ae-s1-hit': { file: 'fx-aegis-barrier-hit.png', frames: 8, w: 128, h: 128, frameMs: 40,
+    at: 'self', fitCells: 7.38 * AEGIS_BARRIER_RATIO, pivot: [.5,217/280], dy: 28.5, delayMs: 350, opacity: .8, attach: true },
+  'ae-s1-hit': { file: 'fx-aegis-barrier-hit.png', frames: 12, w: 160, h: 128, frameMs: 30,
     at: 'self', fitCells: 1.65, dy: bossPoint([0,-65],AEGIS_VISUAL_SCALE)[1], dx: 120 * AEGIS_BARRIER_RATIO, attach: true, blend: 'add' },
-  'ae-s2-charge': { file: 'fx-aegis-s2-charge.png', frames: 32, w: 180, h: 180, frameMs: 200/3,
-    at: 'self', anchor: 'weaponTip', delayMs: 1250, fitCells: 2.1, attach: true, repeat: 2, blend: 'add' },
-  'ae-s2-muzzle': { file: 'fx-aegis-beam-muzzle.png', frames: 8, w: 256, h: 256, frameMs: 100, repeat: 3,
-    at: 'self', anchor: 'weaponTip', fitCells: 5, pivot: [1-356/444,222/444], attach: true, fadeOutMs: 150 },
-  'ae-s2-beam': { file: 'fx-aegis-beam.png', frames: 8, w: 384, h: 219, frameMs: 50,
+  'ae-astrolabe': { file: 'fx-aegis-s3-astrolabe.png', frames: 60, w: 256, h: 256, frameMs: 50,
+    at: 'self', fitCells: 4.15, dy: -196, attach: true, layer: 'under' },
+  'ae-s2-charge': { file: 'fx-aegis-s2-charge.png', frames: 56, w: 224, h: 224, frameMs: 1750/56,
+    at: 'self', anchor: 'weaponTip', delayMs: 1250, fitCells: 2.75, opacity: .76, attach: true },
+  'ae-s2-muzzle': { file: 'fx-aegis-beam-muzzle.png', frames: 32, w: 320, h: 320, frameMs: 25, repeat: 3,
+    at: 'self', anchor: 'weaponTip', fitCells: 4.4, attach: true, fadeOutMs: 150 },
+  'ae-s2-beam': { file: 'fx-aegis-beam.png', frames: 32, w: 480, h: 216, frameMs: 25,
     at: 'self', anchor: 'weaponTip', fitCells: 1, fitRows: 5, pivot: [0,.5], toBoardEdge: true,
-    orient: 'flip', attach: true, repeat: 6, fadeOutMs: 150, blend: 'add' },
-  'ae-s2-impact': { file: 'fx-aegis-impact.png', frames: 8, w: 160, h: 128, frameMs: 40,
-    at: 'target', fitCells: 1.05, dy: -20 },
-  'ae-s3-charge': { file: 'fx-aegis-s3-tip-charge.png', frames: 75, w: 160, h: 160, frameMs: 24,
-    at: 'self', anchor: 'judgementTip', fitCells: 1.7, attach: true, blend: 'add' },
-  'ae-s3-ground-charge': { file: 'fx-aegis-s3-ground-charge.png', frames: 75, w: 360, h: 320, frameMs: 24,
-    at: 'self', fitCells: 4.4, pivot: [.5,204/320], dy: 27.25,
-    attach: true, layer: 'under' },
-  'ae-s3-wave': { file: 'fx-aegis-s3-slam.png', frames: 8, w: 360, h: 240, frameMs: 50,
+    orient: 'flip', attach: true, repeat: 3, fadeOutMs: 150 },
+  'ae-s2-impact': { file: 'fx-aegis-impact.png', frames: 12, w: 160, h: 128, frameMs: 30,
+    at: 'target', fitCells: 1.25, dy: -20 },
+  'ae-s3-charge': { file: 'fx-aegis-s3-tip-charge.png', frames: 54, w: 176, h: 176, frameMs: 1800/54,
+    at: 'self', anchor: 'judgementTip', fitCells: 1.95, attach: true },
+  'ae-s3-ground-charge': { file: 'fx-aegis-s3-ground-charge.png', frames: 54, w: 320, h: 240, frameMs: 1800/54,
+    at: 'self', fitCells: 4.65, pivot: [.5,153/240], dy: 27.25, attach: true, layer: 'under' },
+  'ae-s3-wave': { file: 'fx-aegis-s3-slam.png', frames: 26, w: 420, h: 280, frameMs: 30,
     at: 'self', anchor: 'judgementImpact', fitCells: 4.2, fitRows: 2.8,
     pivot: [.5,.76], attach: false, layer: 'under' },
-  'ae-s3-impact': { file: 'fx-aegis-impact.png', frames: 8, w: 160, h: 128, frameMs: 40,
-    at: 'target', fitCells: .85, dy: -20 },
+  'ae-judgement-gate': { file: 'fx-aegis-judgement-gate.png', frames: 26, w: 360, h: 520, frameMs: 30,
+    at: 'self', groundArea: 'FRONT_RECT_3X2', groundFromBodyFront: true, fitCells: 3.72,
+    pivot: [.5,430/520], dy: -18, attach: false, layer: 'under' },
+  'ae-s3-impact': { file: 'fx-aegis-judgement-hit.png', frames: 12, w: 160, h: 128, frameMs: 30,
+    at: 'target', fitCells: 1.2, dy: -20 },
   'ae-core': { file: 'fx-aegis-core.png', frames: 75, w: 320, h: 260, frameMs: 40,
     at: 'self', anchor: 'shieldCore', fitCells: 3.2, attach: true, blend: 'add' },
   'ae-death': { file: 'fx-aegis-death.png', frames: 10, w: 210, h: 180, frameMs: 65,
