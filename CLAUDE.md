@@ -22,6 +22,13 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 - `PanArtComponent` ใช้ `--shift` จากกล้องของ Board ตามเดิม ท้องฟ้า 0.065× วิวไกล 0.23× ต้นไม้ 0.54× พื้น 1× พื้นกับแนวไม้ต่อซ้ำทิศเดิมและซ้อนกัน 10 px ตรงขอบหญ้า
 - `node tools/backgrounds/tower-layers.mjs` ใช้ ImageMagick สร้าง WebP จากภาพเดิมและวิวไกลที่สร้างเพิ่มใน `assets/backgrounds/tower-vistas.png` ดู [ภาพเทียบและคลิป](docs/reviews/tower-parallax/README.md)
 
+## Tower portal · วาร์ปเข้าด่านหอคอย — Codex, 2026-12-13
+
+- หน้า /tower บนเดสก์ท็อปใช้ TowerWarpComponent ตอนท้าชิงและสู้อีกครั้ง กล้องเริ่มจากวังวนใน climb-base.webp ถ้าเลื่อนพ้นประตูไปแล้วจะเปิดที่ป้ายชั้นที่เลือก มีแสงม่วงน้ำเงินสำหรับชั้นปกติ สีทองสำหรับชั้นที่มี BOSS หรือ FINAL_BOSS และแดงดำสำหรับทุกชั้นของฝันร้าย
+- เวลา 1.85 วินาที รวมเฟดดำก่อนเปิด /battle ด้วย query เดิม (go=1) หน้าโหลด BattleEntry ยังคุมการโหลดและเริ่มต่อสู้ตามเดิม ผู้ใช้ที่เลือก reduced motion จะข้ามวาร์ป
+- ภาพ portal.webp มี 64 เฟรมขนาด 384 × 384 เรียงแบบ 8 × 8 สร้างด้วยคำสั่งใน tools/vfx/tower_portal.cpp เสียงใช้ SoundService และสร้างด้วย python3 tools/audio/tower_warp.py
+- บนเครื่องที่มี worker น้อยกว่า 6 ตัว คิวภาพของ Pixi หยิบงานใหม่ก่อน ทำให้ภาพต้นคิวรอจนหมดเวลาได้ จึงจำกัดงาน Pixi ที่ส่งพร้อมกันตาม navigator.hardwareConcurrency (สูงสุด 6 ตามเดิม) ตรวจความพร้อมทุกไฟล์และคง timeout 15 วินาทีต่อไฟล์ตามเดิม
+
 ## Darker Echo shadows + dark-flame aura — Claude, 2026-12-11
 
 User: Skill Trial Echo clones should look darker and fiercer, with a new dark shadow aura.

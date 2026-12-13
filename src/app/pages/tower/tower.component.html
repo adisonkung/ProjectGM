@@ -1,5 +1,5 @@
 @if (desktop()) {
-<section class="climb" [class.nightmare]="nightmare()" aria-labelledby="tower-title">
+<section class="climb" [attr.inert]="warping() ? '' : null" [class.nightmare]="nightmare()" aria-labelledby="tower-title">
   <span class="nm-veil" aria-hidden="true"></span>
   <header class="climb-header"><app-collection-header heading="หอคอยอัญเชิญ" subtitle="CELESTIAL SPIRE" headingId="tower-title" /></header>
   <div class="climb-body">
@@ -10,7 +10,7 @@
       <div class="climb-scroll" #climbScroll>
         <div class="climb-col" [style.aspect-ratio]="climb.ratio">
           <div class="climb-loop" aria-hidden="true" [style.background-image]="climb.loop" [style.bottom.%]="climb.basePct"></div>
-          <img class="climb-base" src="/ui/tower/climb-base.webp" alt="" aria-hidden="true" [style.height.%]="climb.basePct" />
+          <img #climbBase class="climb-base" src="/ui/tower/climb-base.webp" alt="" aria-hidden="true" [style.height.%]="climb.basePct" />
           <span class="warp-glow" aria-hidden="true" [class.active]="entering()" [style.bottom.%]="portalPct"></span>
           @if (entering()) { <app-sheet-fx class="warp-burst" src="/ui/gilded/vfx_breakthrough.webp" [fps]="12" [style.bottom.%]="portalPct" /> }
           <ol class="climb-floors" aria-label="ชั้นของหอคอย">
@@ -102,7 +102,7 @@
           <nav class="prep-links" aria-label="ทางลัดเตรียมทีม"><a routerLink="/team"><app-icon name="team" [size]="16" />เปลี่ยนทีม</a><a routerLink="/dungeons"><app-icon name="scroll" [size]="16" />ดันเจี้ยน</a></nav>
           <div class="cta-row">
             @if (f.floor <= cleared() + 1) {
-              <a class="climb-cta" [attr.href]="battleHref(f.floor)" (click)="enterBattle($event, f.floor)" [attr.aria-label]="(f.floor <= cleared() ? 'สู้อีกครั้ง ชั้น ' : 'ท้าชิงชั้น ') + f.floor"><app-icon name="sword" [size]="22" />{{ f.floor <= cleared() ? 'สู้อีกครั้ง' : 'ท้าชิงชั้น ' + f.floor }}</a>
+              <a class="climb-cta" [attr.data-sfx]="reduceMotion ? null : 'none'" [attr.href]="battleHref(f.floor)" (click)="enterBattle($event, f.floor)" [attr.aria-label]="(f.floor <= cleared() ? 'สู้อีกครั้ง ชั้น ' : 'ท้าชิงชั้น ') + f.floor"><app-icon name="sword" [size]="22" />{{ f.floor <= cleared() ? 'สู้อีกครั้ง' : 'ท้าชิงชั้น ' + f.floor }}</a>
             } @else { <p class="locked-note"><app-icon name="lock" [size]="18" /> พิชิตชั้น {{ f.floor - 1 }} เพื่อปลดล็อก</p> }
           </div>
         </section>
@@ -110,10 +110,13 @@
     </div>
   </div>
   @for (t of [modeTick()]; track t) { @if (t) { <span class="mode-wave" [class.to-nm]="nightmare()" aria-hidden="true"></span> } }
-  @if (warping(); as w) {
-    <div class="warp-out" aria-live="polite"><span class="warp-ring" aria-hidden="true"></span><span class="warp-ring r2" aria-hidden="true"></span><app-sheet-fx class="warp-pillar" src="/ui/gilded/vfx_starup_pillar.webp" [fps]="15" /><span class="warp-flash" aria-hidden="true"></span><b>กำลังวาร์ปสู่ชั้น {{ w }}</b></div>
+  @if (!reduceMotion) {
+    <img #vortex hidden alt="" src="/ui/tower/portal.webp" />
   }
 </section>
+@if (warping(); as warp) {
+  <app-tower-warp class="warp-out" [warp]="warp" />
+}
 } @else {
 <div class="tower-scene" aria-hidden="true"></div>
 <section class="tower" aria-labelledby="tower-title">

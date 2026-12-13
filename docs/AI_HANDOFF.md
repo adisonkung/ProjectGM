@@ -8,6 +8,15 @@ Branch `wip/codex-tower-parallax` started from confirmed `origin/master` base `0
 - Rebuild with `node tools/backgrounds/tower-layers.mjs` and ImageMagick. Original indexed maps remain unchanged. [Desktop screenshots, camera sweep and wave check](reviews/tower-parallax/README.md).
 - Regression coverage in `battle-fullscreen.spec.ts` checks depth order, fractional movement, repeat distance and preload scope.
 
+## Desktop tower portal — Codex, 2026-12-13
+
+- Task branch `wip/codex-tower-portal` starts at confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. Awaiting review.
+- The desktop challenge and replay actions open the same 1.85 s camera move. Boss waves select gold, Nightmare overrides all floors with crimson. The existing direct battle query and BattleEntry loader are unchanged.
+- The portal uses the original climb art, one generated WebP atlas and a Web Audio cue. See `tools/vfx/tower_portal.cpp` and `tools/audio/tower_warp.py` to rebuild.
+- The original Pixi worker queue could starve two early sprites during cold entry on a 3-core browser. The shared preload now caps parallel Pixi work at its pool size, up to the existing limit of 6. Same per-file timeout, completion checks and retry UI.
+- [Desktop review images and clip](reviews/tower-portal/README.md) cover normal F1, boss F7 and Nightmare F10 into the existing loader. Reduced motion skipped the warp on F2. A fresh F1 account loaded 96/96 files and entered Pixi combat on the first click after the pool fix. App/spec typechecks and 1,343 Karma specs passed in Chromium with extended runner connection timeouts.
+- The separate Solar Oculus branch also extends SoundService. Retain both cue sets and a single preload method when merging both branches.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

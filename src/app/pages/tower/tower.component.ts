@@ -20,6 +20,8 @@ import { NIGHTMARE_FLOORS, NIGHTMARE_LEVEL, NIGHTMARE_UNLOCK_FLOOR } from '../..
 import { isTowerMode, modeCleared, nightmareUnlocked, TowerMode } from '../../core/rules/tower-modes';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { CLIMB_ART, climbHeight, climbRail } from './tower-climb-art';
+import { SoundService } from '../../core/services/sound.service';
+import { TowerWarp, TowerWarpComponent, WARP_MS, warpOrigin, warpPalette } from './tower-warp.component';
 import { TowerLayout } from './tower-layout';
 import { TowerMonsterComponent } from './tower-monster.component';
 
@@ -33,7 +35,7 @@ export interface TowerRewardTile { icon: string; label: string; count: string }
 /** Tower floors (locked until the previous floor is cleared) — farm dungeons have their own menu (/dungeons) */
 @Component({
   selector: 'app-tower',
-  imports: [RouterLink, IconComponent, TowerOrnamentComponent, CollectionHeaderComponent, TowerMonsterComponent, SheetFxComponent, FormationMiniComponent],
+  imports: [RouterLink, IconComponent, TowerOrnamentComponent, CollectionHeaderComponent, TowerMonsterComponent, SheetFxComponent, FormationMiniComponent, TowerWarpComponent],
   templateUrl: './tower.component.html',
   styleUrls: ['./tower.component.scss', './tower-climb.scss', './tower-crimson.scss'],
 })
@@ -166,13 +168,15 @@ export class TowerComponent {
   // ------------------------------------------------------------------ Desktop effects (decorative; reduced motion = off)
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  readonly reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** bumps on every floor pick so the detail / reward / plate effects replay */
   readonly fxTick = signal(0);
   /** true while the entrance ascent runs (warp glow at the entrance) */
   readonly entering = signal(!this.reduceMotion);
-  /** floor whose battle is opening (warp-out overlay), null otherwise */
-  readonly warping = signal<number | null>(null);
+  private readonly sound = inject(SoundService);
+  private readonly base = viewChild<ElementRef<HTMLImageElement>>('climbBase');
+  private readonly vortex = viewChild<ElementRef<HTMLImageElement>>('vortex');
+  readonly warping = signal<TowerWarp | null>(null);
   /** drifting light motes over the climb column */
   readonly motes = Array.from({ length: 18 }, (_, i) => ({ left: (i * 37 + 11) % 100, delay: (i * 0.73) % 9, dur: 7 + (i * 1.9) % 6, size: 2 + (i * 5) % 4 }));
   /** where the warp portal sits in the climb column (source px of the base art: centre y 1330) */
@@ -185,6 +189,7 @@ export class TowerComponent {
 
   /** Normal ⇄ Nightmare (locked Nightmare only shows how to open it) */
   setMode(mode: TowerMode): void {
+    if (this.warping()) return;
     if (mode === 'nightmare' && !this.nightmareOpen()) {
       this.modeHint.set(`ผ่านชั้น ${NIGHTMARE_UNLOCK_FLOOR} โหมดปกติเพื่อปลดล็อกโหมดฝันร้าย`);
       return;
@@ -200,19 +205,35 @@ export class TowerComponent {
   }
 
   pickFloor(floor: number): void {
+    if (this.warping()) return;
     this.focusedFloor.set(floor);
     this.fxTick.update(t => t + 1);
   }
 
-  /** challenge: short warp-out, then the battle (instant with reduced motion or a modified click) */
+  /** Keep the original direct-entry route and snapshot the chosen floor before the camera moves. */
   enterBattle(event: MouseEvent, floor: number): void {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const go = () => this.router.navigate(['/battle'], { queryParams: this.battleQuery(floor) });
-    if (this.reduceMotion) { go(); return; }
-    if (this.warping() !== null) return;
-    this.warping.set(floor);
-    this.timers.push(setTimeout(go, 820));
+    if (this.warping()) return;
+    const queryParams = this.battleQuery(floor);
+    const go = () => {
+      void this.router.navigate(['/battle'], { queryParams }).finally(() => this.warping.set(null));
+    };
+    const base = this.base()?.nativeElement, vortex = this.vortex()?.nativeElement;
+    const box = this.scroller()?.nativeElement;
+    if (this.reduceMotion || !box || !base || !vortex) { go(); return; }
+
+    cancelAnimationFrame(this.raf);
+    const panel = box.getBoundingClientRect();
+    const plate = box.querySelector('.plate.selected')?.getBoundingClientRect();
+    const button = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    this.warping.set({
+      floor, base, vortex, panel, button, started: performance.now(),
+      origin: warpOrigin(base.getBoundingClientRect(), panel, plate, window.innerHeight),
+      palette: warpPalette(this.nightmare(), this.isBoss(floor)),
+    });
+    this.sound.play('tower-warp');
+    this.timers.push(setTimeout(go, WARP_MS));
   }
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('climbScroll');
@@ -221,6 +242,7 @@ export class TowerComponent {
     if (isTowerMode(want) && (want === 'normal' || this.nightmareOpen())) this.towerMode.set(want);
     // entrance: start at the warp gate and climb to the selected floor (instant with reduced motion)
     afterNextRender(() => {
+      if (this.desktop() && !this.reduceMotion) this.sound.preload(['tower-warp']);
       if (this.reduceMotion) { this.scrollToFloor(this.selected().floor, 'instant'); return; }
       const box = this.scroller()?.nativeElement;
       if (box) box.scrollTop = box.scrollHeight;
@@ -230,6 +252,7 @@ export class TowerComponent {
   }
   /** eased climb from the current scroll position up to a floor */
   private ascend(floor: number): void {
+    if (this.warping()) return;
     const box = this.scroller()?.nativeElement;
     const plate = box?.querySelector<HTMLElement>(`[data-floor="${floor}"]`);
     if (!box || !plate || typeof requestAnimationFrame !== 'function') { this.entering.set(false); return; }

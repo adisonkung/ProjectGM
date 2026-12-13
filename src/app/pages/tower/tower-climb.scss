@@ -238,21 +238,6 @@ app-sheet-fx.medal-fx { left: 50%; top: 50%; width: 170px; height: 170px; mix-bl
 .milestone-track .tick.next { animation: tick-pulse 1.6s ease-in-out infinite; }
 @keyframes tick-pulse { 50% { box-shadow: 0 0 0 5px rgba(240, 200, 142, .18), 0 0 10px $gold; } }
 
-.warp-out { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: all; overflow: hidden;
-  background: radial-gradient(circle at 50% 50%, rgba(40, 24, 70, .2), rgba(8, 6, 16, .9) 70%); animation: warp-bg .82s ease-in both;
-  b { position: relative; z-index: 2; margin-top: 260px; font: 600 22px 'Noto Serif Thai', serif; color: #fff3dc; text-shadow: 0 0 16px rgba(200, 160, 255, .9), 0 2px 6px #000; animation: warp-text .82s ease-out both; }
-}
-.warp-ring { position: absolute; left: 50%; top: 50%; width: 160px; height: 160px; margin: -80px 0 0 -80px; border-radius: 50%;
-  border: 2px solid rgba(255, 225, 170, .9); box-shadow: 0 0 30px rgba(170, 130, 255, .8), inset 0 0 30px rgba(170, 130, 255, .6); animation: warp-ring .82s ease-out both;
-  &.r2 { animation-delay: .18s; border-color: rgba(190, 160, 255, .9); }
-}
-app-sheet-fx.warp-pillar { left: 50%; top: 50%; width: 460px; height: 760px; mix-blend-mode: screen; }
-.warp-flash { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 248, 230, .95), rgba(220, 190, 255, .6) 35%, transparent 70%); opacity: 0; animation: warp-flash .82s ease-in both; }
-@keyframes warp-bg { from { opacity: 0; } 25% { opacity: 1; } }
-@keyframes warp-ring { from { transform: scale(.2); opacity: 0; } 30% { opacity: 1; } to { transform: scale(7); opacity: 0; } }
-@keyframes warp-flash { 0%, 55% { opacity: 0; } 85% { opacity: 1; } 100% { opacity: 1; } }
-@keyframes warp-text { from { opacity: 0; transform: translateY(10px); } 30% { opacity: 1; transform: none; } 80% { opacity: 1; } to { opacity: 0; } }
-
 @media (prefers-reduced-motion: reduce) {
   .medallion img, .climb-cta, .pulse-dot, .climb-panel, .milestone-bar, .detail, .prep, .motes i, .warp-glow, .plate-burst, .detail-body,
   .banner-scene, .lineup app-tower-monster, .reward-tiles li, .milestone-track .track-fill, .milestone-track .tick.next { animation: none; }
