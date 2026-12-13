@@ -1,3 +1,4 @@
+import { SOLAR_SOUNDS, SoundService } from '../../core/services/sound.service';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { DecimalPipe } from '@angular/common';
 import { ThemedCutinComponent } from '../../shared/themed-cutin.component';
@@ -90,6 +91,8 @@ export class BattleComponent implements OnDestroy {
     this.fx.update(list => list.filter(f => !done.has(f.id)));
   }
 
+  private readonly sound = inject(SoundService);
+  private solarAudio = new AbortController();
   private readonly team = inject(TeamService);
   readonly progression = inject(ProgressionService);
   /** sandbox (no rewards), a tower run (clear EXP) or a farm dungeon run (?farm=training_1) */
@@ -567,6 +570,7 @@ export class BattleComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.solarAudio.abort();
     this.stopLoop();
     this.engine?.dispose();
 
@@ -627,6 +631,8 @@ export class BattleComponent implements OnDestroy {
 
   /** สร้างการต่อสู้ใหม่และแสดงตำแหน่งเริ่มต้น */
   prepare(): void {
+    this.solarAudio.abort();
+    this.solarAudio = new AbortController();
     this.stopLoop();
     this.cancelLoading();
     clearTimeout(this.cutInTimer);
@@ -689,6 +695,7 @@ export class BattleComponent implements OnDestroy {
     if (this.running() || this.loading()) return;
     if (this.result()) this.prepare();
     if (!this.engine.alive(PLAYER_TEAM).length) return;
+    if (this.engine.units.some(u => u.sprite === 'enemy-solar-oculus.png')) this.sound.preload(SOLAR_SOUNDS);
     this.running.set(true);
     if (this.mode() !== 'lab' && typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'instant' });
     this.lockLandscape();
@@ -1491,6 +1498,7 @@ export class BattleComponent implements OnDestroy {
         case 'projectile': {
           const src = unitOf(e.src);
           const name = projectileOf(src.sprite, e.kind, e.index) ?? CLASS_PROJECTILE[src.cls];
+          if (name === 'so-bolt') this.sound.play('solar-bolt', this.solarAudio.signal);
           if (!name || !FX[name]) break;
           const p = posOf(e.src), q = posOf(e.dst);
           const to = { x: q.c, y: q.r + SCENERY_ROWS };
@@ -1549,6 +1557,11 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'broken': {
+          if (e.skill === 'solar_eclipse') {
+            this.solarAudio.abort();
+            this.solarAudio = new AbortController();
+            this.sound.play('solar-break', this.solarAudio.signal);
+          }
           this.fx.update(list => list.filter(f => f.owner !== e.dst));
           fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.dst));
           const p = posOf(e.dst);
@@ -1577,9 +1590,12 @@ export class BattleComponent implements OnDestroy {
         }
         case 'castStart': {
           this.telegraph(e.src, e.skill, e.castTime, e.dst);
-          monsterFx(e.src, this.skillByName(unitOf(e.src), e.skill)?.clip, 'cast');
-          // monster cast clip (e.g. Alpha Howl): frames stretched over the cast time; sheets without one fall back
           const sk = this.skillByName(unitOf(e.src), e.skill);
+          if (sk?.id === 'solar_seals') this.sound.play('solar-charge', this.solarAudio.signal);
+          if (sk?.id === 'solar_sweep') this.sound.play('solar-focus', this.solarAudio.signal);
+          if (sk?.id === 'solar_eclipse') this.sound.play('solar-eclipse', this.solarAudio.signal);
+          monsterFx(e.src, sk?.clip, 'cast');
+          // monster cast clip (e.g. Alpha Howl): frames stretched over the cast time; sheets without one fall back
           if (e.hidden && !sk?.clip) set(e.src, 'idle');
           else if (SHEETS[unitOf(e.src).sprite ?? '']?.anims.cast) {
             set(e.src, 'cast', { castTime: e.castTime, castClip: sk?.clip });
@@ -1611,6 +1627,12 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'monsterGround': {
+          // The event covers the whole salvo. Never stack one sound per target.
+          if (e.cells.length) {
+            if (e.fx === 'so-s1-seal') this.sound.play('solar-mark', this.solarAudio.signal);
+            if (e.fx === 'so-s1-impact') this.sound.play('solar-seal', this.solarAudio.signal);
+            if (e.fx === 'so-s3-impact') this.sound.play('solar-judgement', this.solarAudio.signal);
+          }
           const d=FX[e.fx];
           if(!d)break;
           if (e.replace) {
@@ -1629,6 +1651,7 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'monsterBeam': {
+          if (e.fx === 'so-s2-beam') this.sound.play('solar-beam', this.solarAudio.signal);
           const u=unitOf(e.src),p=posOf(e.src),left=u.actionFacing?.left??true;
           const offset=fxOffset(e.fx,u.sprite);
           const x=p.c+.5+offset[0]/100*(left?-1:1),y=p.r+.5+offset[1]/100;
@@ -1719,6 +1742,7 @@ export class BattleComponent implements OnDestroy {
           this.dropZones(e.src);
           break;
         case 'death': {
+          if (unitOf(e.dst).sprite === 'enemy-solar-oculus.png') this.solarAudio.abort();
           const name = SHEETS[unitOf(e.dst).sprite ?? '']?.deathFx;
           if (name && FX[name]) fx.push({ id: ++this.floatId, ...posOf(e.dst), name, angle: 0,
             offset: fxOffset(name, unitOf(e.dst).sprite), flip: !!this.facing.get(e.dst) });

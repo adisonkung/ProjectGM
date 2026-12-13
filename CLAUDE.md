@@ -16,6 +16,13 @@
 เกมกาชา + จัดทีม + ต่อสู้อัตโนมัติแบบ TFT บนสนามแนวนอน 5 แถว × 16 คอลัมน์ (2 แถวบนเป็นฉาก, ยืนได้ 3 เลนล่าง · โซนเรา 6 + โซนกลาง 4 + โซนศัตรู 6 คอลัมน์ × 3 เลน, เราซ้าย ศัตรูขวา) ทีมละ 5 ตัว
 Angular 19, standalone components, signals. เอกสารออกแบบอยู่ในโปรเจกต์ "Game Demo" บน claude.ai
 
+## Solar Oculus · ดวงเนตรสุริยคราส — Codex, 2026-12-13
+
+- คงจุดยิงที่ดวงตา ขนาดบอส ตราบนพื้น และความหนาลำแสงเดิม เพิ่มวงแสงวิ่งเข้าแกนตา 60 เฟรมกับสุริยคราสหลังบอส 48 เฟรม จังหวะปล่อยแสงยึดเวลาเกมเดิมใน `solar-presentation.ts`
+- สร้างภาพด้วย `node tools/sprites/solar_vfx.cjs` หลังทำตัวบอส แล้วรัน `npm run sprites:optimize` และเก็บ `fx-fo-p2-loop` ตามเดิม ต้นฉบับสี่แถบเก็บใน `tools/sprites/solar/`
+- สร้างเสียงด้วย `python3 tools/audio/solar_sfx.py` เสียงมาจาก event จริงของเกม หนึ่งเสียงต่อระลอกแม้โดนทั้งทีม เมื่อ Break ให้เฟดเสียงที่ค้างแล้วเล่นเสียงแกนแตก ผ่านการตั้งค่าเสียงเดิม
+- ไม่มีการเปลี่ยนค่าต่อสู้ การเลือกเป้า หรือคูลดาวน์
+
 ## Darker Echo shadows + dark-flame aura — Claude, 2026-12-11
 
 User: Skill Trial Echo clones should look darker and fiercer, with a new dark shadow aura.

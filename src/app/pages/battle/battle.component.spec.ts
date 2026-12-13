@@ -1,3 +1,5 @@
+import { SoundService } from '../../core/services/sound.service';
+import { SOLAR_SKILLS } from '../../core/data/solar-oculus';
 import { fxOffset } from '../../core/data/sprites';
 import { By } from '@angular/platform-browser';
 import { BoardComponent } from '../../battle/board/board.component';
@@ -25,6 +27,40 @@ describe('BattleComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
+
+  it('plays one Solar sound per volley and cuts the charge on Break', fakeAsync(() => {
+    const play = spyOn(TestBed.inject(SoundService), 'play');
+    component.start();
+    component.openMenu();
+    const host = component as unknown as {engine: BattleEngine; handleEvents(events: BattleEvent[]): void};
+    const boss = host.engine.units.find(u => u.side === 'enemy')!;
+    const hero = host.engine.units.find(u => u.side === 'ally')!;
+    boss.sprite = 'enemy-solar-oculus.png';
+    const def = SOLAR_SKILLS['solar_eclipse'];
+    const src = boss.id, skill = def.id;
+    const cells = [{r:0,c:3},{r:1,c:4},{r:2,c:4}];
+    host.handleEvents([
+      {type:'monsterGround', src, skill:'solar_seals', cells, fx:'so-s1-seal', warning:true},
+      {type:'monsterGround', src, skill:'solar_seals', cells, fx:'so-s1-impact'},
+      {type:'monsterBeam', src, skill:'solar_sweep', lane:0, fx:'so-s2-beam', emitterFx:'so-s2-emitter', durationMs:650},
+      {type:'monsterGround', src, skill, cells, fx:'so-s3-impact'},
+      {type:'monsterGround', src, skill, cells:[], fx:'so-s3-impact'},
+      {type:'castStart', src, skill:def.name, label:def.label, castTime:3, interruptible:false},
+    ]);
+    expect(component.fx().some(f => f.name === 'so-s3-corona')).toBeTrue();
+    const charging = play.calls.mostRecent().args[1]!;
+    expect(charging.aborted).toBeFalse();
+    host.handleEvents([{type:'broken', src:hero.id, dst:src, skill}]);
+    expect(charging.aborted).toBeTrue();
+    expect(component.fx().some(f => f.name === 'so-s3-corona')).toBeFalse();
+    expect(play.calls.allArgs().map(args => args[0])).toEqual([
+      'solar-mark','solar-seal','solar-beam','solar-judgement','solar-eclipse','solar-break',
+    ]);
+    expect(play.calls.mostRecent().args[1]!.aborted).toBeFalse();
+    tick(3500);
+    component.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
 
   it('keeps the Break pose through same-batch and later hits, and resolves the shield FX anchor/facing', fakeAsync(() => {
     component.start();component.openMenu();

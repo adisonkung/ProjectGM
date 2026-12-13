@@ -1,3 +1,4 @@
+import { fxPoseAt, fxLength } from '../render/fx-clip';
 import { SOLAR_OCULUS, SOLAR_SKILLS } from '../../core/data/solar-oculus';
 import { ascensionDuel, ascensionSelection } from '../../core/data/economy';
 import { HERO_BY_ID } from '../../core/data/heroes';
@@ -72,6 +73,23 @@ describe('Solar Oculus integration',()=>{
  it('does not leave a ground warning behind when killed before lock time and never walks its arena',()=>{
   const s=fixture(),home={...s.boss.pos};s.cast('solar_seals');s.boss.alive=false;s.run(1);
   expect(s.events.some(e=>e.type==='monsterGround')).toBeFalse();expect(s.boss.pos).toEqual(home);
+ });
+ it('reaches the final orbit on each cast and matches the emitter, shaft and impacts to their windows',()=>{
+  const sheet=SHEETS['enemy-solar-oculus.png'];
+  for(const id of SOLAR_OCULUS.skills){
+   const def=SOLAR_SKILLS[id],tracks=sheet.monsterFx![def.clip!]!.tracks!;
+   for(const name of ['so-charge','so-s1-orbit']){
+    const d=FX[name],track=tracks[name];
+    expect(fxPoseAt(d,def.castTime-.01,false,track).frame).toBe(d.frames-1);
+    expect(fxPoseAt(d,def.castTime,false,track).done).toBeTrue();
+   }
+  }
+  for(const name of ['so-s2-beam','so-s2-emitter']){
+   expect(fxLength(FX[name])*1000).toBe(SOLAR_SKILLS['solar_sweep'].laneSweep!.durationMs);
+   expect(FX[name].frames).toBeGreaterThanOrEqual(20);
+  }
+  expect(fxLength(FX['so-s1-impact'])).toBeCloseTo(.85);
+  expect(fxLength(FX['so-s3-impact'])).toBeCloseTo(1.05);
  });
  it('registers the approved eye anchor and fade-only beam without a height-collapse track',()=>{
   const sh=SHEETS['enemy-solar-oculus.png'];expect(sh.displayScale).toBe(1.25);

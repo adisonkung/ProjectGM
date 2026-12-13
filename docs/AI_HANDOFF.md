@@ -1,5 +1,12 @@
 # Current Development State
 
+## Solar Oculus VFX and SFX — Codex, 2026-12-13
+
+- Branch `wip/codex-solar-oculus-vfx-sfx` starts at confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. Awaiting review.
+- Preserves the original eye anchor, floor warnings and combat timings. The release effects use the original four strips with new animation and a charge halo behind the boss.
+- Rebuild with `node tools/sprites/solar_vfx.cjs`, `npm run sprites:optimize` (retain `fx-fo-p2-loop`) and `python3 tools/audio/solar_sfx.py`.
+- BattleComponent triggers the nine Web Audio cues on actual events. Break fades any pending Solar sources and removes the cast effects.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.
