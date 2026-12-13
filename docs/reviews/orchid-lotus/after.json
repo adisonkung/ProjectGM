@@ -1,0 +1,416 @@
+[
+  {
+    "hero": "moye",
+    "action": "skill",
+    "time": 300,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 16 key poses (choreographed) = 0.76 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "VFX_SPAWN",
+      "no VFX for VFX_SPAWN → skipped (combat unaffected)"
+    ],
+    "fx": [
+      "my-s1-main",
+      "my-s1-impact1"
+    ],
+    "visible": [
+      "my-s1-main",
+      "my-s1-impact1"
+    ]
+  },
+  {
+    "hero": "moye",
+    "action": "skill",
+    "time": 540,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 16 key poses (choreographed) = 0.76 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "VFX_SPAWN",
+      "no VFX for VFX_SPAWN → skipped (combat unaffected)",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "RECOVERY_START"
+    ],
+    "fx": [
+      "my-s1-main",
+      "my-s1-impact2"
+    ],
+    "visible": [
+      "my-s1-main",
+      "my-s1-impact2"
+    ]
+  },
+  {
+    "hero": "moye",
+    "action": "skill2",
+    "time": 315,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 18 key poses (choreographed) = 1.07 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "VANISH_START",
+      "VFX_SPAWN"
+    ],
+    "fx": [
+      "my-s2-main"
+    ],
+    "visible": [
+      "my-s2-main"
+    ]
+  },
+  {
+    "hero": "moye",
+    "action": "skill2",
+    "time": 725,
+    "actor": {
+      "r": 0,
+      "c": 7,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 18 key poses (choreographed) = 1.07 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "VANISH_START",
+      "VFX_SPAWN",
+      "BLINK",
+      "REAPPEAR_START",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT"
+    ],
+    "fx": [
+      "my-s2-reappear",
+      "my-s2-impact"
+    ],
+    "visible": [
+      "my-s2-reappear",
+      "my-s2-impact"
+    ]
+  },
+  {
+    "hero": "moye",
+    "action": "ult",
+    "time": 680,
+    "actor": {
+      "r": 0,
+      "c": 7,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 33 key poses (choreographed) = 2.00 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "VANISH_START",
+      "VFX_SPAWN",
+      "REAPPEAR_START",
+      "BLINK",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT"
+    ],
+    "fx": [
+      "my-ult-arc1"
+    ],
+    "visible": [
+      "my-ult-arc1"
+    ]
+  },
+  {
+    "hero": "moye",
+    "action": "ult",
+    "time": 1430,
+    "actor": {
+      "r": 0,
+      "c": 7,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 33 key poses (choreographed) = 2.00 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "VANISH_START",
+      "VFX_SPAWN",
+      "REAPPEAR_START",
+      "BLINK",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "CHARGE_START",
+      "FINAL_ANTICIPATION"
+    ],
+    "fx": [
+      "my-ult-aura"
+    ],
+    "visible": [
+      "my-ult-aura"
+    ]
+  },
+  {
+    "hero": "moye",
+    "action": "ult",
+    "time": 1700,
+    "actor": {
+      "r": 0,
+      "c": 7,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 33 key poses (choreographed) = 2.00 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "VANISH_START",
+      "VFX_SPAWN",
+      "REAPPEAR_START",
+      "BLINK",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "CHARGE_START",
+      "FINAL_ANTICIPATION",
+      "STRIKE_START",
+      "DAMAGE",
+      "IMPACT",
+      "RECOVERY_START"
+    ],
+    "fx": [
+      "my-ult-aura",
+      "my-ult-impact",
+      "my-ult-residual"
+    ],
+    "visible": [
+      "my-ult-aura",
+      "my-ult-impact"
+    ]
+  },
+  {
+    "hero": "linxue",
+    "action": "skill",
+    "time": 515,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 19 key poses (choreographed) = 0.75 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "STRIKE_START",
+      "SKILL_ACTIVATE",
+      "VFX_SPAWN",
+      "DAMAGE",
+      "HEAL_APPLY → 2 (+8030)"
+    ],
+    "fx": [
+      "lx-s1-bloom"
+    ],
+    "visible": [
+      "lx-s1-bloom"
+    ]
+  },
+  {
+    "hero": "linxue",
+    "action": "skill",
+    "time": 670,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill start · 19 key poses (choreographed) = 0.75 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "STRIKE_START",
+      "SKILL_ACTIVATE",
+      "VFX_SPAWN",
+      "DAMAGE",
+      "HEAL_APPLY → 2 (+8030)",
+      "DAMAGE",
+      "HEAL_APPLY → 3 (+3012)",
+      "RECOVERY_START"
+    ],
+    "fx": [
+      "lx-s1-bloom",
+      "lx-s1-splash"
+    ],
+    "visible": [
+      "lx-s1-bloom",
+      "lx-s1-splash"
+    ]
+  },
+  {
+    "hero": "linxue",
+    "action": "skill2",
+    "time": 740,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 27 key poses (choreographed) = 1.05 s",
+      "CAST_START",
+      "STRIKE_START",
+      "ANTICIPATION_PEAK",
+      "SKILL_ACTIVATE",
+      "VFX_SPAWN",
+      "DAMAGE",
+      "DAMAGE",
+      "HEAL_APPLY → 2 (+93)"
+    ],
+    "fx": [
+      "lx-s2-main"
+    ],
+    "visible": [
+      "lx-s2-main"
+    ]
+  },
+  {
+    "hero": "linxue",
+    "action": "skill2",
+    "time": 1350,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "skill2 start · 27 key poses (choreographed) = 1.05 s",
+      "CAST_START",
+      "STRIKE_START",
+      "ANTICIPATION_PEAK",
+      "SKILL_ACTIVATE",
+      "VFX_SPAWN",
+      "DAMAGE",
+      "DAMAGE",
+      "HEAL_APPLY → 2 (+93)",
+      "DAMAGE",
+      "PROTECTION_APPLY → 2 (+25)",
+      "RECOVERY_START",
+      "ANIMATION_END"
+    ],
+    "fx": [
+      "lx-s2-guard"
+    ],
+    "visible": [
+      "lx-s2-guard"
+    ]
+  },
+  {
+    "hero": "linxue",
+    "action": "ult",
+    "time": 940,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 27 key poses (choreographed) = 2.40 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "CHARGE_START",
+      "CHARGE_PEAK"
+    ],
+    "fx": [
+      "lx-ult-charge"
+    ],
+    "visible": [
+      "lx-ult-charge"
+    ]
+  },
+  {
+    "hero": "linxue",
+    "action": "ult",
+    "time": 1610,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 27 key poses (choreographed) = 2.40 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "CHARGE_START",
+      "CHARGE_PEAK",
+      "FINAL_ANTICIPATION",
+      "SKILL_ACTIVATE",
+      "VFX_SPAWN",
+      "DAMAGE"
+    ],
+    "fx": [
+      "lx-ult-main"
+    ],
+    "visible": [
+      "lx-ult-main"
+    ]
+  },
+  {
+    "hero": "linxue",
+    "action": "ult",
+    "time": 1990,
+    "actor": {
+      "r": 1,
+      "c": 5,
+      "shieldPct": 0
+    },
+    "log": [
+      "ult start · 27 key poses (choreographed) = 2.40 s",
+      "CAST_START",
+      "ANTICIPATION_PEAK",
+      "CHARGE_START",
+      "CHARGE_PEAK",
+      "FINAL_ANTICIPATION",
+      "SKILL_ACTIVATE",
+      "VFX_SPAWN",
+      "DAMAGE",
+      "DAMAGE",
+      "DAMAGE"
+    ],
+    "fx": [
+      "lx-ult-main"
+    ],
+    "visible": [
+      "lx-ult-main"
+    ]
+  }
+]

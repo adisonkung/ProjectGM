@@ -90,6 +90,14 @@ S2 now loops physical faceted rocks around Han with rising earth dust while `iro
 
 User requested S2 ground ice eruption / shatter and an elaborate held ice domain inspired by this game's Mordrienne. New original transparent source plates: `assets/generated/mirelle-ice/`. Bake `python3 tools/sprites/mirelle_ice_vfx.py`, then `npm run sprites:optimize`. Five new independent strips (512×400, ground pivot 256,288): S2 eruption, Ultimate rise, domain loop, collapse, frost fade. New animated snow / low mist presets run in Pixi on the game clock. Continuous loop emitters now last with their owning FX and are removed with it. Domain rises for 800 ms, then holds until the existing authoritative six-second field expiry; death / stage cancellation removes it without an expiry explosion. Kit values, areas, status rules, character clips and cast timings are unchanged. DOM keeps the baked animations; code particles remain Pixi-only per the existing renderer contract. Review assets and browser runner: `docs/reviews/mirelle-ice-vfx/`, `tools/dev/mirelle-ice-browser.cjs`. Validation: app/spec typechecks, 1,339 Karma tests, five strip geometry/alpha checks, and real Desktop browser lifecycle checks pass. Branch `wip/codex-mirelle-ice-vfx`, based on origin/master `05fd4b1e`; this is not a new confirmed canonical-local sync point.
 
+## Mo Ye and Lin Xue skill VFX — Codex, 2026-12-12
+
+Branch `wip/codex-moye-linxue-vfx` starts at fetched `origin/master` `05fd4b1e`. Other hero VFX branches remain independent. No change to character sheets, combat events, targeting or balance. Canonical-local sync metadata below still applies.
+
+- Six skills use 20 tracks. After feedback on `d79734e0`, 12 Mo Ye tracks now use moving blade tips, tapered ink trails and scattered petals. The Ultimate charge wings and all of Lin Xue's tracks are unchanged. Compare the two Mo Ye versions in `docs/reviews/orchid-lotus/moye-comparison.mp4` at half speed.
+- Sources are in `assets/generated/orchid-lotus/`. Use `tools/sprites/orchid_lotus.py` for all six skills and regenerate the atlas while retaining `fx-fo-p2-loop`.
+- See `docs/reviews/orchid-lotus/index.html` for the side-by-side Pixi recording and timed comparisons, and the adjacent README for how to repeat them. App and spec typechecks, the Desktop capture checks, and all 1,339 Karma specs passed.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.
