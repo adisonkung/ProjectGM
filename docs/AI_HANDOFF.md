@@ -1,5 +1,12 @@
 # Current Development State
 
+## Desktop tower portal — Codex, 2026-12-13
+
+- Task branch `wip/codex-tower-portal` starts at confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. Awaiting review.
+- The desktop challenge and replay actions open the same 1.85 s camera move. Boss waves select gold, Nightmare overrides all floors with crimson. The existing direct battle query and BattleEntry loader are unchanged.
+- The portal uses the original climb art, one generated WebP atlas and a Web Audio cue. See `tools/vfx/tower_portal.cpp` and `tools/audio/tower_warp.py` to rebuild.
+- The separate Solar Oculus branch also extends SoundService. Retain both cue sets and a single preload method when merging both branches.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

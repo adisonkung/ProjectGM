@@ -3,6 +3,8 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 
 import { provideRouter, Router } from '@angular/router';
 import { SaveService } from '../../core/services/save.service';
+import { WARP_MS, warpOrigin, warpPalette } from './tower-warp.component';
+import { SoundService } from '../../core/services/sound.service';
 import { TowerComponent } from './tower.component';
 import { TowerLayout } from './tower-layout';
 import { climbHeight, climbRail } from './tower-climb-art';
@@ -122,12 +124,66 @@ describe('Tower desktop Milestone Climb', () => {
     expect(el.querySelector('.plate.selected .plate-burst')).not.toBeNull();
     const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     (el.querySelector('.climb-cta') as HTMLAnchorElement).click(); fixture.detectChanges();
-    expect(component.warping()).toBe(2);
+    expect(component.warping()?.floor).toBe(2);
+    expect(component.warping()?.palette).toBe('normal');
     expect(el.querySelector('.warp-out')!.textContent).toContain('ชั้น 2');
     expect(nav).not.toHaveBeenCalled();
-    tick(820);
+    tick(WARP_MS-1);
+    expect(nav).not.toHaveBeenCalled();
+    tick(1);
     expect(nav).toHaveBeenCalledWith(['/battle'], { queryParams: { floor: 2, mode: 'tower', go: 1 } });
     tick(3000);
+  }));
+
+  it('anchors a visible gate, or the selected balcony on high floors', () => {
+    const panel = new DOMRect(0,100,443.5,700);
+    expect(warpOrigin(new DOMRect(0,0,443.5,887), panel, undefined, 900)).toEqual({x:223,y:681.5});
+    const plate = new DOMRect(20,320,403,60);
+    expect(warpOrigin(new DOMRect(0,1500,443.5,887), panel, plate, 900)).toEqual({x:223,y:350});
+    expect(warpPalette(true,false)).toBe('nightmare');
+  });
+
+  it('uses the real boss wave, ignores repeated taps, and unlocks the page on cancelled navigation', fakeAsync(() => {
+    save.update(s => ({ ...s, cleared: 7 }));
+    component.focusedFloor.set(7);
+    fixture.detectChanges();
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(false);
+    const play = spyOn(TestBed.inject(SoundService), 'play');
+    const link = el.querySelector<HTMLAnchorElement>('.climb-cta')!;
+    link.click();
+    link.click();
+    fixture.detectChanges();
+    expect(component.warping()?.palette).toBe('boss');
+    expect(el.querySelector('.warp-out canvas.boss')).not.toBeNull();
+    expect(play).toHaveBeenCalledOnceWith('tower-warp');
+    component.setMode('nightmare');
+    tick(WARP_MS);
+    expect(nav).toHaveBeenCalledOnceWith(['/battle'], {queryParams:{floor:7,mode:'tower',go:1}});
+    expect(component.warping()).toBeNull();
+    tick(3000);
+  }));
+
+  it('prioritizes Nightmare on a boss floor and keeps its direct load query', fakeAsync(() => {
+    save.update(s => ({ ...s, cleared: 10, nightmareCleared: 9 }));
+    component.towerMode.set('nightmare');
+    fixture.detectChanges();
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    el.querySelector<HTMLAnchorElement>('.climb-cta')!.click();
+    fixture.detectChanges();
+    expect(component.isBoss(10)).toBeTrue();
+    expect(component.warping()?.palette).toBe('nightmare');
+    tick(WARP_MS);
+    expect(nav).toHaveBeenCalledOnceWith(['/battle'], {queryParams:{floor:10,mode:'tower',difficulty:'nightmare',go:1}});
+    tick(3000);
+  }));
+
+  it('cancels the pending transition if the tower is destroyed', fakeAsync(() => {
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    el.querySelector<HTMLAnchorElement>('.climb-cta')!.click();
+    fixture.detectChanges();
+    fixture.destroy();
+    tick(WARP_MS+100);
+    expect(nav).not.toHaveBeenCalled();
   }));
 
   it('Nightmare is locked until Normal F10: the switch only explains how to open it', () => {

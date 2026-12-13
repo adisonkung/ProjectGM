@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
 
 /** the basic sounds in public/sfx (built by tools/audio/build_ui_sfx.sh) */
-export type SoundName = 'tap' | 'open' | 'close' | 'levelup' | 'summon';
+export type SoundName = 'tap' | 'open' | 'close' | 'levelup' | 'summon' | 'tower-warp';
 export const SOUND_NAMES: readonly SoundName[] = ['tap', 'open', 'close', 'levelup', 'summon'];
 
 export interface SoundSettings {
@@ -16,9 +16,9 @@ export const DEFAULT_SOUND: SoundSettings = { enabled: true, volume: 0.7 };
 const KEY = 'eldervane-sound';
 
 /** level of each sound under the master volume (taps are heard many times a minute) */
-const MIX: Record<SoundName, number> = { tap: 0.55, open: 0.7, close: 0.65, levelup: 0.9, summon: 1 };
+const MIX: Record<SoundName, number> = { tap: 0.55, open: 0.7, close: 0.65, levelup: 0.9, summon: 1, 'tower-warp': 1 };
 /** the same sound again sooner than this is dropped (a double click, two dialogs at once) */
-const MIN_GAP_MS: Record<SoundName, number> = { tap: 45, open: 120, close: 120, levelup: 300, summon: 800 };
+const MIN_GAP_MS: Record<SoundName, number> = { tap: 45, open: 120, close: 120, levelup: 300, summon: 800, 'tower-warp': 800 };
 
 /** clicks on these play a tap, unless the element (or a parent) sets data-sfx="none" or another sound name */
 const TAPPABLE = 'button, a[href], [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"], select, summary';
@@ -71,6 +71,12 @@ export class SoundService {
     this.store({ ...this.state(), volume: Math.min(1, Math.max(0, v)) });
   }
 
+  /** Pre-decode short cues for a transition without blocking the UI. */
+  preload(names: readonly SoundName[]): void {
+    if (!this.enabled() || !this.volume() || !this.context()) return;
+    for (const name of names) void this.buffer(name);
+  }
+
   /** play a sound now (silently skipped when off, at zero volume, or when audio is unavailable) */
   play(name: SoundName): void {
     const s = this.state();
@@ -83,7 +89,9 @@ export class SoundService {
     if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
     const master = this.master;
     void this.buffer(name).then(buf => {
-      if (!buf) return;
+      if (!buf || !this.enabled()) return;
+      // Do not start the swoosh on the loading screen after a slow first download.
+      if (name === 'tower-warp' && performance.now() - now > 250) return;
       const src = ctx.createBufferSource();
       const gain = ctx.createGain();
       gain.gain.value = MIX[name];
@@ -170,7 +178,7 @@ export class SoundService {
 
   private store(s: SoundSettings): void {
     this.state.set(s);
-    if (this.master) this.master.gain.value = s.volume;
+    if (this.master) this.master.gain.value = s.enabled ? s.volume : 0;
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
     } catch {
