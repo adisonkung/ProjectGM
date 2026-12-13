@@ -26,6 +26,14 @@ Branch `wip/codex-aegis-sentinel-vfx` is based on confirmed `origin/master` base
 - See [desktop comparisons, video and bake instructions](reviews/aegis-sentinel/README.md). The offline VFX build uses `@napi-rs/canvas@0.1.100`. The optimizer's unrelated removal of the Forest Oblivion loop was excluded.
 - App and spec typechecks and 1,341 Karma tests passed. Coverage includes interrupted Guard, broken Lance, cast timing, contact placement and return motion.
 
+## Jadecrest Guardian skill presentation — Codex, 2026-12-13
+
+Branch `wip/codex-jadecrest-vfx` starts at confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. The previous Aegis presentation branch is separate.
+
+- All three Jadecrest tiers share the new effects. Stomp charges both paws, Pounce restores the original crystal burst with wider ground waves and Roar sends five open rings from the muzzle. The supplied actor and combat rules are unchanged.
+- [Desktop comparison, clip and rebuild notes](reviews/jadecrest/README.md). The offline bake produces 13 strips with 414 frames. Runtime assets grow by 6,428,635 bytes over the master base. The unrelated Forest Oblivion loop is preserved.
+- Regression coverage checks the mirrored Stomp footprint, ground and paw layers, warning loop, flight timing, landing alignment and mouth charge. App and spec typechecks and all 1,340 Karma tests passed.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

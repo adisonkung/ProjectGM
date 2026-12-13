@@ -36,6 +36,13 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 - S3 มีตราหลังเกราะและแสงรวมที่ปลายทวน ปีกกับลำแสงเล่นพร้อมกัน 2.4 วินาทีแล้วจาง 150 ms บอสชะลอช่วงเดินกลับ 0.7 วินาที ระยะและเวลาเดิม
 - ชื่อไฟล์เดิมสลับตามประวัติการย้ายช่อง ดู binding ใน `sprites.ts` และ [ภาพเทียบ คลิป และขั้นตอนสร้างไฟล์](docs/reviews/aegis-sentinel/README.md) ถ้ารัน `aegis.py` ให้รัน `node tools/sprites/aegis_vfx.cjs` ต่อก่อน optimize เพื่อคืนแถบสกิลรุ่นนี้
 
+## พยัคฆ์พิทักษ์หยก · บททดสอบเลื่อนขั้น — Codex, 2026-12-13
+
+- ทั้งสามระดับใช้ `jadecrest-presentation.ts` ร่วมกัน คงภาพบอสและค่าต่อสู้เดิม วงตราหยกแยกชั้นหน้าและหลัง มีอัญมณีโคจรและใบไม้ลอยขึ้น
+- S1 อุ้งเท้าสองข้างชาร์จแยกกัน ผลึกหยก 24 เฟรมพุ่งขึ้นกึ่งกลางพื้นที่เตือน 2×3 ใต้ตัวฮีโร่ แฟลช 8 เฟรมอยู่ด้านหน้า
+- S2 วงเล็งเป้าหมายใช้ลูปแยกจากคลื่นตอนลงพื้น ช่วงกระโดด 600 ms มีแสงตามตัว 24 เฟรม ตอนลงใช้ภาพผลึกและขอบรอยแตกต้นฉบับจาก `tools/sprites/jadecrest/` ผสมเป็น 32 เฟรมพร้อมสะเก็ดและคลื่นกระแทก 800 ms
+- S3 ลูกแก้ว 48 เฟรมลอยตามปากก่อนปล่อยคลื่นเสียง 5 วง รวม 48 เฟรมใน 1.08 วินาที ใช้ `node tools/sprites/jadecrest_vfx.cjs` แล้ว `npm run sprites:optimize` ดู[ภาพเทียบและคลิปในสนาม](docs/reviews/jadecrest/README.md)
+
 ## Darker Echo shadows + dark-flame aura — Claude, 2026-12-11
 
 User: Skill Trial Echo clones should look darker and fiercer, with a new dark shadow aura.
