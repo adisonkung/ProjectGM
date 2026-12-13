@@ -1,3 +1,4 @@
+import { FX } from '../../core/data/sprites';
 import { FieldLifecycleEvent } from '../engine/fields';
 import { FieldFxPlayback } from './field-fx';
 
@@ -103,6 +104,15 @@ describe('generic field visual lifecycle', () => {
 });
 
 describe('Elira sequential dome field ownership', () => {
+  it('plays four complete cycles after formation with the same ground anchor through expiry', () => {
+    const [opening, loop, end] = ['el-ult-main', 'el-ult-field', 'el-ult-dissolve'].map(key => FX[key]);
+    expect(opening.frames * opening.frameMs + 4 * loop.frames * loop.frameMs).toBe(6000);
+    for (const clip of [opening, loop, end]) {
+      expect(clip.pivot).toEqual(loop.pivot);
+      expect(clip.fitCells).toBe(6);
+      expect(clip.frameMs).toBeLessThanOrEqual(50);
+    }
+  });
   const start: FieldLifecycleEvent = { type: 'FIELD_STARTED', fieldId: 12, src: 1, at: { r: 1, c: 2 }, area: 'RECT_6X3', duration: 6, interval: 1 };
   function scene() {
     let id = 0;

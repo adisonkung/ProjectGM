@@ -58,6 +58,15 @@ Branch `wip/codex-kael-ult-charge` starts from the verified `origin/master` base
 - `kl-ult-charge` runs behind Kael from 260 ms. The foreground `kl-ult-orbit` starts 90 ms later and repeats twice before fading. The binding and timing checks live in `ashen-vanguard.spec.ts` and `fx-clip.spec.ts`.
 - [Review the desktop Pixi capture](reviews/kael-charge/kael-charge.mp4) at full speed followed by a quarter-speed replay of the charge.
 
+## Elira and Lucien skill VFX — Codex, 2026-12-12
+
+Branch `wip/codex-elira-lucien-vfx` starts at fetched `origin/master` `05fd4b1e`. Other VFX branches are separate. The sync metadata below remains unchanged.
+
+- Use `tools/sprites/hearth_miracle.py` for the 18 current skill strips. Run the optimizer and retain the existing unrelated `fx-fo-p2-loop` output.
+- The six skills keep the combat kit and character animation timings. The lab now previews the actual protected ally, link and staggered wave arrivals.
+- Desktop comparisons and recording instructions live in `docs/reviews/hearth-miracle/`.
+- App and spec typechecks passed along with all 1,341 Karma tests. Checked all six Pixi effects at desktop DPR 2 and the two 40 fps comparisons.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

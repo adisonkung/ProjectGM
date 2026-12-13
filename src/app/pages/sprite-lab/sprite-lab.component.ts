@@ -23,7 +23,7 @@ import { LANES, SCENERY_ROWS } from '../../battle/engine/grid';
 import { BACKGROUNDS } from '../../core/data/backgrounds';
 import { MONSTERS } from '../../core/data/monsters';
 import { HEROES } from '../../core/data/heroes';
-import { animEvents, animOf, animTiming, clipClock, eventFeelOf, FX, fxAttached, fxFor, fxOffset, FxTrigger, FRAME_MS, IDLE_FRAME_MS, impactFeelOf, SHEETS, SkillKind, SpriteAnim } from '../../core/data/sprites';
+import { animEvents, animOf, animTiming, clipClock, eventFeelOf, FX, fxAttached, fxFor, fxOffset, fxWidthCells, FxTrigger, FRAME_MS, IDLE_FRAME_MS, impactFeelOf, SHEETS, SkillKind, SpriteAnim } from '../../core/data/sprites';
 import { kitOf } from '../../core/data/hero-skills';
 import { appliedStatusFx, projectileOf, projectileOrigin } from '../../core/data/sprites';
 import { STATUS_ICONS } from '../../core/data/visuals';
@@ -32,7 +32,7 @@ import { FieldFxPlayback } from '../../battle/render/field-fx';
 import { StatusFxPlayback } from '../../battle/render/status-fx';
 import { CompanionPlayback } from '../../battle/render/companion';
 import { MotionFxPlayback } from '../../battle/render/motion-fx';
-import { skillReview } from './skill-review';
+import { skillReview, usesTrainingAllies } from './skill-review';
 import { SkillDefinition } from '../../core/models/combat';
 
 /** `m<i>` = the monster actor's i-th skill (every skill gets a button — bosses have 4–5) */
@@ -215,7 +215,7 @@ export class SpriteLabComponent implements OnDestroy {
   private readonly boardEl = viewChild(BoardComponent, { read: ElementRef });
 
   private enginePlayback(skill: SkillDefinition): boolean {
-    return this.engineReview || skill.action?.type === 'STATIONARY' || skill.movement?.type === 'DASH_PATH' || skill.target === 'LOWEST_HP_ALLY' || skill.effects.some(e => e.type === 'FIELD') || (skill.delivery === 'PROJECTILE' && skill.effects.some(e => e.type === 'DAMAGE' && e.area !== 'SINGLE'));
+    return this.engineReview || skill.action?.type === 'STATIONARY' || skill.movement?.type === 'DASH_PATH' || usesTrainingAllies(skill) || skill.effects.some(e => e.type === 'FIELD') || (skill.delivery === 'PROJECTILE' && skill.effects.some(e => e.type === 'DAMAGE' && e.area !== 'SINGLE'));
   }
 
   selectActor(value:string):void {
@@ -303,7 +303,7 @@ export class SpriteLabComponent implements OnDestroy {
     const action = this.last();
     const fieldSupport = (action === 'skill' || action === 'skill2' || action === 'ult') && kitOf(h.id, h.cls)[action].effects.some(e => e.type === 'FIELD' && e.field.aura?.team === 'ALLY');
     const centeredField = fieldSupport && (action === 'skill' || action === 'skill2' || action === 'ult') && kitOf(h.id, h.cls)[action].effects.some(e => e.type === 'FIELD' && e.field.area === 'RECT_6X3_CENTERED');
-    const support = fieldSupport || ((action === 'skill' || action === 'skill2' || action === 'ult') && kitOf(h.id, h.cls)[action].target === 'LOWEST_HP_ALLY');
+    const support = (action === 'skill' || action === 'skill2' || action === 'ult') && usesTrainingAllies(kitOf(h.id, h.cls)[action]);
     const base = { hpPct: 100, manaPct: 0, shieldPct: 0, alive: true, taunt: false };
     const hc = fieldSupport ? (left ? 12 : 3) : left ? 8 : 5;
     const b = this.blinked();
@@ -614,10 +614,17 @@ export class SpriteLabComponent implements OnDestroy {
         if (def.noBonusOnly && bonus?.includes(u.id)) continue;
         // a blink-out event (animEvent.at): the FX stays where the hero left (review positions = world x / lane y)
         const cell = from && u === me ? { r: from.y, c: from.x } : groundFxCell(def, { r: me.r, c: me.c }, { r: u.r, c: u.c }, !!me.flip);
-        const f: FxView = { id: ++this.id, r: cell.r, c: cell.c, name, angle: 0, flip: !!me.flip, offset: fxOffset(name, def.at === 'self' ? sprite : undefined), under: def.layer === 'under',
+        // Match the battle page's ally-to-caster tether and distance-based wave arrivals.
+        const distance = Math.hypot(me.c - u.c, me.r - u.r);
+        if (def.span && !distance) continue;
+        const delayMs = def.arrival ? Math.max(0, distance - def.arrival.from) / def.arrival.speed * 1000 : undefined;
+        const f: FxView = { id: ++this.id, r: cell.r, c: cell.c, name, delayMs,
+          angle: def.span ? Math.atan2(me.r - u.r, me.c - u.c) * 180 / Math.PI : 0,
+          stretch: def.span ? distance / fxWidthCells(def) : undefined, flip: !def.span && !!me.flip,
+          offset: fxOffset(name, def.at === 'self' ? sprite : undefined), under: def.layer === 'under',
           follow: fxAttached(name) ? u.id : undefined };
         this.fx.update(l => [...l, f]);
-        this.at((fxDuration(name) + 50) / 1000, () => this.fx.update(l => l.filter(x => x.id !== f.id)));
+        this.at((fxDuration(name) + (delayMs ?? 0) + 50) / 1000, () => this.fx.update(l => l.filter(x => x.id !== f.id)));
       }
     }
   }

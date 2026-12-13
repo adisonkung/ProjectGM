@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elira และ Lucien • เปรียบเทียบเอฟเฟกต์สกิล</title>
+<style>
+body { margin:32px auto 80px; padding:0 28px; max-width:1450px; background:#101322; color:#f4f5fc; font:16px/1.55 system-ui }
+h1,h2 { margin:0 0 8px }
+p { margin:0 0 12px; color:#c0c9db }
+video,img { width:100%; display:block }
+nav { display:flex; gap:10px; margin:16px 0 20px }
+button,select { font:inherit; color:inherit; background:#212840; border:1px solid #434c65; padding:6px 15px; border-radius:7px; cursor:pointer }
+button:hover,[aria-pressed=true] { color:#ffdc98; border-color:#ffdc98 }
+#speed { margin-left:auto }
+#still { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+figure { margin:0; background:#191e33 }
+figcaption { text-align:center; padding:8px }
+</style>
+<h1>Elira และ Lucien</h1>
+<p>ภาพจากสนามทดสอบ ด้านซ้ายเป็นเอฟเฟกต์เดิม ด้านขวาเป็นเวอร์ชันใหม่ เล่นพร้อมกันที่ 40 เฟรมต่อวินาที</p>
+<nav aria-label="เลือกตัวละครและช่วงเวลา">
+  <button data-hero="elira" aria-pressed="true">Elira</button>
+  <button data-hero="lucien" aria-pressed="false">Lucien</button>
+  <button data-start="0">สกิล 1</button>
+  <button data-start="1.35">สกิล 2</button>
+  <button data-start="3.30">อัลติ</button>
+  <button id="peak"></button>
+  <button id="speed" aria-pressed="false">เล่นช้า 0.5×</button>
+</nav>
+<video src="elira.mp4" controls autoplay muted loop playsinline></video>
+<h2>เทียบภาพนิ่ง <select aria-label="เลือกจังหวะสกิล"></select></h2>
+<p>กดภาพเพื่อดูขนาดเต็ม</p>
+<div id="still"></div>
+<script>
+const shots = {
+  elira: [['skill',440,'ร่ายฮีล'],['skill',775,'พรแห่งแสงอุ่น'],['skill2',800,'กางโล่'],['skill2',1190,'ผลึกหมุน'],['ult',370,'ตั้งจิต'],['ult',910,'กางโดม'],['ult',2010,'เขตพิทักษ์'],['ult',6830,'โดมสลาย']],
+  lucien: [['skill',350,'ยกคทา'],['skill',570,'พรแห่งนักบุญดำ'],['skill2',540,'เชื่อมพลัง'],['skill2',855,'รับภาระ'],['ult',1270,'กางปีก'],['ult',2480,'ปล่อยพลัง'],['ult',2950,'คลื่นฮีล'],['ult',3210,'ฮีลถึงเพื่อน']]
+};
+const video = document.querySelector('video');
+const select = document.querySelector('select');
+const speed = document.querySelector('#speed');
+const peak = document.querySelector('#peak');
+let hero = 'elira';
+function showPair() {
+  const [action, time] = shots[hero][select.selectedIndex];
+  document.querySelector('#still').innerHTML = ['before','after'].map((side,i) => {
+    const url = hero+'-'+action+'-'+time+'-'+side+'.jpg';
+    const label = (i ? 'หลังปรับ' : 'ก่อนปรับ')+' · '+time+' ms';
+    return '<figure><a href="'+url+'"><img src="'+url+'" alt="'+label+'"></a><figcaption>'+label+'</figcaption></figure>';
+  }).join('');
+}
+function jump(t) {
+  video.currentTime = t;
+  video.play();
+}
+function pick(id) {
+  hero = id;
+  for (const b of document.querySelectorAll('[data-hero]')) b.setAttribute('aria-pressed', String(b.dataset.hero === id));
+  if (video.getAttribute('src') !== id+'.mp4') video.src = id+'.mp4';
+  peak.textContent = id === 'elira' ? 'โดมสลาย' : 'คลื่นฮีล';
+  select.replaceChildren(...shots[id].map(([action, time, label]) => new Option(label+' · '+time+' ms')));
+  select.selectedIndex = 6;
+  showPair();
+}
+for (const b of document.querySelectorAll('[data-hero]')) b.onclick = () => pick(b.dataset.hero);
+for (const b of document.querySelectorAll('[data-start]')) b.onclick = () => jump(Number(b.dataset.start));
+peak.onclick = () => jump(hero === 'elira' ? 9.65 : 5.58);
+speed.onclick = () => {
+  video.defaultPlaybackRate = video.playbackRate = video.playbackRate === 1 ? .5 : 1;
+  speed.setAttribute('aria-pressed', String(video.playbackRate === .5));
+};
+select.onchange = showPair;
+pick(hero);
+</script>
+</html>

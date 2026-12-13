@@ -141,8 +141,8 @@ describe('Lucien Valthorne (3★ Healer) — The Black Saint', () => {
     expect(FX['lu-ult-release'].at).toBe('self');
     const wave = FX['lu-ult-wave'];
     expect([wave.at, wave.perHit, wave.attach]).toEqual(['self', undefined, false]);
-    // the wave waits for BurdenRelease's peak (frame 6)
-    expect(wave.delayMs).toBe(5 * FX['lu-ult-release'].frameMs);
+    // the wave waits for BurdenRelease's peak (frame 10)
+    expect(wave.delayMs).toBe(9 * FX['lu-ult-release'].frameMs);
     const ally = FX['lu-ult-ally-release'];
     expect(ally.file).toBe(FX['lu-ult-release'].file);
     expect([ally.at, ally.perHit, ally.exceptPrimary, ally.delayMs]).toEqual(['target', 'all', true, wave.delayMs]);
