@@ -216,7 +216,7 @@ export class SpriteLabComponent implements OnDestroy {
 
   private enginePlayback(skill: SkillDefinition): boolean {
     const statusFx = this.sheet()?.statusFx;
-    return this.engineReview || skill.repeat?.retarget === 'RANDOM' || skill.action?.type === 'STATIONARY' || skill.movement?.type === 'DASH_PATH'
+    return this.engineReview || (skill.target === 'SELF' && skill.effects.some(e => e.type === 'APPLY_STATUS')) || skill.repeat?.retarget === 'RANDOM' || skill.action?.type === 'STATIONARY' || skill.movement?.type === 'DASH_PATH'
       || usesTrainingAllies(skill) || skill.effects.some(e => e.type === 'FIELD'
         || (e.type === 'APPLY_STATUS' && !!statusFx?.[e.status]))
       || (skill.delivery === 'PROJECTILE' && skill.effects.some(e => e.type === 'DAMAGE' && e.area !== 'SINGLE'));

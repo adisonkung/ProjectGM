@@ -75,6 +75,23 @@ describe('generic status-owned visual lifecycle', () => {
     expect(s.shown.size).toBe(0);
   });
 
+  it('keeps Han’s stone cues across refresh and removes both when their actual statuses disappear', () => {
+    const iron: StatusFxInstance = { source: 1, target: 1, status: 'iron_body', sprite: 'hero-han.png', at: { r: 1, c: 5 } };
+    const mountain = { ...iron, status: 'unshakable_mountain' };
+    const s = scene();
+    s.playback.sync([iron, mountain], 0);
+    const ids = [...s.shown.keys()];
+    expect([...s.shown.values()].map(f => f.name)).toEqual(['hn-s2-aura', 'hn-ult-aura']);
+    s.playback.sync([iron, mountain], 5.9);
+    s.playback.sync([iron, mountain], 10);
+    expect([...s.shown.keys()]).toEqual(ids); // refresh never duplicates or restarts the orbit
+    for (const name of ['hn-s2-aura', 'hn-ult-aura']) expect(fxPoseAt(FX[name], 100, true).visible).toBeTrue();
+    s.playback.sync([mountain], 11);
+    expect([...s.shown.values()].map(f => f.name)).toEqual(['hn-ult-aura']);
+    s.playback.sync([], 12);
+    expect(s.shown.size).toBe(0);
+  });
+
   it('uses the actual caster metadata; rejected/missing statuses and other casters never show Sylvara roots', () => {
     const s = scene();
     s.playback.sync([{ ...root, sprite: 'hero-mirelle.png' }, { ...root, status: 'chill' }], 0);

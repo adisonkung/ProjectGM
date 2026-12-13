@@ -235,3 +235,15 @@ describe('Hollow Requiem actual-engine sync', () => {
     expect(groundFxCell({...d,w:900,h:1}, {r:2,c:1}, {r:0,c:0}, true)).toEqual({r:2,c:-.5});
   });
 });
+
+
+describe('Han status duration in actual-engine review', () => {
+  for (const [slot, status] of [['skill2', 'iron_body'], ['ult', 'unshakable_mountain']] as const) {
+    it(`${slot} includes the entire six-second buff and its expiry without inventing damage`, () => {
+      const review = skillReview('han', slot, {r: 1, c: 5}, [{id: 2, pos: {r: 1, c: 8}}]);
+      expect(review.samples.some(s => s.t > 5.9 && s.statuses[1].some(b => b.id === status))).toBeTrue();
+      expect(review.samples.at(-1)!.statuses[1].some(b => b.id === status)).toBeFalse();
+      expect(review.samples.flatMap(s => s.events).filter(e => e.type === 'damage')).toEqual([]);
+    });
+  }
+});

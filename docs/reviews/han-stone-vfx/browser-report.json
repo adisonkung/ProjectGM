@@ -1,0 +1,86 @@
+{
+  "viewport": "1440x1000 DPR2",
+  "errors": [],
+  "captures": [
+    {
+      "name": "s2-rocks",
+      "seconds": 2,
+      "pixi": true,
+      "fx": [
+        "hn-s2-aura"
+      ],
+      "statuses": [
+        "iron_body"
+      ]
+    },
+    {
+      "name": "s2-late",
+      "seconds": 5.9,
+      "pixi": true,
+      "fx": [
+        "hn-s2-aura"
+      ],
+      "statuses": [
+        "iron_body"
+      ]
+    },
+    {
+      "name": "s2-ended",
+      "seconds": 6.65,
+      "pixi": true,
+      "fx": [],
+      "statuses": []
+    },
+    {
+      "name": "ult-main",
+      "seconds": 1.3,
+      "pixi": true,
+      "fx": [
+        "hn-ult-aura",
+        "hn-ult-taunt",
+        "hn-ult-taunt",
+        "hn-ult-mountain",
+        "hn-ult-pulse"
+      ],
+      "statuses": [
+        "unshakable_mountain"
+      ]
+    },
+    {
+      "name": "ult-guard",
+      "seconds": 2.4,
+      "pixi": true,
+      "fx": [
+        "hn-ult-aura"
+      ],
+      "statuses": [
+        "unshakable_mountain"
+      ]
+    },
+    {
+      "name": "ult-late",
+      "seconds": 6.5,
+      "pixi": true,
+      "fx": [
+        "hn-ult-aura"
+      ],
+      "statuses": [
+        "unshakable_mountain"
+      ]
+    },
+    {
+      "name": "ult-ended",
+      "seconds": 7.15,
+      "pixi": true,
+      "fx": [],
+      "statuses": []
+    },
+    {
+      "name": "cancelled",
+      "seconds": 0.1,
+      "pixi": true,
+      "fx": [],
+      "statuses": []
+    }
+  ]
+}

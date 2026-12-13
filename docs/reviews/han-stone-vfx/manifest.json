@@ -1,0 +1,32 @@
+{
+  "source": "assets/generated/han-stone/spirit-mountain.png",
+  "s2": {
+    "cell": [
+      220,
+      240
+    ],
+    "pivot": [
+      110,
+      208
+    ],
+    "frames": 32,
+    "frameMs": 50,
+    "lifetime": "iron_body status"
+  },
+  "ultimate": {
+    "cell": [
+      384,
+      384
+    ],
+    "pivot": [
+      192,
+      300
+    ],
+    "riseFrames": 20,
+    "riseFrameMs": 50,
+    "wardFrames": 12,
+    "wardFrameMs": 90,
+    "wardDelayMs": 650,
+    "lifetime": "unshakable_mountain status"
+  }
+}

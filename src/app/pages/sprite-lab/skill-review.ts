@@ -97,8 +97,9 @@ export function skillReview(heroId: string, slot: SkillKind, casterCell: Cell, t
     if (effect.type === 'SHIELD') return effect.duration;
     return 0;
   }));
+  const statusDuration = Math.max(0, ...skill.effects.filter(e => e.type === 'APPLY_STATUS').map(e => e.duration ?? STATUS_EFFECTS[e.status]?.duration ?? 0));
   const timing = animTiming(hero.sprite, slot);
-  const seconds = Math.max(timing.total + 1, timing.hit + Math.max(4.2, fieldDuration + 1.2, protectionDuration + .35));
+  const seconds = Math.max(timing.total + 1, timing.hit + Math.max(4.2, fieldDuration + 1.2, protectionDuration + .35, statusDuration + 1.2));
   for (let i = 0; i < Math.ceil(seconds / 0.05); i++) { freeze(); engine.step(0.05); snapshot(); }
   return { ids, samples };
 }
