@@ -4,9 +4,9 @@
 
 Branch `wip/codex-jadecrest-vfx` starts at confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. The previous Aegis presentation branch is separate.
 
-- All three Jadecrest tiers share the new effects. Stomp charges both paws, Pounce uses distinct targeting and landing effects, and Roar releases a spectral tiger from the muzzle. The supplied actor and combat rules are unchanged.
-- [Desktop comparison, clip and rebuild notes](reviews/jadecrest/README.md). The offline bake produces 13 strips with 386 frames. Runtime assets grow by 6,758,813 bytes. The unrelated Forest Oblivion loop is preserved.
-- Regression coverage checks the mirrored Stomp footprint, ground and paw layers, warning loop, flight timing, landing alignment and mouth charge.
+- All three Jadecrest tiers share the new effects. Stomp charges both paws, Pounce restores the original crystal burst with wider ground waves and Roar sends five open rings from the muzzle. The supplied actor and combat rules are unchanged.
+- [Desktop comparison, clip and rebuild notes](reviews/jadecrest/README.md). The offline bake produces 13 strips with 414 frames. Runtime assets grow by 6,428,635 bytes over the master base. The unrelated Forest Oblivion loop is preserved.
+- Regression coverage checks the mirrored Stomp footprint, ground and paw layers, warning loop, flight timing, landing alignment and mouth charge. App and spec typechecks and all 1,340 Karma tests passed.
 
 ## Yue Zheng painted rework — Claude, 2026-12-09
 

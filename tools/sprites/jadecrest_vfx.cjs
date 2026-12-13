@@ -1,5 +1,5 @@
 // node tools/sprites/jadecrest_vfx.cjs  (offline build dependency @napi-rs/canvas 0.1.100)
-const { createCanvas } = require('@napi-rs/canvas');
+const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { writeFileSync } = require('node:fs');
 const { sin, cos, PI } = Math;
 const tau = 2 * PI;
@@ -121,9 +121,6 @@ function fragments(t,count=102) {
       }
     });
   }
-}
-function sides(draw) {
-  for(const s of [-1,1]) local(0,0,0,1,()=>{c.scale(s,1);draw(s)});
 }
 function crescent(x,y,rx,ry,start,span,width,color,light=pale) {
   const pts=[];
@@ -293,170 +290,143 @@ bake('s2-trail',320,170,24,t=>{
     leaf(300-282*p,83+57*sin(4*p+i),4+rand(i+2)*6,1.3+p*3,sin(p*PI),i%3===0);
   }
 });
-function petal(x,y,len,w,a,life,front) {
-  local(x,y,a,life,()=>{
-    c.beginPath();c.moveTo(0,0);
-    c.bezierCurveTo(-w,-len*.35,-w*.52,-len*.59,0,-len);
-    c.bezierCurveTo(w*.68,-len*.56,w*.84,-len*.31,0,0);
-    paint(gradient(0,0,0,-len,front?['#0ae3d400','#0fffb996','#bcffebcc']:['#008479cc','#19d8b6','#c3ffdf']),ivory,1.6);
-    c.beginPath();c.moveTo(0,-len);c.quadraticCurveTo(-w*.1,-len*.52,0,0);c.quadraticCurveTo(-w*.74,-len*.48,0,-len);
-    paint('#fffbec70');
-    jewel(0,-len*.72,Math.min(11,w*.29));
-    star(0,-len,w*.2,ivory);
-  });
+
+// The two painted source strips are the original 480 x 360 landing frames
+// from 05fd4b1e. Blend at bake time so the two layers stay in registration.
+function paintedImpact(strip,t) {
+  const frame=7*(1-(1-t)**1.46);
+  const i=Math.floor(frame),mix=frame-i,alpha=c.globalAlpha;
+  c.save();
+  c.globalCompositeOperation='lighter';
+  for(const [index,weight] of [[i,1-mix],[i+1,mix]]) {
+    if(weight<=0) continue;
+    c.globalAlpha=alpha*weight*sat((1-t)*5);
+    c.drawImage(strip,index*480,0,480,360,0,0,480,360);
+  }
+  c.restore();
 }
-bake('s2-land',448,336,28,t=>{
-  const bloom=ease(t*4.1),fade=sat((1-t)*2.45);
-  local(224,242,0,fade,()=>{
-    glow(0,-26,220,110,deep);
-    for(let i=-5;i<=5;i++) {
-      const p=ease((t-.014*Math.abs(i))*5);
-      if(p===0)continue;
-      const a=i*(.145+.13*bloom+.029*t);
-      const h=(i%2===0?195:146)*p*(1-.41*t*t);
-      petal(i*3,-9,h,52*p,a,1,false);
-      glow(h*sin(a),-h*cos(a),25,39,jade,.74);
-    }
-    glow(0,-8,202,59,pale);
-  });
-});
-bake('s2-rim',448,336,28,t=>{
-  const k=ease(t*5),fade=sat(2.3*(1-t));
-  local(224,242,0,fade,()=>{
-    sides(()=>{
-      for(let i=0;i<4;i++) {
-        petal(18+i*16,28+26*k,10+k*(122-16*i)*(1-t*.53),k*26,.78+i*.19,.86,true);
+
+// Fast shards leave the paw print first. The smaller grit falls back later.
+// Most of the fragments stay at the sides so the legs remain visible.
+function ejecta(t,front) {
+  for(let i=0;i<(front?28:54);i++) {
+    const n=front?i+84:i;
+    const u=sat((t-rand(n)*.06)*(.99+.76*rand(n+52)));
+    const side=rand(n+231)>.5?1:-1;
+    const x=side*(24+rand(n+11)*50+(1-(1-u)**2)*(47+103*rand(n+14)));
+    const h=front?16+47*rand(n+8):44+115*rand(n+8);
+    const y=(front?26:-9)+rand(n+27)*24-4*u*(1-u)*h;
+    const life=sat(11*u)*sat(4*(1-u));
+    const r=(.9+rand(n+1)*3.5)*(1-.48*u);
+    local(x,y,side*(.25+rand(n+19)+u*3*rand(n+53)),life,()=>{
+      if(i%4===0) {
+        const w=1.5*r, l=4*r;
+        poly([[0,-l],[w,-r],[.46*w,l],[-w,r]],'#00504a',ivory,.6);
+        poly([[0,-l],[w,-r],[0,.8*l]],jade);
+        poly([[0,-l],[-w,r],[0,0]],pale);
+        star(0,-l,r*.88,ivory);
+      } else {
+        glow(0,0,r*3,r*5,i%3?gold:jade);
+        diamond(r*.49,r*(1+4*(1-u)),i%3?ivory:pale);
       }
     });
-    glow(0,26,215,30,'#34ffc6',.9);
-    glow(0,15,155,53,ivory,1-k);
-    local(0,6,0,.84,()=>{c.scale(1.19,.75);fragments(t,42)});
-    for(let i=0;i<28;i++){
-      const d=2*rand(i)-1,f=sat(t*(1+.7*rand(i+22)));
-      leaf(195*d*ease(f),12-4*f*(1-f)*(45+142*rand(i+16)),10,f*PI*2+i,sin(PI*f),i%3===0);
-    }
+  }
+}
+
+async function landing() {
+  const [land,rim]=await Promise.all(['landing','rim'].map(n=>loadImage(__dirname+'/jadecrest/'+n+'.png')));
+  bake('s2-land',480,360,32,t=>{
+    const fade=sat(2.2*(1-t));
+    // Echo the painted blast past both shoulders, where the actor would
+    // otherwise mask the crystal fans. Keep the original footprint centred.
+    for(const side of [-1,1]) local(240+side*77,258,0,.74*ease(t*9),()=>{
+      c.scale(side*.88,.87);
+      c.translate(-240,-258);
+      paintedImpact(land,sat((t-.055)*1.07));
+    });
+    paintedImpact(land,t);
+    // Feather the rear plate into the ground light at the original split.
+    // The matching front plate is composited above the actor in the game.
+    c.save();
+    c.globalCompositeOperation='destination-in';
+    c.fillStyle=gradient(0,226,0,259,['#ffffff','#ffffff99','#ffffff00']);
+    c.fillRect(0,0,480,360);
+    c.restore();
+    glow(240,253,229,55,'#36ffc3',fade*.69);
+    glow(240,256,163,22,ivory,fade*.68);
+    local(240,258,0,fade,()=>ejecta(t,false));
   });
-});
-bake('s2-ripple',400,180,24,t=>{
-  for(let i=0;i<3;i++){
-    const u=(t-i*.09)*1.26;
-    if(u<0||u>=1) continue;
-    const r=21+172*ease(u);
-    local(200,90,0,(1-u)**1.25,()=>{
-      c.scale(1,.4);
-      ring(0,0,r,r,i===1?ivory:pale,5);
-      ring(0,0,r-6,r-6,jade,3);
-      for(let j=0;j<8;j++)local(0,0,t+j*PI/4,1,()=>jewel(r-13,0,9,PI/2));
+  bake('s2-rim',480,360,32,t=>{
+    paintedImpact(rim,t);
+    local(240,258,0,sat((1-t)*3),()=>{
+      glow(0,2,196,44,jade,.32*(1-t));
+      glow(0,3,148,19,ivory,.7*(1-t)**2);
+      glow(0,-4,117,72,pale,(1-sat(t*3.2))**2);
+      ejecta(t,true);
+    });
+  });
+}
+
+// A low pressure front sweeps across the stone and dissolves into two wakes.
+bake('s2-ripple',432,184,32,t=>{
+  for(let i=0;i<2;i++) {
+    const u=(t-.125*i)*1.17;
+    if(u<0 || u>=1) continue;
+    const r=46+156*(1-(1-u)**2.35);
+    local(216,92,0,(1-u)**1.35,()=>{
+      c.scale(1,.35);
+      ring(0,0,r,r,'#00cc8860',22*(1-u));
+      ring(0,0,r,r,i?ivory:pale,3.5*(1-u));
+      for(let j=0;j<3;j++){
+        const a=j*tau/3+u*1.6+i;
+        crescent(0,0,r-5,r-5,a,1.94,7*(1-u),jade);
+        crescent(0,0,r+6,r+6,a+.5,1.62,2,gold,ivory);
+      }
     });
   }
 });
 
-// S3. The roaring guardian is drawn from paired halves. Its lower jaw opens
-// independently as the sound front passes through the spectral mane.
-function tiger(t) {
-  const mouth=ease(t*6)*(1-sat((t-.42)*2.2)),ink='#012f37',edge='#6affc8';
-  glow(0,0,150,140,deep);
-  for(let i=0;i<3;i++) {
-    const a=t*3+i*tau/3;
-    crescent(0,0,108,103,a,2.06,3,gold,ivory);
-    crescent(0,0,117,112,a+.7,1.6,6,jade);
-  }
-  sides(()=>{
-    for(let i=0;i<9;i++){
-      const a=-.9+i*.25+.04*sin(i+t*9);
-      local(0,0,a,1,()=>{
-        const d=123+14*cos(i*3+t*10);
-        feather(53,0,d-53,31,37,jade,i%3?jade:ivory);
-      });
-    }
-    c.beginPath();c.moveTo(37,-61);
-    c.bezierCurveTo(77,-115,111,-91,74,-28);
-    c.closePath();paint(ink,ivory,3);
-    poly([[51,-62],[80,-80],[69,-42]],gold);
-    poly([[47,-65],[75,-76],[66,-39]],deep);
-  });
-  // Broad cheek ruffs, dark eye sockets and white-gold brows.
-  const top=gradient(0,-90,0,60,[pale,'#2ed8a3','#006465',ink]);
-  sides(()=>{
-    poly([[0,-86],[51,-70],[75,-39],[78,-19],[105,-31],[84,3],[103,8],[68,27],[74,44],[37,58],[0,77]],top,edge,2);
-    poly([[0,-73],[41,-64],[18,-59],[6,-33],[0,-20]],ink);
-    poly([[0,-54],[47,-58],[14,-44],[0,-20]],ink);
-    poly([[13,-26],[38,-46],[77,-55],[60,-37],[31,-29],[16,-14]],pale);
-    poly([[11,-13],[29,-30],[67,-38],[43,-15],[24,-6],[18,6]],ink);
-    poly([[19,-17],[52,-29],[35,-14],[24,-13]],gold,ivory,1.4);
-    glow(34,-21,28,11,gold,.91);
-    poly([[20,-17],[48,-26],[34,-17]],'#ffffff');
-    poly([[83,-25],[46,-1],[28,1],[57,-6]],ink);
-    poly([[79,-9],[53,16],[27,23],[46,10]],ink);
-    poly([[89,9],[49,37],[36,49],[46,25]],pale);
-    poly([[13,-10],[15,6],[26,13],[9,18]],ivory);
-    star(37,-21,4,ivory);
-  });
-  sides(()=>{
-    poly([[0,-71],[29,-74],[49,-83],[32,-62],[0,-47]],'#035448',gold,1.5);
-    poly([[0,-67],[34,-72],[19,-62],[0,-57]],ivory);
-    glow(34,-21,40,15,gold,.46);
-    glow(50,27,38,28,jade,.48);
-  });
-  jewel(0,-66,24);
-  local(0,17,0,1,()=>{
-    c.scale(1,.58+.46*mouth);
-    c.beginPath();c.moveTo(-39,3);
-    c.bezierCurveTo(-38,98,38,98,39,3);
-    c.quadraticCurveTo(0,-28,-39,3);
-    paint('#012730',ivory,3.5);
-    glow(0,48,27,21,jade,.8);
-    sides(()=>{
-      poly([[13,64],[24,37],[25,55]],ivory);
-      poly([[2,66],[9,56],[12,65]],pale);
+// Roar. Each wave is an open elliptical shell travelling away from the
+// muzzle. Light skims its leading edge as the trailing side dissipates.
+function pressureWave(u,index) {
+  const travel=1-(1-u)**1.45;
+  const h=24+174*(1-(1-u)**1.68),w=h*.43;
+  const power=sat((1-u)*2.48)*(.96-index*.055);
+  const rotation=1.3*u+.98*index;
+  local(15+344*travel,51*travel,-.12,power,()=>{
+    // Soft refraction inside the ring with a transparent centre.
+    local(0,0,0,1,()=>{
+      c.scale(w,h);
+      const aura=c.createRadialGradient(0,0,0,0,0,1.18);
+      for(const [at,color] of [[0,'#007e7900'],[.57,'#009d8014'],[.78,'#00877e68'],[.94,'#42ffbeab'],[1,'#b2ffda89'],[1.18,'#29ffc200']]) {
+        aura.addColorStop(at,color);
+      }
+      c.fillStyle=aura;c.fillRect(-1.18,-1.18,2.36,2.36);
     });
+    ring(0,0,w,h,'#aaffdfad',1.8);
+    const k=sat(h/104);
+    crescent(-2,0,w,h,-1.98,3.96,12*k,'#00d29c');
+    crescent(3,0,w,h,-1.67,3.34,4.4*k,jade);
+    crescent(-6,0,w*.91,h*.9,-1.6,3.12,2.1*k,gold,ivory);
+    for(let i=0;i<3;i++){
+      const a=rotation+i*tau/3;
+      crescent(0,0,w*.98,h*.98,a,1.84,3.5*k,jade);
+      crescent(0,0,w*1.055,h*1.055,a-.47,1.52,1.65*k,gold,ivory);
+      const b=a+.74;
+      glow(w*cos(b),h*sin(b),13*k,21*k,pale,.85);
+    }
   });
-  sides(()=>{
-    c.beginPath();c.moveTo(0,10);
-    c.bezierCurveTo(24,-8,57,6,40,30);
-    c.quadraticCurveTo(21,22,0,27);
-    paint(gradient(0,4,0,31,[pale,'#58ebbd','#039b84']),pale,1.5);
-    poly([[17,26],[33,24],[29,42],[17,56],[21,38]],'#ffffff',gold,1);
-    poly([[1,27],[13,27],[8,36]],ivory);
-    for(let i=0;i<3;i++)crescent(70,39+i*9,36+i*4,24,3.6,2.2,1.5,ivory);
-  });
-  poly([[-19,6],[-12,2],[0,5],[12,2],[19,6],[0,22]],ink,ivory,1.5);
-  star(0,-66,8,ivory);
 }
-bake('s3-wave',520,396,36,t=>{
-  const power=sat((1-t)*2.75),reach=ease(t*3.4);
-  local(64,157,0,power,()=>{
-    glow(22,0,82,77,jade,.88);
-    glow(20,0,52,42,pale);
-    for(let i=0;i<16;i++){
-      const d=reach*(225+115*rand(i));
-      const y=(i/15-.4)*d*.78;
-      feather(0,0,d,y,(i%2?1:-1)*(30+10*sin(i+9*t)),i%4?jade:gold,pale);
+bake('s3-wave',512,464,48,t=>{
+  const fade=sat((1-t)*3);
+  local(49,182,0,fade,()=>{
+    for(let i=0;i<5;i++){
+      const u=(t-i*.11)/.56;
+      if(u>=0 && u<1)pressureWave(u,i);
     }
-    for(let i=0;i<4;i++){
-      const f=sat((t-i*.105)*1.51);
-      if(!f || f===1)continue;
-      const w=22+57*f,h=40+140*ease(f);
-      local(24+326*ease(f),49*f,0,(1-f**2),()=>{
-        ring(0,0,w,h,'#11efb070',5);
-        crescent(0,0,w,h,-1.9,3.8,13,jade);
-        crescent(9,0,w,h,-1.75,3.5,3,gold,ivory);
-        for(let j=0;j<13;j++){
-          const a=rand(j+39)*tau+t*1.8;
-          star(w*cos(a),h*sin(a),2+rand(j)*5,ivory);
-        }
-      });
-    }
-    for(let i=0;i<68;i++){
-      const f=sat((t-.16*rand(i))*1.38);
-      leaf(15+410*ease(f),(.5-rand(i+31))*310*f+51*f,4+5*rand(i+21),i+7*f,sin(f*PI),i%2===0);
-    }
-    const k=ease(t*4.8);
-    local(12+196*k+53*t,57*k,0,sat(t*12)*sat((.84-t)*3.6)*.91,()=>{
-      const scale=.25+.87*k+.19*t;
-      c.scale(scale,scale);
-      tiger(t);
-    });
-    flash(0,0,sat(t*3.5),59);
+    const pulse=1-sat((t-.41)*3.5);
+    glow(12,0,58,55,jade,.9*pulse);
+    glow(9,0,33,33,pale,pulse);
   });
 });
+landing().catch(error=>{console.error(error);process.exitCode=1});

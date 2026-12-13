@@ -88,9 +88,16 @@ describe('Jadecrest Guardian integration',()=>{
     expect(fxPoseAt(FX['jc-s2-trail'],1.8,false,trail).done).toBeTrue();
     for(const name of binding.activate!) {
       expect(fxLength(FX[name])).toBeCloseTo(.8);
+      expect(FX[name].frameMs).toBeLessThanOrEqual(25);
       expect(FX[name].attach).toBeFalse();
       expect(FX[name].dy).toBe(27.25);
     }
+    // The two halves of the painted impact meet along source row 258.
+    const land=FX['jc-s2-land'],rim=FX['jc-s2-rim'];
+    expect(land.pivot![1]*land.h).toBeCloseTo(258);
+    expect(land.fitCells).toBe(rim.fitCells);
+    expect(land.layer).toBe('under');
+    expect(rim.layer).not.toBe('under');
   });
   it('follows the raised paws and draws the pearl up to the roar on the cast clock',()=>{
     const fx=SHEETS['enemy-jadecrest-guardian.png'].monsterFx!;
@@ -103,7 +110,12 @@ describe('Jadecrest Guardian integration',()=>{
     const charge=FX['jc-s3-charge'],track=fx['roar'].tracks!['jc-s3-charge'];
     expect(fxPoseAt(charge,1.55,false,track).dy!).toBeLessThan(fxPoseAt(charge,1,false,track).dy!);
     expect(fxPoseAt(charge,1.6,false,track).done).toBeTrue();
-    expect(FX['jc-s3-wave'].anchor).toBe('mouth');
+    const wave=FX['jc-s3-wave'];
+    expect(wave.anchor).toBe('mouth');
+    expect(fxLength(wave)).toBeCloseTo(1.08);
+    expect(wave.frameMs).toBeLessThanOrEqual(25);
+    expect(wave.pivot![0]*wave.w).toBeCloseTo(49);
+    expect(wave.pivot![1]*wave.h).toBeCloseTo(182);
   });
   it('commits a free full-body destination, travels for 0.6 seconds, and damages only on landing',()=>{
     const s=duel('jadecrest_pounce');
