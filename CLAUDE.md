@@ -43,6 +43,13 @@ Angular 19, standalone components, signals. เอกสารออกแบบ
 - S2 วงเล็งเป้าหมายใช้ลูปแยกจากคลื่นตอนลงพื้น ช่วงกระโดด 600 ms มีแสงตามตัว 24 เฟรม ตอนลงใช้ภาพผลึกและขอบรอยแตกต้นฉบับจาก `tools/sprites/jadecrest/` ผสมเป็น 32 เฟรมพร้อมสะเก็ดและคลื่นกระแทก 800 ms
 - S3 ลูกแก้ว 48 เฟรมลอยตามปากก่อนปล่อยคลื่นเสียง 5 วง รวม 48 เฟรมใน 1.08 วินาที ใช้ `node tools/sprites/jadecrest_vfx.cjs` แล้ว `npm run sprites:optimize` ดู[ภาพเทียบและคลิปในสนาม](docs/reviews/jadecrest/README.md)
 
+## Solar Oculus · ดวงเนตรสุริยคราส — Codex, 2026-12-13
+
+- คงจุดยิงที่ดวงตา ขนาดบอส ตราบนพื้น และความหนาลำแสงเดิม เพิ่มวงแสงวิ่งเข้าแกนตา 60 เฟรมกับสุริยคราสหลังบอส 48 เฟรม จังหวะปล่อยแสงยึดเวลาเกมเดิมใน `solar-presentation.ts`
+- สร้างภาพด้วย `node tools/sprites/solar_vfx.cjs` หลังทำตัวบอส แล้วรัน `npm run sprites:optimize` และเก็บ `fx-fo-p2-loop` ตามเดิม ต้นฉบับสี่แถบเก็บใน `tools/sprites/solar/`
+- สร้างเสียงด้วย `python3 tools/audio/solar_sfx.py` เสียงมาจาก event จริงของเกม หนึ่งเสียงต่อระลอกแม้โดนทั้งทีม เมื่อ Break ให้เฟดเสียงที่ค้างแล้วเล่นเสียงแกนแตก ผ่านการตั้งค่าเสียงเดิม
+- ไม่มีการเปลี่ยนค่าต่อสู้ การเลือกเป้า หรือคูลดาวน์
+
 ## Darker Echo shadows + dark-flame aura — Claude, 2026-12-11
 
 User: Skill Trial Echo clones should look darker and fiercer, with a new dark shadow aura.

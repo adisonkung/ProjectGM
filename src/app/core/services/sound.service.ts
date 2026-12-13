@@ -1,8 +1,15 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
 
+/** Encounter stems built by tools/audio/solar_sfx.py. Only UI sounds are data-sfx overrides. */
+const SOLAR_MIX = {
+  'solar-bolt': .42, 'solar-charge': .40, 'solar-mark': .49, 'solar-seal': .91,
+  'solar-focus': .41, 'solar-beam': .74, 'solar-eclipse': .46, 'solar-judgement': .98, 'solar-break': .8,
+};
+export type SolarSound = keyof typeof SOLAR_MIX;
+export const SOLAR_SOUNDS = Object.keys(SOLAR_MIX) as SolarSound[];
 /** the basic sounds in public/sfx (built by tools/audio/build_ui_sfx.sh) */
-export type SoundName = 'tap' | 'open' | 'close' | 'levelup' | 'summon' | 'tower-warp';
+export type SoundName = SolarSound | 'tap' | 'open' | 'close' | 'levelup' | 'summon' | 'tower-warp';
 export const SOUND_NAMES: readonly SoundName[] = ['tap', 'open', 'close', 'levelup', 'summon'];
 
 export interface SoundSettings {
@@ -16,9 +23,9 @@ export const DEFAULT_SOUND: SoundSettings = { enabled: true, volume: 0.7 };
 const KEY = 'eldervane-sound';
 
 /** level of each sound under the master volume (taps are heard many times a minute) */
-const MIX: Record<SoundName, number> = { tap: 0.55, open: 0.7, close: 0.65, levelup: 0.9, summon: 1, 'tower-warp': 1 };
+const MIX: Record<SoundName, number> = { ...SOLAR_MIX, tap: 0.55, open: 0.7, close: 0.65, levelup: 0.9, summon: 1, 'tower-warp': 1 };
 /** the same sound again sooner than this is dropped (a double click, two dialogs at once) */
-const MIN_GAP_MS: Record<SoundName, number> = { tap: 45, open: 120, close: 120, levelup: 300, summon: 800, 'tower-warp': 800 };
+const MIN_GAP_MS: Partial<Record<SoundName, number>> = { tap: 45, open: 120, close: 120, levelup: 300, summon: 800, 'tower-warp': 800 };
 
 /** clicks on these play a tap, unless the element (or a parent) sets data-sfx="none" or another sound name */
 const TAPPABLE = 'button, a[href], [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"], select, summary';
@@ -71,25 +78,25 @@ export class SoundService {
     this.store({ ...this.state(), volume: Math.min(1, Math.max(0, v)) });
   }
 
-  /** Pre-decode short cues for a transition without blocking the UI. */
+  /** Pre-decode short cues (a transition or the current encounter) without blocking the UI. */
   preload(names: readonly SoundName[]): void {
     if (!this.enabled() || !this.volume() || !this.context()) return;
     for (const name of names) void this.buffer(name);
   }
 
   /** play a sound now (silently skipped when off, at zero volume, or when audio is unavailable) */
-  play(name: SoundName): void {
+  play(name: SoundName, signal?: AbortSignal): void {
     const s = this.state();
     if (!s.enabled || s.volume <= 0) return;
     const now = performance.now();
-    if (now - (this.last.get(name) ?? -Infinity) < MIN_GAP_MS[name]) return;
+    if (now - (this.last.get(name) ?? -Infinity) < (MIN_GAP_MS[name] ?? 40)) return;
     this.last.set(name, now);
     const ctx = this.context();
     if (!ctx || !this.master) return;
     if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
     const master = this.master;
     void this.buffer(name).then(buf => {
-      if (!buf || !this.enabled()) return;
+      if (!buf || signal?.aborted || !this.enabled()) return;
       // Do not start the swoosh on the loading screen after a slow first download.
       if (name === 'tower-warp' && performance.now() - now > 250) return;
       const src = ctx.createBufferSource();
@@ -98,6 +105,14 @@ export class SoundService {
       src.buffer = buf;
       src.connect(gain).connect(master);
       src.start();
+      if (signal) {
+        const fade = () => {
+          gain.gain.setTargetAtTime(0, ctx.currentTime, .014);
+          src.stop(ctx.currentTime + .08);
+        };
+        signal.addEventListener('abort', fade, { once: true });
+        src.onended = () => signal.removeEventListener('abort', fade);
+      }
     });
   }
 

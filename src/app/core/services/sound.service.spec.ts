@@ -25,6 +25,8 @@ describe('SoundService', () => {
     localStorage.setItem(KEY, JSON.stringify({ enabled: false, volume: 1 }));
     const spy = spyOn(window, 'AudioContext' as never).and.callThrough();
     const s = TestBed.inject(SoundService);
+    s.preload(['solar-beam']);
+    s.play('solar-beam');
     s.play('tap');
     s.play('summon');
     expect(spy).not.toHaveBeenCalled();
