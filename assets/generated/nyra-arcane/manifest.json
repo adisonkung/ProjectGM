@@ -1,0 +1,59 @@
+{
+  "source": "ImageGen transparent plates; deterministic Pillow assembly",
+  "sheets": {
+    "s2-stones": {
+      "frames": 18,
+      "width": 384,
+      "height": 320,
+      "pivot": [
+        192,
+        250
+      ]
+    },
+    "ult-circle": {
+      "frames": 16,
+      "width": 256,
+      "height": 128,
+      "pivot": [
+        128,
+        68
+      ]
+    },
+    "ult-aura-back": {
+      "frames": 16,
+      "width": 200,
+      "height": 240,
+      "pivot": [
+        100,
+        210
+      ]
+    },
+    "ult-aura-front": {
+      "frames": 16,
+      "width": 200,
+      "height": 240,
+      "pivot": [
+        100,
+        210
+      ]
+    },
+    "ult-monolith": {
+      "frames": 13,
+      "width": 320,
+      "height": 720,
+      "pivot": [
+        160,
+        680
+      ]
+    },
+    "ult-shatter": {
+      "frames": 22,
+      "width": 384,
+      "height": 480,
+      "pivot": [
+        192,
+        420
+      ]
+    }
+  }
+}
