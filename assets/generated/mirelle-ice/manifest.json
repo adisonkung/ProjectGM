@@ -1,0 +1,42 @@
+{
+  "cell": [
+    512,
+    400
+  ],
+  "pivot": [
+    256,
+    288
+  ],
+  "sheets": [
+    {
+      "file": "fx-mirelle-s2-eruption.png",
+      "frames": 24,
+      "frameMs": 45,
+      "sha256": "d5f1fad0b9705525ce63f9141c9afa9b99ac53be3265c6d5da85e75b7f80ad65"
+    },
+    {
+      "file": "fx-mirelle-ult-rise.png",
+      "frames": 16,
+      "frameMs": 50,
+      "sha256": "5c73ef5be45fc8dab8396f90b44fe082c6f6967ce26fe9433b3af11e18901ada"
+    },
+    {
+      "file": "fx-mirelle-ult-domain.png",
+      "frames": 24,
+      "frameMs": 75,
+      "sha256": "24f461ef177ab2d15f24cf7140c518132f2562a9b3f7a21e0063fd9ac1709dd8"
+    },
+    {
+      "file": "fx-mirelle-ult-collapse.png",
+      "frames": 20,
+      "frameMs": 40,
+      "sha256": "e050b0a0315eab045b3a9171342e107c2bd97c03a8957b6744bc0973cb78fee9"
+    },
+    {
+      "file": "fx-mirelle-ult-frostfade.png",
+      "frames": 12,
+      "frameMs": 65,
+      "sha256": "52e175b06577aa99adc04dda4b8daaa8869888d2af3d7898f4c21c57b651b8a2"
+    }
+  ]
+}

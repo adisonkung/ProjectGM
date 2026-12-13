@@ -167,10 +167,10 @@ describe('Sprite lab engine-backed area/status review', () => {
   it('Ultimate field outlives the cast, then stops its loop and shows only a visual shatter at expiry', fakeAsync(() => {
     const lab = fixture.componentInstance;
     lab.play('ult');
-    tick(2000);
+    tick(2100);
     expect(lab.fx().some(f => f.name === 'mf-ult-field' && f.loop && f.managed)).toBeTrue();
     expect(lab.floats().some(f => f.kind === 'dmg')).toBeFalse(); // first pulse is later than cast activation
-    tick(2500);
+    tick(2400);
     expect(lab.fx().some(f => f.name === 'mf-ult-field')).toBeTrue();
     tick(3000);
     expect(lab.fx().some(f => f.name === 'mf-ult-field')).toBeFalse();
