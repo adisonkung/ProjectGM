@@ -147,8 +147,23 @@ describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
     }
   });
 
-  it('Kael Ult charge glow is additive light', () => {
-    expect(FX['kl-ult-charge'].blend).toBe('add');
+  it('loops the Kael sword glow twice over the hold, then clears both passes at the first slash trail', () => {
+    const back = FX['kl-ult-charge'], front = FX['kl-ult-orbit'];
+    expect(back.layer).toBe('under');
+    expect(front.layer).not.toBe('under');
+    for (const d of [back, front]) {
+      expect(d.blend).toBe('add');
+      expect(d.attach).toBeTrue();
+      expect(d.orient).toBe('flip');
+      expect(fxLength(d)).toBeCloseTo(.8 - .26 + FX['kl-ult-slash1'].delayMs! / 1000, 6);
+      expect(fxPoseAt(d, .601).done).toBeTrue();
+    }
+    expect(fxPoseAt(front, .089).visible).toBeFalse();
+    for (const t of [.091, .316]) expect(fxPoseAt(front, t).frame).toBe(0);
+    for (const t of [.314, .539]) expect(fxPoseAt(front, t).frame).toBe(front.frames - 1);
+    expect(fxPoseAt(front, .57).alpha).toBeGreaterThan(0);
+    expect(fxPoseAt(front, .57).alpha).toBeLessThan(1);
+    expect(fxPoseAt(back, .315).frame).toBeGreaterThan(fxPoseAt(back, .09).frame);
   });
 
   it('registers every Vaelric S2 visible floor at the actor feet, independent of facing and cell size', () => {

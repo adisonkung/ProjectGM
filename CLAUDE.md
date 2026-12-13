@@ -138,6 +138,12 @@ User iloveimg-compressed_37.zip: new painted Garrick sheets (the basic attack is
 - [Kael comparison](docs/reviews/bailong-kael-ult/kael-comparison.mp4) · The crossing of Ashen Rupture begins half a cell ahead and advances 16 atlas px per frame at 60 fps. The curved edges, flame wake and embers use normal blending for red contrast on grass. The charge and impact bindings stay as they were on the base branch.
 - Rebuild with `python3 tools/sprites/bailong_ult_vfx_bake.py` and `python3 tools/sprites/kael_ult_xwave.py`. Match the phase data in `sprites.ts` to the bake JSON before running `npm run sprites:optimize`.
 
+## Kael · Ashen Rupture charge — Codex, 2026-12-13
+
+- Run `python3 tools/sprites/kael_ult_charge.py` after any legacy `kael_ult.py` bake, then `npm run sprites:optimize`. The generator uses NumPy, Pillow and SciPy. Both additive layers follow the feet at 80 px per cell and mirror with the caster.
+- At 260 ms, `kl-ult-charge` raises two plumes behind Kael. They cross above his head and contract to the raised blade over 36 frames at 60 fps. At 350 ms, `kl-ult-orbit` moves embers past the boots and a glint up the sword. It cycles twice over the 450 ms hold (15 frames × 15 ms per cycle), then fades for 60 ms. Both layers finish at the first slash trail at 860 ms.
+- The actor, hit times and X wave are unchanged. See the [in-game comparison](docs/reviews/kael-charge/kael-charge.mp4) at normal and quarter speed.
+
 ## Kael painted rework + X-wave Ult — Claude, 2026-12-10
 
 User iloveimg-compressed_36.zip: new painted Kael sheets (basic_attack and kael_skill2 are the copies with the sword fixed in this session). Ult: charge → slash 1 with a slash trail → slash 2 releases an X-shaped energy wave rushing forward; Ult VFX bigger and faster.
@@ -146,6 +152,9 @@ User iloveimg-compressed_36.zip: new painted Kael sheets (basic_attack and kael_
 - **Timing:** idle 23 × 120 · run 32 × 30 (`cycles` 2) · hurt 14 × 32 · die 23 × 45 · basic hit 0.24 s (0.56 s) · S1 / S2 keep the old event times (S1 hit 0.50 s, 0.83 s; S2 hits 0.33 / 0.75 s, 1.17 s). The old S1 / S2 main slash VFX are unbound (the painted arcs replace them); the impacts stay.
 - **Ult (1.86 s):** raise → CHARGE_START 0.26 s, sword held 0.45 s → slash 1 STRIKE_START 0.80 s (`kl-ult-slash1` = the S1 ember arc ×1.4, add blend) → slash 2 (a full circle) → VFX_SPAWN + DAMAGE 1.40 s = `kl-ult-slam` + **`kl-ult-xwave`** → RECOVERY 1.56 s. Kit `travel` 7 → 12 cells / s (damage and area unchanged). Charge VFX ×1.3 and 20 ms frames; impact ×1.25.
 - **X wave:** `python3 tools/sprites/kael_ult_xwave.py` draws two crossed ember crescents in code (white-hot core, gold, ember glow, blood halo, speed streaks), ~2.7 cells tall, 32 frames at 60 fps with the 12 cells / s travel baked in (centre over cell k when that cell's damage resolves). `kl-ult-wave` (the old ground wave) stays defined, unbound, as a test fixture.
+
+- **Ult (1.86 s):** raise → CHARGE_START 0.26 s, sword held 0.45 s → slash 1 STRIKE_START 0.80 s (`kl-ult-slash1` = the S1 ember arc ×1.4, add blend) → slash 2 (a full circle) → VFX_SPAWN + DAMAGE 1.40 s = `kl-ult-slam` + **`kl-ult-xwave`** → RECOVERY 1.56 s. Kit `travel` 7 → 12 cells / s (damage and area unchanged). The charge timing is documented above. Impact ×1.25.
+- **X wave:** `python3 tools/sprites/kael_ult_xwave.py` draws two crossed ember crescents in code (white-hot core, gold, ember glow, blood halo, speed streaks), ~1.9 cells tall, 16 × 33 ms with the 12 cells / s travel baked in (centre over cell k when that cell's damage resolves). `kl-ult-wave` (the old ground wave) stays defined, unbound, as a test fixture.
 - **Specs:** `ashen-vanguard.spec.ts` rewritten for the new sheet; `unit-clip.spec.ts` uses Yue Zheng as its plain-clip fixture. Karma 1324/1324.
 
 ## Lin Xue painted rework + loading runners — Claude, 2026-12-10
