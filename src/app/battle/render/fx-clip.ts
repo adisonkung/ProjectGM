@@ -170,6 +170,16 @@ export function projectilePoseAt(d: FxDef, flightSec: number, t: number): Projec
   return { k, frame: Math.min(fly - 1, Math.floor(k * fly)), done: false };
 }
 
+/** Shared fan trajectory: every bolt starts at the charged bow tip and converges exactly on its target. */
+export function projectilePath(d: FxDef, from: { x: number; y: number }, to: { x: number; y: number }, k: number) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const len = Math.hypot(dx, dy) || 1, arc = d.flightArc ?? 0;
+  const nx = -dy / len, ny = dx / len, bow = 4 * k * (1 - k) * arc;
+  const slope = 4 * (1 - 2 * k) * arc;
+  return { x: from.x + dx * k + nx * bow, y: from.y + dy * k + ny * bow,
+    angle: d.noRotate ? 0 : Math.atan2(dy + ny * slope, dx + nx * slope) * 180 / Math.PI - (d.angle0 ?? 0) };
+}
+
 /** the bolt's centre (board px) and size: the DOM `.p` box (left 50 %, top 42 % of the cell, centred) */
 export function projectilePlacement(
   d: FxDef,
@@ -179,8 +189,6 @@ export function projectilePlacement(
   k: number,
 ): FxPlacement {
   const width = ((d.w * PX_TO_CELL * (d.scale ?? 1) * PROJECTILE_SCALE) / 100) * cell;
-  const cx = from.x + (to.x - from.x) * k;
-  const cy = from.y + (to.y - from.y) * k;
-  const deg = d.noRotate ? 0 : (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI - (d.angle0 ?? 0);
-  return { x: cx * cell + cell / 2, y: cy * cell + cell * 0.42, width, height: (width * d.h) / d.w, rotation: (deg * Math.PI) / 180, flip: false };
+  const p = projectilePath(d, from, to, k);
+  return { x: p.x * cell + cell / 2, y: p.y * cell + cell * 0.42, width, height: (width * d.h) / d.w, rotation: (p.angle * Math.PI) / 180, flip: false };
 }

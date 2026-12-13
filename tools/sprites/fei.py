@@ -62,7 +62,7 @@ ROWS = [
     # Piercing Shot: deep draw → hold (the painted glow frames F13–F23 are skipped) → release (F24, idx 9) → recoil
     # → lowered bow → back up
     ('skill2', P('s2', (0, 3, 6, 8, 10, 11, 12, 12, 12, 24, 25, 26, 28, 31, 33, 36, 38, 42, 0))),  # 19
-    # Fivefold Spirit Arrow: kneel → drawn hold (charge) → five releases (F43) with a quick re-draw → rise
+    # Storage row retains the historical release poses; sprites.ts now selects a long kneeling hold and ONE release → rise.
     ('ult', P('ult', (0, 4, 8, 10, 11, 12, 13, 14, 15, 18, 22, 26, 30, 34, 38, 40,
                       43, 44, 38, 40, 43, 44, 38, 40, 43, 44, 38, 40, 43, 44, 38, 40, 43, 44, 45, 46, 47, 48, 49,
                       50, 51, 53, 55))),                                                         # 43

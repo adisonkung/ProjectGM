@@ -1,0 +1,182 @@
+{
+  "viewport": "1440x1000 DPR2",
+  "errors": [],
+  "captures": [
+    {
+      "name": "charge",
+      "seconds": 0.9,
+      "motes": 13,
+      "projectiles": [],
+      "bolts": [],
+      "pixi": true,
+      "charge": [
+        {
+          "name": "fe-ult-charge-back",
+          "alpha": 1,
+          "visible": true
+        },
+        {
+          "name": "fe-ult-charge",
+          "alpha": 0.85,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "hold",
+      "seconds": 1.45,
+      "motes": 7,
+      "projectiles": [],
+      "bolts": [],
+      "pixi": true,
+      "charge": [
+        {
+          "name": "fe-ult-charge-back",
+          "alpha": 1,
+          "visible": true
+        },
+        {
+          "name": "fe-ult-charge",
+          "alpha": 0.85,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "split",
+      "seconds": 1.72,
+      "motes": 9,
+      "projectiles": [
+        {
+          "name": "fe-ult-arrow-a",
+          "from": {
+            "x": 5.35,
+            "y": 2.7925
+          },
+          "to": {
+            "x": 10,
+            "y": 3
+          }
+        },
+        {
+          "name": "fe-ult-arrow-b",
+          "from": {
+            "x": 5.35,
+            "y": 2.7925
+          },
+          "to": {
+            "x": 11,
+            "y": 3
+          }
+        },
+        {
+          "name": "fe-ult-arrow-c",
+          "from": {
+            "x": 5.35,
+            "y": 2.7925
+          },
+          "to": {
+            "x": 11,
+            "y": 3
+          }
+        },
+        {
+          "name": "fe-ult-arrow-d",
+          "from": {
+            "x": 5.35,
+            "y": 2.7925
+          },
+          "to": {
+            "x": 10,
+            "y": 3
+          }
+        },
+        {
+          "name": "fe-ult-arrow-e",
+          "from": {
+            "x": 5.35,
+            "y": 2.7925
+          },
+          "to": {
+            "x": 10,
+            "y": 3
+          }
+        }
+      ],
+      "bolts": [
+        {
+          "name": "fe-ult-arrow-a",
+          "x": 641.7214152028301,
+          "y": 229.26542346669623
+        },
+        {
+          "name": "fe-ult-arrow-b",
+          "x": 647.8589992395054,
+          "y": 257.35184450262426
+        },
+        {
+          "name": "fe-ult-arrow-c",
+          "x": 646.9425,
+          "y": 282.307125
+        },
+        {
+          "name": "fe-ult-arrow-d",
+          "x": 638.1185423985849,
+          "y": 310.00450076665186
+        },
+        {
+          "name": "fe-ult-arrow-e",
+          "x": 636.9175847971698,
+          "y": 336.91752653330377
+        }
+      ],
+      "pixi": true,
+      "charge": [
+        {
+          "name": "fe-ult-charge-back",
+          "alpha": 1,
+          "visible": true
+        },
+        {
+          "name": "fe-ult-charge",
+          "alpha": 0.85,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "fade",
+      "seconds": 2.35,
+      "motes": 2,
+      "projectiles": [],
+      "bolts": [],
+      "pixi": true,
+      "charge": [
+        {
+          "name": "fe-ult-charge-back",
+          "alpha": 0.7265271708272334,
+          "visible": true
+        },
+        {
+          "name": "fe-ult-charge",
+          "alpha": 0.6175480952031484,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "ended",
+      "seconds": 2.75,
+      "motes": 0,
+      "projectiles": [],
+      "bolts": [],
+      "pixi": true,
+      "charge": []
+    },
+    {
+      "name": "dom-fan",
+      "projectiles": 5,
+      "curved": 4
+    }
+  ]
+}

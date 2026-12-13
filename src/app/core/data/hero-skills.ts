@@ -640,10 +640,10 @@ export const HERO_DEFINITIONS: Record<string, HeroDefinition> = {
         effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 2.6 }],
         ai: { tier: 'NORMAL' },
       },
-      // Ult Fivefold Spirit Arrow: kneel → charge → five spirit arrows, each at its own random living enemy
+      // Ult Fivefold Spirit Arrow: kneel → charge → ONE release splitting into five simultaneous random arrows
       ult: {
         ...archer.ult, name: 'ศรปราณห้าทิศ', label: 'Fivefold Spirit Arrow', target: 'RANDOM_ENEMY', range: Infinity,
-        delivery: 'PROJECTILE', projectileSpeed: 1.4, repeat: { count: 5, gap: 0.2, retarget: 'RANDOM' },
+        delivery: 'PROJECTILE', projectileSpeed: 1.4, repeat: { count: 5, gap: 0, retarget: 'RANDOM' },
         effects: [{ type: 'DAMAGE', area: 'SINGLE', primary: 0.65 }],
         ai: { tier: 'NORMAL' },
       },
