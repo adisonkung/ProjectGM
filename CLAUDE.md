@@ -131,6 +131,13 @@ User iloveimg-compressed_37.zip: new painted Garrick sheets (the basic attack is
 - **Timing (old event times in ms kept):** idle 27 × 120 · run 32 × 30 (`cycles` 2) · hurt 15 × 30 · die 23 × 45 · basic forward swing, hit 0.34 s (0.64 s) · S1 raise hammer upright, activation 0.50 s (1.10 s) · S2 raise → slam, contact 0.517 s with painted dust (1.02 s) · Ult raise overhead, peak 0.60, activation 0.80, recovery 1.30 s while the raise plays backwards (1.60 s).
 - `gr-s2-main` dx 62.5 → 76.25 (the new hammer lands +41 px from the feet, + the 20 px push). Spec `iron-bell.spec.ts` updated. Karma 1324/1324.
 
+## Bai Long and Kael · Ultimate effects — Codex, 2026-12-13
+
+- [Bai Long comparison](docs/reviews/bailong-kael-ult/bailong-comparison.mp4) · The White Dragon uses the approved preview's 66 px head and 376 px spine with 76 samples. Five substeps per frame keep the turns smooth. A moving highlight follows the scales. The snout aims at the impact area and the plume follows the dive into the ground. Keep the five original hit times.
+- The ten strips play at 60 fps over 213 frames in each depth layer. `bakedBloom` directs the front strips to the unfiltered Pixi container in both normal and focused playback. Applying bloom twice washes out the scales. The atlas grids occupy about 200 MB if all ten are decoded to RGBA at once.
+- [Kael comparison](docs/reviews/bailong-kael-ult/kael-comparison.mp4) · The crossing of Ashen Rupture begins half a cell ahead and advances 16 atlas px per frame at 60 fps. The curved edges, flame wake and embers use normal blending for red contrast on grass. The charge and impact bindings stay as they were on the base branch.
+- Rebuild with `python3 tools/sprites/bailong_ult_vfx_bake.py` and `python3 tools/sprites/kael_ult_xwave.py`. Match the phase data in `sprites.ts` to the bake JSON before running `npm run sprites:optimize`.
+
 ## Kael painted rework + X-wave Ult — Claude, 2026-12-10
 
 User iloveimg-compressed_36.zip: new painted Kael sheets (basic_attack and kael_skill2 are the copies with the sword fixed in this session). Ult: charge → slash 1 with a slash trail → slash 2 releases an X-shaped energy wave rushing forward; Ult VFX bigger and faster.
@@ -138,7 +145,7 @@ User iloveimg-compressed_36.zip: new painted Kael sheets (basic_attack and kael_
 - **Bake:** `python3 tools/sprites/kael_v2.py` → `hero-kael.png` 42 × 8 cells of 260 × 170, root (130, 155), body 78 px, not pixelated. Scales into idle space (SIFT + body height): hurt 0.86 · death 0.87 · run 1.84 · basic 3.75 (user 2026-12-10: was 3.97; the attack body read ~6 % larger than idle, now matched by head size + SIFT) · S1 1.70 · S2 1.6357 from the user's 1024 px copy `kael_skill2_hd.png` (same art as the 250 px `kael_skill2.png`, ×4 resolution; was 7.27 → 6.7 on the small sheet, user 2026-12-10: body ~8 % too large and blurry). Its feet x is pinned by `FEET_X` (the old anchor × 1024/250) because `feet()`'s 6 px toe band catches only one toe at 1024 px · Ult 1.69. Feet / head measured without the silver blade (`solid`). The painted slash arcs stay in the frames. The old pixel bake `kael.py` is superseded.
 - **Timing:** idle 23 × 120 · run 32 × 30 (`cycles` 2) · hurt 14 × 32 · die 23 × 45 · basic hit 0.24 s (0.56 s) · S1 / S2 keep the old event times (S1 hit 0.50 s, 0.83 s; S2 hits 0.33 / 0.75 s, 1.17 s). The old S1 / S2 main slash VFX are unbound (the painted arcs replace them); the impacts stay.
 - **Ult (1.86 s):** raise → CHARGE_START 0.26 s, sword held 0.45 s → slash 1 STRIKE_START 0.80 s (`kl-ult-slash1` = the S1 ember arc ×1.4, add blend) → slash 2 (a full circle) → VFX_SPAWN + DAMAGE 1.40 s = `kl-ult-slam` + **`kl-ult-xwave`** → RECOVERY 1.56 s. Kit `travel` 7 → 12 cells / s (damage and area unchanged). Charge VFX ×1.3 and 20 ms frames; impact ×1.25.
-- **X wave:** `python3 tools/sprites/kael_ult_xwave.py` draws two crossed ember crescents in code (white-hot core, gold, ember glow, blood halo, speed streaks), ~1.9 cells tall, 16 × 33 ms with the 12 cells / s travel baked in (centre over cell k when that cell's damage resolves). `kl-ult-wave` (the old ground wave) stays defined, unbound, as a test fixture.
+- **X wave:** `python3 tools/sprites/kael_ult_xwave.py` draws two crossed ember crescents in code (white-hot core, gold, ember glow, blood halo, speed streaks), ~2.7 cells tall, 32 frames at 60 fps with the 12 cells / s travel baked in (centre over cell k when that cell's damage resolves). `kl-ult-wave` (the old ground wave) stays defined, unbound, as a test fixture.
 - **Specs:** `ashen-vanguard.spec.ts` rewritten for the new sheet; `unit-clip.spec.ts` uses Yue Zheng as its plain-clip fixture. Karma 1324/1324.
 
 ## Lin Xue painted rework + loading runners — Claude, 2026-12-10
@@ -428,7 +435,7 @@ The user supplied a painted Bai Long set (`iloveimg-compressed_18.zip`) to repla
   - The bolt travels 9 cells / s. It strikes the 3 cells straight ahead (new generic ground shape `FRONT_LINE_3`, `DAMAGE.travel: 9`, 180 % each) as it reaches them, then fades over cells 4–5. Damage now lands 0.06–0.28 s after the release frame instead of on it.
   - S2 Sweeping Moon: the old crescent wave (`bailong-sweeping-moon` + hit) is bound again at VFX_SPAWN (frame 10, anchor `skillOrigin`).
   - Ultimate (user 2026-12-05): `python3 tools/sprites/bailong_ult_vfx_bake.py` renders the approved hybrid preview (`bailong_ult_vfx_hybrid.py`, class `UltLayers`) without the character into 10 strips `fx-bailong-ult-v4-<charge|twirl|breath|dive|slam>-<back|front>.png`.
-    - Back = layer `under`, front = over. Each is cropped to its phase, baked at 1.25 px per atlas px (scale 1 / 1.875), 30 FPS, ≈ 78 MB GPU uncompressed.
+    - Back = layer `under`, front = over. Each is cropped to its phase, baked at 1 px per atlas px (scale 1 / 1.5), 60 fps, about 175 MB before grid padding.
     - Every layer plays `on: 'cast'` with `delayMs` = its phase start, on the clip's own step timing. The FxDef numbers come from `bailong_ult_vfx_bake.json`.
     - Re-run the bake + `npm run sprites:optimize` after changing the preview.
   - The sprite lab's real-engine review (`combat=1`) now also spawns `on: 'cast'` FX, like the battle page.

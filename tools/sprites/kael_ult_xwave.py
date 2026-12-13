@@ -1,104 +1,148 @@
-"""Kael Ult X wave (user 2026-12-10): after the second slash an X of two crossed ember crescents rushes down the lane.
+"""Ashen Rupture — a pair of incandescent scythe blades travelling at DAMAGE.travel.
 
-python3 tools/sprites/kael_ult_xwave.py [out.png] [--preview x.png]
-Drawn in code (no source art). One strip, 30 FPS, the travel baked in at the kit's 12 cells / s: the X centre sits at
-0.5 + 12 t cells ahead of Kael, so it is over cell k exactly when that cell's travelling damage resolves
-((k − 0.5) / 12 s). 1 px = 1 atlas px (FxDef scale 1 / 1.5), 80 px = 1 cell; pivot = Kael's feet.
+Run python3 tools/sprites/kael_ult_xwave.py [output.png] [--preview sample.png].
+The foot pivot stays fixed. Both blades meet at (0.5 + 12 t) cells ahead of the
+caster, with a curved wake and ballistic embers that move independently of the cut.
 """
-import sys
+import argparse
+from math import cos, pi, sin
 from pathlib import Path
+from random import Random
 
 import cv2
 import numpy as np
 from PIL import Image
 
-CELL = 80
-FPS = 30
-SPEED = 12                     # cells / s, = the kit's DAMAGE.travel
-FRAMES = 16                    # 11 travelling at full strength (to ~5 cells) + 5 fading out
-H, W = 150, 120                # the X: height, width (px)
-LEFT, TOP, HEIGHT = 70, 0, 200
-FEET_Y = 182                   # the pivot row; the X centre sits 62 px above the feet (body height)
-CY = FEET_Y - 62
-SS = 3                         # supersampling
-
-CORE = np.array([255, 252, 236], np.float32)
-GOLD = np.array([255, 206, 96], np.float32)
-EMBER = np.array([255, 118, 28], np.float32)
-BLOOD = np.array([176, 26, 10], np.float32)
+FPS, FRAMES = 60, 32
+CELL, SPEED = 80, 12
+WIDTH, HEIGHT = 816, 280
+LEFT, FEET = 120, 216
+RAMP = [(57, 3, 12), (116, 6, 11), (191, 15, 7), (243, 50, 6), (255, 108, 14),
+        (255, 177, 32), (255, 227, 118), (255, 251, 214), (255, 255, 255)]
 
 
-def crescent(canvas, cx, cy, s, flip):
-    """one arm of the X: a curved slash from upper-left to lower-right, thick in the middle, bulging forward"""
-    pts_out, pts_in = [], []
-    for t in np.linspace(0, 1, 48):
-        y = (t - 0.5) * H * s * (-1 if flip else 1)
-        x = (t - 0.5) * W * s
-        bulge = np.sin(np.pi * t)
-        pts_out.append((cx + x + bulge * 34 * s, cy + y))
-        pts_in.append((cx + x + bulge * 8 * s, cy + y))
-    poly = np.array(pts_out + pts_in[::-1]) * SS
-    cv2.fillPoly(canvas, [poly.round().astype(np.int32)], 1.0, cv2.LINE_AA)
+def smooth(u):
+    v = np.clip(u, 0, 1)
+    return v * v * (3 - 2 * v)
 
 
-def x_mask(cx, cy, s, w, h):
-    m = np.zeros((h * SS, w * SS), np.float32)
-    crescent(m, cx, cy, s, False)
-    crescent(m, cx, cy, s, True)
-    return m
+def blade(x, y, side, t, power):
+    # Signed distance across each curved cutting edge. A broad back-swept
+    # flame tapers away from the bright edge as the wave accelerates out.
+    u = side * y / (107 + 5 * sin(19*t + side))
+    taper = smooth((1 - np.abs(u)) * 1.2)
+    phase = 15*t + side*1.6
+    edge = 88*u - 24*u*u + 5*np.sin(4*u + phase)*u
+    dist = x - edge
+    width = (2 + 21*taper**.57) * (1 + .09*np.sin(11*u + phase))
+    d = dist / width
+    curl = np.sin(8*u - phase + 3*d + np.sin(14*u + phase))
+    striation = .5 + .5*np.cos(27*d + 2*curl + 8*u - 2*phase)
+    core = np.exp(-((d-.17)*3.35)**2) * .84
+    shell = np.exp(-2*d*d) * (.28 + .19*striation)
+    bevel = np.exp(-((d-.56)*13)**2) * .47
+    accent = np.exp(-((dist-9-10*taper-1.6*curl)/1.3)**2) * (.27+.22*np.sin(8*u-phase))
+    heat = (core + shell + bevel + accent) * smooth(taper*10)
+    # Hot filaments peel off with the air flow, each following a different arc.
+    wake = np.maximum(-dist, 0) / (35 + 119*power)
+    flutter = np.sin(19*u + 6*wake - 2*phase + 1.7*curl)
+    fire = np.maximum(0, .54 + .26*curl + .19*flutter + .15*striation)
+    heat += .39*fire**2 * taper**.38 * np.exp(-3.5*wake) * smooth(-d*1.3)
+    # Sweep the secondary flame along the cutting edge, tapering at both ends.
+    for j in range(2):
+        offset = (22 + j*21 + 10*np.sin(u*6 - phase + j))*taper**.5
+        thin = (dist+offset) / (1 + 3*taper)
+        heat += np.exp(-thin*thin)*(.17+.14*np.cos(9*u+phase+j))*smooth(taper*5)
+    # Curl back from each of the four points into a trailing silk-like plume.
+    drift = np.clip((-x-38)/152, 0, 1)
+    profile = -69 - drift*(24 + 10*np.sin(phase + 4*drift)) + .35*(x+38)*(1-drift)**3
+    fold = side*y - profile
+    reach = smooth((1-drift)*1.4)*smooth((-x+6)/47)
+    for j in range(3):
+        r = fold - 7*j*(1-drift) - 7*np.sin(4*drift+phase*.66+j)
+        heat += reach*np.exp(-(r/(1.2 + (5-j)*reach))**2)*(.45-.09*j)
+    return heat
 
 
-def frame(f, w, h):
+def sparks(heat, frame, cx, cy):
+    # Constant birth parameters for every frame keep the particles coherent.
+    rng = Random(411)
+    for i in range(177):
+        birth = rng.uniform(-2, 25)
+        age = (frame - birth) / FPS
+        life = rng.uniform(.09, .28)
+        v = rng.uniform(-.84, .84)
+        floor = i % 3 == 0
+        side = 1 if i % 2 else -1
+        vx, vy = rng.uniform(-160, 490), rng.uniform(-310, 155)
+        length, radius = rng.uniform(3, 15), rng.uniform(.6, 1.9)
+        if not 0 <= age < life:
+            continue
+        x = cx - age*(CELL*SPEED - vx) + (26 if floor else 94*v - 39*v*v)
+        y = (FEET-3 if floor else cy + side*96*v) + age*((vy-155 if floor else vy)+635*age)
+        a = np.arctan2(vy+1270*age, vx-CELL*SPEED)
+        intensity = sin(pi*age/life)**.7
+        if i % 11 == 0:
+            glint(heat, x, y, 9, .85*intensity)
+        else:
+            streak(heat, x, y, length, radius, a, intensity*.88)
+
+
+def streak(heat, x, y, length, width, angle, light):
+    reach = int(2*length)+2
+    x0, x1 = max(0, int(x)-reach), min(WIDTH, int(x)+reach)
+    y0, y1 = max(0, int(y)-reach), min(HEIGHT, int(y)+reach)
+    if x1 <= x0 or y1 <= y0:
+        return
+    v, u = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    u -= x
+    v -= y
+    c, s = cos(angle), sin(angle)
+    heat[y0:y1, x0:x1] += light*np.exp(-((u*c+v*s)/length)**2-((v*c-u*s)/width)**2)
+
+
+def glint(heat, x, y, length, light):
+    for a, k in [(-.15, 1.), (pi/2-.15, .72)]:
+        streak(heat, x, y, length*k, 1.05, a, light)
+
+
+def frame(f):
     t = f / FPS
-    cx = LEFT + (0.5 + SPEED * t) * CELL
-    s = (0.55, 0.85)[f] if f < 2 else 1.0
-    fade = 1.0 if f < 11 else max(0.0, 1 - (f - 10) / 6)
-    m = x_mask(cx, CY, s, w, h)
-    # motion smear: the X dragged back a little, fading — a continuous blur, not copies
-    trail = np.zeros_like(m)
-    n = 10
-    for k in range(1, n + 1):
-        trail = np.maximum(trail, (1 - k / (n + 1)) ** 1.6 * 0.7 * x_mask(cx - k * 5 * (1 if f else 0.4), CY, s, w, h))
-    m = cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA)
-    trail = cv2.resize(trail, (w, h), interpolation=cv2.INTER_AREA)
-    core = cv2.GaussianBlur(cv2.erode(m, np.ones((3, 3), np.uint8)), (0, 0), 0.7)
-    glow = np.clip(cv2.GaussianBlur(np.maximum(m, trail), (0, 0), 5) * 1.6, 0, 1)
-    halo = np.clip(cv2.GaussianBlur(np.maximum(m, trail), (0, 0), 13) * 1.2, 0, 1)
-    streak = np.zeros((h, w), np.float32)
-    rng = np.random.default_rng(7 + f)
-    for _ in range(10):
-        y = int(CY + rng.normal(0, H * 0.2))
-        L = rng.uniform(60, 150)
-        x1 = int(cx - rng.uniform(5, 35)); x0 = int(x1 - L)
-        cv2.line(streak, (x0, y), (x1, y), float(rng.uniform(0.3, 0.7)), 1, cv2.LINE_AA)
-    streak = cv2.GaussianBlur(streak, (0, 0), 0.7)
-    # premultiplied "over" from back to front: blood halo → ember glow + streaks → ember-gold body → white-hot core
-    col = np.zeros((h, w, 3), np.float32); al = np.zeros((h, w), np.float32)
-    for c, a_ in ((BLOOD, halo * 0.55), (EMBER, glow * 0.85), (EMBER, streak), (GOLD, np.maximum(m, trail * 0.8)),
-                  (CORE, core)):
-        col = c[None, None] * a_[..., None] + col * (1 - a_[..., None])
-        al = a_ + al * (1 - a_)
-    rgb = np.clip(col / np.maximum(al[..., None], 1e-4), 0, 255)
-    alpha = np.clip(al * fade, 0, 1)
-    return np.dstack([rgb, alpha * 255]).astype(np.uint8)
-
-
-def main():
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    out = Path(args[0] if args else 'public/sprites/fx-kael-ult-xwave.png')
-    w = int(LEFT + (0.5 + SPEED * (FRAMES - 1) / FPS) * CELL + W)
-    w += w % 2
-    frames = [frame(f, w, HEIGHT) for f in range(FRAMES)]
-    strip = np.concatenate(frames, 1)
-    Image.fromarray(strip).save(out, optimize=True)
-    print({'file': out.name, 'frames': FRAMES, 'w': w, 'h': HEIGHT, 'pivot': [round(LEFT / w, 4), round(FEET_Y / HEIGHT, 4)]})
-    if '--preview' in sys.argv:
-        p = sys.argv[sys.argv.index('--preview') + 1]
-        bg = Image.new('RGBA', (w, HEIGHT * FRAMES // 2), (60, 64, 76, 255))
-        for i in range(0, FRAMES, 2):
-            bg.alpha_composite(Image.fromarray(frames[i]), (0, HEIGHT * i // 2))
-        bg.convert('RGB').save(p)
+    cx, cy = LEFT + (.5 + SPEED*t)*CELL, FEET - 78
+    power = smooth(f/5)
+    fade = smooth((FRAMES-f)/10)
+    scale = (.43 + .57*power) * (.76 + .24*fade)
+    row, col = np.indices((HEIGHT, WIDTH), dtype=np.float32)
+    x, y = (col-cx)/scale, (row-cy)/scale
+    heat = sum(blade(x, y, side, t, power) for side in (-1, 1))
+    heat += np.exp(-((x/36)**2 + (y/19)**2))*.25
+    glint(heat, cx, cy, 47*scale, .95)
+    # Ground flare at the foot of the descending blade.
+    streak(heat, cx-10, FEET, 64, 5, 0, .51*power)
+    sparks(heat, f, cx, cy)
+    glow = cv2.GaussianBlur(heat, (0, 0), 3.2)
+    halo = cv2.GaussianBlur(heat, (0, 0), 11)
+    level = np.clip(.83*heat + .19*glow + .10*halo, 0, 1)
+    rgba = np.empty((HEIGHT, WIDTH, 4), np.uint8)
+    for k, colors in enumerate(zip(*RAMP)):
+        rgba[..., k] = np.interp(level, np.linspace(0, 1, len(colors)), colors)
+    border = np.minimum.reduce([col, WIDTH-1-col, row, HEIGHT-1-row])
+    coverage = np.clip(heat*2.4 + glow*1.8 + halo*1.4, 0, 1)
+    rgba[..., 3] = 255*smooth(border/14)*coverage*fade*smooth((col-LEFT+64)/80)
+    rgba[rgba[..., 3] == 0] = 0
+    return rgba
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output', nargs='?', type=Path, default=Path('public/sprites/fx-kael-ult-xwave.png'))
+    parser.add_argument('--preview', type=Path)
+    args = parser.parse_args()
+    frames = [frame(i) for i in range(FRAMES)]
+    Image.fromarray(np.concatenate(frames, axis=1)).save(args.output)
+    if args.preview:
+        samples = frames[2::6]
+        bg = Image.new('RGBA', (WIDTH, HEIGHT*len(samples)), (40, 48, 57, 255))
+        for i, sample in enumerate(samples):
+            bg.alpha_composite(Image.fromarray(sample), (0, i*HEIGHT))
+        bg.convert('RGB').save(args.preview)

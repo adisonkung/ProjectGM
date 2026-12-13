@@ -1,14 +1,9 @@
-"""Bai Long Ultimate — hybrid dragon preview (2026-12-04).
+"""Bai Long Ultimate — White Dragon preview and continuous rig for the in-game bake.
 
 python3 tools/sprites/bailong_ult_vfx_hybrid.py <out dir>
 
-The user preferred the first timing mock (round glowing body, free rotation) over bending the flat painting.
-Hybrid: the mock's body (round segments following the head by arc length) on the user's orbit choreography —
-every loop goes round BEHIND him and back IN FRONT (never upside down): charge ring, twirl orbits rising bottom → top
-into the fire breath, coil, dive — with
-the PAINTED head of A1 / A2 (mouth closed / open) and the painted tail plume of A1 riding on it.
-The head is rigid, mirrors (quick cross-fade) when the flight turns left/right so the antlers stay on top.
-Fire / aura / explosion are the mock placeholders.
+The painted jaws, antlers and plume ride a shaded, arc-length sampled spine.
+The three rising orbits flow into a breath, a vertical loop and a ground dive.
 """
 import sys
 from pathlib import Path
@@ -22,17 +17,15 @@ import bailong_ult_vfx_mock as M  # noqa: E402
 import bailong_ult_vfx_rig as R  # noqa: E402
 import bailong_ult_vfx_parts as P  # noqa: E402
 
-M.BODY_LEN, M.SEGS = 250.0, 50     # longer body than the mock (user: body / tail too small next to the head)
+M.BODY_LEN, M.SEGS = 376.0, 76
 
-HEAD_L = 40.0           # neck → snout (atlas px)
+HEAD_L = 66.0           # neck → snout (atlas px)
 NECK = (1690, 350)      # A1 px: where the head sprite joins the body (behind the skull, under the mane)
 SNOUT = (1988, 334)
 MOUTH = (1920, 362)     # A2 px: inside the open jaws (fire comes from here, not the nose)
-RAISE = 0.32            # rad: head lifts while breathing fire
+RAISE = 0.29            # rad: head lifts while breathing fire
 TAIL_JOIN = (300, 372)  # A1 px: where the tail plume joins the body
-R_NECK, R_TAIL = 9.0, 3.6
-# tube colours sampled from A1's body (edge → core)
-RIM_TOP, RIM, PEARL, SHINE = (0.32, 0.64, 0.95), (0.55, 0.80, 0.90), (0.80, 0.88, 0.91), (0.94, 0.97, 0.98)
+R_NECK, R_TAIL = 14.2, 5.3
 
 
 def head_mask(shape):
@@ -64,7 +57,7 @@ def sprites():
     return out
 
 
-def place(layer, sprite, pivot, tip, at, direction, mirror, weight):
+def place(layer, sprite, pivot, tip, at, direction, mirror, weight, t):
     """paste the sprite (premultiplied) with pivot → at and pivot→tip along direction; mirror keeps 'up' up"""
     img, pv, tp = sprite
     if mirror:
@@ -81,14 +74,9 @@ def place(layer, sprite, pivot, tip, at, direction, mirror, weight):
     w = cv2.warpAffine(img, A, (layer.shape[1], layer.shape[0]), flags=cv2.INTER_LINEAR,
                        borderMode=cv2.BORDER_CONSTANT, borderValue=0) * weight
     ground = int(M.FEET[1] + 4 * M.S)
-    w[ground:] = 0
+    if t > 2.835:  # let the mane clear the low turn, clip only on contact
+        w[ground:] = 0
     layer[:] = w + layer * (1 - w[..., 3:])
-
-
-# after the breath (user 2026-12-04): dive down, swing round UNDER him to the back, climb behind him with the leap,
-# crest over the top and dive into the slam — one smooth vertical loop, the head only rotates (no mirror flip)
-LOOP = [(2.10, None), (2.22, (46, -42, 1)), (2.33, (18, -9, 1)), (2.43, (-42, -14, -1)), (2.53, (-74, -92, -1)),
-        (2.63, (-46, -196, -1)), (2.71, (20, -240, 1))]
 
 
 def _cr(p0, p1, p2, p3, u):
@@ -96,20 +84,43 @@ def _cr(p0, p1, p2, p3, u):
 
 
 def hybrid_head(t):
-    if t < LOOP[0][0]:
-        return R.scaled_head(t)
-    if t >= LOOP[-1][0]:
-        return M.raw_head(t)
-    p0, z0 = R.scaled_head(LOOP[0][0])
-    pts = [np.array([p0[0], p0[1], z0])] + [np.array(q, float) for _, q in LOOP[1:]]
-    ts = [a for a, _ in LOOP]
-    pre = pts[0] - (pts[1] - pts[0]) * 0.4
-    post = np.array([88.0, -2.0, 1.0])            # toward the slam point
-    ext = [pre] + pts + [post]
-    i = max(0, min(len(ts) - 2, int(np.searchsorted(ts, t, side='right') - 1)))
-    u = (t - ts[i]) / (ts[i + 1] - ts[i])
-    q = _cr(ext[i], ext[i + 1], ext[i + 2], ext[i + 3], u)
-    return q[:2], float(np.clip(q[2], -1, 1))
+    """Snout and depth in atlas units. The original hit clock drives all five contacts."""
+    if t < 1.77:
+        u = np.clip((t - 0.97) / 0.80, 0, 1)
+        g = M.ss(0.97, 1.685, t)
+        # retain three orbits, blend velocities through the charge/twirl boundary
+        if t < 0.97:
+            v = np.clip((t - 0.08) / 0.89, 0, 1)
+            turns = 1.25 * v * v * (1.62 - 0.62 * v)
+        else:
+            turns = 1.25 + 1.75 * (1 - (1 - u) ** 1.4) - 0.87 * u * (1 - u) ** 3
+        a = -np.pi / 2 + 2 * np.pi * turns
+        r = 100 - 21 * g
+        return np.array([r * np.cos(a) - 40 * g, -41 - 96 * g + np.sin(a) * (28 + 5 * g)]), np.sin(a)
+    if t < 2.10:
+        k = M.ss(1.77, 1.86, t) - 0.55 * M.ss(1.95, 2.25, t)
+        return np.array([-40 + 22 * k, -170 + 12 * k]), -1
+    if t < 2.71:
+        knots = [2.10, 2.22, 2.33, 2.43, 2.53, 2.63, 2.71]
+        pts = [
+            [-20, -168, -1],
+            [-22, -160, -1],
+            [74, -80, 0.85],
+            [34, -37, 1],
+            [-58, -45, -0.85],
+            [-115, -132, -1],
+            [-80, -234, -0.85],
+            [16, -279, 1],
+            [122, -262, 1],
+        ]
+        n = int(np.searchsorted(knots, t, side='right') - 1)
+        v = (t - knots[n]) / (knots[n + 1] - knots[n])
+        q = _cr(*np.array(pts[n : n + 4], float), v)
+        return q[:2], np.clip(q[2], -1, 1)
+    if t < M.HIT[-1]:
+        u = (t - 2.71) / (M.HIT[-1] - 2.71)
+        return np.array([16 + 72 * (1 - (1 - u) ** 2.25), -279 + 277 * (0.10 * u + 0.90 * u**2.1)]), 1
+    return M.SLAM + np.array([20, 1170]) * (t - M.HIT[-1]), 1
 
 
 JOINTS = []   # (screen pos, z, radius px) of the neck / tail joints, filled by body_layers for the glow pass
@@ -138,7 +149,7 @@ def _spine(seg, ih):
     return out, u
 
 
-def tube(lb, lf, seg, ih, alpha):
+def tube(lb, lf, seg, ih, alpha, now):
     """smooth shaded tube (distance field per pixel, z-buffered, soft front / back split)"""
     sp = _spine(seg, ih)
     if sp is None or alpha <= 0:
@@ -154,6 +165,8 @@ def tube(lb, lf, seg, ih, alpha):
     nxy = np.zeros((H, W, 2), np.float32)
     zz = np.zeros((H, W), np.float32)
     cov = np.zeros((H, W), np.float32)
+    axis = np.zeros_like(nn)
+    bend = np.zeros_like(nn)
     for i in range(len(pts) - 1):
         a, b = pts[i, :2], pts[i + 1, :2]
         ra, rb = r[i], r[i + 1]
@@ -182,31 +195,53 @@ def tube(lb, lf, seg, ih, alpha):
         kk = np.where(c > 0, z * 3 - n * 0.4 - np.abs(t_raw - np.clip(t_raw, 0, 1)) * 0.05, -1e9)
         sl = (slice(y0, y1), slice(x0, x1))
         better = kk > key[sl]
+        axis[sl] = np.where(better, u[i] + tt * (u[i + 1] - u[i]), axis[sl])
+        bend[sl] = np.where(better, (ab[0] * dy - ab[1] * dx) / (np.sqrt(L2) * rr), bend[sl])
         key[sl] = np.where(better, kk, key[sl])
         nn[sl] = np.where(better, np.minimum(n, 1), nn[sl])
         zz[sl] = np.where(better, z, zz[sl])
         nxy[sl] = np.where(better[..., None], np.stack([dx, dy], -1) / np.maximum(d, 1e-3)[..., None], nxy[sl])
         cov[sl] = np.maximum(cov[sl], c)
     cov[int(ground):] = 0
-    # cylinder normal → Lambert + rim (fresnel) + specular sheen; colours from A1's body
-    nz = np.sqrt(np.clip(1 - nn * nn, 0, 1))
-    nx, ny = nxy[..., 0] * nn, nxy[..., 1] * nn
-    Lx, Ly, Lz = -0.25, -0.75, 0.62
-    lam = np.clip(nx * Lx + ny * Ly + nz * Lz, 0, 1)
-    fres = (1 - nz) ** 2.2
-    spec = np.clip(nx * Lx + ny * Ly + nz * Lz, 0, 1) ** 24
-    base = np.array(PEARL, np.float32)
-    # spirit dragon: emissive body, never grey — soft top light, glowing blue rim, white sheen
-    col = base * (0.82 + 0.22 * lam)[..., None]
-    col = col * (1 - fres[..., None]) + np.array(RIM_TOP, np.float32) * fres[..., None] * 1.35
-    col += np.array(SHINE, np.float32) * (spec * 0.5)[..., None]
-    col *= (0.93 + 0.07 * (zz + 1) / 2)[..., None]
-    a = (cov * alpha)[..., None]
-    wf = np.clip((zz + 0.12) / 0.24, 0, 1)[..., None]
+    sel = cov > 0
+    if not sel.any():
+        return
+    v = np.clip(bend[sel], -1, 1)
+    length = axis[sel]
+    h = nn[sel]
+    ny = nxy[..., 1][sel] * h
+    nz = np.sqrt(np.maximum(0, 1 - h * h))
+    az = np.arcsin(v)
+    row = az * 3.25
+    y = (row + 0.5) % 1 - 0.5
+    x = (length * 34 + 0.5 * np.floor(row + 0.5) - 0.36 * np.cos(y * np.pi) + 0.15 * np.sin(6 * length)) % 1
+    # Pearl scales, fine scalloped indigo shadows and narrow champagne highlights
+    frost = np.exp(-(((x - 0.15) / 0.14) ** 2))
+    light = np.exp(-(((x - 0.83) / 0.13) ** 2))
+    belly = np.clip(0.5 + ny * 0.95, 0, 1)
+    cloud = 0.5 + 0.5 * np.cos(az * 7 + np.sin(length * 22 - now * 4) * 1.2)
+    spec = np.exp(-(((ny + 0.44) * 4.6) ** 2))
+    ripple = (0.5 + 0.5 * np.cos(23 * length + now * 6 + v)) ** 6
+
+    def tint(r, g, b):
+        return np.array([r, g, b], np.float32)
+
+    col = tint(0.30, 0.66, 0.96) + tint(0.45, 0.225, 0.035) * nz[:, None] + tint(0.12, 0.08, 0.02) * cloud[:, None]
+    col -= tint(0.19, 0.124, 0.04) * (frost * nz)[:, None]
+    col += tint(0.15, 0.115, 0.06) * ((light + 0.44 * spec) * nz)[:, None]
+    col -= tint(0.18, 0.12, 0.04) * belly[:, None]
+    col += tint(0.28, 0.18, 0.04) * (spec * 0.58 + ripple * 0.66)[:, None]
+    line = np.exp(-(((np.abs(v) - 0.79 - 0.045 * np.sin(18 * length - now * 4)) * 22) ** 2))
+    col += tint(0.43, 0.15, 0) * line[:, None]
+    col *= (0.91 + 0.09 * (zz[sel] + 1) / 2)[:, None]
+    fade = 1.0 - np.clip((length - 0.87) / 0.13, 0, 1) ** 1.85
+    if len(seg) < M.SEGS:
+        fade *= np.clip((u[-1] - length) / 0.095, 0, 1)
+    a = (cov[sel] * alpha * fade)[:, None]
+    wf = np.clip((zz[sel] + 0.16) / 0.32, 0, 1)[:, None]
     rgba = np.concatenate([col * a, a], -1)
-    # the back layer holds the whole body (under him), the front layer fades it in over him → no seam where z crosses 0
-    lf += rgba * wf
-    lb += rgba * (wf < 0.999)
+    lf[sel] = rgba * wf
+    lb[sel] = rgba * (wf < 0.999)
 
 
 def body_layers(seg, alpha, flip_w, spr, mouth, t):
@@ -220,14 +255,14 @@ def body_layers(seg, alpha, flip_w, spr, mouth, t):
     step = M.BODY_LEN / (M.SEGS - 1)
     ih = int(round(HEAD_L / step))
     JOINTS.clear()
-    tube(lb, lf, seg, ih, alpha)
+    tube(lb, lf, seg, ih, alpha, t)
     # tail plume (points backward along the last segments)
     if n >= M.SEGS - 1:
         tdir = M.scr(seg[-1]) - M.scr(seg[-4])
         L = lf if seg[-1][2] >= 0 else lb
         for mirror, w in ((False, flip_w), (True, 1 - flip_w)):
             if w > 0.01:
-                place(L, spr['tail'], spr['tail'][1], spr['tail'][2], M.scr(seg[-2]), tdir, mirror, w * alpha)
+                place(L, spr['tail'], spr['tail'][1], spr['tail'][2], M.scr(seg[-2]), tdir, mirror, w * alpha, t)
         JOINTS.append((M.scr(seg[-2]), seg[-2][2], R_TAIL * 2.4 * M.S))
     # painted head (neck at segment ih, snout toward segment 0)
     if n > ih:
@@ -247,7 +282,7 @@ def body_layers(seg, alpha, flip_w, spr, mouth, t):
             for name, wm in (('closed', 1 - mouth), ('open', mouth)):
                 if wm > 0.01:
                     sp = spr[name]
-                    place(L, sp, sp[1], sp[2], neck, hd, mirror, w * wm * alpha)
+                    place(L, sp, sp[1], sp[2], neck, hd, mirror, w * wm * alpha, t)
         # mouth point: NECK→MOUTH split along / across the NECK→SNOUT axis of the sprite
         u_ = hd / np.hypot(*hd)
         ax = np.array(SNOUT, float) - NECK
@@ -261,6 +296,77 @@ def body_layers(seg, alpha, flip_w, spr, mouth, t):
     return lb, lf, None, None
 
 
+# Flowing dorsal light and mist follow the spine, including the last turn before the slam.
+def silk(back, pts, alpha, t):
+    if len(pts) < 12 or alpha < 0.01:
+        return
+    q = np.array([a for a, z in pts[10:]])
+    side = np.gradient(q, axis=0)
+    side = np.stack([side[:, 1], -side[:, 0]], 1)
+    side /= np.maximum(np.linalg.norm(side, axis=1)[:, None], 1)
+    img = np.zeros_like(back)
+    for k in range(15):
+        start = 3 + (k // 3) * 9
+        end = min(len(q), start + 24)
+        if end - start < 3:
+            continue
+        u = np.arange(end - start) / 23
+        scale = 1.0 - start / M.SEGS
+        curl = np.sin(8 * u - 6 * t + 2 * k) * 6 * u + np.sin(u * np.pi) * (11 + k % 3 * 6)
+        width = scale * (18 + curl + 6 * u) * np.sin(np.pi * 0.91 * u + 0.16) ** 0.5
+        width *= -1 if k % 3 == 1 else 1
+        path = q[start:end] + side[start:end] * width[:, None]
+        color = (0.13, 0.58, 0.95) if k % 3 != 0 else (0.66, 0.86, 1.0)
+        for j, (a, b) in enumerate(zip(path[:-1], path[1:])):
+            f = alpha * np.sin(u[j] * np.pi) ** 0.86 * min(1, (end - start - j) / 5)
+            if f > 0:
+                cv2.line(
+                    img,
+                    tuple(np.int32(a)),
+                    tuple(np.int32(b)),
+                    tuple(x * f for x in color),
+                    max(1, round(4 * (1 - u[j]) * scale)),
+                    cv2.LINE_AA,
+                )
+    img[int(M.FEET[1]) :] = 0
+    back += cv2.GaussianBlur(img, (5, 5), 0.8) * 0.72 + cv2.GaussianBlur(img, (0, 0), 5) * 1.5
+
+
+# keep each new light attached to the dragon as it coils
+def plume(fx, front, back, pts, alpha, t):
+    if len(pts) < 3:
+        return
+    silk(back, pts, alpha, t)
+    for i in range(3, len(pts), 2):
+        p, z = pts[i]
+        if p[1] > M.FEET[1]:
+            continue
+        age = (t * 1.3 + i * 0.618) % 1
+        ang = i * 2.399 + t * 2
+        pos = p + np.array([np.cos(ang) * 28, np.sin(ang) * 16 - 56 * age])
+        img = fx.sparks[0 if i % 4 == 1 else 2]
+        fx.put(
+            front if z >= 0 else back,
+            img,
+            fx.centre(img),
+            pos,
+            0.11 + 0.025 * np.cos(i),
+            rot=ang,
+            k=alpha * np.sin(np.pi * age) * 0.85,
+        )
+        if i % 6 == 3:
+            img = fx.mist[i % 4]
+            fx.put(
+                back,
+                img,
+                fx.centre(img),
+                p + np.array([8 * np.cos(i), -10 - 35 * age]),
+                0.25 + 0.09 * age,
+                rot=ang * 0.4,
+                k=0.33 * alpha * np.sin(np.pi * age),
+            )
+
+
 class UltLayers:
     """the hybrid's VFX canvases for time t (stepped in order: the dragon body is a trail)"""
 
@@ -270,15 +376,18 @@ class UltLayers:
         self.face, self.sign = 1.0, 1.0
         self.fx = P.Parts()
         self.prev_tail = None
+        self.last_t = 0.08
 
     def step(self, t):
         H, W = M.H, M.W
-        p, z = hybrid_head(t)            # charge ring → twirl orbits bottom → top → breath → coil → dive
+        # Integrate fast turns at five samples per frame. Let the head travel below
+        # the ground so the rest of the body follows it into the burst in order.
         if t >= 0.08:
-            self.dragon.push(p, float(z))
+            for sample in np.linspace(self.last_t, t, 6)[1:]:
+                p, z = hybrid_head(sample)
+                self.dragon.push(p, float(z))
+            self.last_t = t
         seg = self.dragon.body()
-        if t > M.HIT[-1] + 0.02 and len(seg):
-            seg = seg[seg[:, 1] < -2]
         if len(seg) >= 3:
             vx = seg[0][0] - seg[2][0]
             if abs(vx) > 1.5:
@@ -288,8 +397,8 @@ class UltLayers:
         self.face += (self.sign - self.face) * min(1, (1 / M.FPS) / 0.045)
         flip_w = float(np.clip((self.face + 1) / 2, 0, 1))
         mouth = M.ss(1.70, 1.77, t) * (1 - M.ss(2.08, 2.20, t)) + M.ss(2.66, 2.74, t)
-        alpha = M.ss(0.08, 0.30, t) * (1 - M.ss(3.05, 3.30, t))
-        lb, lf, snout, hdir = body_layers(seg, alpha, flip_w, self.spr, mouth, t)
+        alpha = M.ss(0.29, 0.42, t) * (1 - M.ss(3.05, 3.30, t))
+        lb, lf, snout, _ = body_layers(seg, alpha, flip_w, self.spr, mouth, t)
         glow_b = np.zeros((H, W, 3), np.float32)
         glow_f = np.zeros_like(glow_b)
         add_b = np.zeros_like(glow_b)           # painted glow parts (RGB, additive) behind / in front of him
@@ -297,11 +406,13 @@ class UltLayers:
         over = np.zeros((H, W, 4), np.float32)  # rocks (normal blend)
         over_b = np.zeros_like(over)            # charge flame flipbook (normal blend, behind him)
         for pos, zz, rad in JOINTS:              # soft bloom over the neck / tail joints
+            if pos[1] > M.FEET[1]:  # the head and tail continue below the floor, their light stays above it
+                continue
             g = glow_f if zz >= 0 else glow_b
             cv2.circle(g, tuple(int(v) for v in pos), int(rad), (0.22 * alpha, 0.42 * alpha, 0.55 * alpha), -1, cv2.LINE_AA)
-        self.fx.charge(add_b, add_f, M.FEET.copy(), M.S, t, over_b)
-        if len(seg) > 4:
-            self.fx.body_motes(add_f, add_b, [(M.scr(q), q[2]) for q in seg], alpha, t)
+        self.fx.charge(add_b, add_f, M.FEET.copy(), 1.26 * M.S, t, over_b)
+        if len(seg) > 4 and t < 3.21:
+            plume(self.fx, add_f, add_b, [(M.scr(q), q[2]) for q in seg], alpha, t)
             tail = M.scr(seg[-1])
             if self.prev_tail is not None and seg[-1][1] < 2:
                 fwd = M.scr(seg[-4]) - tail
@@ -314,14 +425,21 @@ class UltLayers:
         self.fx.flash_at(add_f, M.scr((104, -42)), t - M.HIT[2], 135 * M.S * 0.5, k=1.0)
         self.fx.flash_at(add_f, M.scr((110, -38)), t - M.HIT[3], 145 * M.S * 0.5, k=1.0)
         if snout is not None:
-            self.fx.breath_fx(add_f, snout, hdir * 0.6 + np.array([0.8, 0.2]), M.S, t)
+            aim = M.scr((112, -41)) - snout
+            angle = np.arctan2(aim[1], aim[0]) + 0.014 * np.sin(15 * t)
+            self.fx.breath_fx(add_f, snout, np.array([np.cos(angle), np.sin(angle)]), 1.2 * M.S, t)
         self.fx.explosion(add_b, add_f, over, M.scr(M.SLAM), M.S, t, M.HIT[-1])
+        # Extinguish falling sparks below the shockwave instead of clipping the strip.
+        if t >= M.HIT[-1]:
+            depth = (np.arange(H) - M.FEET[1]) / M.S
+            add_f *= (1 - M.ss(48, 78, depth))[:, None, None]
         return dict(glow_b=glow_b, glow_f=glow_f, add_b=add_b, add_f=add_f, over=over, over_b=over_b, lb=lb, lf=lf)
 
 
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else 'docs/reviews/bailong-ult-vfx-hybrid')
     out.mkdir(parents=True, exist_ok=True)
+    M.S, M.FEET = 1.75, np.array([470., 640.])
     H, W = M.H, M.W
     bg = Image.open(M.BG).convert('RGB')
     sc = max(W / bg.width, H / bg.height)

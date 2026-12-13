@@ -400,6 +400,12 @@ export class PixiUnitLayer {
     return this.cellTex(file, base, pixelated, base.source.pixelWidth / g.cols, base.source.pixelHeight / g.rows, c, r);
   }
 
+  private fxParent(f: PixiFx, front: boolean): Container {
+    if (f.under) return front ? this.ultimateLayer : this.stage;
+    if (f.track || FX[f.name].bakedBloom) return front ? this.ultimateCrisp : this.crispFx;
+    return front ? this.ultimateOver : this.overFx;
+  }
+
   /**
    * The FX for this frame (`now` = game clock). Returns the ids drawn (their DOM copy is hidden by the board).
    * Legacy one-shots finish after leaving the list; runtime-managed field views stop as soon as their owner removes them.
@@ -414,7 +420,7 @@ export class PixiUnitLayer {
         if (!FX[f.name]) continue;
         const sprite = f.track ? this.fxPool.pop() ?? new this.pixi.Sprite() : new this.pixi.Sprite();
         sprite.visible = false;
-        (f.under ? this.stage : f.track ? this.crispFx : this.overFx).addChild(sprite);
+        this.fxParent(f, !!this.focus && f.id > this.focus.afterId).addChild(sprite);
         s = { sprite, name: f.name, t0: now, seq: ++this.fxSeq, last: f, sparked: false };
         this.fxs.set(f.id, s);
       }
@@ -442,8 +448,7 @@ export class PixiUnitLayer {
       }
       const f = s.last;
       const front = !!this.focus && id > this.focus.afterId;
-      const parent = f.under ? (front ? this.ultimateLayer : this.stage)
-        : f.track ? (front ? this.ultimateCrisp : this.crispFx) : (front ? this.ultimateOver : this.overFx);
+      const parent = this.fxParent(f, front);
       if (sp.parent !== parent) parent.addChild(sp);
       const at = fxPlacement(d, cell, f.x, f.y, f.flip, f.angle, f.offset, (f.scale ?? 1) * (pose.scale ?? 1), f.stretch ?? 1);
       at.x += (pose.dx ?? 0) * (f.flip ? -1 : 1) / 100 * cell;

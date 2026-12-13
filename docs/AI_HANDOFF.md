@@ -42,6 +42,14 @@ Branch `wip/codex-jadecrest-vfx` starts at confirmed `origin/master` base `05fd4
 - BattleComponent triggers the nine Web Audio cues on actual events. Break fades any pending Solar sources and removes the cast effects.
 - [Desktop comparison and gameplay with audio](reviews/solar-oculus/README.md). App and spec typechecks passed. Karma passed all 1,340 tests with extended browser heartbeat timeouts.
 
+## Bai Long and Kael · Ultimate VFX — Codex, 2026-12-13
+
+Branch `wip/codex-bailong-kael-ult` starts at the verified `origin/master` base `05fd4b1e`. It contains the approved White Dragon animation and the redesigned Ashen Rupture X wave. Kael’s earlier charge work remains on `wip/codex-kael-ult-charge`. The hero sheets, kits and combat events are unchanged.
+
+- [Bai Long in Sprite Lab](reviews/bailong-kael-ult/bailong-comparison.mp4) · Run `python3 tools/sprites/bailong_ult_vfx_bake.py`, then sync the ten phase definitions to the JSON. The front layers already contain bloom and use the unfiltered Pixi containers.
+- [Kael in Sprite Lab](reviews/bailong-kael-ult/kael-comparison.mp4) · Run `python3 tools/sprites/kael_ult_xwave.py`. The 32 frames preserve 12 cells per second.
+- Run `npm run sprites:optimize` after either bake. Keep the unrelated `fx-fo-p2-loop` assets. The timing and mirrored travel checks are in `fx-clip.spec.ts`.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.
