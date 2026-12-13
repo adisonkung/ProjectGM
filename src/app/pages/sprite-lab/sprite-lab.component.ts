@@ -215,7 +215,11 @@ export class SpriteLabComponent implements OnDestroy {
   private readonly boardEl = viewChild(BoardComponent, { read: ElementRef });
 
   private enginePlayback(skill: SkillDefinition): boolean {
-    return this.engineReview || skill.repeat?.retarget === 'RANDOM' || skill.action?.type === 'STATIONARY' || skill.movement?.type === 'DASH_PATH' || usesTrainingAllies(skill) || skill.effects.some(e => e.type === 'FIELD') || (skill.delivery === 'PROJECTILE' && skill.effects.some(e => e.type === 'DAMAGE' && e.area !== 'SINGLE'));
+    const statusFx = this.sheet()?.statusFx;
+    return this.engineReview || skill.repeat?.retarget === 'RANDOM' || skill.action?.type === 'STATIONARY' || skill.movement?.type === 'DASH_PATH'
+      || usesTrainingAllies(skill) || skill.effects.some(e => e.type === 'FIELD'
+        || (e.type === 'APPLY_STATUS' && !!statusFx?.[e.status]))
+      || (skill.delivery === 'PROJECTILE' && skill.effects.some(e => e.type === 'DAMAGE' && e.area !== 'SINGLE'));
   }
 
   selectActor(value:string):void {

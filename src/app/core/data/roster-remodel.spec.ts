@@ -137,24 +137,25 @@ describe('Yue Zheng (3★ Tank, painted motions)', () => {
     expect(ms('skill', 'RECOVERY_START')).toEqual([677]);
     expect(clipClock(a.skill!).total).toBeCloseTo(0.915, 3);
     expect(fxFor('hero-yuezheng.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['yz-s1-main', 'yz-s1-impact']);
-    // the S1 wall sits on the new, further-forward shield
-    expect([FX['yz-s1-main'].dx, FX['yz-s1-impact'].dx]).toEqual([81.25, 98.75]);
+    // Keep the crest behind the caster at melee range. The leaves follow the shield thrust.
+    expect(FX['yz-s1-main'].layer).toBe('under');
+    expect([FX['yz-s1-main'].dx, FX['yz-s1-impact'].dx]).toEqual([0, 98.75]);
     // S2 Tiger Gate Ram: dash + wave 0.16 s → contact (damage / interrupt / stun / impact) 0.28 s · 0.64 s
     expect(ms('skill2', 'VFX_SPAWN')).toEqual([160]);
     expect(ms('skill2', 'DAMAGE')).toEqual([280]);
     expect(clipClock(a.skill2!).total).toBeCloseTo(0.64, 3);
     expect(fxFor('hero-yuezheng.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['yz-s2-main']);
     expect(fxFor('hero-yuezheng.png', 'skill2', { on: 'impact' })).toEqual(['yz-s2-impact']);
-    // Ult Mountain Seal Bastion: charge 0.40 s (the 0.87 s charge VFX ends before the slam) → ground contact 1.45 s
+    // Ult Mountain Seal Bastion: the charge runs from 0.40 s through ground contact at 1.45 s.
     expect(ms('ult', 'CHARGE_START')).toEqual([400]);
     expect(ms('ult', 'STRIKE_START')).toEqual([1400]);
     expect(ms('ult', 'DAMAGE')).toEqual([1450]);
     expect(ms('ult', 'RECOVERY_START')).toEqual([1850]);
     expect(clipClock(a.ult!).total).toBeCloseTo(2.09, 3);
-    expect(400 + fxDuration('yz-ult-charge')).toBeLessThan(1450);
+    expect(400 + fxDuration('yz-ult-charge')).toBe(1450);
     expect(animEvents('hero-yuezheng.png', 'ult').some(x => x.event === 'VFX_SPAWN')).toBeFalse();
     expect(fxFor('hero-yuezheng.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['yz-ult-charge']);
-    expect(fxFor('hero-yuezheng.png', 'ult', { on: 'impact' })).toEqual(['yz-ult-impact', 'yz-ult-field-back', 'yz-ult-field-front']);
+    expect(fxFor('hero-yuezheng.png', 'ult', { on: 'impact' })).toEqual(['yz-ult-impact', 'yz-ult-wave', 'yz-ult-field-back', 'yz-ult-field-front']);
     expect(fxDuration('yz-ult-field-back')).toBeGreaterThan(3000);
     expect(HERO_BY_ID['yuezheng']).toEqual(jasmine.objectContaining({ cls: 'tank', star: 3, sprite: 'hero-yuezheng.png' }));
   });

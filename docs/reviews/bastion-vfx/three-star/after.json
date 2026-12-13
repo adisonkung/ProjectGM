@@ -1,0 +1,254 @@
+{
+  "viewport": "1440x1000 DPR2",
+  "report": [
+    {
+      "hero": "garrick",
+      "label": "s1",
+      "time": 0.67,
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "skill start · 31 key poses (choreographed) = 1.10 s",
+        "CAST_START",
+        "ANTICIPATION_PEAK",
+        "STRIKE_START",
+        "VFX_SPAWN",
+        "DAMAGE",
+        "taunted → 2 (applied)",
+        "taunted → 3 (applied)",
+        "taunt_guard → 1 (applied)",
+        "brace_counter → 1 (applied)",
+        "SKILL_ACTIVATE"
+      ],
+      "fx": [
+        "gr-s1-main",
+        "gr-s1-aura"
+      ],
+      "visible": [
+        "gr-s1-main",
+        "gr-s1-aura"
+      ]
+    },
+    {
+      "hero": "garrick",
+      "label": "charge",
+      "time": 0.64,
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "ult start · 30 key poses (choreographed) = 1.60 s",
+        "CAST_START",
+        "CHARGE_START",
+        "VFX_SPAWN",
+        "CHARGE_PEAK"
+      ],
+      "fx": [
+        "gr-ult-main"
+      ],
+      "visible": [
+        "gr-ult-main"
+      ]
+    },
+    {
+      "hero": "garrick",
+      "label": "ult",
+      "time": 1.12,
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "ult start · 30 key poses (choreographed) = 1.60 s",
+        "CAST_START",
+        "CHARGE_START",
+        "VFX_SPAWN",
+        "CHARGE_PEAK",
+        "DAMAGE",
+        "taunted → 2 (applied)",
+        "taunted → 3 (applied)",
+        "gate_ward → 1 (applied)",
+        "gate_stance → 1 (applied)",
+        "SKILL_ACTIVATE"
+      ],
+      "fx": [
+        "gr-ult-main",
+        "gr-ult-ward",
+        "gr-ult-aura",
+        "gr-ult-wave"
+      ],
+      "visible": [
+        "gr-ult-main",
+        "gr-ult-ward",
+        "gr-ult-aura",
+        "gr-ult-wave"
+      ]
+    },
+    {
+      "hero": "garrick",
+      "label": "linger",
+      "time": 2.4,
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "ult start · 30 key poses (choreographed) = 1.60 s",
+        "CAST_START",
+        "CHARGE_START",
+        "VFX_SPAWN",
+        "CHARGE_PEAK",
+        "DAMAGE",
+        "taunted → 2 (applied)",
+        "taunted → 3 (applied)",
+        "gate_ward → 1 (applied)",
+        "gate_stance → 1 (applied)",
+        "SKILL_ACTIVATE",
+        "RECOVERY_START",
+        "ANIMATION_END"
+      ],
+      "fx": [
+        "gr-ult-ward",
+        "gr-ult-aura"
+      ],
+      "visible": [
+        "gr-ult-ward",
+        "gr-ult-aura"
+      ]
+    },
+    {
+      "hero": "yuezheng",
+      "label": "s1",
+      "time": 0.385,
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "skill start · 24 key poses (choreographed) = 0.92 s",
+        "CAST_START",
+        "ANTICIPATION_PEAK",
+        "SKILL_ACTIVATE",
+        "VFX_SPAWN",
+        "DAMAGE",
+        "taunted → 2 (applied)",
+        "taunted → 3 (applied)",
+        "taunt_guard → 1 (applied)",
+        "IMPACT"
+      ],
+      "fx": [
+        "yz-s1-main",
+        "yz-s1-impact",
+        "yz-s1-aura"
+      ],
+      "visible": [
+        "yz-s1-main",
+        "yz-s1-impact",
+        "yz-s1-aura"
+      ]
+    },
+    {
+      "hero": "yuezheng",
+      "label": "charge",
+      "time": 1,
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "ult start · 28 key poses (choreographed) = 2.09 s",
+        "CAST_START",
+        "CHARGE_START",
+        "CHARGE_PEAK"
+      ],
+      "fx": [
+        "yz-ult-charge"
+      ],
+      "visible": [
+        "yz-ult-charge"
+      ]
+    },
+    {
+      "hero": "yuezheng",
+      "label": "ult",
+      "time": 1.77,
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 30.025445292620866
+      },
+      "log": [
+        "ult start · 28 key poses (choreographed) = 2.09 s",
+        "CAST_START",
+        "CHARGE_START",
+        "CHARGE_PEAK",
+        "STRIKE_START",
+        "DAMAGE",
+        "PROTECTION_APPLY → 1 (+118)",
+        "taunted → 2 (applied)",
+        "taunted → 3 (applied)",
+        "taunt_guard → 1 (applied)",
+        "IMPACT"
+      ],
+      "fx": [
+        "yz-s1-aura",
+        "yz-ult-impact",
+        "yz-ult-wave",
+        "yz-ult-field-back",
+        "yz-ult-field-front"
+      ],
+      "visible": [
+        "yz-s1-aura",
+        "yz-ult-impact",
+        "yz-ult-wave"
+      ]
+    },
+    {
+      "hero": "yuezheng",
+      "label": "linger",
+      "time": 2.4,
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 30.025445292620866
+      },
+      "log": [
+        "ult start · 28 key poses (choreographed) = 2.09 s",
+        "CAST_START",
+        "CHARGE_START",
+        "CHARGE_PEAK",
+        "STRIKE_START",
+        "DAMAGE",
+        "PROTECTION_APPLY → 1 (+118)",
+        "taunted → 2 (applied)",
+        "taunted → 3 (applied)",
+        "taunt_guard → 1 (applied)",
+        "IMPACT",
+        "RECOVERY_START",
+        "ANIMATION_END"
+      ],
+      "fx": [
+        "yz-s1-aura",
+        "yz-ult-impact",
+        "yz-ult-field-back",
+        "yz-ult-field-front"
+      ],
+      "visible": [
+        "yz-s1-aura",
+        "yz-ult-impact",
+        "yz-ult-field-back",
+        "yz-ult-field-front"
+      ]
+    }
+  ],
+  "errors": []
+}

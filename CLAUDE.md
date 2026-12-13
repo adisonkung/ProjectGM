@@ -135,6 +135,15 @@ User iloveimg-compressed_38.zip: new painted Sylvara sheets. The user asked for 
 - **New VFX** `python3 tools/sprites/sylvara_v2_vfx.py` (emerald / gold, normal blend, aren_vfx helpers, 1 atlas px → scale 2/3): `sy2-s1-charge` (motes spiral into the arrowhead from CHARGE_START, flash + vertical wind ring at the release, anchor `arrowTip`) · `sy2-s2-aura` (leaf circle under the kneel + leaves spiralling up, burst outward on the release, under layer) · `sy2-s2-release` (flash + leaf shards + wind ring at the bow grip, anchor `s2Grip`, on PROJECTILE_SPAWN). Arrows leave the bow (`muzzle` on `sw-basic-arrow` / `sw-s1-projectile` / `sw-s2-projectile`). `ultNock` moved to the new aim-up pose.
 - **Specs:** the Sylvara block in `roster-remodel.spec.ts`, the S2 case in `sprite-lab.component.spec.ts`. Kit unchanged. Karma 1324/1324.
 
+## Garrick and Yue Zheng bastion VFX — Codex, 2026-12-12
+
+The latest pass replaces the gold gate, jade mountain and geometric line effects. Earlier comparisons remain in `docs/reviews/bastion-vfx/three-star/`. See `docs/reviews/bastion-vfx/guardians/` for the current Desktop Pixi clip, captures and event log.
+
+- S1 crests appear behind their casters. Garrick's silver wings and sapphire flames follow Brace Counter. Yue Zheng's dragon crest stays clear of the enemy while leaves burst at the original shield thrust position. The cloud aura follows Taunt Guard.
+- Hold the Gate summons a winged lion that opens at 0.80 s, sends out blue fire and sheds silver feathers. Gate Stance and Gate Ward still use their own status loops.
+- Mountain Seal Bastion gathers a jade pearl at 0.40 s and releases a vermilion dragon at 1.45 s. Two cloud layers orbit the caster. The existing shield hook displays a dragon shield on recipients. Skill names, balance, S2 and action timings stay the same.
+- Rebuild with `python3 tools/sprites/bastion_vfx.py` (Pillow and NumPy) and the sprite optimizer. ImageGen source plates are `assets/generated/bastion-vfx/guardians.png` and `accents.png`.
+
 ## Garrick painted rework — Claude, 2026-12-10
 
 User iloveimg-compressed_37.zip: new painted Garrick sheets (the basic attack is the copy with the hammer fixed in this session). Old VFX and kit stay.

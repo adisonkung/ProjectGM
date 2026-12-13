@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultimate VFX · เทียบกับ Han</title>
+<style>
+  body { margin: 28px auto; max-width: 1440px; padding: 0 18px; background: #171713; color: #f0ead8; font: 16px/1.55 system-ui; }
+  h1, h2 { color: #f7d189; }
+  a { color: #fae6b3; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+  figure { margin: 0; padding: 8px; border: 1px solid #504939; background: #23211a; }
+  img { display: block; width: 100%; }
+  figcaption { padding: 4px; }
+  section { margin: 24px 0 44px; }
+</style>
+<h1>เทียบ Ultimate ของ Garrick และ Yue Zheng กับ Han</h1>
+<p>ภาพจากเกมบน Desktop ในสนามเดียวกันและสเกลช่องเท่ากัน กดภาพเพื่อเปิดขนาดเต็ม</p>
+<section class="grid" aria-label="เทียบเอฟเฟกต์หลัก">
+  <figure><a href="han-ult-reference.jpg"><img src="han-ult-reference.jpg" alt="ภูผาของ Han"></a><figcaption>Han · ภูผาวิญญาณ (ภาพอ้างอิง)</figcaption></figure>
+  <figure><a href="garrick-ult-after.jpg"><img src="garrick-ult-after.jpg" alt="ป้อมสิงโตและคลื่นทองของ Garrick"></a><figcaption>Garrick · ป้อมสิงโตและเสาแสงทอง</figcaption></figure>
+  <figure><a href="yuezheng-ult-after.jpg"><img src="yuezheng-ult-after.jpg" alt="ผนึกภูผาและคลื่นหยกของ Yue Zheng"></a><figcaption>Yue Zheng · ผนึกภูผาและคลื่นหยก</figcaption></figure>
+</section>
+<section>
+  <h2>ตัวอย่างการเคลื่อนไหวจาก spritesheet</h2>
+  <div class="grid">
+    <figure><img src="garrick-ultimate.webp" alt="ป้อมสิงโตผุดขึ้น ตามด้วยเสาแสงและคลื่นทอง" loading="lazy"><figcaption>ป้อมสิงโตและคลื่นทอง</figcaption></figure>
+    <figure><img src="yuezheng-ultimate.webp" alt="ภูผาผุดขึ้นพร้อมคลื่นหยกที่กระจายออก" loading="lazy"><figcaption>ภูผาและคลื่นหยก</figcaption></figure>
+  </div>
+</section>
+<div id="beats"></div>
+<p><a href="../index.html">ภาพเปรียบเทียบของรอบแรก</a> · <a href="after.json">ผลตรวจในตัวเรนเดอร์</a></p>
+<script>
+  const beats = document.querySelector('#beats');
+  for (const [id, label] of [['s1', 'S1 · เปิดบัฟ'], ['charge', 'Ultimate · ชาร์จ'], ['linger', 'Ultimate · หลังร่าย']]) {
+    const section = document.createElement('section');
+    section.innerHTML = `<h2>${label}</h2><div class="grid">${[['garrick', 'Garrick'], ['yuezheng', 'Yue Zheng']].map(([hero, name]) => {
+      const image = `${hero}-${id}-after.jpg`;
+      return `<figure><a href="${image}"><img loading="lazy" src="${image}" alt="${name} ${label}"></a><figcaption>${name}</figcaption></figure>`;
+    }).join('')}</div>`;
+    beats.append(section);
+  }
+</script>
+</html>
