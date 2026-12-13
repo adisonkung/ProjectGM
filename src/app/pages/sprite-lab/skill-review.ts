@@ -5,7 +5,7 @@ import { HERO_BY_ID } from '../../core/data/heroes';
 import { kitOf } from '../../core/data/hero-skills';
 import { MONSTERS } from '../../core/data/monsters';
 import { STATUS_EFFECTS } from '../../core/data/status-effects';
-import { animTiming, SkillKind } from '../../core/data/sprites';
+import { animTiming, SHEETS, SkillKind } from '../../core/data/sprites';
 import { SkillDefinition } from '../../core/models/combat';
 import { Cell, Side } from '../../core/models/unit';
 import { heroStats } from '../../core/rules/stats';
@@ -98,8 +98,13 @@ export function skillReview(heroId: string, slot: SkillKind, casterCell: Cell, t
     return 0;
   }));
   const statusDuration = Math.max(0, ...skill.effects.filter(e => e.type === 'APPLY_STATUS').map(e => e.duration ?? STATUS_EFFECTS[e.status]?.duration ?? 0));
+  // Keep sampling self-buffs that own visible loops through their real expiry.
+  const loops = SHEETS[hero.sprite ?? '']?.statusFx;
+  const loopDuration = Math.max(0, ...skill.effects.map(e =>
+    e.type === 'APPLY_STATUS' && e.to === 'SELF' && loops?.[e.status]
+      ? (e.duration ?? STATUS_EFFECTS[e.status]?.duration ?? 0) : 0));
   const timing = animTiming(hero.sprite, slot);
-  const seconds = Math.max(timing.total + 1, timing.hit + Math.max(4.2, fieldDuration + 1.2, protectionDuration + .35, statusDuration + 1.2));
+  const seconds = Math.max(timing.total + 1, timing.hit + Math.max(4.2, fieldDuration + 1.2, protectionDuration + .35, statusDuration + 1.2, loopDuration + .2));
   for (let i = 0; i < Math.ceil(seconds / 0.05); i++) { freeze(); engine.step(0.05); snapshot(); }
   return { ids, samples };
 }

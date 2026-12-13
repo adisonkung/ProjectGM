@@ -108,6 +108,16 @@ Branch `wip/codex-nyra-arcane-vfx`, based on fetched `origin/master` `05fd4b1e`;
 - Validation: app/spec typechecks, full Karma **1339/1339**, sprite optimizer and Desktop browser assertions passed.
 - Last confirmed canonical-local synchronization metadata elsewhere in this note is unchanged; this branch base is not a new confirmed canonical-local sync point.
 
+## Vaelric and Draeven skill VFX — Codex, 2026-12-12
+
+Independent review branch `wip/codex-vaelric-draeven-vfx` from `origin/master` at `05fd4b1e`. No hero art, balance or combat logic changed. Sprite Lab now samples visible self-buffs until expiry.
+
+- Vaelric’s crimson charge uses matching front and back particles instead of a static bird. The approved A2 straight cuts now build up on the target from 1.92 s, hold through the V5 impact at 3.93 s and fade together by 4.05 s. See `docs/reviews/phantom-dominion/vaelric-a2.mp4` for the 60 fps Pixi capture. The side-by-side gallery covers earlier passes.
+- Draeven keeps the revised Blood Debt mist and retaliation. For S2 and Ultimate, the six original painted strips, placements and timings are restored from `05fd4b1e`. The shared generator now only writes S1 for Draeven. See `draeven-blood.mp4` and `counter.webp` in the gallery directory.
+- Generation and review instructions are in `docs/reviews/phantom-dominion/README.md`. Vaelric uses the source art in `assets/generated/phantom-dominion/`. Draeven S2 and Ultimate use source art from `assets/heroes/Draeven/vfx/`.
+- Check the two MP4 comparisons and the separate Blood Debt counter sprite. Stationary targets in Sprite Lab cannot trigger the retaliatory hit.
+- Regression coverage is in `sequence-fx.spec.ts`, `fx-clip.spec.ts` and `skill-review.spec.ts`. Review before merging.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.
