@@ -1,14 +1,20 @@
 import { afterNextRender, Component, DestroyRef, ElementRef, inject, input, NgZone, viewChild } from '@angular/core';
 import { CLIMB_ART } from './tower-climb-art';
 
-export const WARP_MS = 1850;
+export const WARP_MS = 2850;
 type Palette = 'normal' | 'boss' | 'nightmare';
+const portalColors = {
+  normal: { ring: '#ffda93', light: '#6738ff' },
+  boss: { ring: '#cd83ff', light: '#8b26e5' },
+  nightmare: { ring: '#ff6659', light: '#cf1232' },
+};
+
 export interface TowerWarp {
   floor: number;
   palette: Palette;
   started: number;
-  base: HTMLImageElement;
-  vortex: HTMLImageElement;
+  base: HTMLImageElement | HTMLCanvasElement;
+  vortex: () => HTMLImageElement | ImageBitmap | null;
   panel: DOMRect;
   button: DOMRect;
   origin: { x: number; y: number };
@@ -48,8 +54,6 @@ function smooth(a: number, b: number, t: number) {
     :host { position: fixed; inset: 0; z-index: 1000; overflow: hidden; touch-action: none; }
     span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     canvas { display: block; width: 100%; height: 100%; }
-    .boss { filter: sepia(.94) saturate(3.2) contrast(1.16) brightness(1.04); }
-    .nightmare { filter: grayscale(1) sepia(.95) hue-rotate(-42deg) saturate(6) brightness(.68) contrast(1.5); }
   `,
 })
 export class TowerWarpComponent {
@@ -64,7 +68,8 @@ export class TowerWarpComponent {
       const c = canvas.getContext('2d');
       if (!c) return;
       const w = window.innerWidth, h = window.innerHeight;
-      const k = Math.min(1, 1600/w, 1000/h);
+      const maxWidth = navigator.hardwareConcurrency <= 4 ? 1152 : 1600;
+      const k = Math.min(1, maxWidth / w, maxWidth / 1.6 / h);
       canvas.width = Math.round(w*k);
       canvas.height = Math.round(h*k);
       c.scale(k,k);
@@ -81,10 +86,32 @@ export class TowerWarpComponent {
   }
 }
 
+// Prepare the tower while the menu is open so the first camera frame only needs a blit.
+export function featherTower(base: HTMLImageElement): HTMLCanvasElement {
+  const art = document.createElement('canvas');
+  art.width = CLIMB_ART.width;
+  art.height = CLIMB_ART.baseHeight;
+  const ctx = art.getContext('2d')!;
+  ctx.drawImage(base, 0, 0);
+  ctx.globalCompositeOperation = 'destination-in';
+  for (const gradient of [ctx.createLinearGradient(0, 0, art.width, 0), ctx.createLinearGradient(0, 0, 0, art.height)]) {
+    gradient.addColorStop(0, 'transparent');
+    gradient.addColorStop(.075, 'black');
+    gradient.addColorStop(.925, 'black');
+    gradient.addColorStop(1, 'transparent');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, art.width, art.height);
+  }
+  return art;
+}
+
 // One clock for the zoom, animated vortex, orbiting seal and outward star trails.
 function portalPainter(c: CanvasRenderingContext2D, w: number, h: number, warp: TowerWarp) {
   const { base, vortex, origin, panel, button, palette } = warp;
+  const colors = portalColors[palette];
   const { sin, cos } = Math;
+  // The atlas has a feathered border. Cull the tower only once the opaque disc covers every corner.
+  const coverRadius = Math.hypot(w, h) * .62;
   const scale0 = panel.width / CLIMB_ART.width;
   const framing = Math.max(w/1280, h/800);
   // Keep depth independent of the golden-angle spacing, so trails fill the aperture.
@@ -92,25 +119,27 @@ function portalPainter(c: CanvasRenderingContext2D, w: number, h: number, warp: 
     angle: i*2.39996, depth: (i*Math.SQRT2)%1, size: .78+3*((i*.317)%1)**4,
   }));
 
-  // Feather the side edges once, so the original narrow tower column can expand over the UI.
-  const art = document.createElement('canvas');
-  art.width = CLIMB_ART.width;
-  art.height = CLIMB_ART.baseHeight;
-  const ctx = art.getContext('2d')!;
-  function prepareArt() {
-    if (!base.naturalWidth) return;
-    ctx.drawImage(base,0,0);
-    ctx.globalCompositeOperation = 'destination-in';
-    for (const gradient of [ctx.createLinearGradient(0,0,art.width,0), ctx.createLinearGradient(0,0,0,art.height)]) {
-      gradient.addColorStop(0,'transparent');
-      gradient.addColorStop(.075,'black');
-      gradient.addColorStop(.925,'black');
-      gradient.addColorStop(1,'transparent');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0,0,art.width,art.height);
-    }
+  // Interpolate the atlas at sprite resolution. Only one blended frame is enlarged.
+  const blend = document.createElement('canvas');
+  const size = 384;
+  blend.width = blend.height = size;
+  const sprite = blend.getContext('2d')!;
+  function paint(source: CanvasImageSource, index: number, weight: number) {
+    sprite.globalAlpha = weight;
+    sprite.drawImage(source, index % 8 * size, Math.floor(index / 8) * size, size, size, 0, 0, size, size);
   }
-  prepareArt();
+  function drawVortex(source: CanvasImageSource, frame: number, radius: number) {
+    const first = Math.floor(frame);
+    const fraction = frame - first;
+    sprite.clearRect(0, 0, size, size);
+    sprite.globalCompositeOperation = 'source-over';
+    paint(source, first, 1 - fraction);
+    if (fraction > 0) {
+      sprite.globalCompositeOperation = 'lighter';
+      paint(source, first + 1, fraction);
+    }
+    c.drawImage(blend, -radius, -radius, 2 * radius, 2 * radius);
+  }
 
   function glow(x: number, y: number, radius: number, color: string) {
     const light = c.createRadialGradient(x,y,0,x,y,radius);
@@ -135,7 +164,7 @@ function portalPainter(c: CanvasRenderingContext2D, w: number, h: number, warp: 
     c.save();
     c.rotate(-.56*t);
     c.scale(r/260,r/260);
-    c.strokeStyle = '#ffda93';
+    c.strokeStyle = colors.ring;
     c.lineWidth = 1.35;
     for (const radius of [239,260]) {
       c.beginPath();
@@ -156,17 +185,35 @@ function portalPainter(c: CanvasRenderingContext2D, w: number, h: number, warp: 
     c.restore();
   }
 
-  return (t: number) => {
+  let readyAt: number | undefined;
+  return (seconds: number) => {
+    const progress = Math.min(1, seconds * 1000 / WARP_MS);
+    // Overlap the approach and dive to keep the camera moving through the gate.
+    const move = smooth(.04, .47, progress);
+    const approach = smooth(.04, .55, progress);
+    const dive = smooth(.38, .96, progress);
+    // Keep the angular travel of the original reveal over the longer shot.
+    const t = progress * 1.85;
+    if (progress >= .98) {
+      c.fillStyle = '#000';
+      c.fillRect(0, 0, w, h);
+      return;
+    }
     c.clearRect(0,0,w,h);
-    const move = smooth(.15,.83,t), dive = smooth(.855,1.63,t);
     const x = mix(origin.x,w/2,move), y = mix(origin.y,h/2,move)+32*sin(Math.PI*move);
-    const scale = scale0 * Math.pow(2.07*framing/scale0,smooth(.15,.89,t)) * Math.exp(2.28*dive);
+    const scale = scale0 * Math.pow(2.07*framing/scale0,approach) * Math.exp(1.92*dive);
     const radius = (104+14*dive)*scale;
+    const source = vortex();
+    if (source) readyAt ??= seconds;
+    const opacity = readyAt === undefined ? 0 : smooth(.08, .57, t) * smooth(readyAt, readyAt + .18, seconds);
     c.save();
     c.globalAlpha = smooth(.10,.56,t);
     c.fillStyle = '#0b0820';
     c.fillRect(0,0,w,h);
-    glow(x,y,Math.max(w,h)*.9,'#39266c');
+    if (move < 1) {
+      c.globalAlpha *= 1 - smooth(.5, 1, move);
+      glow(x,y,Math.max(w,h)*.9,'#39266c');
+    }
 
     c.save();
     c.globalAlpha = smooth(.048,.307,t);
@@ -176,7 +223,9 @@ function portalPainter(c: CanvasRenderingContext2D, w: number, h: number, warp: 
     c.translate(x,y);
     c.rotate(-.031*sin(Math.PI*move)+.16*dive);
     c.scale(scale,scale);
-    c.drawImage(art,-eye.x,-eye.y);
+    if ((radius < coverRadius || opacity < 1) && (!(base instanceof HTMLImageElement) || base.naturalWidth)) {
+      c.drawImage(base, -eye.x, -eye.y);
+    }
     c.restore();
 
     if (t<.35) {
@@ -188,23 +237,29 @@ function portalPainter(c: CanvasRenderingContext2D, w: number, h: number, warp: 
       c.globalCompositeOperation = 'source-over';
     }
     c.translate(x,y);
-    c.globalAlpha = smooth(.08,.57,t);
-    if (vortex.naturalWidth) {
-      const frame = Math.min(63,Math.max(0,Math.floor(48*t)-4));
-      const size = vortex.naturalWidth/8;
-      c.drawImage(vortex,frame%8*size,Math.floor(frame/8)*size,size,size,-radius,-radius,2*radius,2*radius);
+    if (source && opacity > 0) {
+      c.globalAlpha = opacity;
+      drawVortex(source, 63 * Math.min(1, Math.max(0, (progress - .04) / .93)), radius);
     }
     c.globalCompositeOperation = 'lighter';
     c.globalAlpha = .75*smooth(.28,.72,t);
-    seal(radius,t);
-    if (palette === 'boss') seal(radius*1.15,-t);
-    for (const [dx,dy] of [[-2,-170],[-128,-49],[124,-49],[-182,42],[182,42],[0,0]]) {
+    if (radius < coverRadius) {
+      seal(radius,t);
+      if (palette === 'boss') seal(radius*1.075,-t);
+    }
+    for (const [dx,dy] of [[-2,-170],[-128,-49],[124,-49],[-182,42],[182,42]]) {
       const r = scale*(11+2*sin(6*t+dx));
+      if (Math.abs(dx*scale) > w/2+r*2.2 || Math.abs(dy*scale) > h/2+r*2.2) continue;
       glow(dx*scale,dy*scale,r*2.2,'#854bff');
       glint(dx*scale,dy*scale,r);
     }
-    c.globalAlpha = .23*smooth(.11,.65,t);
-    glow(0,0,radius*1.55,'#6738ff');
+    if (palette === 'normal') {
+      const r = scale * (11 + 2 * sin(6*t));
+      glow(0, 0, r * 2.2, '#854bff');
+      glint(0, 0, r);
+    }
+    c.globalAlpha = (palette === 'normal' ? .23 : .10) * smooth(.11,.65,t);
+    glow(0, 0, radius, colors.light);
     const intensity = smooth(.06,.55,t);
     for (const star of stars) {
       const z = (star.depth+.25*t+.85*dive)%1;
@@ -227,7 +282,7 @@ function portalPainter(c: CanvasRenderingContext2D, w: number, h: number, warp: 
     c.restore();
 
     // Dip to the same black as BattleEntry, including while the route chunk loads.
-    c.globalAlpha = smooth(1.40,1.81,t);
+    c.globalAlpha = smooth(.75, .98, progress);
     c.fillStyle = '#000';
     c.fillRect(0,0,w,h);
     c.globalAlpha = 1;

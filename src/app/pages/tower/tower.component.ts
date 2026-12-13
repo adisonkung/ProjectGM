@@ -21,7 +21,7 @@ import { isTowerMode, modeCleared, nightmareUnlocked, TowerMode } from '../../co
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { CLIMB_ART, climbHeight, climbRail } from './tower-climb-art';
 import { SoundService } from '../../core/services/sound.service';
-import { TowerWarp, TowerWarpComponent, WARP_MS, warpOrigin, warpPalette } from './tower-warp.component';
+import { TowerWarp, TowerWarpComponent, WARP_MS, featherTower, warpOrigin, warpPalette } from './tower-warp.component';
 import { TowerLayout } from './tower-layout';
 import { TowerMonsterComponent } from './tower-monster.component';
 
@@ -176,7 +176,14 @@ export class TowerComponent {
   private readonly sound = inject(SoundService);
   private readonly base = viewChild<ElementRef<HTMLImageElement>>('climbBase');
   private readonly vortex = viewChild<ElementRef<HTMLImageElement>>('vortex');
+  private towerArt?: HTMLCanvasElement;
+  private fallbackUrl = '';
+  private prepared?: { url: string; bitmap: ImageBitmap };
   readonly warping = signal<TowerWarp | null>(null);
+  readonly vortexUrl = computed(() => {
+    const palette = warpPalette(this.nightmare(), this.isBoss(this.selected().floor));
+    return palette === 'normal' ? '/ui/tower/portal.webp' : `/ui/tower/portal-${palette}.webp`;
+  });
   /** drifting light motes over the climb column */
   readonly motes = Array.from({ length: 18 }, (_, i) => ({ left: (i * 37 + 11) % 100, delay: (i * 0.73) % 9, dur: 7 + (i * 1.9) % 6, size: 2 + (i * 5) % 4 }));
   /** where the warp portal sits in the climb column (source px of the base art: centre y 1330) */
@@ -210,6 +217,28 @@ export class TowerComponent {
     this.fxTick.update(t => t + 1);
   }
 
+  prepareTower(image: HTMLImageElement): void {
+    if (!this.reduceMotion) this.towerArt ??= featherTower(image);
+  }
+
+  // decode() alone can defer the entire WebP upload until the first zoom frame.
+  async prepareVortex(image: HTMLImageElement): Promise<void> {
+    const url = image.src;
+    if (typeof createImageBitmap !== 'function') return;
+    try {
+      const bitmap = await createImageBitmap(image);
+      if (!image.isConnected || image.src !== url) {
+        bitmap.close();
+        return;
+      }
+      this.prepared?.bitmap.close();
+      this.prepared = { url, bitmap };
+    } catch {
+      // A browser without bitmap support can still use the image element.
+      if (image.src === url) this.fallbackUrl = url;
+    }
+  }
+
   /** Keep the original direct-entry route and snapshot the chosen floor before the camera moves. */
   enterBattle(event: MouseEvent, floor: number): void {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -227,8 +256,14 @@ export class TowerComponent {
     const panel = box.getBoundingClientRect();
     const plate = box.querySelector('.plate.selected')?.getBoundingClientRect();
     const button = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const url = vortex.src;
     this.warping.set({
-      floor, base, vortex, panel, button, started: performance.now(),
+      floor, base: this.towerArt ?? base, panel, button, started: performance.now(),
+      vortex: () => {
+        if (this.prepared?.url === url) return this.prepared.bitmap;
+        if (typeof createImageBitmap === 'function' && this.fallbackUrl !== url) return null;
+        return vortex.complete && vortex.naturalWidth && vortex.src === url ? vortex : null;
+      },
       origin: warpOrigin(base.getBoundingClientRect(), panel, plate, window.innerHeight),
       palette: warpPalette(this.nightmare(), this.isBoss(floor)),
     });
@@ -248,7 +283,11 @@ export class TowerComponent {
       if (box) box.scrollTop = box.scrollHeight;
       this.timers.push(setTimeout(() => this.ascend(this.selected().floor), 380));
     });
-    this.destroyRef.onDestroy(() => { this.timers.forEach(clearTimeout); cancelAnimationFrame(this.raf); });
+    this.destroyRef.onDestroy(() => {
+      this.timers.forEach(clearTimeout);
+      cancelAnimationFrame(this.raf);
+      this.prepared?.bitmap.close();
+    });
   }
   /** eased climb from the current scroll position up to a floor */
   private ascend(floor: number): void {

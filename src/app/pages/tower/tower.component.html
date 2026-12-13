@@ -10,7 +10,7 @@
       <div class="climb-scroll" #climbScroll>
         <div class="climb-col" [style.aspect-ratio]="climb.ratio">
           <div class="climb-loop" aria-hidden="true" [style.background-image]="climb.loop" [style.bottom.%]="climb.basePct"></div>
-          <img #climbBase class="climb-base" src="/ui/tower/climb-base.webp" alt="" aria-hidden="true" [style.height.%]="climb.basePct" />
+          <img #climbBase (load)="prepareTower(climbBase)" class="climb-base" src="/ui/tower/climb-base.webp" alt="" aria-hidden="true" [style.height.%]="climb.basePct" />
           <span class="warp-glow" aria-hidden="true" [class.active]="entering()" [style.bottom.%]="portalPct"></span>
           @if (entering()) { <app-sheet-fx class="warp-burst" src="/ui/gilded/vfx_breakthrough.webp" [fps]="12" [style.bottom.%]="portalPct" /> }
           <ol class="climb-floors" aria-label="ชั้นของหอคอย">
@@ -111,7 +111,7 @@
   </div>
   @for (t of [modeTick()]; track t) { @if (t) { <span class="mode-wave" [class.to-nm]="nightmare()" aria-hidden="true"></span> } }
   @if (!reduceMotion) {
-    <img #vortex hidden alt="" src="/ui/tower/portal.webp" />
+    <img #vortex hidden alt="" [src]="vortexUrl()" (load)="prepareVortex(vortex)" />
   }
 </section>
 @if (warping(); as warp) {

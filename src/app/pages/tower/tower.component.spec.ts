@@ -126,6 +126,7 @@ describe('Tower desktop Milestone Climb', () => {
     (el.querySelector('.climb-cta') as HTMLAnchorElement).click(); fixture.detectChanges();
     expect(component.warping()?.floor).toBe(2);
     expect(component.warping()?.palette).toBe('normal');
+    expect(el.querySelector('img[src*="/ui/tower/portal"]')?.getAttribute('src')).toBe('/ui/tower/portal.webp');
     expect(el.querySelector('.warp-out')!.textContent).toContain('ชั้น 2');
     expect(nav).not.toHaveBeenCalled();
     tick(WARP_MS-1);
@@ -143,6 +144,18 @@ describe('Tower desktop Milestone Climb', () => {
     expect(warpPalette(true,false)).toBe('nightmare');
   });
 
+  it('discards the old portal bitmap if the player changes floors during decoding', async () => {
+    const image = el.querySelector<HTMLImageElement>('img[src*="/ui/tower/portal"]')!;
+    const bitmap = jasmine.createSpyObj<ImageBitmap>('bitmap', ['close']);
+    spyOn(window, 'createImageBitmap').and.resolveTo(bitmap);
+    const pending = component.prepareVortex(image);
+    component.focusedFloor.set(7);
+    fixture.detectChanges();
+    await pending;
+    expect(bitmap.close).toHaveBeenCalledOnceWith();
+    expect(image.getAttribute('src')).toBe('/ui/tower/portal-boss.webp');
+  });
+
   it('uses the real boss wave, ignores repeated taps, and unlocks the page on cancelled navigation', fakeAsync(() => {
     save.update(s => ({ ...s, cleared: 7 }));
     component.focusedFloor.set(7);
@@ -154,7 +167,8 @@ describe('Tower desktop Milestone Climb', () => {
     link.click();
     fixture.detectChanges();
     expect(component.warping()?.palette).toBe('boss');
-    expect(el.querySelector('.warp-out canvas.boss')).not.toBeNull();
+    expect(el.querySelector('img[src*="/ui/tower/portal"]')?.getAttribute('src')).toBe('/ui/tower/portal-boss.webp');
+    expect(getComputedStyle(el.querySelector('.warp-out canvas.boss')!).filter).toBe('none');
     expect(play).toHaveBeenCalledOnceWith('tower-warp');
     component.setMode('nightmare');
     tick(WARP_MS);
@@ -172,6 +186,8 @@ describe('Tower desktop Milestone Climb', () => {
     fixture.detectChanges();
     expect(component.isBoss(10)).toBeTrue();
     expect(component.warping()?.palette).toBe('nightmare');
+    expect(el.querySelector('img[src*="/ui/tower/portal"]')?.getAttribute('src')).toBe('/ui/tower/portal-nightmare.webp');
+    expect(getComputedStyle(el.querySelector('.warp-out canvas.nightmare')!).filter).toBe('none');
     tick(WARP_MS);
     expect(nav).toHaveBeenCalledOnceWith(['/battle'], {queryParams:{floor:10,mode:'tower',difficulty:'nightmare',go:1}});
     tick(3000);
