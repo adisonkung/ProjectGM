@@ -859,7 +859,7 @@ Review/reference-game pairs, native reports and scope notes: `docs/reviews/summo
 
 ## Softer UI cues — Codex, 2026-12-13
 
-- The main click is an 85 ms soft strike. Dialog open and close use short ascending and descending notes at 250 and 200 ms. The assets reduce high-frequency energy and peak level while using the same SoundService hooks and volume settings. The level-up and summon cues keep their original assets.
+- Tap is a soft string pluck with a quiet chime and lasts 105 ms. The dialog cues use three plucked notes that rise on open (300 ms) and descend on close (245 ms), with a low, short chime tail. These synthesized cues use the existing SoundService hooks and volume settings.
 - Rebuild these three cues with `RUNTIME_DIR=public/sfx bash tools/audio/build_ui_sfx.sh --soft-only`. The full build now ships these soft variants by default and still renders Earshot A/B masters. The soft-only build needs Python 3 and FFmpeg.
 
 ## Basic sound effects + SoundService (2026-11-24, Claude)
