@@ -6,6 +6,7 @@
 - The desktop challenge and replay actions open the same 1.85 s camera move. Boss waves select gold, Nightmare overrides all floors with crimson. The existing direct battle query and BattleEntry loader are unchanged.
 - The portal uses the original climb art, one generated WebP atlas and a Web Audio cue. See `tools/vfx/tower_portal.cpp` and `tools/audio/tower_warp.py` to rebuild.
 - The original Pixi worker queue could starve two early sprites during cold entry on a 3-core browser. The shared preload now caps parallel Pixi work at its pool size, up to the existing limit of 6. Same per-file timeout, completion checks and retry UI.
+- [Desktop review images and clip](reviews/tower-portal/README.md) cover normal F1, boss F7 and Nightmare F10 into the existing loader. Reduced motion skipped the warp on F2. A fresh F1 account loaded 96/96 files and entered Pixi combat on the first click after the pool fix. App/spec typechecks and 1,343 Karma specs passed in Chromium with extended runner connection timeouts.
 - The separate Solar Oculus branch also extends SoundService. Retain both cue sets and a single preload method when merging both branches.
 
 ## Yue Zheng painted rework — Claude, 2026-12-09
