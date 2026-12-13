@@ -857,6 +857,11 @@ Validated: app/spec typechecks; Karma1026/1026; actual prepared-room reuse, no a
 
 Review/reference-game pairs, native reports and scope notes: `docs/reviews/summon-preload/index.html`. Timings are from software WebGL, not real-device/FPS benchmarks. User's current Desktop-first policy is canonical in AGENTS.md, PROJECT_RULES §22 and UI_REFERENCE_RULES.md. No master merge/deployment or confirmed sync-base update.
 
+## Softer UI cues — Codex, 2026-12-13
+
+- The main click is an 85 ms soft strike. Dialog open and close use short ascending and descending notes at 250 and 200 ms. The assets reduce high-frequency energy and peak level while using the same SoundService hooks and volume settings. The level-up and summon cues keep their original assets.
+- Rebuild these three cues with `RUNTIME_DIR=public/sfx bash tools/audio/build_ui_sfx.sh --soft-only`. The full build now ships these soft variants by default and still renders Earshot A/B masters. The soft-only build needs Python 3 and FFmpeg.
+
 ## Basic sound effects + SoundService (2026-11-24, Claude)
 
 Branch `feature/claude-sound-service` from origin/master 722f3b9. The user asked for a SoundService, a sound on/off checkbox and a volume slider in settings, and trial sounds for tap, window open/close, summon and level up, in a modern Japanese/Korean gacha mood (not too 8-bit).

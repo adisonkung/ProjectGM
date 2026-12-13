@@ -1,5 +1,11 @@
 # Current Development State
 
+## Softer UI cues — Codex, 2026-12-13
+
+- Branch `fix/audio-soft-ui` starts from confirmed `origin/master` at `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`.
+- Replaced tap, dialog open and dialog close assets with short, lower-pitched cues in WebM and MP3. Rebuild with `RUNTIME_DIR=public/sfx bash tools/audio/build_ui_sfx.sh --soft-only`.
+- Chromium decoded all six shipped files. Decoded lengths are 85, 250 and 200 ms. Both TypeScript checks and all 1,338 Karma tests passed.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.
