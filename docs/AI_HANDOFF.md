@@ -6,6 +6,7 @@
 - Preserves the original eye anchor, floor warnings and combat timings. The release effects use the original four strips with new animation and a charge halo behind the boss.
 - Rebuild with `node tools/sprites/solar_vfx.cjs`, `npm run sprites:optimize` (retain `fx-fo-p2-loop`) and `python3 tools/audio/solar_sfx.py`.
 - BattleComponent triggers the nine Web Audio cues on actual events. Break fades any pending Solar sources and removes the cast effects.
+- [Desktop comparison and gameplay with audio](reviews/solar-oculus/README.md). App and spec typechecks passed. Karma passed all 1,340 tests with extended browser heartbeat timeouts.
 
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
