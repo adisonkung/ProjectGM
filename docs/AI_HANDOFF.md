@@ -118,6 +118,12 @@ Independent review branch `wip/codex-vaelric-draeven-vfx` from `origin/master` a
 - Check the two MP4 comparisons and the separate Blood Debt counter sprite. Stationary targets in Sprite Lab cannot trigger the retaliatory hit.
 - Regression coverage is in `sequence-fx.spec.ts`, `fx-clip.spec.ts` and `skill-review.spec.ts`. Review before merging.
 
+## Softer UI cues — Codex, 2026-12-13
+
+- Branch `fix/audio-soft-ui` starts from confirmed `origin/master` at `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`.
+- Tap, dialog open and dialog close now use original fantasy plucks and quiet chimes in WebM and MP3. Rebuild with `RUNTIME_DIR=public/sfx bash tools/audio/build_ui_sfx.sh --soft-only`.
+- Chromium decoded all six shipped files. The masters run 105, 300 and 245 ms. Both TypeScript checks and all 1,338 Karma tests passed.
+
 ## Yue Zheng painted rework — Claude, 2026-12-09
 
 The user sent new Yue Zheng sheets in iloveimg-compressed_34.zip. They are stored in `assets/heroes/YueZheng/`; do not edit them.

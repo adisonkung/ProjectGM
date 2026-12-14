@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
-# Builds the basic UI sounds (tap, open, close, level up, summon) with earshot 1.0
-# and ffmpeg. Every layer is rendered from a fixed seed, so a re-run gives the
-# same files.
+# Builds the basic UI sounds and preview masters. Use --soft-only to regenerate
+# the shipped tap and dialog cues with Python 3 and ffmpeg.
 #
-#   tools/audio/build_ui_sfx.sh [work dir] [out dir]
+#   tools/audio/build_ui_sfx.sh [--soft-only] [work dir] [out dir]
 #
-# Needs: earshot (pip install "earshot @ git+https://github.com/Leonxlnx/earshot",
+# Legacy variants and reward sounds need earshot
+# (pip install "earshot @ git+https://github.com/Leonxlnx/earshot",
 # default path ~/.venvs/earshot/bin/earshot or $EARSHOT) and ffmpeg on PATH.
-# Output: <out>/<name>_{A,B}.wav (masters for listening) and, with --runtime,
+# Output: WAV masters for listening and, when RUNTIME_DIR is set,
 # public/sfx/<name>.webm + .mp3 for the variants named in RUNTIME below.
 set -euo pipefail
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+SOFT_VARIANTS="tap=soft open=soft close=soft"
+SOFT_ONLY=false
+if [ "${1:-}" = "--soft-only" ]; then
+  SOFT_ONLY=true
+  shift
+fi
 
 EARSHOT=${EARSHOT:-$HOME/.venvs/earshot/bin/earshot}
 WORK=${1:-/tmp/eldervane-sfx}
@@ -20,6 +28,27 @@ if [ "${RUNTIME_DIR:-}" ]; then mkdir -p "$RUNTIME_DIR"; RUNTIME_DIR=$(cd "$RUNT
 cd "$WORK"
 
 ff() { ffmpeg -y -hide_banner -loglevel error "$@"; }
+
+encode_runtime() {
+  if [ -z "${RUNTIME_DIR:-}" ]; then return; fi
+  local pair name variant
+  local -a variants
+  read -r -a variants <<< "$1"
+  for pair in "${variants[@]}"; do
+    name=${pair%%=*}
+    variant=${pair#*=}
+    ff -i "$OUT/${name}_$variant.wav" -c:a libopus -b:a 96k "$RUNTIME_DIR/$name.webm"
+    ff -i "$OUT/${name}_$variant.wav" -c:a libmp3lame -q:a 4 "$RUNTIME_DIR/$name.mp3"
+  done
+}
+
+python3 "$SCRIPT_DIR/soft_ui_sfx.py" "$OUT"
+if [ "$SOFT_ONLY" = true ]; then
+  encode_runtime "$SOFT_VARIANTS"
+  echo "masters: $OUT"
+  exit 0
+fi
+
 norm() { echo "loudnorm=I=$1:TP=-1.5:LRA=11"; }
 mk() { # name design [options...]
   local name=$1 design=$2; shift 2
@@ -72,14 +101,5 @@ ff -i swell.wav -i heal_harp.wav -i sparkle.wav -filter_complex \
   "[0]volume=0.8[a];[1]adelay=1450|1450,atrim=0:4.2,afade=t=out:st=3.4:d=0.8[b];[2]adelay=1500|1500,volume=0.55[c];[a][b][c]amix=3:normalize=0,$(norm -17)" -ar 48000 "$OUT/summon_B.wav"
 
 # --- runtime files ----------------------------------------------------------
-# The variant the game ships for each sound. Change a letter and re-run.
-RUNTIME=${RUNTIME:-"tap=A open=A close=A levelup=A summon=A"}
-if [ "${RUNTIME_DIR:-}" ]; then
-  mkdir -p "$RUNTIME_DIR"
-  for pair in $RUNTIME; do
-    name=${pair%%=*}; v=${pair#*=}
-    ff -i "$OUT/${name}_$v.wav" -c:a libopus -b:a 96k "$RUNTIME_DIR/$name.webm"
-    ff -i "$OUT/${name}_$v.wav" -c:a libmp3lame -q:a 4 "$RUNTIME_DIR/$name.mp3"
-  done
-fi
+encode_runtime "${RUNTIME:-"$SOFT_VARIANTS levelup=A summon=A"}"
 echo "masters: $OUT"
