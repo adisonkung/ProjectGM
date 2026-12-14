@@ -18,6 +18,20 @@ describe('BoardComponent', () => {
     fixture.detectChanges();
   });
 
+  it('replaces only the casting unit’s guard aura until its ultimate field ends', () => {
+    const aura = { id: 1, r: 2, c: 3, angle: 0, name: 'yz-s1-aura', follow: 1, loop: true };
+    const other = { ...aura, id: 2, follow: 2 };
+    const field = { ...aura, id: 3, name: 'yz-ult-field-back', loop: false };
+    fixture.componentRef.setInput('fx', [aura, other, field]);
+    fixture.detectChanges();
+    expect(component.visibleFx()).toEqual([other, field]);
+    expect(fixture.nativeElement.querySelector('[data-fx="1"]')).toBeNull();
+    fixture.componentRef.setInput('fx', [aura, other]);
+    fixture.detectChanges();
+    expect(component.visibleFx()).toEqual([aura, other]);
+    expect(fixture.nativeElement.querySelector('[data-fx="1"]')).not.toBeNull();
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

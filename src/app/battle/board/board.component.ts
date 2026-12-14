@@ -281,6 +281,15 @@ export class BoardComponent {
     });
   });
   readonly fx = input<FxView[]>([]);
+  // Both renderers share the same visual priority. Leave the underlying status and its clock running.
+  readonly visibleFx = computed(() => {
+    const effects = this.fx();
+    return effects.filter(f => {
+      const replacement = FX[f.name]?.hiddenBy;
+      return !replacement || f.follow == null ||
+        !effects.some(other => other.follow === f.follow && other.name === replacement);
+    });
+  });
   readonly zones = input<ZoneView[]>([]);
   readonly projectiles = input<ProjectileView[]>([]);
   readonly anims = input<Partial<Record<number, AnimState>>>({});
@@ -581,7 +590,7 @@ export class BoardComponent {
     }
     // skill FX: the cell they were placed on, or (attached auras) their unit's drawn cell this frame
     const now = performance.now();
-    const fx: PixiFx[] = this.fx().map(f => {
+    const fx: PixiFx[] = this.visibleFx().map(f => {
       const anchor = this.fxAnchors.at(f.id);
       const s = f.follow != null ? this.st.get(f.follow) : undefined;
       const o = f.follow != null ? this.off.get(f.follow) : undefined;

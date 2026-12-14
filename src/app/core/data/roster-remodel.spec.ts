@@ -122,6 +122,20 @@ describe('Sylvara painted rework (2026-12-10) and provisional skill slots', () =
 
 /** Yue Zheng — Iron Mountain Bastion (painted rework 2026-12-09, tools/sprites/yuezheng_v2.py): Tank kit, old VFX re-timed */
 describe('Yue Zheng (3★ Tank, painted motions)', () => {
+  it('keeps both crimson armor layers attached and synchronized for the original field lifetime', () => {
+    expect(FX['yz-s1-aura'].fitCells).toBe(1.5);
+    for (const side of ['back', 'front']) {
+      const key = 'yz-ult-field-' + side;
+      const field = FX[key];
+      expect(field.file).toBe('fx-yuezheng-ult-armor-' + side + '.png');
+      expect(field.layer === 'under').toBe(side === 'back');
+      expect(field.attach).toBeTrue();
+      expect(field.fitCells).toBe(1.5);
+      expect([field.delayMs, field.frames, field.frameMs, field.repeat]).toEqual([320, 48, 30, 2]);
+      expect(fxDuration(key)).toBe(3580);
+    }
+  });
+
   it('28 × 8 painted atlas 260 × 170: idle 18 · run 17 · hurt 14 · die 26 · attack 19 · S1 24 · S2 15 · Ult 28, old VFX re-timed', () => {
     const sh = SHEETS['hero-yuezheng.png'];
     expect([sh.cols, sh.rows, sh.cellW, sh.cellH, sh.pixelated]).toEqual([28, 8, 260, 170, undefined]);
