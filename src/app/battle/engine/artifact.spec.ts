@@ -6,11 +6,11 @@ import { teamToUnits } from '../../core/rules/team';
 import { RelicKind } from '../../core/models/artifact';
 
 describe('Equipped artifacts', () => {
-  function encounter(kind: RelicKind) {
+  function encounter(kind: RelicKind, teamSize = 1) {
     const s = newGameState();
     s.heroes[0].artifact = { kind, id: 1, stars: 5, level: 0, stat: 'hp', rolls: 0, locked: false };
     const e = new BattleEngine({
-      allies: teamToUnits(s.team.slice(0, 1), s.heroes),
+      allies: teamToUnits(s.team.slice(0, teamSize), s.heroes),
       stage: {
         floor: 1,
         mode: 'eliminate',
@@ -84,5 +84,99 @@ describe('Equipped artifacts', () => {
     const before = enemy.hp;
     for (let n = 0; n < 5; n++) e.step(0.05);
     expect(enemy.hp).toBeLessThan(before);
+  });
+  it('counts a multi-target basic once, then rolls a single thunder target and respects cooldown', () => {
+    const { e, hero, foes } = encounter('thunder_eye');
+    for (const foe of foes) foe.hp = foe.maxHp = 50000;
+    const basic = kitOf('bailong', 'fighter').attack;
+    const hit = (cast: object) => e.skills.applyEffects(hero, basic, 'attack', foes[0], foes[0].pos, undefined, cast);
+    const cast = {};
+    hit(cast);
+    hit(cast);
+    expect(hero.relicHits).toBe(1);
+    for (let n = 0; n < 9; n++) hit({});
+    expect(hero.artifactCd).toBe(5);
+    expect(e.drainEvents().filter((x) => x.type === 'artifact').length).toBe(1);
+    expect(hero.relicHits).toBe(0);
+  });
+  it('only follows up against surviving targets below 30 percent', () => {
+    const { e, hero, foes } = encounter('night_fang');
+    const foe = foes[0];
+    foe.hp = foe.maxHp = 5000;
+    e['hit'](hero, foe, 0.1, { sourceId: 'basic' });
+    expect(hero.artifactCd).toBeUndefined();
+    foe.hp = 1200;
+    e['hit'](hero, foe, 0.1, { sourceId: 'basic' });
+    expect(hero.artifactCd).toBe(6);
+    expect(e.drainEvents().filter((x) => x.type === 'damage').length).toBe(3);
+  });
+  it('reduces incoming damage after six direct hits for four seconds', () => {
+    const { e, hero, foes } = encounter('jade_heart');
+    hero.hp = hero.maxHp = 1000;
+    e['applyDamage'](hero, 1, false, true, foes[0]);
+    for (let i = 0; i < 6; i++) e['applyDamage'](hero, 1, false, false, foes[0]);
+    expect(hero.artifactCd).toBe(12);
+    e['applyDamage'](hero, 100, false, false, foes[0]);
+    expect(hero.hp).toBe(917);
+    e['tickTimers'](hero, 4.1, true, true);
+    expect(hero.jadeGuard).toBeUndefined();
+  });
+  it('retaliates once on hit four, ignoring reflected and secondary damage', () => {
+    const { e, hero, foes } = encounter('crimson_thorn');
+    e['applyDamage'](hero, 1, false, false, foes[0], { kind: 'reflect' });
+    e['applyDamage'](hero, 1, false, false, foes[0], undefined, true);
+    for (let i = 0; i < 3; i++) e['applyDamage'](hero, 1, false, false, foes[0]);
+    expect(hero.artifactCd).toBeUndefined();
+    e['applyDamage'](hero, 1, false, false, foes[0]);
+    expect(hero.artifactCd).toBe(8);
+    expect(foes.every((f) => f.hp < f.maxHp)).toBeTrue();
+  });
+  it('heals the lowest percentage ally once, preserving cooldown at full health', () => {
+    const { e, hero } = encounter('jade_lotus', 2);
+    const friend = e.alive(hero.side).find((x) => x !== hero)!;
+    e['relicOnCast'](hero, 'skill');
+    expect(hero.artifactCd).toBeUndefined();
+    friend.hp = 1;
+    e['relicOnCast'](hero, 'skill2');
+    e['relicOnCast'](hero, 'skill');
+    expect(friend.hp).toBe(1 + Math.round(friend.maxHp * 0.08));
+    expect(hero.artifactCd).toBe(8);
+  });
+  it('keeps the bell shield separate from normal shields and never targets self', () => {
+    const { e, hero } = encounter('dawn_bell', 2);
+    const friend = e.alive(hero.side).find((x) => x !== hero)!;
+    friend.shield = 20;
+    friend.shieldTime = 2;
+    e['relicOnCast'](hero, 'skill');
+    expect(hero.shield).toBe(0);
+    e['tickTimers'](friend, 2.1, true, true);
+    expect(friend.shield).toBe(Math.round(friend.maxHp * 0.16));
+    e['tickTimers'](friend, 3, true, true);
+    expect(friend.shield).toBe(0);
+  });
+  it('cleanses hostile statuses and waits 20 seconds', () => {
+    const { e, hero, foes } = encounter('soul_lantern');
+    e['applyStatus'](hero, 'poison', foes[0]);
+    expect(hero.buffs.some((b) => b.def.id === 'poison')).toBeFalse();
+    expect(hero.artifactCd).toBe(20);
+    e['applyStatus'](hero, 'poison', foes[0]);
+    expect(hero.buffs.some((b) => b.def.id === 'poison')).toBeTrue();
+  });
+  it('cuts only the longer cooldown by up to three seconds on ultimate', () => {
+    const { e, hero } = encounter('fate_hourglass');
+    hero.cd1 = 9;
+    hero.cd2 = 20;
+    e['relicOnCast'](hero, 'ult');
+    expect([hero.cd1, hero.cd2, hero.artifactCd]).toEqual([9, 17, 25]);
+  });
+  it('caps the extra gauge at 95 without lowering a ready ultimate', () => {
+    const { e, hero } = encounter('star_core');
+    hero.mana = 99;
+    e['relicOnCast'](hero, 'skill');
+    expect(hero.mana).toBe(99);
+    hero.mana = 93;
+    e['relicOnCast'](hero, 'skill2');
+    expect(hero.mana).toBe(95);
+    expect(hero.artifactCd).toBe(20);
   });
 });

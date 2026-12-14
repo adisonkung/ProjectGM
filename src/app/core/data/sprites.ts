@@ -1523,6 +1523,15 @@ Object.assign(SHEETS['enemy-aegis-sentinel.png'].anims.die!, {
 
 export const FX: Record<string, FxDef> = {
   // Artifact bursts are emitted separately from hero casts. See tools/sprites/relics.cjs.
+  'relic-thunder-eye': { file: 'fx-relic-thunder-eye.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 2.45 },
+  'relic-night-fang': { file: 'fx-relic-night-fang.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.9 },
+  'relic-jade-heart': { file: 'fx-relic-jade-heart.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.85 },
+  'relic-crimson-thorn': { file: 'fx-relic-crimson-thorn.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.7 },
+  'relic-jade-lotus': { file: 'fx-relic-jade-lotus.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.7 },
+  'relic-dawn-bell': { file: 'fx-relic-dawn-bell.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.9 },
+  'relic-soul-lantern': { file: 'fx-relic-soul-lantern.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.75 },
+  'relic-fate-hourglass': { file: 'fx-relic-fate-hourglass.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.9 },
+  'relic-star-core': { file: 'fx-relic-star-core.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.8 },
   'relic-dragon-pearl': { file: 'fx-relic-dragon-pearl.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 2.65 },
   'relic-eternal-aegis': { file: 'fx-relic-eternal-aegis.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.7 },
   'relic-moon-chalice': { file: 'fx-relic-moon-chalice.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.55 },

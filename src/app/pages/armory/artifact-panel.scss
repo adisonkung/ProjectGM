@@ -396,3 +396,34 @@ meter {
     padding-block: 7px;
   }
 }
+.goal small {
+  color: var(--gold);
+  font-weight: normal;
+  margin-left: 10px;
+  font-size: 0.74em;
+}
+.families {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+.families button {
+  padding: 3px;
+}
+.families img {
+  width: 100%;
+  height: clamp(48px, 7.5vh, 76px);
+  object-fit: contain;
+}
+.display:is([data-kind='thunder_eye'], [data-kind='soul_lantern'], [data-kind='star_core']) {
+  --aura: #379eff;
+}
+.display:is([data-kind='crimson_thorn'], [data-kind='jade_lotus']) {
+  --aura: #ff4176;
+}
+.display:is([data-kind='night_fang'], [data-kind='fate_hourglass']) {
+  --aura: #b05cec;
+}
+.display[data-kind='jade_heart'] {
+  --aura: #36d993;
+}

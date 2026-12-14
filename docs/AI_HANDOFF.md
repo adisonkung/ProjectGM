@@ -1,5 +1,13 @@
 # Current Development State
 
+## Artifact Phase 3 · Codex · 2026-12-14
+
+Branch `wip/codex-artifacts-phase3` includes Phase 2 verified against `origin/wip/codex-artifacts-phase2` at `0c12773fc264c66ce785ea4f9125e47e7c128e14` over master 9686e7bd. [Desktop comparison and collection](reviews/artifact-phase3/README.md) · [Mechanics](ARTIFACT_SYSTEM.md).
+
+Twelve families, 36 inventory illustrations, 9 new passives and 9 new 24-frame strips in tools/sprites/relics.cjs. The development armory grant adds 36 items. The 6×2 target picker uses 30% / 25% for 4★ / 5★ with the original 5 / 8 guarantees. No boss drops yet. Trigger choices and values remain provisional. Consider the infrequent hourglass and lantern triggers in balance testing.
+
+App and spec types, 1,402 Karma tests, npm run sim -- 5, and 120 equipped battles passed. Chromium checked 1440×900 and 1024×768, including reload, reforge and Pixi presentation. Ran sprites:optimize and preserved the unrelated fo-p2-loop asset using the Phase 1 temporary dump override. No deployment.
+
 ## Artifact Phase 2 · Codex · 2026-12-14
 
 Branch `wip/codex-artifacts-phase2` includes Phase 1, verified against `origin/wip/codex-artifacts-phase1` at `f79a8c36dae15284858c277a1dfd6cdd3b7a11dd` on top of master 9686e7bd. [Desktop comparison](reviews/artifact-phase2/README.md) · [Rules](ARTIFACT_SYSTEM.md).

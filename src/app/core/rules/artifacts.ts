@@ -17,7 +17,7 @@ export const emptyVault = (): RelicVault => ({
   dust: 0,
   essence: 0,
   pity: { 4: 0, 5: 0 },
-  wish: KINDS[0],
+  wish: 'dragon_pearl',
 });
 type Action =
   | { op: 'seed' }
@@ -72,7 +72,7 @@ export function changeRelic(
     v.dust += 1800;
     v.essence += 75;
     for (const star of [3, 4, 5] as const) for (const kind of KINDS) create(kind, star);
-    return { state, selected: v.bag.at(-9)?.id };
+    return { state, selected: v.bag.at(-3 * KINDS.length)?.id };
   }
   if (act.op === 'wish') {
     if (!KINDS.includes(act.kind)) return fail('เลือกเป้าหมายใหม่');

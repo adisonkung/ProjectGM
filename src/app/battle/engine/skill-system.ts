@@ -45,6 +45,7 @@ export interface SkillHost {
   /** an action clip starts: the body stands still for `seconds` (presentation — the logic is not held) */
   plant?(u: BattleUnit, seconds: number): void;
   /** one hit through DamageResolver (+ dodge); false = missed / target gone */
+  thunderHit?(src: BattleUnit, cast: object): void;
   pearlHit?(src: BattleUnit, dst: BattleUnit, cast: object): void;
   hit(src: BattleUnit, dst: BattleUnit, mul: number, o: { crit?: boolean; damageType?: DamageKind; sourceId: string; slot?: SkillSlot }): boolean;
   heal(dst: BattleUnit, amount: number, src: BattleUnit): void;
@@ -706,7 +707,8 @@ export class SkillSystem {
   /** run a skill's effects in order (primary may have died: areas centre on its last cell) */
   applyEffects(u: BattleUnit, s: SkillDefinition, slot: SkillSlot, primary: BattleUnit, at: Cell, areaOrigin?: Cell, relicCast = {}): BattleUnit[] {
     // A field, travelling wave or repeated hit shares its original cast identity.
-    const pearl = (target: BattleUnit) => {
+    const relicHit = (target: BattleUnit) => {
+      if (slot === 'attack' && u.mods?.artifact?.kind === 'thunder_eye') this.h.thunderHit?.(u, relicCast);
       if ((slot === 'skill' || slot === 'skill2') && u.mods?.artifact?.kind === 'dragon_pearl') {
         this.h.pearlHit?.(u, target, relicCast);
       }
@@ -764,7 +766,7 @@ export class SkillSystem {
                   const crit = !!e.guaranteedCrit || this.h.rng() < (u.mods?.critChance ?? CRIT_CHANCE);
                   if (this.h.hit(u, f, mul, { crit, damageType: e.damageType, sourceId: s.id, slot })) now.push(f);
                 }
-                if (now.length) pearl(now[0]);
+                if (now.length) relicHit(now[0]);
                 if (now.length && slot !== 'attack') this.h.emit({ type: 'impact', src: u.id, dst: now[0].id, kind: slot as SkillKind, index: dc - 1, hits: now.map(f => f.id) });
               });
             }
@@ -784,7 +786,7 @@ export class SkillSystem {
                 if (e.interrupt && (f.casting || f.skillAction)) this.h.interrupt(u, f, breakPowerOf(e.breakPower, u, slot));
                 const crit = !!e.guaranteedCrit || this.h.rng() < (u.mods?.critChance ?? CRIT_CHANCE);
                 const ok = this.h.hit(u, f, mul, { crit, damageType: e.damageType, sourceId: s.id, slot });
-                if (ok) pearl(f);
+                if (ok) relicHit(f);
                 if (slot !== 'attack') this.h.emit({ type: 'impact', src: u.id, dst: f.id, kind: slot as SkillKind, index: k, hits: ok ? [f.id] : [] });
               });
               continue;
@@ -886,7 +888,7 @@ export class SkillSystem {
         }
       }
     }
-    if (damaged.size) pearl(damaged.has(primary) ? primary : [...damaged][0]);
+    if (damaged.size) relicHit(damaged.has(primary) ? primary : [...damaged][0]);
     return [...damaged];
   }
 

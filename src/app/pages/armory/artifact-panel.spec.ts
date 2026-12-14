@@ -50,7 +50,7 @@ describe('Artifact panel', () => {
     const [, shield, cup] = panel.visible();
     panel.select(cup);
     panel.select(shield);
-    expect(panel.chance()).toBe(100);
+    expect(panel.chance()).toBe(25);
     panel.run({ op: 'fuse', ids: panel.ids() });
     panel.filter(3);
     expect(panel.confirm()).toBeNull();
@@ -63,7 +63,7 @@ describe('Artifact panel', () => {
 
   it('names the conflicting teammate and prevents duplicate equips', () => {
     const { panel, state } = open();
-    state.set(changeRelic(state(), 2, { op: 'equip', id: 4 }).state);
+    state.set(changeRelic(state(), 2, { op: 'equip', id: 13 }).state);
     expect(panel.conflict()).toBeTruthy();
     panel.run({ op: 'equip', id: 1 });
     expect(panel.worn()).toBeUndefined();

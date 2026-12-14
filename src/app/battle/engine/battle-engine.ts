@@ -268,6 +268,9 @@ export interface BattleUnit {
   shield: number;
   shieldTime: number;
   artifactCd?: number;
+  relicHits?: number;
+  jadeGuard?: { ratio: number; remaining: number };
+  bellWard?: { amount: number; remaining: number };
   aegis?: { amount: number; remaining: number };
   /** runtime status effects: buffs, debuffs, DoT/HoT, stun/root/taunted (base stats are never modified) */
   buffs: ActiveBuff[];
@@ -1096,7 +1099,12 @@ export class BattleEngine {
     }
     if (transition && u.castLock > 0) u.castLock = Math.max(0, u.castLock - dt);
     if (!statuses) return;
-    if (u.shieldTime > 0 && (u.shieldTime -= dt) <= 0) u.shield = u.aegis?.amount ?? 0;
+    if (u.shieldTime > 0 && (u.shieldTime -= dt) <= 0) u.shield = (u.aegis?.amount ?? 0) + (u.bellWard?.amount ?? 0);
+    if (u.jadeGuard && (u.jadeGuard.remaining -= dt) <= 0) u.jadeGuard = undefined;
+    if (u.bellWard && (u.bellWard.remaining -= dt) <= 0) {
+      u.shield = Math.max(0, u.shield - u.bellWard.amount);
+      u.bellWard = undefined;
+    }
     if (u.aegis && (u.aegis.remaining -= dt) <= 0) {
       u.shield = Math.max(0, u.shield - u.aegis.amount);
       u.aegis = undefined;
@@ -2287,20 +2295,80 @@ export class BattleEngine {
     return true;
   }
 
-  private readonly pearlCasts = new WeakSet<object>();
+  private readonly relicCasts = new WeakSet<object>();
 
   private procRelic(u: BattleUnit, kind: RelicKind, dst = u): number {
-    if (!u.alive || (u.artifactCd ?? 0) > 1e-9 || u.mods?.artifact?.kind !== kind) return 0;
+    if (!u.alive || u.echo || (u.artifactCd ?? 0) > 1e-9 || u.mods?.artifact?.kind !== kind) return 0;
     u.artifactCd = RELICS[kind].cd;
     this.events.push({ type: 'artifact', kind, dst: dst.id });
     return RELICS[kind].value[u.mods.artifact.stars - 3] / 100;
   }
 
+  private relicReady(u: BattleUnit, count: number): boolean {
+    if (!u.alive || u.echo || (u.artifactCd ?? 0) > 1e-9) return false;
+    u.relicHits = (u.relicHits ?? 0) + 1;
+    if (u.relicHits < count) return false;
+    u.relicHits = 0;
+    return true;
+  }
+
+  private relicStrike(src: BattleUnit, dst: BattleUnit, kind: 'night_fang' | 'thunder_eye' | 'crimson_thorn', ratio: number): void {
+    if (!ratio || !this.isValidTarget(src, dst)) return;
+    const hit = DamageResolver.resolve({
+      attacker: src, target: dst, sourceId: kind, multiplier: ratio,
+      damageType: kind === 'thunder_eye' ? 'MAGIC' : 'PHYSICAL',
+      baseDamage: kind === 'crimson_thorn' ? src.def * ratio : undefined,
+    });
+    this.applyDamage(dst, hit.amount, false, false, src, undefined, true);
+  }
+
+  private relicOnDamage(u: BattleUnit): void {
+    const kind = u.mods?.artifact?.kind;
+    if (kind === 'jade_heart' && this.relicReady(u, 6)) {
+      u.jadeGuard = { ratio: this.procRelic(u, kind), remaining: 4 };
+    } else if (kind === 'crimson_thorn' && this.relicReady(u, 4)) {
+      const foes = this.units.filter(t => this.isValidTarget(u, t))
+        .sort((a, b) => distance(u.pos, a.pos) - distance(u.pos, b.pos)).slice(0, 3);
+      if (!foes.length) return;
+      const ratio = this.procRelic(u, kind, foes[0]);
+      for (const foe of foes) {
+        if (foe !== foes[0]) this.events.push({ type: 'artifact', kind, dst: foe.id });
+        this.relicStrike(u, foe, kind, ratio);
+      }
+    }
+  }
+
+  private relicOnCast(u: BattleUnit, slot: SkillSlot): void {
+    const kind = u.mods?.artifact?.kind;
+    if (!kind || u.echo || !u.alive || (u.artifactCd ?? 0) > 1e-9 || slot === 'attack') return;
+    if (slot === 'ult') {
+      if (kind === 'fate_hourglass' && Math.max(u.cd1, u.cd2) > 0) {
+        const key = u.cd1 >= u.cd2 ? 'cd1' : 'cd2';
+        u[key] -= Math.min(3, u[key] * this.procRelic(u, kind));
+      }
+      return;
+    }
+    if (kind === 'star_core' && u.mana < Math.min(u.maxMana, 95)) {
+      this.gainMana(u, Math.min(95 - u.mana, Math.round(this.procRelic(u, kind) * 100)));
+    }
+    if (kind !== 'jade_lotus' && kind !== 'dawn_bell') return;
+    const dst = this.alive(u.side).filter(a => !a.echo && (kind === 'jade_lotus' ? a.hp < a.maxHp : a !== u))
+      .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+    if (!dst) return;
+    const amount = Math.round(dst.maxHp * this.procRelic(u, kind, dst));
+    if (kind === 'jade_lotus') this.heal(dst, amount, u);
+    else {
+      dst.shield += amount - (dst.bellWard?.amount ?? 0);
+      dst.bellWard = { amount, remaining: 5 };
+      this.events.push({ type: 'shield', src: u.id, dst: dst.id, amount });
+    }
+  }
+
   private pearlHit(src: BattleUnit, dst: BattleUnit, cast: object): void {
-    if (this.pearlCasts.has(cast)) return;
+    if (this.relicCasts.has(cast)) return;
     const multiplier = this.procRelic(src, 'dragon_pearl', dst);
     if (!multiplier) return;
-    this.pearlCasts.add(cast);
+    this.relicCasts.add(cast);
     const at = { ...dst.pos };
     this.later(0.16, src, () => {
       for (const target of this.alive(foeSideOf(src.side))) {
@@ -2340,6 +2408,10 @@ export class BattleEngine {
       sourceId: o.sourceId, variance: this.rng(), crit: !!o.crit, critMultiplier: src.mods?.critMultiplier,
     });
     this.applyDamage(dst, res.amount, res.crit, false, src);
+    const kind = src.mods?.artifact?.kind;
+    if (kind === 'night_fang' && dst.alive && dst.hp < dst.maxHp * .3 && this.isValidTarget(src, dst)) {
+      this.relicStrike(src, dst, kind, this.procRelic(src, kind, dst));
+    }
     return true;
   }
 
@@ -2386,6 +2458,11 @@ export class BattleEngine {
     if (def.flags?.includes('taunted')) {
       dst.targetId = src.id;
       if (dst.monster) dst.monster.currentTargetId = src.id;
+    }
+    if (dst.mods?.artifact?.kind === 'soul_lantern' && src.side !== dst.side && !def.buff &&
+        !def.flags?.includes('untargetable') && !dst.echo && (dst.artifactCd ?? 0) <= 1e-9) {
+      const count = RELICS.soul_lantern.value[dst.mods.artifact.stars - 3] || Infinity;
+      if (this.cleanse(dst, dst, count)) this.procRelic(dst, 'soul_lantern');
     }
   }
 
@@ -2599,6 +2676,7 @@ export class BattleEngine {
         return u.cls !== 'tank' || !self.units.some(o => o.side !== u.side && self.isValidTarget(u, o) && unitDistance(o, u) <= 1);
       },
       onSkillUse: (u, slot, s) => {
+        self.relicOnCast(u, slot);
         if (isPlayerUnit(u) && slot !== 'attack') {
           if (slot === 'ult') self.metrics.unit(u.id).ults++;
           else self.metrics.unit(u.id).skills++;
@@ -2614,6 +2692,15 @@ export class BattleEngine {
         const flight = (sky ? PROJ_SKY : PROJ_BASE + PROJ_PER_CELL * distance(u.pos, t.pos)) / (speed && speed > 0 ? speed : 1);
         self.events.push({ type: 'projectile', src: u.id, dst: t.id, kind: slot, flight, ...(sky ? { sky } : {}), ...(index ? { index } : {}) });
         self.pending.push({ at: self.time + flight, fn: onArrive, ultimate: self.solo?.id === u.id ? self.solo.key : undefined });
+      },
+      thunderHit: (src, cast) => {
+        if (self.relicCasts.has(cast)) return;
+        self.relicCasts.add(cast);
+        if (!self.relicReady(src, 5)) return;
+        const foes = foesOf(src);
+        if (!foes.length) return;
+        const dst = foes[Math.floor(self.rng() * foes.length)];
+        self.relicStrike(src, dst, 'thunder_eye', self.procRelic(src, 'thunder_eye', dst));
       },
       pearlHit: (src, dst, cast) => self.pearlHit(src, dst, cast),
       hit: (src, dst, mul, o) => self.hit(src, dst, mul, o),
@@ -2663,6 +2750,7 @@ export class BattleEngine {
     const noTransfer = fromRelic || origin?.kind === 'soulLink' || origin?.kind === 'reflect';
     // equipment Damage Reduction (heroes): every incoming hit / tick
     if (dst.mods?.damageReduction && total > 0) total = Math.max(1, Math.round(total * (1 - dst.mods.damageReduction)));
+    if (dst.jadeGuard && total > 0) total = Math.max(1, Math.round(total * (1 - dst.jadeGuard.ratio)));
     if (!noTransfer) {
       const link = dst.buffs.find(b => b.def.damageTransfer);
       const protector = link ? this.units.find(x => x.id === link.sourceId && x.alive) : undefined;
@@ -2684,7 +2772,13 @@ export class BattleEngine {
     const blocked = Math.min(dst.shield, total);
     let amount = total - blocked;
     dst.shield -= blocked;
-    if (dst.aegis) dst.aegis.amount = Math.max(0, dst.aegis.amount - blocked);
+    let absorbed = blocked;
+    for (const layer of [dst.aegis, dst.bellWard]) {
+      if (!layer || !absorbed) continue;
+      const spent = Math.min(layer.amount, absorbed);
+      layer.amount -= spent;
+      absorbed -= spent;
+    }
     // the gauge as it stood when the hit landed (the receive-hit gauge below must not complete an emergency revive)
     const gaugeFull = dst.maxMana > 0 && dst.mana >= dst.maxMana;
     const ms = dst.monster;
@@ -2744,6 +2838,9 @@ export class BattleEngine {
     const hurt = !poison && dst.hp > 0 && (dst.monster ? this.monsterAI.onHit(dst) : true);
     this.events.push({ type: 'damage', dst: dst.id, amount, crit, blocked, hurt,
       ...(poison ? { poison } : {}), ...(origin ? { origin } : {}) });
+    if (!poison && !noTransfer && amount + blocked > 0 && dst.hp > 0 && src && src.side !== dst.side && dst.mods?.artifact) {
+      this.relicOnDamage(dst);
+    }
     if (!fromRelic && amount > 0 && dst.hp > 0 && dst.hp < dst.maxHp * .4 && dst.mods?.artifact?.kind === 'eternal_aegis') {
       const shield = Math.round(this.procRelic(dst, 'eternal_aegis') * dst.maxHp * (dst.echo?.shieldMultiplier ?? 1));
       if (shield) {

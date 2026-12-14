@@ -38,11 +38,11 @@
     </section>
     <article>
       @if(fusion()){
-        <h3>เลือกเป้าหมาย</h3>
-        <div class="wishes">
+        <h3 class="goal">เลือกเป้าหมาย <small>{{defs[v.wish].name}}</small></h3>
+        <div class="wishes families">
           @for(k of kinds;track k){
-            <button [class.sel]="v.wish===k" [attr.aria-pressed]="v.wish===k" (click)="run({op:'wish',kind:k})">
-              <img [src]="art({kind:k,stars:tier()||5})" alt="" />{{defs[k].name}}
+            <button [title]="defs[k].name" [attr.aria-label]="defs[k].name" [class.sel]="v.wish===k" [attr.aria-pressed]="v.wish===k" (click)="run({op:'wish',kind:k})">
+              <img [src]="art({kind:k,stars:tier()||5})" alt="" />
             </button>
           }
         </div>
