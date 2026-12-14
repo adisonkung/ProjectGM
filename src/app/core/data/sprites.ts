@@ -2803,14 +2803,14 @@ export const FX: Record<string, FxDef> = {
     pivot: [.5, 212 / 264], dy: 27.25, fitCells: 5.8, attach: false, onLane: false,
   },
   'yz-ult-field-back': {
-    file: 'fx-yuezheng-ult-armor-back.png', frames: 48, w: 304, h: 184, frameMs: 30, at: 'self',
+    file: 'fx-yuezheng-ult-armor-back.png', frames: 48, w: 304, h: 208, frameMs: 30, at: 'self',
     on: 'impact', layer: 'under', delayMs: 320, repeat: 2, fadeOutMs: 380,
-    pivot: [.5, 138 / 184], dy: 27.25, fitCells: 1.5, attach: true,
+    pivot: [.5, 162 / 208], dy: 27.25, fitCells: 1.5, attach: true,
   },
   'yz-ult-field-front': {
-    file: 'fx-yuezheng-ult-armor-front.png', frames: 48, w: 304, h: 184, frameMs: 30, at: 'self',
+    file: 'fx-yuezheng-ult-armor-front.png', frames: 48, w: 304, h: 208, frameMs: 30, at: 'self',
     on: 'impact', delayMs: 320, repeat: 2, fadeOutMs: 380,
-    pivot: [.5, 138 / 184], dy: 27.25, fitCells: 1.5, attach: true,
+    pivot: [.5, 162 / 208], dy: 27.25, fitCells: 1.5, attach: true,
   },
   'yz-ult-ward': {
     file: 'fx-yuezheng-ult-ward.png', frames: 24, w: 128, h: 128, frameMs: 25, at: 'target',

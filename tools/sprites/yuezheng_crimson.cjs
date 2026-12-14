@@ -148,7 +148,7 @@ function draw(part, i) {
     power = 0.86 + 0.14 * cos(t);
   const front = part === 'armor-front';
   if (!front) {
-    glow(X, Y, 365, 99, '#d30912', power * 0.9);
+    glow(X, Y, 365, 119, '#d30912', power * 0.9);
     for (let j = 0; j < 24; j++) {
       let b = (tau * j) / 24,
         r = 365 * (0.51 + 0.49 * rnd(j));
@@ -161,19 +161,19 @@ function draw(part, i) {
       }
     }
 
-    strip('back', phase * 10, 10, X, Y, 465, 605, 0.72, 0.82, true);
-  } else strip('front', phase * 10, 10, X, Y, 465, 605, 0.43, 0.82, true);
+    strip('back', phase * 10, 10, X, Y, 465, 706, 0.72, 0.82, true);
+  } else strip('front', phase * 10, 10, X, Y, 465, 706, 0.43, 0.82, true);
   for (let j = 0; j < 12; j++) {
     let b = (j * tau) / 12 + (phase * tau) / 6 + 0.02,
       depth = sin(b);
     if ((depth > 0) !== front) continue;
     let x = X + 210 * cos(b),
       y = Y + depth * 52,
-      ht = 83 + 18 * cos(j * Math.PI) + 7 * sin(t * 2 + (j * tau) / 2),
+      ht = 1.22 * (83 + 18 * cos(j * Math.PI) + 7 * sin(t * 2 + (j * tau) / 2)),
       a = front ? 0.63 : 1;
     if (!a) continue;
     glow(x, y - ht * 0.45, 58, ht, '#ec1502', a * 0.64);
-    at(x, y - 6, 0, 0.2 + 0.8 * Math.abs(depth), ht / 100, () => {
+    at(x, y - 6, 0, 1.16 * (0.2 + 0.8 * Math.abs(depth)), ht / 100, () => {
       c.globalCompositeOperation = 'source-over';
       c.globalAlpha = a * 0.85;
       let g = c.createLinearGradient(0, -100, 0, 2);
@@ -213,7 +213,7 @@ function draw(part, i) {
     let q = (rnd(i) + phase * (1 + (i % 2))) % 1;
     let b = i * 2.4 + sin(t) * 0.28,
       x = X + (222 + q * 44) * cos(b) + 13 * sin(q * 8 + i),
-      y = Y + 53 * sin(b) - q * (167 + 154 * rnd(i + 6));
+      y = Y + 53 * sin(b) - q * 1.17 * (167 + 154 * rnd(i + 6));
     let a = power * sin(q * Math.PI);
     glow(x, y, 8, 12, red, a * 0.83);
     dot(x, y, 0.8 + 1.65 * rnd(i + 1), i % 4 ? amber : gold, a);
@@ -288,5 +288,5 @@ function bake(part, frames, w, h, feet, scale) {
   bake('focus', 35, 288, 220, 182, 0.54);
   bake('eruption', 42, 480, 296, 246, 0.59);
   bake('embers', 36, 448, 264, 212, 0.51);
-  for (const side of ['back', 'front']) bake('armor-' + side, 48, 304, 184, 138, 0.52);
+  for (const side of ['back', 'front']) bake('armor-' + side, 48, 304, 208, 162, 0.52);
 })();

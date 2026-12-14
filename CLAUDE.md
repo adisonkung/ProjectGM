@@ -153,6 +153,7 @@ User iloveimg-compressed_38.zip: new painted Sylvara sheets. The user asked for 
 ## Yue Zheng · Crimson Bastion — Codex, 2026-12-14
 
 - Mountain Seal Bastion charges at 0.40 s. At 1.45 s a red flame blast replaces the dragon. Only the impact and sparks spread across the battlefield.
+- The ultimate armor sprites have 304 × 208 frames with the feet at y=162, leaving 46 px below the pivot. The glow and sparks rise about 17% higher. Each orbiting plate is 16% wider and 22% taller.
 - Both attached armor layers and the S1 guard aura have a total width of 1.5 cells. The field hides the same caster’s taunt_guard visual in Pixi and DOM while preserving the status clock. The ally shield cue is unchanged.
 - Rebuild with node tools/sprites/yuezheng_crimson.cjs using @napi-rs/canvas 1.2.1, then npm run sprites:optimize. See docs/reviews/bastion-vfx/crimson/ for desktop captures.
 

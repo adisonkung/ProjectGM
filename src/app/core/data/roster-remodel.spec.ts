@@ -131,6 +131,8 @@ describe('Yue Zheng (3★ Tank, painted motions)', () => {
       expect(field.layer === 'under').toBe(side === 'back');
       expect(field.attach).toBeTrue();
       expect(field.fitCells).toBe(1.5);
+      expect(field.h).toBe(208);
+      expect(field.pivot).toEqual([.5, 162 / 208]);
       expect([field.delayMs, field.frames, field.frameMs, field.repeat]).toEqual([320, 48, 30, 2]);
       expect(fxDuration(key)).toBe(3580);
     }

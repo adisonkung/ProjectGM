@@ -2,6 +2,8 @@
 
 Desktop Sprite Lab, Pixi combat, adjacent targets, 1440 × 1000 at DPR 2. The images use the same camera and crop.
 
+![Left is the previous 1.5-cell ring. Right is the taller glow and larger shields at the same width](height.jpg)
+
 ![Left is the intermediate wider armor, right is the final 1.5-cell armor](compare.jpg)
 
 The left panel shows the first crimson implementation at 3.105 cells. The right panel shows the final 1.5-cell width. The old dragon version is in [guardians](../guardians/yuezheng-linger-after.jpg).
