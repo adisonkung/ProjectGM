@@ -45,6 +45,7 @@ export interface SkillHost {
   /** an action clip starts: the body stands still for `seconds` (presentation — the logic is not held) */
   plant?(u: BattleUnit, seconds: number): void;
   /** one hit through DamageResolver (+ dodge); false = missed / target gone */
+  pearlHit?(src: BattleUnit, dst: BattleUnit, cast: object): void;
   hit(src: BattleUnit, dst: BattleUnit, mul: number, o: { crit?: boolean; damageType?: DamageKind; sourceId: string; slot?: SkillSlot }): boolean;
   heal(dst: BattleUnit, amount: number, src: BattleUnit): void;
   applyStatus(dst: BattleUnit, statusId: string, src: BattleUnit, duration?: number, opts?: StatusApplyOptions): void;
@@ -626,10 +627,11 @@ export class SkillSystem {
       });
     }
 
+    const relicCast = {};
     const authoredImpact = slot !== 'attack' && animEvents(u.sprite, kind).some(e => e.event === 'IMPACT');
     const land = (primary: BattleUnit, at: Cell, skill = s, index = 0) => {
       const dst = primary.alive ? primary.id : undefined;
-      const hits = this.applyEffects(u, skill, slot, primary, at);
+      const hits = this.applyEffects(u, skill, slot, primary, at, undefined, relicCast);
       connected[index] = hits.includes(primary);
       // a support-only hit has no damaged units: its impact lists the actual affected allies
       const shown = hits.length ? hits : this.supported;
@@ -702,7 +704,13 @@ export class SkillSystem {
   }
 
   /** run a skill's effects in order (primary may have died: areas centre on its last cell) */
-  applyEffects(u: BattleUnit, s: SkillDefinition, slot: SkillSlot, primary: BattleUnit, at: Cell, areaOrigin?: Cell): BattleUnit[] {
+  applyEffects(u: BattleUnit, s: SkillDefinition, slot: SkillSlot, primary: BattleUnit, at: Cell, areaOrigin?: Cell, relicCast = {}): BattleUnit[] {
+    // A field, travelling wave or repeated hit shares its original cast identity.
+    const pearl = (target: BattleUnit) => {
+      if ((slot === 'skill' || slot === 'skill2') && u.mods?.artifact?.kind === 'dragon_pearl') {
+        this.h.pearlHit?.(u, target, relicCast);
+      }
+    };
     const caster = areaOrigin ? { ...u, pos: areaOrigin } : u;
     const conditional = s.effects.some(e => (e.type === 'APPLY_STATUS' && e.when)
       || (e.type === 'DAMAGE' && (e.bonusVsStatus || e.requireStatus)));
@@ -729,7 +737,7 @@ export class SkillSystem {
             effect.type === 'DAMAGE' || effect.to === 'AREA'
               ? { ...effect, area: e.field.area, center: 'TARGET' } : effect),
           };
-          this.h.createField(u, center, e.field, () => this.applyEffects(u, pulse, slot, anchor, center, origin));
+          this.h.createField(u, center, e.field, () => this.applyEffects(u, pulse, slot, anchor, center, origin, relicCast));
           break;
         }
         case 'DAMAGE': {
@@ -756,6 +764,7 @@ export class SkillSystem {
                   const crit = !!e.guaranteedCrit || this.h.rng() < (u.mods?.critChance ?? CRIT_CHANCE);
                   if (this.h.hit(u, f, mul, { crit, damageType: e.damageType, sourceId: s.id, slot })) now.push(f);
                 }
+                if (now.length) pearl(now[0]);
                 if (now.length && slot !== 'attack') this.h.emit({ type: 'impact', src: u.id, dst: now[0].id, kind: slot as SkillKind, index: dc - 1, hits: now.map(f => f.id) });
               });
             }
@@ -775,6 +784,7 @@ export class SkillSystem {
                 if (e.interrupt && (f.casting || f.skillAction)) this.h.interrupt(u, f, breakPowerOf(e.breakPower, u, slot));
                 const crit = !!e.guaranteedCrit || this.h.rng() < (u.mods?.critChance ?? CRIT_CHANCE);
                 const ok = this.h.hit(u, f, mul, { crit, damageType: e.damageType, sourceId: s.id, slot });
+                if (ok) pearl(f);
                 if (slot !== 'attack') this.h.emit({ type: 'impact', src: u.id, dst: f.id, kind: slot as SkillKind, index: k, hits: ok ? [f.id] : [] });
               });
               continue;
@@ -876,6 +886,7 @@ export class SkillSystem {
         }
       }
     }
+    if (damaged.size) pearl(damaged.has(primary) ? primary : [...damaged][0]);
     return [...damaged];
   }
 
@@ -942,7 +953,7 @@ export class SkillSystem {
         effects: weighted.effects.map(e => e.type === 'DAMAGE' ? { ...e, area: 'SINGLE', center: 'TARGET' } : e) };
       for (const id of marked) {
         const foe = valid.get(id);
-        if (foe) hits.push(...this.applyEffects(u, single, kind, foe, { ...foe.pos }).map(f => f.id));
+        if (foe) hits.push(...this.applyEffects(u, single, kind, foe, { ...foe.pos }, undefined, marked).map(f => f.id));
       }
       semantic('IMPACT', index);
       this.h.emit({ type: 'impact', src: u.id, kind, index, hits: [...new Set(hits)] });
@@ -989,7 +1000,7 @@ export class SkillSystem {
       // Locked executions never redirect or splash around an invalid/dead primary.
       if (s.action?.lockedTarget && !this.h.foes(u).some(f => f.id === target.id)) return;
       this.h.emit({ type: 'animEvent', src: u.id, kind, event: 'DAMAGE', index, name: `${s.id.toUpperCase()}_HIT_${index + 1}` });
-      const hits = this.applyEffects(u, repeatHit(s, index), kind, target, { ...target.pos });
+      const hits = this.applyEffects(u, repeatHit(s, index), kind, target, { ...target.pos }, undefined, action);
       this.h.emit({ type: 'animEvent', src: u.id, kind, event: 'IMPACT', index, name: `${s.id.toUpperCase()}_IMPACT_${index + 1}` });
       this.h.emit({ type: 'impact', src: u.id, kind, index, hits: hits.map(f => f.id) });
     });
@@ -1092,7 +1103,7 @@ export class SkillSystem {
           engage(t);
         }
         this.h.emit({ type: 'animEvent', src: u.id, kind, event: 'DAMAGE', index: i, dst: t.id, name: `${s.id.toUpperCase()}_HIT_${i + 1}` });
-        const hits = this.applyEffects(u, repeatHit(s, i), kind, t, { ...t.pos });
+        const hits = this.applyEffects(u, repeatHit(s, i), kind, t, { ...t.pos }, undefined, action);
         this.h.emit({ type: 'animEvent', src: u.id, kind, event: 'IMPACT', index: i, dst: t.id, name: `${s.id.toUpperCase()}_IMPACT_${i + 1}` });
         this.h.emit({ type: 'impact', src: u.id, dst: t.id, kind, index: i, hits: hits.map(x => x.id) });
         // the last enemy fell: the chain ends with this strike's clip

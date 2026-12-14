@@ -1,5 +1,13 @@
 # Current Development State
 
+## Artifact Phase 1 · Codex · 2026-12-14
+
+Branch `wip/codex-artifacts-phase1` started from confirmed `origin/master` at `9686e7bd27b17152d80270d0eb02c34cc0a86cd7`. [Rules and scope](ARTIFACT_SYSTEM.md) · [Desktop comparison](reviews/artifact-phase1/README.md).
+
+Open the armory Artifact slot or `/armory?tab=artifacts`. Development builds with bagTestSeed can grant nine test items and materials. No production drops or gold costs yet. Three families support equip, party uniqueness, enhancement, reroll, salvage, fusion, pity, saves and combat effects. Tuning is provisional. The three-family wish chance is 50%. Two different 5★ materials force the third family. When loading a formation the first copy wins and extra copies move to the bag.
+
+App and spec typechecks, 1,389 Karma tests, desktop inventory flow, `npm run sim -- 5` and 50 equipped battles passed. The latter emitted 95 pearl, 16 shield and 71 chalice events. Use `tools/sprites/relics.cjs` for the three strips. Ran sprites:optimize and preserved the unrelated legacy fo-p2-loop outputs using a temporary dump override. Next steps include UI polish, additional families and the weekly boss.
+
 ## Yue Zheng · Crimson Bastion — Codex, 2026-12-14
 
 Branch `wip/codex-yue-crimson` starts from confirmed `origin/master` at `8daaf0c95f0bbdd5520407fd2aab6f4a3395ffec`. [Desktop capture comparison](reviews/bastion-vfx/crimson/compare.jpg).

@@ -1,0 +1,108 @@
+<dialog #panel aria-label="คลังอาร์ติแฟกต์" (cancel)="closed.emit()">
+  @let v=vault();
+  <header>
+    <h2>อาร์ติแฟกต์ · {{wearer()}}</h2>
+    <span>ผงดารา <b>{{v.dust}}</b></span
+    ><span>แก่นวัตถุโบราณ <b>{{v.essence}}</b></span
+    ><button (click)="closed.emit()" aria-label="ปิด">✕</button>
+  </header>
+  <main>
+    <section>
+      <nav>
+        <button [class.red]="!fusion()" (click)="toggle(false)">คลัง · {{list().length}}</button
+        ><button [class.red]="fusion()" (click)="toggle(true)">ผสม / หลอมใหม่</button>
+      </nav>
+      <div class="tiles">
+        @for(a of list();track a.id){
+        <button
+          class="tile"
+          [attr.data-stars]="a.stars"
+          [class.sel]="fusion()?ids().includes(a.id):a.id===selected()?.id"
+          (click)="select(a)"
+          [title]="defs[a.kind].name+' · '+line(a)"
+        >
+          <img [src]="art(a)" [alt]="defs[a.kind].name" /><small
+            >{{a.locked?'◆ ':''}}{{a.pending?'? ':''}}{{worn()?.id===a.id?'สวมอยู่':''}}</small
+          ><b>+{{a.level}}</b><span>{{'★'.repeat(a.stars)}}</span>
+        </button>
+        } @empty {
+        <p>ยังไม่มีอาร์ติแฟกต์</p>
+        }
+      </div>
+      <footer>
+        สวมได้ 1 ชิ้นต่อฮีโร่ · ห้ามซ้ำชนิดในทีม @if(test){<button (click)="run({op:'seed'})">เติมชุดทดสอบ</button>}
+      </footer>
+    </section>
+    <article>
+      @if(fusion()){
+      <h3>เลือกเป้าหมาย</h3>
+      <div class="wishes">
+        @for(k of kinds;track k){
+        <button [class.sel]="v.wish===k" (click)="run({op:'wish',kind:k})">
+          <img [src]="art({kind:k,stars:5})" alt="" />{{defs[k].name}}
+        </button>
+        }
+      </div>
+      <p>3★ หรือ 4★ +{{max}} ระดับเดียวกัน 3 ชิ้น → เลื่อนดาว<br />5★ ทุกระดับ 2 ชิ้น → สุ่ม 5★ ที่ต่างจากวัตถุดิบ</p>
+      <p>การันตี 4★ {{v.pity[4]}} / {{limit[4]}}　 ·　5★ {{v.pity[5]}} / {{limit[5]}}</p>
+      @for(a of materials();track a.id){
+      <div>{{defs[a.kind].name}} {{a.stars}}★ +{{a.level}} · {{line(a)}}</div>
+      } @if(tier();as t){
+      <p>{{chance()? 'ได้รับ '+ t +'★ +0 · โอกาสออกเป้าหมาย '+chance()+'%':'เปลี่ยนเป้าหมายให้ต่างจากวัตถุดิบ'}}</p>
+      <button class="red" [disabled]="!chance()" (click)="run({op:'fuse',ids:ids()})">
+        {{confirm()==='fuse'?'ยืนยันใช้วัตถุดิบทั้งหมด':'ผสม'}}
+      </button>
+      }@else{
+      <p>เลือกวัตถุดิบจากคลังด้านซ้าย</p>
+      } }@else{ @if(selected();as a){ @let d=defs[a.kind];
+      <div class="display">
+        <img [src]="art(a)" [alt]="d.name" [class.alive]="a.stars===5" />
+        <div>
+          <small>{{d.theme}}</small>
+          <h3>{{d.name}}</h3>
+          <strong>{{'★'.repeat(a.stars)}}　+{{a.level}}</strong>
+          <p>{{line(a)}}</p>@if(a.stat.startsWith("crit")){<small>เพดานรวมอุปกรณ์ {{a.stat==="critChance"?20:25}}%</small>}
+        </div>
+      </div>
+      <div class="passive">
+        <b>{{d.passive}}　·　{{d.cd}} วิ</b>
+        <div>{{d.text(d.value[a.stars-3])}}</div>
+      </div>
+      @if(a.pending;as stat){
+      <p>{{line(a)}} → {{line(a,stat)}}</p>
+      <nav>
+        <button (click)="run({op:'keep',id:a.id})">ใช้ค่าเดิม</button
+        ><button class="red" (click)="run({op:'accept',id:a.id})">รับค่าใหม่</button>
+      </nav>
+      }@else{
+      <nav>
+        <button class="red" (click)="run({op:a.id===worn()?.id?'remove':'equip',id:a.id})">
+          {{a.id===worn()?.id?'ถอดออก':'สวมใส่'}}
+        </button>
+        <button [disabled]="a.level>=max" (click)="run({op:'enhance',id:a.id})">
+          {{a.level>=max?'เต็มแล้ว':'เสริมพลัง · ผง '+dust(a)}}
+        </button>
+        <button (click)="run({op:'lock',id:a.id})">{{a.locked?'ปลดล็อก':'ล็อก'}}</button>
+      </nav>
+      <nav>
+        @if(a.rolls===4){<select aria-label="เลือกค่าสเตตัส" (change)="chooseStat($event)">
+          <option value="">เลือกค่า</option>
+          @for(k of stats;track k){@if(k!==a.stat){
+          <option [value]="k">{{labels[k].label}}</option>
+          }}</select
+        >}
+        <button (click)="run({op:'reroll',id:a.id,choice:choice()})">
+          เปลี่ยนค่า {{a.rolls+1}}/5 · แก่น {{cost(a)}}
+        </button>
+        <button [disabled]="a.locked||a.id===worn()?.id" (click)="run({op:'salvage',id:a.id})">
+          {{confirm()==='salvage'?'ยืนยันย่อยทิ้ง':'ย่อย · แก่น +'+yield(a)}}
+        </button>
+      </nav>
+      <small>สุ่มค่าใหม่ได้ 4 ครั้ง ครั้งที่ 5 เลือกค่าเองได้</small>
+      } }@else{
+      <p>เลือกอาร์ติแฟกต์เพื่อดูความสามารถ</p>
+      } } @if(confirm()){<button (click)="confirm.set(null)">ยกเลิก</button>}
+      <div role="status">{{msg()}}</div>
+    </article>
+  </main>
+</dialog>

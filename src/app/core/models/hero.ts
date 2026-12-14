@@ -30,6 +30,7 @@ export interface OwnedHero {
   /** skill ranks 1–5 per slot (missing = 1) */
   skillRanks?: Partial<Record<'skill' | 'skill2' | 'ult', number>>;
   /** equipped items per slot (the item lives here while equipped; `equippedHeroId` = this uid) */
+  artifact?: import('./artifact').Relic;
   gear?: Partial<Record<import('./equipment').EquipmentSlot, import('./equipment').EquipmentInstance>>;
 }
 

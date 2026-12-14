@@ -177,6 +177,9 @@
         @if (tab() === 'overview' || tab() === 'gear') {
           <section class="block gear">
             <header><h2>อุปกรณ์</h2><a class="link" [routerLink]="['/armory']" [queryParams]="{ hero: h.uid }">จัดการ</a></header>
+            <a class="btn-glass small" routerLink="/armory" [queryParams]="{hero:h.uid,tab:'artifacts'}">
+              อาร์ติแฟกต์ · {{ h.artifact ? relics[h.artifact.kind].name + ' ' + h.artifact.stars + '★ +' + h.artifact.level : 'เลือกสวมใส่' }}
+            </a>
             <div class="gear-list">
               @for (g of gear(); track g.slot) {
                 <a [class]="'gear-slot t' + g.tier + (g.item ? '' : ' empty')" [routerLink]="['/armory']" [queryParams]="{ hero: h.uid }" [attr.aria-label]="g.label + (g.item ? ' ' + gearName(g.item) : ' ว่าง — จัดการอุปกรณ์')">

@@ -1484,6 +1484,12 @@ export class BattleComponent implements OnDestroy {
           floats.push(damageFloat({ id: ++this.floatId, ...p, unit: e.dst }, e));
           break;
         }
+        case 'artifact': {
+          const name = 'relic-' + e.kind.replace('_', '-');
+          fx.push({ id: ++this.floatId, ...posOf(e.dst), name, angle: 0, offset: fxOffset(name),
+            follow: e.kind === 'dragon_pearl' ? undefined : e.dst });
+          break;
+        }
         case 'shield': {
           const p = posOf(e.dst);
           floats.push({ id: ++this.floatId, ...p, unit: e.dst, amount: e.amount, kind: 'shield' });

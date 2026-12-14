@@ -1,3 +1,4 @@
+import { relicValue } from '../data/artifacts';
 import { CLASS_BASE, HERO_CLASS_BASE, starMultiplier } from '../data/classes';
 import { gearStatBonus, levelCap } from './progression';
 import { HeroTemplate, OwnedHero, Potential, Stats } from '../models/hero';
@@ -28,9 +29,9 @@ export function heroStats(t: HeroTemplate, h: OwnedHero): Stats {
   // pipeline: Lv1 base (star resolved) → level growth → gear flat → gear % (once) → battle buffs (engine)
   return {
     ...base,
-    hp: Math.round((base.hp * starMul * (1 + lv * LEVEL_GROWTH.hp) + gear.hpFlat) * (1 + gear.hp)),
-    atk: Math.round((base.atk * starMul * (1 + lv * LEVEL_GROWTH.atk) + gear.atkFlat) * (1 + gear.atk)),
-    def: Math.round((base.def * starMul * (1 + lv * LEVEL_GROWTH.def) + gear.defFlat) * (1 + gear.def)),
+    hp: Math.round((base.hp * starMul * (1 + lv * LEVEL_GROWTH.hp) + gear.hpFlat) * (1 + gear.hp)) + relicValue(h.artifact, 'hp'),
+    atk: Math.round((base.atk * starMul * (1 + lv * LEVEL_GROWTH.atk) + gear.atkFlat) * (1 + gear.atk)) + relicValue(h.artifact, 'atk'),
+    def: Math.round((base.def * starMul * (1 + lv * LEVEL_GROWTH.def) + gear.defFlat) * (1 + gear.def)) + relicValue(h.artifact, 'def'),
     atkSpeed: base.atkSpeed * (1 + gear.attackSpeed),
     moveSpeed: base.moveSpeed * (1 + gear.moveSpeed),
   };

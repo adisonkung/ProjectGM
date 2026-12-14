@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { ActivatedRoute, convertToParamMap, provideRouter, RouterLink } from '@angular/router';
 import { SaveService } from '../../core/services/save.service';
 import { ForgeComponent } from './forge.component';
 import { rollItem } from '../../core/rules/equipment';
@@ -140,7 +141,9 @@ describe('Forge desktop Anvil', () => {
     c.pickSlot('NECKLACE');
     expect(c.displayBase()).toBe('forge_necklace');
     f.detectChanges();
-    expect(f.nativeElement.querySelectorAll('.anvil-kinds button:disabled').length).toBe(1);
+    const artifact = f.debugElement.query(By.css('.anvil-kinds button[title="อาร์ติแฟกต์"]'));
+    expect(artifact.nativeElement.disabled).toBeFalse();
+    expect(artifact.injector.get(RouterLink).urlTree?.toString()).toBe('/armory?tab=artifacts');
   });
 
   it('enhances with the shared effect and quick-selects salvage by rarity without locked items', () => {

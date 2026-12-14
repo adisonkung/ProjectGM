@@ -1,3 +1,5 @@
+import { ArtifactPanel } from './artifact-panel';
+import { relicArt, RELICS } from '../../core/data/artifacts';
 import { GEAR_SETS, SLOT_NAMES, SLOT_ICONS } from '../../core/data/equipment-patch-one';
 import { equipmentAffixLabel } from '../../core/data/affix-art';
 import { AffixIconComponent } from '../../shared/affix-icon.component';
@@ -53,7 +55,7 @@ const ERR: Record<string, string> = {
 /** Desktop Celestial Seal and the existing compact armory share the same equipment actions. */
 @Component({
   selector: 'app-armory',
-  imports: [DecimalPipe, CollectionHeaderComponent, HeroStarsComponent, AffixIconComponent, MaterialInventoryComponent, StateEmblemComponent, CitadelFrameComponent, HeroPortraitComponent, IconComponent, EquipmentArtComponent, RouterLink],
+  imports: [ArtifactPanel, DecimalPipe, CollectionHeaderComponent, HeroStarsComponent, AffixIconComponent, MaterialInventoryComponent, StateEmblemComponent, CitadelFrameComponent, HeroPortraitComponent, IconComponent, EquipmentArtComponent, RouterLink],
   templateUrl: './armory.component.html',
   styleUrls: ['./armory.component.scss', './celestial-seal.scss'],
 })
@@ -65,6 +67,9 @@ export class ArmoryComponent {
   readonly slots = SLOTS;
   readonly rarityName = RARITY_NAME;
   /** ?hero=uid (from the hero page) or the first hero */
+  readonly relicPanel = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'artifacts');
+  readonly relicArt = relicArt;
+  readonly relics = RELICS;
   readonly heroUid = signal<number>(this.initialHero());
   private initialHero(): number {
     const q = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('hero'));
@@ -215,6 +220,7 @@ export class ArmoryComponent {
   }
 
   chooseSeal(slot: SealSlot | 'all'): void {
+    if (slot === 'artifact') { this.relicPanel.set(true); return; }
     this.sealFilter.set(slot);
     this.rarityFilter.set('all');
     this.clearComparison();

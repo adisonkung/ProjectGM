@@ -24,11 +24,13 @@
           @for (spot of sealSlots; track spot.id) {
             @let item = sealItem(spot.id);
             <button type="button" class="seal-socket" [attr.data-slot]="spot.id" [class.is-empty]="!item"
-              [disabled]="!spot.slot" [attr.aria-pressed]="spot.slot ? sealFilter() === spot.id : null"
-              [attr.aria-label]="spot.label + (item ? ' · ' + name(item) : spot.slot ? ' · ช่องว่าง' : ' · ยังไม่เปิดใช้งาน')"
-              [attr.title]="spot.label + (!spot.slot ? ' · ยังไม่เปิดใช้งาน' : '')"
+               [attr.aria-pressed]="spot.slot ? sealFilter() === spot.id : null"
+              [attr.aria-label]="spot.label + (item ? ' · ' + name(item) : h.artifact && !spot.slot ? ' · ' + relics[h.artifact.kind].name : ' · ช่องว่าง')"
+              [attr.title]="spot.label"
               (click)="chooseSeal(spot.id)">
-              @if (item) {
+              @if (!spot.slot && h.artifact) {
+                <img [src]="relicArt(h.artifact)" style="width:95%;height:95%;object-fit:contain" alt="" />
+              } @else if (item) {
                 <app-equipment-art [definitionId]="item.definitionId" [tier]="item.tier ?? null" [rarity]="item.rarity" [level]="item.upgradeLevel" [instanceId]="item.instanceId" context="medallion" />
               } @else {
                 <span class="seal-sketch" [style.--sketch]="artMask(removedSealSketch()[spot.id] ?? spot.sketch)" aria-hidden="true"><i></i></span>
@@ -158,8 +160,8 @@
       <h2 class="seal-panel-title" id="seal-library-title">กระเป๋าอุปกรณ์</h2>
       <div class="seal-categories" role="group" aria-label="ประเภทอุปกรณ์">
         @for (spot of sealFilters; track spot.id) {
-          <button type="button" [attr.aria-pressed]="sealFilter() === spot.id" [disabled]="!spot.slot"
-            [attr.title]="!spot.slot ? 'ยังไม่เปิดใช้งาน' : null" (click)="chooseSeal(spot.id)">
+          <button type="button" [attr.aria-pressed]="sealFilter() === spot.id"
+            [attr.title]="spot.label" (click)="chooseSeal(spot.id)">
             <img [src]="spot.sketch" alt="" />{{ spot.label }}
           </button>
         }
@@ -242,11 +244,7 @@
               }
             </div>
           }
-          <div class="gear-slot relic-slot citadel-surface" aria-label="Relic — ช่องสำหรับอนาคต ยังไม่เปิดใช้งาน"><app-citadel-frame [cut]="18" />
-            <h3><app-icon name="star" [size]="20" /> Relic</h3>
-            <div class="relic-art" aria-hidden="true"><app-citadel-frame [cut]="8" /><app-icon name="lock" [size]="32" /></div>
-            <b class="nm">ช่องสำหรับอนาคต</b><small>ยังไม่เปิดใช้งาน</small>
-          </div>
+          <button class="gear-slot relic-slot citadel-surface" (click)="relicPanel.set(true)">อาร์ติแฟกต์</button>
         </div>
       </section>
     }
@@ -303,3 +301,7 @@
     </div>
   }
 </dialog>
+
+@if (relicPanel() && hero()) {
+  <app-artifact-panel [uid]="heroUid()" (closed)="relicPanel.set(false)" />
+}

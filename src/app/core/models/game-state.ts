@@ -53,6 +53,7 @@ export interface GameState {
   /** fractional item rewards (e.g. 0.7 potion on a repeat clear) carried to the next run — deterministic, nothing lost */
   rewardCarry: Record<string, number>;
   /** unequipped items (equipped ones live on their hero) */
+  artifacts?: import('./artifact').RelicVault;
   equipment: EquipmentInstance[];
   nextItemId: number;
   /** Equipment Hunt target pool (the favoured drop slot) */

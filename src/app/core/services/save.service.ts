@@ -1,6 +1,7 @@
 import { effect, Injectable, signal } from '@angular/core';
 import { validLocal } from '../../battle/engine/grid';
 import { addMissingStarters, newGameState } from '../data/starter';
+import { emptyVault, reconcileRelics, validRelics } from '../rules/artifacts';
 import { autoPlace, normalizePresets } from '../rules/team';
 import { GameState } from '../models/game-state';
 import { migrateHeroProgress } from '../rules/leveling';
@@ -58,6 +59,7 @@ export function dropRemovedHeroes(s: GameState): void {
   const gone = all.filter(h => !HERO_BY_ID[h.templateId]);
   const back = gone.flatMap(h => Object.values(h.gear ?? {})).filter(Boolean).map(i => ({ ...i!, equippedHeroId: null }));
   const uids = new Set(keep.map(h => h.uid));
+  for (const h of gone) if (h.artifact) (s.artifacts ??= emptyVault()).bag.push(h.artifact);
   s.heroes = keep;
   s.equipment = [...(s.equipment ?? []), ...back];
   s.team = (s.team ?? []).filter(t => uids.has(t.uid));
@@ -75,6 +77,7 @@ export function prepare(raw: unknown): GameState | null {
   }
   if (!s) return null;
   if (!Array.isArray(s.heroes) || !Array.isArray(s.team)) return null;
+  if (!validRelics(s)) return null;
   const hadHeroes = s.heroes.length;
   s = addMissingStarters(s);
   // กระดานเปลี่ยนขนาด (3 เลน x ลึก 6): ตำแหน่งเก่าที่หลุดขอบ ให้จัดทีมใหม่อัตโนมัติ
@@ -86,7 +89,7 @@ export function prepare(raw: unknown): GameState | null {
   if (!s.team.length && s.heroes.length) s.team = autoPlace(s.heroes);
   // starters were added after the island was normalised → give it a main hero again
   if (s.heroes.length !== hadHeroes && s.island) s.island = normalizeIsland(s.island, s);
-  return s;
+  return reconcileRelics(s);
 }
 
 /** เก็บสถานะเกมทั้งหมดไว้ใน signal เดียว และบันทึกลง localStorage อัตโนมัติ */

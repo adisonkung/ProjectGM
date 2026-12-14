@@ -1,3 +1,4 @@
+import { RELICS } from '../../core/data/artifacts';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { ORDINARY_SLOTS, SLOT_NAMES, SLOT_ICONS } from '../../core/data/equipment-patch-one';
 import { StateEmblemComponent } from '../../shared/state-emblem.component';
@@ -55,6 +56,7 @@ const SLOT_ICON = SLOT_ICONS;
   styleUrl: './hero-detail.component.scss',
 })
 export class HeroDetailComponent {
+  readonly relics = RELICS;
   private readonly save = inject(SaveService);
   private readonly router = inject(Router);
   readonly roster = inject(RosterService);
@@ -130,7 +132,7 @@ export class HeroDetailComponent {
     const h = this.hero(), t = this.t();
     if (!h || !t) return [];
     const fin = heroStats(t, h);
-    const base = heroStats(t, { ...h, gear: undefined });
+    const base = heroStats(t, { ...h, gear: undefined, artifact: undefined });
     const row = (label: string, icon: string, b: number, f: number, digits = 0) => ({ label, icon, base: b.toFixed(digits), total: f.toFixed(digits), bonus: f - b > 1e-6 ? '+' + (f - b).toFixed(digits) : '' });
     return [
       row('พลังชีวิต', 'base-stat-hp', base.hp, fin.hp),

@@ -40,6 +40,7 @@ export function combatModifiers(h: OwnedHero): CombatModifiers {
   const perk = starPerk(heroStar(h));
   const per = <T>(f: (k: SkillKind) => T) => Object.fromEntries(SLOTS.map(k => [k, f(k)])) as Record<SkillKind, T>;
   return {
+    ...(h.artifact ? { artifact: { kind: h.artifact.kind, stars: h.artifact.stars } } : {}),
     skillPower: per(() => 1 + g.skillDamage),
     // star perk CDR multiplies the gear multiplier (engine still clamps total CDR — SKILL_RANK_LIMITS)
     cooldown: per(() => (1 - g.cooldownReduction) * perk.cooldown),

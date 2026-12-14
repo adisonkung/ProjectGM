@@ -93,7 +93,7 @@
                   <img [src]="kindArt(k.slot, craftTier())" alt="" /><span>{{ k.label }}</span>
                 </button>
               }
-              <button type="button" disabled title="อาร์ติแฟกต์ · ยังไม่เปิดใช้งาน"><img src="/ui/home-k7/nav_summon_crystal.webp" alt="" /><span>อาร์ติแฟกต์</span></button>
+              <button type="button" routerLink="/armory" [queryParams]="{tab:'artifacts'}" title="อาร์ติแฟกต์"><img src="/ui/home-k7/nav_summon_crystal.webp" alt="" /><span>อาร์ติแฟกต์</span></button>
             </div>
             <div class="anvil-tiers" role="group" aria-label="ขั้นอุปกรณ์">
               @for (tier of tiers; track tier) {

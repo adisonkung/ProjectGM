@@ -1,3 +1,4 @@
+import { reconcileRelics } from '../rules/artifacts';
 import { computed, inject, Injectable } from '@angular/core';
 import { TeamPreset } from '../models/game-state';
 import { autoPlace, normalizePresets, presetToTeam, TEAM_SIZE, teamToUnits } from '../rules/team';
@@ -23,7 +24,7 @@ export class TeamService {
     else if (there >= 0) team.splice(there, 1);
     if (mine >= 0) team[mine] = { uid, r, c };
     else team.push({ uid, r, c });
-    this.save.update(s => ({ ...s, team }));
+    this.save.update(s => reconcileRelics({ ...s, team }));
     return true;
   }
 
@@ -36,7 +37,7 @@ export class TeamService {
   }
 
   auto(): void {
-    this.save.update(s => ({ ...s, team: autoPlace(s.heroes) }));
+    this.save.update(s => reconcileRelics({ ...s, team: autoPlace(s.heroes) }));
   }
 
   // ---------------------------------------------------------------- presets
@@ -65,7 +66,7 @@ export class TeamService {
     if (!p) return false;
     const team = presetToTeam(p, this.save.state().heroes);
     if (!team.length) return false;
-    this.save.update(s => ({ ...s, team }));
+    this.save.update(s => reconcileRelics({ ...s, team }));
     return true;
   }
 

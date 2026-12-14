@@ -1522,6 +1522,10 @@ Object.assign(SHEETS['enemy-aegis-sentinel.png'].anims.die!, {
 
 
 export const FX: Record<string, FxDef> = {
+  // Artifact bursts are emitted separately from hero casts. See tools/sprites/relics.cjs.
+  'relic-dragon-pearl': { file: 'fx-relic-dragon-pearl.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 2.65 },
+  'relic-eternal-aegis': { file: 'fx-relic-eternal-aegis.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.7 },
+  'relic-moon-chalice': { file: 'fx-relic-moon-chalice.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.55 },
   // Aren S1 / S2 (user 2026-12-05, tools/sprites/aren_vfx.py — drawn at 1 atlas px, so scale 1 / FX_SCALE)
   // S1: bright amber halo behind the baked crescent (crescent centre +24 / −97 atlas px from the feet) + an upward hit burst
   'ar-s1-glow': {

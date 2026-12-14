@@ -1,3 +1,4 @@
+import { relicValue } from '../data/artifacts';
 import {
   EQUIPMENT_TIERS, GEAR_SETS, ORDINARY_SLOTS, PATCH_BASE, PATCH_MAIN, PATCH_RARITIES, PATCH_STATS, PATCH_SUBSTAT_RANGE,
   SET_IDS, SUBSTAT_COUNT, SUBSTAT_MILESTONES, TIER_CONFIG, huntId, setThreshold,
@@ -82,7 +83,13 @@ export function gearTotals(items: (EquipmentInstance | undefined)[]): GearTotals
 }
 
 export const heroGear = (h: OwnedHero): EquipmentInstance[] => SLOTS.map(s => h.gear?.[s]).filter((x): x is EquipmentInstance => !!x);
-export const heroGearTotals = (h: OwnedHero) => gearTotals(heroGear(h));
+export function heroGearTotals(h: OwnedHero): GearTotals {
+  const totals = gearTotals(heroGear(h));
+  for (const stat of ['critChance', 'critDamage'] as const) {
+    totals[stat] = round4(Math.min(STAT_CAPS[stat]!, totals[stat] + relicValue(h.artifact, stat)));
+  }
+  return totals;
+}
 
 /** can this class use the item? (weapons: weapon group; armor / accessory: everyone) */
 export function canEquip(cls: HeroClass, i: EquipmentInstance): boolean {

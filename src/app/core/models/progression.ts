@@ -24,6 +24,7 @@ export interface BreakthroughGate {
 
 /** what the combat engine reads from a hero's progression (besides its final Stats) */
 export interface CombatModifiers {
+  artifact?: Pick<import('./artifact').Relic, 'kind' | 'stars'>;
   /** per skill slot: gear skill damage (skills / ults) — basic attacks stay 1. Skill ranks are baked into the unit's kit */
   skillPower: Record<SkillKind, number>;
   /** per skill slot: gear cooldown multiplier (gear CDR capped at 15 %; rank CDR is in the ranked skill) */

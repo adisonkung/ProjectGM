@@ -1,3 +1,5 @@
+import { RELICS } from '../../core/data/artifacts';
+import { RelicKind } from '../../core/models/artifact';
 import { echoSpec, echoKit } from '../../core/rules/echo-trial';
 import { inBasicAttackRange, isMeleeRange, MELEE_STANCE_SLACK, meleeStanceOffset, meleeStandY } from './melee-contact';
 import { BLADE_TRACE, SlashTraceDefinition } from '../../core/data/special-skills';
@@ -85,6 +87,7 @@ export type BattleEvent =
   /** ฟื้นคืนชีพ */
   | { type: 'revive'; src: number; dst: number; amount: number }
   /** ได้โล่ (src = ผู้ให้) */
+  | { type: 'artifact'; dst: number; kind: RelicKind }
   | { type: 'shield'; src: number; dst: number; amount: number }
   /** ล้างดีบัฟ */
   | { type: 'cleanse'; src: number; dst: number; count: number }
@@ -264,6 +267,8 @@ export interface BattleUnit {
   /** โล่ดูดซับดาเมจ และเวลาที่เหลือ */
   shield: number;
   shieldTime: number;
+  artifactCd?: number;
+  aegis?: { amount: number; remaining: number };
   /** runtime status effects: buffs, debuffs, DoT/HoT, stun/root/taunted (base stats are never modified) */
   buffs: ActiveBuff[];
   auraModifiers?: () => readonly import('../../core/models/combat').StatusModifiers[];
@@ -1080,6 +1085,7 @@ export class BattleEngine {
    */
   private tickTimers(u: BattleUnit, dt: number, cooldowns: boolean, statuses: boolean, transition = false): void {
     if (cooldowns) {
+      if (u.artifactCd) u.artifactCd = Math.max(0, u.artifactCd - dt);
       u.atkCd -= dt;
       u.moveCd -= dt;
       // คูลดาวน์ติดลบได้ = สกิลพร้อมมานานแค่ไหนแล้ว (ใช้ตัดสินว่ารอ AoE นานเกินไปหรือยัง)
@@ -1090,7 +1096,11 @@ export class BattleEngine {
     }
     if (transition && u.castLock > 0) u.castLock = Math.max(0, u.castLock - dt);
     if (!statuses) return;
-    if (u.shieldTime > 0 && (u.shieldTime -= dt) <= 0) u.shield = 0;
+    if (u.shieldTime > 0 && (u.shieldTime -= dt) <= 0) u.shield = u.aegis?.amount ?? 0;
+    if (u.aegis && (u.aegis.remaining -= dt) <= 0) {
+      u.shield = Math.max(0, u.shield - u.aegis.amount);
+      u.aegis = undefined;
+    }
     const st = tickStatuses(u, dt, transition);
     for (const t of st.ticks) {
       if (!u.alive) break;
@@ -2277,6 +2287,30 @@ export class BattleEngine {
     return true;
   }
 
+  private readonly pearlCasts = new WeakSet<object>();
+
+  private procRelic(u: BattleUnit, kind: RelicKind, dst = u): number {
+    if (!u.alive || (u.artifactCd ?? 0) > 1e-9 || u.mods?.artifact?.kind !== kind) return 0;
+    u.artifactCd = RELICS[kind].cd;
+    this.events.push({ type: 'artifact', kind, dst: dst.id });
+    return RELICS[kind].value[u.mods.artifact.stars - 3] / 100;
+  }
+
+  private pearlHit(src: BattleUnit, dst: BattleUnit, cast: object): void {
+    if (this.pearlCasts.has(cast)) return;
+    const multiplier = this.procRelic(src, 'dragon_pearl', dst);
+    if (!multiplier) return;
+    this.pearlCasts.add(cast);
+    const at = { ...dst.pos };
+    this.later(0.16, src, () => {
+      for (const target of this.alive(foeSideOf(src.side))) {
+        if (!this.isValidTarget(src, target) || distance(at, target.pos) > 1) continue;
+        const hit = DamageResolver.resolve({ attacker: src, target, multiplier, damageType: 'MAGIC', sourceId: 'dragon_pearl' });
+        this.applyDamage(target, hit.amount, false, false, src, undefined, true);
+      }
+    });
+  }
+
   /**
    * One hit through the DamageResolver (±10% variance, crit ×1.5, statuses) — false = dodged / target gone.
    * Plain damage never interrupts: interrupts are a separate, explicit effect (SkillSystem → interrupt()).
@@ -2581,6 +2615,7 @@ export class BattleEngine {
         self.events.push({ type: 'projectile', src: u.id, dst: t.id, kind: slot, flight, ...(sky ? { sky } : {}), ...(index ? { index } : {}) });
         self.pending.push({ at: self.time + flight, fn: onArrive, ultimate: self.solo?.id === u.id ? self.solo.key : undefined });
       },
+      pearlHit: (src, dst, cast) => self.pearlHit(src, dst, cast),
       hit: (src, dst, mul, o) => self.hit(src, dst, mul, o),
       heal: (dst, amount, src) => self.heal(dst, amount, src),
       applyStatus: (dst, id, src, duration, opts) => self.applyStatus(dst, id, src, duration, opts),
@@ -2623,9 +2658,9 @@ export class BattleEngine {
    * - SOUL LINK: `damageTransfer` of the carrier's final damage goes to the link source (no crit / on-hit / chain)
    * - boss phases: a hit never carries the boss past its next phase threshold (phases are never skipped)
    */
-  private applyDamage(dst: BattleUnit, total: number, crit: boolean, poison = false, src?: BattleUnit, origin?: DamageOrigin): void {
+  private applyDamage(dst: BattleUnit, total: number, crit: boolean, poison = false, src?: BattleUnit, origin?: DamageOrigin, fromRelic = false): void {
     if (!dst.alive) return;
-    const noTransfer = origin?.kind === 'soulLink' || origin?.kind === 'reflect';
+    const noTransfer = fromRelic || origin?.kind === 'soulLink' || origin?.kind === 'reflect';
     // equipment Damage Reduction (heroes): every incoming hit / tick
     if (dst.mods?.damageReduction && total > 0) total = Math.max(1, Math.round(total * (1 - dst.mods.damageReduction)));
     if (!noTransfer) {
@@ -2649,6 +2684,7 @@ export class BattleEngine {
     const blocked = Math.min(dst.shield, total);
     let amount = total - blocked;
     dst.shield -= blocked;
+    if (dst.aegis) dst.aegis.amount = Math.max(0, dst.aegis.amount - blocked);
     // the gauge as it stood when the hit landed (the receive-hit gauge below must not complete an emergency revive)
     const gaugeFull = dst.maxMana > 0 && dst.mana >= dst.maxMana;
     const ms = dst.monster;
@@ -2662,7 +2698,7 @@ export class BattleEngine {
       while (ms!.phaseIndex < phases.length && dst.hp <= phases[ms!.phaseIndex].hpBelow * dst.maxHp + 1e-9) this.enterPhase(dst);
     }
     // receive-hit gauge: +2, at most once per RECEIVE_GAUGE_ICD s (multi-hits can't farm it); DoT gives none
-    if (!poison && amount + blocked > 0 && this.time - dst.lastGaugeHitAt >= RECEIVE_GAUGE_ICD - 1e-9 && dst.maxMana > 0) {
+    if (!fromRelic && !poison && amount + blocked > 0 && this.time - dst.lastGaugeHitAt >= RECEIVE_GAUGE_ICD - 1e-9 && dst.maxMana > 0) {
       dst.lastGaugeHitAt = this.time;
       this.gainMana(dst, MANA_PER_HIT);
     }
@@ -2691,7 +2727,7 @@ export class BattleEngine {
       }
     }
     // DRAIN (Blood Brand): the status source heals for a share of what it dealt to the carrier
-    if (src && src.alive && src !== dst && amount > 0) {
+    if (!fromRelic && src && src.alive && src !== dst && amount > 0) {
       const d = dst.buffs.find(b => b.def.drainToSource && b.sourceId === src.id);
       if (d) this.heal(src, amount * d.def.drainToSource!, src);
     }
@@ -2708,8 +2744,23 @@ export class BattleEngine {
     const hurt = !poison && dst.hp > 0 && (dst.monster ? this.monsterAI.onHit(dst) : true);
     this.events.push({ type: 'damage', dst: dst.id, amount, crit, blocked, hurt,
       ...(poison ? { poison } : {}), ...(origin ? { origin } : {}) });
+    if (!fromRelic && amount > 0 && dst.hp > 0 && dst.hp < dst.maxHp * .4 && dst.mods?.artifact?.kind === 'eternal_aegis') {
+      const shield = Math.round(this.procRelic(dst, 'eternal_aegis') * dst.maxHp * (dst.echo?.shieldMultiplier ?? 1));
+      if (shield) {
+        dst.aegis = { amount: shield, remaining: 5 };
+        dst.shield += shield;
+        this.events.push({ type: 'shield', src: dst.id, dst: dst.id, amount: shield });
+      }
+    }
     if (dst.hp <= 0 && gaugeFull && this.emergencyRevive(dst)) return;
     if (dst.hp <= 0) {
+      if (!fromRelic && !origin && !poison && src && src.side !== dst.side && src.mods?.artifact?.kind === 'moon_chalice') {
+        const ratio = this.procRelic(src, 'moon_chalice');
+        if (ratio) {
+          this.heal(src, ratio * src.maxHp, src);
+          this.gainMana(src, RELICS.moon_chalice.gauge[src.mods.artifact.stars - 3]);
+        }
+      }
       dst.deathOrder = ++this.deathSeq;
       // death: no targeting / moving / attacking / casting; channel + ult cancelled; out of the targeting pools
       dst.hp = 0;
