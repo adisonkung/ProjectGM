@@ -1,5 +1,15 @@
 # Current Development State
 
+## Yue Zheng · Crimson Bastion — Codex, 2026-12-14
+
+Branch `wip/codex-yue-crimson` starts from confirmed `origin/master` at `8daaf0c95f0bbdd5520407fd2aab6f4a3395ffec`. [Desktop capture comparison](reviews/bastion-vfx/crimson/compare.jpg).
+
+- The approved ImageGen burst and procedural particles are baked into five strips. The 48-frame armor cycle plays twice after a 320 ms delay and fades over 380 ms. The two layers and the separate S1 aura are each 1.5 cells wide.
+- [Height adjustment](reviews/bastion-vfx/crimson/height.jpg) keeps the same footprint and angular speed. Only the ultimate armor gains height and larger plates. S1 and the impact are unchanged.
+- Both casts grant taunt_guard. The board suppresses its S1 cloud only on the unit with active ultimate armor. The status still appears in the playback log. Combat and ally shield effects are unchanged.
+- The optimizer normally prunes the unrelated legacy fx-fo-p2-loop entry. Retained that entry in this branch using a separate optimizer dump.
+- App and spec typechecks passed. Chromium passed 1,378 specs. Pixi measured each aura at 129.375 px with an 86.25 px cell.
+
 ## Tower battle parallax — Codex, 2026-12-13
 
 Branch `wip/codex-tower-parallax` started from confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. Review this branch separately before merging.

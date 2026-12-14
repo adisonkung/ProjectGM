@@ -265,6 +265,8 @@ export interface FxDef {
    * a slash, wave or burst stays where it happened.
    */
   attach?: boolean;
+  /** Hide this loop while the named effect follows the same unit. Status timing stays independent. */
+  hiddenBy?: string;
   /**
    * A floor mark of the skill's area (a slam, a field, a rune circle): placed on the unit's LOGICAL lane (`pos.r`), where
    * the engine resolves the area, never on its drawn body — a melee body leans up to half a lane toward a diagonal foe
@@ -2714,8 +2716,9 @@ export const FX: Record<string, FxDef> = {
     dx: 98.75, dy: -23.37, fitCells: 1.55, attach: true,
   },
   'yz-s1-aura': {
+    hiddenBy: 'yz-ult-field-back',
     file: 'fx-yuezheng-s1-guard.png', frames: 24, w: 176, h: 156, frameMs: 40, at: 'self', layer: 'under',
-    pivot: [.5, 128 / 156], dy: 27.25, fitCells: 2, attach: true,
+    pivot: [.5, 128 / 156], dy: 27.25, fitCells: 1.5, attach: true,
   },
   // Yue Zheng S2 Tiger Gate Ram (tools/sprites/yuezheng_s2.py), sync-sheet order at 30 FPS, atlas px: the shield wave
   // rides with Yue Zheng in front of him (pivot = feet; the engine's CHARGE relocation happens at cast start) · the
@@ -2786,28 +2789,28 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-yuezheng-s2-impact.png', frames: 9, w: 96, h: 92, frameMs: 33.33, at: 'target', orient: 'flip', on: 'impact',
     pivot: [0.501, 0.7375], dx: -25, dy: 27.25, scale: 1.4 / 1.5, pixelated: true,
   },
-  // Mountain Seal Bastion: the pearl drops at contact, releasing the dragon and two banks of clouds.
+  // Mountain Seal Bastion: crimson blast stays at contact. The two armor layers follow the caster.
   'yz-ult-charge': {
-    file: 'fx-yuezheng-ult-gather.png', frames: 35, w: 288, h: 220, frameMs: 30, at: 'self',
+    file: 'fx-yuezheng-ult-focus.png', frames: 35, w: 288, h: 220, frameMs: 30, at: 'self',
     event: 'CHARGE_START', layer: 'under', pivot: [.5, 182 / 220], dy: 27.25, fitCells: 3.75, attach: true,
   },
   'yz-ult-impact': {
-    file: 'fx-yuezheng-ult-dragon.png', frames: 36, w: 384, h: 310, frameMs: 30, at: 'self', on: 'impact',
-    layer: 'under', pivot: [.5, 272 / 310], dy: 27.25, fitCells: 5.45, attach: false, onLane: false,
+    file: 'fx-yuezheng-ult-eruption.png', frames: 42, w: 480, h: 296, frameMs: 30, at: 'self', on: 'impact',
+    layer: 'under', pivot: [.5, 246 / 296], dy: 27.25, fitCells: 5.45, attach: false, onLane: false,
   },
   'yz-ult-wave': {
-    file: 'fx-yuezheng-ult-wave.png', frames: 27, w: 480, h: 232, frameMs: 30, at: 'self', on: 'impact',
-    layer: 'under', pivot: [.5, 163 / 232], dy: 27.25, fitCells: 6.8, attach: false, onLane: false,
+    file: 'fx-yuezheng-ult-embers.png', frames: 36, w: 448, h: 264, frameMs: 30, at: 'self', on: 'impact',
+    pivot: [.5, 212 / 264], dy: 27.25, fitCells: 5.8, attach: false, onLane: false,
   },
   'yz-ult-field-back': {
-    file: 'fx-yuezheng-ult-seal-back.png', frames: 24, w: 304, h: 184, frameMs: 40, at: 'self',
-    on: 'impact', layer: 'under', delayMs: 320, repeat: 3, fadeOutMs: 380,
-    pivot: [.5, 138 / 184], dy: 27.25, fitCells: 3.45, attach: true,
+    file: 'fx-yuezheng-ult-armor-back.png', frames: 48, w: 304, h: 208, frameMs: 30, at: 'self',
+    on: 'impact', layer: 'under', delayMs: 320, repeat: 2, fadeOutMs: 380,
+    pivot: [.5, 162 / 208], dy: 27.25, fitCells: 1.5, attach: true,
   },
   'yz-ult-field-front': {
-    file: 'fx-yuezheng-ult-seal-front.png', frames: 24, w: 304, h: 184, frameMs: 40, at: 'self',
-    on: 'impact', delayMs: 320, repeat: 3, fadeOutMs: 380,
-    pivot: [.5, 138 / 184], dy: 27.25, fitCells: 3.45, attach: true,
+    file: 'fx-yuezheng-ult-armor-front.png', frames: 48, w: 304, h: 208, frameMs: 30, at: 'self',
+    on: 'impact', delayMs: 320, repeat: 2, fadeOutMs: 380,
+    pivot: [.5, 162 / 208], dy: 27.25, fitCells: 1.5, attach: true,
   },
   'yz-ult-ward': {
     file: 'fx-yuezheng-ult-ward.png', frames: 24, w: 128, h: 128, frameMs: 25, at: 'target',

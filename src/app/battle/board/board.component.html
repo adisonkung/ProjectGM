@@ -63,7 +63,7 @@
     </svg>
   }
 
-  @for (f of fx(); track f.id) {
+  @for (f of visibleFx(); track f.id) {
     <div class="fx-wrap" [class.ultimate-visual]="foregroundVisual(f.id)" [style.transform]="pos(f.r, f.c)" [style.z-index]="visualZ(f.id, f.under ? 5 : 100, f.under ? 390 : 500)" [attr.data-follow]="f.follow ?? null" [attr.data-fx]="f.id" [attr.data-fx-role]="f.role ?? null">
       <app-fx-sprite [instanceId]="f.id" [role]="f.role ?? ''" [name]="f.name" [angle]="f.angle" [flip]="!!f.flip" [speed]="speed()" [offset]="f.offset" [loop]="!!f.loop" [delayMs]="f.delayMs ?? 0" [scale]="f.scale ?? 1" [stretch]="f.stretch ?? 1" [track]="f.track" [additive]="!!f.additive" />
     </div>
