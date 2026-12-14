@@ -1,5 +1,11 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 
+## Artifact Phase 2 · Codex · 2026-12-14
+
+Branch `wip/codex-artifacts-phase2` includes Phase 1, verified against `origin/wip/codex-artifacts-phase1` at `f79a8c36dae15284858c277a1dfd6cdd3b7a11dd` on top of master 9686e7bd. [Desktop comparison](docs/reviews/artifact-phase2/README.md) · [Rules](docs/ARTIFACT_SYSTEM.md).
+
+The armory panel now filters by star and main stat, shows actual hero totals for swaps, upgrades and rerolls, and identifies team conflicts. Fusion displays removable material slots, blockers, pity and odds before confirmation. The save format, combat rules, dev grant and rates are unchanged. Desktop inventory, reroll, reload, reforge and salvage were checked in Chromium. App and spec typechecks and all 1,392 Karma tests passed. Pending visual review. Additional families and weekly drops remain future work.
+
 ## Artifact Phase 1 · Codex · 2026-12-14
 
 Branch `wip/codex-artifacts-phase1` started from confirmed `origin/master` at `9686e7bd27b17152d80270d0eb02c34cc0a86cd7`. [Rules and scope](docs/ARTIFACT_SYSTEM.md) · [Desktop comparison](docs/reviews/artifact-phase1/README.md).

@@ -1,3 +1,6 @@
+import { combatModifiers } from '../../core/rules/progression';
+import { heroStats } from '../../core/rules/stats';
+import { STAT_CAPS } from '../../core/data/equipment';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import {
   Component,
@@ -53,20 +56,77 @@ export class ArtifactPanel {
   readonly test = isDevMode() && DEV_FLAGS.bagTestSeed;
   readonly max = RELIC_CAP;
   readonly limit = PITY_LIMIT;
+  readonly tiers = [4, 5] as const;
   readonly vault = computed(() => this.save.state().artifacts ?? emptyVault());
-  readonly wearer = computed(
-    () => HERO_BY_ID[this.save.state().heroes.find((h) => h.uid === this.uid())!.templateId].name,
+  readonly hero = computed(() => this.save.state().heroes.find((h) => h.uid === this.uid())!);
+  readonly wearer = computed(() => HERO_BY_ID[this.hero().templateId].name);
+  readonly worn = computed(() => this.hero().artifact);
+  readonly stars = signal(0);
+  readonly statFilter = signal('');
+  readonly caps = STAT_CAPS;
+  readonly visible = computed(() =>
+    this.list().filter(
+      (a) => (!this.stars() || a.stars === this.stars()) && (!this.statFilter() || a.stat === this.statFilter()),
+    ),
   );
-  readonly worn = computed(() => this.save.state().heroes.find((h) => h.uid === this.uid())?.artifact);
+  filter(stars = 0, stat = '') {
+    this.stars.set(stars);
+    this.statFilter.set(stat);
+    this.confirm.set(null);
+    this.msg.set('');
+    this.choice.set(undefined);
+  }
+  readonly comparison = computed(() => {
+    const a = this.selected();
+    const worn = this.worn();
+    if (!a) return [];
+    const current = a.id === worn?.id;
+    const next = a.pending ? { ...a, stat: a.pending } : current ? this.upgrade(a) : a;
+    const previous = a.pending ? a : worn;
+    const totals = (artifact?: Relic) => {
+      const h = { ...this.hero(), artifact };
+      const { hp, atk, def } = heroStats(HERO_BY_ID[h.templateId], h);
+      const { critChance, critMultiplier: critDamage } = combatModifiers(h);
+      return { hp, atk, def, critChance, critDamage };
+    };
+    const before = totals(previous),
+      after = totals(next);
+    return STATS.filter((k) => k === previous?.stat || k === next.stat).map((k) => ({
+      label: RELIC_STATS[k].label,
+      from: this.format(k, before[k]),
+      to: this.format(k, after[k]),
+      delta: after[k] - before[k],
+    }));
+  });
+  upgrade(a: Relic) {
+    return { ...a, level: Math.min(this.max, a.level + 1) };
+  }
+  private format(k: RelicStat, value: number) {
+    return k.startsWith('crit') ? +(value * 100).toFixed(2) + '%' : String(value);
+  }
+  readonly conflict = computed(() => {
+    const s = this.save.state(),
+      a = this.selected();
+    if (!a || !s.team.some((t) => t.uid === this.uid())) return '';
+    const other = s.heroes.find(
+      (h) => h.uid !== this.uid() && h.artifact?.kind === a.kind && s.team.some((t) => t.uid === h.uid),
+    );
+    return other ? HERO_BY_ID[other.templateId].name : '';
+  });
   readonly list = computed(() => {
     const a = this.worn();
     return a ? [a, ...this.vault().bag] : this.vault().bag;
   });
   readonly chosen = signal<number | undefined>(undefined);
-  readonly selected = computed(() => this.list().find((a) => a.id === this.chosen()) ?? this.list()[0]);
+  readonly selected = computed(() => this.visible().find((a) => a.id === this.chosen()) ?? this.visible()[0]);
   readonly fusion = signal(false);
   readonly ids = signal<number[]>([]);
-  readonly materials = computed(() => this.vault().bag.filter((a) => this.ids().includes(a.id)));
+  readonly materials = computed(() =>
+    this.ids()
+      .map((id) => this.vault().bag.find((a) => a.id === id)!)
+      .filter(Boolean),
+  );
+  readonly sockets = computed(() => (this.materials()[0]?.stars === 5 ? [0, 1] : [0, 1, 2]));
   readonly tier = computed(() => fusionTier(this.materials()));
   readonly msg = signal('');
   readonly choice = signal<RelicStat | undefined>(undefined);
@@ -88,7 +148,7 @@ export class ArtifactPanel {
   }
   line(a: Relic, stat = a.stat) {
     const v = relicValue({ ...a, stat }, stat);
-    return RELIC_STATS[stat].label + ' +' + (stat.startsWith('crit') ? +(v * 100).toFixed(1) + '%' : v);
+    return RELIC_STATS[stat].label + ' +' + this.format(stat, v);
   }
   toggle(value: boolean) {
     this.fusion.set(value);
@@ -96,6 +156,16 @@ export class ArtifactPanel {
     this.msg.set('');
     this.confirm.set(null);
     this.choice.set(undefined);
+  }
+  blocked(a: Relic) {
+    if (!this.fusion() || this.ids().includes(a.id)) return '';
+    if (a.id === this.worn()?.id) return 'สวมอยู่';
+    if (a.locked) return 'ล็อก';
+    if (a.pending) return 'รอเลือกค่า';
+    if (a.stars < 5 && a.level !== this.max) return 'ต้อง +' + this.max;
+    if (this.materials().some((x) => x.stars !== a.stars)) return 'ต่างระดับ';
+    if (this.tier()) return 'ครบแล้ว';
+    return '';
   }
   select(a: Relic) {
     this.msg.set('');
@@ -109,21 +179,16 @@ export class ArtifactPanel {
       this.ids.update((ids) => ids.filter((i) => i !== a.id));
       return;
     }
-    if (a.locked || a.pending || a.id === this.worn()?.id || (a.stars < 5 && a.level !== this.max)) {
-      this.msg.set('ต้องถอด ปลดล็อก และเสริมพลังให้เต็มก่อน ยกเว้น 5★ ใช้ได้ทุกระดับ');
-      return;
-    }
-    if (this.materials().some((x) => x.stars !== a.stars) || this.tier()) {
-      this.msg.set('เลือกวัตถุดิบระดับดาวเดียวกันตามจำนวนที่กำหนด');
-      return;
-    }
+    if (this.blocked(a)) return;
     this.ids.update((ids) => [...ids, a.id]);
   }
   run(act: Parameters<typeof changeRelic>[2]) {
     if ((act.op === 'salvage' || act.op === 'fuse') && this.confirm() !== act.op) {
+      this.msg.set('');
       this.confirm.set(act.op);
       return;
     }
+    const priorEssence = this.vault().essence;
     const result = changeRelic(this.save.state(), this.uid(), act);
     this.confirm.set(null);
     if (result.error) {
@@ -135,9 +200,12 @@ export class ArtifactPanel {
       this.msg.set('');
       return;
     }
+    if (act.op === 'seed' || act.op === 'fuse' || act.op === 'accept') this.filter();
     this.toggle(false);
     this.chosen.set(result.selected);
     if (act.op === 'fuse') this.msg.set('ผสมสำเร็จ · ' + RELICS[this.selected().kind].name);
-    if (act.op === 'salvage') this.msg.set('ย่อยสำเร็จ');
+    if (act.op === 'salvage') this.msg.set('ย่อยสำเร็จ · แก่นวัตถุโบราณ +' + (this.vault().essence - priorEssence));
+    if (act.op === 'enhance') this.msg.set('เสริมพลังสำเร็จ +' + this.selected().level);
+    if (act.op === 'equip') this.msg.set('สวมใส่ให้' + this.wearer() + 'แล้ว');
   }
 }

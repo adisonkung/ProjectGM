@@ -1,107 +1,131 @@
 <dialog #panel aria-label="คลังอาร์ติแฟกต์" (cancel)="closed.emit()">
   @let v=vault();
   <header>
-    <h2>อาร์ติแฟกต์ · {{wearer()}}</h2>
-    <span>ผงดารา <b>{{v.dust}}</b></span
-    ><span>แก่นวัตถุโบราณ <b>{{v.essence}}</b></span
-    ><button (click)="closed.emit()" aria-label="ปิด">✕</button>
+    <h2>อาร์ติแฟกต์</h2><span class="hero">{{wearer()}}</span>
+    <span>ผงดารา <b>{{v.dust}}</b></span><span>แก่นวัตถุโบราณ <b>{{v.essence}}</b></span>
+    <button (click)="closed.emit()" aria-label="ปิด">✕</button>
   </header>
   <main>
     <section>
       <nav>
-        <button [class.red]="!fusion()" (click)="toggle(false)">คลัง · {{list().length}}</button
-        ><button [class.red]="fusion()" (click)="toggle(true)">ผสม / หลอมใหม่</button>
+        <button [class.red]="!fusion()" (click)="toggle(false)">คลัง · {{visible().length}} / {{list().length}}</button>
+        <button [class.red]="fusion()" (click)="toggle(true)">ผสม / หลอมใหม่</button>
       </nav>
+      <div class="filters">
+        @for(n of [0,3,4,5];track n){
+          <button [attr.aria-pressed]="stars()===n" (click)="filter(n,statFilter())">{{n?n+'★':'ทั้งหมด'}}</button>
+        }
+        <select aria-label="กรองสเตตัส" [value]="statFilter()" (change)="filter(stars(),$any($event.target).value)">
+          <option value="">ทุกสเตตัส</option>
+          @for(k of stats;track k){<option [value]="k">{{labels[k].label}}</option>}
+        </select>
+      </div>
       <div class="tiles">
-        @for(a of list();track a.id){
-        <button
-          class="tile"
-          [attr.data-stars]="a.stars"
-          [class.sel]="fusion()?ids().includes(a.id):a.id===selected()?.id"
-          (click)="select(a)"
-          [title]="defs[a.kind].name+' · '+line(a)"
-        >
-          <img [src]="art(a)" [alt]="defs[a.kind].name" /><small
-            >{{a.locked?'◆ ':''}}{{a.pending?'? ':''}}{{worn()?.id===a.id?'สวมอยู่':''}}</small
-          ><b>+{{a.level}}</b><span>{{'★'.repeat(a.stars)}}</span>
-        </button>
+        @for(a of visible();track a.id){
+          @let active=fusion()?ids().includes(a.id):a.id===selected()?.id;
+          <button class="tile" [attr.data-stars]="a.stars" [class.sel]="active" [attr.aria-pressed]="active"
+            [disabled]="!!blocked(a)" (click)="select(a)" [title]="defs[a.kind].name+' · '+line(a)">
+            <img [src]="art(a)" [alt]="defs[a.kind].name" />
+            <small>{{a.locked?'◆ ':''}}{{a.pending?'รอเลือกค่า':worn()?.id===a.id?'สวมอยู่':fusion()&&active?'✓':''}}</small>
+            <b>+{{a.level}}</b><span>{{'★'.repeat(a.stars)}}</span><em>{{blocked(a)||line(a)}}</em>
+          </button>
         } @empty {
-        <p>ยังไม่มีอาร์ติแฟกต์</p>
+          @if(list().length){<p>ไม่พบของที่ตรงกับตัวกรอง <button (click)="filter()">ล้างตัวกรอง</button></p>}
+          @else {<p>ยังไม่มีอาร์ติแฟกต์</p>}
         }
       </div>
-      <footer>
-        สวมได้ 1 ชิ้นต่อฮีโร่ · ห้ามซ้ำชนิดในทีม @if(test){<button (click)="run({op:'seed'})">เติมชุดทดสอบ</button>}
-      </footer>
+      <footer>สวมได้ 1 ชิ้นต่อฮีโร่ · ห้ามซ้ำชนิดในทีม @if(test){<button (click)="run({op:'seed'})">เติมชุดทดสอบ</button>}</footer>
     </section>
     <article>
       @if(fusion()){
-      <h3>เลือกเป้าหมาย</h3>
-      <div class="wishes">
-        @for(k of kinds;track k){
-        <button [class.sel]="v.wish===k" (click)="run({op:'wish',kind:k})">
-          <img [src]="art({kind:k,stars:5})" alt="" />{{defs[k].name}}
-        </button>
-        }
-      </div>
-      <p>3★ หรือ 4★ +{{max}} ระดับเดียวกัน 3 ชิ้น → เลื่อนดาว<br />5★ ทุกระดับ 2 ชิ้น → สุ่ม 5★ ที่ต่างจากวัตถุดิบ</p>
-      <p>การันตี 4★ {{v.pity[4]}} / {{limit[4]}}　 ·　5★ {{v.pity[5]}} / {{limit[5]}}</p>
-      @for(a of materials();track a.id){
-      <div>{{defs[a.kind].name}} {{a.stars}}★ +{{a.level}} · {{line(a)}}</div>
-      } @if(tier();as t){
-      <p>{{chance()? 'ได้รับ '+ t +'★ +0 · โอกาสออกเป้าหมาย '+chance()+'%':'เปลี่ยนเป้าหมายให้ต่างจากวัตถุดิบ'}}</p>
-      <button class="red" [disabled]="!chance()" (click)="run({op:'fuse',ids:ids()})">
-        {{confirm()==='fuse'?'ยืนยันใช้วัตถุดิบทั้งหมด':'ผสม'}}
-      </button>
-      }@else{
-      <p>เลือกวัตถุดิบจากคลังด้านซ้าย</p>
-      } }@else{ @if(selected();as a){ @let d=defs[a.kind];
-      <div class="display">
-        <img [src]="art(a)" [alt]="d.name" [class.alive]="a.stars===5" />
-        <div>
-          <small>{{d.theme}}</small>
-          <h3>{{d.name}}</h3>
-          <strong>{{'★'.repeat(a.stars)}}　+{{a.level}}</strong>
-          <p>{{line(a)}}</p>@if(a.stat.startsWith("crit")){<small>เพดานรวมอุปกรณ์ {{a.stat==="critChance"?20:25}}%</small>}
+        <h3>เลือกเป้าหมาย</h3>
+        <div class="wishes">
+          @for(k of kinds;track k){
+            <button [class.sel]="v.wish===k" [attr.aria-pressed]="v.wish===k" (click)="run({op:'wish',kind:k})">
+              <img [src]="art({kind:k,stars:tier()||5})" alt="" />{{defs[k].name}}
+            </button>
+          }
         </div>
-      </div>
-      <div class="passive">
-        <b>{{d.passive}}　·　{{d.cd}} วิ</b>
-        <div>{{d.text(d.value[a.stars-3])}}</div>
-      </div>
-      @if(a.pending;as stat){
-      <p>{{line(a)}} → {{line(a,stat)}}</p>
-      <nav>
-        <button (click)="run({op:'keep',id:a.id})">ใช้ค่าเดิม</button
-        ><button class="red" (click)="run({op:'accept',id:a.id})">รับค่าใหม่</button>
-      </nav>
-      }@else{
-      <nav>
-        <button class="red" (click)="run({op:a.id===worn()?.id?'remove':'equip',id:a.id})">
-          {{a.id===worn()?.id?'ถอดออก':'สวมใส่'}}
-        </button>
-        <button [disabled]="a.level>=max" (click)="run({op:'enhance',id:a.id})">
-          {{a.level>=max?'เต็มแล้ว':'เสริมพลัง · ผง '+dust(a)}}
-        </button>
-        <button (click)="run({op:'lock',id:a.id})">{{a.locked?'ปลดล็อก':'ล็อก'}}</button>
-      </nav>
-      <nav>
-        @if(a.rolls===4){<select aria-label="เลือกค่าสเตตัส" (change)="chooseStat($event)">
-          <option value="">เลือกค่า</option>
-          @for(k of stats;track k){@if(k!==a.stat){
-          <option [value]="k">{{labels[k].label}}</option>
-          }}</select
-        >}
-        <button (click)="run({op:'reroll',id:a.id,choice:choice()})">
-          เปลี่ยนค่า {{a.rolls+1}}/5 · แก่น {{cost(a)}}
-        </button>
-        <button [disabled]="a.locked||a.id===worn()?.id" (click)="run({op:'salvage',id:a.id})">
-          {{confirm()==='salvage'?'ยืนยันย่อยทิ้ง':'ย่อย · แก่น +'+yield(a)}}
-        </button>
-      </nav>
-      <small>สุ่มค่าใหม่ได้ 4 ครั้ง ครั้งที่ 5 เลือกค่าเองได้</small>
-      } }@else{
-      <p>เลือกอาร์ติแฟกต์เพื่อดูความสามารถ</p>
-      } } @if(confirm()){<button (click)="confirm.set(null)">ยกเลิก</button>}
+        <div class="pity">@for(t of tiers;track t){
+          <div>การันตี {{t}}★ <b>{{v.pity[t]}} / {{limit[t]}}</b>
+            <meter [max]="limit[t]" [value]="v.pity[t]" [attr.aria-label]="'การันตี '+t+' ดาว'"></meter>
+          </div>
+        }</div>
+        <p>วัตถุดิบ <b>{{materials().length}} / {{sockets().length}}</b>　<small>กดที่ชิ้นเพื่อเอาออก</small></p>
+        <div class="wishes materials">
+          @for(i of sockets();track i){
+            @if(materials()[i];as a){
+              <button (click)="select(a)" [attr.aria-label]="'เอาออก '+defs[a.kind].name">
+                <img [src]="art(a)" alt=""/>{{a.stars}}★ +{{a.level}} · {{line(a)}}
+              </button>
+            }@else{<div class="socket">＋</div>}
+          }
+        </div>
+        @if(tier();as t){
+          <div class="passive">
+            @if(chance()){รับ {{t}}★ +0 · โอกาสได้{{defs[v.wish].name}} <b>{{chance()}}%</b>}
+            @else{เลือกเป้าหมายที่ต่างจากวัตถุดิบ}
+          </div>
+          @if(confirm()!=='fuse'){<button class="red" [disabled]="!chance()" (click)="run({op:'fuse',ids:ids()})">ผสม</button>}
+        }@else{
+          <p class="passive">3★ หรือ 4★ +{{max}} ระดับเดียวกัน 3 ชิ้น → เลื่อนดาว<br/>5★ ทุกระดับ 2 ชิ้น → สุ่ม 5★ ที่ต่างจากวัตถุดิบ</p>
+        }
+      }@else if(selected()){@let a=selected();
+        @let d=defs[a.kind];
+        @let equipped=a.id===worn()?.id;
+        <div class="display" [attr.data-kind]="a.kind">
+          <div class="seal"><img [src]="art(a)" [alt]="d.name" [class.alive]="a.stars===5"/></div>
+          <div>
+            <small>{{d.theme}}{{equipped?' · สวมอยู่':''}}</small>
+            <h3>{{d.name}}</h3>
+            <strong>{{'★'.repeat(a.stars)}}　+{{a.level}}</strong>
+            <p>{{line(a)}}</p>
+            @if(a.level<max){<small>ขั้นถัดไป · {{line(upgrade(a))}}</small>}
+            @else{<small>เสริมพลังสูงสุดแล้ว</small>}
+          </div>
+        </div>
+        <div class="passive"><b>{{d.passive}}</b><span>คูลดาวน์ {{d.cd}} วิ</span>
+          <div>{{d.text(d.value[a.stars-3])}}</div>
+        </div>
+        <div class="compare">
+          <small>{{a.pending?'หากรับค่าใหม่':equipped?(a.level===max?'ค่าสวมใส่':'หากเสริมพลัง'):'หากสวมใส่'}} · {{wearer()}}</small>
+          @for(row of comparison();track row.label){
+            <span>{{row.label}} {{row.from}} @if(row.delta){→ <b [class.loss]="row.delta<0">{{row.to}}</b>}</span>
+          }
+        </div>
+        @if(a.pending;as stat){
+          <p>{{line(a)}} → <b>{{line(a,stat)}}</b></p>
+          <nav><button (click)="run({op:'keep',id:a.id})">ใช้ค่าเดิม</button>
+            <button class="red" (click)="run({op:'accept',id:a.id})">รับค่าใหม่</button></nav>
+        }@else if(!confirm()){
+          <nav>
+            <button class="red" [disabled]="!!conflict()" (click)="run({op:equipped?'remove':'equip',id:a.id})">{{equipped?'ถอดออก':'สวมใส่'}}</button>
+            <button [disabled]="a.level>=max||v.dust<dust(a)" (click)="run({op:'enhance',id:a.id})">{{a.level>=max?'เต็มแล้ว':'เสริมพลัง · ผง '+dust(a)}}</button>
+            <button (click)="run({op:'lock',id:a.id})">{{a.locked?'ปลดล็อก':'ล็อก'}}</button>
+          </nav>
+          <nav>
+            @if(a.rolls===4){<select aria-label="เลือกค่าสเตตัส" [value]="choice()||''" (change)="chooseStat($event)">
+              <option value="">เลือกค่า</option>
+              @for(k of stats;track k){@if(k!==a.stat){<option [value]="k">{{labels[k].label}}</option>}}
+            </select>}
+            <button [disabled]="v.essence<cost(a)||(a.rolls===4&&!choice())" (click)="run({op:'reroll',id:a.id,choice:choice()})">เปลี่ยนค่า {{a.rolls+1}}/5 · แก่น {{cost(a)}}</button>
+            <button [disabled]="a.locked||equipped" (click)="run({op:'salvage',id:a.id})">ย่อย · แก่น +{{yield(a)}}</button>
+          </nav>
+          <small>{{conflict()?conflict()+' ในทีมสวมชนิดนี้อยู่แล้ว':'สุ่มค่าใหม่ 4 ครั้ง · ครั้งที่ 5 เลือกเองได้'}}
+            @if(a.stat==='critDamage'||a.stat==='critChance'){ · {{labels[a.stat].label}} โบนัสจากอุปกรณ์สูงสุด {{caps[a.stat]!*100}}%}
+          </small>
+        }
+      }@else{<div class="empty">เลือกอาร์ติแฟกต์เพื่อดูความสามารถ</div>}
+      @if(confirm();as action){
+        <div class="warning">
+          @if(action==='fuse'){วัตถุดิบทั้ง {{ids().length}} ชิ้นจะหายไปถาวร}
+          @else if(selected()){@let item=selected();ย่อย{{defs[item.kind].name}} {{item.stars}}★ +{{item.level}} ถาวร รับแก่น {{yield(item)}}}
+          <nav><button (click)="confirm.set(null)">ยกเลิก</button>
+            @if(action==='fuse'){<button class="red" (click)="run({op:'fuse',ids:ids()})">ยืนยันใช้วัตถุดิบทั้งหมด</button>}
+            @else{<button class="red" (click)="run({op:'salvage',id:selected().id})">ยืนยันย่อยทิ้ง</button>}
+          </nav>
+        </div>
+      }
       <div role="status">{{msg()}}</div>
     </article>
   </main>
