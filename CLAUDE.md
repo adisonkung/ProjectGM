@@ -152,9 +152,9 @@ User iloveimg-compressed_38.zip: new painted Sylvara sheets. The user asked for 
 
 ## Garrick · Hold the Gate — Codex, 2026-12-14
 
-- Garrick raises the hammer at the original cast speed. At 0.30 s the feathers gather, then the wings spread on activation at 0.80 s. A separate burst stays on the cast cell. No changes to S1, S2 or combat logic.
-- Gate Stance and Gate Ward keep their existing status hooks. The caster and ally effects loop every 1.44 s at widths of 1.5 and 1.1 cells respectively.
-- Bake the four strips with node tools/sprites/garrick_wings.cjs using @napi-rs/canvas 1.2.1 and the ImageGen feather sheet, then npm run sprites:optimize. Desktop review in docs/reviews/bastion-vfx/garrick-wings/.
+- The iron fortress rises behind Garrick from 0.30 s. Four shields launch above its battlements at the existing 0.80 s activation. The ground burst stays on the cast cell. S1, S2, audio and combat rules are unchanged.
+- Gate Stance draws the side and rear shields behind the caster with blue fire around the feet (1.5 cells). Gate Ward draws a front shield over the feet of every protected ally including Garrick (1.1 cells). The fixed positions bob over a 1.44 s cycle.
+- Bake with `node tools/sprites/garrick_bastion.cjs` using @napi-rs/canvas 1.2.1 and the ImageGen source in tools/sprites/garrick/iron.png. Run `npm run sprites:optimize` afterward. Desktop review in docs/reviews/bastion-vfx/garrick-iron/.
 
 ## Garrick and Yue Zheng bastion VFX — Codex, 2026-12-12
 

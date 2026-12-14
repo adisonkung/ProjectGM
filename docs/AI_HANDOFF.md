@@ -2,9 +2,9 @@
 
 ## Garrick · Hold the Gate — Codex, 2026-12-14
 
-Branch `wip/codex-garrick-wings` starts from confirmed `origin/master` at `8daaf0c95f0bbdd5520407fd2aab6f4a3395ffec`. [Desktop comparison](reviews/bastion-vfx/garrick-wings/compare.jpg).
+Branch `wip/codex-garrick-wings` starts from confirmed `origin/master` at `8daaf0c95f0bbdd5520407fd2aab6f4a3395ffec`. [Desktop comparison](reviews/bastion-vfx/garrick-iron/compare.jpg).
 
-- Four new strips replace the lion, blue fire and two guard loops. Layered wings fan out on the existing 0.80 s activation. Team protection and its duration still belong to the engine. The stance and ward effects are 1.5 and 1.1 cells wide.
+- Garrick now summons an iron fortress behind him. Four silver and blue shields rise above it at activation. Gate Stance renders the rear and side shields with flame motes, while Gate Ward covers the front on Garrick and protected allies. Buff widths remain 1.5 and 1.1 cells. Only the Ultimate visuals changed.
 - App and spec typechecks and 1,376 Karma specs passed. Checked the charge, activation, both status loops and expiration in desktop Pixi.
 - The optimizer normally prunes the unrelated legacy fx-fo-p2-loop entry. Preserved it using an augmented optimizer dump. Yue Zheng’s separate branch also edits the same atlas and developer notes.
 

@@ -1,0 +1,219 @@
+{
+  "viewport": "1440x1000 DPR2",
+  "report": [
+    {
+      "hero": "garrick",
+      "label": "s1",
+      "time": 0.67,
+      "sizes": [
+        [
+          "gr-s1-main",
+          219.93749999999997,
+          86.25
+        ],
+        [
+          "gr-s1-aura",
+          172.5,
+          86.25
+        ]
+      ],
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "skill start · 31 key poses (choreographed) = 1.10 s",
+        "CAST_START",
+        "ANTICIPATION_PEAK",
+        "STRIKE_START",
+        "VFX_SPAWN",
+        "DAMAGE",
+        "taunted → 2 (applied)",
+        "taunted → 3 (applied)",
+        "taunt_guard → 1 (applied)",
+        "brace_counter → 1 (applied)",
+        "SKILL_ACTIVATE"
+      ],
+      "fx": [
+        "gr-s1-main",
+        "gr-s1-aura"
+      ],
+      "visible": [
+        "gr-s1-main",
+        "gr-s1-aura"
+      ]
+    },
+    {
+      "hero": "garrick",
+      "label": "buff",
+      "time": 1.72,
+      "sizes": [
+        [
+          "gr-s1-aura",
+          172.5,
+          86.25
+        ]
+      ],
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "skill start · 31 key poses (choreographed) = 1.10 s",
+        "CAST_START",
+        "ANTICIPATION_PEAK",
+        "STRIKE_START",
+        "VFX_SPAWN",
+        "DAMAGE",
+        "taunted → 2 (applied)",
+        "taunted → 3 (applied)",
+        "taunt_guard → 1 (applied)",
+        "brace_counter → 1 (applied)",
+        "SKILL_ACTIVATE",
+        "RECOVERY_START",
+        "ANIMATION_END"
+      ],
+      "fx": [
+        "gr-s1-aura"
+      ],
+      "visible": [
+        "gr-s1-aura"
+      ]
+    },
+    {
+      "hero": "garrick",
+      "label": "charge",
+      "time": 0.64,
+      "sizes": [
+        [
+          "gr-ult-main",
+          504.5625,
+          86.25
+        ]
+      ],
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "ult start · 30 key poses (choreographed) = 1.60 s",
+        "CAST_START",
+        "CHARGE_START",
+        "VFX_SPAWN",
+        "CHARGE_PEAK"
+      ],
+      "fx": [
+        "gr-ult-main"
+      ],
+      "visible": [
+        "gr-ult-main"
+      ]
+    },
+    {
+      "hero": "garrick",
+      "label": "ult",
+      "time": 1.12,
+      "sizes": [
+        [
+          "gr-ult-main",
+          504.5625,
+          86.25
+        ],
+        [
+          "gr-ult-ward",
+          94.875,
+          86.25
+        ],
+        [
+          "gr-ult-aura",
+          129.375,
+          86.25
+        ],
+        [
+          "gr-ult-wave",
+          586.5,
+          86.25
+        ]
+      ],
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "ult start · 30 key poses (choreographed) = 1.60 s",
+        "CAST_START",
+        "CHARGE_START",
+        "VFX_SPAWN",
+        "CHARGE_PEAK",
+        "DAMAGE",
+        "taunted → 2 (applied)",
+        "taunted → 3 (applied)",
+        "gate_ward → 1 (applied)",
+        "gate_stance → 1 (applied)",
+        "SKILL_ACTIVATE"
+      ],
+      "fx": [
+        "gr-ult-main",
+        "gr-ult-ward",
+        "gr-ult-aura",
+        "gr-ult-wave"
+      ],
+      "visible": [
+        "gr-ult-main",
+        "gr-ult-ward",
+        "gr-ult-aura",
+        "gr-ult-wave"
+      ]
+    },
+    {
+      "hero": "garrick",
+      "label": "linger",
+      "time": 2.4,
+      "sizes": [
+        [
+          "gr-ult-ward",
+          94.875,
+          86.25
+        ],
+        [
+          "gr-ult-aura",
+          129.375,
+          86.25
+        ]
+      ],
+      "actor": {
+        "r": 1,
+        "c": 5,
+        "shieldPct": 0
+      },
+      "log": [
+        "ult start · 30 key poses (choreographed) = 1.60 s",
+        "CAST_START",
+        "CHARGE_START",
+        "VFX_SPAWN",
+        "CHARGE_PEAK",
+        "DAMAGE",
+        "taunted → 2 (applied)",
+        "taunted → 3 (applied)",
+        "gate_ward → 1 (applied)",
+        "gate_stance → 1 (applied)",
+        "SKILL_ACTIVATE",
+        "RECOVERY_START",
+        "ANIMATION_END"
+      ],
+      "fx": [
+        "gr-ult-ward",
+        "gr-ult-aura"
+      ],
+      "visible": [
+        "gr-ult-ward",
+        "gr-ult-aura"
+      ]
+    }
+  ],
+  "errors": []
+}

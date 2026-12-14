@@ -2262,21 +2262,21 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-garrick-s2-shock.png', frames: 15, w: 55, h: 73, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact',
     hitIndex: 0, perHit: 6, exceptPrimary: true, pivot: [0.512, 0.8104], dy: 27.25, scale: 1 / 1.5,
   },
-  // Hold the Gate: feathers gather at the hammer and fan out on activation (garrick_wings.cjs).
+  // Hold the Gate: raise the iron keep, then launch four shields (garrick_bastion.cjs).
   'gr-ult-main': {
-    file: 'fx-garrick-ult-wings.png', frames: 54, w: 448, h: 326, frameMs: 28, at: 'self', on: 'vfx',
+    file: 'fx-garrick-ult-fortress.png', frames: 54, w: 448, h: 326, frameMs: 28, at: 'self', on: 'vfx',
     layer: 'under', pivot: [.5, 284 / 326], dy: 27.25, fitCells: 5.85, attach: true,
   },
   'gr-ult-wave': {
-    file: 'fx-garrick-ult-plumes.png', frames: 36, w: 480, h: 202, frameMs: 28, at: 'self', on: 'impact',
+    file: 'fx-garrick-ult-shock.png', frames: 36, w: 480, h: 202, frameMs: 28, at: 'self', on: 'impact',
     layer: 'under', pivot: [.5, 145 / 202], dy: 27.25, fitCells: 6.8, attach: false, onLane: false,
   },
   'gr-ult-aura': {
-    file: 'fx-garrick-ult-mantle.png', frames: 40, w: 168, h: 146, frameMs: 36, at: 'self', layer: 'under',
+    file: 'fx-garrick-ult-bastion.png', frames: 40, w: 168, h: 146, frameMs: 36, at: 'self', layer: 'under',
     pivot: [.5, 118 / 146], dy: 27.25, fitCells: 1.5, attach: true,
   },
   'gr-ult-ward': {
-    file: 'fx-garrick-ult-pinions.png', frames: 40, w: 160, h: 132, frameMs: 36, at: 'target', layer: 'under',
+    file: 'fx-garrick-ult-guardians.png', frames: 40, w: 160, h: 132, frameMs: 36, at: 'target', layer: 'over',
     pivot: [.5, 108 / 132], anchor: 'feet', fitCells: 1.1, attach: true,
   },
   // Lotus Prayer (tools/sprites/orchid_lotus.py). Smaller blossoms mark adjacent heals.
