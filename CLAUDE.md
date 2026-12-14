@@ -159,6 +159,12 @@ User iloveimg-compressed_38.zip: new painted Sylvara sheets. The user asked for 
 - Both attached armor layers and the S1 guard aura have a total width of 1.5 cells. The field hides the same caster’s taunt_guard visual in Pixi and DOM while preserving the status clock. The ally shield cue is unchanged.
 - Rebuild with node tools/sprites/yuezheng_crimson.cjs using @napi-rs/canvas 1.2.1, then npm run sprites:optimize. See docs/reviews/bastion-vfx/crimson/ for desktop captures.
 
+## Garrick · Hold the Gate — Codex, 2026-12-14
+
+- The iron fortress rises behind Garrick from 0.30 s. Four shields launch above its battlements at the existing 0.80 s activation. The ground burst stays on the cast cell. S1, S2, audio and combat rules are unchanged.
+- Gate Stance draws the side and rear shields behind the caster with blue fire around the feet (1.5 cells). Gate Ward draws a front shield over the feet of every protected ally including Garrick (1.1 cells). The fixed positions bob over a 1.44 s cycle.
+- Bake with `node tools/sprites/garrick_bastion.cjs` using @napi-rs/canvas 1.2.1 and the ImageGen source in tools/sprites/garrick/iron.png. Run `npm run sprites:optimize` afterward. Desktop review in docs/reviews/bastion-vfx/garrick-iron/.
+
 ## Garrick and Yue Zheng bastion VFX — Codex, 2026-12-12
 
 The December 12 pass replaces the gold gate, jade mountain and geometric line effects. Earlier comparisons remain in `docs/reviews/bastion-vfx/three-star/`. See `docs/reviews/bastion-vfx/guardians/` for the December 12 Desktop Pixi clip, captures and event log.

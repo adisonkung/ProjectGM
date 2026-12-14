@@ -10,6 +10,14 @@ Branch `wip/codex-yue-crimson` starts from confirmed `origin/master` at `8daaf0c
 - The optimizer normally prunes the unrelated legacy fx-fo-p2-loop entry. Retained that entry in this branch using a separate optimizer dump.
 - App and spec typechecks passed. Chromium passed 1,378 specs. Pixi measured each aura at 129.375 px with an 86.25 px cell.
 
+## Garrick · Hold the Gate — Codex, 2026-12-14
+
+Branch `wip/codex-garrick-wings` starts from confirmed `origin/master` at `8daaf0c95f0bbdd5520407fd2aab6f4a3395ffec`. [Desktop comparison](reviews/bastion-vfx/garrick-iron/compare.jpg).
+
+- Garrick now summons an iron fortress behind him. Four silver and blue shields rise above it at activation. Gate Stance renders the rear and side shields with flame motes, while Gate Ward covers the front on Garrick and protected allies. Buff widths remain 1.5 and 1.1 cells. Only the Ultimate visuals changed.
+- App and spec typechecks and 1,376 Karma specs passed. Checked the charge, activation, both status loops and expiration in desktop Pixi.
+- The optimizer normally prunes the unrelated legacy fx-fo-p2-loop entry. Preserved it using an augmented optimizer dump. Yue Zheng’s separate branch also edits the same atlas and developer notes.
+
 ## Tower battle parallax — Codex, 2026-12-13
 
 Branch `wip/codex-tower-parallax` started from confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. Review this branch separately before merging.

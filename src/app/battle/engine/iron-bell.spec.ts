@@ -72,6 +72,14 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
     const statusFx = SHEETS['hero-garrick.png'].statusFx!;
     expect(statusFx['gate_stance'].loop).toBe('gr-ult-aura');
     expect(statusFx['gate_ward'].loop).toBe('gr-ult-ward');
+    expect(FX['gr-ult-aura'].fitCells).toBe(1.5);
+    expect(FX['gr-ult-ward'].fitCells).toBe(1.1);
+    expect(FX['gr-ult-aura'].layer).toBe('under');
+    expect(FX['gr-ult-ward'].layer).toBe('over');
+    for (const key of ['gr-ult-aura', 'gr-ult-ward']) {
+      expect(FX[key].attach).toBeTrue();
+      expect(FX[key].frames * FX[key].frameMs).toBe(1440);
+    }
     expect(FX['gr-ult-main'].layer).toBe('under');
   });
 
