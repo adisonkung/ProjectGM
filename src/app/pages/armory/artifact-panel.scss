@@ -1,3 +1,4 @@
+@use 'sass:list';
 dialog {
   --gold: #f6cf85;
   --edge: #b5975d75;
@@ -85,7 +86,7 @@ section {
 }
 article {
   justify-content: center;
-  background: radial-gradient(ellipse at 30% 17%, #bc854315, transparent 68%);
+  border-bottom-right-radius: 12px;
 }
 button,
 select,
@@ -174,23 +175,20 @@ option {
 }
 .tile {
   --rim: #7dacdc;
-  --tint: #405981;
   position: relative;
   aspect-ratio: 0.85;
   padding: 0;
   border-color: var(--rim);
-  background: radial-gradient(ellipse at 50% 38%, var(--tint), #17161e 72%);
   overflow: hidden;
 }
 .tile[data-stars='4'] {
   --rim: #c290ec;
-  --tint: #67458c;
 }
 .tile[data-stars='5'] {
   --rim: #e2b365;
-  --tint: #865122;
 }
-.tile.sel {
+.tile.sel,
+.families .sel {
   outline: 2px solid #ffdf85;
   outline-offset: 1px;
 }
@@ -236,14 +234,7 @@ option {
   color: #fff1d4;
 }
 .display {
-  --aura: #e46621;
   gap: 5%;
-}
-.display[data-kind='eternal_aegis'] {
-  --aura: #499dff;
-}
-.display[data-kind='moon_chalice'] {
-  --aura: #d61754;
 }
 .seal {
   position: relative;
@@ -251,7 +242,7 @@ option {
   height: clamp(160px, 26vh, 255px);
   display: grid;
   place-items: center;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--aura) 40%, transparent), transparent);
+  isolation: isolate;
 }
 .seal:before,
 .empty:before {
@@ -260,6 +251,14 @@ option {
   inset: 0;
   background: url('/ui/armory/celestial-seal.webp') center/contain no-repeat;
   opacity: 0.48;
+}
+// Feather the outer glow where the art meets the edge of the source tile.
+.seal img,
+button[data-kind] img {
+  mask-image:
+    linear-gradient(transparent, black 5% 95%, transparent),
+    linear-gradient(90deg, transparent, black 5% 95%, transparent);
+  mask-composite: intersect;
 }
 .seal img {
   position: absolute;
@@ -313,7 +312,6 @@ option {
 }
 .wishes .sel {
   color: var(--gold);
-  background: radial-gradient(#6d4c26, #211a18);
 }
 .materials img {
   height: clamp(44px, 7vh, 70px);
@@ -415,15 +413,172 @@ meter {
   height: clamp(48px, 7.5vh, 76px);
   object-fit: contain;
 }
-.display:is([data-kind='thunder_eye'], [data-kind='soul_lantern'], [data-kind='star_core']) {
-  --aura: #379eff;
+
+// Hue follows the relic while the rim continues to identify its star tier.
+$palettes: (
+  dragon_pearl: (
+    #ff641b,
+    #ffce58,
+  ),
+  eternal_aegis: (
+    #2a70f4,
+    #93eaff,
+  ),
+  moon_chalice: (
+    #cb144b,
+    #ff7152,
+  ),
+  thunder_eye: (
+    #374cff,
+    #49ecff,
+  ),
+  night_fang: (
+    #8126ea,
+    #dc97ff,
+  ),
+  jade_heart: (
+    #00986d,
+    #99ffd5,
+  ),
+  crimson_thorn: (
+    #dc123f,
+    #ff77a6,
+  ),
+  jade_lotus: (
+    #e04389,
+    #ffc384,
+  ),
+  dawn_bell: (
+    #e38924,
+    #fff6b2,
+  ),
+  soul_lantern: (
+    #098fdf,
+    #5affeb,
+  ),
+  fate_hourglass: (
+    #8531d6,
+    #ff9edb,
+  ),
+  star_core: (
+    #4753e8,
+    #8efbff,
+  ),
+);
+@each $kind, $colors in $palettes {
+  [data-kind='#{$kind}'] {
+    --aura: #{list.nth($colors, 1)};
+    --gleam: #{list.nth($colors, 2)};
+  }
 }
-.display:is([data-kind='crimson_thorn'], [data-kind='jade_lotus']) {
-  --aura: #ff4176;
+[data-kind] {
+  --mist: color-mix(in srgb, var(--aura) 32%, transparent);
+  --light: color-mix(in srgb, var(--gleam) 40%, transparent);
 }
-.display:is([data-kind='night_fang'], [data-kind='fate_hourglass']) {
-  --aura: #b05cec;
+button[data-kind] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(128deg, #fff2, transparent 15% 61%, var(--mist) 83%, transparent 85%),
+    radial-gradient(ellipse at 24% 4%, var(--light), transparent 48%),
+    radial-gradient(ellipse at 50% 38%, var(--aura), var(--mist) 54%, transparent 79%), #090918;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(117deg, transparent 36%, #fff1 44%, var(--light) 48%, transparent 52%),
+      url('/ui/armory/relic-stars.svg') center / cover;
+    background-size:
+      250% 100%,
+      cover;
+    background-position:
+      72% center,
+      center;
+    opacity: 0.7;
+  }
+  img {
+    filter: drop-shadow(0 4px 4px #030311ab);
+  }
+  &.sel {
+    border-color: #ffe09d;
+    box-shadow:
+      inset 0 0 12px var(--light),
+      0 0 10px var(--mist);
+  }
 }
-.display[data-kind='jade_heart'] {
-  --aura: #36d993;
+.tile span {
+  text-shadow:
+    0 1px 3px #130912,
+    0 0 6px #130912;
+}
+article[data-kind] {
+  background:
+    radial-gradient(ellipse at 25% 25%, var(--mist), transparent 63%),
+    linear-gradient(138deg, var(--mist), transparent 36% 70%, color-mix(in srgb, var(--aura) 10%, transparent)), #100f18;
+  .passive {
+    background: linear-gradient(105deg, var(--mist), #09081255);
+  }
+}
+.display {
+  position: relative;
+  isolation: isolate;
+  text-shadow: 0 2px 5px #050514;
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -12px -8px;
+    background:
+      url('/ui/armory/relic-stars.svg') left center / auto 100% no-repeat,
+      radial-gradient(ellipse 34% 78% at 24% 49%, var(--light), var(--mist) 57%, transparent),
+      linear-gradient(122deg, transparent 11%, var(--light) 21%, transparent 23% 30%, var(--mist) 35%, transparent 46%);
+    mask-image: radial-gradient(ellipse 68% 66% at 27% 50%, black 38%, transparent 83%);
+  }
+}
+.seal::before {
+  z-index: -1;
+  opacity: 0.72;
+  filter: drop-shadow(0 0 6px var(--aura));
+}
+.seal::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 96%;
+  height: 14%;
+  bottom: 0;
+  background: radial-gradient(
+    ellipse closest-side,
+    #090617b3 25%,
+    var(--mist) 47%,
+    var(--gleam) 52%,
+    var(--mist) 56%,
+    transparent
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  button[data-kind]::before {
+    transition: background-position 0.85s ease-out;
+  }
+  button[data-kind]:enabled:is(:hover, :focus-visible)::before {
+    background-position:
+      15% center,
+      center;
+  }
+  .display::before {
+    animation: shimmer 5s ease-in-out infinite alternate;
+  }
+}
+@keyframes shimmer {
+  from {
+    opacity: 0.68;
+    transform: translateX(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(5px);
+  }
 }

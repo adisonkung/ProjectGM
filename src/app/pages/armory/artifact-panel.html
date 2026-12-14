@@ -1,5 +1,6 @@
 <dialog #panel aria-label="คลังอาร์ติแฟกต์" (cancel)="closed.emit()">
   @let v=vault();
+  @let current=visible().length ? selected() : null;
   <header>
     <h2>อาร์ติแฟกต์</h2><span class="hero">{{wearer()}}</span>
     <span>ผงดารา <b>{{v.dust}}</b></span><span>แก่นวัตถุโบราณ <b>{{v.essence}}</b></span>
@@ -22,8 +23,8 @@
       </div>
       <div class="tiles">
         @for(a of visible();track a.id){
-          @let active=fusion()?ids().includes(a.id):a.id===selected()?.id;
-          <button class="tile" [attr.data-stars]="a.stars" [class.sel]="active" [attr.aria-pressed]="active"
+          @let active=fusion()?ids().includes(a.id):a.id===current?.id;
+          <button class="tile" [attr.data-kind]="a.kind" [attr.data-stars]="a.stars" [class.sel]="active" [attr.aria-pressed]="active"
             [disabled]="!!blocked(a)" (click)="select(a)" [title]="defs[a.kind].name+' · '+line(a)">
             <img [src]="art(a)" [alt]="defs[a.kind].name" />
             <small>{{a.locked?'◆ ':''}}{{a.pending?'รอเลือกค่า':worn()?.id===a.id?'สวมอยู่':fusion()&&active?'✓':''}}</small>
@@ -36,12 +37,12 @@
       </div>
       <footer>สวมได้ 1 ชิ้นต่อฮีโร่ · ห้ามซ้ำชนิดในทีม @if(test){<button (click)="run({op:'seed'})">เติมชุดทดสอบ</button>}</footer>
     </section>
-    <article>
+    <article [attr.data-kind]="fusion() ? v.wish : current?.kind">
       @if(fusion()){
         <h3 class="goal">เลือกเป้าหมาย <small>{{defs[v.wish].name}}</small></h3>
         <div class="wishes families">
           @for(k of kinds;track k){
-            <button [title]="defs[k].name" [attr.aria-label]="defs[k].name" [class.sel]="v.wish===k" [attr.aria-pressed]="v.wish===k" (click)="run({op:'wish',kind:k})">
+            <button [attr.data-kind]="k" [title]="defs[k].name" [attr.aria-label]="defs[k].name" [class.sel]="v.wish===k" [attr.aria-pressed]="v.wish===k" (click)="run({op:'wish',kind:k})">
               <img [src]="art({kind:k,stars:tier()||5})" alt="" />
             </button>
           }
@@ -55,7 +56,7 @@
         <div class="wishes materials">
           @for(i of sockets();track i){
             @if(materials()[i];as a){
-              <button (click)="select(a)" [attr.aria-label]="'เอาออก '+defs[a.kind].name">
+              <button [attr.data-kind]="a.kind" (click)="select(a)" [attr.aria-label]="'เอาออก '+defs[a.kind].name">
                 <img [src]="art(a)" alt=""/>{{a.stars}}★ +{{a.level}} · {{line(a)}}
               </button>
             }@else{<div class="socket">＋</div>}
@@ -70,10 +71,10 @@
         }@else{
           <p class="passive">3★ หรือ 4★ +{{max}} ระดับเดียวกัน 3 ชิ้น → เลื่อนดาว<br/>5★ ทุกระดับ 2 ชิ้น → สุ่ม 5★ ที่ต่างจากวัตถุดิบ</p>
         }
-      }@else if(selected()){@let a=selected();
+      }@else if(current){@let a=current;
         @let d=defs[a.kind];
         @let equipped=a.id===worn()?.id;
-        <div class="display" [attr.data-kind]="a.kind">
+        <div class="display">
           <div class="seal"><img [src]="art(a)" [alt]="d.name" [class.alive]="a.stars===5"/></div>
           <div>
             <small>{{d.theme}}{{equipped?' · สวมอยู่':''}}</small>
@@ -119,10 +120,10 @@
       @if(confirm();as action){
         <div class="warning">
           @if(action==='fuse'){วัตถุดิบทั้ง {{ids().length}} ชิ้นจะหายไปถาวร}
-          @else if(selected()){@let item=selected();ย่อย{{defs[item.kind].name}} {{item.stars}}★ +{{item.level}} ถาวร รับแก่น {{yield(item)}}}
+          @else if(current){@let item=current;ย่อย{{defs[item.kind].name}} {{item.stars}}★ +{{item.level}} ถาวร รับแก่น {{yield(item)}}}
           <nav><button (click)="confirm.set(null)">ยกเลิก</button>
             @if(action==='fuse'){<button class="red" (click)="run({op:'fuse',ids:ids()})">ยืนยันใช้วัตถุดิบทั้งหมด</button>}
-            @else{<button class="red" (click)="run({op:'salvage',id:selected().id})">ยืนยันย่อยทิ้ง</button>}
+            @else if(current){<button class="red" (click)="run({op:'salvage',id:current.id})">ยืนยันย่อยทิ้ง</button>}
           </nav>
         </div>
       }

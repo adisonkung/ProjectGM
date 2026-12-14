@@ -1,5 +1,11 @@
 # Current Development State
 
+## Artifact backgrounds · Codex · 2026-12-14
+
+Branch `wip/codex-artifact-lustre` includes Phase 3 verified against `origin/wip/codex-artifacts-phase3` at `ecda590c3f4337ec7ea7eb20a04a9177685536ae`. [Desktop comparisons](reviews/artifact-lustre/README.md).
+
+The armory dialog uses a palette per relic kind for inventory cards, displayed items, fusion targets and materials. Tier rims remain distinct. Motion respects reduced-motion preferences. No gameplay changes. Verified both TypeScript projects, 1,402 Karma tests, and Chromium selection for all 12 families, equip, reload, reforge and reduced motion. Pending visual review.
+
 ## Artifact Phase 3 · Codex · 2026-12-14
 
 Branch `wip/codex-artifacts-phase3` includes Phase 2 verified against `origin/wip/codex-artifacts-phase2` at `0c12773fc264c66ce785ea4f9125e47e7c128e14` over master 9686e7bd. [Desktop comparison and collection](reviews/artifact-phase3/README.md) · [Mechanics](ARTIFACT_SYSTEM.md).
