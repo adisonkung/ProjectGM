@@ -1,5 +1,11 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 
+## Artifact icon edges · Codex · 2026-12-14
+
+Branch `wip/codex-artifact-edges` includes the lustre work verified at `origin/wip/codex-artifact-lustre` e33828f284ea56106bf5977f6accdfa820ea5a8f. [Desktop review](docs/reviews/artifact-edges/README.md).
+
+Replaced the 4★ and 5★ eye, bell and star WebPs with isolated art and clear gutters. Kept 3★ and gameplay unchanged. App and spec types and 1,402 Karma tests passed before the final bell handle artwork revision. Rechecked all nine variants in Chromium at 1440×900 after straightening the 5★ shaft.
+
 ## Artifact backgrounds · Codex · 2026-12-14
 
 Branch `wip/codex-artifact-lustre` includes Phase 3 verified against `origin/wip/codex-artifacts-phase3` at `ecda590c3f4337ec7ea7eb20a04a9177685536ae`. [Desktop comparisons](docs/reviews/artifact-lustre/README.md).
