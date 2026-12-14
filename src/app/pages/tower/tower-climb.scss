@@ -10,6 +10,12 @@ $muted: #b9ac95;
   padding: 0 clamp(20px, 3.4vw, 54px) 28px; color: #f6ead6; font-family: 'Noto Sans Thai', sans-serif;
   background: linear-gradient(rgba(14, 13, 12, .8), rgba(14, 13, 12, .9)), url('/ui/tower/climb-loop.webp') center / 640px auto;
 }
+// Pause the menu during the warp. The canvas backdrop is fully opaque after 863 ms.
+.climb[inert] {
+  visibility: hidden;
+  transition: visibility 0s 900ms;
+  *, *::before, *::after { animation-play-state: paused !important; }
+}
 .climb-header { padding: 10px 0 13px; app-collection-header { display: block; max-width: 1536px; margin-inline: auto; } }
 .climb-body {
   display: grid; grid-template-columns: clamp(320px, 29vw, 430px) minmax(0, 1fr); gap: 18px;

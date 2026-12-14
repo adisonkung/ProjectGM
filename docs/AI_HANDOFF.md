@@ -10,12 +10,13 @@ Branch `wip/codex-tower-parallax` started from confirmed `origin/master` base `0
 
 ## Desktop tower portal — Codex, 2026-12-13
 
-- Task branch `wip/codex-tower-portal` starts at confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. Awaiting review.
-- The desktop challenge and replay actions open the same 1.85 s camera move. Boss waves select gold, Nightmare overrides all floors with crimson. The existing direct battle query and BattleEntry loader are unchanged.
-- The portal uses the original climb art, one generated WebP atlas and a Web Audio cue. See `tools/vfx/tower_portal.cpp` and `tools/audio/tower_warp.py` to rebuild.
+- `fix/tower-smooth-portal` starts from confirmed `origin/master` at `8daaf0c95f0bbdd5520407fd2aab6f4a3395ffec`. [Desktop comparison and video](reviews/tower-portal/README.md).
+- Desktop challenge and replay use a 2.85 s camera move. The approach overlaps the dive and the renderer blends adjacent frames at 384 px before scaling. Reduced motion skips the transition.
+- The selected portal and its seal carry the color. Boss floors use violet-black and Nightmare takes precedence with crimson. The painted tower keeps its original colors in the warp. Rebuild each atlas with `tools/vfx/tower_portal.cpp` using normal, boss or nightmare.
+- The climb menu pauses during the warp and becomes hidden at 900 ms, after the canvas background is opaque. Cancelling navigation restores the menu. The tower edges are feathered once at image load.
+- The selected atlas is decoded with createImageBitmap before drawing, with a fallback for browsers without bitmap support. The renderer discards stale bitmaps when switching floors. Devices reporting up to four CPU cores use a maximum backing canvas of 1152 × 720.
+- Both typechecks and all 1,377 Karma specs passed in Chromium with extended connection timeouts. Checked normal F1, boss F7, Nightmare F10 and reduced motion F2 against the original BattleEntry route. The silent 48 fps clip samples the camera timeline at fixed intervals. In two real F7 clicks, headless Chromium drew 84 and 87 canvas frames over 2.85 s. There was still a 314–496 ms gap between the first two draws on the two-core test host.
 - The original Pixi worker queue could starve two early sprites during cold entry on a 3-core browser. The shared preload now caps parallel Pixi work at its pool size, up to the existing limit of 6. Same per-file timeout, completion checks and retry UI.
-- [Desktop review images and clip](reviews/tower-portal/README.md) cover normal F1, boss F7 and Nightmare F10 into the existing loader. Reduced motion skipped the warp on F2. A fresh F1 account loaded 96/96 files and entered Pixi combat on the first click after the pool fix. App/spec typechecks and 1,343 Karma specs passed in Chromium with extended runner connection timeouts.
-- The separate Solar Oculus branch also extends SoundService. Retain both cue sets and a single preload method when merging both branches.
 
 ## Aegis Sentinel skill presentation — Codex, 2026-12-13
 

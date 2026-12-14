@@ -1,6 +1,8 @@
 // From the repository root, render the procedural vortex into an 8 x 8 atlas.
 // g++ -O3 tools/vfx/tower_portal.cpp -o /tmp/tower_portal
-// /tmp/tower_portal | ffmpeg -y -f rawvideo -pix_fmt rgba -s 3072x3072 -i - -frames:v 1 -c:v libwebp -quality 86 public/ui/tower/portal.webp
+// Run for each palette (normal uses portal.webp, others use portal-boss.webp or portal-nightmare.webp).
+// /tmp/tower_portal normal | ffmpeg -y -f rawvideo -pix_fmt rgba -s 3072x3072 -i - -frames:v 1 -c:v libwebp -quality 86 public/ui/tower/portal.webp
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
@@ -26,7 +28,10 @@ inline float cloud(float x,float y){
 }
 inline float peak(float x){return 1.f/(1.f+x*x);}
 inline int b(float x){return (int)(255*sat(x));}
-int main(){
+int main(int argc, char** argv){
+ const char* mode = argc > 1 ? argv[1] : "normal";
+ bool boss = !strcmp(mode, "boss"), nightmare = !strcmp(mode, "nightmare");
+ if (!boss && !nightmare && strcmp(mode, "normal")) return 1;
  srand(459);for(float &v:Noise)v=rand()/(float)RAND_MAX-.5f;
  for(int i=0;i<N*N;i++){
    float x=(2.f*(i%N)+1-N)/N,y=(2.f*(i/N)+1-N)/N;
@@ -56,6 +61,25 @@ int main(){
    float red=.065f+.28f*nebula+threads*(.38f+1.17f*gold)+halo*.73f+hot*2.9f+.62f*endlight;
    float green=.043f+.21f*nebula+threads*(.78f+.28f*gold)+halo*.45f+hot*2.4f+.56f*endlight;
    float blue=.20f+nebula*.88f+threads*(1.75f-1.42f*gold)+halo*.47f+hot*1.4f+.9f*endlight;
+   if (boss || nightmare) {
+     // The iris, outer rim and streaks are part of the sprite. Keep the painted tower neutral.
+     float iris = ss((r-.105f)/.14f);
+     float edge = peak((r-.176f)*52);
+     float shade = nebula*nebula;
+     float energy = max(0.f,threads)*(.71f+.45f*nebula);
+     float core = peak((r-.115f)*21);
+     float shine = (.45f*endlight + energy + .26f*edge)*iris;
+     float glint = peak(q*26)*(.48f+.52f*gold)*iris;
+     if (boss) {
+       red   = .014f + iris*(.23f*shade+.10f*core) + shine*(.57f+.23f*gold) + .58f*glint;
+       green = .002f + iris*.042f*shade + .15f*shine + .55f*glint;
+       blue  = .044f + iris*(.52f*shade+.22f*core) + 1.14f*shine + .56f*glint;
+     } else {
+       red   = .09f + iris*(.40f*shade+.25f*core) + 1.17f*shine + .57f*glint;
+       green = .008f + iris*.032f*shade + shine*(.13f+.19f*gold) + .58f*glint;
+       blue  = .027f + iris*.13f*shade + .125f*shine + .36f*glint;
+     }
+   }
    int col=(f-start)%8, row=(f-start)/8;
    int k=((row*N+i/N)*8*N+col*N+i%N)*4;
    img[k]=b(red);img[k+1]=b(green);img[k+2]=b(blue);img[k+3]=b(ss((1-r)/.12f));
