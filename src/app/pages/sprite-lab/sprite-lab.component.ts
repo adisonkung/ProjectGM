@@ -1,3 +1,4 @@
+import { LabHeaderComponent } from '../../shared/lab-header.component';
 import { guardianOffsetX, guardianPose, AEGIS_BEAM_MOTION } from '../../battle/render/guardian-motion';
 import { bodyFrontCell } from '../../battle/engine/footprint';
 import { monsterReview } from './monster-review';
@@ -51,7 +52,7 @@ const DUMMY_SPRITE = 'enemy-straw-recruit.png';
 /** Hero actions replay isolated BattleEngine samples on the same board as combat. */
 @Component({
   selector: 'app-sprite-lab',
-  imports: [TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, RouterLink],
+  imports: [LabHeaderComponent, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, RouterLink],
   templateUrl: './sprite-lab.component.html',
   styles: `
     .lab {

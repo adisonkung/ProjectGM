@@ -310,9 +310,10 @@
         </div>
         <ul class="items">
           @for (x of enhanceList(); track x.item.instanceId) {
+            @let selected = x === selectedEnhance();
             @let it = x.item;
-            <li class="r {{ it.rarity.toLowerCase() }}" [class.selected]="selectedEnhance()?.item?.instanceId === it.instanceId">
-              <button type="button" class="enhance-pick" (click)="selectedEnhanceId.set(it.instanceId)" [attr.aria-pressed]="selectedEnhance()?.item?.instanceId === it.instanceId" [attr.aria-label]="'เลือกตีบวก ' + name(it)"><app-citadel-frame [cut]="14" [crimson]="selectedEnhance()?.item?.instanceId === it.instanceId" [lacquer]="selectedEnhance()?.item?.instanceId === it.instanceId" />
+            <li class="r {{ it.rarity.toLowerCase() }}" [class.selected]="selected">
+              <button type="button" class="enhance-pick" (click)="selectedEnhanceId.set(it.instanceId)" [attr.aria-pressed]="selected" [attr.aria-label]="'เลือกตีบวก ' + name(it)"><app-citadel-frame [cut]="14" [crimson]="selected" [lacquer]="selected" />
                 <span class="gi"><app-equipment-art [definitionId]="it.definitionId" [tier]="it.tier ?? null" [rarity]="it.rarity" [level]="it.upgradeLevel" [instanceId]="it.instanceId" /></span>
                 <b class="nm">{{ name(it) }}</b><small>{{ lines(it).join(' · ') }}</small>
                 @if (x.wearer) { <small class="worn">สวมอยู่: {{ x.wearer }}</small> }

@@ -1,3 +1,4 @@
+import { LabHeaderComponent } from '../../shared/lab-header.component';
 import { SOLAR_SOUNDS, SoundService } from '../../core/services/sound.service';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { DecimalPipe } from '@angular/common';
@@ -81,7 +82,7 @@ import { EquipmentArtComponent } from '../../shared/equipment-art.component';
 import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
-  imports: [HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
+  imports: [LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
   templateUrl: './battle.component.html',
   styleUrls: ['./battle.component.scss', './battle-slash.scss', './battle-nightmare.scss'],
 })

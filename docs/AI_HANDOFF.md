@@ -1,5 +1,11 @@
 # Current Development State
 
+## Initial bundle fix · Codex · 2026-12-14
+
+Branch `fix/initial-bundle-labs` includes the confirmed `origin/wip/codex-skill-lab` base `7d389893324c3cdaaf398d122bdb507787ba09f9`. Pending review. The Angular production build exceeded the unchanged 1 MB initial limit by 17.58 kB. The two lazy lab pages now load the shared lab styles through their common header. Keep the header on both pages and the stylesheets in cascade order. Forge reuses the selected row from the same computed list for all four bindings.
+
+Production build passed at 984.26 kB initial (203.83 kB estimated transfer) with Node 24.22.1, npm 11.9.0 and an output path on temporary storage. Chromium checked the production files at 1440×900 on both lab routes and Forge enhancement, including Aren's five contacts. App and spec typechecks and 1,417 Karma tests passed. No budget, dependency, deployment or combat changes.
+
 ## Skill room · Codex · 2026-12-14
 
 Branch `wip/codex-skill-lab` builds on the confirmed `origin/wip/codex-artifact-edges` base `2a87ab3e8eb55adbb0db70432d5454de304dcb33`. [Desktop comparison and test instructions](reviews/skill-lab/README.md). Pending user review.
