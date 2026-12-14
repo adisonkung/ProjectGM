@@ -1,55 +1,389 @@
 <section class="lab reference-sprite-lab">
-      <a class="lab-back citadel-surface" routerLink="/heroes"><app-citadel-frame shape="hex" [cut]="15" /><span aria-hidden="true">←</span>กลับ</a>
-      <header class="sprite-heading citadel-surface"><app-citadel-frame shape="chapter" [cut]="26" /><app-citadel-icon name="sword" [size]="42" /><div><h1>ห้องทดสอบท่า</h1><p>ไม่มีผลกับเซฟ</p></div><span class="lab-badge">{{ access.isGm() ? 'GM · เครื่องมือทดสอบ' : 'ทดลองสกิล' }}</span><label class="hero-picker">ตัวที่ทดสอบ @if (!actorMonster() && heroPortrait(); as portrait) { <img [src]="portrait" alt="" /> }<select aria-label="ตัวที่ทดสอบ" [value]="actorMonsterId() ? 'monster:' + actorMonsterId() : heroId()" (change)="selectActor($any($event.target).value)"><optgroup label="ฮีโร่">@for (h of spriteHeroes; track h.id) {<option [value]="h.id">{{h.name}} ({{h.id}})</option>}</optgroup>@if(access.isGm()){<optgroup label="มอนสเตอร์">@for(m of ordinaryMonsters; track m.id){<option [value]="'monster:' + m.id" [selected]="actorMonsterId() === m.id">{{m.name}} ({{m.id}})</option>}</optgroup><optgroup label="บอส">@for(m of bosses; track m.id){<option [value]="'monster:' + m.id" [selected]="actorMonsterId() === m.id">{{m.name}} ({{m.id}})</option>}</optgroup>}</select></label></header>
+  <header class="sprite-heading citadel-surface">
+    <app-citadel-frame shape="chapter" [cut]="26" /><a class="lab-back citadel-surface" routerLink="/heroes"
+      ><app-citadel-frame shape="hex" [cut]="15" /><span aria-hidden="true">←</span>กลับ</a
+    ><app-citadel-icon name="sword" [size]="42" />
+    <div>
+      <h1>ห้องทดสอบท่า</h1>
+      <p>เริ่มใหม่ทุกครั้งที่กดท่า · ไม่มีผลกับเซฟ</p>
+    </div>
+    <span class="lab-badge">{{ access.isGm() ? 'GM · เครื่องมือทดสอบ' : 'ทดลองสกิล' }}</span
+    ><label class="hero-picker"
+      >ตัวที่ทดสอบ
+      @if (!actorMonster() && heroPortrait(); as portrait) {
+        <img [src]="portrait" alt="" />
+      }
+      <select
+        aria-label="ตัวที่ทดสอบ"
+        [value]="actorMonsterId() ? 'monster:' + actorMonsterId() : heroId()"
+        (change)="selectActor($any($event.target).value)"
+      >
+        <optgroup label="ฮีโร่">
+          @for (h of spriteHeroes; track h.id) {
+            <option [value]="h.id" [selected]="hero().id === h.id && !actorMonster()">{{ h.name }} ({{ h.id }})</option>
+          }
+        </optgroup>
+        @if (access.isGm()) {
+          <optgroup label="มอนสเตอร์">
+            @for (m of ordinaryMonsters; track m.id) {
+              <option [value]="'monster:' + m.id" [selected]="actorMonsterId() === m.id">
+                {{ m.name }} ({{ m.id }})
+              </option>
+            }
+          </optgroup>
+          <optgroup label="บอส">
+            @for (m of bosses; track m.id) {
+              <option [value]="'monster:' + m.id" [selected]="actorMonsterId() === m.id">
+                {{ m.name }} ({{ m.id }})
+              </option>
+            }
+          </optgroup>
+        }
+      </select></label
+    >
+  </header>
+  @if (comparisonHeroes.length) {
+    <p class="comparison">เทียบสัดส่วน: {{ comparisonNames }} · ตัวละครยืนบนเลนเดียวกัน</p>
+  }
 
-      @if(access.isGm()) {
-        <section class="lab-setup citadel-surface"><app-citadel-frame [cut]="14" />
-          <label>เป้าทดสอบ<select aria-label="เป้าทดสอบ" [value]="targetId()" (change)="selectTarget($any($event.target).value)"><option value="dummy">หุ่นฝึก</option><optgroup label="มอนสเตอร์ / บอส">@for(m of spriteMonsters;track m.id){<option [value]="m.id">{{m.name}} ({{m.id}})</option>}</optgroup></select></label>
-          <label>จำนวนเป้า<select aria-label="จำนวนเป้า" [value]="targetCount() ?? 2" (change)="setTargetCount(+$any($event.target).value)">@for(n of [1,2,3,4,5,6];track n){<option [value]="n" [selected]="n === (targetCount() ?? 2)">{{n}}</option>}</select></label>
-          <label>ฉาก<select aria-label="ฉากทดสอบ" [value]="backgroundId()" (change)="backgroundId.set($any($event.target).value)">@for(bg of backgrounds;track bg){<option [value]="bg">{{bg}}</option>}</select></label>
-          <label><input type="checkbox" [checked]="showGrid()" (change)="showGrid.set($any($event.target).checked)" />แสดงช่อง</label>
-          <div class="position-settings"><p>ตำแหน่งตั้งต้น · แถว 1–3 / คอลัมน์ 1–16 · เลือกตัวแล้วกดช่องบนสนามได้</p>
-            @for(u of placeable();track u.id){<div class="position-row"><button type="button" [class.selected]="selectedUnit() === u.id" (click)="selectedUnit.set(u.id)">{{u.id === 1 ? 'ตัวทดสอบ' : 'เป้า ' + (u.id-1)}} · {{u.name}}</button><label>แถว<input type="number" min="1" max="3" [attr.aria-label]="'แถว ' + u.id" [value]="logicalCell(u.id).r + 1" (change)="setCell(u.id,'r',+$any($event.target).value); $any($event.target).value = logicalCell(u.id).r + 1" /></label><label>คอลัมน์<input type="number" min="1" max="16" [attr.aria-label]="'คอลัมน์ ' + u.id" [value]="logicalCell(u.id).c + 1" (change)="setCell(u.id,'c',+$any($event.target).value); $any($event.target).value = logicalCell(u.id).c + 1" /></label></div>}
-            @if(placementMessage()){<p class="placement-error" role="status">{{placementMessage()}}</p>}
-          </div>
-        </section>
-      }
-      @if (comparisonHeroes.length) {
-        <p class="comparison">เทียบสัดส่วน: {{ comparisonNames }} · ตัวละครยืนบนเลนเดียวกัน</p>
-      }
-      @if (activeEngineReview() && access.isGm()) {
-        <p class="comparison">ทดสอบหนึ่งครั้งด้วยระบบต่อสู้ · เป้าแรก{{ initialStatus ? ' มี ' + initialStatus + ' ก่อนร่าย' : ' ยังไม่มีสถานะก่อนร่าย' }} · จังหวะสำหรับรีวิว</p>
-      }
-      <div class="sprite-stage-shell"><app-tower-ornament [grooved]="true" [ornate]="true" /><div class="stage" [style.--lab-extra]="sceneryExtraRows" [class.anchors]="showAnchors() && access.isGm()">
-        <app-board #board (finishedFx)="onFxFinished($event)" [background]="previewBackground()" [sceneryExtraRows]="sceneryExtraRows" [groundExtraRows]="1" [units]="units()" [fx]="fx()" [projectiles]="projectiles()" [floats]="floats()" [anims]="anims()" [speed]="speed()" [renderer]="renderer()" [frozen]="frozen" />
-        @if(showGrid() && access.isGm()) {<div class="placement-grid" aria-label="ช่องสนามทดสอบ">@for(cell of gridCells;track $index){<button type="button" [class.occupied]="!!cellOwner(cell)" [attr.aria-label]="'วางที่แถว ' + (cell.r+1) + ' คอลัมน์ ' + (cell.c+1)" [title]="cellOwner(cell)" (click)="place(selectedUnit(),cell)"><small>{{cell.r+1}}:{{cell.c+1}}</small><span>{{cellOwner(cell)}}</span></button>}</div>}
-        @if (showAnchors() && access.isGm()) {
-          <i class="mark root" [style.left]="mark().root.x" [style.top]="mark().root.y" title="root (feet)"></i>
-          @for (t of mark().anchors; track t.name) { <i class="mark tip" [style.left]="t.x" [style.top]="t.y" [title]="t.name"><b>{{ t.name }}</b></i> }
+  <div class="studio">
+    <div class="floor">
+      <div class="sprite-stage-shell" [class.hero-stage]="!actorMonster()">
+        <app-tower-ornament [grooved]="true" [ornate]="true" />
+        <div class="stage" [style.--lab-extra]="sceneryExtraRows" [class.anchors]="showAnchors() && access.isGm()">
+          <app-board
+            #board
+            (finishedFx)="onFxFinished($event)"
+            [background]="previewBackground()"
+            [sceneryExtraRows]="sceneryExtraRows"
+            [groundExtraRows]="1"
+            [units]="units()"
+            [fx]="fx()"
+            [projectiles]="projectiles()"
+            [floats]="floats()"
+            [anims]="anims()"
+            [speed]="speed()"
+            [renderer]="renderer()"
+            [frozen]="frozen"
+          />
+          @if (showGrid() && access.isGm()) {
+            <div class="placement-grid" aria-label="ช่องสนามทดสอบ">
+              @for (cell of gridCells; track $index) {
+                <button
+                  type="button"
+                  [class.occupied]="!!cellOwner(cell)"
+                  [attr.aria-label]="'วางที่แถว ' + (cell.r + 1) + ' คอลัมน์ ' + (cell.c + 1)"
+                  [title]="cellOwner(cell)"
+                  (click)="place(selectedUnit(), cell)"
+                >
+                  <small>{{ cell.r + 1 }}:{{ cell.c + 1 }}</small
+                  ><span>{{ cellOwner(cell) }}</span>
+                </button>
+              }
+            </div>
+          }
+          @if (showAnchors() && access.isGm()) {
+            <i class="mark root" [style.left]="mark().root.x" [style.top]="mark().root.y" title="root (feet)"></i>
+            @for (t of mark().anchors; track t.name) {
+              <i class="mark tip" [style.left]="t.x" [style.top]="t.y" [title]="t.name"
+                ><b>{{ t.name }}</b></i
+              >
+            }
+          }
+        </div>
+      </div>
+
+      <div class="moves action-tabs" role="group" aria-label="เลือกท่าทดสอบ">
+        @for (a of mainActions(); track a.id) {
+          <button
+            type="button"
+            (click)="play(a.id)"
+            [attr.aria-pressed]="last() === a.id && !trial()"
+            [attr.aria-label]="a.label"
+            class="citadel-surface citadel-control"
+          >
+            <app-citadel-frame
+              shape="hex"
+              [cut]="12"
+              [crimson]="last() === a.id && !trial()"
+              [lacquer]="last() === a.id && !trial()"
+            />
+            <small>{{
+              a.id === 'attack' ? 'ATK' : actorMonster() ? 'สกิล ' + (+a.id.slice(1) + 1) : actionLabels[a.id]
+            }}</small>
+            {{ a.id === 'attack' ? 'โจมตีปกติ' : a.label }}
+          </button>
         }
       </div>
+      <div class="controls playback-controls citadel-surface">
+        <app-citadel-frame [cut]="14" />
+        <label
+          ><input
+            type="checkbox"
+            [checked]="loop()"
+            (change)="loop.set($any($event.target).checked); loop() && replay()"
+          />
+          วนซ้ำ</label
+        >
+        <label
+          ><input
+            type="checkbox"
+            [checked]="faceLeft()"
+            (change)="faceLeft.set($any($event.target).checked); replay()"
+          />
+          หันซ้าย</label
+        >
 
-      </div>
-      <div class="controls action-tabs" [class.player-actions]="!access.isGm()" role="group" aria-label="เลือกท่าทดสอบ">
-        @for (a of actions(); track a.id) {
-          <button type="button" (click)="play(a.id)" [class.on]="last() === a.id" [attr.aria-pressed]="last() === a.id" [attr.title]="a.label" [attr.aria-label]="a.label" class="citadel-surface citadel-control"><app-citadel-frame shape="hex" [cut]="14" [crimson]="last() === a.id" [lacquer]="last() === a.id" />{{actorMonster() ? a.label : actionLabels[a.id]}}</button>
-        }
-      </div>
-      <div class="controls playback-controls citadel-surface"><app-citadel-frame [cut]="14" />
-        <label><input type="checkbox" [checked]="loop()" (change)="loop.set($any($event.target).checked); loop() && play(last())" /> วนซ้ำ</label>
-        <label><input type="checkbox" [checked]="faceLeft()" (change)="faceLeft.set($any($event.target).checked)" /> หันซ้าย</label>
-        @if (access.isGm()) { <label><input type="checkbox" [checked]="showAnchors()" (change)="showAnchors.set($any($event.target).checked)" /> จุด root / anchor</label> }
-        <label>ความเร็ว
-          <select aria-label="ความเร็วคลิป" [value]="speed()" (change)="speed.set(+$any($event.target).value)">
-            <option value="0.25">×0.25</option><option value="0.5">×0.5</option><option value="1">×1</option>
+        <label
+          >ความเร็ว
+          <select
+            aria-label="ความเร็วคลิป"
+            [value]="speed()"
+            (change)="speed.set(+$any($event.target).value); replay()"
+          >
+            <option value="0.25">×0.25</option>
+            <option value="0.5">×0.5</option>
+            <option value="1">×1</option>
           </select>
         </label>
-        @if (access.isGm()) { <label>ตัววาด
-          <select aria-label="ตัววาดท่า" [value]="renderer()" (change)="setRenderer($any($event.target).value)">
-            <option value="dom">DOM</option><option value="pixi">Pixi (WebGL)</option>
-          </select>
-        </label> }
-      </div>
 
-      @if (access.isGm()) { <section class="animation-info citadel-surface"><app-tower-ornament [grooved]="true" [ornate]="true" /><div><h2>ข้อมูลแอนิเมชัน</h2>@if (animationInfo(); as info) { <dl><div><dt>คลิปที่เลือก</dt><dd>{{ actionLabels[last()] }}</dd></div><div><dt>เฟรมที่เล่น</dt><dd>{{ info.frames }}</dd></div><div><dt>FPS ของคลิป (×1)</dt><dd>{{ info.fps }}</dd></div><div><dt>ความยาวคลิป (×1)</dt><dd>{{ info.seconds }} วินาที</dd></div><div><dt>ขนาดช่องสไปรต์</dt><dd>{{ info.size }}</dd></div></dl> }</div><div class="event-log"><h2>บันทึกเหตุการณ์</h2><ol class="log" aria-live="polite">@for (l of log(); track $index) { <li><b>{{ l.t }}</b> {{ l.text }}</li> } @empty { <li class="empty-log">เลือกท่าเพื่อดูจังหวะและเอฟเฟกต์จริง</li> }</ol></div></section> }
-    </section>
+        <label
+          >จำนวนเป้า<select
+            aria-label="จำนวนเป้า"
+            [value]="targetTotal()"
+            (change)="setTargetCount(+$any($event.target).value)"
+          >
+            @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+              <option [value]="n" [selected]="n === targetTotal()">{{ n }}</option>
+            }
+          </select></label
+        ><button (click)="reset()">↺ รีเซ็ต</button>
+      </div>
+    </div>
+    <aside class="instrument citadel-surface">
+      <app-citadel-frame [cut]="18" />
+      @if (!actorMonster()) {
+        <h2>ทดลอง Artifact</h2>
+        <select aria-label="Artifact" [value]="kind()" (change)="kind.set($any($event.target).value); reset()">
+          <option value="">ไม่สวมใส่</option>
+          @for (k of kinds; track k) {
+            <option [value]="k">{{ relics[k].name }}</option>
+          }
+        </select>
+        @if (artifact(); as item) {
+          @let def = relics[item.kind];
+          <div class="artifact-spec">
+            <img [src]="relicArt(item)" [alt]="def.name" />
+            <div>
+              <div class="ranks">
+                @for (n of [3, 4, 5]; track n) {
+                  <button [attr.aria-pressed]="stars() === n" (click)="stars.set($any(n)); reset()">{{ n }} ★</button>
+                }
+              </div>
+              <div class="affix">
+                <select
+                  aria-label="สเตตัสหลัก"
+                  [value]="stat()"
+                  (change)="stat.set($any($event.target).value); reset()"
+                >
+                  @for (k of stats; track k) {
+                    <option [value]="k" [selected]="stat() === k">{{ statNames[k].label }}</option>
+                  }
+                </select>
+                <select
+                  aria-label="ระดับเสริมพลัง"
+                  [value]="level()"
+                  (change)="level.set(+$any($event.target).value); reset()"
+                >
+                  @for (n of [0, 1, 2, 3, 4, 5]; track n) {
+                    <option [value]="n" [selected]="level() === n">+{{ n }}</option>
+                  }
+                </select>
+              </div>
+              <small>{{ statNames[item.stat].label }} +{{ bonus() }}</small>
+            </div>
+          </div>
+          <div class="passive">
+            <strong>{{ def.passive }}</strong
+            ><small>คูลดาวน์ {{ def.cd }} วิ</small>
+          </div>
+          <p>{{ def.text(def.value[item.stars - 3]) }}</p>
+          <button class="probe" (click)="testArtifact()" [disabled]="!trialAction()">ทดสอบผล Artifact</button>
+          <small>{{ trialAction() ? trialHint[item.kind] : 'ต้องใช้ฮีโร่ที่สกิล 1 หรือ 2 ทำดาเมจได้' }}</small>
+          <strong role="status" [class.success]="activated()">{{
+            activated() ? '✦ ' + def.passive + ' ทำงานแล้ว ' + detail() : trial() ? 'กำลังทดสอบ' : 'ยังไม่เกิดผล'
+          }}</strong>
+        } @else {
+          <div class="intro">
+            <app-citadel-icon name="sword" [size]="42" />
+            <strong>เลือกจาก {{ kinds.length }} ชิ้น</strong>
+            <p>ปรับดาว สเตตัส และระดับเสริมพลัง แล้วกดท่าที่ต้องการ หรือกดทดสอบผลเพื่อจำลองเงื่อนไขของแต่ละชิ้น</p>
+          </div>
+        }
+      } @else {
+        <h2>{{ heroName() }}</h2>
+        <p>เลือกท่าเพื่อทดสอบกับเป้าบนสนาม ปรับตำแหน่งและฉากได้ในเครื่องมือด้านล่าง</p>
+      }
+      @if (feedback()) {
+        <p role="alert">{{ feedback() }}</p>
+      }
+      <section class="report">
+        <div class="passive">
+          <strong>ผลรอบนี้</strong
+          ><small>{{ trial() ? 'จำลอง Artifact' : last() === 'idle' ? 'รอเลือกท่า' : currentLabel() }}</small>
+        </div>
+        <div class="metrics">
+          <span
+            >จำนวนฮิต<b>{{ result().hits }}</b></span
+          ><span
+            >ดาเมจรวม<b>{{ result().damage }}</b></span
+          >
+          <span
+            >ฟื้นฟู<b>{{ result().heal }}</b></span
+          ><span
+            >โล่<b>{{ result().shield }}</b></span
+          >
+        </div>
+      </section>
+    </aside>
+  </div>
+  @if (access.isGm()) {
+    <details (toggle)="!$any($event.target).open && showGrid.set(false)">
+      <summary>จัดตำแหน่ง · เป้าทดสอบ · ฉาก · ท่าทาง</summary>
+      <div class="poses">
+        @for (a of poses(); track a.id) {
+          <button (click)="play(a.id)">{{ a.label }}</button>
+        }
+      </div>
+      <section class="lab-setup citadel-surface">
+        <app-citadel-frame [cut]="14" />
+        <label
+          ><input type="checkbox" [checked]="showAnchors()" (change)="showAnchors.set($any($event.target).checked)" />
+          จุด root / anchor</label
+        >
+        <label
+          >ตัววาด
+          <select
+            aria-label="ตัววาดท่า"
+            [value]="renderer()"
+            (change)="setRenderer($any($event.target).value); replay()"
+          >
+            <option value="dom">DOM</option>
+            <option value="pixi">Pixi (WebGL)</option>
+          </select>
+        </label>
+        <label
+          >เป้าทดสอบ<select
+            aria-label="เป้าทดสอบ"
+            [value]="targetId()"
+            (change)="selectTarget($any($event.target).value)"
+          >
+            <option value="dummy">หุ่นฝึก</option>
+            <optgroup label="มอนสเตอร์ / บอส">
+              @for (m of spriteMonsters; track m.id) {
+                <option [value]="m.id" [selected]="targetId() === m.id">{{ m.name }} ({{ m.id }})</option>
+              }
+            </optgroup>
+          </select></label
+        >
+
+        <label
+          >ฉาก<select
+            aria-label="ฉากทดสอบ"
+            [value]="backgroundId()"
+            (change)="backgroundId.set($any($event.target).value)"
+          >
+            @for (bg of backgrounds; track bg) {
+              <option [value]="bg" [selected]="backgroundId() === bg">{{ bg }}</option>
+            }
+          </select></label
+        >
+        <label
+          ><input
+            type="checkbox"
+            [checked]="showGrid()"
+            (change)="showGrid.set($any($event.target).checked)"
+          />แสดงช่อง</label
+        >
+        <div class="position-settings">
+          <p>ตำแหน่งตั้งต้น · แถว 1–3 / คอลัมน์ 1–16 · เลือกตัวแล้วกดช่องบนสนามได้</p>
+          @for (u of placeable(); track u.id) {
+            <div class="position-row">
+              <button type="button" [class.selected]="selectedUnit() === u.id" (click)="selectedUnit.set(u.id)">
+                {{ u.id === 1 ? 'ตัวทดสอบ' : 'เป้า ' + (u.id - 1) }} · {{ u.name }}</button
+              ><label
+                >แถว<input
+                  type="number"
+                  min="1"
+                  max="3"
+                  [attr.aria-label]="'แถว ' + u.id"
+                  [value]="logicalCell(u.id).r + 1"
+                  (change)="
+                    setCell(u.id, 'r', +$any($event.target).value); $any($event.target).value = logicalCell(u.id).r + 1
+                  " /></label
+              ><label
+                >คอลัมน์<input
+                  type="number"
+                  min="1"
+                  max="16"
+                  [attr.aria-label]="'คอลัมน์ ' + u.id"
+                  [value]="logicalCell(u.id).c + 1"
+                  (change)="
+                    setCell(u.id, 'c', +$any($event.target).value); $any($event.target).value = logicalCell(u.id).c + 1
+                  "
+              /></label>
+            </div>
+          }
+          @if (placementMessage()) {
+            <p class="placement-error" role="status">{{ placementMessage() }}</p>
+          }
+        </div>
+      </section>
+    </details>
+    <details>
+      <summary>ข้อมูลแอนิเมชันและบันทึกเหตุการณ์</summary>
+      <section class="animation-info citadel-surface">
+        <app-tower-ornament [grooved]="true" [ornate]="true" />
+        <div>
+          <h2>ข้อมูลแอนิเมชัน</h2>
+          @if (animationInfo(); as info) {
+            <dl>
+              <div>
+                <dt>คลิปที่เลือก</dt>
+                <dd>{{ currentLabel() }}</dd>
+              </div>
+              <div>
+                <dt>เฟรมที่เล่น</dt>
+                <dd>{{ info.frames }}</dd>
+              </div>
+              <div>
+                <dt>FPS ของคลิป (×1)</dt>
+                <dd>{{ info.fps }}</dd>
+              </div>
+              <div>
+                <dt>ความยาวคลิป (×1)</dt>
+                <dd>{{ info.seconds }} วินาที</dd>
+              </div>
+              <div>
+                <dt>ขนาดช่องสไปรต์</dt>
+                <dd>{{ info.size }}</dd>
+              </div>
+            </dl>
+          }
+        </div>
+        <div class="event-log">
+          <h2>บันทึกเหตุการณ์</h2>
+          <ol class="log" aria-live="polite">
+            @for (l of log(); track $index) {
+              <li>
+                <b>{{ l.t }}</b> {{ l.text }}
+              </li>
+            } @empty {
+              <li class="empty-log">เลือกท่าเพื่อดูจังหวะและเอฟเฟกต์จริง</li>
+            }
+          </ol>
+        </div>
+      </section>
+    </details>
+  }
+</section>

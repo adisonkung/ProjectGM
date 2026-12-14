@@ -20,12 +20,12 @@ describe('Sprite lab action access', () => {
     f.destroy();
   });
 
-  it('keeps player actions at S1/S2/Ultimate and denies direct basic-action calls even with gm URL data', () => {
+  it('allows normal attacks and skills but denies GM pose calls even with gm URL data', () => {
     const f = open(false), lab = f.componentInstance;
-    expect(lab.actions().map(a => a.id)).toEqual(['skill','skill2','ult']);
+    expect(lab.actions().map(a => a.id)).toEqual(['attack','skill','skill2','ult']); lab.play('attack'); expect(lab.last()).toBe('attack');
     lab.play('skill');
     const animations = lab.anims();
-    for (const action of ['idle','walk','attack','hurt','die'] as const) {
+    for (const action of ['idle','walk','hurt','die'] as const) {
       lab.play(action);
       expect(lab.last()).toBe('skill');
       expect(lab.anims()).toBe(animations);

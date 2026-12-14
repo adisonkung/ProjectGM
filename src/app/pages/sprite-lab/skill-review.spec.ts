@@ -1,6 +1,7 @@
 import { appliedStatusFx, FX, fxFor } from '../../core/data/sprites';
 import { groundFxCell } from '../../battle/render/fx-clip';
-import { skillReview } from './skill-review';
+import { KINDS } from '../../core/data/artifacts';
+import { skillReview, trialSlot } from './skill-review';
 
 describe('Phantom Crossing actual-engine review', () => {
   it('exports movement, three arrival contacts without early damage, and facing only after recovery in either direction', () => {
@@ -257,5 +258,33 @@ describe('Draeven status-owned visuals', () => {
       if (slot === 'ult') expect(active).toContain('sovereign_dominion');
       expect(samples.at(-1)!.statuses[1].filter(b => active.includes(b.id))).toEqual([]);
     }
+  });
+});
+
+describe('Training fixtures', () => {
+  const caster = { r: 1, c: 5 },
+    targets = [{ id: 2, pos: { r: 1, c: 6 } }];
+  for (const kind of KINDS)
+    it('triggers ' + kind + ' through combat with a single dummy', () => {
+      const slot = trialSlot('aren', kind)!;
+      const run = skillReview(
+        'aren',
+        slot,
+        caster,
+        targets,
+        undefined,
+        undefined,
+        { id: 1, kind, stars: 3, level: 0, stat: 'atk', rolls: 0, locked: false },
+        true,
+      );
+      const effects = run.samples.flatMap((s) => s.events).filter((e) => e.type === 'artifact');
+      expect(effects.map((e) => e.kind)).toEqual([kind]);
+      expect(run.ids.has(effects[0].dst)).toBeTrue();
+    });
+  it('gives Lysa a fallen ally for her ultimate', () => {
+    const run = skillReview('lysa', 'ult', caster, targets);
+    expect(run.samples[0].vitals[2].hpPct).toBe(0);
+    expect(run.samples.some((s) => s.events.some((e) => e.type === 'revive'))).toBeTrue();
+    expect(run.samples.at(-1)!.vitals[2].hpPct).toBeGreaterThan(0);
   });
 });

@@ -8,7 +8,7 @@ describe('Sprite lab single-target projectile review', () => {
   let lab: SpriteLabComponent;
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
-      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ hero: 'mirelle', render: 'dom' }) } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ hero: 'mirelle', render: 'dom', distance:'1' }) } } },
     ] });
     fixture = TestBed.createComponent(SpriteLabComponent);
     lab = fixture.componentInstance;
@@ -18,12 +18,13 @@ describe('Sprite lab single-target projectile review', () => {
 
   it('shows a projectile at release, hurts only the primary at arrival, and clears stale effects on reset', fakeAsync(() => {
     lab.play('skill');
-    const releaseMs = animTiming('hero-mirelle.png', 'skill').hit * 1000;
+    const releaseMs = Math.ceil(animTiming('hero-mirelle.png', 'skill').hit / .05) * 50;
     tick(releaseMs + 1);
     expect(lab.projectiles().length).toBe(1);
     expect(lab.floats().length).toBe(0);
-    tick(170);
-    expect(lab.floats().length).toBe(1);
+    tick(200);
+    expect(lab.floats().filter(f=>f.kind==='dmg').length).toBe(1);
+    expect(lab.floats().some(f=>f.kind==='buff')).toBeTrue();
     expect(lab.anims()[2]!.anim).toBe('hurt');
     expect(lab.anims()[3]?.anim).not.toBe('hurt');
     expect(lab.fx().map(f => f.name)).toEqual(['mf-s1-impact']);
@@ -41,7 +42,7 @@ describe('Sprite lab single-target projectile review', () => {
     lab.speed.set(0.5);
     lab.faceLeft.set(true);
     lab.play('skill');
-    tick(animTiming('hero-mirelle.png', 'skill').hit * 2000 + 1);
+    tick(Math.ceil(animTiming('hero-mirelle.png', 'skill').hit / .05) * 100 + 1);
     expect(lab.projectiles()[0].from.x).toBeGreaterThan(lab.projectiles()[0].to.x);
     lab.play('idle');
     tick(3000);
@@ -314,5 +315,55 @@ describe('Han default self-buff preview', () => {
     tick(6000);
     expect(lab.fx().some(f => f.name === 'hn-s2-aura')).toBeFalse();
     lab.reset(); tick(8000); fixture.destroy();
+  }));
+});
+
+describe('Player training controls', () => {
+  function open(hero: string) {
+    TestBed.configureTestingModule({
+      imports: [SpriteLabComponent],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ hero, render: 'dom' }) } },
+        },
+      ],
+    });
+    return TestBed.createComponent(SpriteLabComponent);
+  }
+  it('plays all five Aren strikes, then cancels a queued loop when unchecked', fakeAsync(() => {
+    const f = open('aren'),
+      lab = f.componentInstance;
+    lab.loop.set(true);
+    lab.play('ult');
+    tick(4000);
+    lab.loop.set(false);
+    expect(lab.log().filter((e) => e.text.startsWith('CLIP ')).length).toBe(5);
+    expect(lab.result().hits).toBe(5);
+    const animations = lab.anims();
+    tick(3000);
+    expect(lab.anims()).toBe(animations);
+    f.destroy();
+  }));
+  it('shows the normal ranged projectile before damage, and isolates preloaded hits to the trial', fakeAsync(() => {
+    const f = open('mirelle'),
+      lab = f.componentInstance;
+    lab.kind.set('thunder_eye');
+    lab.play('attack');
+    for (let i = 0; i < 30 && !lab.projectiles().length; i++) tick(50);
+    expect(lab.projectiles().length).toBe(1);
+    expect(lab.result().hits).toBe(0);
+    tick(600);
+    expect(lab.result().hits).toBe(1);
+    expect(lab.activated()).toBeFalse();
+    lab.testArtifact();
+    tick(1400);
+    expect(lab.activated()).toBeTrue();
+    expect(lab.result().hits).toBe(2);
+    lab.reset();
+    tick(6000);
+    expect(lab.activated()).toBeFalse();
+    expect(lab.result().hits).toBe(0);
+    f.destroy();
   }));
 });

@@ -1,5 +1,11 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 
+## Skill room · Codex · 2026-12-14
+
+Branch `wip/codex-skill-lab` builds on the confirmed `origin/wip/codex-artifact-edges` base `2a87ab3e8eb55adbb0db70432d5454de304dcb33`. [Desktop comparison and test instructions](docs/reviews/skill-lab/README.md). Pending user review.
+
+`/sprite-lab` runs all four hero actions through isolated BattleEngine samples, including Aren’s five strike clips and basic projectiles. Separate Artifact trials prepare counters, HP, allies or an incoming hit. The passive still comes from combat events. GM diagnostics and placement are collapsed. No save changes or gameplay balance edits. App and spec typechecks and all 1,417 Karma tests passed. Chromium checks covered Aren on DOM and Pixi, one target, Mirelle’s projectile, Thunder Eye, Dawn Bell and an Elder Treant skill.
+
 ## Artifact icon edges · Codex · 2026-12-14
 
 Branch `wip/codex-artifact-edges` includes the lustre work verified at `origin/wip/codex-artifact-lustre` e33828f284ea56106bf5977f6accdfa820ea5a8f. [Desktop review](docs/reviews/artifact-edges/README.md).

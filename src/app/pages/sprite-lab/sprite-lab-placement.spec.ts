@@ -57,6 +57,6 @@ describe('expanded sprite lab actors and placement',()=>{
  }));
  it('does not enable monster tools for a player through direct calls',()=>{
   const f=open(false),lab=f.componentInstance;lab.selectActor('monster:aegis_sentinel');expect(lab.actorMonster()).toBeUndefined();
-  expect(lab.actions().map(a=>a.id)).toEqual(['skill','skill2','ult']);f.destroy();
+  expect(lab.actions().map(a=>a.id)).toEqual(['attack','skill','skill2','ult']);f.destroy();
  });
 });
