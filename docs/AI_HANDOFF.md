@@ -1,5 +1,13 @@
 # Current Development State
 
+## Garrick · Hold the Gate — Codex, 2026-12-14
+
+Branch `wip/codex-garrick-wings` starts from confirmed `origin/master` at `8daaf0c95f0bbdd5520407fd2aab6f4a3395ffec`. [Desktop comparison](reviews/bastion-vfx/garrick-wings/compare.jpg).
+
+- Four new strips replace the lion, blue fire and two guard loops. Layered wings fan out on the existing 0.80 s activation. Team protection and its duration still belong to the engine. The stance and ward effects are 1.5 and 1.1 cells wide.
+- App and spec typechecks and 1,376 Karma specs passed. Checked the charge, activation, both status loops and expiration in desktop Pixi.
+- The optimizer normally prunes the unrelated legacy fx-fo-p2-loop entry. Preserved it using an augmented optimizer dump. Yue Zheng’s separate branch also edits the same atlas and developer notes.
+
 ## Tower battle parallax — Codex, 2026-12-13
 
 Branch `wip/codex-tower-parallax` started from confirmed `origin/master` base `05fd4b1ed8f22bd27d93b3e7d239b5a5de10b0b9`. Review this branch separately before merging.

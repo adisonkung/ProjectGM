@@ -150,9 +150,15 @@ User iloveimg-compressed_38.zip: new painted Sylvara sheets. The user asked for 
 - **New VFX** `python3 tools/sprites/sylvara_v2_vfx.py` (emerald / gold, normal blend, aren_vfx helpers, 1 atlas px → scale 2/3): `sy2-s1-charge` (motes spiral into the arrowhead from CHARGE_START, flash + vertical wind ring at the release, anchor `arrowTip`) · `sy2-s2-aura` (leaf circle under the kneel + leaves spiralling up, burst outward on the release, under layer) · `sy2-s2-release` (flash + leaf shards + wind ring at the bow grip, anchor `s2Grip`, on PROJECTILE_SPAWN). Arrows leave the bow (`muzzle` on `sw-basic-arrow` / `sw-s1-projectile` / `sw-s2-projectile`). `ultNock` moved to the new aim-up pose.
 - **Specs:** the Sylvara block in `roster-remodel.spec.ts`, the S2 case in `sprite-lab.component.spec.ts`. Kit unchanged. Karma 1324/1324.
 
+## Garrick · Hold the Gate — Codex, 2026-12-14
+
+- Garrick raises the hammer at the original cast speed. At 0.30 s the feathers gather, then the wings spread on activation at 0.80 s. A separate burst stays on the cast cell. No changes to S1, S2 or combat logic.
+- Gate Stance and Gate Ward keep their existing status hooks. The caster and ally effects loop every 1.44 s at widths of 1.5 and 1.1 cells respectively.
+- Bake the four strips with node tools/sprites/garrick_wings.cjs using @napi-rs/canvas 1.2.1 and the ImageGen feather sheet, then npm run sprites:optimize. Desktop review in docs/reviews/bastion-vfx/garrick-wings/.
+
 ## Garrick and Yue Zheng bastion VFX — Codex, 2026-12-12
 
-The latest pass replaces the gold gate, jade mountain and geometric line effects. Earlier comparisons remain in `docs/reviews/bastion-vfx/three-star/`. See `docs/reviews/bastion-vfx/guardians/` for the current Desktop Pixi clip, captures and event log.
+The December 12 pass replaces the gold gate, jade mountain and geometric line effects. Earlier comparisons remain in `docs/reviews/bastion-vfx/three-star/`. See `docs/reviews/bastion-vfx/guardians/` for the December 12 Desktop Pixi clip, captures and event log.
 
 - S1 crests appear behind their casters. Garrick's silver wings and sapphire flames follow Brace Counter. Yue Zheng's dragon crest stays clear of the enemy while leaves burst at the original shield thrust position. The cloud aura follows Taunt Guard.
 - Hold the Gate summons a winged lion that opens at 0.80 s, sends out blue fire and sheds silver feathers. Gate Stance and Gate Ward still use their own status loops.

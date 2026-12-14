@@ -2262,22 +2262,22 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-garrick-s2-shock.png', frames: 15, w: 55, h: 73, frameMs: 16.67, at: 'target', orient: 'flip', on: 'impact',
     hitIndex: 0, perHit: 6, exceptPrimary: true, pivot: [0.512, 0.8104], dy: 27.25, scale: 1 / 1.5,
   },
-  // Hold the Gate: the winged lion opens on activation and disperses into the team wards.
+  // Hold the Gate: feathers gather at the hammer and fan out on activation (garrick_wings.cjs).
   'gr-ult-main': {
-    file: 'fx-garrick-ult-lion.png', frames: 36, w: 360, h: 280, frameMs: 32, at: 'self', on: 'vfx',
-    layer: 'under', pivot: [.5, 246 / 280], dy: 27.25, fitCells: 5.65, attach: true,
+    file: 'fx-garrick-ult-wings.png', frames: 54, w: 448, h: 326, frameMs: 28, at: 'self', on: 'vfx',
+    layer: 'under', pivot: [.5, 284 / 326], dy: 27.25, fitCells: 5.85, attach: true,
   },
   'gr-ult-wave': {
-    file: 'fx-garrick-ult-wave.png', frames: 27, w: 480, h: 232, frameMs: 30, at: 'self', on: 'impact',
-    layer: 'under', pivot: [.5, 163 / 232], dy: 27.25, fitCells: 6.8, attach: false, onLane: false,
+    file: 'fx-garrick-ult-plumes.png', frames: 36, w: 480, h: 202, frameMs: 28, at: 'self', on: 'impact',
+    layer: 'under', pivot: [.5, 145 / 202], dy: 27.25, fitCells: 6.8, attach: false, onLane: false,
   },
   'gr-ult-aura': {
-    file: 'fx-garrick-ult-seal.png', frames: 24, w: 236, h: 186, frameMs: 45, at: 'self', layer: 'under',
-    pivot: [.5, 152 / 186], dy: 27.25, fitCells: 3, attach: true,
+    file: 'fx-garrick-ult-mantle.png', frames: 40, w: 168, h: 146, frameMs: 36, at: 'self', layer: 'under',
+    pivot: [.5, 118 / 146], dy: 27.25, fitCells: 1.5, attach: true,
   },
   'gr-ult-ward': {
-    file: 'fx-garrick-ult-ward.png', frames: 24, w: 128, h: 140, frameMs: 45, at: 'target', layer: 'under',
-    pivot: [.5, 113 / 140], anchor: 'feet', fitCells: 1.1, attach: true,
+    file: 'fx-garrick-ult-pinions.png', frames: 40, w: 160, h: 132, frameMs: 36, at: 'target', layer: 'under',
+    pivot: [.5, 108 / 132], anchor: 'feet', fitCells: 1.1, attach: true,
   },
   // Lotus Prayer (tools/sprites/orchid_lotus.py). Smaller blossoms mark adjacent heals.
   'lx-s1-bloom': {
