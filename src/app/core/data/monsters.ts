@@ -1,3 +1,4 @@
+import { REGULUS_SKILLS, REGULUS_MONSTERS } from './regulus';
 import {
   AnimClip,
   AnimationConfig,
@@ -66,6 +67,7 @@ export const MONSTER_SKILLS: Record<string, MonsterSkillDefinition> = {
   ...TRIAL_SKILLS,
   ...FARM_SKILLS,
   ...DUNGEON_SKILLS,
+  ...REGULUS_SKILLS,
 };
 
 // ------------------------------------------------------------------ monsters
@@ -108,6 +110,7 @@ export const MONSTERS: Record<string, MonsterDefinition> = {
   ...FARM_MONSTERS,
   // ---- special-dungeon rosters (monsters-dungeon.ts)
   ...DUNGEON_MONSTERS,
+  ...REGULUS_MONSTERS,
 };
 // role / tier variants of the dungeon monsters (same art + skills, the power of the monster they replace)
 // stat sources = the legacy tower roster (user 2026-11-05: dungeons keep their old power) + everything registered

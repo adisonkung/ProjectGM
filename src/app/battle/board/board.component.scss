@@ -372,3 +372,7 @@ app-projectile.px { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .unit.echo::after { animation: none !important; } }
 
 .unit.px .echo-smoke { display:none; }
+.royal .unit.enemy {
+  app-unit-sprite { opacity:0 }
+  &::before {content:'♛';display:grid;place-items:center;position:absolute;inset:5%;border-radius:50%;font-size:calc(.55 * var(--cell));color:#fff0ab;background:radial-gradient(#eb342f,#510524 64%,#fcd064 67%,transparent 71%);filter:drop-shadow(0 0 9px #ff7638)}
+}

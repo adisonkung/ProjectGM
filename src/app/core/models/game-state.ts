@@ -54,6 +54,7 @@ export interface GameState {
   rewardCarry: Record<string, number>;
   /** unequipped items (equipped ones live on their hero) */
   artifacts?: import('./artifact').RelicVault;
+  regulus?: { week: string; wins: number };
   equipment: EquipmentInstance[];
   nextItemId: number;
   /** Equipment Hunt target pool (the favoured drop slot) */

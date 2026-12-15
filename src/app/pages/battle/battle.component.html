@@ -43,7 +43,12 @@
         }
         @if (mode() !== 'lab') { <app-tower-ornament class="battle-field-frame" [grooved]="true" [ornate]="true" /> } @else { <app-tower-ornament class="lab-field-frame" [grooved]="true" [ornate]="true" /> }
         <app-board [groundExtraRows]="mode() === 'lab' ? 0 : fieldLayout().groundRows" [sceneryExtraRows]="sceneryExtraRows()" (finishedFx)="onFxFinished($event)" [units]="views()" [floats]="floats()" [fx]="fx()" [zones]="zones()" [projectiles]="projectiles()" [anims]="anims()" [speed]="speed()"
-                   [scroll]="scroll()" [tickMs]="tickMs" [tick]="simTick()" [alpha]="alpha" [renderer]="renderer()" [frozen]="boardFrozen" [ultimate]="ultimate()" [gameTime]="result() || ending() ? undefined : gameClock()" [background]="background()" [debug]="debug()" [world]="worldDebug()" (pick)="pickEnemy($event)" />
+                   [scroll]="scroll()" [tickMs]="tickMs" [tick]="simTick()" [alpha]="alpha" [renderer]="renderer()" [frozen]="boardFrozen" [ultimate]="ultimate()" [gameTime]="result() || ending() ? undefined : gameClock()" [background]="background()" [debug]="debug()" [world]="worldDebug()" (pick)="pickEnemy($event)">
+          @if (raid) {
+            <app-regulus-scene [units]="views()" [time]="gameClock()" [volley]="volley()" [sky]="sceneryExtraRows()"
+              [phaseAt]="phaseAt()" [hurtAt]="hurtAt()" [defeated]="!!outcome()?.win" />
+          }
+        </app-board>
 
         @if (nightmare()) {
           <!-- Tower Nightmare (user 2026-11-30): dark-red tint, heartbeat vignette, rising embers — under the HUD -->
@@ -53,7 +58,7 @@
         }
         @if (ringHud()) {
           <!-- desktop tower / dungeon: design "C · Cinematic Ring" (user 2026-11-30) -->
-          <app-ring-hud [style.--ring]="ringSize() + 'px'" [units]="party()" [floorTag]="floorTag()" [stageName]="farmId() ? runTitle() : (stage().name ?? '')" [survive]="stage().mode === 'survive'"
+          <app-ring-hud [style.--ring]="ringSize() + 'px'" [units]="party()" [floorTag]="floorTag()" [stageName]="raid || farmId() ? runTitle() : (stage().name ?? '')" [survive]="stage().mode === 'survive'"
             [wave]="wave()" [totalWaves]="totalWaves()" [timeLeft]="timeLeft()" [timeLimit]="stage().timeLimit" [boss]="bossBar()" [goal]="modeHud()" [enemiesLeft]="enemiesLeft()"
             [autoUlt]="autoUlt()" [speed]="speed()" [specialName]="specialDef.name" [specialDescription]="specialDef.description" [specialCharge]="specialCharge()" [specialReady]="specialReady()"
             [actionsLocked]="ultimateLocked()" [alert]="cuttable()" [running]="running()" [nightmare]="nightmare()"
@@ -63,7 +68,7 @@
         <div class="hud-top">
           <div class="wave-group">
             <div class="wave-panel citadel-surface" [class.surv]="stage().mode === 'survive'" role="status" aria-live="polite"><app-citadel-frame shape="hex" [cut]="10" />
-              <small>{{ farmId() ? runTitle() : 'ชั้น ' + floor() + (stage().name ? ' · ' + stage().name : '') }}</small>
+              <small>{{ raid || farmId() ? runTitle() : 'ชั้น ' + floor() + (stage().name ? ' · ' + stage().name : '') }}</small>
               @if (stage().mode === 'survive') {
                 <b class="wv">เอาตัวรอด</b>
               } @else {
@@ -268,6 +273,15 @@
 
               <div class="slash-right">
                 @if (o.win) {
+                  @if (raidLoot(); as loot) {
+                    <div class="slash-labels"><b>รางวัลชัยชนะ {{loot.wins}} / {{raidLimit}}</b></div>
+                    <p>ทอง {{loot.gold | number}} · ผงดารา {{loot.dust}} · แก่น {{loot.essence}}</p>
+                    <div class="slash-loot">
+                      @for(item of loot.items;track item.id){
+                        <div class="prize rise" [title]="relics[item.kind].name"><i class="foil"></i><div class="in"><div class="un"><img [src]="relicArt(item)" width="62" height="62" [alt]="relics[item.kind].name"><b class="num">{{item.stars}}★</b><small>{{relics[item.kind].name}}</small></div></div></div>
+                      }
+                    </div>
+                  }
                   @if (reward()?.breakdown; as b) {
                     <div class="slash-labels"><b class="foil">รางวัล</b>@if (rewardLabel()) { <b class="lbl">{{ rewardLabel() }}</b> }</div>
                     <div class="slash-loot">
@@ -277,8 +291,10 @@
                       @for (eq of b.equipment ?? []; track eq.instanceId) { <div class="prize rise gear {{ eq.rarity.toLowerCase() }}"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-equipment-art class="ri" [definitionId]="eq.definitionId" [rarity]="eq.rarity" [instanceId]="eq.instanceId" context="medallion" /><b class="num">×1</b><small>{{ gearName(eq) }}</small></div></div></div> }
                     </div>
                   }
-                  @if (nextFloor(); as n) {
-                    <button type="button" class="slash-btn primary" (click)="goNext()"><i class="foil"></i><span class="face"><span>ชั้นถัดไป ({{ n }}) ▸▸</span><span class="sheen"></span></span></button>
+                  @if (raid && (!raidLoot() || raidLoot()!.wins >= raidLimit)) {
+                    <a class="slash-btn primary" routerLink="/armory" [queryParams]="{tab:'artifacts'}"><span class="face">เปิดคลังอาร์ติแฟกต์</span></a>
+                  } @else if (nextFloor()) {
+                    <button type="button" class="slash-btn primary" (click)="goNext()"><i class="foil"></i><span class="face"><span>ชั้นถัดไป ({{ nextFloor() }}) ▸▸</span><span class="sheen"></span></span></button>
                   } @else {
                     <button type="button" class="slash-btn primary" (click)="enter()"><i class="foil"></i><span class="face"><span>เล่นอีกครั้ง ↻</span><span class="sheen"></span></span></button>
                   }

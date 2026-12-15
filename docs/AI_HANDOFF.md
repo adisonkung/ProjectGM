@@ -1,5 +1,11 @@
 # Current Development State
 
+## Artifact Phase 4 · Regulus · Codex · 2026-12-15
+
+Branch `wip/codex-artifacts-phase4` builds on confirmed `origin/fix/initial-bundle-labs` at `20b014fa5e73201fdf97674df68f434ac8b55040`, which contains the pending Artifact phases and includes master. Pending review. [Rules](ARTIFACT_SYSTEM.md) and [desktop comparison](reviews/artifact-phase4/README.md).
+
+The weekly menu at `/regulus` launches `/battle?raid=normal&go=1` (also hard and nightmare). Keep this separate from daily farm and sweep tables. The local save tracks three Monday-based wins across tiers. Regulus uses the DOM board with a ground seal and a projected canvas at the throne. The six 256 px rows under public/regulus are idle I/II, transition, hurt I/II and defeat. Gameplay uses engine events. The new encounter stats are provisional. No existing hero or dungeon tuning changes.
+
 ## Initial bundle fix · Codex · 2026-12-14
 
 Branch `fix/initial-bundle-labs` includes the confirmed `origin/wip/codex-skill-lab` base `7d389893324c3cdaaf398d122bdb507787ba09f9`. Pending review. The Angular production build exceeded the unchanged 1 MB initial limit by 17.58 kB. The two lazy lab pages now load the shared lab styles through their common header. Keep the header on both pages and the stylesheets in cascade order. Forge reuses the selected row from the same computed list for all four bindings.

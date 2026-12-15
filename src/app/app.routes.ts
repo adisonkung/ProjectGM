@@ -24,6 +24,7 @@ const GAME_ROUTES: Routes = [
   { path: 'missions', loadComponent: () => import('./pages/missions/missions.component').then(m => m.MissionsComponent), title: 'ภารกิจ · Eldervane' },
   { path: 'guild', loadComponent: () => import('./pages/guild/guild.component').then(m => m.GuildComponent), title: 'กิลด์ · Eldervane' },
   { path: 'tower', loadComponent: () => import('./pages/tower/tower.component').then(m => m.TowerComponent), title: 'หอคอย · Eldervane' },
+  { path: 'regulus', loadComponent: () => import('./pages/dungeons/regulus.component').then(m => m.RegulusComponent), title: 'คลังสมบัติเรกูลัส · Eldervane' },
   { path: 'dungeons', pathMatch: 'full', redirectTo: 'dungeons/training' },
   { path: 'dungeons/:type', loadComponent: () => import('./pages/dungeons/dungeons.component').then(m => m.DungeonsComponent), title: 'ดันเจี้ยน · Eldervane' },
   { path: 'gacha', loadComponent: () => import('./pages/gacha/gacha.component').then(m => m.GachaComponent), title: 'อัญเชิญ · Eldervane' },

@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { SaveService } from '../../core/services/save.service';
 import { newGameState } from '../../core/data/starter';
@@ -10,7 +11,7 @@ describe('Artifact panel', () => {
     const state = signal(changeRelic(newGameState(), 1, { op: 'seed' }, () => 0).state);
     TestBed.configureTestingModule({
       imports: [ArtifactPanel],
-      providers: [{ provide: SaveService, useValue: { state, update: state.update.bind(state) } }],
+      providers: [provideRouter([]), { provide: SaveService, useValue: { state, update: state.update.bind(state) } }],
     });
     const fixture = TestBed.createComponent(ArtifactPanel);
     fixture.componentRef.setInput('uid', 1);

@@ -1,3 +1,5 @@
+import { Raid } from '../data/regulus';
+import { completeRaid } from '../rules/regulus';
 import { computed, inject, Injectable } from '@angular/core';
 import { FARM_BY_ID } from '../data/economy';
 import { RewardBreakdown } from '../models/economy';
@@ -48,6 +50,16 @@ export class ProgressionService {
       if (mode === 'nightmare') this.missions.record('TOWER_WIN');
     }
     return { breakdown: r.breakdown, exp: r.exp };
+  }
+
+  completeRegulus(tier: Raid, win: boolean) {
+    const { state, loot } = completeRaid(this.save.state(), tier, win);
+    if (loot) {
+      this.save.update(() => state);
+      this.missions.record('BATTLE_WIN');
+      this.missions.record('DUNGEON_RUN');
+    }
+    return loot;
   }
 
   /** farm dungeon: daily bonus / repeat reward, EXP, items, rating */

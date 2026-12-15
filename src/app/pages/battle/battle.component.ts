@@ -1,3 +1,7 @@
+import { RegulusScene, Volley } from './regulus-scene';
+import { RAIDS, RAID_LIMIT, RAID_WINDUP, raidStage } from '../../core/data/regulus';
+import { raidWins } from '../../core/rules/regulus';
+import { relicArt, RELICS } from '../../core/data/artifacts';
 import { LabHeaderComponent } from '../../shared/lab-header.component';
 import { SOLAR_SOUNDS, SoundService } from '../../core/services/sound.service';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
@@ -82,7 +86,7 @@ import { EquipmentArtComponent } from '../../shared/equipment-art.component';
 import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
-  imports: [LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
+  imports: [RegulusScene, LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
   templateUrl: './battle.component.html',
   styleUrls: ['./battle.component.scss', './battle-slash.scss', './battle-nightmare.scss'],
 })
@@ -101,6 +105,15 @@ export class BattleComponent implements OnDestroy {
   /** tower difficulty (`?difficulty=nightmare`), Normal unless Nightmare is open */
   readonly towerMode = signal<TowerMode>('normal');
   readonly nightmare = computed(() => this.mode() === 'tower' && this.towerMode() === 'nightmare');
+  private readonly routeSnapshot = inject(ActivatedRoute).snapshot;
+  readonly raid = this.routeSnapshot.data['lab'] ? undefined : RAIDS.find(t => t.id === this.routeSnapshot.queryParamMap.get('raid'));
+  readonly raidLoot = signal<ReturnType<ProgressionService['completeRegulus']>>(null);
+  readonly relicArt = relicArt;
+  readonly relics = RELICS;
+  readonly raidLimit = RAID_LIMIT;
+  readonly volley = signal<Volley|null>(null);
+  readonly phaseAt = signal(-100);
+  readonly hurtAt = signal(-100);
   readonly farmId = signal<string | null>(null);
   readonly guardianChoice = signal<string | null>(null);
   readonly reward = signal<RunReward | null>(null);
@@ -114,7 +127,7 @@ export class BattleComponent implements OnDestroy {
     return this.mode() === 'tower' && n <= STAGES.length && this.progression.clearedIn(this.towerMode()) >= n - 1 ? n : null;
   });
   /** dungeon name / floor name for the result card */
-  readonly runTitle = computed(() => (this.farmId() ? FARM_BY_ID[this.farmId()!].name : `${this.nightmare() ? 'ฝันร้าย · ' : ''}ชั้น ${this.floor()} · ${this.stage().name ?? ''}`));
+  readonly runTitle = computed(() => this.raid ? this.stage().name! : (this.farmId() ? FARM_BY_ID[this.farmId()!].name : `${this.nightmare() ? 'ฝันร้าย · ' : ''}ชั้น ${this.floor()} · ${this.stage().name ?? ''}`));
   /** hero uid → name (EXP lines on the result card) */
   heroName(uid: number): string {
     return this.engine?.units.find(u => u.heroUid === uid)?.name ?? `#${uid}`;
@@ -300,6 +313,7 @@ export class BattleComponent implements OnDestroy {
   readonly cuttable = computed(() => this.casts().some(v => v.cast!.interruptible));
 
   readonly stage = computed(() => {
+    if (this.raid) return raidStage(this.raid);
     const d = this.farmId() ? FARM_BY_ID[this.farmId()!] : null;
     return d?.type === 'ASCENSION' ? ascensionSelection(Number(d.id.split('_')[1]), this.guardianChoice())
       : d?.stage ?? (this.nightmare() ? nightmareStage(this.floor()) : STAGES[this.floor() - 1]);
@@ -323,7 +337,7 @@ export class BattleComponent implements OnDestroy {
   readonly ringHud = computed(() => this.fullscreen() && this.viewport().width >= 1024 && this.viewport().height >= 600);
   /** ring portrait diameter, from the party dock height */
   readonly ringSize = computed(() => Math.round(Math.max(64, Math.min(96, this.fieldLayout().foot - 52))));
-  readonly floorTag = computed(() => (this.farmId() ? 'DUNGEON' : `${this.nightmare() ? 'NIGHTMARE · ' : ''}FLOOR ${this.floor()}`));
+  readonly floorTag = computed(() => this.raid ? 'WEEKLY BOSS' : (this.farmId() ? 'DUNGEON' : `${this.nightmare() ? 'NIGHTMARE · ' : ''}FLOOR ${this.floor()}`));
   /** Nightmare embers (fixed scatter) */
   readonly embers = Array.from({ length: 22 }, (_, i) => ({ x: (i * 37 + 5) % 100, delay: -((i * 7) % 13) * .7, dur: 6 + (i % 5) * 1.3, size: 2 + (i % 3) }));
   readonly enemiesLeft = computed(() => this.views().filter(v => v.side === 'enemy' && v.alive).length);
@@ -333,7 +347,7 @@ export class BattleComponent implements OnDestroy {
   /** A retry owns fresh DOM images and animation callbacks, including when an earlier image failed. */
   readonly entryStates = computed(() => { const entry = this.loading(); return entry ? [entry] : []; });
   readonly entryMapName = computed(() => this.farmId() ? FARM_BY_ID[this.farmId()!].name : this.stage().name ?? 'สนามรบ');
-  readonly entryStageLabel = computed(() => `${this.mode() === 'lab' ? 'ห้องทดลอง · ' : this.mode() === 'farm' ? 'ดันเจี้ยน · ' : this.nightmare() ? 'ฝันร้าย · ' : ''}ชั้นที่ ${this.stage().floor}`);
+  readonly entryStageLabel = computed(() => this.raid ? 'บอสรายสัปดาห์' : `${this.mode() === 'lab' ? 'ห้องทดลอง · ' : this.mode() === 'farm' ? 'ดันเจี้ยน · ' : this.nightmare() ? 'ฝันร้าย · ' : ''}ชั้นที่ ${this.stage().floor}`);
   private readonly preload = inject(BattlePreloadService);
   private readonly battleBoard = viewChild(BoardComponent);
   private loadToken: BattleLoadToken | null = null;
@@ -345,6 +359,10 @@ export class BattleComponent implements OnDestroy {
 
   /** Download to 100% on black, prepare the mounted renderer under a dark backdrop, then announce Battle Start. */
   enter(): void {
+    if (this.raid && raidWins(this.progression.state()) >= RAID_LIMIT) {
+      void this.router.navigate(['/regulus']);
+      return;
+    }
     if (this.running() || this.loading()) return;
     if (this.result()) this.prepare();
     if (!this.engine.alive(PLAYER_TEAM).length) return;
@@ -357,7 +375,7 @@ export class BattleComponent implements OnDestroy {
     const files = battleSpriteFiles([...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())]);
     const sprites = files.map(spriteUrl);
     // the stage art, and every team member's key art (the ultimate cut-in shows it)
-    const images = [this.background()?.file, ...(this.mapPlanes() ?? []).map(p => p.file),
+    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/arms.webp','regulus/cutin.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
       ...team.flatMap(u => { const a = heroArt(u.heroId!); return [a?.banner, a?.portrait, ULTIMATE_CUTINS[u.heroId!]?.file, ...(ULTIMATE_CUTINS[u.heroId!]?.layers ?? [])]; })]
       .filter((f): f is string => !!f).map(f => '/' + f).concat(Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
@@ -524,7 +542,7 @@ export class BattleComponent implements OnDestroy {
   private bannerTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    const route = inject(ActivatedRoute).snapshot;
+    const route = this.routeSnapshot;
     const qp = route.queryParamMap;
     const q = Number(qp.get('floor'));
     if (isDevMode() && qp.get('debug') === '1') this.debug.set(true);
@@ -532,7 +550,11 @@ export class BattleComponent implements OnDestroy {
     if (render === 'pixi' || render === 'dom') this.renderer.set(render);
     if (q >= 1 && q <= STAGES.length) this.floor.set(q);
     const farm = qp.get('farm');
-    if (farm && FARM_BY_ID[farm]) {
+    if (this.raid) {
+      this.mode.set('farm');
+      this.renderer.set('dom');
+      if (raidWins(this.progression.state()) >= RAID_LIMIT) void this.router.navigate(['/regulus']);
+    } else if (farm && FARM_BY_ID[farm]) {
       this.farmId.set(farm);
       this.guardianChoice.set(qp.get('boss'));
       this.mode.set('farm');
@@ -634,6 +656,10 @@ export class BattleComponent implements OnDestroy {
 
   /** สร้างการต่อสู้ใหม่และแสดงตำแหน่งเริ่มต้น */
   prepare(): void {
+    this.raidLoot.set(null);
+    this.volley.set(null);
+    this.phaseAt.set(-100);
+    this.hurtAt.set(-100);
     this.solarAudio.abort();
     this.solarAudio = new AbortController();
     this.stopLoop();
@@ -937,7 +963,8 @@ export class BattleComponent implements OnDestroy {
     this.outcome.set(out);
     if (this.mode() === 'lab') return;
     const run = { win: out.win, deaths: out.deaths, time: out.time, participants: out.participants, mode: out.mode };
-    if (this.mode() === 'farm' && this.farmId()) this.reward.set(this.progression.completeFarm(this.farmId()!, run));
+    if (this.raid) this.raidLoot.set(this.progression.completeRegulus(this.raid, out.win));
+    else if (this.mode() === 'farm' && this.farmId()) this.reward.set(this.progression.completeFarm(this.farmId()!, run));
     else if (this.mode() === 'tower') this.reward.set(this.progression.completeTower(this.floor(), run, this.towerMode()));
   }
 
@@ -953,6 +980,7 @@ export class BattleComponent implements OnDestroy {
 
   /** where "back" goes: the tower, or this dungeon's own menu */
   readonly backLink = computed(() => {
+    if (this.raid) return ['/regulus'];
     const f = this.farmId();
     const t = f ? DUNGEON_TYPES.find(x => x.pool === FARM_BY_ID[f].dailyBonusPool) : null;
     return t ? ['/dungeons', t.id] : ['/tower'];
@@ -1400,6 +1428,7 @@ export class BattleComponent implements OnDestroy {
           set(e.unit, 'idle');
           break;
         case 'attack': {
+          if (this.raid && unitOf(e.src).boss) this.volley.set({ start: this.engine.time, duration: RAID_WINDUP, target: e.dst });
           set(e.src, 'attack');
           const sheet = SHEETS[unitOf(e.src).sprite ?? ''];
           if (sheet?.attackFx) {
@@ -1468,6 +1497,7 @@ export class BattleComponent implements OnDestroy {
           else this.ownFade.delete(e.src);
           break;
         case 'damage': {
+          if (this.raid && unitOf(e.dst).boss && this.engine.time - this.hurtAt() > .75) this.hurtAt.set(this.engine.time);
           // Preserve the status-owned break pose even when damage arrives before its first rendered frame.
           const breakPose = anims[e.dst]?.castClip === 'broken' && hasFlag(unitOf(e.dst), 'broken');
           if (!e.poison && e.hurt !== false && !breakPose && anims[e.dst]?.anim !== 'die') set(e.dst, 'hurt');
@@ -1569,6 +1599,7 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'broken': {
+          if (this.raid && unitOf(e.dst).boss) this.volley.set(null);
           if (e.skill === 'solar_eclipse') {
             this.solarAudio.abort();
             this.solarAudio = new AbortController();
@@ -1587,6 +1618,7 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'bossPhase':
+          if (this.raid) { this.phaseAt.set(this.engine.time); this.volley.set(null); }
           this.bossPhase.set(e.label);
           this.dropZones(e.src);
           this.showBanner(`⚠ ${unitOf(e.src).name}: ${e.label}`, 1800);
@@ -1603,6 +1635,7 @@ export class BattleComponent implements OnDestroy {
         case 'castStart': {
           this.telegraph(e.src, e.skill, e.castTime, e.dst);
           const sk = this.skillByName(unitOf(e.src), e.skill);
+          if (this.raid && unitOf(e.src).boss) this.volley.set({ start: this.engine.time, duration: e.castTime, target: e.dst, all: sk?.id === 'treasury_rain' });
           if (sk?.id === 'solar_seals') this.sound.play('solar-charge', this.solarAudio.signal);
           if (sk?.id === 'solar_sweep') this.sound.play('solar-focus', this.solarAudio.signal);
           if (sk?.id === 'solar_eclipse') this.sound.play('solar-eclipse', this.solarAudio.signal);
@@ -1734,6 +1767,7 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'interrupt': {
+          if (this.raid && unitOf(e.dst).boss) this.volley.set(null);
           this.fx.update(list => list.filter(f => f.owner !== e.dst));
           fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.dst));
           this.dropZones(e.dst);
@@ -1750,6 +1784,7 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'castCancel':
+          if (this.raid && unitOf(e.src).boss) this.volley.set(null);
           this.fx.update(list => list.filter(f => f.owner !== e.src));
           fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.src));
           this.dropZones(e.src);
