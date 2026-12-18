@@ -1,6 +1,7 @@
 <section class="archive" aria-labelledby="formation-title" [class.dragging]="draggingHero() !== null">
   <div class="archive-header">
-    <app-collection-header heading="จัดทีม" subtitle="FORMATION" headingId="formation-title" />
+    <app-collection-header heading="จัดทีม" subtitle="FORMATION" headingId="formation-title"
+      [backLink]="fromRegulus ? '/regulus' : '/home'" [backLabel]="fromRegulus ? 'กลับดันเจี้ยนอาร์ติแฟกต์' : 'กลับหน้าหลัก'" />
     <i class="header-gem" aria-hidden="true"></i>
   </div>
 

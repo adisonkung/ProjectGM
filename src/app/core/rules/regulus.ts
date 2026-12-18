@@ -1,5 +1,5 @@
 import { KINDS, STATS } from '../data/artifacts';
-import { Raid, RAID_LIMIT } from '../data/regulus';
+import { Raid, RAID_BONUSES, RAID_LIMIT, RAID_MILESTONES } from '../data/regulus';
 import { Relic, RelicStar } from '../models/artifact';
 import { GameState } from '../models/game-state';
 import { emptyVault } from './artifacts';
@@ -31,14 +31,19 @@ export function completeRaid(s: GameState, tier: Raid, win: boolean, now = Date.
     const roll = rng() * 100;
     add(roll < tier.rates[0] ? 3 : roll < 100 - tier.rates[2] ? 4 : 5);
   }
-  let dust = tier.dust + [50, 0, 100][wins - 1],
-    essence = wins === 2 ? 2 : 0;
-  const bonus = rng();
-  if (bonus < 0.45) dust += 50;
-  else if (bonus < 0.7) dust += 100;
-  else if (bonus < 0.9) add(3);
-  else if (bonus < 0.98) add(4);
-  else essence += 10;
+  const materials = { dust: tier.dust, essence: 0 };
+  const gift = RAID_MILESTONES[wins - 1];
+  materials[gift.kind] += gift.amount;
+  const roll = rng();
+  let threshold = 0;
+  for (const bonus of RAID_BONUSES) {
+    threshold += bonus.chance;
+    if (roll >= threshold / 100) continue;
+    if (bonus.kind === 'relic') add(bonus.stars);
+    else materials[bonus.kind] += bonus.amount;
+    break;
+  }
+  const { dust, essence } = materials;
   const v = s.artifacts ?? emptyVault();
   const state: GameState = {
     ...s,

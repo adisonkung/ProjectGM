@@ -1,13 +1,17 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { RAIDS, RAID_LIMIT, Raid } from '../../core/data/regulus';
+import { TowerLayout } from '../tower/tower-layout';
+import { RegulusLobby } from './regulus-lobby';
+import { RAIDS, RAID_LIMIT, RAID_MILESTONES, Raid } from '../../core/data/regulus';
 import { raidWins } from '../../core/rules/regulus';
 import { SaveService } from '../../core/services/save.service';
 
 @Component({
-  imports: [RouterLink, DecimalPipe],
-  template: ` <main>
+  imports: [RouterLink, DecimalPipe, RegulusLobby],
+  template: `@if (desktop()) {
+    <app-regulus-lobby [wins]="wins()" />
+  } @else { <main>
     <header>
       <a routerLink="/dungeons">‹ ดันเจี้ยน</a
       ><a routerLink="/armory" [queryParams]="{ tab: 'artifacts' }">คลังอาร์ติแฟกต์ ›</a>
@@ -43,7 +47,7 @@ import { SaveService } from '../../core/services/save.service';
         }
       </footer>
     </article>
-  </main>`,
+  </main> }`,
   styles: [
     `
       :host {
@@ -142,9 +146,10 @@ import { SaveService } from '../../core/services/save.service';
   ],
 })
 export class RegulusComponent {
+  readonly desktop = inject(TowerLayout).desktop;
   readonly tiers = RAIDS;
   readonly limit = RAID_LIMIT;
-  readonly gifts = ['ผงดารา 50', 'แก่น 2', 'ผงดารา 100'];
+  readonly gifts = RAID_MILESTONES.map(g => (g.kind === 'dust' ? 'ผงดารา ' : 'แก่น ') + g.amount);
   readonly tier = signal<Raid>(RAIDS[0]);
   private readonly save = inject(SaveService);
   private readonly now = signal(Date.now());

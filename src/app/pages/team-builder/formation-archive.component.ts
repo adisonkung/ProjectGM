@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef,
@@ -46,6 +47,7 @@ interface DragState {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormationArchiveComponent {
+  readonly fromRegulus = inject(ActivatedRoute).snapshot.queryParamMap.get('from') === 'regulus';
   readonly team = inject(TeamService);
   private readonly roster = inject(RosterService);
   private readonly root = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

@@ -1,0 +1,160 @@
+@let d = tier();
+<section class="vault" aria-labelledby="raid-title">
+  <div class="scenery" aria-hidden="true">
+    @for (e of embers; track $index) {
+      <i [style.left.%]="e.x" [style.bottom.%]="e.y" [style.animation-delay.s]="e.delay"></i>
+    }
+  </div>
+  <header>
+    <app-collection-header heading="ดันเจี้ยนอาร์ติแฟกต์" subtitle="ARTIFACT DUNGEON" headingId="raid-title"
+      backLink="/dungeons" backLabel="กลับหน้าดันเจี้ยน" />
+  </header>
+
+  <div class="stage">
+    <section class="legend" aria-labelledby="emperor">
+      <div class="kicker">
+        <svg viewBox="0 0 40 32" aria-hidden="true">
+          <path d="M3 5l10 10 7-13 7 13L37 5l-4 19H7zM8 27h24v3H8z"/>
+          <path fill="#671525" d="M20 12l3 5-3 5-3-5z"/>
+        </svg>
+        บอสรายสัปดาห์
+      </div>
+      <h2 id="emperor">เรกูลัส</h2>
+      <div class="epithet">จักรพรรดิแห่งคลังสมบัติ</div>
+      <div class="rule" aria-hidden="true"><i></i></div>
+      <p>{{ stage().special?.goal }}</p>
+      <div class="links">
+        <button type="button" (click)="open('guide', info)" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></svg>
+          คู่มือบอส
+        </button>
+        <a routerLink="/armory" [queryParams]="{ tab: 'artifacts' }">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11V8Q2 4 6 4h12q4 0 4 4v3M2 11h7m6 0h7v9H2v-9M7 4v7m10-7v7M7 14v6m10-6v6M9 9h6v5H9z"/></svg>
+          คลังอาร์ติแฟกต์
+        </a>
+      </div>
+    </section>
+
+    <div class="ledger">
+      <span class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <section aria-labelledby="difficulty">
+        <h2 class="title" id="difficulty">เลือกระดับความยาก</h2>
+        <div class="choices" role="group" aria-labelledby="difficulty">
+          @for (t of tiers; track t.id) {
+            <button type="button" [attr.aria-pressed]="d === t" (click)="tier.set(t)">
+              <i aria-hidden="true">{{ ['I', 'II', 'III'][$index] }}</i>{{ t.name }}
+            </button>
+          }
+        </div>
+        <div class="stats" aria-live="polite">
+          <span>HP รวม <b>{{ d.hp | number }}</b></span>
+          <span>ATK <b>{{ d.atk }}</b></span>
+          <span>DEF <b>{{ d.def }}</b></span>
+        </div>
+      </section>
+
+      <section class="spoils" aria-labelledby="rewards">
+        <div class="line">
+          <h3 id="rewards">รางวัลเมื่อชนะ</h3>
+          <button class="more" type="button" (click)="open('drops', info)" aria-haspopup="dialog">ของดรอปและโบนัสสุ่ม <span>›</span></button>
+        </div>
+        <div class="prizes" aria-live="polite">
+          <div><img src="/ui/missions/chest-opened.webp" alt=""><span>อาร์ติแฟกต์<b>×{{ d.count }}</b></span></div>
+          <div><i class="material dust"></i><span>ผงดารา<b>{{ d.dust | number }}</b></span></div>
+          <div><img src="/ui/adventure/gold-coins.webp" alt=""><span>ทอง<b>{{ d.gold | number }}</b></span></div>
+        </div>
+        <div class="rates">
+          <span>โอกาสต่อชิ้น</span>
+          @for (rate of d.rates; track $index) {
+            <span [class.none]="!rate"><b>{{ $index + 3 }}★</b> {{ rate }}%</span>
+          }
+        </div>
+      </section>
+
+      <section class="weekly" aria-labelledby="weekly">
+        <div class="line">
+          <h3 id="weekly">โบนัสรายสัปดาห์</h3>
+          <span class="balance">@if (wins() >= limit) { รับครบแล้ว <b>{{ limit }} / {{ limit }}</b> }
+            @else { สิทธิ์คงเหลือ <b>{{ limit - wins() }} / {{ limit }}</b> }</span>
+        </div>
+        <ol class="milestones">
+          @for (gift of gifts; track $index) {
+            <li [class.claimed]="$index < wins()" [class.next]="$index === wins()"
+              [attr.aria-label]="'ชนะครั้งที่ ' + ($index + 1) + ' ' + materials[gift.kind] + ' ' + gift.amount + ($index < wins() ? ' รับแล้ว' : '')"
+              [attr.title]="materials[gift.kind] + ' ×' + gift.amount">
+              <i class="material" [class.dust]="gift.kind === 'dust'"></i>
+              <span><small>{{ $index < wins() ? '✓ รับแล้ว' : 'ชนะครั้งที่ ' + ($index + 1) }}</small><b>{{ gift.kind === 'dust' ? 'ผงดารา' : 'แก่น' }} ×{{ gift.amount }}</b></span>
+            </li>
+          }
+        </ol>
+        <div class="reset">ใช้สิทธิ์ร่วมทุกระดับ · แพ้ไม่เสียสิทธิ์ · รีเซ็ตวันจันทร์ 00.00 น.</div>
+      </section>
+
+      <footer>
+        <a class="formation" [class.empty]="!squad().length" routerLink="/team" [queryParams]="{ from: 'regulus' }" aria-label="จัดทีม">
+          @if (squad().length) {
+            <span class="portraits">
+              @for (h of squad(); track h.uid) {
+                <img [src]="h.portrait" [alt]="h.name" [title]="h.name + ' Lv. ' + h.level">
+              }
+            </span>
+          }
+          <span>จัดทีม <b>›</b></span>
+        </a>
+        @if (wins() < limit && squad().length) {
+          <a class="fight" routerLink="/battle" [queryParams]="{ raid: d.id, go: 1 }">
+            <img src="/ui/home-k7/glyphs/arena.webp" alt="">เข้าท้าทาย
+          </a>
+        } @else {
+          <span class="unavailable">{{ wins() >= limit ? 'ครบสิทธิ์สัปดาห์นี้แล้ว' : 'จัดทีมก่อนเข้าท้าทาย' }}</span>
+        }
+      </footer>
+    </div>
+  </div>
+
+  <dialog #info aria-labelledby="detail-title" (click)="$event.target === info && info.close()">
+    <div class="sheet">
+      <button type="button" class="close" aria-label="ปิด" autofocus (click)="info.close()">×</button>
+      @if (panel() === 'guide') {
+        <h2 id="detail-title" class="title">คู่มือบอส · เรกูลัส</h2>
+        <div class="timers">
+          <span>{{ d.name }}</span><span>เวลาต่อสู้ {{ stage().timeLimit }} วินาที</span><span>คลั่งเมื่อครบ {{ stage().special?.enrage?.at }} วินาที</span>
+        </div>
+        <div class="phases">
+          <div><img src="/regulus/seal.webp" alt=""><span><b>เฟส 1 · ศิลาทับทิม</b>ทำลายศิลาทั้งสองใต้บัลลังก์ โจมตีต้นไหนก่อนก็ได้</span></div>
+          <div><img src="/regulus/energy.webp" alt=""><span><b>เฟส 2 · ศิลาพลังงาน</b>ทำลายศิลาทั้งสองอีกครั้งเพื่อชนะ ระวังบอสร่ายถี่ขึ้น</span></div>
+        </div>
+        <h3>วิธีรับมือสกิล</h3>
+        <article>
+          <b>{{ skills['royal_lance'].name }}</b><strong>ขัดจังหวะได้</strong>
+          <p>เล็งฮีลเลอร์ เมจ หรือนักธนูก่อน ใช้สกิลขัดจังหวะระหว่างร่าย {{ skills['royal_lance'].castTime }} วินาที</p>
+        </article>
+        <article>
+          <b>{{ skills['imperial_barrage'].name }}</b><strong>ขัดจังหวะไม่ได้</strong>
+          <p>กระจายทีมหลายแถว บอสเล็งแถวที่มีฮีโร่มากที่สุด สุ่มเมื่อเสมอกัน แล้วปักอาวุธจากขวาไปซ้ายหลังเตือน {{ skills['imperial_barrage'].castTime }} วินาที</p>
+        </article>
+        <article>
+          <b>{{ skills['treasury_rain'].name }}</b><strong>Break {{ skills['treasury_rain'].breakRequired }}</strong>
+          <p>โจมตีเวททั้งทีม สะสม Break ให้ครบระหว่างร่าย {{ skills['treasury_rain'].castTime }} วินาทีเพื่อหยุดท่า</p>
+        </article>
+      } @else {
+        <h2 id="detail-title" class="title">ของดรอป · {{ d.name }}</h2>
+        <p>สุ่มอาร์ติแฟกต์ {{ d.count }} ชิ้นจาก {{ relics.length }} แบบ แต่ละแบบมีโอกาสเท่ากัน</p>
+        <div class="relics">
+          @for (r of relics; track r.name) {
+            <span><img [src]="r.icon" alt="">{{ r.name }}</span>
+          }
+        </div>
+        <h3>สุ่มเพิ่มอีก 1 รางวัลเมื่อชนะ</h3>
+        @for (item of bonuses; track $index) {
+          <div class="extra">
+            @if (item.kind === 'relic') { อาร์ติแฟกต์ {{ item.stars }}★ ×1 }
+            @else { {{ materials[item.kind] }} ×{{ item.amount }} }
+            <b>{{ item.chance }}%</b>
+          </div>
+        }
+        <p>รับโบนัสรายสัปดาห์เพิ่มอัตโนมัติเมื่อชนะ ไม่ต้องกดรับเอง</p>
+      }
+    </div>
+  </dialog>
+</section>

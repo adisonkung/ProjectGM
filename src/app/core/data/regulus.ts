@@ -2,7 +2,20 @@ import { MonsterDefinition, MonsterSkillDefinition } from '../models/monster';
 import { StageDef } from '../models/stage';
 
 export const RAID_WINDUP = 0.85;
-export const RAID_LIMIT = 3;
+// Weekly milestones and the extra roll are shared by the payout and the lobby.
+export const RAID_MILESTONES = [
+  { kind: 'dust', amount: 50 },
+  { kind: 'essence', amount: 2 },
+  { kind: 'dust', amount: 100 },
+] as const;
+export const RAID_LIMIT = RAID_MILESTONES.length;
+export const RAID_BONUSES = [
+  { kind: 'dust', amount: 50, chance: 45 },
+  { kind: 'dust', amount: 100, chance: 25 },
+  { kind: 'relic', stars: 3, chance: 20 },
+  { kind: 'relic', stars: 4, chance: 8 },
+  { kind: 'essence', amount: 10, chance: 2 },
+] as const;
 // Provisional fight tuning. All three difficulties share the weekly reward counter.
 export const RAIDS = [
   { id: 'normal', name: 'Normal', hp: 12000, atk: 65, def: 18, count: 2, rates: [97, 3, 0], dust: 150, gold: 10000 },

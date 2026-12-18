@@ -87,8 +87,8 @@ export class AppComponent {
   readonly desktopToolbar = this.desktopTower;
   /** Desktop Milestone Climb tower: own header like the armory, normal document scrolling. */
   readonly towerClimbPage = computed(() => this.desktopTower() && /^\/tower([?#]|$)/.test(this.url()));
-  /** Desktop Dungeon Codex (daily dungeons): own header like the tower. */
-  readonly dungeonCodexPage = computed(() => this.desktopTower() && /^\/dungeons(\/|[?#]|$)/.test(this.url()));
+  /** Desktop dungeons (daily and weekly): own header like the tower. */
+  readonly dungeonCodexPage = computed(() => this.desktopTower() && /^\/(dungeons|regulus)(\/|[?#]|$)/.test(this.url()));
   /** Missions (user 2026-11-30): own header like the tower, full size, page scrolling. */
   readonly missionsPage = computed(() => /^\/missions([?#]|$)/.test(this.url()));
   /** Guild (user 2026-12-03): own header like the missions page. */

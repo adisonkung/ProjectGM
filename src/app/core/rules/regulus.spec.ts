@@ -1,5 +1,5 @@
 import { newGameState } from '../data/starter';
-import { RAIDS } from '../data/regulus';
+import { RAID_BONUSES, RAIDS } from '../data/regulus';
 import { completeRaid, raidWins } from './regulus';
 import { prepare } from '../services/save.service';
 
@@ -20,6 +20,19 @@ describe('Regulus weekly vault', () => {
     expect(completeRaid(loaded, RAIDS[0], true, sunday).state).toBe(loaded);
     expect(raidWins(loaded, sunday + 60000)).toBe(0);
     expect(completeRaid(loaded, RAIDS[0], true, sunday + 60000).loot?.wins).toBe(1);
+  });
+  it('pays exactly one listed bonus at the original roll boundaries', () => {
+    expect(RAID_BONUSES.reduce((sum, item) => sum + item.chance, 0)).toBe(100);
+    const reward = (roll: number) => {
+      const loot = completeRaid(newGameState(), RAIDS[0], true, sunday, () => roll).loot!;
+      return [loot.dust, loot.essence, ...loot.items.slice(2).map(item => item.stars)];
+    };
+    // One Normal clear gives 150 base dust and 50 from the first milestone.
+    expect(reward(.44999)).toEqual([250, 0]);
+    expect(reward(.45)).toEqual([300, 0]);
+    expect(reward(.7)).toEqual([200, 0, 3]);
+    expect(reward(.9)).toEqual([200, 0, 4]);
+    expect(reward(.98)).toEqual([200, 10]);
   });
   it('rolls each base item plus only one bonus, and never rolls five stars on normal', () => {
     for (const tier of RAIDS) {

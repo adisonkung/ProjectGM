@@ -1,5 +1,11 @@
 # Current Development State
 
+## Artifact dungeon lobby · Codex · 2026-12-19
+
+Branch `feature/regulus-lobby` continues confirmed `origin/wip/codex-regulus-skyvault` at `e483e2f712e4f8ad06d12e9084b077638d308420`. [Desktop comparison and states](reviews/regulus-lobby/index.html). Pending visual review.
+
+At 1024 px and above, `/regulus` uses the shared collection header and the emperor illustration, a difficulty and loot panel, the current team and separate guide and drop dialogs. From this lobby, `/team?from=regulus` returns here via the formation header. Difficulty persists in memory until a full reload. Weekly milestones and bonus weights now come from the same tables in the reward rule and UI. No odds, save schema or combat changes. The compact layout is retained. App and spec typechecks, 1,432 tests and the production build passed. Desktop checks include empty and full teams, weekly limits, the armory and starting Nightmare.
+
 ## Regulus vault · Codex · 2026-12-18
 
 Branch `wip/codex-regulus-skyvault` builds on confirmed `origin/wip/codex-regulus-twin-seals` at `4a5ad40dcb4052aa4b5ab62b13a96a47f2e75d11`. Pending review. [Desktop captures and 120 AUTO runs](reviews/regulus-vault/README.md).
