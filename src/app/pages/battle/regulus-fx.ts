@@ -1,0 +1,213 @@
+// Atlas columns 0 and 3 are swords pointing down. The lance and axe point up.
+export const tipDirection = [1, -1, -1, 1] as const;
+const edges = [0, 222, 442, 666.5, 887];
+export type Context = CanvasRenderingContext2D;
+export type Point = { x: number; y: number };
+export type Volley = {
+  kind: 'blade' | 'lance' | 'rain';
+  start: number;
+  duration: number;
+  target?: number;
+  hits?: number[];
+};
+export const tau = 2 * Math.PI;
+export const clamp = (x: number) => Math.max(0, Math.min(1, x));
+export function ease(v: number) {
+  const x = clamp(v);
+  return x * x * (3 - 2 * x);
+}
+export function tipAngle(k: number, dx: number, dy: number) {
+  return Math.atan2(dy, dx) - (tipDirection[k] * Math.PI) / 2;
+}
+export function mix(a: number, b: number, f: number) {
+  return a + (b - a) * f;
+}
+export function glow(g: Context, x: number, y: number, r: number, color: string, alpha = 1) {
+  if (r <= 0 || alpha <= 0) return;
+  const radial = g.createRadialGradient(x, y, 0, x, y, r);
+  radial.addColorStop(0, color);
+  radial.addColorStop(0.32, color + '77');
+  radial.addColorStop(1, color + '00');
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha *= clamp(alpha);
+  g.fillStyle = radial;
+  g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  g.restore();
+}
+function star(g: Context, x: number, y: number, w: number, h: number) {
+  g.beginPath();
+  g.moveTo(x - w, y);
+  g.quadraticCurveTo(x, y, x, y - h);
+  g.quadraticCurveTo(x, y, x + w, y);
+  g.quadraticCurveTo(x, y, x, y + h);
+  g.quadraticCurveTo(x, y, x - w, y);
+  g.fill();
+}
+export function burst(g: Context, x: number, y: number, life: number, r: number, color: string) {
+  if (life < 0 || life >= 1) return;
+  const u = 1 - (1 - life) ** 3;
+  g.save();
+  g.translate(x, y);
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = 1 - life;
+  glow(g, 0, 0, r * 0.85, color);
+  glow(g, 0, 0, r * 0.32, '#fff9c9', 1 - life);
+  g.fillStyle = '#fff7b9';
+  star(g, 0, 0, r * (1 - u), r * 0.68 * (1 - u));
+  g.strokeStyle = color;
+  g.lineWidth = 5 * (1 - life);
+  g.beginPath();
+  g.ellipse(0, 0, r * u, r * u * 0.48, 0, 0, tau);
+  g.stroke();
+  for (let j = 0; j < 24; j++) {
+    const a = j * 2.4,
+      dist = r * u * (0.6 + 0.48 * Math.sin(j * 7.8));
+    g.save();
+    g.rotate(a);
+    g.fillStyle = j % 2 ? color : '#fff6d9';
+    star(g, dist, 0, r * 0.16 * (1 - life) + 2, r * 0.019);
+    g.restore();
+  }
+  g.restore();
+}
+export function portal(
+  g: Context,
+  image: HTMLImageElement,
+  x: number,
+  y: number,
+  r: number,
+  t: number,
+  charge: number,
+  hot: boolean,
+) {
+  const color = hot ? '#ff233f' : '#ffae28';
+  g.save();
+  g.translate(x, y);
+  glow(g, 0, 0, r * 1.4, color, 0.5 + charge);
+  g.rotate(t * 0.24);
+  g.drawImage(image, -r, -r, r * 2, r * 2);
+  if (hot) {
+    g.globalCompositeOperation = 'source-atop';
+    const tint = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    tint.addColorStop(0, '#ed002500');
+    tint.addColorStop(0.66, '#fa003688');
+    tint.addColorStop(1, '#f5001600');
+    g.fillStyle = tint;
+    g.fillRect(-r, -r, r * 2, r * 2);
+  }
+  g.globalCompositeOperation = 'lighter';
+  glow(g, 0, 0, r * 0.9, color, 0.25 + charge);
+  g.fillStyle = '#fff1ac';
+  for (let j = 0; j < 15; j++) {
+    const a = j * 2.4 + t * (0.5 + (j % 3) * 0.16),
+      v = (t * 0.6 + j * 0.618) % 1,
+      d = r * (0.5 + v * 0.72);
+    g.globalAlpha = Math.sin(v * Math.PI);
+    star(g, Math.cos(a) * d, Math.sin(a) * d, 2, 3 + charge * 6);
+  }
+  g.restore();
+}
+
+// Anchor at the business end so that contact, rather than the handle or pivot, lands on the actor.
+export function weapon(
+  g: Context,
+  image: HTMLImageElement,
+  k: number,
+  tip: Point,
+  dx: number,
+  dy: number,
+  length: number,
+  shine: number,
+) {
+  g.save();
+  g.translate(tip.x, tip.y);
+  g.rotate(tipAngle(k, dx, dy));
+  const w = (length * (edges[k + 1] - edges[k])) / image.height;
+  const y = tipDirection[k] > 0 ? -length : 0;
+  g.shadowBlur = 7 + shine * 8;
+  g.shadowColor = shine > 0.4 ? '#fff099' : '#fff8b9';
+  g.drawImage(image, edges[k], 0, edges[k + 1] - edges[k], image.height, -w / 2, y, w, length);
+  g.shadowBlur = 0;
+  glow(g, 0, 0, 32, '#ffda79', shine);
+  g.fillStyle = '#fffde1';
+  star(g, 0, 0, 17 * shine, 5 * shine);
+  g.restore();
+}
+
+export function warning(g: Context, p: Point, charge: number, all: boolean) {
+  g.save();
+  g.translate(p.x, p.y + 38);
+  g.scale(1, 0.36);
+  g.globalAlpha = ease(charge * 6);
+  const color = all ? '#ff355e' : '#ffa124';
+  glow(g, 0, 0, 78, color, 0.5 + charge * 0.5);
+  g.strokeStyle = color;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.arc(0, 0, 53, 0, tau);
+  g.stroke();
+  g.strokeStyle = '#fff3ae';
+  g.beginPath();
+  g.arc(0, 0, 46, -Math.PI / 2, tau * charge - Math.PI / 2);
+  g.stroke();
+  g.rotate(charge * Math.PI);
+  g.fillStyle = '#ffdd8c';
+  for (let i = 0; i < 4; i++) {
+    g.rotate(tau / 4);
+    star(g, 56, 0, 16, 8);
+  }
+  g.restore();
+}
+export function launch(
+  g: Context,
+  image: HTMLImageElement,
+  k: number,
+  from: Point,
+  to: Point,
+  v: Volley,
+  t: number,
+  delay: number,
+) {
+  const lance = v.kind === 'lance',
+    rain = v.kind === 'rain';
+  const color = rain ? '#ff235c' : lance ? '#ff8c13' : '#ffc551';
+  const remaining = v.start + v.duration - t,
+    flight = (lance ? 0.62 : rain ? 0.83 : 0.52) - delay;
+  if (remaining > flight || remaining < -0.46) return;
+  const f = clamp(1 - remaining / flight);
+  const dx = to.x - from.x,
+    dy = to.y - from.y;
+  // The salvo arcs high before descending. Orientation follows its instantaneous tangent.
+  const bend = Math.min(Math.max(0, dy) * 0.22, rain ? Math.abs(dx) * 0.3 + 80 : lance ? 22 : 50);
+  const path = (u: number) => ({ x: from.x + dx * u, y: from.y + dy * u - 4 * bend * u * (1 - u) });
+  const u = f * f,
+    tip = path(u);
+  // Reveal the blade from the mouth of the gate instead of drawing its hilt behind the portal.
+  const length = Math.min(lance ? 240 : rain ? 145 : 133, Math.hypot(tip.x - from.x, tip.y - from.y) + 12);
+  g.save();
+  g.globalAlpha = ease(f * 6) * ease(1 + remaining / 0.2);
+  const tail = path(Math.max(0, u - 0.52));
+  const grad = g.createLinearGradient(tail.x, tail.y, tip.x, tip.y);
+  grad.addColorStop(0, color + '00');
+  grad.addColorStop(0.65, color + 'aa');
+  grad.addColorStop(1, '#fffbd6');
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  g.lineCap = 'round';
+  g.strokeStyle = grad;
+  for (let j = 0; j < 3; j++) {
+    g.lineWidth = (lance ? 38 : 23) / (1 + j * 2);
+    g.globalAlpha *= j === 0 ? 0.5 : 1;
+    g.beginPath();
+    for (let i = 0; i <= 14; i++) {
+      const p = path(Math.max(0, u - (1 - i / 14) * 0.52));
+      g.lineTo(p.x, p.y);
+    }
+    g.stroke();
+  }
+  g.restore();
+  weapon(g, image, k, tip, dx, dy + 4 * bend * (2 * u - 1), length, 1);
+  g.restore();
+  burst(g, to.x, to.y, -remaining / 0.46, lance ? 168 : rain ? 122 : 87, color);
+}

@@ -1,33 +1,34 @@
 import { Component, ElementRef, NgZone, OnDestroy, afterNextRender, inject, input, viewChild } from '@angular/core';
-import type { UnitView } from '../../battle/board/board.component';
 
-export interface Volley {
-  start: number;
-  duration: number;
-  target?: number;
-  all?: boolean;
-}
+import type { BoardComponent, UnitView } from '../../battle/board/board.component';
+import { visualGameClock } from '../../battle/render/visual-clock';
+import {
+  burst,
+  clamp,
+  Context,
+  ease,
+  glow,
+  launch,
+  mix,
+  Point,
+  portal,
+  tau,
+  Volley,
+  warning,
+  weapon,
+} from './regulus-fx';
+
+// Keep the original four gates in place as the outer four unlock.
 const gates = [
-  [
-    [877, 205, 0],
-    [1043, 185, 1],
-    [1198, 215, 2],
-    [977, 336, 3],
-  ],
-  [
-    [605, 244, 0],
-    [732, 180, 1],
-    [883, 180, 2],
-    [1036, 181, 3],
-    [1196, 217, 0],
-    [1126, 333, 1],
-    [963, 307, 2],
-    [792, 327, 3],
-  ],
+  [710, 0.262, 0],
+  [865, 0.244, 1],
+  [1020, 0.246, 2],
+  [1175, 0.27, 3],
+  [484, 0.366, 2],
+  [595, 0.258, 3],
+  [782, 0.389, 0],
+  [962, 0.387, 1],
 ];
-const tau = 2 * Math.PI;
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
-const ease = (x: number) => x * x * (3 - 2 * x);
 function load(file: string) {
   const img = new Image();
   img.src = '/regulus/' + file;
@@ -36,10 +37,21 @@ function load(file: string) {
 
 @Component({
   selector: 'app-regulus-scene',
-  host: { '[style.z-index]': 'time()-phaseAt()<1.5 && !defeated() ? 299 : null' },
-  template: `<canvas #art width="1672" height="941" aria-hidden="true"></canvas>
+  host: { '[style.z-index]': 'showCutin() ? 299 : null' },
+  template: ` <canvas #art width="1672" height="941" aria-hidden="true"></canvas>
+    <canvas #strikes width="1672" height="941" aria-hidden="true"></canvas>
+    @if (cast(); as skill) {
+      <section [class.rain]="!skill.interruptible" role="status">
+        <b>{{ skill.name }}</b>
+        <span
+          >{{ skill.interruptible ? 'ขัดจังหวะ' : 'BREAK ' + (skill.breakPct ?? 0).toFixed(0) + '%' }} ·
+          {{ skill.left.toFixed(1) }} วิ</span
+        >
+        <i [style.width.%]="skill.pct"></i>
+      </section>
+    }
     @let elapsed = time() - phaseAt();
-    @if (elapsed < 1.5 && !defeated()) {
+    @if (showCutin()) {
       <aside [style.opacity]="fade(elapsed)">
         <div><small>REGULUS　/　II</small>ถึงกับทำให้ข้าต้องเอาจริง…</div>
       </aside>
@@ -51,7 +63,70 @@ function load(file: string) {
         position: absolute;
         inset: calc(-1 * var(--scenery-extra, 0px)) 0 0;
         pointer-events: none;
-        background: url(/regulus/hall.webp) center/100% 100% no-repeat;
+        --floor: calc(var(--scenery-extra, 0px) + 2.55 * var(--cell));
+      }
+      /* Split at the last step (69%). Fit all three rows on the marble, without scaling the actors. */
+      :host::before,
+      :host::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        background-image: url(/regulus/hall.webp);
+      }
+      :host::before {
+        top: 0;
+        height: var(--floor);
+        background-size: 100% 144.93%;
+      }
+      :host::after {
+        top: calc(var(--floor) - 1px);
+        bottom: 0;
+        background-size: 100% 322.58%;
+        background-position: bottom;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      canvas + canvas {
+        z-index: 105;
+      }
+      section {
+        position: absolute;
+        top: 24%;
+        left: 3%;
+        z-index: 112;
+        display: grid;
+        gap: 2px;
+        min-width: 16%;
+        padding: 0.55em 1.2em;
+        background: linear-gradient(90deg, #251022f7, #150c20ce);
+        border-left: 3px solid #ffd274;
+        color: #ffe297;
+        font: 700 clamp(14px, 1.15vw, 22px) var(--title);
+      }
+      section.rain {
+        border-color: #f64368;
+        color: #ffa8ae;
+      }
+      section span {
+        font-size: 0.82em;
+        color: white;
+      }
+      section i {
+        position: absolute;
+        bottom: 0;
+        height: 3px;
+        background: currentColor;
+        box-shadow: 0 0 9px currentColor;
+      }
+      aside {
+        z-index: 150;
+      }
+      :host::after {
+        pointer-events: none;
       }
       canvas {
         width: 100%;
@@ -83,7 +158,15 @@ function load(file: string) {
   ],
 })
 export class RegulusScene implements OnDestroy {
-  readonly units = input.required<UnitView[]>();
+  readonly board = input.required<BoardComponent>();
+  showCutin() {
+    return this.time() - this.phaseAt() < 1.5 && !this.defeated() && !this.board().ultimate();
+  }
+  cast() {
+    return this.board()
+      .units()
+      .find((u) => u.boss && u.alive)?.cast;
+  }
   readonly time = input.required<number>();
   readonly volley = input<Volley | null>(null);
   readonly phaseAt = input(-100);
@@ -91,10 +174,13 @@ export class RegulusScene implements OnDestroy {
   readonly defeated = input(false);
   readonly sky = input(0);
   private readonly art = viewChild.required<ElementRef<HTMLCanvasElement>>('art');
+  private readonly strikes = viewChild.required<ElementRef<HTMLCanvasElement>>('strikes');
+  private readonly gate = load('gate.webp');
   private readonly king = load('regulus.png');
   private readonly arms = load('arms.webp');
 
   private deathAt?: number;
+  private contact?: { volley: Volley; points: Point[] };
   readonly fade = (elapsed: number) => clamp(Math.min(elapsed, 1.5 - elapsed) * 5);
   private frame = 0;
   constructor() {
@@ -103,22 +189,39 @@ export class RegulusScene implements OnDestroy {
       zone.runOutsideAngular(() => {
         const canvas = this.art().nativeElement;
         const g = canvas.getContext('2d')!;
-        let last = -1;
+        const fg = this.strikes().nativeElement.getContext('2d')!;
+        let last = -1,
+          oldWidth = 0,
+          oldHeight = 0;
         const draw = (now: number) => {
           this.frame = requestAnimationFrame(draw);
-          if (!this.king.naturalWidth || !this.arms.naturalWidth) return;
+          if (!this.king.naturalWidth || !this.arms.naturalWidth || !this.gate.naturalWidth) return;
           if (this.defeated()) this.deathAt ??= now;
           else this.deathAt = undefined;
-          const t = this.time();
-          if (last === t && (this.deathAt === undefined || now - this.deathAt > 1200)) return;
+          const w = canvas.clientWidth,
+            h = canvas.clientHeight,
+            b = this.board();
+          if (!w || !h) return;
+          const t =
+            b.ultimate() && last >= 0
+              ? last
+              : visualGameClock(this.time(), b.alpha()?.() ?? 1, b.gameStep() * b.speed());
+          if (
+            last === t &&
+            oldWidth === w &&
+            oldHeight === h &&
+            (this.deathAt === undefined || now - this.deathAt > 1200)
+          )
+            return;
           last = t;
-          this.paint(
-            g,
-            t,
-            canvas.clientWidth,
-            canvas.clientHeight,
-            this.deathAt === undefined ? -1 : now - this.deathAt,
-          );
+          oldWidth = w;
+          oldHeight = h;
+          const height = (1672 * h) / w;
+          for (const ctx of [g, fg]) {
+            ctx.setTransform(1, 0, 0, 941 / height, 0, 0);
+            ctx.clearRect(0, 0, 1672, height);
+          }
+          this.paint(g, fg, t, height, this.deathAt === undefined ? -1 : now - this.deathAt);
         };
         this.frame = requestAnimationFrame(draw);
       }),
@@ -128,19 +231,26 @@ export class RegulusScene implements OnDestroy {
     cancelAnimationFrame(this.frame);
   }
 
-  private paint(g: CanvasRenderingContext2D, t: number, w: number, h: number, death: number) {
-    if (!h || !w) return;
-    const phase = this.phaseAt() >= 0 ? 1 : 0,
-      elapsed = t - this.phaseAt();
-    const scale = w / 16,
-      ratio = (941 * scale) / h;
-    const x = (u: UnitView) => (u.c + 0.5) * 104.5;
-    const y = (u: UnitView) => (u.r + 2.48 + this.sky()) * ratio;
-    const warm = phase ? '#ff443c' : '#ffb335';
-    g.clearRect(0, 0, 1672, 941);
+  private point(u: UnitView): Point {
+    const p = this.board().actorCenter(u.id);
+    return { x: (p?.x ?? u.c + 0.5) * 104.5, y: ((p?.y ?? u.r + 2.48) + this.sky()) * 104.5 };
+  }
+  private paint(g: Context, fg: Context, t: number, height: number, death: number) {
+    const elapsed = t - this.phaseAt(),
+      phase = this.phaseAt() >= 0 && elapsed >= 1.5 ? 1 : 0;
     if (phase) {
-      g.fillStyle = '#97042245';
-      g.fillRect(0, 0, 1672, 941);
+      g.fillStyle = '#b40d2922';
+      g.fillRect(0, 0, 1672, height);
+    }
+    const base = ((this.sky() + 2.55) * 104.5 * 361) / (941 * 0.69);
+    const size = Math.min(402, base * 1.06);
+    const kingX = 1409,
+      kingY = base - size * 0.96;
+    const waking = this.phaseAt() >= 0 && death < 0;
+    const flash = waking ? Math.max(0, 1 - Math.abs(elapsed - 1.74) * 1.8) : 0;
+    if (waking) {
+      glow(g, kingX, base - size * 0.51, size * 0.72, '#ef0037', 0.48 + flash);
+      this.aura(g, t, size, kingX, kingY, false);
     }
     let row = phase,
       frame = Math.floor(t / (phase ? 0.145 : 0.16)) % 8;
@@ -157,96 +267,179 @@ export class RegulusScene implements OnDestroy {
       row = 3 + phase;
       frame = Math.floor((t - this.hurtAt()) / 0.085);
     }
-    g.imageSmoothingEnabled = false;
-    const size = Math.min(415, (365 * 104.5) / ratio);
-    g.drawImage(
-      this.king,
-      frame * 256,
-      row * 256,
-      256,
-      256,
-      1409 - size / 2,
-      361 - (size * ratio) / 104.5,
-      size,
-      (size * ratio) / 104.5,
-    );
+    g.drawImage(this.king, frame * 256, row * 256, 256, 256, kingX - size / 2, kingY, size, size);
     if (death >= 0) return;
-    const party = this.units().filter((u) => u.side !== 'enemy' && u.alive);
-    const v = this.volley();
-    const delta = v ? t - v.start : -1;
-    const firing = v && delta >= 0 && delta < v.duration + 0.25;
-    const targets = v?.all ? party : party.filter((u) => u.id === v?.target);
-    const origins =
-      firing && v.all && targets.length > gates[phase].length ? [...gates[phase], [730, 265, 1]] : gates[phase];
-    origins.forEach(([cx, cy, k], i) => {
-      const target =
-        firing && targets.length && (v.all || i === Math.floor(v.start) % origins.length)
-          ? targets[i % targets.length]
-          : undefined;
-      const charge = target ? clamp(delta / v!.duration) : 0;
-      const p = target ? ease(clamp(1 + (delta - v!.duration) / 0.52)) : 0;
-      g.save();
-      g.translate(cx, cy);
-      g.scale(1, ratio / 104.5);
-      g.scale(1 + charge * 0.25, 1 + charge * 0.25);
-      g.rotate(t * (i % 2 ? -0.23 : 0.23));
-      g.fillStyle = '#1d0d20cd';
-      g.strokeStyle = warm;
-      g.beginPath();
-      g.arc(0, 0, 56, 0, tau);
-      g.fill();
-      g.shadowBlur = 10;
-      g.shadowColor = warm;
-      for (const r of [60, 55, 43]) {
-        g.beginPath();
-        g.arc(0, 0, r, 0, tau);
-        g.lineWidth = r === 55 ? 3 : 1.5;
-        g.stroke();
-      }
-      g.fillStyle = '#ffe499';
-      for (let j = 0; j < 8; j++) {
-        g.rotate(tau / 8);
-        g.fillRect(-2, 53, 4, 15);
-        if (j % 2) g.strokeRect(-30, -30, 60, 60);
-      }
-      g.restore();
-      if (target && charge > 0.2 && p < 1) {
+    if (waking) {
+      this.aura(g, t, size, kingX, kingY, true);
+      const eye =
+        row === 4
+          ? [
+              [115, 95],
+              [114, 97],
+              [115, 95],
+              [117, 93],
+            ][frame]
+          : [117, 93];
+      if (row === 1 || row === 4) {
+        const x = kingX + ((eye[0] - 128) * size) / 256,
+          y = kingY + (eye[1] * size) / 256;
+        glow(g, x, y, 19 + 3 * Math.sin(t * 4), '#ff002d');
+        glow(g, x, y, 5, '#fff4ae');
         g.save();
-        g.translate(x(target), y(target));
-        g.scale(1, (0.32 * ratio) / 104.5);
-        g.strokeStyle = warm;
-        g.lineWidth = 4;
-        g.shadowBlur = 8;
-        g.shadowColor = warm;
+        g.translate(x, y);
+        g.scale(1, 0.08);
+        glow(g, 0, 0, 37, '#ff1425', 0.85);
+        g.restore();
+      }
+      const release = (elapsed - 1.5) / 1.12;
+      burst(g, kingX, base - size * 0.43, release, 540, '#ff4922');
+      if (release >= 0 && release < 1) {
+        burst(fg, kingX, base - size * 0.43, release, 330, '#ff9b2f');
+        g.save();
+        g.translate(kingX, base);
+        g.scale(1, 0.24);
+        g.strokeStyle = '#ffd879';
+        g.shadowBlur = 25;
+        g.shadowColor = '#ff3723';
+        g.globalAlpha = (1 - release) ** 2;
+        g.lineWidth = 13;
         g.beginPath();
-        g.arc(0, 0, 46, 0, tau * charge);
+        g.arc(0, 0, 1200 * release, 0, tau);
         g.stroke();
         g.restore();
       }
-      const tx = target ? x(target) : 450,
-        ty = target ? y(target) : 690;
-      const a = Math.atan2(((cy - ty) * 104.5) / ratio, cx - tx) - Math.PI / 2;
+    }
+    const units = this.board().units(),
+      boss = units.find((u) => u.boss);
+    if (boss) {
+      const p = this.point(boss);
+      const ring = phase ? '#ff2947' : '#ffae2f';
       g.save();
-      g.translate(cx + (tx - cx) * p, cy + (ty - cy) * p + Math.sin(t * 2 + i) * 6);
-      g.scale(1, ratio / 104.5);
-      g.rotate(a);
-      if (p > 0 && p < 1) {
-        const trail = g.createLinearGradient(0, 0, 0, 175);
-        trail.addColorStop(0, warm);
-        trail.addColorStop(1, warm + '00');
-        g.fillStyle = trail;
+      g.translate(p.x, p.y + 44);
+      g.scale(1, 0.28);
+      glow(g, 0, 0, 130, ring, 0.72 + 0.18 * Math.sin(t * 3));
+      g.rotate(t * 0.45);
+      g.strokeStyle = ring;
+      g.lineWidth = 3;
+      for (const r of [75, 86]) {
         g.beginPath();
-        g.moveTo(-9, 0);
-        g.lineTo(9, 0);
-        g.lineTo(0, 175);
-        g.fill();
+        g.arc(0, 0, r, 0, tau);
+        g.stroke();
       }
-      g.shadowColor = warm;
-      g.shadowBlur = 8 + charge * 18;
-      if (p === 1) g.globalAlpha = clamp(1 - (delta - v!.duration) * 4);
-      const edge = [0, 222, 442, 666.5, 887];
-      g.drawImage(this.arms, edge[k], 0, edge[k + 1] - edge[k], 444, -38, -76, 76, 152);
+      g.fillStyle = '#ffda84';
+      for (let j = 0; j < 24; j++) {
+        g.rotate(tau / 24);
+        g.fillRect(75, -1, j % 3 ? 5 : 16, 3);
+      }
       g.restore();
-    });
+      const age = t - this.hurtAt();
+      if (age >= 0 && age < 0.32) burst(fg, p.x, p.y - 28, age / 0.32, 65, ring);
+    }
+    const v = this.volley(),
+      delta = v ? t - v.start : 0;
+    const active = v && delta >= 0 && delta < v.duration + 0.46 ? v : null;
+    const rain = active?.kind === 'rain',
+      lance = active?.kind === 'lance';
+    // Resolve contacts once. A fallen target shouldn't redirect a projectile to the next living ally.
+    let targets: Point[] = [];
+    if (active) {
+      if (this.contact?.volley === active) targets = this.contact.points;
+      else {
+        targets = units
+          .filter(
+            (u) =>
+              u.side !== 'enemy' &&
+              (active.hits ? active.hits.includes(u.id) : rain ? u.alive : u.id === active.target),
+          )
+          .map((u) => this.point(u));
+        if (delta >= active.duration) this.contact = { volley: active, points: targets };
+      }
+    } else this.contact = undefined;
+    const progress = active ? clamp(delta / active.duration) : 0;
+    if (active && active.kind !== 'blade' && progress < 1) {
+      for (const p of targets) warning(g, p, progress, rain);
+    }
+    const count = phase ? 8 : 4;
+    const focus = lance ? 1 : Math.floor((active?.start ?? 0) * 3) % count;
+    const origins: Point[] = [];
+    for (let i = 0; i < count; i++) {
+      const [x, level, k] = gates[i];
+      const spawn = i < 4 ? 1 : ease((elapsed - 1.5 - (i - 4) * 0.09) / 0.45);
+      const origin = { x, y: height * level + Math.sin(t * 1.7 + i) * 6 };
+      origins.push(origin);
+      if (!spawn) continue;
+      const aim = targets.length && (rain || i === focus) ? targets[i % targets.length] : null;
+      const charge = aim && active ? ease(delta / 0.31) * ease((active.duration + 0.35 - delta) / 0.55) : 0;
+      const radius = (69 + Math.sin(t * 2 + i) * 2 + charge * 11) * spawn;
+      portal(g, this.gate, x, origin.y, radius, t * (i % 2 ? -1 : 1) + i, charge, !!phase || rain);
+      const dx = mix(-0.58, aim ? (aim.x - x) / (aim.y - origin.y || 1) : 0, charge);
+      const a = Math.atan2(1, dx) + Math.sin(t * 1.45 + i) * 0.062;
+      const length = (129 + charge * 17) * spawn;
+      const d = length * (0.57 - 0.15 * charge);
+      weapon(
+        g,
+        this.arms,
+        k,
+        { x: x + Math.cos(a) * d, y: origin.y + Math.sin(a) * d },
+        Math.cos(a),
+        Math.sin(a),
+        length,
+        charge,
+      );
+    }
+    // The four/eight relics stay in their portals. They launch luminous copies, never teleport back.
+    if (!active || !targets.length) return;
+    if (rain) {
+      for (let i = 0; i < Math.max(targets.length, count); i++) {
+        const gate = i % count;
+        launch(fg, this.arms, gates[gate][2], origins[gate], targets[i % targets.length], active, t, i * 0.044);
+      }
+    } else launch(fg, this.arms, gates[focus][2], origins[focus], targets[0], active, t, 0);
+  }
+  private aura(g: Context, t: number, size: number, x: number, y: number, front: boolean) {
+    g.save();
+    g.translate(x, y);
+    g.scale(size / 256, size / 256);
+    // Two tapered currents pass behind the throne on the far half of their orbits.
+    for (let strand = 0; strand < 2; strand++) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.lineCap = 'round';
+      for (let step = 0; step < 36; step++) {
+        const q = step / 36,
+          angle = t * 2.45 + strand * Math.PI - q * 2.6;
+        if (Math.sin(angle) > 0 !== front) continue;
+        const path = (a: number) =>
+          [Math.cos(a) * 105, 154 + Math.sin(a) * 26 + Math.cos(a) * 21 + strand * 19] as const;
+        g.beginPath();
+        g.moveTo(...path(angle));
+        g.lineTo(...path(angle - 0.079));
+        g.globalAlpha = (1 - q) * 0.62;
+        g.lineWidth = 9 * (1 - q);
+        g.strokeStyle = '#ad001a';
+        g.stroke();
+        g.lineWidth = 2.3 * (1 - q);
+        g.strokeStyle = '#ff652e';
+        g.stroke();
+        if (!step) glow(g, ...path(angle), 19, '#ff3915');
+      }
+      g.restore();
+    }
+    for (let i = 0; i < 76; i++) {
+      const rise = (t * 0.33 + i * 0.618) % 1;
+      const a = t * 1.65 + i * 2.4 + rise * 4;
+      if (Math.sin(a) > 0 !== front) continue;
+      const px = Math.cos(a) * (98 - 26 * rise),
+        py = 222 - rise * 201 + Math.sin(a) * 18;
+      const strength = Math.sin(rise * Math.PI);
+      glow(g, px, py, 11, i % 4 ? '#e80029' : '#ff651e', strength * 0.74);
+      g.fillStyle = i % 4 ? '#ff3146' : '#ffea8e';
+      g.globalAlpha = strength;
+      g.beginPath();
+      g.ellipse(px, py, 1.5, 3.4, 0.6 * Math.sin(a), 0, tau);
+      g.fill();
+      g.globalAlpha = 1;
+    }
+    g.restore();
   }
 }

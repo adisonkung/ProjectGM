@@ -421,6 +421,13 @@ export class BoardComponent {
    */
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  /** Centre of the rendered actor in board cells, including lane interpolation and stack offsets. */
+  actorCenter(id: number) {
+    const pos = this.st.get(id)?.draw;
+    const offset = this.off.get(id)?.cur;
+    return pos && { x: (pos[0] + (offset?.[0] ?? 0)) / 100 + .5, y: (pos[1] + (offset?.[1] ?? 0)) / 100 + .48 };
+  }
+
   /** per unit: last two snapshot positions (prev → cur), the drawn position, and the tween start (no-alpha mode) */
   private readonly st = new Map<number, { prev: [number, number]; cur: [number, number]; draw: [number, number]; t0: number; from: [number, number] }>();
   /** stacking offset on a shared cell (spread): eased separately toward its target, so re-stacking never jerks the walk */

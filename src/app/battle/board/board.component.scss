@@ -373,6 +373,11 @@ app-projectile.px { visibility: hidden; }
 
 .unit.px .echo-smoke { display:none; }
 .royal .unit.enemy {
-  app-unit-sprite { opacity:0 }
-  &::before {content:'♛';display:grid;place-items:center;position:absolute;inset:5%;border-radius:50%;font-size:calc(.55 * var(--cell));color:#fff0ab;background:radial-gradient(#eb342f,#510524 64%,#fcd064 67%,transparent 71%);filter:drop-shadow(0 0 9px #ff7638)}
+  app-unit-sprite, app-cast-bar, .bars { visibility: hidden; }
+  &::before {
+    content: ''; position: absolute; inset: -74% -12% 3%;
+    background: url(/regulus/seal.webp) center bottom / contain no-repeat;
+    filter: drop-shadow(0 0 6px #ff6522aa) drop-shadow(0 3px 3px #180512);
+  }
+  &.broken::before { filter: grayscale(.9) brightness(.7); }
 }

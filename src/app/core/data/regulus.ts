@@ -108,6 +108,7 @@ function emperor(tier: Raid): MonsterDefinition {
         label: 'เปิดคลังศาสตรา',
         hpBelow: 0.5,
         transition: 2.25,
+        holdDuringTransition: true,
         interruptSelf: true,
         cooldownOverride: { royal_lance: 7, treasury_rain: 12 },
       },

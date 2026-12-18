@@ -167,6 +167,7 @@ export class MonsterController {
     s.attackCooldownRemaining = Math.max(0, s.attackCooldownRemaining - dt * attackSpeedReduction(u));
     // skill cooldowns (u.castSkills) and u.moveCd are counted down by the engine's shared status tick
     s.thinkTimer -= dt;
+    if (def.phases?.[s.phaseIndex - 1]?.holdDuringTransition && hasStatus(u, 'phase_shift')) return;
 
     // STUN / BROKEN (statuses) / external stagger (castLock): no actions; cancels a swing in progress.
     // A stun does NOT cancel a cast — only a dedicated interrupt (or a Break) does.

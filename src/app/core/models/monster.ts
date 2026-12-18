@@ -342,6 +342,8 @@ export interface BossPhase {
   interruptSelf?: boolean;
   /** short phase-setup window (s, ~0.75–1.25): the boss takes no damage while the phase initialises (`phase_shift`) */
   transition?: number;
+  /** Hold new attacks and casts throughout the phase_shift cut-in. */
+  holdDuringTransition?: boolean;
   /** skill id → its stronger version from this phase on (same cooldown slot; e.g. more Root Eruption cells) */
   replaceSkills?: Record<string, string>;
 }

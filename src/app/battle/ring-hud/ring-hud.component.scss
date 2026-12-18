@@ -92,7 +92,7 @@ button:focus-visible { outline: 2px solid var(--edge-hi); outline-offset: 3px; }
 .rh-name { padding: 0 16px; font-size: 12.5px; line-height: 18px; font-weight: 600; color: #fff3dc; white-space: nowrap; max-width: calc(var(--ring) * 1.3); overflow: hidden; text-overflow: ellipsis;
   background: linear-gradient(90deg, transparent, var(--ribbon) 18%, var(--ribbon) 82%, transparent); border-top: 1px solid var(--edge-dim); border-bottom: 1px solid var(--edge-dim);
   &.gold { color: #2a1d0c; background: linear-gradient(90deg, transparent, var(--edge) 18%, var(--edge-hi) 50%, var(--edge) 82%, transparent); border: 0; } }
-.rh-hp { width: var(--ring); height: 6px; border-radius: 3px; background: #0b0908; box-shadow: inset 0 0 0 1px #6e5226; overflow: hidden;
+span.rh-hp { width: var(--ring); height: 6px; border-radius: 3px; background: #0b0908; box-shadow: inset 0 0 0 1px #6e5226; overflow: hidden;
   i { display: block; height: 100%; background: linear-gradient(180deg, #a6f0a3, #3fae5a); transition: width .15s linear; }
   &.low i { background: linear-gradient(180deg, #ffb08a, #d9483c); }
   &.blank { visibility: hidden; } }

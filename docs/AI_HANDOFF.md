@@ -1,5 +1,11 @@
 # Current Development State
 
+## Regulus arena · Codex · 2026-12-18
+
+Branch `fix/regulus-arena` builds on confirmed `origin/wip/codex-artifacts-phase4` at `0939446e1ff05bce6f7251dc40b50fe9cf3b7287`. Pending review. [Desktop comparison and 120 simulation runs](reviews/regulus-arena/README.md).
+
+The boss HP track fills the title row. The hall meets the top lane at floor level. The ruby seal remains the combat target. Persistent portals launch copies of weapons toward drawn hero positions, with separate cast cues for Royal Lance and Treasury Rain. At half HP, Regulus alone uses `holdDuringTransition` to defer new actions during the 2.25 s phase shift. Damage coefficients and loot are unchanged. App and spec typechecks, 1,423 tests and production build passed.
+
 ## Artifact Phase 4 · Regulus · Codex · 2026-12-15
 
 Branch `wip/codex-artifacts-phase4` builds on confirmed `origin/fix/initial-bundle-labs` at `20b014fa5e73201fdf97674df68f434ac8b55040`, which contains the pending Artifact phases and includes master. Pending review. [Rules](ARTIFACT_SYSTEM.md) and [desktop comparison](reviews/artifact-phase4/README.md).

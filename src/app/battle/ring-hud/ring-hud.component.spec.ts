@@ -41,6 +41,8 @@ describe('RingHudComponent (battle HUD C · Cinematic Ring)', () => {
     expect(el.querySelector('.goal')!.textContent).toContain('เหลือ 3');
     ref.setInput('boss', { name: 'ทรีแอนต์วิปลาส', hpPct: 64, phase: null, final: false, sealed: false, broken: false, enraged: false }); f.detectChanges();
     expect(el.querySelector('.goal.boss b')!.textContent).toContain('ทรีแอนต์วิปลาส');
+    const track = el.querySelector('.goal.boss .rh-hp')!;
+    expect(track.getBoundingClientRect().width).toBeCloseTo(el.querySelector('.goal.boss .goal-head')!.getBoundingClientRect().width, 0);
     expect((el.querySelector('.goal.boss .rh-hp i') as HTMLElement).style.width).toBe('64%');
   });
 

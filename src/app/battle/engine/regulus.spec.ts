@@ -36,8 +36,17 @@ describe('Regulus duel', () => {
       expect(boss.pos).toEqual(pos);
       expect(log.some((e) => e.type === 'attack' && e.src === boss.id)).toBeTrue();
       expect(log.filter((e) => e.type === 'castStart' && e.src === boss.id).length).toBeGreaterThanOrEqual(2);
+      for (const skill of ['royal_lance', 'treasury_rain']) {
+        expect(log.some(e => e.type === 'skillActivated' && e.src === boss.id && e.skill === skill && e.targets.length === 1)).toBeTrue();
+      }
       boss.hp = boss.maxHp * 0.45;
-      run(10);
+      for (let i = 0; i < 100 && !log.some(e => e.type === 'bossPhase'); i++) run(.05);
+      const phaseStart = log.length;
+      run(2.15);
+      const action = (e: BattleEvent) => (e.type === 'attack' || e.type === 'castStart') && e.src === boss.id;
+      expect(log.slice(phaseStart).some(action)).toBeFalse();
+      run(5);
+      expect(log.slice(phaseStart).some(action)).toBeTrue();
       expect(log.filter((e) => e.type === 'bossPhase').length).toBe(1);
       boss.hp = 1;
       run(15);

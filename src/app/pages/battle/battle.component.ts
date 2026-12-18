@@ -1,4 +1,5 @@
-import { RegulusScene, Volley } from './regulus-scene';
+import { Volley } from './regulus-fx';
+import { RegulusScene } from './regulus-scene';
 import { RAIDS, RAID_LIMIT, RAID_WINDUP, raidStage } from '../../core/data/regulus';
 import { raidWins } from '../../core/rules/regulus';
 import { relicArt, RELICS } from '../../core/data/artifacts';
@@ -375,7 +376,7 @@ export class BattleComponent implements OnDestroy {
     const files = battleSpriteFiles([...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())]);
     const sprites = files.map(spriteUrl);
     // the stage art, and every team member's key art (the ultimate cut-in shows it)
-    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/arms.webp','regulus/cutin.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
+    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
       ...team.flatMap(u => { const a = heroArt(u.heroId!); return [a?.banner, a?.portrait, ULTIMATE_CUTINS[u.heroId!]?.file, ...(ULTIMATE_CUTINS[u.heroId!]?.layers ?? [])]; })]
       .filter((f): f is string => !!f).map(f => '/' + f).concat(Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
@@ -1428,7 +1429,7 @@ export class BattleComponent implements OnDestroy {
           set(e.unit, 'idle');
           break;
         case 'attack': {
-          if (this.raid && unitOf(e.src).boss) this.volley.set({ start: this.engine.time, duration: RAID_WINDUP, target: e.dst });
+          if (this.raid && unitOf(e.src).boss) this.volley.set({ start: this.engine.fightTime, duration: RAID_WINDUP, kind: 'blade', target: e.dst });
           set(e.src, 'attack');
           const sheet = SHEETS[unitOf(e.src).sprite ?? ''];
           if (sheet?.attackFx) {
@@ -1497,7 +1498,7 @@ export class BattleComponent implements OnDestroy {
           else this.ownFade.delete(e.src);
           break;
         case 'damage': {
-          if (this.raid && unitOf(e.dst).boss && this.engine.time - this.hurtAt() > .75) this.hurtAt.set(this.engine.time);
+          if (this.raid && unitOf(e.dst).boss && this.engine.fightTime - this.hurtAt() > .75) this.hurtAt.set(this.engine.fightTime);
           // Preserve the status-owned break pose even when damage arrives before its first rendered frame.
           const breakPose = anims[e.dst]?.castClip === 'broken' && hasFlag(unitOf(e.dst), 'broken');
           if (!e.poison && e.hurt !== false && !breakPose && anims[e.dst]?.anim !== 'die') set(e.dst, 'hurt');
@@ -1618,7 +1619,7 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'bossPhase':
-          if (this.raid) { this.phaseAt.set(this.engine.time); this.volley.set(null); }
+          if (this.raid) { this.phaseAt.set(this.engine.fightTime); this.volley.set(null); }
           this.bossPhase.set(e.label);
           this.dropZones(e.src);
           this.showBanner(`⚠ ${unitOf(e.src).name}: ${e.label}`, 1800);
@@ -1635,7 +1636,10 @@ export class BattleComponent implements OnDestroy {
         case 'castStart': {
           this.telegraph(e.src, e.skill, e.castTime, e.dst);
           const sk = this.skillByName(unitOf(e.src), e.skill);
-          if (this.raid && unitOf(e.src).boss) this.volley.set({ start: this.engine.time, duration: e.castTime, target: e.dst, all: sk?.id === 'treasury_rain' });
+          if (this.raid && unitOf(e.src).boss && sk) {
+            this.volley.set({ start: this.engine.fightTime, duration: e.castTime, target: e.dst,
+              kind: sk.id === 'treasury_rain' ? 'rain' : 'lance' });
+          }
           if (sk?.id === 'solar_seals') this.sound.play('solar-charge', this.solarAudio.signal);
           if (sk?.id === 'solar_sweep') this.sound.play('solar-focus', this.solarAudio.signal);
           if (sk?.id === 'solar_eclipse') this.sound.play('solar-eclipse', this.solarAudio.signal);
@@ -1712,6 +1716,9 @@ export class BattleComponent implements OnDestroy {
         case 'skillActivated': {
           const caster = unitOf(e.src);
           const skill = this.skillByName(caster, e.skill);
+          if (this.raid && caster.boss) {
+            this.volley.update(v => v && { ...v, hits: e.targets, duration: this.engine.fightTime - v.start });
+          }
           const lance = caster.sprite === 'enemy-aegis-sentinel.png' && skill?.clip === 'lance';
           if (lance) this.beamReleases.set(e.src, { at: this.engine.time, left: this.actorPose(caster).left });
           this.fx.update(list => list.filter(f => f.owner !== e.src || f.retainOnActivate));

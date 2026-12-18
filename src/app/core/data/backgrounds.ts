@@ -45,7 +45,7 @@ function towerPlanes(theme: string, vistaHeight: number, line: number): Parallax
 }
 
 export const BACKGROUNDS: Record<string, BackgroundDef> = {
-  regulus: {file:'regulus/hall.webp',w:1672,h:941,cut:.53,zoom:1,arena:true,skyRows:1.5,groundRows:.45},
+  regulus: {file:'regulus/hall.webp',w:1672,h:941,cut:.53,zoom:1,arena:true,skyRows:2.1,groundRows:.2},
   'ascension-aegis': {file:'backgrounds/ascension-aegis.webp',w:1672,h:941,cut:.5,zoom:1,arena:true,skyRows:1.4,groundRows:.8},
   'ascension-jadecrest': {file:'backgrounds/ascension-jadecrest.webp',w:1672,h:941,cut:.48,zoom:1,arena:true},
   'ascension-solar': {file:'backgrounds/ascension-solar.webp',w:1672,h:941,cut:.52,zoom:1,arena:true,skyRows:.35,groundRows:.45},
