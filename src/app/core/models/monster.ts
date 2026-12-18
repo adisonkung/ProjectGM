@@ -280,6 +280,8 @@ export interface MonsterSkillDefinition {
   onStopped?: { removeStatuses?: string[]; status?: string };
   /** Team-wide recovery pulses, cancelled if the source dies or the wave ends. */
   damagePulses?: { count: number; interval: number; impactFx: string };
+  /** Lock the most populated lane at cast start, then strike one column per interval. */
+  laneBarrage?: { interval: number; variants: number };
   /** Opt-in recovery sequence: one lane at a time, reversing order on alternate completed casts. */
   laneSweep?: { interval: number; repeatFirst?: boolean; reverseAlternate?: boolean; beamFx: string; emitterFx: string; durationMs: number };
   cooldown: number;

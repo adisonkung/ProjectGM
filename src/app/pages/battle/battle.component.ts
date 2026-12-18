@@ -388,7 +388,7 @@ export class BattleComponent implements OnDestroy {
     const files = battleSpriteFiles([...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())]);
     const sprites = files.map(spriteUrl);
     // the stage art, and every team member's key art (the ultimate cut-in shows it)
-    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
+    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/dais.webp','regulus/eclipse.webp','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
       ...team.flatMap(u => { const a = heroArt(u.heroId!); return [a?.banner, a?.portrait, ULTIMATE_CUTINS[u.heroId!]?.file, ...(ULTIMATE_CUTINS[u.heroId!]?.layers ?? [])]; })]
       .filter((f): f is string => !!f).map(f => '/' + f).concat(Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
@@ -1660,7 +1660,7 @@ export class BattleComponent implements OnDestroy {
           const sk = this.skillByName(unitOf(e.src), e.skill);
           if (this.raid && unitOf(e.src).boss && sk) {
             this.volley.set({ start: this.engine.fightTime, duration: e.castTime, target: e.dst,
-              kind: sk.id === 'treasury_rain' ? 'rain' : 'lance' });
+              kind: e.barrage ? 'barrage' : sk.id === 'treasury_rain' ? 'rain' : 'lance', barrage: e.barrage });
           }
           if (sk?.id === 'solar_seals') this.sound.play('solar-charge', this.solarAudio.signal);
           if (sk?.id === 'solar_sweep') this.sound.play('solar-focus', this.solarAudio.signal);

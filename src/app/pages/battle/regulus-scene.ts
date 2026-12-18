@@ -1,9 +1,12 @@
 import { Component, ElementRef, NgZone, OnDestroy, afterNextRender, inject, input, viewChild } from '@angular/core';
 
 import type { BoardComponent, UnitView } from '../../battle/board/board.component';
+import { skyBarrage } from './regulus-barrage';
 import { visualGameClock } from '../../battle/render/visual-clock';
 import {
   burst,
+  recall,
+  surge,
   clamp,
   Context,
   ease,
@@ -20,14 +23,14 @@ import {
 
 // Keep the original four gates in place as the outer four unlock.
 const gates = [
-  [1197, 0.224, 0],
-  [1319, 0.142, 1],
-  [1454, 0.104, 2],
-  [1582, 0.156, 3],
-  [1065, 0.299, 2],
-  [1122, 0.409, 3],
-  [1242, 0.349, 0],
-  [1605, 0.3, 1],
+  [1194, 0.224, 0],
+  [1306, 0.125, 1],
+  [1460, 0.088, 2],
+  [1590, 0.145, 3],
+  [1038, 0.25, 2],
+  [1103, 0.376, 3],
+  [1212, 0.358, 0],
+  [1610, 0.289, 1],
 ];
 function load(file: string) {
   const img = new Image();
@@ -38,16 +41,20 @@ function load(file: string) {
 @Component({
   selector: 'app-regulus-scene',
   host: { '[style.z-index]': 'showCutin() ? 299 : null' },
-  template: ` <span class="dais"></span>
+  template: `
     <canvas #art width="1672" height="941" aria-hidden="true"></canvas>
     <canvas #strikes width="1672" height="941" aria-hidden="true"></canvas>
     @if (cast(); as skill) {
       <section [class.rain]="!skill.interruptible" role="status">
         <b>{{ skill.name }}</b>
-        <span
-          >{{ skill.interruptible ? 'ขัดจังหวะ' : 'BREAK ' + (skill.breakPct ?? 0).toFixed(0) + '%' }} ·
-          {{ skill.left.toFixed(1) }} วิ</span
-        >
+        <span>
+          @if (volley()?.barrage; as barrage) {
+            เลน{{ lanes[barrage.lane] }} · ศาสตราไล่ปักทั้งเลน
+          } @else {
+            {{ skill.interruptible ? 'ขัดจังหวะ' : 'BREAK ' + (skill.breakPct ?? 0).toFixed(0) + '%' }}
+          }
+          · {{ skill.left.toFixed(1) }} วิ
+        </span>
         <i [style.width.%]="skill.pct"></i>
       </section>
     }
@@ -64,36 +71,22 @@ function load(file: string) {
         position: absolute;
         inset: calc(-1 * var(--scenery-extra, 0px)) 0 0;
         pointer-events: none;
-        --floor: calc(var(--scenery-extra, 0px) + 4 * var(--cell));
-        --ledge: calc(var(--floor) - 1.73 * var(--cell));
-        background: url(/regulus/hall.webp) top / 100% calc(var(--floor) * 1.298) no-repeat;
+        --floor: calc(var(--scenery-extra, 0px) + 2.32 * var(--cell));
       }
-      /* The carpet ends at y=725 in the 941px painting. Align to the second lane.
-         Blend the raised dais into the uninterrupted floor in the dark aisle. */
-      .dais, :host::before, :host::after {
+      /* The back edge of the marble is at pixel 498 of 941. Keep all three lanes on
+         the same uninterrupted plane even when the desktop viewport adds more sky. */
+      :host::before, :host::after {
         content: '';
         position: absolute;
         inset: 0 0 auto;
-        pointer-events: none;
-        background-image: url(/regulus/hall.webp);
-      }
-      .dais, :host::before {
-        mask-image: linear-gradient(90deg, transparent 56%, black 62%);
-      }
-      .dais {
-        height: var(--ledge);
-        background-size: 100% 214.84%;
-      }
-      :host::before {
-        top: calc(var(--ledge) - 1px);
-        height: calc(var(--floor) - var(--ledge) + 1px);
-        background-size: 100% 327.87%;
-        background-position: center 66.97%;
+        height: var(--floor);
+        background: url(/regulus/hall.webp) center top / 100% 188.96% no-repeat;
       }
       :host::after {
         top: calc(var(--floor) - 1px);
+        height: auto;
         bottom: 0;
-        background-size: 100% 435.65%;
+        background-size: 100% 212.42%;
         background-position: bottom;
       }
       canvas {
@@ -185,7 +178,10 @@ export class RegulusScene implements OnDestroy {
   readonly sky = input(0);
   private readonly art = viewChild.required<ElementRef<HTMLCanvasElement>>('art');
   private readonly strikes = viewChild.required<ElementRef<HTMLCanvasElement>>('strikes');
+  readonly lanes = ['บน', 'กลาง', 'ล่าง'];
   private readonly gate = load('gate.webp');
+  private readonly dais = load('dais.webp');
+  private readonly eclipse = load('eclipse.webp');
   private readonly king = load('regulus.png');
   private readonly arms = load('arms.webp');
 
@@ -205,7 +201,7 @@ export class RegulusScene implements OnDestroy {
           oldHeight = 0;
         const draw = (now: number) => {
           this.frame = requestAnimationFrame(draw);
-          if (!this.king.naturalWidth || !this.arms.naturalWidth || !this.gate.naturalWidth) return;
+          if (!this.king.naturalWidth || !this.arms.naturalWidth || !this.gate.naturalWidth || !this.dais.naturalWidth || !this.eclipse.naturalWidth) return;
           if (this.defeated()) this.deathAt ??= now;
           else this.deathAt = undefined;
           const w = canvas.clientWidth,
@@ -252,11 +248,14 @@ export class RegulusScene implements OnDestroy {
       g.fillStyle = '#b40d2922';
       g.fillRect(0, 0, 1672, height);
     }
-    const base = (this.sky() + 2.27) * 104.5;
-    // Leave clearance beneath the axe on shorter desktop layouts.
-    const size = Math.min(342, base - height * .104 - 52);
-    const kingX = 1437,
+    // Only the two ground anchors participate in combat. The king and his whole
+    // support float as one prop, with a clear gap above both target silhouettes.
+    const base = (this.sky() + 1.51) * 104.5 + Math.sin(t * 1.8) * 5;
+    const size = Math.min(323, base - height * .088 - 29);
+    const kingX = 1410,
       kingY = base - size * 0.96;
+    this.vault(g, t, height, !!phase);
+    this.court(g, t, base, kingX, !!phase);
     const waking = this.phaseAt() >= 0 && death < 0;
     const flash = waking ? Math.max(0, 1 - Math.abs(elapsed - 1.74) * 1.8) : 0;
     if (waking) {
@@ -388,9 +387,21 @@ export class RegulusScene implements OnDestroy {
       const age = t - this.hurtAt();
       if (stone.id === this.struckSeal() && age >= 0 && age < 0.32) burst(fg, p.x, p.y - 28, age / 0.32, 65, ring);
     }
-    const v = this.volley(),
-      delta = v ? t - v.start : 0;
-    const active = v && delta >= 0 && delta < v.duration + 0.46 ? v : null;
+    const v = this.volley();
+    // Cast speed can change during the warning. Use the live cast gauge until
+    // skillActivated sets the actual impact time, including slowed casts.
+    const cast = this.cast();
+    const delta = v ? (!v.hits && cast && v.kind !== 'blade' ? v.duration * cast.pct / 100 : t - v.start) : 0;
+    if (v?.barrage) {
+      const elapsedSinceHit = delta - v.duration;
+      const end = (v.barrage.weapons.length - 1) * v.barrage.interval + .96;
+      if (elapsedSinceHit < end) {
+        skyBarrage(g, fg, this.eclipse, this.gate, this.arms, gates.slice(0, phase ? 8 : 4),
+          v.barrage, delta, v.duration, t, height, this.sky(), !!phase);
+        return;
+      }
+    }
+    const active = v && !v.barrage && delta >= 0 && delta < v.duration + 0.46 ? v : null;
     const rain = active?.kind === 'rain',
       lance = active?.kind === 'lance';
     // Resolve contacts once. A fallen target shouldn't redirect a projectile to the next living ally.
@@ -415,6 +426,8 @@ export class RegulusScene implements OnDestroy {
     const count = phase ? 8 : 4;
     const focus = lance ? 1 : Math.floor((active?.start ?? 0) * 3) % count;
     const origins: Point[] = [];
+    const clock = active ? active.start + delta : t;
+    if (active && (rain || lance)) surge(g, targets, progress, t, rain, delta - active.duration);
     for (let i = 0; i < count; i++) {
       const [x, level, k] = gates[i];
       const spawn = i < 4 ? 1 : ease((elapsed - 1.5 - (i - 4) * 0.09) / 0.45);
@@ -423,31 +436,103 @@ export class RegulusScene implements OnDestroy {
       if (!spawn) continue;
       const aim = targets.length && (rain || i === focus) ? targets[i % targets.length] : null;
       const charge = aim && active ? ease(delta / 0.31) * ease((active.duration + 0.35 - delta) / 0.55) : 0;
-      const radius = (55 + Math.sin(t * 2 + i) * 2 + charge * 11) * spawn;
+      const fired = active && targets.length > 0 && active.kind === 'blade' && i === focus;
+      const afterHit = active ? delta - active.duration : 0;
+      // The actual weapon exits; its empty gate collapses and reopens before the recall.
+      const gateScale = fired ? 1 - .85 * ease((afterHit + .43) / .36) + .85 * ease(afterHit / .23) : 1;
+      const radius = (53 + Math.sin(t * 2 + i) * 2 + charge * 9) * spawn * gateScale;
       portal(g, this.gate, x, origin.y, radius, t * (i % 2 ? -1 : 1) + i, charge, !!phase || rain);
-      const dx = mix(-0.58, aim ? (aim.x - x) / (aim.y - origin.y || 1) : 0, charge);
-      const a = Math.atan2(1, dx) + Math.sin(t * 1.45 + i) * 0.062;
+      if (fired && afterHit >= -.52) {
+        if (afterHit >= 0) recall(g, fg, this.arms, k, origin, targets[0], afterHit);
+        continue;
+      }
+      const dx = mix(-.58, aim ? (aim.x - x) / Math.max(1, aim.y - origin.y) : 0, charge);
+      const a = Math.atan2(1, dx) + Math.sin(t * 1.45 + i) * .062;
       const length = (107 + charge * 15) * spawn;
-      const d = length * (0.57 - 0.15 * charge);
-      weapon(
-        g,
-        this.arms,
-        k,
-        { x: x + Math.cos(a) * d, y: origin.y + Math.sin(a) * d },
-        Math.cos(a),
-        Math.sin(a),
-        length,
-        charge,
-      );
+      const d = length * (.57 - .15 * charge);
+      weapon(g, this.arms, k, { x: x + Math.cos(a) * d, y: origin.y + Math.sin(a) * d },
+        Math.cos(a), Math.sin(a), length, charge);
     }
-    // The four/eight relics stay in their portals. They launch luminous copies, never teleport back.
     if (!active || !targets.length) return;
     if (rain) {
       for (let i = 0; i < Math.max(targets.length, count); i++) {
         const gate = i % count;
-        launch(fg, this.arms, gates[gate][2], origins[gate], targets[i % targets.length], active, t, i * 0.044);
+        launch(fg, this.arms, gates[gate][2], origins[gate], targets[i % targets.length], active, clock, i * 0.044);
       }
-    } else launch(fg, this.arms, gates[focus][2], origins[focus], targets[0], active, t, 0);
+    } else launch(fg, this.arms, gates[focus][2], origins[focus], targets[0], active, clock, 0);
+  }
+  private vault(g: Context, t: number, height: number, phase: boolean) {
+    const floor = (this.sky() + 2.32) * 104.5;
+    const yScale = floor / 498;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    // Furnace light, the ruby lock and their reflections follow the two painted planes.
+    const pulse = .45 + .22 * Math.sin(t * (phase ? 4 : 1.8));
+    glow(g, 454, 327 * yScale, 85, '#f90032', pulse);
+    for (const [x, y, r] of [[953, 331, 74], [1656, 343, 53], [98, 315, 40], [794, 366, 34]]) {
+      const f = .44 + .08 * Math.sin(t * 9 + x) + .05 * Math.sin(t * 21 + y);
+      glow(g, x, y * yScale, r, '#ff751d', f);
+      g.save();
+      g.translate(x, floor + .12 * (height - floor));
+      g.scale(.6, 2.1);
+      glow(g, 0, 0, r, '#ff6f23', f * .32);
+      g.restore();
+    }
+    for (let i = 0; i < 65; i++) {
+      const q = (t * (.08 + .02 * (i % 4)) + .618 * i) % 1;
+      const spark = i < 22;
+      const x = spark ? 953 + Math.sin(7 * i + q * 4) * (12 + q * 21)
+        : 1096 - q * 223 + Math.sin(5 * i + q) * 73;
+      const y = spark ? 335 - 128 * q : 22 + 394 * q;
+      g.globalAlpha = Math.sin(Math.PI * q) * (spark ? .92 : .57);
+      g.fillStyle = spark ? '#ffba45' : '#abcfff';
+      g.beginPath();
+      g.ellipse(x, y * yScale, .75 + .42 * (i % 3), spark ? 2.7 : 1.4, .48, 0, tau);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  private court(g: Context, t: number, base: number, x: number, phase: boolean) {
+    const hue = phase ? '#ff204d' : '#ffc65d';
+    const haloY = base - 145;
+    glow(g, x, haloY, 290, hue, .5);
+    g.save();
+    g.translate(x, haloY);
+    g.rotate(t * .075);
+    g.strokeStyle = hue;
+    g.shadowColor = hue;
+    g.shadowBlur = 10;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(0, 0, 136, 0, tau);
+    g.moveTo(146, 0);
+    g.arc(0, 0, 146, 0, tau);
+    g.stroke();
+    g.fillStyle = '#ffda8b';
+    for (let i = 0; i < 48; i++) {
+      g.rotate(tau / 48);
+      g.beginPath();
+      g.moveTo(140, -3);
+      g.lineTo(i % 4 ? 152 : 181, 0);
+      g.lineTo(140, 3);
+      g.fill();
+    }
+    g.restore();
+    g.drawImage(this.dais, x - 239, base - 51, 478, 207);
+    glow(g, x, base + 58, 33 + 5 * Math.sin(t * 3), '#ff1439', .82);
+    // Gold motes feed the winged platform from its ground anchors.
+    for (const stone of this.board().units()) {
+      if (!stone.seal?.remaining) continue;
+      const p = this.point(stone);
+      for (let j = 0; j < 26; j++) {
+        const q = (j * .618 + t * .45) % 1;
+        const a = j * 2.4 + q * 4;
+        const px = mix(p.x, x, q ** 2) + Math.cos(a) * 24;
+        const py = mix(p.y - 100, base + 55, q) + 12 * Math.sin(a);
+        glow(g, px, py, j % 3 ? 4 : 8, hue, Math.sin(Math.PI * q));
+      }
+    }
   }
   private aura(g: Context, t: number, size: number, x: number, y: number, front: boolean) {
     g.save();

@@ -1,4 +1,4 @@
-import { RAIDS, raidStage } from '../../core/data/regulus';
+import { RAIDS, raidStage, REGULUS_SKILLS } from '../../core/data/regulus';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import { heroStats } from '../../core/rules/stats';
 import { createBattle } from '../battle-session';
@@ -34,7 +34,7 @@ describe('Regulus duel', () => {
       expect(seals.length).toBe(2);
       const [boss, other] = seals;
       expect(boss.maxHp + other.maxHp).toBe(tier.hp);
-      expect(other.pos.c).toBeGreaterThan(boss.pos.c);
+      expect(seals.map(s => s.pos)).toEqual([{ r: 1, c: 12 }, { r: 1, c: 14 }]);
       const pos = { ...boss.pos };
       run(17);
       expect(boss.pos).toEqual(pos);
@@ -43,6 +43,9 @@ describe('Regulus duel', () => {
       for (const skill of ['royal_lance', 'treasury_rain']) {
         expect(log.some(e => e.type === 'skillActivated' && e.src === boss.id && e.skill === skill && e.targets.length === 1)).toBeTrue();
       }
+      const strikes = log.filter(e => e.type === 'barrageImpact');
+      expect(strikes.map(e => e.cell.c)).toEqual(Array.from({ length: 16 }, (_, i) => 15 - i));
+      expect(strikes.flatMap(e => e.targets).length).toBeLessThanOrEqual(1);
       expect(log.some(e => (e.type === 'attack' || e.type === 'castStart') && e.src === other.id)).toBeFalse();
       const hit = (index: number) => engine['applyDamage'](seals[index], tier.hp, false);
       engine.setFocus(seals[first].id);
@@ -80,4 +83,70 @@ describe('Regulus duel', () => {
       expect(engine.result).toBe('win');
       engine.dispose();
     });
+});
+
+describe('Imperial barrage', () => {
+  function encounter(lanes: number[], seed = 7) {
+    const hero = HERO_BY_ID['garrick'];
+    const e = createBattle({
+      stage: raidStage(RAIDS[0]),
+      allies: lanes.map((c, r) => ({
+        heroId: hero.id, name: hero.name, cls: hero.cls, heroUid: r + 1, pos: { r, c },
+        stats: { ...heroStats(hero, { uid: r + 1, templateId: hero.id, level: 1, potential: 'B' }), hp: 99999 },
+      })),
+      seed,
+    });
+    for (let i = 0; i < 50 && e.fightTime === 0; i++) e.step(.05);
+    const seals = e.units.filter(u => u.boss);
+    const heroes = e.units.filter(u => u.side === 'ally');
+    for (const h of heroes) h.castLock = 30;
+    const boss = seals[0];
+    e.drainEvents();
+    const skill = REGULUS_SKILLS['imperial_barrage'];
+    boss.monster!.currentSkillId = skill.id;
+    boss.monster!.state = 'CASTING';
+    e['beginCast'](boss, skill);
+    const cast = e.drainEvents().find(ev => ev.type === 'castStart')!;
+    const run = (ticks: number) => {
+      for (let i = 0; i < ticks; i++) e.step(.05);
+      return e.drainEvents().filter(ev => ev.type === 'barrageImpact');
+    };
+    return { e, heroes, seals, pattern: cast.barrage!, run };
+  }
+
+  it('locks a crowded lane, warns first and hits only those present at each impact', () => {
+    const { e, heroes, pattern, run } = encounter([0, 2, 2]);
+    expect(pattern.lane).toBe(2);
+    expect(pattern.weapons.length).toBe(16);
+    expect(new Set(pattern.weapons).size).toBeGreaterThan(1);
+    expect(run(44)).toEqual([]);
+    // One hero leaves, another enters after the warning. The warning must not retarget.
+    heroes[0].pos.r = 2;
+    heroes[1].pos.r = 0;
+    const events = run(55);
+    expect(events.length).toBe(16);
+    expect(events.every(ev => ev.cell.r === 2)).toBeTrue();
+    expect(events.flatMap(ev => ev.targets)).toEqual([heroes[0].id, heroes[2].id]);
+    e.dispose();
+  });
+
+  it('uses the battle seed to choose only among tied occupied lanes', () => {
+    function roll(seed: number) {
+      const { e, pattern } = encounter([0, 2], seed);
+      e.dispose();
+      return pattern;
+    }
+    expect(roll(7)).toEqual(roll(7));
+    expect([...new Set(Array.from({ length: 12 }, (_, i) => roll(i + 1).lane))].sort()).toEqual([0, 2]);
+  });
+
+  it('continues when one seal falls but cancels remaining impacts on the phase change', () => {
+    const { e, seals, run } = encounter([1]);
+    expect(run(51).length).toBeGreaterThan(0);
+    e['applyDamage'](seals[0], seals[0].maxHp, false);
+    expect(run(9).every(ev => ev.src === seals[1].id)).toBeTrue();
+    e['applyDamage'](seals[1], seals[1].maxHp, false);
+    expect(run(45)).toEqual([]);
+    e.dispose();
+  });
 });

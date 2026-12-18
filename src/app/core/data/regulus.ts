@@ -38,6 +38,24 @@ export const REGULUS_SKILLS: Record<string, MonsterSkillDefinition> = {
     recovery: 0.55,
     interruptRecovery: 1,
   },
+  imperial_barrage: {
+    id: 'imperial_barrage',
+    name: 'ทัณฑ์ศาสตราถล่มหล้า',
+    label: 'IMPERIAL BARRAGE',
+    type: 'ATTACK',
+    castTime: 2.4,
+    cooldown: 19,
+    firstCastDelay: 7,
+    interruptible: false,
+    range: 16,
+    target: { type: 'ALL_HEROES' },
+    laneBarrage: { interval: 0.15, variants: 4 },
+    effects: [{ type: 'DAMAGE', mul: 1.1, area: 'ALL_ENEMIES', center: 'SELF', damageType: 'PHYSICAL' }],
+    conditions: [{ type: 'ENEMY_WITHIN', range: 16 }],
+    // 15 steps after the first impact, then recall the weapons and reopen the small gates.
+    recovery: 3.25,
+    interruptRecovery: 1,
+  },
   treasury_rain: {
     id: 'treasury_rain',
     name: 'พิพากษาพันศาสตรา',
@@ -79,7 +97,7 @@ function emperor(tier: Raid): MonsterDefinition {
       targetThinkInterval: 0.3,
       hitReactionDuration: 0.1,
       minHitReactionInterval: 3,
-      collisionRadius: 0.65,
+      collisionRadius: 0.45,
       minComfortableRange: 0,
       bodyBlock: true,
     },
@@ -88,7 +106,7 @@ function emperor(tier: Raid): MonsterDefinition {
       movement: 'RANGED_HOLD',
       maxRetreatSteps: 0,
       holdArena: { leash: 0, returnAfter: 0 },
-      skillPriority: ['treasury_rain', 'royal_lance'],
+      skillPriority: ['imperial_barrage', 'treasury_rain', 'royal_lance'],
     },
     // Direct contact at the end of the windup. Flying weapons are rendered separately from the ground seal.
     attack: {
@@ -100,7 +118,7 @@ function emperor(tier: Raid): MonsterDefinition {
       event: 'DAMAGE',
       hitTolerance: 0.5,
     },
-    skills: ['royal_lance', 'treasury_rain'],
+    skills: ['royal_lance', 'treasury_rain', 'imperial_barrage'],
     animation: { clips: {} },
     phases: [
       {
@@ -110,7 +128,7 @@ function emperor(tier: Raid): MonsterDefinition {
         transition: 2.25,
         holdDuringTransition: true,
         interruptSelf: true,
-        cooldownOverride: { royal_lance: 7, treasury_rain: 12 },
+        cooldownOverride: { royal_lance: 7, treasury_rain: 12, imperial_barrage: 15 },
       },
     ],
   };
@@ -118,7 +136,8 @@ function emperor(tier: Raid): MonsterDefinition {
 export const REGULUS_MONSTERS = Object.fromEntries(RAIDS.map((t) => [monsterId(t), emperor(t)]));
 export function raidStage(tier: Raid): StageDef {
   const enemy = monsterId(tier);
-  const steps = [0, 2];
+  // The two floating-throne anchors stand on the middle lane. No throne or stairs occupy the grid.
+  const anchors = [2, 4];
   return {
     floor: 0,
     id: enemy,
@@ -127,8 +146,8 @@ export function raidStage(tier: Raid): StageDef {
     rulePreset: 'arena',
     timeLimit: 180,
     background: 'regulus',
-    enemies: steps.map(r => ({ enemy, r, c: 1 })),
-    waveDefs: [{ spawns: steps.map(depth => ({ monsterId: enemy, formationSlot: { depth, lane: 1 } })) }],
+    enemies: anchors.map(r => ({ enemy, r, c: 1 })),
+    waveDefs: [{ spawns: anchors.map(depth => ({ monsterId: enemy, formationSlot: { depth, lane: 1 } })) }],
     special: {
       kind: 'BOSS_DUEL',
       twinSeals: true,

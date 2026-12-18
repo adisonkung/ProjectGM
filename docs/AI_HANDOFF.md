@@ -1,5 +1,11 @@
 # Current Development State
 
+## Regulus vault · Codex · 2026-12-18
+
+Branch `wip/codex-regulus-skyvault` builds on confirmed `origin/wip/codex-regulus-twin-seals` at `4a5ad40dcb4052aa4b5ab62b13a96a47f2e75d11`. Pending review. [Desktop captures and 120 AUTO runs](reviews/regulus-vault/README.md).
+
+The closed treasure vault has a floating throne and two ground seals at depths 2 and 4. Basic attacks launch a weapon out of its gate and recall it. Imperial Barrage combines the gates and locks the busiest lane, breaking ties with battle RNG. The engine checks current occupants as each weapon lands, at most one hit per hero. A released barrage survives the loss of one seal and ends on phase change or death. Weapon variants use visual RNG. Total HP and loot are unchanged. App and spec typechecks, 1,429 tests and production build passed. Desktop Normal reached victory and awarded one weekly clear.
+
 ## Regulus twin seals · Codex · 2026-12-18
 
 Branch `wip/codex-regulus-twin-seals` builds on confirmed `origin/fix/regulus-arena` at `a5e64772e4399b615ddd2dfce7eae5c353997c8a`. Pending review. [Desktop captures and AUTO results](reviews/regulus-twin-seals/README.md).

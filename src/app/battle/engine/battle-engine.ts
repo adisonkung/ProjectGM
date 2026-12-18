@@ -44,6 +44,12 @@ export type BattleResult = 'win' | 'lose' | 'timeout';
 
 type DamageOrigin = { kind: 'dot'; name: string } | { kind: 'reflect' | 'soulLink' };
 
+export interface LaneBarrage {
+  lane: number;
+  interval: number;
+  weapons: number[];
+}
+
 export type BattleEvent =
   | FieldLifecycleEvent
   | { type: 'attack'; src: number; dst: number }
@@ -98,6 +104,7 @@ export type BattleEvent =
       type: 'castStart'; src: number; skill: string; label: string; castTime: number; interruptible: boolean; dst?: number;
       /** no cast bar (e.g. Mist Form: the caster turns to mist instead) */
       hidden?: boolean;
+      barrage?: LaneBarrage;
       /** Break Gauge size of a non-interruptible but breakable cast */
       breakRequired?: number;
     }
@@ -105,6 +112,7 @@ export type BattleEvent =
   | { type: 'castProgress'; src: number; skill: string; pct: number }
   /** Event-owned fixed ground warnings/releases; no sprite-frame gameplay checks. */
   | { type: 'monsterGround'; src: number; skill: string; cells: Cell[]; fx: string; durationMs?: number; warning?: boolean; followTarget?: number; retainOnActivate?: boolean; replace?: boolean; flip?: boolean; loop?: boolean }
+  | { type: 'barrageImpact'; src: number; cell: Cell; targets: number[] }
   | { type: 'monsterBeam'; src: number; skill: string; lane: number; fx: string; emitterFx: string; durationMs: number }
   /** SKILL_ACTIVATED: the cast reached its activation point (effects applied now). */
   | { type: 'skillActivated'; src: number; skill: string; name: string; targets: number[] }
@@ -1605,6 +1613,20 @@ export class BattleEngine {
     u.casting = { def, left: def.castTime, target: target?.id ?? null, token, nextProgress: CAST_PROGRESS_STEP, breakDamage: 0 };
     if (!isPlayerUnit(u) && canStopCast(def)) this.metrics.interruptOpportunities++;
     if (u.monster) this.metrics.cast(def.id, 'started');
+    let barrage: LaneBarrage | undefined;
+    if (mdef?.laneBarrage) {
+      const counts = Array<number>(LANES).fill(0);
+      for (const hero of this.units) {
+        if (isPlayerUnit(hero) && this.isValidTarget(u, hero)) counts[hero.pos.r]++;
+      }
+      const max = Math.max(...counts);
+      const tied = counts.map((_, i) => i).filter(i => counts[i] === max);
+      const lane = tied.length === 1 ? tied[0] : tied[Math.floor(this.rng() * tied.length)];
+      const { interval, variants } = mdef.laneBarrage;
+      u.casting.groundCells = Array.from({ length: BOARD_COLS }, (_, i) => ({ r: lane, c: BOARD_COLS - 1 - i }));
+      // Cosmetic rolls never change damage or AI randomness.
+      barrage = { lane, interval, weapons: u.casting.groundCells.map(() => Math.floor(this.visualRng() * variants)) };
+    }
     if (mdef?.groundTargets) {
       u.casting.groundCells = [];
       const pattern = mdef.groundTargets;
@@ -1642,7 +1664,7 @@ export class BattleEngine {
     this.events.push({
       type: 'castStart', src: u.id, skill: def.name, label: def.label,
       castTime: def.castTime, interruptible: def.interruptible, ...(target ? { dst: target.id } : {}),
-      ...(hidden ? { hidden } : {}), ...(mdef?.breakRequired ? { breakRequired: mdef.breakRequired } : {}),
+      ...(barrage ? { barrage } : {}), ...(hidden ? { hidden } : {}), ...(mdef?.breakRequired ? { breakRequired: mdef.breakRequired } : {}),
     });
     // cast FX starts early so its activation frame lands exactly on SKILL_ACTIVATE
     const md = u.monster ? this.monsterDefs[u.monster.definitionId] : undefined;
@@ -1758,6 +1780,32 @@ export class BattleEngine {
           const single = eff.area === 'SINGLE';
           if (eff.center === 'TARGET' && !aim && !multiAim && !def.groundTargets && !def.laneSweep) {
             hits = [];
+            break;
+          }
+          if (def.laneBarrage) {
+            const { interval } = def.laneBarrage;
+            const wave = this.flow.waveIndex;
+            const phase = u.monster?.phaseIndex;
+            const struck = new Set<number>();
+            // A released barrage belongs to the throne. Breaking one seal hands it to the other.
+            const impact = (cell: Cell) => {
+              const source = this.sealCaster ?? u;
+              if (this.result || !source.alive || this.flow.waveIndex !== wave || source.monster?.phaseIndex !== phase) return;
+              const targets: number[] = [];
+              for (const t of this.units) {
+                if (struck.has(t.id) || !this.isValidTarget(source, t) || !occupiesCell(t, cell)) continue;
+                struck.add(t.id);
+                targets.push(t.id);
+                const res = DamageResolver.resolve({ attacker: source, target: t, multiplier: eff.mul,
+                  damageType: eff.damageType ?? 'PHYSICAL', sourceId: def.id });
+                this.applyDamage(t, res.amount, false, false, source);
+              }
+              this.events.push({ type: 'barrageImpact', src: source.id, cell, targets });
+            };
+            groundCells?.forEach((cell, i) => {
+              if (i === 0) impact(cell);
+              else this.pending.push({ at: this.time + i * interval, fn: () => impact(cell) });
+            });
             break;
           }
           if (def.laneSweep) {
@@ -2523,7 +2571,7 @@ export class BattleEngine {
     return this.grid.isReserved(cell) || this.units.some(b => b !== owner && b.alive && b.bodyBlock && b.footprint && occupiesCell(b,cell));
   }
 
-  // Both stair seals are real targets. Only one drives the emperor's attacks and cast gauge.
+  // Both throne seals are real targets. Only one drives the emperor's attacks and cast gauge.
   private sealCaster?: BattleUnit;
 
   private shatterSeal(seal: BattleUnit): void {
@@ -2547,6 +2595,11 @@ export class BattleEngine {
     if (seal !== this.sealCaster) return;
     this.cancelCast(seal, 'phase');
     state.attackToken++;
+    if (state.state === 'RECOVERING') {
+      peer.monster!.state = 'RECOVERING';
+      peer.monster!.recoverTimer = state.recoverTimer;
+      peer.monster!.stateTime = state.stateTime;
+    }
     state.state = 'SEARCHING';
     state.stateTime = 0;
     state.animationState = 'idle';
