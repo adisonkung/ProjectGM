@@ -1,6 +1,7 @@
 @let d = tier();
 <section class="vault" aria-labelledby="raid-title">
   <div class="scenery" aria-hidden="true">
+    <div class="emperor"><span class="gaze"></span></div>
     @for (e of embers; track $index) {
       <i [style.left.%]="e.x" [style.bottom.%]="e.y" [style.animation-delay.s]="e.delay"></i>
     }

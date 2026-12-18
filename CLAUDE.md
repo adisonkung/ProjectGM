@@ -1,5 +1,11 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 
+## Regulus · Front-facing portrait · Codex · 2026-12-19
+
+Branch `feature/regulus-emperor-portrait` continues confirmed `origin/feature/regulus-lobby` at `eb54a640f43909dea035735e7ba7eb1dac19f6a4`. [Character reference and desktop comparison](docs/reviews/regulus-portrait/README.md). Pending visual review.
+
+The desktop lobby now loads a separate square portrait with a soft glow on the crown and eyes. All effects respect reduced motion. Combat still uses the original cut-in. Production build, both typechecks, 1,432 tests and desktop spot checks passed, including switching to Nightmare and opening and dismissing the boss guide.
+
 ## Artifact dungeon lobby · Codex · 2026-12-19
 
 Branch `feature/regulus-lobby` continues confirmed `origin/wip/codex-regulus-skyvault` at `e483e2f712e4f8ad06d12e9084b077638d308420`. [Desktop comparison and states](docs/reviews/regulus-lobby/index.html). Pending visual review.

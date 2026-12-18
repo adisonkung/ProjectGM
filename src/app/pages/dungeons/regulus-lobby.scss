@@ -19,18 +19,13 @@
 }
 .scenery {
   position: absolute; inset: 0; overflow: hidden; z-index: -1;
-  background: #100b0c url('/regulus/hall.webp') right center / cover;
-  &::before, &::after { content: ''; position: absolute; inset: 0; }
-  &::before {
-    top: 7%; transform: scaleX(-1);
-    background: url('/regulus/cutin.webp') calc(100% + max(0px, 65vh - 25vw)) top / auto 100% no-repeat;
-    mask-image: linear-gradient(to right, transparent 26%, #000 56%), linear-gradient(transparent, #000 8%);
-    mask-composite: intersect;
-  }
+  background: linear-gradient(#10050971, #10050999), #100b0c url('/regulus/hall.webp') right center / cover;
   &::after {
+    content: ''; position: absolute; inset: 0;
     background:
-      linear-gradient(#0c080bf5, #120807c9 7%, transparent 18%, transparent 36%, #10060ba8 62%, #0b070bee 96%),
-      linear-gradient(90deg, #24071f1c, transparent 36%, #1d080850 52%, #12090b92 80%, #0e070c8a);
+      linear-gradient(#0c080bf2, #140a0e80 7%, transparent 18%, transparent 48%, #0b070be0 97%),
+      radial-gradient(ellipse 44% 48% at 11% 86%, #0a0309f5 12%, #1505099e 58%, transparent),
+      linear-gradient(90deg, transparent 40%, #17080b4a 54%, #0e070ca1 82%);
   }
   i {
     position: absolute; z-index: 1; opacity: 0; width: 3px; height: 5px;
@@ -38,6 +33,33 @@
     animation: float 6s linear infinite;
   }
 }
+// The coronet and iris highlights are fixed to the square art, independent of the viewport.
+.emperor {
+  position: absolute; top: max(64px, 7%); left: max(27%, 50% - 425px);
+  transform: translateX(-50%); width: min(63vw, 91vh); aspect-ratio: 1;
+  background: url('/regulus/emperor.webp') center / contain no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 87%, transparent),
+    linear-gradient(transparent, #000 5%, #000 80%, transparent);
+  mask-composite: intersect;
+  &::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 11% 10% at 50% 11%, #ff5418a6, transparent),
+      radial-gradient(ellipse 17% 23% at 15% 40%, #ff500e7d, transparent),
+      radial-gradient(ellipse 17% 23% at 85% 40%, #ff500e7d, transparent);
+    mix-blend-mode: screen;
+    animation: corona 4.8s ease-in-out infinite alternate;
+  }
+}
+.gaze {
+  position: absolute; left: 39%; top: 26%; width: 23%; height: 7.5%;
+  background:
+    radial-gradient(ellipse 23% 37% at 24.5% 52%, #ffb15f, #ff0b2baf 30%, transparent),
+    radial-gradient(ellipse 23% 37% at 77.5% 39%, #ffb15f, #ff0b2baf 30%, transparent);
+  mix-blend-mode: screen;
+  animation: corona 2.4s ease-in-out infinite alternate;
+}
+@keyframes corona { from { opacity: .16; } to { opacity: .82; } }
 @keyframes float {
   0% { transform: translate(0, 60px) rotate(20deg); }
   25% { opacity: .84; }
@@ -90,5 +112,5 @@ a, button {
   svg { width: 1.3em; stroke: var(--vault-gold); stroke-width: 1.6; stroke-linejoin: round; fill: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scenery i { animation: none; }
+  .scenery i, .gaze, .emperor::before { animation: none; opacity: 0; }
 }
