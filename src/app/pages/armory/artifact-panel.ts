@@ -1,4 +1,5 @@
 import { RouterLink } from '@angular/router';
+import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { combatModifiers } from '../../core/rules/progression';
 import { heroStats } from '../../core/rules/stats';
 import { STAT_CAPS } from '../../core/data/equipment';
@@ -35,7 +36,7 @@ import {
 import { changeRelic, emptyVault, fusionTier } from '../../core/rules/artifacts';
 @Component({
   selector: 'app-artifact-panel',
-  imports: [RouterLink],
+  imports: [RouterLink, HeroStarsComponent],
   templateUrl: './artifact-panel.html',
   styleUrl: './artifact-panel.scss',
 })

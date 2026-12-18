@@ -1,5 +1,11 @@
 # Current Development State
 
+## Premium hero detail and artifact reliquary · Claude · 2026-12-18
+
+Branch `wip/claude-premium-hero-artifact` starts from confirmed `origin/master` at `2c9e373b987b71521b3a89b8be9b63f0ea07ab77`. [Before and after at 1440×900 and 1280×720](reviews/premium-hero-artifact/README.md). Pending visual review.
+
+Desktop restyle only, in Gilded Ember tokens. The hero detail folio and the artifact dialog share an engraved gold double edge with filigree corners (`g.filigree`, `g.engraved` in `shared/_gilded.scss`). The hero page adds a centred name plate over the gilded divider with one foil sheen on load, gold stat roundels with Cinzel numerals, and a tab spine (`hero-detail-premium.scss`, second style URL). The reliquary adds a ring medallion header, currency plates, capsule controls with a burgundy primary action, an engraved ring around the selected relic, the shared star art and gold pity bars. Fixes overlapping inventory cards with `grid-auto-rows: max-content`. Relic hues and tier rims, data, saves and gameplay are unchanged. App and spec typechecks, the 13 affected specs and the production build passed (initial bundle 984.49 kB).
+
 ## Regulus · Front-facing portrait · Codex · 2026-12-19
 
 Branch `feature/regulus-emperor-portrait` continues confirmed `origin/feature/regulus-lobby` at `eb54a640f43909dea035735e7ba7eb1dac19f6a4`. [Character reference and desktop comparison](reviews/regulus-portrait/README.md). Pending visual review.

@@ -1,5 +1,11 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 
+## Premium hero detail and artifact reliquary · Claude · 2026-12-18
+
+Branch `wip/claude-premium-hero-artifact` from `origin/master` 2c9e373b. [Before and after](docs/reviews/premium-hero-artifact/README.md). Pending visual review.
+
+User asked for a more luxurious hero detail page and artifact screen. Both now share an engraved gold double edge with filigree corners from `shared/_gilded.scss` (`filigree()` background layers, `engraved` mixin). Hero detail: centred name plate over `ui/gilded/divider.webp`, one foil sheen on load, stat roundels with Cinzel numerals, fading hairlines, burgundy ultimate card, tab spine, ringed roster faces. These rules are in `hero-detail-premium.scss` (second style URL, budget). Artifact panel: ring medallion header, currency plates, gold capsule controls and burgundy primary, engraved track for vault/fusion, an engraved ring around the selected relic, `app-hero-stars` for its grade, divider plaque for the passive, gold pity bars. Inventory cards no longer overlap (`grid-auto-rows: max-content`). Relic hues and tier rims stay. Desktop only; no data, save or gameplay changes.
+
 ## Regulus · Front-facing portrait · Codex · 2026-12-19
 
 Branch `feature/regulus-emperor-portrait` continues confirmed `origin/feature/regulus-lobby` at `eb54a640f43909dea035735e7ba7eb1dac19f6a4`. [Character reference and desktop comparison](docs/reviews/regulus-portrait/README.md). Pending visual review.

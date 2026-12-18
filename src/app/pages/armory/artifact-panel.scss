@@ -1,28 +1,32 @@
 @use 'sass:list';
+@use '../../shared/gilded' as g;
+// Artifact reliquary — Gilded Ember premium pass (user 2026-12-18). Warm ink lacquer, engraved gold double edge,
+// filigree corners, burgundy lacquer for the primary action. Relic hues (palettes below) and the star-tier rims
+// of the inventory cards stay as they were: they identify the item, not the chrome.
 dialog {
-  --gold: #f6cf85;
-  --edge: #b5975d75;
+  --gold: #{g.$gold-bright};
+  --edge: rgba(230, 200, 138, .3);
   --gap: clamp(8px, 1.3vh, 14px);
-  color: #fff3da;
+  color: g.$text;
   background:
-    linear-gradient(110deg, #1d1919fa, #151418fc),
+    radial-gradient(ellipse 55% 35% at 50% 0%, rgba(142, 42, 47, .2), rgba(142, 42, 47, 0) 70%),
+    linear-gradient(160deg, rgba(32, 21, 15, .97), rgba(15, 11, 9, .985) 60%),
     url('/ui/armory-hall.jpg') center/cover;
   margin: auto;
   padding: 0;
   width: min(1180px, 94vw);
   max-height: 94vh;
-  border: 1px solid #c39a61;
-  border-radius: 12px;
-  box-shadow:
-    0 0 0 4px #191419,
-    0 0 0 5px #8e7049,
-    0 24px 70px #000b;
+  border: 0;
+  border-radius: 4px;
+  @include g.engraved(.8);
   font: inherit;
   font-size: clamp(14px, 1.15vw, 16px);
   line-height: 1.45;
+  // filigree corners above every child surface
+  &::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5; background: g.filigree(6px, 54px); }
 }
 dialog::backdrop {
-  background: #08060be0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(30, 20, 14, .82), rgba(8, 6, 5, .94));
 }
 header,
 nav,
@@ -37,15 +41,52 @@ footer,
   gap: var(--gap);
 }
 header {
-  padding: 10px 22px;
-  background: linear-gradient(110deg, #521c20, #251a1d 39%, #17161a);
-  border-bottom: 1px solid var(--edge);
-  gap: 22px;
+  padding: 12px 30px 12px 34px;
+  gap: 18px;
+  background:
+    linear-gradient(90deg, rgba(142, 42, 47, .5), rgba(74, 28, 26, .3) 36%, rgba(15, 11, 9, 0) 72%),
+    linear-gradient(180deg, rgba(255, 236, 200, .07), rgba(255, 236, 200, 0));
+  box-shadow: inset 0 -1px 0 rgba(230, 200, 138, .42), 0 1px 0 rgba(15, 11, 9, .9);
+}
+header h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  @include g.foil;
+  background-image: linear-gradient(180deg, #fffbef 0%, #f6e2ae 38%, #d8b06a 70%, #f3dca4 100%);
+  font-weight: 700;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .7));
+  // a gold ring medallion with the four-point sparkle
+  &::before {
+    content: '';
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background:
+      url('/ui/gilded/sparkle.webp') center / 74% no-repeat,
+      radial-gradient(circle, #3a2416 0 58%, rgba(58, 36, 22, 0) 60%),
+      g.$gold-ring;
+    box-shadow: 0 0 14px rgba(243, 220, 164, .35);
+  }
 }
 .hero {
   margin-right: auto;
-  border-left: 1px solid var(--edge);
-  padding-left: 20px;
+  padding-left: 18px;
+  color: g.$text-body;
+  background: linear-gradient(180deg, rgba(230, 200, 138, 0), rgba(230, 200, 138, .55), rgba(230, 200, 138, 0)) left / 1px 100% no-repeat;
+}
+.purse {
+  padding: 4px 14px;
+  border-radius: 999px;
+  color: g.$text-2;
+  background: rgba(15, 11, 9, .55);
+  box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .28), inset 0 1px 0 rgba(255, 241, 207, .08);
+  b {
+    margin-left: 4px;
+    font: 600 1.08em g.$font-label;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
 }
 h2,
 h3,
@@ -55,7 +96,7 @@ p {
 h2,
 h3 {
   font-size: clamp(21px, 1.85vw, 28px);
-  color: #ffe6b1;
+  color: g.$gold-pale;
   text-shadow: 0 2px 4px #000;
 }
 b,
@@ -63,9 +104,6 @@ strong,
 .display p,
 [role='status'] {
   color: var(--gold);
-}
-strong {
-  letter-spacing: 2px;
 }
 main {
   min-height: min(680px, calc(92vh - 70px));
@@ -78,66 +116,110 @@ article {
   flex-direction: column;
   gap: var(--gap);
   min-width: 0;
-  padding: clamp(12px, 1.5vw, 22px);
+  padding: clamp(14px, 1.6vw, 24px);
 }
 section {
-  border-right: 1px solid var(--edge);
-  background: #110e123d;
+  background: linear-gradient(180deg, rgba(15, 11, 9, .45), rgba(15, 11, 9, .2));
+  box-shadow: inset -1px 0 0 rgba(230, 200, 138, .28);
 }
 article {
   justify-content: center;
-  border-bottom-right-radius: 12px;
+  border-bottom-right-radius: 4px;
 }
+// ---------------------------------------------------------------- controls: gold glass capsules, burgundy lacquer primary
 button,
 select,
 .socket {
   font: inherit;
-  color: inherit;
+  color: g.$gold-pale;
   cursor: pointer;
   line-height: 1.45;
-  padding: 7px 10px;
-  border-radius: 6px;
-  background: linear-gradient(#373133, #201e22);
-  border: 1px solid #9e8457;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 236, 200, .14), rgba(255, 236, 200, 0) 70%),
+    rgba(24, 18, 13, .84);
   box-shadow:
-    inset 0 1px #ffffff16,
-    0 2px 3px #0004;
+    0 0 0 1px rgba(230, 200, 138, .55),
+    inset 0 1px 0 rgba(255, 241, 207, .18),
+    0 3px 8px rgba(0, 0, 0, .35);
   transition:
-    box-shadow 0.18s,
-    border-color 0.18s;
+    box-shadow .18s,
+    filter .18s;
 }
 button:disabled {
-  opacity: 0.5;
+  opacity: .5;
   cursor: default;
 }
 button:focus-visible,
 select:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 1px;
+  outline: 2px solid g.$gold-pale;
+  outline-offset: 2px;
 }
 button:enabled:hover,
 .sel {
-  border-color: #ffdb88;
   box-shadow:
-    0 0 9px #ecae485c,
-    inset 0 0 15px #ffd16735;
+    0 0 0 1px g.$gold-bright,
+    0 0 14px rgba(243, 220, 164, .3),
+    inset 0 1px 0 rgba(255, 241, 207, .3);
 }
 .red {
-  background: linear-gradient(#9f3433, #611421);
-  border-color: #d6a45e;
+  color: #fff8e6;
+  font-weight: 600;
+  text-shadow: 0 1px 2px #3a0d10;
+  background: linear-gradient(180deg, #ad3c3f, #7c2027 52%, #5a141b);
+  box-shadow:
+    0 0 0 1px #d8b06a,
+    0 0 0 3px rgba(142, 42, 47, .28),
+    inset 0 1px 0 rgba(255, 220, 200, .4),
+    inset 0 -2px 4px rgba(0, 0, 0, .35),
+    0 6px 16px rgba(90, 20, 27, .45);
+  &:enabled:hover {
+    box-shadow:
+      0 0 0 1px g.$gold-bright,
+      0 0 0 4px rgba(142, 42, 47, .35),
+      0 0 18px rgba(243, 160, 120, .35),
+      inset 0 1px 0 rgba(255, 220, 200, .45);
+  }
+}
+.close {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
 }
 nav > * {
   flex: 1;
   white-space: nowrap;
   min-width: 0;
 }
+// vault / fusion switch: one engraved track, the chosen side in burgundy lacquer
+.modes {
+  gap: 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(15, 11, 9, .62);
+  box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .32), inset 0 2px 6px rgba(0, 0, 0, .5);
+  button:not(.red) {
+    color: g.$text-2;
+    background: none;
+    box-shadow: none;
+    &:hover {
+      color: g.$gold-pale;
+    }
+  }
+}
 small,
 footer,
 .filters,
 .wishes,
 .compare {
-  font-size: 0.88em;
-  color: #d6c6ad;
+  font-size: .88em;
+  color: g.$text-2;
 }
 footer {
   justify-content: space-between;
@@ -145,28 +227,38 @@ footer {
 }
 .filters button,
 .filters select {
-  border-radius: 20px;
-  padding: 4px 13px;
+  padding: 4px 14px;
 }
 .filters select {
   margin-left: auto;
+  appearance: none;
+  padding-right: 32px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e6c88a' stroke-width='1.4'/%3E%3C/svg%3E") right 13px center / 10px 6px no-repeat,
+    rgba(24, 18, 13, .84);
 }
 option {
-  background: #211d21;
-  color: #fff2d8;
+  background: #1e140e;
+  color: g.$text;
 }
 .filters [aria-pressed='true'] {
-  background: linear-gradient(#fff4d6, #ddbd85);
-  color: #261910;
+  color: #3a2508;
+  font-weight: 600;
+  background: linear-gradient(180deg, #fffbef, #f3dca4 40%, #d8b06a);
+  box-shadow: 0 0 0 1px g.$gold-deep, 0 0 12px rgba(243, 220, 164, .35), inset 0 1px 0 #fff;
 }
+// ---------------------------------------------------------------- inventory cards (tier rim + relic lustre)
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  // rows follow the cards' aspect ratio (auto rows collapsed and the cards overlapped, 2026-12-18)
+  grid-auto-rows: max-content;
   align-content: start;
-  gap: 10px;
+  gap: 12px;
   overflow-y: auto;
-  scrollbar-color: #87653b transparent;
-  padding: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(230, 200, 138, .45) transparent;
+  padding: 6px;
   flex: 1 1 0;
   min-height: 240px;
 }
@@ -176,9 +268,10 @@ option {
 .tile {
   --rim: #7dacdc;
   position: relative;
-  aspect-ratio: 0.85;
+  aspect-ratio: .85;
   padding: 0;
-  border-color: var(--rim);
+  border: 1px solid var(--rim);
+  border-radius: 8px;
   overflow: hidden;
 }
 .tile[data-stars='4'] {
@@ -189,15 +282,15 @@ option {
 }
 .tile.sel,
 .families .sel {
-  outline: 2px solid #ffdf85;
-  outline-offset: 1px;
+  outline: 2px solid g.$gold-bright;
+  outline-offset: 2px;
 }
 .tile img {
   position: absolute;
-  top: 4%;
-  left: 6%;
-  width: 88%;
-  height: 66%;
+  top: 6%;
+  left: 8%;
+  width: 84%;
+  height: 62%;
   object-fit: contain;
 }
 .tile b,
@@ -205,34 +298,46 @@ option {
 .tile span,
 .tile em {
   position: absolute;
-  top: 2px;
-  right: 4px;
   text-shadow: 0 1px 3px black;
-  background: #120f17bf;
+}
+// level: a small gold-edged lozenge in the top corner
+.tile b {
+  top: 0;
+  right: 0;
+  padding: 1px 8px 2px 9px;
+  border-bottom-left-radius: 8px;
+  font: 600 .9em g.$font-label;
+  color: g.$gold-pale;
+  background: linear-gradient(180deg, rgba(58, 36, 22, .92), rgba(20, 14, 10, .92));
+  box-shadow: inset 1px -1px 0 rgba(230, 200, 138, .55);
 }
 .tile small {
-  left: 3px;
-  right: auto;
-  color: white;
+  top: 3px;
+  left: 6px;
+  color: #fff;
 }
+// name plate: stars over the stat line on a dark gradient
 .tile span,
 .tile em {
-  top: auto;
   left: 0;
   right: 0;
   line-height: 1.4;
-  font-size: clamp(11px, 0.95vw, 14px);
+  font-size: clamp(11px, .95vw, 14px);
 }
 .tile span {
-  bottom: max(16px, 15%);
-  color: #ffcf6a;
-  background: none;
+  bottom: max(18px, 16%);
+  z-index: 1;
+  color: #ffd27a;
+  letter-spacing: 1px;
 }
 .tile em {
   bottom: 0;
+  padding: 18% 4px 4px;
   font-style: normal;
-  color: #fff1d4;
+  color: g.$text;
+  background: linear-gradient(180deg, rgba(15, 11, 9, 0), rgba(15, 11, 9, .82) 45%, rgba(15, 11, 9, .94));
 }
+// ---------------------------------------------------------------- selected relic: reliquary display
 .display {
   gap: 5%;
 }
@@ -250,7 +355,18 @@ option {
   position: absolute;
   inset: 0;
   background: url('/ui/armory/celestial-seal.webp') center/contain no-repeat;
-  opacity: 0.48;
+  opacity: .48;
+}
+// an engraved gold ring (dashed band + four diamond studs) around the relic
+.seal > i {
+  position: absolute;
+  z-index: -1;
+  inset: -4% 4%;
+  aspect-ratio: 1;
+  margin: auto;
+  max-height: 104%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23e6c88a'%3E%3Ccircle cx='100' cy='100' r='97' stroke-opacity='.55'/%3E%3Ccircle cx='100' cy='100' r='91' stroke-dasharray='1 5' stroke-opacity='.75'/%3E%3Ccircle cx='100' cy='100' r='70' stroke-opacity='.22'/%3E%3C/g%3E%3Cpath d='M100 0l3 6-3 6-3-6zM100 188l3 6-3 6-3-6zM0 100l6-3 6 3-6 3zM188 100l6-3 6 3-6 3z' fill='%23f3dca4'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(243, 220, 164, .35));
 }
 // Feather the outer glow where the art meets the edge of the source tile.
 .seal img,
@@ -267,38 +383,88 @@ button[data-kind] img {
   object-fit: contain;
   filter: drop-shadow(0 3px 5px #0a0607);
 }
-.display p {
-  font-size: 1.35em;
-  margin-top: 10px;
+.display h3 {
+  @include g.foil;
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .8));
 }
+.grade {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  app-hero-stars {
+    --hero-star-size: 26px;
+  }
+  .lv {
+    padding: 1px 10px;
+    border-radius: 999px;
+    font: 600 .95em g.$font-label;
+    color: g.$gold-pale;
+    box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .55);
+    background: rgba(15, 11, 9, .55);
+  }
+}
+.display p {
+  font: 600 1.35em g.$font-label;
+  margin-top: 10px;
+  letter-spacing: .02em;
+}
+// passive: an inscribed plaque under the gilded divider
 .passive {
-  border-block: 1px solid var(--edge);
-  padding: 10px 14px;
-  background: linear-gradient(100deg, #b5914c15, transparent);
+  position: relative;
+  margin-top: 10px;
+  padding: 16px 18px 12px;
+  border-radius: 3px;
+  background: linear-gradient(105deg, rgba(181, 145, 76, .12), rgba(15, 11, 9, .35));
+  box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .26), inset 0 1px 0 rgba(255, 241, 207, .14);
   line-height: 1.6;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -16px;
+    width: 72%;
+    height: 30px;
+    translate: -50% 0;
+    background: url('/ui/gilded/divider.webp') center / 100% auto no-repeat;
+    pointer-events: none;
+  }
+  > b {
+    color: g.$gold-pale;
+    font-size: 1.08em;
+  }
 }
 .passive span {
   float: right;
-  color: #d2c4ae;
-  font-size: 0.9em;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: g.$text-2;
+  font-size: .86em;
+  box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .32);
 }
 .compare {
   flex-wrap: wrap;
-  background: #0e0d116b;
-  padding: 9px 12px;
-  border-radius: 6px;
-  color: #fff1d4;
+  padding: 9px 14px;
+  border-radius: 3px;
+  color: g.$text;
+  background: linear-gradient(90deg, rgba(230, 200, 138, .5), rgba(230, 200, 138, .5)) left / 2px 100% no-repeat, rgba(15, 11, 9, .5);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .compare small {
   margin-right: auto;
   font-size: inherit;
 }
 .compare b {
-  color: #92dfba;
+  color: #b9d6a2;
 }
 .compare .loss {
-  color: #ff9084;
+  color: #f0a28f;
 }
+// ---------------------------------------------------------------- fusion
 .wishes > * {
   flex: 1;
   padding: 5px;
@@ -317,8 +483,11 @@ button[data-kind] img {
   height: clamp(44px, 7vh, 70px);
 }
 .socket {
-  border: 1px dashed var(--edge);
-  background: #100e1180;
+  border: 1px dashed rgba(230, 200, 138, .45);
+  border-radius: 8px;
+  color: g.$gold-line;
+  background: radial-gradient(circle, rgba(255, 236, 200, .07), rgba(15, 11, 9, .55) 70%);
+  box-shadow: none;
   cursor: default;
   font-size: 24px;
   line-height: calc(clamp(44px, 7vh, 70px) + 20px);
@@ -328,15 +497,40 @@ button[data-kind] img {
 }
 .pity b {
   float: right;
+  font-family: g.$font-label;
 }
 meter {
   width: 100%;
+  height: 8px;
   display: block;
-  accent-color: #f3c275;
+  margin-top: 4px;
+  appearance: none;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .6);
+  box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .38);
+}
+meter::-webkit-meter-bar {
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .6);
+  box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .38);
+}
+meter::-webkit-meter-optimum-value {
+  border-radius: 4px;
+  background: linear-gradient(90deg, #8c622a, #e0b871 60%, #fff1cf);
+}
+meter::-moz-meter-bar {
+  border-radius: 4px;
+  background: linear-gradient(90deg, #8c622a, #e0b871 60%, #fff1cf);
 }
 .warning {
-  color: #ffbf99;
+  padding: 10px 14px;
+  border-radius: 3px;
+  color: #ffc9b8;
   text-align: center;
+  background: linear-gradient(180deg, rgba(142, 42, 47, .3), rgba(90, 20, 27, .2));
+  box-shadow: inset 0 0 0 1px rgba(216, 176, 106, .45);
 }
 .warning nav {
   margin-top: 8px;
@@ -349,9 +543,10 @@ meter {
   flex: 1;
   display: grid;
   place-items: center;
+  color: g.$text-2;
 }
 .empty:before {
-  opacity: 0.12;
+  opacity: .12;
   inset: 19%;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -359,7 +554,7 @@ meter {
     animation: glow 3.4s ease-in-out infinite alternate;
   }
   [role='status'] {
-    animation: appear 0.24s ease-out;
+    animation: appear .24s ease-out;
   }
 }
 @keyframes glow {
@@ -376,7 +571,7 @@ meter {
 }
 @media (max-height: 800px) {
   header {
-    padding-block: 6px;
+    padding-block: 7px;
   }
   section,
   article {
@@ -391,19 +586,19 @@ meter {
     padding-block: 5px;
   }
   .passive {
-    padding-block: 7px;
+    padding-block: 12px 8px;
   }
 }
 .goal small {
   color: var(--gold);
   font-weight: normal;
   margin-left: 10px;
-  font-size: 0.74em;
+  font-size: .74em;
 }
 .families {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 7px;
+  gap: 8px;
 }
 .families button {
   padding: 3px;
@@ -479,6 +674,7 @@ button[data-kind] {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  border-radius: 8px;
   background:
     linear-gradient(128deg, #fff2, transparent 15% 61%, var(--mist) 83%, transparent 85%),
     radial-gradient(ellipse at 24% 4%, var(--light), transparent 48%),
@@ -517,7 +713,7 @@ button[data-kind] {
 article[data-kind] {
   background:
     radial-gradient(ellipse at 25% 25%, var(--mist), transparent 63%),
-    linear-gradient(138deg, var(--mist), transparent 36% 70%, color-mix(in srgb, var(--aura) 10%, transparent)), #100f18;
+    linear-gradient(138deg, var(--mist), transparent 36% 70%, color-mix(in srgb, var(--aura) 10%, transparent)), #0f0b09;
   .passive {
     background: linear-gradient(105deg, var(--mist), #09081255);
   }

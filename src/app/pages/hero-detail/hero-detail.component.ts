@@ -53,7 +53,7 @@ const SLOT_ICON = SLOT_ICONS;
   selector: 'app-hero-detail',
   imports: [CollectionHeaderComponent, AwakenedStarComponent, HeroStarsComponent, StateEmblemComponent, EquipmentArtComponent, SheetFxComponent, RouterLink, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent],
   templateUrl: './hero-detail.component.html',
-  styleUrl: './hero-detail.component.scss',
+  styleUrls: ['./hero-detail.component.scss', './hero-detail-premium.scss'],
 })
 export class HeroDetailComponent {
   readonly relics = RELICS;

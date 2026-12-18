@@ -1,3 +1,5 @@
+@use 'sass:list';
+@use 'sass:string';
 // Gilded Ember — the approved Eldervane UI direction (2026-11-17).
 // Warm ink + champagne gold + burgundy; one ornament motif (four-point sparkle + gold metal ring).
 // Pages use these tokens/mixins; add a colour here, never per page.
@@ -94,4 +96,24 @@ $gold-ring: conic-gradient(from 200deg, #6e4a1e, #fff8e6, #b98a45, #f3dca4, #6e4
 /** Gold metal ring around a circular image / emblem. */
 @mixin ring($pad: 3px) {
   border-radius: 50%; padding: $pad; box-sizing: border-box; background: $gold-ring;
+}
+
+// ---------------------------------------------------------------- filigree corners (premium frame, 2026-12-18)
+// Engraved double bracket + four-point sparkle, one SVG rotated per corner. Use as background layers on the framed
+// element itself (backgrounds stay put on scroll containers), or on an absolutely positioned overlay.
+@function -corner($deg) {
+  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='rotate(#{$deg} 24 24)'%3E%3Cg fill='none' stroke='%23e6c88a'%3E%3Cpath d='M1.5 46V12Q1.5 1.5 12 1.5H46' stroke-opacity='.9' stroke-width='1.2'/%3E%3Cpath d='M6.5 32V15Q6.5 6.5 15 6.5H32' stroke-opacity='.45'/%3E%3Cpath d='M12 24Q12 12 24 12' stroke-opacity='.3'/%3E%3C/g%3E%3Cpath d='M6 0L7 5L12 6L7 7L6 12L5 7L0 6L5 5Z' fill='%23fff1cf'/%3E%3Ccircle cx='46' cy='1.5' r='1.3' fill='%23e6c88a'/%3E%3Ccircle cx='1.5' cy='46' r='1.3' fill='%23e6c88a'/%3E%3C/g%3E%3C/svg%3E");
+}
+/** Background layers for gold filigree corners; append the element's own background after them. */
+@function filigree($inset: 6px, $size: 46px) {
+  $at: (0: 'left #{$inset} top #{$inset}', 90: 'right #{$inset} top #{$inset}', 180: 'right #{$inset} bottom #{$inset}', 270: 'left #{$inset} bottom #{$inset}');
+  $layers: ();
+  @each $deg, $pos in $at { $layers: list.append($layers, string.unquote('#{-corner($deg)} #{$pos} / #{$size} #{$size} no-repeat'), comma); }
+  @return $layers;
+}
+
+/** Engraved gold double edge for a framed surface (outer metal line, dark gap, soft outer line, inner hairline). */
+@mixin engraved($glow: .55) {
+  box-shadow: 0 0 0 1px rgba(140, 98, 42, .95), 0 0 0 3px rgba(15, 11, 9, .92), 0 0 0 4px rgba(230, 200, 138, .34),
+    inset 0 0 0 1px rgba(243, 220, 164, .16), inset 0 1px 0 rgba(255, 241, 207, .22), 0 18px 48px rgba(0, 0, 0, $glow);
 }

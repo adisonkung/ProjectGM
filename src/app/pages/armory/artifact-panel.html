@@ -3,13 +3,13 @@
   @let current=visible().length ? selected() : null;
   <header>
     <h2>อาร์ติแฟกต์</h2><span class="hero">{{wearer()}}</span>
-    <span>ผงดารา <b>{{v.dust}}</b></span><span>แก่นวัตถุโบราณ <b>{{v.essence}}</b></span>
+    <span class="purse">ผงดารา <b>{{v.dust}}</b></span><span class="purse">แก่นวัตถุโบราณ <b>{{v.essence}}</b></span>
     <button routerLink="/regulus">บอสรายสัปดาห์</button>
-    <button (click)="closed.emit()" aria-label="ปิด">✕</button>
+    <button class="close" (click)="closed.emit()" aria-label="ปิด">✕</button>
   </header>
   <main>
     <section>
-      <nav>
+      <nav class="modes">
         <button [class.red]="!fusion()" (click)="toggle(false)">คลัง · {{visible().length}} / {{list().length}}</button>
         <button [class.red]="fusion()" (click)="toggle(true)">ผสม / หลอมใหม่</button>
       </nav>
@@ -76,11 +76,11 @@
         @let d=defs[a.kind];
         @let equipped=a.id===worn()?.id;
         <div class="display">
-          <div class="seal"><img [src]="art(a)" [alt]="d.name" [class.alive]="a.stars===5"/></div>
+          <div class="seal"><i aria-hidden="true"></i><img [src]="art(a)" [alt]="d.name" [class.alive]="a.stars===5"/></div>
           <div>
             <small>{{d.theme}}{{equipped?' · สวมอยู่':''}}</small>
             <h3>{{d.name}}</h3>
-            <strong>{{'★'.repeat(a.stars)}}　+{{a.level}}</strong>
+            <strong class="grade"><app-hero-stars [count]="a.stars" /><span class="lv">+{{a.level}}</span></strong>
             <p>{{line(a)}}</p>
             @if(a.level<max){<small>ขั้นถัดไป · {{line(upgrade(a))}}</small>}
             @else{<small>เสริมพลังสูงสุดแล้ว</small>}

@@ -1,0 +1,91 @@
+// Hero detail — premium pass (user 2026-12-18: "ให้ดูหรู พรีเมี่ยมขึ้น"). Loaded after hero-detail.component.scss
+// (second styleUrl, production style budget). Gilded Ember tokens only: engraved folio with filigree corners,
+// a centred title plate under the name, Cinzel numerals and fading gold hairlines. One motion moment: the
+// foil sheen across the Latin name on load.
+@use '../../shared/gilded' as g;
+
+$hair: linear-gradient(90deg, rgba(230, 200, 138, 0), rgba(230, 200, 138, .3) 14% 86%, rgba(230, 200, 138, 0));
+$foil: linear-gradient(180deg, #fff8e6 0%, #f3dca4 30%, #c99a52 58%, #8c622a 72%, #e9cc8c 88%, #fff1cf 100%);
+
+// ---------------------------------------------------------------- title plate
+.identity { gap: 10px; }
+.hero-name { align-items: center; text-align: center;
+  .latin { font-size: clamp(40px, 3.7vw, 56px); letter-spacing: .03em; padding: 0 .1em;
+    background: linear-gradient(100deg, rgba(255, 252, 240, 0) 44%, rgba(255, 252, 240, .95) 50%, rgba(255, 252, 240, 0) 56%) 0 0 / 260% 100% no-repeat, $foil;
+    -webkit-background-clip: text; background-clip: text;
+    animation: name-sheen 2.4s cubic-bezier(.3, .6, .2, 1) .4s 1 both; }
+  .th { margin-top: 2px; font-size: 17px; letter-spacing: .12em; color: g.$text-body; }
+  // the gilded divider (line, scrolls and a sparkle) closes the plate
+  &::after { content: ''; display: block; width: min(540px, 100%); height: 38px; margin: 0 auto -8px;
+    background: url('/ui/gilded/divider.webp') center / 100% auto no-repeat; opacity: .95; } }
+@keyframes name-sheen { from { background-position: 100% 0, 0 0; } to { background-position: 0% 0, 0 0; } }
+
+.class-row { padding: 6px 2px; background: $hair top / 100% 1px no-repeat, $hair bottom / 100% 1px no-repeat; }
+.class-name small { letter-spacing: .26em; }
+.chips { justify-content: flex-start; }
+.chip { background: linear-gradient(180deg, rgba(58, 36, 22, .72), rgba(20, 14, 10, .72));
+  box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .32), inset 0 1px 0 rgba(255, 241, 207, .12);
+  &.gold { color: #3a2508; font-weight: 600; background: linear-gradient(180deg, #fffbef, #f3dca4 40%, #d8b06a);
+    box-shadow: 0 0 0 1px g.$gold-deep, 0 0 12px rgba(243, 220, 164, .35), inset 0 1px 0 #fff; } }
+
+.lv-row { font-variant-numeric: lining-nums tabular-nums;
+  .power { display: inline-flex; align-items: baseline; gap: 8px;
+    &::before { content: ''; align-self: center; @include g.spark(12px, g.$gold-bright); filter: drop-shadow(0 0 5px g.$gold-bright); } } }
+.level > .bar { height: 8px; border-radius: 4px; background: linear-gradient(180deg, rgba(0, 0, 0, .7), rgba(30, 20, 14, .7));
+  box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .38), 0 1px 0 rgba(255, 241, 207, .08);
+  > i { border-radius: 4px; background: linear-gradient(90deg, #8c622a, #e0b871 60%, #fff1cf); }
+  .tip { top: -4px; } }
+
+// ---------------------------------------------------------------- folio: engraved edge + filigree corners
+.panel { border: 0; border-radius: 3px; gap: 16px; padding: 22px clamp(16px, 1.8vw, 28px) 20px;
+  background: g.filigree(5px, 46px),
+    radial-gradient(ellipse 80% 38% at 50% 0%, rgba(243, 220, 164, .1), rgba(243, 220, 164, 0) 70%),
+    radial-gradient(ellipse 70% 40% at 50% 100%, rgba(142, 42, 47, .14), rgba(142, 42, 47, 0) 70%),
+    linear-gradient(165deg, rgba(36, 24, 16, .93), rgba(15, 11, 9, .84) 58%, rgba(22, 14, 10, .9));
+  @include g.engraved; }
+
+// section headers: gold-pale title + hairline that fades toward the right, ending in a small spark
+.block > header { position: relative; border-bottom: 0; padding-bottom: 8px;
+  background: linear-gradient(90deg, rgba(230, 200, 138, .6), rgba(230, 200, 138, .18) 55%, rgba(230, 200, 138, 0)) bottom / 100% 1px no-repeat;
+  h2:not(.asc-title) { color: g.$gold-pale; letter-spacing: .03em; text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
+    &::before { filter: drop-shadow(0 0 5px g.$gold-bright); } } }
+
+// stat rows: icons in small gold roundels, Cinzel numerals, hairlines that fade at both ends
+%roundel { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; color: g.$gold-bright;
+  background: radial-gradient(circle at 50% 35%, rgba(255, 236, 200, .16), rgba(24, 18, 13, .9) 70%);
+  box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .5), 0 0 10px rgba(0, 0, 0, .35); }
+.stat-grid > div { height: 46px; border-bottom: 0; background: $hair bottom / 100% 1px no-repeat;
+  app-icon { @extend %roundel; }
+  b { font: 600 19px g.$font-label; font-variant-numeric: lining-nums tabular-nums; color: g.$text; } }
+table { font-variant-numeric: lining-nums tabular-nums;
+  th, td { border-bottom: 0; }
+  tr { background: $hair bottom / 100% 1px no-repeat; }
+  thead th { color: g.$gold-line; letter-spacing: .04em; }
+  tbody th app-icon { @extend %roundel; width: 28px; height: 28px; vertical-align: middle; }
+  .tot { font: 600 19px g.$font-label; color: g.$gold-pale; } }
+
+// skill card: gold top edge; the ultimate carries a burgundy ember
+.skill { border-radius: 3px;
+  background: linear-gradient(180deg, rgba(255, 236, 200, .09), rgba(255, 236, 200, .02)), rgba(20, 14, 10, .5);
+  box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .26), inset 0 1px 0 rgba(255, 241, 207, .45);
+  &.ult { background: radial-gradient(ellipse 70% 90% at 0% 0%, rgba(142, 42, 47, .32), rgba(142, 42, 47, 0) 70%),
+    linear-gradient(180deg, rgba(255, 236, 200, .09), rgba(255, 236, 200, .02)), rgba(20, 14, 10, .5); } }
+
+// ---------------------------------------------------------------- tab spine: a fading gold rail with sparks at both ends
+.tabs { position: relative;
+  &::before, &::after { content: ''; position: absolute; pointer-events: none; }
+  &::before { left: 10px; top: -36px; bottom: -36px; width: 1px;
+    background: linear-gradient(180deg, rgba(230, 200, 138, 0), rgba(230, 200, 138, .55) 18% 82%, rgba(230, 200, 138, 0)); }
+  &::after { left: 4px; top: -44px; @include g.spark(13px, g.$gold-bright); filter: drop-shadow(0 0 6px g.$gold-bright); }
+  button { border-left-color: transparent;
+    &.on { border-left-color: g.$gold-bright; .lbl { color: g.$gold-pale; font-weight: 600; text-shadow: 0 0 12px rgba(243, 220, 164, .45), 0 1px 4px #000; } } } }
+
+// ---------------------------------------------------------------- roster: every face in a thin gold ring
+.mate .face { background: g.$gold-ring; }
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero-name .latin { font-size: 34px; }
+  .hero-name::after { height: 22px; width: min(320px, 96%); }
+  .panel { padding: 14px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-name .latin { animation: none; } }
