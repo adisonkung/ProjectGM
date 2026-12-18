@@ -115,6 +115,7 @@ export class BattleComponent implements OnDestroy {
   readonly volley = signal<Volley|null>(null);
   readonly phaseAt = signal(-100);
   readonly hurtAt = signal(-100);
+  readonly struckSeal = signal<number | null>(null);
   readonly farmId = signal<string | null>(null);
   readonly guardianChoice = signal<string | null>(null);
   readonly reward = signal<RunReward | null>(null);
@@ -204,6 +205,17 @@ export class BattleComponent implements OnDestroy {
   readonly zones = signal<ZoneView[]>([]);
   /** boss bar (BOSS / FINAL_BOSS on the field): name, HP%, phase label, state */
   readonly bossBar = computed(() => {
+    if (this.raid) {
+      const seals = this.views().filter(v => v.seal);
+      if (!seals.length || !seals.some(v => v.alive)) return null;
+      const energy = this.phaseAt() >= 0;
+      const left = seals.filter(v => v.seal!.remaining > 0).length;
+      return {
+        name: seals[0].name, hpPct: Math.max(1, seals.reduce((sum, v) => sum + v.hpPct, 0) / 2),
+        phase: (energy ? 'II · ศิลาพลังงาน ' : 'I · ศิลาทับทิม ') + left + '/2',
+        final: false, sealed: false, broken: seals.some(v => v.broken), enraged: seals.some(v => v.enraged),
+      };
+    }
     const v = this.views().find(x => x.side === 'enemy' && x.alive && x.boss && x.bossRank);
     return v ? { name: v.name, hpPct: v.hpPct, phase: this.bossPhase(), final: v.bossRank === 'FINAL_BOSS', sealed: !!v.untargetable, broken: !!v.broken, enraged: !!v.enraged } : null;
   });
@@ -376,7 +388,7 @@ export class BattleComponent implements OnDestroy {
     const files = battleSpriteFiles([...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())]);
     const sprites = files.map(spriteUrl);
     // the stage art, and every team member's key art (the ultimate cut-in shows it)
-    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
+    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
       ...team.flatMap(u => { const a = heroArt(u.heroId!); return [a?.banner, a?.portrait, ULTIMATE_CUTINS[u.heroId!]?.file, ...(ULTIMATE_CUTINS[u.heroId!]?.layers ?? [])]; })]
       .filter((f): f is string => !!f).map(f => '/' + f).concat(Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
@@ -661,6 +673,7 @@ export class BattleComponent implements OnDestroy {
     this.volley.set(null);
     this.phaseAt.set(-100);
     this.hurtAt.set(-100);
+    this.struckSeal.set(null);
     this.solarAudio.abort();
     this.solarAudio = new AbortController();
     this.stopLoop();
@@ -1056,6 +1069,8 @@ export class BattleComponent implements OnDestroy {
       else if (!this.facing.has(u.id)) this.facing.set(u.id, u.side === 'enemy');
     }
     const dbg = this.debug() ? e.flow.debugInfo() : null;
+    const chosen = this.selectedId();
+    if (this.raid && chosen != null && !byId.get(chosen)?.targetable) this.selectedId.set(null);
     const focus = e.focusTargetId != null ? byId.get(e.focusTargetId) : undefined;
     this.focusSafe.set(!focus || e.units.some(h => isPlayerUnit(h) && h.alive && e.canEngage(h, focus)));
     this.stageDebug.set(dbg);
@@ -1079,6 +1094,10 @@ export class BattleComponent implements OnDestroy {
         cls: u.cls,
         ...this.actorScreenOf(u),
         hpPct: (u.hp / u.maxHp) * 100,
+        seal: this.raid && u.boss ? {
+          energy: !!u.monster?.phaseIndex,
+          remaining: u.targetable ? Math.max(0, 200 * u.hp / u.maxHp - (u.monster?.phaseIndex ? 0 : 100)) : 0,
+        } : undefined,
         manaPct: u.maxMana > 0 ? (u.mana / u.maxMana) * 100 : 0,
         shieldPct: (u.shield / u.maxHp) * 100,
         alive: u.alive,
@@ -1498,7 +1517,10 @@ export class BattleComponent implements OnDestroy {
           else this.ownFade.delete(e.src);
           break;
         case 'damage': {
-          if (this.raid && unitOf(e.dst).boss && this.engine.fightTime - this.hurtAt() > .75) this.hurtAt.set(this.engine.fightTime);
+          if (this.raid && unitOf(e.dst).boss && this.engine.fightTime - this.hurtAt() > .75) {
+            this.hurtAt.set(this.engine.fightTime);
+            this.struckSeal.set(e.dst);
+          }
           // Preserve the status-owned break pose even when damage arrives before its first rendered frame.
           const breakPose = anims[e.dst]?.castClip === 'broken' && hasFlag(unitOf(e.dst), 'broken');
           if (!e.poison && e.hurt !== false && !breakPose && anims[e.dst]?.anim !== 'die') set(e.dst, 'hurt');

@@ -1052,6 +1052,7 @@ export class BattleEngine {
         cd: Math.max(0, (sk.firstCastDelay ?? sk.cooldown * ENEMY_SKILL_START_CD) + (sk.initialDelayRandom ? (this.rng() * 2 - 1) * sk.initialDelayRandom : 0)),
       }));
     u.monster = MonsterController.createState(u.id, def);
+    if (this.stage.special?.twinSeals && u.boss) this.sealCaster ??= u;
     if (u.boss && this.metrics.bossSpawnedAt == null) this.metrics.bossSpawnedAt = this.time;
     return u;
   }
@@ -1133,6 +1134,7 @@ export class BattleEngine {
     if (!u.alive) return;
     // data-driven monsters: shared state machine (targeting / movement / attack / cast from their definition)
     if (u.monster) {
+      if (this.sealCaster && u.boss && u !== this.sealCaster) return;
       // sealed boss (Dark Mist Dominion): untargetable, pulses until its adds are dead — no other action
       if (u.monster.seal) return this.updateSeal(u, dt);
       this.monsterAI.update(u, dt);
@@ -1456,7 +1458,7 @@ export class BattleEngine {
 
   /** ผู้เล่นเลือก/ยกเลิกเป้าโฟกัส (เลือกตัวเดิมซ้ำ = ยกเลิก) */
   setFocus(id: number | null): number | null {
-    const t = id == null ? null : this.units.find(x => x.id === id && x.side === 'enemy' && x.alive) ?? null;
+    const t = id == null ? null : this.units.find(x => x.id === id && x.side === 'enemy' && x.alive && x.targetable) ?? null;
     const next = !t || t.id === this.focusTargetId ? null : t.id;
     if (next === this.focusTargetId) return next;
     this.focusTargetId = next;
@@ -2116,6 +2118,7 @@ export class BattleEngine {
 
   /** สกิลที่ตัดได้โดนตัวที่กำลังร่าย → ยกเลิกการร่าย สกิลนั้นเข้าคูลดาวน์เต็ม */
   private tryInterrupt(src: BattleUnit, dst: BattleUnit, breakPower = 0): void {
+    if (this.sealCaster && dst.boss && dst.targetable && dst.side === this.sealCaster.side) dst = this.sealCaster;
     const action = dst.skillAction;
     if (action && dst.alive) {
       if (!action.interruptible) {
@@ -2520,6 +2523,38 @@ export class BattleEngine {
     return this.grid.isReserved(cell) || this.units.some(b => b !== owner && b.alive && b.bodyBlock && b.footprint && occupiesCell(b,cell));
   }
 
+  // Both stair seals are real targets. Only one drives the emperor's attacks and cast gauge.
+  private sealCaster?: BattleUnit;
+
+  private shatterSeal(seal: BattleUnit): void {
+    const peer = this.units.find(u => u !== seal && u.boss && u.side === seal.side && u.alive);
+    if (!peer) return; // last energy seal takes the normal death path
+    const state = seal.monster!;
+    if (seal.hp > 0 && !peer.targetable) {
+      // Both ruby shells are gone. Emit one cut-in and restore both targets on the same hit.
+      peer.targetable = true;
+      peer.monster!.isTargetable = true;
+      this.enterPhase(seal);
+      peer.monster!.phaseIndex = state.phaseIndex;
+      peer.monster!.cooldownOverride = { ...state.cooldownOverride };
+      const transition = this.monsterDefs[state.definitionId].phases![state.phaseIndex - 1].transition;
+      if (transition) this.applyStatus(peer, 'phase_shift', peer, transition);
+      return;
+    }
+    seal.targetable = false;
+    state.isTargetable = false;
+    if (seal.id === this.focusTargetId) this.clearFocus('dead');
+    if (seal !== this.sealCaster) return;
+    this.cancelCast(seal, 'phase');
+    state.attackToken++;
+    state.state = 'SEARCHING';
+    state.stateTime = 0;
+    state.animationState = 'idle';
+    peer.castSkills = seal.castSkills.map(c => ({ ...c }));
+    peer.monster!.attackCooldownRemaining = state.attackCooldownRemaining;
+    this.sealCaster = peer;
+  }
+
   // ---------------------------------------------------------------- boss phases
 
   /** HP crossed the next phase threshold: enter it (thresholds in order, once each, never skipped) */
@@ -2747,6 +2782,9 @@ export class BattleEngine {
    */
   private applyDamage(dst: BattleUnit, total: number, crit: boolean, poison = false, src?: BattleUnit, origin?: DamageOrigin, fromRelic = false): void {
     if (!dst.alive) return;
+    const twin = this.sealCaster && dst.boss && dst.side === this.sealCaster.side;
+    // Includes delayed hits, DoT and reflect, even if the skill selected both stones before transition.
+    if (twin && (!dst.targetable || hasStatus(dst, 'phase_shift'))) return;
     const noTransfer = fromRelic || origin?.kind === 'soulLink' || origin?.kind === 'reflect';
     // equipment Damage Reduction (heroes): every incoming hit / tick
     if (dst.mods?.damageReduction && total > 0) total = Math.max(1, Math.round(total * (1 - dst.mods.damageReduction)));
@@ -2788,7 +2826,10 @@ export class BattleEngine {
       if (dst.hp > floor && dst.hp - amount < floor) amount = dst.hp - floor;
     }
     dst.hp -= amount;
-    if (phases && dst.hp > 0) {
+    if (twin && phases) {
+      const next = phases[ms!.phaseIndex];
+      if (dst.hp <= (next ? Math.ceil(next.hpBelow * dst.maxHp) : 0)) this.shatterSeal(dst);
+    } else if (phases && dst.hp > 0) {
       while (ms!.phaseIndex < phases.length && dst.hp <= phases[ms!.phaseIndex].hpBelow * dst.maxHp + 1e-9) this.enterPhase(dst);
     }
     // receive-hit gauge: +2, at most once per RECEIVE_GAUGE_ICD s (multi-hits can't farm it); DoT gives none
@@ -2879,7 +2920,9 @@ export class BattleEngine {
       }
       this.grid.remove(dst.id, dst.pos);
       if (dst.echo) this.pending.push({ at: this.time + .65, fn: () => { dst.visible = false; dst.life = 'DEAD_HIDDEN'; } });
-      if (dst.boss && !isPlayerUnit(dst) && this.metrics.bossDiedAt == null) this.metrics.bossDiedAt = this.time;
+      if (dst.boss && !isPlayerUnit(dst) && this.metrics.bossDiedAt == null && (!twin || !this.sealCaster?.alive)) {
+        this.metrics.bossDiedAt = this.time;
+      }
       this.events.push({ type: 'death', dst: dst.id });
       this.flow.onDeath(dst);
       if (dst.summonedBy != null) this.onSummonDied(dst);

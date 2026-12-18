@@ -20,14 +20,14 @@ import {
 
 // Keep the original four gates in place as the outer four unlock.
 const gates = [
-  [710, 0.262, 0],
-  [865, 0.244, 1],
-  [1020, 0.246, 2],
-  [1175, 0.27, 3],
-  [484, 0.366, 2],
-  [595, 0.258, 3],
-  [782, 0.389, 0],
-  [962, 0.387, 1],
+  [1197, 0.224, 0],
+  [1319, 0.142, 1],
+  [1454, 0.104, 2],
+  [1582, 0.156, 3],
+  [1065, 0.299, 2],
+  [1122, 0.409, 3],
+  [1242, 0.349, 0],
+  [1605, 0.3, 1],
 ];
 function load(file: string) {
   const img = new Image();
@@ -38,7 +38,8 @@ function load(file: string) {
 @Component({
   selector: 'app-regulus-scene',
   host: { '[style.z-index]': 'showCutin() ? 299 : null' },
-  template: ` <canvas #art width="1672" height="941" aria-hidden="true"></canvas>
+  template: ` <span class="dais"></span>
+    <canvas #art width="1672" height="941" aria-hidden="true"></canvas>
     <canvas #strikes width="1672" height="941" aria-hidden="true"></canvas>
     @if (cast(); as skill) {
       <section [class.rain]="!skill.interruptible" role="status">
@@ -63,26 +64,36 @@ function load(file: string) {
         position: absolute;
         inset: calc(-1 * var(--scenery-extra, 0px)) 0 0;
         pointer-events: none;
-        --floor: calc(var(--scenery-extra, 0px) + 2.55 * var(--cell));
+        --floor: calc(var(--scenery-extra, 0px) + 4 * var(--cell));
+        --ledge: calc(var(--floor) - 1.73 * var(--cell));
+        background: url(/regulus/hall.webp) top / 100% calc(var(--floor) * 1.298) no-repeat;
       }
-      /* Split at the last step (69%). Fit all three rows on the marble, without scaling the actors. */
-      :host::before,
-      :host::after {
+      /* The carpet ends at y=725 in the 941px painting. Align to the second lane.
+         Blend the raised dais into the uninterrupted floor in the dark aisle. */
+      .dais, :host::before, :host::after {
         content: '';
         position: absolute;
-        left: 0;
-        right: 0;
+        inset: 0 0 auto;
+        pointer-events: none;
         background-image: url(/regulus/hall.webp);
       }
+      .dais, :host::before {
+        mask-image: linear-gradient(90deg, transparent 56%, black 62%);
+      }
+      .dais {
+        height: var(--ledge);
+        background-size: 100% 214.84%;
+      }
       :host::before {
-        top: 0;
-        height: var(--floor);
-        background-size: 100% 144.93%;
+        top: calc(var(--ledge) - 1px);
+        height: calc(var(--floor) - var(--ledge) + 1px);
+        background-size: 100% 327.87%;
+        background-position: center 66.97%;
       }
       :host::after {
         top: calc(var(--floor) - 1px);
         bottom: 0;
-        background-size: 100% 322.58%;
+        background-size: 100% 435.65%;
         background-position: bottom;
       }
       canvas {
@@ -125,9 +136,6 @@ function load(file: string) {
       aside {
         z-index: 150;
       }
-      :host::after {
-        pointer-events: none;
-      }
       canvas {
         width: 100%;
         height: 100%;
@@ -165,12 +173,14 @@ export class RegulusScene implements OnDestroy {
   cast() {
     return this.board()
       .units()
-      .find((u) => u.boss && u.alive)?.cast;
+      .find((u) => u.boss && u.alive && u.cast)?.cast;
   }
   readonly time = input.required<number>();
   readonly volley = input<Volley | null>(null);
   readonly phaseAt = input(-100);
   readonly hurtAt = input(-100);
+  readonly struckSeal = input<number | null>(null);
+  private readonly shattered = new Map<number, number>();
   readonly defeated = input(false);
   readonly sky = input(0);
   private readonly art = viewChild.required<ElementRef<HTMLCanvasElement>>('art');
@@ -242,9 +252,10 @@ export class RegulusScene implements OnDestroy {
       g.fillStyle = '#b40d2922';
       g.fillRect(0, 0, 1672, height);
     }
-    const base = ((this.sky() + 2.55) * 104.5 * 361) / (941 * 0.69);
-    const size = Math.min(402, base * 1.06);
-    const kingX = 1409,
+    const base = (this.sky() + 2.27) * 104.5;
+    // Leave clearance beneath the axe on shorter desktop layouts.
+    const size = Math.min(342, base - height * .104 - 52);
+    const kingX = 1437,
       kingY = base - size * 0.96;
     const waking = this.phaseAt() >= 0 && death < 0;
     const flash = waking ? Math.max(0, 1 - Math.abs(elapsed - 1.74) * 1.8) : 0;
@@ -268,7 +279,14 @@ export class RegulusScene implements OnDestroy {
       frame = Math.floor((t - this.hurtAt()) / 0.085);
     }
     g.drawImage(this.king, frame * 256, row * 256, 256, 256, kingX - size / 2, kingY, size, size);
-    if (death >= 0) return;
+    if (death >= 0) {
+      for (const stone of this.board().units()) {
+        if (!stone.seal || this.shattered.has(stone.id)) continue;
+        const p = this.point(stone);
+        burst(fg, p.x, p.y - 31, death / 730, 168, '#ffd247');
+      }
+      return;
+    }
     if (waking) {
       this.aura(g, t, size, kingX, kingY, true);
       const eye =
@@ -309,11 +327,46 @@ export class RegulusScene implements OnDestroy {
         g.restore();
       }
     }
-    const units = this.board().units(),
-      boss = units.find((u) => u.boss);
-    if (boss) {
-      const p = this.point(boss);
-      const ring = phase ? '#ff2947' : '#ffae2f';
+    const units = this.board().units();
+    if (this.phaseAt() < 0 && t < .1) this.shattered.clear();
+    for (const stone of units) {
+      if (!stone.seal) continue;
+      const p = this.point(stone);
+      const ring = stone.seal.energy ? '#ffbb26' : '#ff2947';
+      if (!stone.seal.remaining || (stone.seal.energy && elapsed < 1.25)) {
+        if (!this.shattered.has(stone.id)) this.shattered.set(stone.id, t);
+        const progress = (t - this.shattered.get(stone.id)!) / .72;
+        burst(fg, p.x, p.y - 31, progress, 155, ring);
+        if (progress < 1) {
+          fg.save();
+          fg.globalAlpha = 1 - progress * progress;
+          for (let i = 0; i < 22; i++) {
+            const dx = Math.sin(i * 2.4) * (48 + 48 * (i % 3));
+            const dy = (i % 7) * 32;
+            fg.save();
+            fg.translate(p.x + progress * dx, p.y - 28 - dy * progress + 250 * progress ** 2);
+            fg.rotate(i + 8 * progress);
+            fg.fillStyle = ['#431925', '#ffc951', ring][i % 3];
+            fg.beginPath();
+            fg.moveTo(0, -12);
+            fg.lineTo(5, 4);
+            fg.lineTo(-4, 8);
+            fg.fill();
+            fg.restore();
+          }
+          fg.restore();
+        }
+        continue;
+      }
+      this.shattered.delete(stone.id);
+      if (stone.seal.energy) {
+        burst(fg, p.x, p.y - 31, (elapsed - 1.5) / .72, 115, '#ffc333');
+        for (let i = 0; i < 20; i++) {
+          const q = (i * .618 + t * .43) % 1;
+          const a = i * 2.4 + q * 5;
+          glow(fg, p.x + Math.cos(a) * 43, p.y + 30 - 183 * q, 4 + 5 * Math.sin(q * Math.PI), '#ffba28', Math.sin(q * Math.PI));
+        }
+      }
       g.save();
       g.translate(p.x, p.y + 44);
       g.scale(1, 0.28);
@@ -333,7 +386,7 @@ export class RegulusScene implements OnDestroy {
       }
       g.restore();
       const age = t - this.hurtAt();
-      if (age >= 0 && age < 0.32) burst(fg, p.x, p.y - 28, age / 0.32, 65, ring);
+      if (stone.id === this.struckSeal() && age >= 0 && age < 0.32) burst(fg, p.x, p.y - 28, age / 0.32, 65, ring);
     }
     const v = this.volley(),
       delta = v ? t - v.start : 0;
@@ -370,11 +423,11 @@ export class RegulusScene implements OnDestroy {
       if (!spawn) continue;
       const aim = targets.length && (rain || i === focus) ? targets[i % targets.length] : null;
       const charge = aim && active ? ease(delta / 0.31) * ease((active.duration + 0.35 - delta) / 0.55) : 0;
-      const radius = (69 + Math.sin(t * 2 + i) * 2 + charge * 11) * spawn;
+      const radius = (55 + Math.sin(t * 2 + i) * 2 + charge * 11) * spawn;
       portal(g, this.gate, x, origin.y, radius, t * (i % 2 ? -1 : 1) + i, charge, !!phase || rain);
       const dx = mix(-0.58, aim ? (aim.x - x) / (aim.y - origin.y || 1) : 0, charge);
       const a = Math.atan2(1, dx) + Math.sin(t * 1.45 + i) * 0.062;
-      const length = (129 + charge * 17) * spawn;
+      const length = (107 + charge * 15) * spawn;
       const d = length * (0.57 - 0.15 * charge);
       weapon(
         g,

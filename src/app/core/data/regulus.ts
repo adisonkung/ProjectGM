@@ -67,7 +67,7 @@ function emperor(tier: Raid): MonsterDefinition {
     displayClass: 'mage',
     immune: ['KNOCKBACK', 'ROOT', 'STUN'],
     stats: {
-      maxHp: tier.hp,
+      maxHp: tier.hp / 2,
       attack: tier.atk,
       defense: tier.def,
       moveSpeed: 1,
@@ -118,6 +118,7 @@ function emperor(tier: Raid): MonsterDefinition {
 export const REGULUS_MONSTERS = Object.fromEntries(RAIDS.map((t) => [monsterId(t), emperor(t)]));
 export function raidStage(tier: Raid): StageDef {
   const enemy = monsterId(tier);
+  const steps = [0, 2];
   return {
     floor: 0,
     id: enemy,
@@ -126,12 +127,13 @@ export function raidStage(tier: Raid): StageDef {
     rulePreset: 'arena',
     timeLimit: 180,
     background: 'regulus',
-    enemies: [{ enemy, r: 1, c: 1 }],
-    waveDefs: [{ spawns: [{ monsterId: enemy, formationSlot: { depth: 1, lane: 1 } }] }],
+    enemies: steps.map(r => ({ enemy, r, c: 1 })),
+    waveDefs: [{ spawns: steps.map(depth => ({ monsterId: enemy, formationSlot: { depth, lane: 1 } })) }],
     special: {
       kind: 'BOSS_DUEL',
+      twinSeals: true,
       enrage: { at: 120, status: 'duel_enrage' },
-      goal: 'ทำลายตราราชัน · ใช้ Break หยุดพิพากษาพันศาสตรา',
+      goal: 'ทำลายศิลาคู่ แล้วทำลายศิลาพลังงานทั้งสอง',
     },
   };
 }

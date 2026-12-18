@@ -78,6 +78,8 @@ export interface StageModeRules {
   horde?: { every: number; maxAlive: number; groups: EnemySpawn[][] };
   /** BOSS_DUEL: after `at` s of combat every boss / elite enemy gets `status` (soft time limit) */
   enrage?: { at: number; status: string };
+  /** Two fixed targets, one attack rotation. Both must reach the threshold to start the next phase. */
+  twinSeals?: boolean;
   /** CHALLENGE: fail conditions */
   challenge?: ChallengeRule[];
   /** SURVIVAL: kills needed for 2★ / 3★ */

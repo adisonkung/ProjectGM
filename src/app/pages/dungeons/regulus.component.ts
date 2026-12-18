@@ -15,7 +15,7 @@ import { SaveService } from '../../core/services/save.service';
     <article>
       <small>WEEKLY BOSS　 /　 REGULUS</small>
       <h1>จักรพรรดิแห่งคลังสมบัติ</h1>
-      <p>โจมตีตราราชันที่เชิงบัลลังก์ ตัดจังหวะหอกสั่งตาย และเก็บ Break ไว้หยุดพิพากษาพันศาสตรา เมื่อ HP เหลือครึ่งหนึ่ง เรกูลัสจะใช้สกิลถี่ขึ้น</p>
+      <p>ทำลายศิลาทับทิมทั้งสองข้างบันไดเพื่อเปิดเฟส 2 แล้วทำลายศิลาพลังงานทั้งคู่เพื่อโค่นเรกูลัส ระวังหอกสั่งตาย และใช้ Break หยุดพิพากษาพันศาสตรา</p>
       <nav aria-label="ความยาก">
         @for (t of tiers; track t.id) {
           <button [attr.aria-pressed]="tier() === t" (click)="tier.set(t)">{{ t.name }}</button>

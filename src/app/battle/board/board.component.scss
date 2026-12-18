@@ -374,10 +374,31 @@ app-projectile.px { visibility: hidden; }
 .unit.px .echo-smoke { display:none; }
 .royal .unit.enemy {
   app-unit-sprite, app-cast-bar, .bars { visibility: hidden; }
-  &::before {
-    content: ''; position: absolute; inset: -74% -12% 3%;
-    background: url(/regulus/seal.webp) center bottom / contain no-repeat;
-    filter: drop-shadow(0 0 6px #ff6522aa) drop-shadow(0 3px 3px #180512);
+  &:has(.shattered) { pointer-events: none; }
+  &.broken .royal-stone { filter: grayscale(.7) brightness(.85); }
+}
+.royal-stone {
+  position: absolute;
+  inset: -68% 5% 2%;
+  background: url(/regulus/seal.webp) center bottom / contain no-repeat;
+  filter: drop-shadow(0 0 5px #ff652266) drop-shadow(0 3px 3px #180512);
+  &.energy {
+    background-image: url(/regulus/energy.webp);
+    filter: drop-shadow(0 0 8px #ff9e13b0) drop-shadow(0 3px 3px #180512);
+    .stone-bar i { background: linear-gradient(#fffddd, #ffc12a 55%, #f68705); }
   }
-  &.broken::before { filter: grayscale(.9) brightness(.7); }
+  &.shattered {
+    clip-path: inset(82% 0 0);
+    filter: grayscale(.8) brightness(.65);
+  }
+}
+.stone-bar {
+  position: absolute;
+  inset: auto -6% -7%;
+  height: clamp(5px, calc(.069 * var(--cell)), 10px);
+  background: #130818;
+  border-radius: 3px;
+  border: 1px solid #d8af68;
+  overflow: hidden;
+  i { display: block; height: 100%; background: linear-gradient(#ffab8e, #f53040 50%, #b30330); }
 }

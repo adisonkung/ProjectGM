@@ -29,6 +29,13 @@
          [class.taunt]="u.taunt" [class.blink]="!!u.blink && u.blinkFade !== false" [class.elite]="!!u.elite" [class.buffed]="!!u.buffed && u.alive" [class.untargetable]="!!u.untargetable && u.alive" [class.broken]="!!u.broken && u.alive" [class.enraged]="!!u.enraged && u.alive" [class.aura5]="u.alive && u.side !== 'enemy' && u.star === 5" [class.aura6]="u.alive && u.side !== 'enemy' && (u.star ?? 0) >= 6"
          [style.--step]="(u.moveSec ?? 0.6) + 's'" [style.--stack]="spread().get(u.id)?.[3] ?? 0" [attr.data-uid]="u.id" [style.transform]="spawnPos(u)" [style.z-index]="unitZ(u)"
          [class.pickable]="u.side === 'enemy' && u.alive" [attr.title]="u.side === 'enemy' ? u.name + ' — แตะเพื่อเลือก, แตะซ้ำเพื่อโฟกัส' : u.name" [attr.data-name]="u.name" (click)="u.side === 'enemy' && u.alive && pick.emit(u.id)">
+      @if (u.seal; as seal) {
+        <span class="royal-stone" [class.energy]="seal.energy" [class.shattered]="!seal.remaining">
+          @if (seal.remaining) {
+            <span class="stone-bar"><i [style.width.%]="seal.remaining"></i></span>
+          }
+        </span>
+      }
       @if (u.alive && (u.focused || u.selected)) { <app-focus-mark [focused]="!!u.focused" /> }
       @if (u.echo && u.alive) { <span class="echo-smoke" [style.--echo-phase]="(u.id * -.37) + 's'" aria-hidden="true"></span> }
       <app-unit-sprite [class.echo-actor]="!!u.echo" [cls]="u.cls" [side]="u.side" [sprite]="u.sprite" [star]="u.star" [boss]="!!u.boss || !!u.elite" [icon]="u.icon"

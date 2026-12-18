@@ -1,5 +1,11 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 
+## Regulus twin seals · Codex · 2026-12-18
+
+Branch `wip/codex-regulus-twin-seals` builds on confirmed `origin/fix/regulus-arena` at `a5e64772e4399b615ddd2dfce7eae5c353997c8a`. Pending review. [Desktop captures and AUTO results](docs/reviews/regulus-twin-seals/README.md).
+
+The left-facing staircase has two stationary targets at depths 0 and 2. Only one runs the emperor's AI. Breaking its seal cancels the current action and transfers cooldowns to the other target. A spent ruby cannot be targeted until both seals reach half HP. The shared transition restores both targets as energy seals. Both must die for victory. Total HP and loot are unchanged. Both kill orders are covered in all tiers. App and spec typechecks, 1,426 tests and the production build passed. Desktop Normal verified through one weekly clear. The AUTO sample changed substantially for B on Hard and F on Nightmare.
+
 ## Regulus arena · Codex · 2026-12-18
 
 Branch `fix/regulus-arena` builds on confirmed `origin/wip/codex-artifacts-phase4` at `0939446e1ff05bce6f7251dc40b50fe9cf3b7287`. Pending review. [Desktop comparison and 120 simulation runs](docs/reviews/regulus-arena/README.md).

@@ -46,7 +46,7 @@
                    [scroll]="scroll()" [tickMs]="tickMs" [tick]="simTick()" [alpha]="alpha" [renderer]="renderer()" [frozen]="boardFrozen" [ultimate]="ultimate()" [gameTime]="result() || ending() ? undefined : gameClock()" [background]="background()" [debug]="debug()" [world]="worldDebug()" (pick)="pickEnemy($event)">
           @if (raid) {
             <app-regulus-scene [board]="arenaBoard" [time]="time()" [volley]="volley()" [sky]="sceneryExtraRows()"
-              [phaseAt]="phaseAt()" [hurtAt]="hurtAt()" [defeated]="!!outcome()?.win" />
+              [phaseAt]="phaseAt()" [hurtAt]="hurtAt()" [struckSeal]="struckSeal()" [defeated]="!!outcome()?.win" />
           }
         </app-board>
 

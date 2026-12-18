@@ -33,6 +33,7 @@ export interface UnitView {
   r: number;
   c: number;
   hpPct: number;
+  seal?: { energy: boolean; remaining: number };
   manaPct: number;
   /** โล่เทียบกับเลือดสูงสุด (%) */
   shieldPct: number;

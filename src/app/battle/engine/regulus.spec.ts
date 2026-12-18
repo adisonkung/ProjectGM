@@ -5,8 +5,8 @@ import { createBattle } from '../battle-session';
 import { BattleEvent } from './battle-engine';
 
 describe('Regulus duel', () => {
-  for (const tier of RAIDS)
-    it(tier.id + ' holds position, casts, opens the vault once and can die', () => {
+  for (const tier of RAIDS) for (const first of [0, 1])
+    it(tier.id + ' requires both ruby and both energy seals, starting with seal ' + first, () => {
       const hero = HERO_BY_ID['garrick'];
       const engine = createBattle({
         stage: raidStage(tier),
@@ -30,7 +30,11 @@ describe('Regulus duel', () => {
         }
       }
       run(2);
-      const boss = engine.units.find((u) => u.boss)!;
+      const seals = engine.units.filter(u => u.boss);
+      expect(seals.length).toBe(2);
+      const [boss, other] = seals;
+      expect(boss.maxHp + other.maxHp).toBe(tier.hp);
+      expect(other.pos.c).toBeGreaterThan(boss.pos.c);
       const pos = { ...boss.pos };
       run(17);
       expect(boss.pos).toEqual(pos);
@@ -39,17 +43,40 @@ describe('Regulus duel', () => {
       for (const skill of ['royal_lance', 'treasury_rain']) {
         expect(log.some(e => e.type === 'skillActivated' && e.src === boss.id && e.skill === skill && e.targets.length === 1)).toBeTrue();
       }
-      boss.hp = boss.maxHp * 0.45;
-      for (let i = 0; i < 100 && !log.some(e => e.type === 'bossPhase'); i++) run(.05);
+      expect(log.some(e => (e.type === 'attack' || e.type === 'castStart') && e.src === other.id)).toBeFalse();
+      const hit = (index: number) => engine['applyDamage'](seals[index], tier.hp, false);
+      engine.setFocus(seals[first].id);
+      hit(first);
+      hit(first);
+      expect(engine.focusTargetId).toBeNull();
+      expect(engine.setFocus(seals[first].id)).toBeNull();
+      expect(seals[first].hp).toBe(tier.hp / 4);
+      expect(seals[first].targetable).toBeFalse();
+      expect(seals[1 - first].targetable).toBeTrue();
+      expect(engine.metrics.bossPhaseReached).toBe(0);
+      const afterFirst = log.length;
+      run(5);
+      const action = (e: BattleEvent) => (e.type === 'attack' || e.type === 'castStart') && e.src === seals[1 - first].id;
+      expect(log.slice(afterFirst).some(action)).toBeTrue();
+      hit(1 - first);
+      hit(first);
+      hit(1 - first);
+      expect(seals.every(s => s.targetable && s.hp === tier.hp / 4)).toBeTrue();
+      log.push(...engine.drainEvents());
       const phaseStart = log.length;
       run(2.15);
-      const action = (e: BattleEvent) => (e.type === 'attack' || e.type === 'castStart') && e.src === boss.id;
       expect(log.slice(phaseStart).some(action)).toBeFalse();
       run(5);
       expect(log.slice(phaseStart).some(action)).toBeTrue();
-      expect(log.filter((e) => e.type === 'bossPhase').length).toBe(1);
-      boss.hp = 1;
-      run(15);
+      expect(log.filter(e => e.type === 'bossPhase').length).toBe(1);
+      hit(1 - first);
+      expect(engine.metrics.bossDiedAt).toBeNull();
+      const beforeLast = log.length;
+      run(6);
+      expect(engine.result).toBeFalsy();
+      expect(log.slice(beforeLast).some(e => (e.type === 'attack' || e.type === 'castStart') && e.src === seals[first].id)).toBeTrue();
+      hit(first);
+      run(3);
       expect(engine.result).toBe('win');
       engine.dispose();
     });
