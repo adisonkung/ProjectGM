@@ -1,3 +1,5 @@
+import { relicFxName } from '../../core/data/artifacts';
+import type { RelicKind } from '../../core/models/artifact';
 import { enemyInfo } from '../../core/data/enemies';
 import { MONSTER_SKILLS, MONSTERS } from '../../core/data/monsters';
 import { CLASS_PROJECTILE, FX, SHEETS, SheetDef } from '../../core/data/sprites';
@@ -61,9 +63,10 @@ export function stageMonsterSprites(stage: StageDef): string[] {
 }
 
 /** Everything the board draws for these units' sheets: the sheets themselves + all their FX / projectile strips. */
-export function battleSpriteFiles(sprites: Iterable<string | undefined>): string[] {
+export function battleSpriteFiles(sprites: Iterable<string | undefined>, equipped: Iterable<RelicKind | undefined> = []): string[] {
   const out = new Set<string>();
   const names: string[] = Object.values(CLASS_PROJECTILE).filter((n): n is string => !!n);
+  for (const kind of equipped) if (kind) names.push(relicFxName(kind));
   for (const s of sprites) {
     const def = s ? SHEETS[s] : undefined;
     if (!s || !def) continue;

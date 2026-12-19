@@ -35,7 +35,7 @@ import { CompanionPlayback } from '../../battle/render/companion';
 import { MotionFxPlayback } from '../../battle/render/motion-fx';
 import { TRAINING_ALLY, ReviewSlot, skillReview, trialSlot, usesTrainingAllies } from './skill-review';
 import { Relic, RelicKind, RelicStar, RelicStat } from '../../core/models/artifact';
-import { KINDS, RELICS, RELIC_STATS, STATS, relicArt, relicValue } from '../../core/data/artifacts';
+import { KINDS, RELICS, RELIC_STATS, STATS, relicArt, relicFxName, relicValue } from '../../core/data/artifacts';
 
 /** `m<i>` = the monster actor's i-th skill (every skill gets a button — bosses have 4–5) */
 type MonsterSkillAction = `m${number}`;
@@ -1392,9 +1392,9 @@ export class SpriteLabComponent implements OnDestroy {
               if (e.kind === 'star_core' || e.kind === 'moon_chalice') this.detail.set('เกจ ' + Math.round(mana));
             }
             this.note(sample.t, RELICS[e.kind].passive + ' → ' + target.name);
-            const name = 'relic-' + e.kind.replace('_', '-');
+            const name = relicFxName(e.kind);
             this.monsterEffect(name, target, undefined, undefined, {
-              follow: e.kind === 'dragon_pearl' ? undefined : target.id,
+              follow: fxAttached(name) ? target.id : undefined,
             });
           } else if (e.type === 'attack') {
             const attacker = id(e.src);

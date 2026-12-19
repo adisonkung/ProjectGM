@@ -120,6 +120,7 @@ export function relicValue(item: Relic | undefined, stat: RelicStat) {
   const raw = base[i] + step[i] * item.level;
   return stat.startsWith('crit') ? Math.round(raw * 10) / 1000 : Math.round(raw);
 }
+export const relicFxName = (kind: RelicKind) => 'relic-' + kind.replace('_', '-');
 export const relicArt = (a: Pick<Relic, 'kind' | 'stars'>) => '/ui/artifacts/' + a.kind + '-' + a.stars + '.webp';
 export const dustCost = (a: Relic) => 5 * (a.level + 1) * 2 ** (a.stars - 3);
 export const essenceCost = (a: Relic) => [3, 8, 15][a.stars - 3];

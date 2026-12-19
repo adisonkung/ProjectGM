@@ -2,7 +2,7 @@ import { Volley } from './regulus-fx';
 import { RegulusScene } from './regulus-scene';
 import { RAIDS, RAID_LIMIT, RAID_WINDUP, raidStage } from '../../core/data/regulus';
 import { raidWins } from '../../core/rules/regulus';
-import { relicArt, RELICS } from '../../core/data/artifacts';
+import { relicArt, relicFxName, RELICS } from '../../core/data/artifacts';
 import { LabHeaderComponent } from '../../shared/lab-header.component';
 import { SOLAR_SOUNDS, SoundService } from '../../core/services/sound.service';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
@@ -385,7 +385,10 @@ export class BattleComponent implements OnDestroy {
     this.loading.set({ id, phase: 'loading', done: 0, total: 0 });
     const token = (this.loadToken = { cancelled: false });
     const t0 = performance.now();
-    const files = battleSpriteFiles([...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())]);
+    const files = battleSpriteFiles(
+      [...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())],
+      team.map(u => u.mods?.artifact?.kind),
+    );
     const sprites = files.map(spriteUrl);
     // the stage art, and every team member's key art (the ultimate cut-in shows it)
     const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/dais.webp','regulus/eclipse.webp','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
@@ -1539,9 +1542,9 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'artifact': {
-          const name = 'relic-' + e.kind.replace('_', '-');
+          const name = relicFxName(e.kind);
           fx.push({ id: ++this.floatId, ...posOf(e.dst), name, angle: 0, offset: fxOffset(name),
-            follow: e.kind === 'dragon_pearl' ? undefined : e.dst });
+            follow: fxAttached(name) ? e.dst : undefined });
           break;
         }
         case 'shield': {

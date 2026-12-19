@@ -1,3 +1,5 @@
+import { KINDS, relicFxName } from './artifacts';
+import type { RelicKind } from '../models/artifact';
 import { approvedMonsterScale } from './monster-display-sizes';
 import { DAILY_PATCH_FX } from './daily-dungeon-presentation';
 import { bossPoint } from './boss-presentation-scale';
@@ -1550,20 +1552,34 @@ Object.assign(SHEETS['enemy-aegis-sentinel.png'].anims.die!, {
 } satisfies Partial<AnimDef>);
 
 
+// The target is the recipient of the proc. Only the pearl lands at a fixed point on the ground.
+// Each strip is baked by tools/sprites/relics.cjs. Offsets are in hundredths of a board cell.
+const relicTiming: Record<RelicKind, [fitCells: number, frameMs: number, dy: number]> = {
+  dragon_pearl: [2.65, 31, -9],
+  thunder_eye: [2.45, 26, -6],
+  night_fang: [1.95, 24, -12],
+  crimson_thorn: [1.67, 28, -8],
+  eternal_aegis: [1.92, 39, -10],
+  jade_heart: [1.88, 38, -10],
+  jade_lotus: [1.8, 39, -6],
+  dawn_bell: [1.92, 40, -18],
+  soul_lantern: [1.8, 37, -45],
+  fate_hourglass: [1.58, 39, -86],
+  star_core: [1.55, 32, -93],
+  moon_chalice: [1.68, 38, -79],
+};
+const relicBursts: Record<string, FxDef> = {};
+for (const kind of KINDS) {
+  const name = relicFxName(kind);
+  const [fitCells, frameMs, dy] = relicTiming[kind];
+  relicBursts[name] = {
+    file: 'fx-' + name + '.png', frames: 24, w: 200, h: 200, frameMs, fitCells, dy,
+    at: 'target', on: 'impact', attach: kind !== 'dragon_pearl',
+  };
+}
+
 export const FX: Record<string, FxDef> = {
-  // Artifact bursts are emitted separately from hero casts. See tools/sprites/relics.cjs.
-  'relic-thunder-eye': { file: 'fx-relic-thunder-eye.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 2.45 },
-  'relic-night-fang': { file: 'fx-relic-night-fang.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.9 },
-  'relic-jade-heart': { file: 'fx-relic-jade-heart.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.85 },
-  'relic-crimson-thorn': { file: 'fx-relic-crimson-thorn.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.7 },
-  'relic-jade-lotus': { file: 'fx-relic-jade-lotus.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.7 },
-  'relic-dawn-bell': { file: 'fx-relic-dawn-bell.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.9 },
-  'relic-soul-lantern': { file: 'fx-relic-soul-lantern.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.75 },
-  'relic-fate-hourglass': { file: 'fx-relic-fate-hourglass.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.9 },
-  'relic-star-core': { file: 'fx-relic-star-core.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.8 },
-  'relic-dragon-pearl': { file: 'fx-relic-dragon-pearl.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 2.65 },
-  'relic-eternal-aegis': { file: 'fx-relic-eternal-aegis.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.7 },
-  'relic-moon-chalice': { file: 'fx-relic-moon-chalice.png', frames: 24, w: 200, h: 200, frameMs: 32, at: 'target', on: 'impact', fitCells: 1.55 },
+  ...relicBursts,
   // Aren S1 / S2 (user 2026-12-05, tools/sprites/aren_vfx.py — drawn at 1 atlas px, so scale 1 / FX_SCALE)
   // S1: bright amber halo behind the baked crescent (crescent centre +24 / −97 atlas px from the feet) + an upward hit burst
   'ar-s1-glow': {

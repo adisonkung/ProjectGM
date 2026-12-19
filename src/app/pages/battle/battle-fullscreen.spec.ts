@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { BattleComponent } from './battle.component';
 import { artworkViewport, fullscreenViewport } from './battle-viewport';
+import { KINDS, relicFxName } from '../../core/data/artifacts';
+import { FX, fxAttached } from '../../core/data/sprites';
 import { BACKGROUNDS } from '../../core/data/backgrounds';
 import { BattleEngine, BattleEvent } from '../../battle/engine/battle-engine';
 import { battleSpriteFiles, stageMonsterSprites } from '../../battle/render/battle-assets';
@@ -53,6 +55,22 @@ describe('full-screen battle viewport', () => {
 });
 
 describe('battle preload list', () => {
+  it('preloads only equipped relic strips and keeps the meteor on the ground', () => {
+    const base = new Set(battleSpriteFiles([]));
+    const files = new Set<string>();
+    for (const kind of KINDS) {
+      const name = relicFxName(kind);
+      const clip = FX[name];
+      expect(clip).withContext(kind).toBeDefined();
+      expect(clip.at).toBe('target');
+      expect(fxAttached(name)).toBe(kind !== 'dragon_pearl');
+      const additions = battleSpriteFiles([], [undefined, kind, kind]).filter(file => !base.has(file));
+      expect(additions).toEqual([clip.file]);
+      files.add(clip.file);
+    }
+    expect(files.size).toBe(KINDS.length);
+  });
+
   it('collects every wave monster of a stage and what they summon', () => {
     const stage: StageDef = { floor: 0, mode: 'eliminate', timeLimit: 60, enemies: [{ enemy: 'elder_treant', r: 0, c: 1 }] };
     const sprites = stageMonsterSprites(stage);

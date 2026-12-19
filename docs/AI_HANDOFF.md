@@ -1,4 +1,12 @@
 # Current Development State
+## Artifact effects · Codex · 2026-12-20
+
+Branch `wip/codex-artifact-vfx` continues confirmed `wip/codex-corrupted-tower` at `20129fb1e98d2ed9c39ffdb3d83771fda5bb6ee3`, including both chapters and the latest verified `origin/master` at `6aedd2750c7bffe3b7a963750ea1330be323dfc6`. [Comparison, video and regeneration instructions](reviews/artifact-vfx/README.md). Pending visual review.
+
+Rebuilt the twelve equipped Artifact effects using original Canvas drawings in `tools/sprites/relics.cjs`. PixelFX supplied timing references only. Combat values, trigger logic, icons and saves are unchanged. The lab and battle use the same `relicFxName`, placement and attachment metadata. The meteor stays at its impact point. The battle loader requests equipped effects alongside hero strips. Run the generator with Node and @napi-rs/canvas, then `npm run sprites:optimize`.
+
+Both typechecks and all 1,442 tests passed. A Karma run logged a Pixi chunk fallback. Desktop checks verified all twelve trials in the DOM lab, five selected strips on a production tower load, and active effects in a separate Pixi fight on F13. All 288 WebP frames have clear edges. Production build passed with existing budget, Sass, Angular and CommonJS warnings.
+
 ## Corrupted · Tower 11–20 · Codex · 2026-12-19
 
 Branch `wip/codex-corrupted-tower` combines confirmed `origin/master` at `6aedd2750c7bffe3b7a963750ea1330be323dfc6` and the first chapter from `wip/codex-goblin-tower` at `d43b075efed48594c70e89c93db46d8ce18230d3`. [Desktop comparison, layered map video, simulations and regeneration steps](reviews/corrupted/README.md). Pending visual review.
