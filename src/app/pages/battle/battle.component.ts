@@ -6,7 +6,7 @@ import { relicArt, relicFxName, RELICS } from '../../core/data/artifacts';
 import { LabHeaderComponent } from '../../shared/lab-header.component';
 import { SOLAR_SOUNDS, SoundService } from '../../core/services/sound.service';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { ThemedCutinComponent } from '../../shared/themed-cutin.component';
 import { ULTIMATE_CUTINS, UltimateCutinArt } from '../../core/data/ultimate-cutins';
 import { isMeleeRange } from '../../battle/engine/melee-contact';
@@ -87,7 +87,7 @@ import { EquipmentArtComponent } from '../../shared/equipment-art.component';
 import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
-  imports: [RegulusScene, LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
+  imports: [RegulusScene, LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, NgTemplateOutlet, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
   templateUrl: './battle.component.html',
   styleUrls: ['./battle.component.scss', './battle-slash.scss', './battle-nightmare.scss'],
 })
@@ -210,14 +210,21 @@ export class BattleComponent implements OnDestroy {
       if (!seals.length || !seals.some(v => v.alive)) return null;
       const energy = this.phaseAt() >= 0;
       const left = seals.filter(v => v.seal!.remaining > 0).length;
+      // Only the active seal casts. The caster can change when its twin shatters.
+      const hp = seals.reduce((sum, v) => sum + (v.alive ? v.hp ?? 0 : 0), 0);
+      const maxHp = this.raid.hp;
       return {
-        name: seals[0].name, hpPct: Math.max(1, seals.reduce((sum, v) => sum + v.hpPct, 0) / 2),
+        name: seals[0].name, hp, maxHp, hpPct: 100 * hp / maxHp,
+        cast: seals.find(v => v.alive && v.cast)?.cast, barrageLane: this.volley()?.barrage?.lane,
         phase: (energy ? 'II · ศิลาพลังงาน ' : 'I · ศิลาทับทิม ') + left + '/2',
         final: false, sealed: false, broken: seals.some(v => v.broken), enraged: seals.some(v => v.enraged),
       };
     }
     const v = this.views().find(x => x.side === 'enemy' && x.alive && x.boss && x.bossRank);
-    return v ? { name: v.name, hpPct: v.hpPct, phase: this.bossPhase(), final: v.bossRank === 'FINAL_BOSS', sealed: !!v.untargetable, broken: !!v.broken, enraged: !!v.enraged } : null;
+    return v ? {
+      name: v.name, hp: v.hp, maxHp: v.maxHp, hpPct: v.hpPct, cast: v.cast, phase: this.bossPhase(),
+      final: v.bossRank === 'FINAL_BOSS', sealed: !!v.untargetable, broken: !!v.broken, enraged: !!v.enraged,
+    } : null;
   });
   readonly bossPhase = signal<string | null>(null);
   readonly projectiles = signal<ProjectileView[]>([]);
@@ -322,6 +329,11 @@ export class BattleComponent implements OnDestroy {
   readonly focusSafe = signal(true);
   /** ศัตรูที่กำลังร่ายสกิล (แสดงแถบเตือนเหนือสนาม) */
   readonly casts = computed(() => this.views().filter(v => v.alive && v.cast));
+  /** Keep every other warning, even if a second enemy is casting the same skill. */
+  readonly castWarnings = computed(() => {
+    const featured = this.ringHud() ? this.bossBar()?.cast : undefined;
+    return this.casts().filter(v => v.cast !== featured);
+  });
   /** มีสกิลร่ายที่ตัดได้อยู่ตอนนี้ → ไฮไลต์ฮีโร่ที่ท่าไม้ตายตัดได้ */
   readonly cuttable = computed(() => this.casts().some(v => v.cast!.interruptible));
 
@@ -1097,6 +1109,7 @@ export class BattleComponent implements OnDestroy {
         cls: u.cls,
         ...this.actorScreenOf(u),
         hpPct: (u.hp / u.maxHp) * 100,
+        hp: u.hp, maxHp: u.maxHp,
         seal: this.raid && u.boss ? {
           energy: !!u.monster?.phaseIndex,
           remaining: u.targetable ? Math.max(0, 200 * u.hp / u.maxHp - (u.monster?.phaseIndex ? 0 : 100)) : 0,
@@ -1136,7 +1149,7 @@ export class BattleComponent implements OnDestroy {
         statuses: u.buffs.filter(b => STATUS_ICONS[b.def.id]).map(b => ({ id: b.def.id, icon: STATUS_ICONS[b.def.id], left: b.remaining })),
         untargetable: hasFlag(u, 'untargetable'),
         broken: hasFlag(u, 'broken'),
-        enraged: u.buffs.some(b => b.def.id === 'guardian_enrage' || b.def.id === 'ancient_rage'),
+        enraged: u.buffs.some(b => b.def.id === 'guardian_enrage' || b.def.id === 'ancient_rage' || b.def.id === 'duel_enrage'),
         debug: this.debug() ? (u.monster ? this.debugLines(u, byId) : heroDbg.get(u.id)) : undefined,
         targetId: u.targetId,
         line: u.line,

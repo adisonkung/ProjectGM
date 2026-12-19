@@ -35,21 +35,16 @@ button:focus-visible { outline: 2px solid var(--edge-hi); outline-offset: 3px; }
   .w { font: 600 17px $serif; color: #fff3dc; white-space: nowrap; small { font-size: 12px; color: #cdbf9f; } }
   .time { font: 500 22px $num; color: var(--edge-hi); font-variant-numeric: tabular-nums; }
   &.low .time { color: #ff7a6e; animation: low 1s ease-in-out infinite; } }
-.goal { position: relative; width: min(620px, 100%); padding: 10px 30px 12px; box-sizing: border-box;
+.goal.line { position: relative; min-width: 300px; padding: 8px 34px; box-sizing: border-box;
   &::before { content: ''; position: absolute; inset: 0; border-radius: 16px; clip-path: polygon(0 50%, 4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%);
     background: linear-gradient(180deg, var(--plate-a), var(--plate-b)); box-shadow: inset 0 0 0 1px var(--edge); }
-  &.line { width: auto; min-width: 300px; padding: 8px 34px; }
   &.small { min-width: 0; padding: 6px 30px; }
   .goal-head { position: relative; display: flex; align-items: center; gap: 10px;
     svg { flex: none; width: 18px; height: 18px; fill: none; stroke: #ff9d8f; stroke-width: 1.8; stroke-linecap: round; }
     b { font: 600 16px $serif; color: #fff3dc; white-space: nowrap; }
     small { font-size: 11.5px; color: #cdbf9f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    em { margin-left: auto; font: 500 16px $num; font-style: normal; color: #fff3dc; } }
-  .rh-hp { position: relative; height: 14px; margin-top: 7px; border-radius: 7px; background: #0b0908; box-shadow: inset 0 0 0 1px #9a7034, 0 0 0 1px rgba(0, 0, 0, .6);
-    i { position: absolute; left: 2px; top: 2px; bottom: 2px; max-width: calc(100% - 4px); border-radius: 5px; background: linear-gradient(180deg, #ff6a6a, #b3262e 55%, #6e1218); box-shadow: 0 0 12px rgba(224, 72, 79, .7); transition: width .25s; }
-    .half { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--edge-hi); opacity: .7; } }
-  &.final .goal-head b { color: #ffb1a8; }
-  &.enraged .rh-hp i { animation: enrage .7s ease-in-out infinite alternate; } }
+  }
+}
 .pause { position: absolute; right: 24px; top: 20px; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff3dc;
   svg { width: 18px; height: 18px; fill: currentColor; } &:hover:not(:disabled) { filter: brightness(1.2); } &:disabled { opacity: .5; } }
 
@@ -119,5 +114,4 @@ span.rh-hp { width: var(--ring); height: 6px; border-radius: 3px; background: #0
 @keyframes spin { to { rotate: 360deg; } }
 @keyframes pulse { 50% { opacity: .55; scale: 1.06; } }
 @keyframes low { 50% { opacity: .55; } }
-@keyframes enrage { to { filter: brightness(1.5) saturate(1.4); } }
-@media (prefers-reduced-motion: reduce) { .rays, .halo, .rh-auto.on i, .wave.low .time, .goal.enraged .rh-hp i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rays, .halo, .rh-auto.on i, .wave.low .time { animation: none; } }

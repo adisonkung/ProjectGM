@@ -3,8 +3,9 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { heroArt, HeroArt } from '../../core/data/hero-art';
 import { UnitView } from '../board/board.component';
 import { UnitSpriteComponent } from '../unit-sprite/unit-sprite.component';
+import { BossPlateComponent, RingBoss } from './boss-plate.component';
 
-export interface RingBoss { name: string; hpPct: number; phase: string | null; final: boolean; sealed: boolean; broken: boolean; enraged: boolean }
+export type { RingBoss } from './boss-plate.component';
 export type SkillMode = 'skill' | 'skill2' | 'ult';
 
 /**
@@ -16,7 +17,7 @@ export type SkillMode = 'skill' | 'skill2' | 'ult';
  */
 @Component({
   selector: 'app-ring-hud',
-  imports: [UnitSpriteComponent, DecimalPipe],
+  imports: [UnitSpriteComponent, DecimalPipe, BossPlateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ring-hud.component.html',
   styleUrl: './ring-hud.component.scss',

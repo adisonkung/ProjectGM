@@ -33,6 +33,9 @@ export interface UnitView {
   r: number;
   c: number;
   hpPct: number;
+  /** Unrounded life totals for the boss plate, including each half of a twin-seal encounter. */
+  hp?: number;
+  maxHp?: number;
   seal?: { energy: boolean; remaining: number };
   manaPct: number;
   /** โล่เทียบกับเลือดสูงสุด (%) */
@@ -294,6 +297,7 @@ export class BoardComponent {
   readonly zones = input<ZoneView[]>([]);
   readonly projectiles = input<ProjectileView[]>([]);
   readonly anims = input<Partial<Record<number, AnimState>>>({});
+  readonly featuredCast = input<CastView>();
   readonly speed = input(1);
   /** แตะศัตรู (เลือกเพื่อโฟกัส) */
   readonly pick = output<number>();

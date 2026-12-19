@@ -1,4 +1,12 @@
 # Current Development State
+## Desktop boss HUD · Codex · 2026-12-20
+
+Branch `wip/codex-boss-hud` continues confirmed `wip/codex-artifact-vfx` at `01239af1bdc4edb40d4834ac442e11aed4498ea7`. [Before and after screenshots](reviews/boss-hud/README.md). Pending visual review.
+
+The desktop Ring HUD shows a segmented HP meter with current and maximum HP, percentage, phase and status. BossPlateComponent and the marker over the caster share the cast name, countdown and color. Interruptible casts are cyan, unstoppable casts orange and breakable casts violet with separate gold BREAK progress. Only the featured spell leaves the general alert list. Regulus combines both seals, follows the active caster and displays the barrage lane. Combat, progression, compact HUD layout and live banners are unchanged. A separate Mirelle idle study was provided for review outside the game.
+
+Both TypeScript checks, the 1,446-spec Karma run and the production build passed. Karma requested missing legacy test portraits. Existing Angular, Sass, CommonJS and size warnings remain. Checked desktop tower floor 20 and Normal Regulus in Chromium.
+
 ## Artifact effects · Codex · 2026-12-20
 
 Branch `wip/codex-artifact-vfx` continues confirmed `wip/codex-corrupted-tower` at `20129fb1e98d2ed9c39ffdb3d83771fda5bb6ee3`, including both chapters and the latest verified `origin/master` at `6aedd2750c7bffe3b7a963750ea1330be323dfc6`. [Comparison, video and regeneration instructions](reviews/artifact-vfx/README.md). Pending visual review.

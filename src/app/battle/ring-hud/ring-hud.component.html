@@ -21,21 +21,14 @@
   </div>
 
   @if (boss(); as bb) {
-    <div class="goal boss" [class.final]="bb.final" [class.enraged]="bb.enraged" role="status" aria-label="พลังชีวิตบอส">
-      <div class="goal-head">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7z" /><path d="M9 11h.01M15 11h.01M9 16h6" /></svg>
-        <b>{{ bb.final ? '☠ ' : '' }}{{ bb.name }}</b>
-        <small>{{ bb.final ? 'บอสใหญ่' : 'บอส' }}{{ bb.phase ? ' · ' + bb.phase : '' }}{{ bb.sealed ? ' · ผนึก (ฆ่าวิญญาณหมอก)' : '' }}{{ bb.broken ? ' · BROKEN' : '' }}</small>
-        <em>{{ bb.hpPct.toFixed(0) }}%</em>
-      </div>
-      <div class="rh-hp"><i [style.width.%]="bb.hpPct"></i><span class="half"></span></div>
-    </div>
+    <app-boss-plate class="goal boss" [boss]="bb" />
   } @else if (goal()) {
     @let g = goal()!;
     <div class="goal line" role="status"><div class="goal-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /></svg><b>{{ g.goal }}</b><small>{{ g.line }}</small></div></div>
   } @else if (!survive() && enemiesLeft() > 0) {
     <div class="goal line small" role="status"><div class="goal-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M14 5h5v5M5 14v5h5" /></svg><b>กำจัดศัตรู</b><small>เหลือ {{ enemiesLeft() }}</small></div></div>
   }
+  <ng-content />
 </div>
 
 <button type="button" class="plate pause" aria-label="หยุดชั่วคราว / ตั้งค่า" title="หยุดชั่วคราว" [disabled]="!running()" (click)="menu.emit()">

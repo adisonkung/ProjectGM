@@ -44,7 +44,7 @@ function load(file: string) {
   template: `
     <canvas #art width="1672" height="941" aria-hidden="true"></canvas>
     <canvas #strikes width="1672" height="941" aria-hidden="true"></canvas>
-    @if (cast(); as skill) {
+    @if (showCast() && cast(); as skill) {
       <section [class.rain]="!skill.interruptible" role="status">
         <b>{{ skill.name }}</b>
         <span>
@@ -160,6 +160,7 @@ function load(file: string) {
 })
 export class RegulusScene implements OnDestroy {
   readonly board = input.required<BoardComponent>();
+  readonly showCast = input(true);
   showCutin() {
     return this.time() - this.phaseAt() < 1.5 && !this.defeated() && !this.board().ultimate();
   }

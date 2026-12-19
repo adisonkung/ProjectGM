@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BattleComponent } from './battle.component';
 import { artworkViewport, fullscreenViewport } from './battle-viewport';
 import { KINDS, relicFxName } from '../../core/data/artifacts';
@@ -112,6 +112,37 @@ describe('battle preload list', () => {
   });
 });
 
+describe('Regulus boss plate', () => {
+  it('combines both seals and follows the remaining caster in phase two', () => {
+    const snapshot = { data: {}, queryParamMap: convertToParamMap({ raid: 'normal' }) };
+    TestBed.configureTestingModule({
+      imports: [BattleComponent],
+      providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot } }],
+    });
+    const battle = TestBed.createComponent(BattleComponent).componentInstance;
+    const half = battle.raid!.hp / 2;
+    const seal = {
+      id: 1, side: 'enemy' as const, name: 'เรกูลัส', cls: 'mage' as const, r: 1, c: 12,
+      hp: half, maxHp: half, hpPct: 100, manaPct: 0, shieldPct: 0, alive: true, taunt: false,
+      boss: true, seal: { energy: false, remaining: 100 },
+    };
+    battle.views.set([seal, { ...seal, id: 2 }]);
+    expect(battle.bossBar()?.hpPct).toBe(100);
+    expect(battle.bossBar()?.hp).toBe(half * 2);
+    const cast = { label: 'RAIN', name: 'พิพากษาพันศาสตรา', left: 2, pct: 33, interruptible: false, breakPct: 20 };
+    battle.phaseAt.set(2);
+    battle.views.set([
+      { ...seal, alive: false, hp: 0, hpPct: 0, seal: { energy: true, remaining: 0 } },
+      { ...seal, id: 2, hp: half / 2, hpPct: 50, cast, seal: { energy: true, remaining: 100 } },
+    ]);
+    expect(battle.bossBar()?.phase).toContain('II · ศิลาพลังงาน 1/2');
+    expect(battle.bossBar()?.cast).toBe(cast);
+    expect(battle.bossBar()?.hpPct).toBe(25);
+    battle.views.set([]);
+    expect(battle.bossBar()).toBeNull();
+  });
+});
+
 describe('BattleComponent full screen / loading / ultimate cut-in', () => {
   let component: BattleComponent;
   let fixture: ComponentFixture<BattleComponent>;
@@ -127,6 +158,28 @@ describe('BattleComponent full screen / loading / ultimate cut-in', () => {
     fixture.detectChanges();
   });
   afterEach(() => component.ngOnDestroy());
+
+  it('deduplicates only the featured cast, keeping other warnings and the interrupt cue', () => {
+    component.viewport.set({ width: 1600, height: 900 });
+    component.mode.set('tower');
+    component.start();
+    const cast = { label: 'SLASH', name: 'ฟัน', left: 1, pct: 50, interruptible: true };
+    const foe = component.views().find(u => u.side === 'enemy')!;
+    const boss = { ...foe, boss: true, bossRank: 'BOSS', cast };
+    const other = { ...foe, id: 901, boss: false, cast: { ...cast, interruptible: false } };
+    component.views.set([boss, other]);
+    fixture.detectChanges();
+    expect(component.cuttable()).toBeTrue();
+    expect(component.castWarnings()).toEqual([other]);
+    expect(fixture.nativeElement.querySelectorAll('.alerts .alert').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.goal.boss .casting')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.boss-cast')?.textContent).toContain(cast.name);
+    component.viewport.set({ width: 820, height: 500 });
+    fixture.detectChanges();
+    expect(component.castWarnings()).toEqual([boss, other]);
+    expect(fixture.nativeElement.querySelector('.goal.boss')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.alerts .alert').length).toBe(2);
+  });
 
   it('preloads just the active tower theme and keeps the original painting outside the tower', () => {
     const load = spyOn(TestBed.inject(BattlePreloadService), 'load').and.callThrough();

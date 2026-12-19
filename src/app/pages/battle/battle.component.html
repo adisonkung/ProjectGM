@@ -42,10 +42,10 @@
                        [planes]="mapPlanes()" [cut]="background()!.battlefieldCut!" [anchorY]="1" />
         }
         @if (mode() !== 'lab') { <app-tower-ornament class="battle-field-frame" [grooved]="true" [ornate]="true" /> } @else { <app-tower-ornament class="lab-field-frame" [grooved]="true" [ornate]="true" /> }
-        <app-board #arenaBoard [groundExtraRows]="mode() === 'lab' ? 0 : fieldLayout().groundRows" [sceneryExtraRows]="sceneryExtraRows()" (finishedFx)="onFxFinished($event)" [units]="views()" [floats]="floats()" [fx]="fx()" [zones]="zones()" [projectiles]="projectiles()" [anims]="anims()" [speed]="speed()"
+        <app-board #arenaBoard [featuredCast]="ringHud() ? bossBar()?.cast : undefined" [groundExtraRows]="mode() === 'lab' ? 0 : fieldLayout().groundRows" [sceneryExtraRows]="sceneryExtraRows()" (finishedFx)="onFxFinished($event)" [units]="views()" [floats]="floats()" [fx]="fx()" [zones]="zones()" [projectiles]="projectiles()" [anims]="anims()" [speed]="speed()"
                    [scroll]="scroll()" [tickMs]="tickMs" [tick]="simTick()" [alpha]="alpha" [renderer]="renderer()" [frozen]="boardFrozen" [ultimate]="ultimate()" [gameTime]="result() || ending() ? undefined : gameClock()" [background]="background()" [debug]="debug()" [world]="worldDebug()" (pick)="pickEnemy($event)">
           @if (raid) {
-            <app-regulus-scene [board]="arenaBoard" [time]="time()" [volley]="volley()" [sky]="sceneryExtraRows()"
+            <app-regulus-scene [showCast]="!ringHud()" [board]="arenaBoard" [time]="time()" [volley]="volley()" [sky]="sceneryExtraRows()"
               [phaseAt]="phaseAt()" [hurtAt]="hurtAt()" [struckSeal]="struckSeal()" [defeated]="!!outcome()?.win" />
           }
         </app-board>
@@ -62,7 +62,9 @@
             [wave]="wave()" [totalWaves]="totalWaves()" [timeLeft]="timeLeft()" [timeLimit]="stage().timeLimit" [boss]="bossBar()" [goal]="modeHud()" [enemiesLeft]="enemiesLeft()"
             [autoUlt]="autoUlt()" [speed]="speed()" [specialName]="specialDef.name" [specialDescription]="specialDef.description" [specialCharge]="specialCharge()" [specialReady]="specialReady()"
             [actionsLocked]="ultimateLocked()" [alert]="cuttable()" [running]="running()" [nightmare]="nightmare()"
-            (ult)="useUlt($event)" (skill)="useSkill($event)" (modeChange)="cycleMode($event)" (auto)="toggleAuto()" (speedCycle)="cycleSpeed()" (menu)="openMenu()" (special)="useSpecial()" />
+            (ult)="useUlt($event)" (skill)="useSkill($event)" (modeChange)="cycleMode($event)" (auto)="toggleAuto()" (speedCycle)="cycleSpeed()" (menu)="openMenu()" (special)="useSpecial()">
+            <ng-container [ngTemplateOutlet]="notices" />
+          </app-ring-hud>
         } @else {
         <!-- top HUD (scenery rows only — never over the lanes' units) -->
         <div class="hud-top">
@@ -127,17 +129,20 @@
             }
           </div>
         }
-        @if (banner(); as b) { <div class="banner" aria-live="polite">{{ b }}</div> }
-        @if (casts().length) {
-          <div class="alerts" aria-live="assertive">
-            @for (c of casts(); track c.id) {
-              <span class="alert" [class.hard]="!c.cast!.interruptible">
-                ⚠ {{ c.cast!.label }} · {{ c.cast!.left.toFixed(1) }}s
-                <em>{{ c.cast!.interruptible ? 'ตัดได้ ⚡' : c.cast!.breakPct != null ? 'BREAK ได้ 💥 ' + c.cast!.breakPct!.toFixed(0) + '%' : 'ตัดไม่ได้ — ตั้งรับ/ฮีล' }}</em>
-              </span>
-            }
-          </div>
-        }
+        @if (!ringHud()) { <ng-container [ngTemplateOutlet]="notices" /> }
+        <ng-template #notices>
+          @if (banner(); as b) { <div class="banner" [class.inline]="ringHud()" aria-live="polite">{{ b }}</div> }
+          @if (castWarnings().length) {
+            <div class="alerts" [class.inline]="ringHud()" aria-live="assertive">
+              @for (c of castWarnings(); track c.id) {
+                <span class="alert" [class.hard]="!c.cast!.interruptible">
+                  ⚠ {{ c.cast!.label }} · {{ c.cast!.left.toFixed(1) }}s
+                  <em>{{ c.cast!.interruptible ? 'ตัดได้ ⚡' : c.cast!.breakPct != null ? 'BREAK ได้ 💥 ' + c.cast!.breakPct!.toFixed(0) + '%' : 'ตัดไม่ได้ — ตั้งรับ/ฮีล' }}</em>
+                </span>
+              }
+            </div>
+          }
+        </ng-template>
       </div>
 
       @if (cutIn(); as ci) {

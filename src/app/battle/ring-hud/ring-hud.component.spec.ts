@@ -46,6 +46,45 @@ describe('RingHudComponent (battle HUD C · Cinematic Ring)', () => {
     expect((el.querySelector('.goal.boss .rh-hp i') as HTMLElement).style.width).toBe('64%');
   });
 
+  const boss = {
+    name: 'เรกูลัส', hpPct: .08, hp: 8, maxHp: 10000, phase: 'II · ศิลาพลังงาน 1/2',
+    final: false, sealed: false, broken: false, enraged: false,
+  };
+  const cast = { label: 'SPEAR', name: 'หอกสั่งตาย', left: 1.23, pct: 37, interruptible: true };
+
+  it('keeps real HP visible below one percent and removes the countdown on interrupt', () => {
+    ref.setInput('boss', { ...boss, cast, barrageLane: 0 });
+    f.detectChanges();
+    expect(el.querySelector('.numbers')!.textContent).toContain('8 / 10,000');
+    expect(el.querySelector('.numbers em')!.textContent).toBe('<1%');
+    expect(el.querySelector('.casting[data-kind="cut"]')!.textContent).toContain('ตัดการร่ายได้');
+    expect(el.querySelector('.cast-head')!.textContent).toContain('เลนบน');
+    expect(el.querySelector('.cast-head time')!.textContent).toBe('1.3 วิ');
+    expect(el.querySelector<HTMLElement>('.cast-track i')!.style.width).toBe('37%');
+    expect(el.querySelector('.break-track')).toBeNull();
+    const track = el.querySelector('.rh-hp');
+    ref.setInput('boss', boss);
+    f.detectChanges();
+    expect(el.querySelector('.casting')).toBeNull();
+    expect(el.querySelector('.rh-hp')).toBe(track);
+  });
+
+  it('distinguishes an unstoppable cast from a breakable one, including zero BREAK', () => {
+    const hard = { ...cast, interruptible: false };
+    ref.setInput('boss', { ...boss, cast: hard });
+    f.detectChanges();
+    expect(el.querySelector('.casting[data-kind="guard"]')!.textContent).toContain('ตั้งรับ');
+    expect(el.querySelector('.break-track')).toBeNull();
+    for (const breakPct of [0, 59, 99.7, 110]) {
+      ref.setInput('boss', { ...boss, cast: { ...hard, breakPct } });
+      f.detectChanges();
+      const pct = Math.min(100, breakPct) + '%';
+      expect(el.querySelector('.casting[data-kind="break"]')!.textContent).toContain('BREAK ' + Math.floor(Math.min(100, breakPct)) + '%');
+      expect(el.querySelector<HTMLElement>('.break-track i')!.style.width).toBe(pct);
+      expect(el.querySelector<HTMLElement>('.cast-track i')!.style.width).toBe('37%');
+    }
+  });
+
   it('heroes: round portraits with the ULT ring; a ready one shows ULT พร้อม and fires ult on tap', () => {
     const emitted: number[] = [];
     f.componentInstance.ult.subscribe(id => emitted.push(id));
