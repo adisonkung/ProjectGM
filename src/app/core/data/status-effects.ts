@@ -344,6 +344,18 @@ export const STATUS_EFFECTS: Record<string, StatusEffectDefinition> = {
     id: 'veil_curse', name: 'คำสาปม่านหมอก', duration: 6, stackPolicy: 'REFRESH_DURATION',
     modifiers: { attackSpeedMultiplier: 0.8, castSpeedMultiplier: 0.8, healingReceivedMultiplier: 0.7 },
   },
+  briar_stance: {
+    id: 'briar_stance', name: 'โล่พุ่มหนาม', duration: 3, stackPolicy: 'REFRESH_DURATION', buff: true,
+    modifiers: { damageTakenMultiplier: 0.7 },
+  },
+  spore_haze: {
+    id: 'spore_haze', name: 'ละอองเห็ด', duration: 2.5, stackPolicy: 'REFRESH_DURATION',
+    modifiers: { attackSpeedMultiplier: 0.8 },
+  },
+  thorn_fury: {
+    id: 'thorn_fury', name: 'พิโรธราชาหนาม', duration: Infinity, stackPolicy: 'NONE', buff: true,
+    modifiers: { attackSpeedMultiplier: 1.15 },
+  },
   /** Elder Treant Bark Guard (spec §6: damage reduction chosen, not DEF) */
   bark_guard: {
     id: 'bark_guard', name: 'เกราะเปลือกไม้', duration: 5, stackPolicy: 'REFRESH_DURATION', buff: true,

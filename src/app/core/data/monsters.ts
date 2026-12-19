@@ -43,6 +43,7 @@ export const BUFFS: Record<string, BuffDefinition> = {
 // ------------------------------------------------------------------ projectiles
 
 export const PROJECTILES: Record<string, ProjectileDefinition> = {
+  lantern_spore: { id: 'lantern_spore', speed: 8, damageMultiplier: 1, damageType: 'MAGIC', collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET', fx: 'fa-lantern-spore' },
   spore_shot: { id: 'spore_shot', speed: 8, damageMultiplier: 1, damageType: 'MAGIC', collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET', fx: 'magic-bolt' },
   spirit_bolt: { id: 'spirit_bolt', speed: 10, damageMultiplier: 1, damageType: 'MAGIC', collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET', fx: 'magic-bolt' },
   hex_bolt: { id: 'hex_bolt', speed: 9, damageMultiplier: 1, damageType: 'MAGIC', collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET', fx: 'magic-bolt' },

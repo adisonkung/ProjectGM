@@ -1,25 +1,17 @@
 import { FieldDefinition } from '../models/combat';
 import { AnimationConfig, MonsterDefinition, MonsterSkillDefinition, MonsterStats } from '../models/monster';
 import { FOREST_ARC_ANIMATIONS } from './forest-arc-art.generated';
+import { GOBLIN_COURT_ANIMATIONS } from './goblin-court-art.generated';
 
 /**
- * Forest Arc roster — tower Stages 1–10 (claude/eldervane-monster-spec-s1-10.md, 2026-11-05).
- *
- * The spec leaves every number TBD. User decision 2026-11-05: stats are BORROWED from the closest legacy monster
- * (legacy-tower-monsters.ts) and skills use provisional values inside the spec's suggested ranges. Every value here is
- * PROVISIONAL until a balance pass; the source of each borrow is noted per monster.
- *
- * Art (user monster1–4.zip, 2026-11-05 → tools/sprites/forest_arc/art.py → forest-arc-art.generated.ts): every monster
- * has its sheet except Forest Oblivion (round mock `mock_fa_forest_oblivion` until its animations / VFX arrive).
- * Forest Slime keeps its existing sheet (spec LOCKED) — it lives in monsters.ts, drawn smaller (`AnimationConfig.scale`).
- *
- * Scope (spec §2.5): dedicated skills only for Alpha Wolf, Mist Wraith, Dark Shaman, Mist Witch, Elder Treant and
- * Forest Oblivion; everyone else = normal attack (+ idle / move / hurt / death).
+ * Forest Arc. The original late-game enemies and Forest Oblivion retain their full
+ * definitions for the next tower segment. Active encounters are in stages.ts.
+ * All numbers are provisional until the roster is complete.
  */
 
 const mock = { clips: {} };
 /** the generated sheet when one exists, else the round mock */
-const art = (id: string): AnimationConfig => FOREST_ARC_ANIMATIONS[id] ?? mock;
+const art = (id: string): AnimationConfig => GOBLIN_COURT_ANIMATIONS[id] ?? FOREST_ARC_ANIMATIONS[id] ?? mock;
 
 /** generic timings of a mock monster (same defaults as the legacy Stage 4–10 roster) */
 const base = (o: Partial<MonsterStats> & Pick<MonsterStats, 'maxHp' | 'attack' | 'defense' | 'moveSpeed' | 'attackRange' | 'attackCooldown'>): MonsterStats => ({
@@ -145,7 +137,41 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     conditions: [{ type: 'HEROES_NEED_STATUS', status: 'veil_curse', refreshBelow: 1 }], recovery: 0.3, interruptRecovery: 0.6,
   },
 
-  // ---- Elder Treant — Stage 7 boss (spec §6)
+  // ---- Thorncrown Camp
+  crown_quake: {
+    id: 'crown_quake', name: 'ค้อนทลายปฐพี', label: 'CROWN QUAKE', type: 'ATTACK', clip: 'quake',
+    castTime: 1.35, cooldown: 7, interruptible: false, range: 2, firstCastDelay: 1,
+    target: { type: 'CURRENT_TARGET' },
+    effects: [{ type: 'DAMAGE', mul: 1.65, area: 'FRONT_3X3', center: 'SELF' }],
+    conditions: [{ type: 'ENEMY_WITHIN', range: 2 }], recovery: 0.5, interruptRecovery: 0.4,
+  },
+  crimson_rally: {
+    id: 'crimson_rally', name: 'บัญชาราชาหนาม', label: 'CRIMSON RALLY', type: 'SUMMON', clip: 'rally',
+    castTime: 2, cooldown: 12, firstCastDelay: 4, interruptible: true, interruptPriority: 'HIGH',
+    target: { type: 'SELF' },
+    effects: [{ type: 'SUMMON', monsters: [{ id: 'briar_guard', count: 1 }, { id: 'goblin_archer', count: 1 }],
+      maxActive: 2, arrival: { fx: 'fa-royal-seal', delay: 0.32, settle: 0.35 } }],
+    conditions: [{ type: 'SUMMON_SLOTS_FREE' }], recovery: 0.35, interruptRecovery: 0.65,
+  },
+  briar_stance: {
+    id: 'briar_stance', name: 'โล่พุ่มหนาม', label: 'BRIAR STANCE', type: 'BUFF', clip: 'brace',
+    castTime: 0.55, cooldown: 9, firstCastDelay: 0.5, interruptible: false,
+    target: { type: 'SELF' },
+    effects: [{ type: 'APPLY_STATUS', status: 'briar_stance', to: 'SELF' }],
+    conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: 0.2, interruptRecovery: 0.3,
+  },
+  spore_burst: {
+    id: 'spore_burst', name: 'ละอองเห็ดเรืองแสง', label: 'SPORE BURST', type: 'ATTACK', clip: 'bloom', hitFx: 'fa-spore-burst',
+    castTime: 1.5, cooldown: 8, firstCastDelay: 2, interruptible: true, interruptPriority: 'MEDIUM',
+    target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true },
+    effects: [
+      { type: 'DAMAGE', mul: 1.2, damageType: 'MAGIC', area: 'SINGLE', center: 'TARGET' },
+      { type: 'APPLY_STATUS', status: 'spore_haze', to: 'HIT' },
+    ],
+    conditions: [], recovery: 0.3, interruptRecovery: 0.55,
+  },
+
+  // ---- Elder Treant — Stage 10 boss (spec §6)
   heavy_root_slam: {
     id: 'heavy_root_slam', name: 'รากกระแทกหนัก', label: 'HEAVY ROOT SLAM', type: 'ATTACK',
     clip: 'slam', hitFx: 'fa-root-slam-hit',
@@ -388,7 +414,30 @@ export const FOREST_ARC_MONSTERS: Record<string, MonsterDefinition> = {
     ai: { targeting: FRONT, movement: 'RANGED_HOLD', maxRetreatSteps: 1, skillPriority: ['veil_curse', 'black_fog'] },
     attack: bolt('mist_bolt', 'dark_bolt'), skills: ['black_fog', 'veil_curse'], animation: art('mist_witch'),
   },
-  // stats ← legacy elder_treant (Stage 7 boss)
+  briar_guard: {
+    id: 'briar_guard', name: 'องครักษ์พุ่มหนาม', rank: 'COMMON', role: 'FRONTLINE_TANK', tags: TAGS('goblin'),
+    displayClass: 'tank', visual: 'mock_fa_briar_guard',
+    stats: base({ maxHp: 540, attack: 60, defense: 35, moveSpeed: 1.85, attackRange: 1.3, attackCooldown: 1.6, attackWindup: 0.32 }),
+    ai: { targeting: FRONT, movement: 'MELEE_CHASE', skillPriority: ['briar_stance'] },
+    attack: melee('briar_cut'), skills: ['briar_stance'], animation: art('briar_guard'),
+  },
+  spore_seer: {
+    id: 'spore_seer', name: 'จอมเวทเห็ดเรืองแสง', rank: 'COMMON', role: 'RANGED_DPS', tags: TAGS('mushroom', 'caster'),
+    displayClass: 'mage', visual: 'mock_fa_spore_seer',
+    stats: base({ maxHp: 320, attack: 64, defense: 12, moveSpeed: 1.7, attackRange: 7, minComfortableRange: 3, attackCooldown: 1.85, attackWindup: 0.4 }),
+    ai: { targeting: FRONT, movement: 'RANGED_HOLD', maxRetreatSteps: 1, skillPriority: ['spore_burst'] },
+    attack: bolt('spore_flick', 'lantern_spore'), skills: ['spore_burst'], animation: art('spore_seer'),
+  },
+  goblin_king: {
+    id: 'goblin_king', name: 'ราชาก็อบลินมงกุฎหนาม', rank: 'BOSS', role: 'BRUISER / SUMMONER', tags: TAGS('goblin'),
+    displayClass: 'fighter', visual: 'mock_fa_goblin_king', immune: ['KNOCKBACK', 'STUN'],
+    stats: base({ maxHp: 5100, attack: 123, defense: 32, moveSpeed: 1.9, attackRange: 1.7, attackCooldown: 1.75,
+      attackWindup: 0.45, hitReactionDuration: 0.1, minHitReactionInterval: 3, collisionRadius: 0.6 }),
+    ai: { targeting: FRONT, movement: 'MELEE_CHASE', skillPriority: ['crimson_rally', 'crown_quake'] },
+    attack: melee('royal_hammer', 1.1, 0.45), skills: ['crimson_rally', 'crown_quake'], animation: art('goblin_king'),
+    phases: [{ id: 'thorn_fury', label: 'THORN FURY', hpBelow: 0.5, cooldownScale: 0.8, statuses: ['thorn_fury'] }],
+  },
+  // stats ← legacy elder_treant (Stage 10 boss)
   elder_treant: {
     id: 'elder_treant', name: 'ทรีแอนต์ผู้เฒ่า', rank: 'BOSS', role: 'TANK / SUMMONER', tags: TAGS('treant', 'forest'),
     displayClass: 'tank', visual: 'mock_fa_elder_treant', immune: ['KNOCKBACK', 'STUN'],
@@ -405,7 +454,7 @@ export const FOREST_ARC_MONSTERS: Record<string, MonsterDefinition> = {
     ],
   },
   /**
-   * Stage 10 boss — stats ← legacy fallen_forest_guardian. LOCKED: never moves. `holdArena` leash 0 (no chase, no
+   * Reserved boss — stats ← legacy fallen_forest_guardian. LOCKED: never moves. `holdArena` leash 0 (no chase, no
    * stepping off its spawn cell), immune to KNOCKBACK / TAUNT / ROOT / STUN, no movement skills, no root motion.
    */
   forest_oblivion: {

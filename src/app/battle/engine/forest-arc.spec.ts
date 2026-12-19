@@ -17,9 +17,9 @@ import { BattleEngine, BattleEvent, BattleUnit } from './battle-engine';
 import { hasStatus } from './buffs';
 import { MELEE_STEP_IN } from './melee-contact';
 
-/** spec §4 canonical roster (16, both bosses included) */
+const RESERVED = ['mist_wraith', 'corrupted_wolf', 'corrupted_treant', 'dark_shaman', 'mist_witch', 'forest_oblivion'];
 const ROSTER = ['forest_slime', 'forest_goblin', 'goblin_archer', 'forest_wolf', 'alpha_wolf', 'mushroom_creature', 'thorn_slime',
-  'mist_bat', 'young_treant', 'mist_wraith', 'corrupted_wolf', 'corrupted_treant', 'dark_shaman', 'mist_witch', 'elder_treant', 'forest_oblivion'];
+  'mist_bat', 'young_treant', 'goblin_king', 'briar_guard', 'spore_seer', 'elder_treant'];
 
 const DT = 0.05;
 const H = (id: string, depth: number, lane: number, o: Partial<UnitSpec['stats']> = {}): UnitSpec => {
@@ -54,11 +54,26 @@ function battle(allies: UnitSpec[], enemies: EnemyPlacement[]) {
 describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.md)', () => {
   const spawned = new Set(STAGES.flatMap(st => wavesOf(st).flatMap(w => w.spawns.map(s => s.monsterId))));
 
-  it('tower floors 1–10 spawn only the Forest Arc roster; every roster monster appears (adds included)', () => {
-    const summoned = Object.values(FOREST_ARC_SKILLS).flatMap(s => s.effects.flatMap(e => e.type === 'SUMMON' ? e.monsters.map(m => m.id) : []));
-    for (const id of spawned) expect(ROSTER).withContext(id).toContain(id);
-    for (const id of ROSTER) expect(spawned.has(id) || summoned.includes(id)).withContext(id).toBeTrue();
-    expect(STAGES.length).toBe(10);
+  it('keeps the second forest roster registered but unreachable through the first ten floors or their summons', () => {
+    const reachable = new Set(spawned);
+    for (const id of reachable) {
+      const m = MONSTERS[id];
+      for (const skill of m.skills) for (const effect of MONSTER_SKILLS[skill].effects) {
+        if (effect.type === 'SUMMON') for (const add of effect.monsters) reachable.add(add.id);
+      }
+      for (const phase of m.phases ?? []) for (const add of phase.summon ?? []) reachable.add(add.id);
+    }
+    expect([...reachable].sort()).toEqual([...ROSTER].sort());
+    for (const id of RESERVED) expect(MONSTERS[id]).withContext(id).toBeDefined();
+    expect(STAGES.map(s => s.floor)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    for (const stage of STAGES) {
+      const waves = wavesOf(stage);
+      expect(waves.length).toBe(3);
+      for (const wave of waves) {
+        const cells = new Set(wave.spawns.map(s => JSON.stringify(s.formationSlot)));
+        expect(cells.size).withContext(stage.name ?? '').toBe(wave.spawns.length);
+      }
+    }
   });
 
   it('legacy-only monsters are gone from the tower (the registry only sees them through the test fixture)', () => {
@@ -68,12 +83,13 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
     }
   });
 
-  it('LOCKED decisions: Alpha Wolf first appears on floor 3 · floor 7 ends with Elder Treant · floor 10 with Forest Oblivion · Young Treant is no boss', () => {
+  it('introduces the Alpha Wolf at 3 and ends floors 7 and 10 with the king and the Elder Treant', () => {
     const first = STAGES.find(st => wavesOf(st).some(w => w.spawns.some(s => s.monsterId === 'alpha_wolf')))!;
     expect(first.floor).toBe(3);
     const last = (floor: number) => wavesOf(STAGES[floor - 1]).at(-1)!.spawns.map(s => s.monsterId);
-    expect(last(7)).toEqual(['elder_treant']);
-    expect(last(10)).toEqual(['forest_oblivion']);
+    expect(last(7)).toEqual(['goblin_king']);
+    expect(last(10)).toEqual(['elder_treant']);
+    expect(MONSTERS['goblin_king'].rank).toBe('BOSS');
     expect(MONSTERS['elder_treant'].rank).toBe('BOSS');
     expect(MONSTERS['forest_oblivion'].rank).toBe('FINAL_BOSS');
     expect(MONSTERS['young_treant'].rank).toBe('COMMON');
@@ -91,9 +107,9 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
       if (e.type === 'APPLY_BUFF') expect(BUFFS[e.buffId]).withContext(`${s.id} ${e.buffId}`).toBeDefined();
       if (e.type === 'SUMMON') for (const m of e.monsters) expect(MONSTERS[m.id]).withContext(m.id).toBeDefined();
     }
-    // special skills only on the six principal enemies (spec §2.5)
     const withSkills = Object.values(FOREST_ARC_MONSTERS).filter(m => m.skills.length).map(m => m.id).sort();
-    expect(withSkills).toEqual(['alpha_wolf', 'dark_shaman', 'elder_treant', 'forest_oblivion', 'mist_witch', 'mist_wraith']);
+    expect(withSkills).toEqual(['alpha_wolf', 'briar_guard', 'dark_shaman', 'elder_treant', 'forest_oblivion',
+      'goblin_king', 'mist_witch', 'mist_wraith', 'spore_seer']);
   });
 
   it('art (user monster1–4.zip + forest_oblivion.zip): every Forest Arc monster has a sheet with its base clips; skill clips and VFX are wired', () => {
@@ -168,6 +184,59 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
 });
 
 describe('Forest Arc — mechanics', () => {
+  it('Crown Quake resolves once at contact, and the half-health phase accelerates further casts', () => {
+    const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 5, 1, TOUGH)], [mon('goblin_king', 0, 1)]);
+    b.lockHeroes();
+    const king = b.monsters('goblin_king')[0], front = b.hero('aurel'), rear = b.hero('sylvie');
+    king.monster!.attackCooldownRemaining = Infinity;
+    for (const slot of king.castSkills) slot.cd = Infinity;
+    (b.e as any).applyDamage(king, king.maxHp * .51, false, false, front);
+    b.run(4);
+    expect(hasStatus(king, 'thorn_fury')).toBeTrue();
+    expect(king.monster!.cooldownScale).toBe(.8);
+    const hp = front.hp;
+    b.cast(king, 'crown_quake', front);
+    b.run(1.3);
+    expect(front.hp).toBe(hp);
+    b.run(.1);
+    expect(front.hp).toBeLessThan(hp);
+    expect(rear.hp).toBe(rear.maxHp);
+    expect(b.log.filter(e => e.type === 'skillActivated' && e.skill === 'crown_quake').length).toBe(1);
+  });
+
+  it('a completed royal call brings a shield guard and archer, interrupting it prevents both', () => {
+    for (const interrupt of [true, false]) {
+      const b = battle([H('aurel', 0, 1, TOUGH)], [mon('goblin_king', 1, 1)]);
+      b.lockHeroes();
+      const king = b.monsters('goblin_king')[0];
+      b.cast(king, 'crimson_rally');
+      if (interrupt) (b.e as any).tryInterrupt(b.hero('aurel'), king);
+      b.run(2.1);
+      const adds = () => b.e.units.filter(u => u.summonedBy === king.id).map(u => u.monster!.definitionId);
+      expect(adds()).toEqual([]);
+      expect(b.log.some(e => e.type === 'monsterGround' && e.fx === 'fa-royal-seal')).toBe(!interrupt);
+      b.run(.4);
+      expect(adds()).toEqual(interrupt ? [] : ['briar_guard', 'goblin_archer']);
+    }
+  });
+
+  it('the guard stance expires and the spore cast only slows the backliner it hits', () => {
+    const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 4, 1, TOUGH)], [mon('briar_guard', 0, 1), mon('spore_seer', 3, 1)]);
+    b.lockHeroes();
+    const guard = b.monsters('briar_guard')[0], seer = b.monsters('spore_seer')[0];
+    b.cast(guard, 'briar_stance');
+    b.cast(seer, 'spore_burst', b.hero('sylvie'));
+    b.run(1);
+    expect(hasStatus(guard, 'briar_stance')).toBeTrue();
+    expect(hasStatus(b.hero('sylvie'), 'spore_haze')).toBeFalse();
+    b.run(.6);
+    expect(hasStatus(b.hero('aurel'), 'spore_haze')).toBeFalse();
+    expect(hasStatus(b.hero('sylvie'), 'spore_haze')).toBeTrue();
+    b.run(2.6);
+    expect(hasStatus(guard, 'briar_stance')).toBeFalse();
+    expect(hasStatus(b.hero('sylvie'), 'spore_haze')).toBeFalse();
+  });
+
   it('Mist Wraith lands and finishes reappearing before casting Slash on its original backline target', () => {
     const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 4, 1, TOUGH)], [mon('mist_wraith', 0, 1)]);
     b.lockHeroes();

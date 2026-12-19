@@ -1,4 +1,9 @@
 # Current Development State
+## Thorncrown · Tower 7–10 · Codex · 2026-12-19
+
+Branch `wip/codex-goblin-tower` continues verified `origin/master` at `2c9e373b987b71521b3a89b8be9b63f0ea07ab77`. [Desktop captures, source art, simulation results and reserved roster](reviews/thorncrown/README.md). Pending visual review.
+
+F7 now ends with Goblin King. Briar Guard and Spore Seer protect the path to Elder Treant on F10. ImageGen poses and a PixelLab hammer swing are packed by `tools/sprites/forest_arc/goblin_court.py`. Run `goblin_fx.py` and the sprite optimizer after art edits. Six former late enemies stay registered including Forest Oblivion. No new floors, reward or save changes. The optimizer pruned the unused optimized fo-p2-loop copy. The source and existing activation-strip loop remain. Both typechecks, 1,436 tests and production build passed. Review Nightmare scaling later. The starter party at level 10 with profile E lost every F8–10 Nightmare sample.
 
 ## Regulus · Front-facing portrait · Codex · 2026-12-19
 
