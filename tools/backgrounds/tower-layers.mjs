@@ -4,6 +4,8 @@
 import {execFileSync} from 'node:child_process';
 import {mkdirSync} from 'node:fs';
 
+import {wrap} from './wrap.mjs';
+
 const output = 'public/backgrounds/tower';
 mkdirSync(output, {recursive: true});
 function read(path, w, h) {
@@ -119,26 +121,6 @@ function treeAlpha(theme,x,y,r,g,b,shore) {
   if (b<=g && r<72 || r<32) return 1;
   return clamp((y-296)/177)*clamp((112-b)/50);
 }
-// Dissolve the two edges into a single wrapping texture. Split the transition
-// across x=0 so the painted focal point stays centred. Blend premultiplied RGB.
-function wrap(data, width, overlap) {
-  const w = width - overlap;
-  const out = Buffer.alloc(w * data.length / width);
-  for (let y=0; y<data.length/(4*width); y++) {
-    const row=y*width*4;
-    data.copy(out, 4*y*w, row+overlap*2, row+overlap*2+w*4);
-    for (let x=0; x<overlap; x++) {
-      const l=row+4*x, r=l+4*w;
-      const p=4*(y*w+(w+x-overlap/2)%w);
-      const t=x/(overlap-1);
-      const a=data[l+3]*t, b=data[r+3]*(1-t);
-      out[p+3]=Math.round(a+b);
-      if (a+b>0) for (let c=0; c<3; c++) out[p+c]=Math.round((data[l+c]*a+data[r+c]*b)/(a+b));
-    }
-  }
-  return out;
-}
-
 for(const [index,theme] of ['forest','twilight','misty'].entries()) {
   vista(theme,index);
   const w=1672, scene=read('assets/backgrounds/fullscreen-2026-11-18/'+theme+'-1.png',w,941);

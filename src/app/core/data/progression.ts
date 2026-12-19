@@ -14,9 +14,8 @@ import { BreakthroughGate, FloorBand, PowerProfile } from '../models/progression
 export const PATCH_1 = {
   /** hero level cap of the released Patch 1 (Lv10 = a meaningful endgame milestone) */
   levelCap: 10,
-  floors: 10,
-  /** Floor 10 = Patch 1 endgame */
-  endgameFloor: 10,
+  floors: 20,
+  endgameFloor: 20,
   maxSkillRank: 5,
 };
 
@@ -74,6 +73,12 @@ export const FLOOR10_TARGETS: Record<string, { auto: [number, number]; tactical:
   SF: { auto: [35, 55], tactical: [75, 90] },
 };
 
+function infectedBand(simProfile: 'E' | 'F' | 'G', hint: string): FloorBand {
+  const profile = POWER_PROFILES[simProfile];
+  return { levels: [10, 10], role: 'ENDGAME', gear: profile.gear, skillRank: profile.ranks.skill2,
+    simProfile, simLevel: 10, failureHints: [hint] };
+}
+
 /** the Patch 1 tower journey (recommendations, never entry locks) */
 export const FLOOR_BANDS: Record<number, FloorBand> = {
   1: { levels: [1, 1], role: 'ONBOARDING', gear: null, skillRank: 1, simProfile: 'A', failureHints: ['basic combat', 'formation'] },
@@ -84,18 +89,28 @@ export const FLOOR_BANDS: Record<number, FloorBand> = {
   6: { levels: [5, 6], role: 'TRANSITION', gear: 'BASIC', skillRank: 2, simProfile: 'B', simLevel: 5, failureHints: ['Focus / interrupt the Goblin Shaman', 'start upgrading heroes'] },
   7: {
     levels: [6, 8], role: 'WALL', gear: 'BASIC', skillRank: 2, simProfile: 'C', simLevel: 7,
-    failureHints: ['need levels', 'save an interrupt for Call of the Forest', 'need equipment'],
+    failureHints: ['need levels', 'interrupt Crimson Rally', 'need equipment'],
   },
   8: {
     levels: [7, 8], role: 'WALL', gear: 'MID', skillRank: 3, simProfile: 'D', simLevel: 8,
-    failureHints: ['backline too fragile', 'defensive gear / bleed resistance', 'formation vs Mist Wraith dives'],
+    failureHints: ['backline too fragile', 'interrupt Spore Burst'],
   },
   9: {
     levels: [8, 10], role: 'WALL', gear: 'GOOD', skillRank: 3, simProfile: 'E', simLevel: 9,
-    failureHints: ['support enemies not controlled', 'Focus the Dark Shaman', 'interrupt Dark Heal / Nightmare', 'more burst'],
+    failureHints: ['support enemies not controlled', 'focus the Spore Seers', 'more burst'],
   },
   10: {
     levels: [9, 10], role: 'ENDGAME', gear: 'GOOD', skillRank: 4, simProfile: 'E', simLevel: 9,
-    failureHints: ['interrupt Sacrifice', 'keep 100 Break for Forest Oblivion', 'hold ultimates for the late phases', 'team not developed enough'],
+    failureHints: ['interrupt Call of the Forest', 'interrupt Entangling Roots', 'hold ultimates for the late phases', 'team not developed enough'],
   },
+  11: infectedBand('E', 'กำจัดด้วงพุพองก่อนแนวหน้าติดเชื้อ'),
+  12: infectedBand('E', 'วางตัวคุ้มกันแนวหลังจากวิญญาณหมอก'),
+  13: infectedBand('E', 'ขัดจังหวะบ่วงรากจันทรา'),
+  14: infectedBand('E', 'เล็งหมอผีมืดก่อนที่มันจะเสริมพลังให้ฝูง'),
+  15: infectedBand('F', 'แยกแนวหลังออกจากกันเพื่อหลบหมอกดำ'),
+  16: infectedBand('F', 'ขัดจังหวะบทสวดมืดและกำจัดแม่มดหมอก'),
+  17: infectedBand('F', 'หยุดเสียงคำรามก่อนถูกกรงเล็บโจมตีซ้ำ'),
+  18: infectedBand('F', 'ป้องกันแนวหลังและขัดจังหวะบ่วงรากจันทรา'),
+  19: infectedBand('G', 'กำจัดหมอผีมืดก่อนรับมือกวางเขาจันทร์'),
+  20: infectedBand('G', 'ทำลายเกจ Break ตอนบอสร่ายคลื่นพลัง แล้วใช้ท่าไม้ตายเมื่อแกนเปิด'),
 };

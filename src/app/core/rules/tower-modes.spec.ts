@@ -1,8 +1,10 @@
 import { BattleEngine } from '../../battle/engine/battle-engine';
 import { ENEMIES } from '../data/enemies';
+import { FLOOR_BANDS, PATCH_1 } from '../data/progression';
 import { STAGES } from '../data/stages';
 import { newGameState } from '../data/starter';
 import { NIGHTMARE_FLOORS, NIGHTMARE_UNLOCK_FLOOR } from '../data/tower-nightmare';
+import { completeTowerRun } from './rewards';
 import { teamToUnits } from './team';
 import { completeNightmareRun, modeCleared, nightmareRewardBreakdown, nightmareStage, nightmareUnlocked, topFloor, towerStage } from './tower-modes';
 
@@ -26,7 +28,9 @@ describe('tower difficulty modes', () => {
     const open = { ...s, cleared: NIGHTMARE_UNLOCK_FLOOR };
     expect(topFloor(open, 'nightmare')).toBe(1);
     expect(topFloor({ ...open, nightmareCleared: 4 }, 'nightmare')).toBe(5);
-    expect(topFloor({ ...open, nightmareCleared: 10 }, 'nightmare')).toBe(STAGES.length);
+    expect(topFloor({ ...open, nightmareCleared: 10 }, 'nightmare')).toBe(11);
+    expect(topFloor({ ...open, nightmareCleared: 20 }, 'nightmare')).toBe(STAGES.length);
+    expect(topFloor({ cleared: 20 }, 'normal')).toBe(20);
     expect(modeCleared({ ...open, nightmareCleared: 4 }, 'normal')).toBe(NIGHTMARE_UNLOCK_FLOOR);
   });
 
@@ -37,6 +41,24 @@ describe('tower difficulty modes', () => {
     expect(st.difficultyScale).toEqual(NIGHTMARE_FLOORS[3].scale);
     expect(towerStage(3, 'normal')).toBe(STAGES[2]);
     expect(STAGES[2].difficultyScale).toBeUndefined();
+  });
+
+  it('advances a chapter-one save to the last floor and only pays each new item bundle once', () => {
+    let state = { ...newGameState(), cleared: 10 };
+    expect(PATCH_1.floors).toBe(STAGES.length);
+    expect(PATCH_1.endgameFloor).toBe(STAGES.at(-1)!.floor);
+    for (let floor = 11; floor <= 20; floor++) {
+      expect(topFloor(state, 'normal')).toBe(floor);
+      expect(FLOOR_BANDS[floor].levels).toEqual([10, 10]);
+      const first = completeTowerRun(state, floor, win);
+      expect(first.breakdown!.final.items.map(i => i.itemId)).toEqual(['skill_tome_3', 'bt_stone_3']);
+      expect(first.state.cleared).toBe(floor);
+      const repeat = completeTowerRun(first.state, floor, win);
+      expect(repeat.breakdown!.final.items).toEqual([]);
+      expect(repeat.state.inventory).toEqual(first.state.inventory);
+      state = repeat.state;
+    }
+    expect(topFloor(state, 'normal')).toBe(20);
   });
 
   it('the engine scales every enemy by the difficulty scale (on top of stage tuning)', () => {

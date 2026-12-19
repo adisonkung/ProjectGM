@@ -1,8 +1,8 @@
 import { StageDef } from '../models/stage';
 
 /**
- * Tower Stages 1–10 — Forest Arc (claude/eldervane-monster-spec-s1-10.md §3, 2026-11-05).
- * The second half of the forest roster is reserved for the next ten floors. Floor level / time limit / `monsterTuning` /
+ * Tower Stages 1–20 — Forest Arc (claude/eldervane-monster-spec-s1-10.md §3, 2026-11-05).
+ * First chapter unchanged through F10. Floor level / time limit / `monsterTuning` /
  * background kept from the previous tower so progression and rewards are unchanged — difficulty is PROVISIONAL
  * until a balance pass (`npm run balance`). The previous floors are in legacy-tower-stages.ts (test fixture only).
  *
@@ -12,6 +12,16 @@ import { StageDef } from '../models/stage';
  */
 type Spawn = { enemy: string; r: number; c: number };
 const at = (enemy: string, r: number, ...lanes: number[]): Spawn[] => lanes.map(c => ({ enemy, r, c }));
+
+function infectedFloor(floor: number, name: string, timeLimit: number, [enemies, second, last]: [Spawn[], Spawn[], Spawn[]]): StageDef {
+  return {
+    floor, name, timeLimit, recommendedLevel: 10, mode: 'eliminate',
+    background: floor <= 15 ? 'blight-1' : 'heart-1',
+    // The final boss's protected core already extends the fight.
+    monsterTuning: floor === 20 ? { hp: 1.25, atk: 1.15, def: 1.15 } : { hp: 1.4, atk: 1.25, def: 1.25 },
+    enemies, rounds: [second, last],
+  };
+}
 
 export const STAGES: StageDef[] = [
   // S1 Forest Entrance — basic combat, formation, targeting (Forest Slime = existing art, smaller)
@@ -85,4 +95,57 @@ export const STAGES: StageDef[] = [
       [...at('briar_guard', 0, 1), ...at('young_treant', 0, 0, 2), ...at('spore_seer', 3, 0, 2)],
       at('elder_treant', 1, 1),
     ] },
+  // Sporelight Hollow. Learn the healing penalty, then defend the back line from dives and snares.
+  infectedFloor(11, 'Sporelight Hollow', 145, [
+    [...at('blister_beetle', 0, 1), ...at('corrupted_wolf', 1, 0, 2)],
+    [...at('blister_beetle', 0, 0, 2), ...at('corrupted_wolf', 1, 0, 1, 2)],
+    [...at('corrupted_treant', 0, 1), ...at('corrupted_wolf', 0, 0, 2), ...at('blister_beetle', 1, 0, 2)],
+  ]),
+  infectedFloor(12, 'Whispering Ruins', 150, [
+    [...at('corrupted_treant', 0, 1), ...at('blister_beetle', 1, 0, 2), ...at('mist_wraith', 2, 1)],
+    [...at('corrupted_wolf', 0, 0, 1, 2), ...at('mist_wraith', 2, 0), ...at('blister_beetle', 1, 2)],
+    [...at('corrupted_treant', 0, 0, 2), ...at('blister_beetle', 1, 1), ...at('mist_wraith', 2, 0, 2)],
+  ]),
+  infectedFloor(13, 'Sicklehorn Glade', 160, [
+    [...at('corrupted_wolf', 0, 0, 2), ...at('blister_beetle', 1, 0, 1, 2)],
+    [...at('corrupted_treant', 0, 1), ...at('mist_wraith', 2, 0, 2), ...at('corrupted_wolf', 1, 0, 2)],
+    [...at('sicklehorn', 1, 1), ...at('blister_beetle', 0, 0, 2)],
+  ]),
+  infectedFloor(14, 'Hushed Aqueduct', 165, [
+    [...at('corrupted_treant', 0, 1), ...at('corrupted_wolf', 0, 0, 2), ...at('dark_shaman', 3, 1)],
+    [...at('blister_beetle', 0, 0, 1, 2), ...at('mist_wraith', 2, 2), ...at('dark_shaman', 3, 0)],
+    [...at('corrupted_treant', 0, 0, 2), ...at('corrupted_wolf', 1, 1), ...at('mist_wraith', 2, 0), ...at('dark_shaman', 3, 2)],
+  ]),
+  infectedFloor(15, 'Veil of Spores', 165, [
+    [...at('blister_beetle', 0, 0, 2), ...at('corrupted_treant', 0, 1), ...at('mist_witch', 3, 1)],
+    [...at('corrupted_wolf', 0, 0, 1, 2), ...at('mist_wraith', 2, 1), ...at('mist_witch', 3, 0)],
+    [...at('sicklehorn', 1, 1), ...at('corrupted_wolf', 0, 2), ...at('mist_witch', 3, 0)],
+  ]),
+  // Crimson Cathedral. Interrupt the spreading blight before it empowers the bear's claws.
+  infectedFloor(16, 'Bloodroot Steps', 170, [
+    [...at('corrupted_treant', 0, 0, 2), ...at('blister_beetle', 1, 0, 1, 2)],
+    [...at('corrupted_wolf', 0, 0, 2), ...at('mist_wraith', 2, 0, 2), ...at('dark_shaman', 3, 1)],
+    [...at('corrupted_treant', 0, 1), ...at('blister_beetle', 0, 0, 2), ...at('mist_witch', 3, 0), ...at('dark_shaman', 3, 2)],
+  ]),
+  infectedFloor(17, 'Den of the Maw', 210, [
+    [...at('blister_beetle', 0, 0, 2), ...at('corrupted_wolf', 1, 0, 1, 2)],
+    [...at('corrupted_treant', 0, 1), ...at('blister_beetle', 0, 0, 2), ...at('dark_shaman', 3, 1)],
+    at('hollow_maw', 1, 1),
+  ]),
+  infectedFloor(18, 'Thorn Reliquary', 180, [
+    [...at('corrupted_treant', 0, 1), ...at('corrupted_wolf', 1, 0, 2), ...at('mist_wraith', 2, 0), ...at('blister_beetle', 0, 2)],
+    [...at('blister_beetle', 0, 0, 1, 2), ...at('mist_witch', 3, 0), ...at('dark_shaman', 3, 2)],
+    [...at('sicklehorn', 1, 1), ...at('mist_wraith', 2, 0, 2), ...at('dark_shaman', 3, 1)],
+  ]),
+  infectedFloor(19, 'Scarlet Choir', 185, [
+    [...at('corrupted_treant', 0, 0, 2), ...at('mist_wraith', 2, 1), ...at('dark_shaman', 3, 0), ...at('mist_witch', 3, 2)],
+    [...at('blister_beetle', 0, 0, 2), ...at('corrupted_wolf', 1, 0, 1, 2), ...at('mist_witch', 3, 1)],
+    [...at('sicklehorn', 1, 1), ...at('blister_beetle', 0, 0, 2), ...at('dark_shaman', 3, 2), ...at('mist_witch', 3, 0)],
+  ]),
+  infectedFloor(20, 'Heart of Oblivion', 240, [
+    [...at('corrupted_treant', 0, 1), ...at('corrupted_wolf', 0, 0, 2), ...at('blister_beetle', 1, 1), ...at('mist_wraith', 2, 1)],
+    [...at('corrupted_treant', 0, 1), ...at('corrupted_wolf', 0, 0, 2), ...at('mist_wraith', 2, 1),
+      ...at('dark_shaman', 3, 0), ...at('mist_witch', 3, 2)],
+    at('forest_oblivion', 1, 1),
+  ]),
 ];

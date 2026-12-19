@@ -29,7 +29,8 @@ html.battle-full body .app app-battle { z-index: 1000; }
 // (`.fighting.battle-full` outranks the older `.reference-battle` layout rules it replaces while fighting)
 html body .app app-battle .lab.fighting.battle-full {
   position: fixed; inset: 0; z-index: 1000; display: block; width: 100vw; height: 100vh; height: 100dvh; max-width: none; margin: 0; padding: 0;
-  gap: 0; overflow: hidden; background: $ink;
+  // The backdrop extends past the viewport. Focusing a corner control must not scroll the whole arena.
+  gap: 0; overflow: clip; background: $ink;
   // backdrop: the stage art blurred behind the field — fills any sky / side the board itself does not cover
   &::before { content: ''; position: absolute; inset: -40px; background: var(--battle-scene, none) center bottom / cover no-repeat;
     filter: blur(16px) brightness(.42) saturate(.85); pointer-events: none; }

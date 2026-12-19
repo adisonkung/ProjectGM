@@ -54,6 +54,9 @@ export const VISUALS: Record<string, VisualDefinition> = {
   mock_fa_goblin_king: { kind: 'mock', shape: 'circle', color: '#96372d', accent: '#ffd65c', size: 1.6, glyph: '♛' },
   mock_fa_briar_guard: { kind: 'mock', shape: 'circle', color: '#41723a', accent: '#e2d281', size: 1, glyph: '♠' },
   mock_fa_spore_seer: { kind: 'mock', shape: 'circle', color: '#137267', accent: '#ffd783', size: 0.9, glyph: '✦' },
+  mock_fa_blister_beetle: { kind: 'mock', shape: 'circle', color: '#56296d', accent: '#ff68ca', size: .9, glyph: '◆' },
+  mock_fa_sicklehorn: { kind: 'mock', shape: 'circle', color: '#123a59', accent: '#66fff4', size: 1.35, glyph: '☽' },
+  mock_fa_hollow_maw: { kind: 'mock', shape: 'circle', color: '#522232', accent: '#ff6243', size: 1.75, glyph: '☠' },
   mock_fa_mist_wraith: { kind: 'mock', shape: 'circle', color: '#5d8fe0', accent: '#e4efff', size: 0.9, ghost: true, glyph: '≈' },
   mock_fa_corrupted_wolf: { kind: 'mock', shape: 'circle', color: '#4a2a3a', accent: '#8fd8e8', size: 0.95, glyph: 'W' },
   mock_fa_corrupted_treant: { kind: 'mock', shape: 'circle', color: '#3a2a3a', accent: '#b98bff', size: 1.3, glyph: 'T' },
@@ -90,6 +93,7 @@ export const STATUS_ICONS: Record<string, string> = {
   guardian_empowered: '🩸', ancient_protection: '🛡', guardian_enrage: '🔥', stone_skin: '🪨', sentinel_fury: '💢', pack_fury: '🐺',
   lord_frenzy: '🌕', duel_enrage: '🔥', taunted: '❗', alpha_howl_buff: '🐺', blood_rage: '😡',
   alpha_pack_command: '🐺', weakened: '⬇', dark_chant_buff: '☽', black_fog: '🌫', veil_curse: '🕸', bark_guard: '🪵',
+  blight: '☣', scarlet_fever: '🔥',
   briar_stance: '🛡', spore_haze: '🍄', thorn_fury: '♛',
   enraged_forest: '😡', exposed_core: '💥', oblivion_awakening: '🌑', oblivion_corrosion: '🛡',
 };

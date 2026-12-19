@@ -17,7 +17,7 @@ import { BattleEngine, BattleEvent, BattleUnit } from './battle-engine';
 import { hasStatus } from './buffs';
 import { MELEE_STEP_IN } from './melee-contact';
 
-const RESERVED = ['mist_wraith', 'corrupted_wolf', 'corrupted_treant', 'dark_shaman', 'mist_witch', 'forest_oblivion'];
+const INFECTED = ['sicklehorn', 'blister_beetle', 'hollow_maw', 'mist_wraith', 'corrupted_wolf', 'corrupted_treant', 'dark_shaman', 'mist_witch', 'forest_oblivion'];
 const ROSTER = ['forest_slime', 'forest_goblin', 'goblin_archer', 'forest_wolf', 'alpha_wolf', 'mushroom_creature', 'thorn_slime',
   'mist_bat', 'young_treant', 'goblin_king', 'briar_guard', 'spore_seer', 'elder_treant'];
 
@@ -51,11 +51,12 @@ function battle(allies: UnitSpec[], enemies: EnemyPlacement[]) {
   };
 }
 
-describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.md)', () => {
-  const spawned = new Set(STAGES.flatMap(st => wavesOf(st).flatMap(w => w.spawns.map(s => s.monsterId))));
+describe('Forest Arc — roster and stages', () => {
+  const rosterOf = (stages: StageDef[]) => new Set(stages.flatMap(st => wavesOf(st).flatMap(w => w.spawns.map(s => s.monsterId))));
+  const spawned = rosterOf(STAGES);
 
   it('keeps the second forest roster registered but unreachable through the first ten floors or their summons', () => {
-    const reachable = new Set(spawned);
+    const reachable = rosterOf(STAGES.slice(0, 10));
     for (const id of reachable) {
       const m = MONSTERS[id];
       for (const skill of m.skills) for (const effect of MONSTER_SKILLS[skill].effects) {
@@ -64,8 +65,9 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
       for (const phase of m.phases ?? []) for (const add of phase.summon ?? []) reachable.add(add.id);
     }
     expect([...reachable].sort()).toEqual([...ROSTER].sort());
-    for (const id of RESERVED) expect(MONSTERS[id]).withContext(id).toBeDefined();
-    expect(STAGES.map(s => s.floor)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect([...rosterOf(STAGES.slice(10))].sort()).toEqual([...INFECTED].sort());
+    for (const id of INFECTED) expect(MONSTERS[id]).withContext(id).toBeDefined();
+    expect(STAGES.map(s => s.floor)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
     for (const stage of STAGES) {
       const waves = wavesOf(stage);
       expect(waves.length).toBe(3);
@@ -89,6 +91,11 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
     const last = (floor: number) => wavesOf(STAGES[floor - 1]).at(-1)!.spawns.map(s => s.monsterId);
     expect(last(7)).toEqual(['goblin_king']);
     expect(last(10)).toEqual(['elder_treant']);
+    expect(last(13)).toContain('sicklehorn');
+    expect(MONSTERS['sicklehorn'].rank).toBe('ELITE');
+    expect(last(17)).toEqual(['hollow_maw']);
+    expect(MONSTERS['hollow_maw'].rank).toBe('BOSS');
+    expect(last(20)).toEqual(['forest_oblivion']);
     expect(MONSTERS['goblin_king'].rank).toBe('BOSS');
     expect(MONSTERS['elder_treant'].rank).toBe('BOSS');
     expect(MONSTERS['forest_oblivion'].rank).toBe('FINAL_BOSS');
@@ -108,8 +115,8 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
       if (e.type === 'SUMMON') for (const m of e.monsters) expect(MONSTERS[m.id]).withContext(m.id).toBeDefined();
     }
     const withSkills = Object.values(FOREST_ARC_MONSTERS).filter(m => m.skills.length).map(m => m.id).sort();
-    expect(withSkills).toEqual(['alpha_wolf', 'briar_guard', 'dark_shaman', 'elder_treant', 'forest_oblivion',
-      'goblin_king', 'mist_witch', 'mist_wraith', 'spore_seer']);
+    expect(withSkills).toEqual(['alpha_wolf', 'blister_beetle', 'briar_guard', 'dark_shaman', 'elder_treant', 'forest_oblivion',
+      'goblin_king', 'hollow_maw', 'mist_witch', 'mist_wraith', 'sicklehorn', 'spore_seer']);
   });
 
   it('art (user monster1–4.zip + forest_oblivion.zip): every Forest Arc monster has a sheet with its base clips; skill clips and VFX are wired', () => {
@@ -184,6 +191,47 @@ describe('Forest Arc — roster and stages (claude/eldervane-monster-spec-s1-10.
 });
 
 describe('Forest Arc — mechanics', () => {
+  it('Sicklehorn only binds its two backline targets when Moon Snare finishes', () => {
+    for (const interrupt of [true, false]) {
+      const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 4, 1, TOUGH), H('bron', 5, 2, TOUGH)], [mon('sicklehorn', 1, 1)]);
+      b.lockHeroes();
+      const deer = b.monsters('sicklehorn')[0];
+      for (const slot of deer.castSkills) slot.cd = slot.def.id === 'mycelium_snare' ? 0 : Infinity;
+      expect(b.e.requestMonsterSkill(deer.id, 'mycelium_snare')).toBeTrue();
+      b.run(.5);
+      if (interrupt) (b.e as any).tryInterrupt(b.hero('aurel'), deer);
+      b.run(1.4);
+      expect(hasStatus(b.hero('aurel'), 'root')).toBeFalse();
+      expect(hasStatus(b.hero('sylvie'), 'root')).toBe(!interrupt);
+      expect(hasStatus(b.hero('bron'), 'root')).toBe(!interrupt);
+    }
+  });
+
+  it('Blight Bellow infects all heroes on release, amplifies Rend, and can be interrupted', () => {
+    for (const interrupt of [true, false]) {
+      const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 5, 1, TOUGH)], [mon('hollow_maw', 0, 1)]);
+      b.lockHeroes();
+      const bear = b.monsters('hollow_maw')[0], front = b.hero('aurel');
+      bear.monster!.attackCooldownRemaining = Infinity;
+      for (const slot of bear.castSkills) slot.cd = Infinity;
+      b.run(3);
+      b.cast(bear, 'blight_bellow');
+      b.run(2);
+      expect(hasStatus(front, 'blight')).toBeFalse();
+      if (interrupt) (b.e as any).tryInterrupt(front, bear);
+      b.run(.9);
+      expect(hasStatus(front, 'blight')).toBe(!interrupt);
+      expect(hasStatus(b.hero('sylvie'), 'blight')).toBe(!interrupt);
+      b.cast(bear, 'blood_rend', front);
+      b.run(1.4);
+      expect(b.e.metrics.bonusHits['blood_rend'] ?? 0).toBe(interrupt ? 0 : 1);
+      (b.e as any).applyDamage(bear, bear.maxHp * .55, false, false, front);
+      expect(hasStatus(bear, 'scarlet_fever')).toBeTrue();
+      b.run(3.2);
+      expect(hasStatus(front, 'blight')).toBeFalse();
+    }
+  });
+
   it('Crown Quake resolves once at contact, and the half-health phase accelerates further casts', () => {
     const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 5, 1, TOUGH)], [mon('goblin_king', 0, 1)]);
     b.lockHeroes();

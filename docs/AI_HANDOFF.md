@@ -1,4 +1,12 @@
 # Current Development State
+## Corrupted · Tower 11–20 · Codex · 2026-12-19
+
+Branch `wip/codex-corrupted-tower` combines confirmed `origin/master` at `6aedd2750c7bffe3b7a963750ea1330be323dfc6` and the first chapter from `wip/codex-goblin-tower` at `d43b075efed48594c70e89c93db46d8ce18230d3`. [Desktop comparison, layered map video, simulations and regeneration steps](reviews/corrupted/README.md). Pending visual review.
+
+Both difficulties now cover 20 floors. F10 Normal still unlocks Nightmare. Existing F10 saves can enter F11 without migration. The level cap stays at 10. F11–20 Normal first clears grant skill tomes and breakthrough stones alongside EXP. Repeat clears give EXP. The existing Universal Memory total is unchanged. Difficulty remains provisional. In eight Nightmare trials the starter team struggled with F11 in tactical mode and F20 in both modes.
+
+Two four-plane maps use the existing tower camera. The six reserved enemies return alongside Blister Beetle, Sicklehorn (elite, F13) and Hollow Maw (boss, F17). Forest Oblivion closes F20. ImageGen pose grids are packed by `corrupted.py` and `grid_sheet.py`. Run `corrupted_fx.py` for eight effects. The desktop HUD wraps simultaneous warnings below the goal. Fullscreen clipping prevents corner-control focus from scrolling into the blurred backdrop. Both typechecks, 1,441 tests and the production build passed with existing build warnings.
+
 ## Thorncrown · Tower 7–10 · Codex · 2026-12-19
 
 Branch `wip/codex-goblin-tower` continues verified `origin/master` at `2c9e373b987b71521b3a89b8be9b63f0ea07ab77`. [Desktop captures, source art, simulation results and reserved roster](reviews/thorncrown/README.md). Pending visual review.

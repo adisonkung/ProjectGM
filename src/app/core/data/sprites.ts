@@ -1460,6 +1460,19 @@ Object.assign(SHEETS['enemy-fa-briar-guard.png'], {
 Object.assign(SHEETS['enemy-fa-spore-seer.png'], {
   pixelated: true, monsterFx: { bloom: { cast: ['fa-spore-motes'] } }, preloadFx: ['fa-spore-burst'],
 } satisfies Partial<SheetDef>);
+// Infected forest. Cast-bound motes are cancelled on interrupt. Contact strips follow actual hit recipients.
+Object.assign(SHEETS['enemy-fa-blister-beetle.png'], {
+  pixelated: true, preloadFx: ['cf-blister'],
+} satisfies Partial<SheetDef>);
+Object.assign(SHEETS['enemy-fa-sicklehorn.png'], {
+  pixelated: true, preloadFx: ['cf-snare'],
+  monsterFx: { snare: { cast: ['cf-moon-charge'] }, gore: { activate: ['cf-gore'] } },
+} satisfies Partial<SheetDef>);
+Object.assign(SHEETS['enemy-fa-hollow-maw.png'], {
+  pixelated: true, preloadFx: ['cf-blister'],
+  monsterFx: { bellow: { cast: ['cf-red-charge'], activate: ['cf-bellow'] }, rend: { activate: ['cf-rend'] } },
+  statusFx: { scarlet_fever: { start: 'cf-bellow', loop: 'cf-fever' } },
+} satisfies Partial<SheetDef>);
 // The Enraged Forest burst and aura both belong to the phase status.
 Object.assign(SHEETS['enemy-fa-elder-treant.png'], {
   statusFx: {
@@ -2873,6 +2886,25 @@ Object.assign(FX, {
     at: 'target', fitCells: 1.68, dy: -12 },
   'fa-lantern-spore': { file: 'fx-fa-lantern-spore.png', frames: 8, w: 52, h: 32, frameMs: 65,
     at: 'target', scale: .7, angle0: 0 },
+} satisfies Record<string, FxDef>);
+
+Object.assign(FX, {
+  'cf-blister': { file: 'fx-fa-blister.png', frames: 14, w: 160, h: 160, frameMs: 45,
+    at: 'target', fitCells: 1.38, dy: -12 },
+  'cf-moon-charge': { file: 'fx-fa-moon-charge.png', frames: 24, w: 192, h: 192, frameMs: 75,
+    at: 'self', attach: true, fitCells: 1.85, dx: 20, dy: -65, blend: 'add' },
+  'cf-snare': { file: 'fx-fa-snare.png', frames: 20, w: 176, h: 176, frameMs: 59,
+    at: 'target', fitCells: 1.38, pivot: [.5, .85], dy: 28.5 },
+  'cf-gore': { file: 'fx-fa-gore.png', frames: 16, w: 280, h: 192, frameMs: 34,
+    at: 'self', groundArea: 'FRONT_3X3', fitCells: 3.25, dy: -24 },
+  'cf-red-charge': { file: 'fx-fa-red-charge.png', frames: 22, w: 192, h: 192, frameMs: 100,
+    at: 'self', attach: true, fitCells: 2.45, dx: 33, dy: -96, blend: 'add' },
+  'cf-bellow': { file: 'fx-fa-bellow.png', frames: 21, w: 300, h: 224, frameMs: 44,
+    at: 'self', fitCells: 5.35, dx: 33, dy: -76 },
+  'cf-rend': { file: 'fx-fa-rend.png', frames: 16, w: 280, h: 192, frameMs: 36,
+    at: 'self', groundArea: 'FRONT_3X3', fitCells: 3.65, dy: -34 },
+  'cf-fever': { file: 'fx-fa-fever.png', frames: 24, w: 220, h: 220, frameMs: 65,
+    at: 'target', fitCells: 2.52, attach: true, layer: 'under', pivot: [.5, .81], dy: 28.5, blend: 'add' },
 } satisfies Record<string, FxDef>);
 
 const forestFog = { ...FOREST_ARC_FX['fa-black-fog'], fitCells: 2.75, fitRows: .72, dy: 27.25, pivot: [.5, .72], stripFrames: 8 } satisfies FxDef;

@@ -58,4 +58,6 @@ export const BACKGROUNDS: Record<string, BackgroundDef> = {
   'twilight-1': { file: 'backgrounds/twilight-1.webp', w: 1672, h: 941, cut: .565, zoom: 1, arena: true, battlefieldCut: .565, planes: towerPlanes('twilight', 540, 530) },
   /** ป่ามืดหมอกลง ต้นไม้ตาย วิญญาณสีเขียว — ภาพเต็มจอจากผู้ใช้ */
   'misty-1': { file: 'backgrounds/misty-1.webp', w: 1672, h: 941, cut: .56, zoom: 1, arena: true, battlefieldCut: .56, planes: towerPlanes('misty', 534, 524) },
+  'blight-1': { file: 'backgrounds/blight-1.webp', w: 1672, h: 941, cut: .56, zoom: 1, arena: true, battlefieldCut: .56, planes: towerPlanes('blight', 534, 524) },
+  'heart-1': { file: 'backgrounds/heart-1.webp', w: 1672, h: 941, cut: .56, zoom: 1, arena: true, battlefieldCut: .56, planes: towerPlanes('heart', 534, 524) },
 };

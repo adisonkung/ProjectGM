@@ -133,7 +133,7 @@
       @let f = selected();
       <article class="floor-preview" aria-label="รายละเอียดชั้นที่เลือก">
         <app-tower-ornament [ornate]="true" />
-        <div class="floor-scene"><img [src]="f.thumbnail" [alt]="'ฉากสนาม ' + f.name" fetchpriority="high" /><div class="scene-shade"></div><span class="scene-caption"><app-icon name="tower" [size]="15" /> {{ f.floor === 7 || f.floor === 10 ? 'ผู้พิทักษ์หอคอย' : 'เส้นทางแห่งการพิชิต' }}</span></div>
+        <div class="floor-scene"><img [src]="f.thumbnail" [alt]="'ฉากสนาม ' + f.name" fetchpriority="high" /><div class="scene-shade"></div><span class="scene-caption"><app-icon name="tower" [size]="15" /> {{ isBoss(f.floor) ? 'ผู้พิทักษ์หอคอย' : 'เส้นทางแห่งการพิชิต' }}</span></div>
         <div class="floor-identity"><div class="floor-number"><small>FLOOR</small><b>{{ f.floor < 10 ? '0' + f.floor : f.floor }}</b></div><div class="floor-name"><h2>{{ f.name }}</h2><p>{{ bandLabel(f.band.levels) }} <span>· {{ roleLabel[f.band.role] }}</span></p></div></div>
         <div class="reward-strip">
           <div class="goal"><app-icon name="sword" [size]="23" /><span><small>{{ f.mode === 'survive' ? 'เอาตัวรอด' : 'กำจัดศัตรูทุกเวฟ' }}</small><b>{{ f.timeLimit }} <em>วินาที</em></b></span></div>
@@ -156,13 +156,13 @@
       <header class="frame-head"><h2 id="floor-list-title">เส้นทางหอคอย</h2><span class="header-rule" aria-hidden="true"><i></i></span></header>
       @if (modeHint(); as h) { <p class="mode-hint" role="status">{{ h }}</p> }
       <ol class="spire" aria-label="ชั้นของหอคอย">@for (f of floors(); track f.floor) {
-        <li [class.done]="f.floor <= cleared()" [class.next]="f.floor === cleared() + 1" [class.locked]="f.floor > cleared() + 1" [class.boss]="f.floor === 7 || f.floor === 10">
+        <li [class.done]="f.floor <= cleared()" [class.next]="f.floor === cleared() + 1" [class.locked]="f.floor > cleared() + 1" [class.boss]="isBoss(f.floor)">
           <button class="floor-select" type="button" [class.selected]="selected().floor === f.floor" [attr.aria-pressed]="selected().floor === f.floor" (click)="focusedFloor.set(f.floor)">
             @if (selected().floor === f.floor) { <app-tower-ornament [crimson]="true" [arrow]="true" /> }
             <span class="n"><svg class="floor-sigil" viewBox="0 0 72 72" fill="none" aria-hidden="true"><path d="M30 9 9 30 M9 42 30 63 M42 63 63 42 M63 30 42 9 M26 19 19 26 M19 46 26 53 M46 53 53 46 M53 26 46 19" stroke="currentColor" stroke-width=".9"/><path d="M36 2 38 8 44 10 38 12 36 18 34 12 28 10 34 8Z M70 36 64 38 62 44 60 38 54 36 60 34 62 28 64 34Z M36 70 34 64 28 62 34 60 36 54 38 60 44 62 38 64Z M2 36 8 34 10 28 12 34 18 36 12 38 10 44 8 38Z" stroke="currentColor" stroke-width=".7"/><path d="M36 8 38 10 36 12 34 10Z M62 34 64 36 62 38 60 36Z M36 60 38 62 36 64 34 62Z M8 36 10 34 12 36 10 38Z" fill="currentColor"/></svg><b>{{ f.floor < 10 ? '0' + f.floor : f.floor }}</b></span>
             <span class="thumbnail" aria-hidden="true"><img [src]="f.thumbnail" alt="" loading="lazy" /></span>
             <span class="name"><b>{{ f.name }}</b></span>
-            <span class="status">@if (f.floor === 7 || f.floor === 10) { <span class="boss-mark"><app-icon name="skull" [size]="19" /><small>BOSS</small></span> } @if (f.floor <= cleared()) { <app-icon name="star" [size]="17" /><span class="sr-only">ผ่านแล้ว</span> } @else if (f.floor === cleared() + 1) { <span class="next-mark" aria-hidden="true"></span><span class="sr-only">พร้อมท้าชิง</span> } @else { <app-icon name="lock" [size]="16" /><span class="sr-only">ยังไม่ปลดล็อก</span> }</span>
+            <span class="status">@if (isBoss(f.floor)) { <span class="boss-mark"><app-icon name="skull" [size]="19" /><small>BOSS</small></span> } @if (f.floor <= cleared()) { <app-icon name="star" [size]="17" /><span class="sr-only">ผ่านแล้ว</span> } @else if (f.floor === cleared() + 1) { <span class="next-mark" aria-hidden="true"></span><span class="sr-only">พร้อมท้าชิง</span> } @else { <app-icon name="lock" [size]="16" /><span class="sr-only">ยังไม่ปลดล็อก</span> }</span>
           </button>
         </li>
       }</ol>

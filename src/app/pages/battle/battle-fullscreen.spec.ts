@@ -14,7 +14,7 @@ import { BoardComponent } from '../../battle/board/board.component';
 
 describe('full-screen battle viewport', () => {
   it('fits three square-cell lanes on each authored clearing without overlapping the party dock', () => {
-    for (const id of ['forest-1', 'twilight-1', 'misty-1', 'training-ground', 'equipment-hunt', 'skill-trial-library']) {
+    for (const id of ['forest-1', 'twilight-1', 'misty-1', 'blight-1', 'heart-1', 'training-ground', 'equipment-hunt', 'skill-trial-library']) {
       const art = BACKGROUNDS[id];
       for (const [w, h] of [[1440, 860], [844, 390], [1920, 1080], [2560, 900]]) {
         const v = artworkViewport(w, h, art);
@@ -69,9 +69,20 @@ describe('battle preload list', () => {
       'fx-fa-lantern-spore.png', 'fx-fa-spore-burst.png', 'fx-fa-spore-motes.png']));
     expect([...camp, ...grove].some(f => f.startsWith('fx-fo-'))).toBeFalse();
   });
-  it('still supports the reserved Forest Oblivion sheet and effects', () => {
-    const files = battleSpriteFiles(stageMonsterSprites({ floor: 0, mode: 'eliminate', timeLimit: 60,
-      enemies: [{ enemy: 'forest_oblivion', r: 1, c: 1 }] }));
+  it('loads the four scrolling layers and the new monsters’ effects on the correct floors', () => {
+    for (const st of STAGES.slice(10)) {
+      expect(st.background).toBe(st.floor <= 15 ? 'blight-1' : 'heart-1');
+      const layers = BACKGROUNDS[st.background!].planes!;
+      expect(layers.map(p => p.name)).toEqual(['sky', 'range', 'trees', 'ground']);
+      expect(layers.map(p => p.k)).toEqual([.065, .23, .54, 1]);
+      expect(layers[2].height - layers[3].top).toBe(10);
+    }
+    const files = (floor: number) => battleSpriteFiles(stageMonsterSprites(STAGES[floor - 1]));
+    expect(files(13)).toEqual(jasmine.arrayContaining(['fx-fa-snare.png', 'fx-fa-moon-charge.png', 'fx-fa-blister.png', 'fx-fa-gore.png']));
+    expect(files(17)).toEqual(jasmine.arrayContaining(['fx-fa-bellow.png', 'fx-fa-red-charge.png', 'fx-fa-fever.png', 'fx-fa-rend.png']));
+  });
+  it('loads Forest Oblivion and its effects for the final floor', () => {
+    const files = battleSpriteFiles(stageMonsterSprites(STAGES[19]));
     expect(files).toContain(MONSTERS['forest_oblivion'].animation.sheet!);
     expect(files.some(f => f.startsWith('fx-fo-'))).toBeTrue();
   });

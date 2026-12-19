@@ -74,16 +74,28 @@ describe('Tower desktop Milestone Climb', () => {
   });
 
   it('stacks the floors bottom to top on evenly spaced balconies', () => {
-    for (let f = 2; f <= 10; f++) expect(climbRail(f)).toBeGreaterThan(climbRail(f - 1));
-    for (let f = 4; f <= 10; f++) expect(Math.abs(climbRail(f) - climbRail(f - 1) - 398.5)).toBeLessThan(2);
-    expect(climbHeight(10)).toBeGreaterThan(climbRail(10));
+    for (let f = 2; f <= 20; f++) expect(climbRail(f)).toBeGreaterThan(climbRail(f - 1));
+    for (let f = 4; f <= 20; f++) expect(Math.abs(climbRail(f) - climbRail(f - 1) - 398.5)).toBeLessThan(2);
+    expect(climbHeight(20)).toBeGreaterThan(climbRail(20));
     const plates = [...el.querySelectorAll<HTMLElement>('.climb-floors li')];
-    expect(plates.length).toBe(10);
+    expect(plates.length).toBe(20);
     const bottom = (f: number) => parseFloat(el.querySelector<HTMLElement>(`[data-floor="${f}"]`)!.style.bottom);
     expect(bottom(1)).toBeLessThan(bottom(2));
     expect(bottom(10)).toBeGreaterThan(bottom(9));
     expect(el.querySelector('.plate.selected .plate-name b')!.textContent).toContain(component.floors()[3].name);
     expect(el.querySelector('.plate.next .here')).not.toBeNull();
+  });
+
+  it('continues F10 saves at F11 and shows the new bosses on F17 and F20', () => {
+    save.update(s => ({ ...s, cleared: 10 }));
+    fixture.detectChanges();
+    expect(component.selected().floor).toBe(11);
+    expect(el.querySelector('.climb-cta')!.getAttribute('href')).toBe('/battle?floor=11&mode=tower&go=1');
+    expect(component.climbFloors().filter(f => f.boss).map(f => f.floor)).toEqual([7, 10, 17, 20]);
+    expect(component.keyEnemy(13)).toBe('sicklehorn');
+    expect(component.keyEnemy(17)).toBe('hollow_maw');
+    expect(component.keyEnemy(20)).toBe('forest_oblivion');
+    expect(component.milestones().map(m => m.floor)).toEqual([5, 10, 15, 20]);
   });
 
   it('shows first-clear rewards until the floor is cleared, then the repeat rewards', () => {
@@ -221,7 +233,7 @@ describe('Tower desktop Milestone Climb', () => {
     expect(el.querySelector('.mode-wave.to-nm')).not.toBeNull();
     expect(component.cleared()).toBe(2);
     expect(component.selected().floor).toBe(3);
-    expect(el.querySelector('.milestone-count')!.textContent).toContain('2 / 10');
+    expect(el.querySelector('.milestone-count')!.textContent).toContain('2 / 20');
     expect(el.querySelector('.facts dd')!.textContent).toContain('Lv 10');
     expect(el.querySelector('.banner-text small')!.textContent).toContain('NIGHTMARE');
     expect(el.querySelector('.nm-scale')!.textContent).toContain('HP ×' + NIGHTMARE_FLOORS[3].scale.hp);

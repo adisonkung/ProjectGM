@@ -1,7 +1,7 @@
 /**
  * ตัวจำลองการต่อสู้ของฮีโร่ชุดจริงในเกม (ไม่ใช่ legacy roster) — ให้เอนจินสู้เองหลายร้อยรอบแล้วสรุป:
- *   1) ไล่ชั้น 1–10 ด้วยทีมเริ่มต้น: อัตราชนะ AUTO (ปล่อย AI เล่นเอง) / TACTICAL (บอทเล่นแบบผู้เล่นเก่ง), เวลา, ตาย, หมดเวลา
- *      ระดับ/อุปกรณ์/ดาว ตาม FLOOR_BANDS ของแต่ละชั้น (โปรไฟล์ A–E เดียวกับ `npm run balance`)
+ *   1) ไล่ชั้น 1–20 ด้วยทีมเริ่มต้น: อัตราชนะ AUTO (ปล่อย AI เล่นเอง) / TACTICAL (บอทเล่นแบบผู้เล่นเก่ง), เวลา, ตาย, หมดเวลา
+ *      ระดับ/อุปกรณ์/ดาว ตาม FLOOR_BANDS ของแต่ละชั้น (โปรไฟล์ A–G เดียวกับ `npm run balance`)
  *   2) ฮีโร่แต่ละตัว: ส่วนแบ่งดาเมจ / ฮีล, ตายต่อรอบ, อัลติต่อรอบ
  *   3) --combos: ทีม 5 จาก 7 ทุกแบบ (21 ทีม) บนชั้นที่เลือก → ฮีโร่ตัวไหน "มีแล้วชนะเพิ่ม" กี่ % (ผลต่างอัตราชนะ มี − ไม่มี)
  *   ธง: ชั้นที่ยากกระโดด (อัตราชนะตกเกิน 35 แต้มจากชั้นก่อน), ชั้นที่ชนะ 100 % ทั้งที่เป็นด่านกำแพง, ฮีโร่ที่แรง/อ่อนเกิน
@@ -10,7 +10,7 @@
  *   --stats  print the team's final stats per floor
  *   --lv=+1  every floor one level above its recommendation (does a wall open with one more level?)
  *   --html  เขียนรายงาน dist/sim-report/hero-sim.html (+ .json)
- *   --nightmare  Tower Nightmare floors (core/data/tower-nightmare.ts) with the F10 (endgame) development on every floor
+ *   --nightmare  Tower Nightmare floors (core/data/tower-nightmare.ts) with at least the F10 development profile
  */
 import { BattleEngine } from '../../src/app/battle/engine/battle-engine';
 import { TacticalBot, tacticalFormation } from '../../src/app/battle/engine/bots/tactical-bot';
@@ -64,8 +64,8 @@ export interface Batch {
 
 /** the floor's development (level / gear / skill ranks) — the same 'rec' rule as `npm run balance` */
 function developed(stage: StageDef, ids: string[]): { heroes: OwnedHero[]; level: number; profile: string } {
-  // Nightmare: every floor with the Normal F10 (endgame) development
-  const band = FLOOR_BANDS[NIGHTMARE ? 10 : stage.floor];
+  // Nightmare: use the floor's Normal profile from F10 onward
+  const band = FLOOR_BANDS[NIGHTMARE ? Math.max(10, stage.floor) : stage.floor];
   const profile = POWER_PROFILES[band?.simProfile ?? 'A'];
   const lvArg = opt('lv');
   const rec = band?.simLevel ?? Math.min(band?.levels[1] ?? profile.level, Math.max(band?.levels[0] ?? 1, profile.level));
@@ -140,7 +140,7 @@ const teamIds = opt('team')?.split(',') ?? state.team.map(s => state.heroes.find
 for (const id of [...teamIds, ...ROSTER]) if (!HERO_BY_ID[id]) throw new Error(`unknown hero ${id}`);
 
 // 1) floor sweep
-const floors = range(opt('floors') ?? '1-10');
+const floors = range(opt('floors') ?? `1-${STAGES.length}`);
 const rows: FloorRow[] = [];
 const heroTotals: Record<string, HeroAgg & { teamDealt: number; teamHealed: number }> = {};
 console.log(`\nทีม: ${teamIds.map(name).join(', ')} · ${runs} รอบ/ชั้น/บอท\n`);

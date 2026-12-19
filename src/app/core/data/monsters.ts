@@ -16,7 +16,7 @@ import { FARM_MONSTERS, FARM_SKILLS } from './monsters-farm';
 import { DUNGEON_MONSTERS, DUNGEON_PROJECTILES, DUNGEON_SKILLS, dungeonVariants } from './monsters-dungeon';
 
 /**
- * Data-driven monsters. Tower Stages 1–10 = the Forest Arc roster (monsters-forest-arc.ts, spec
+ * Data-driven monsters. Tower Stages 1–20 = the Forest Arc roster (monsters-forest-arc.ts, first chapter spec
  * claude/eldervane-monster-spec-s1-10.md) + Forest Slime below (existing art, spec LOCKED). The pre-spec tower roster
  * lives in legacy-tower-monsters.ts (dungeon stat sources + test fixture only, never registered here).
  * The combat systems (MonsterController, targeting, DamageResolver, projectiles, casting, buffs) read these
@@ -104,7 +104,7 @@ export const MONSTERS: Record<string, MonsterDefinition> = {
     },
   },
 
-  // ---- Forest Arc, tower Stages 1–10 (round mocks until art arrives)
+  // ---- Forest Arc, tower Stages 1–20
   ...FOREST_ARC_MONSTERS,
   // ---- Skill Trial only (monsters-trials.ts)
   ...TRIAL_MONSTERS,

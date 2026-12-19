@@ -344,6 +344,14 @@ export const STATUS_EFFECTS: Record<string, StatusEffectDefinition> = {
     id: 'veil_curse', name: 'คำสาปม่านหมอก', duration: 6, stackPolicy: 'REFRESH_DURATION',
     modifiers: { attackSpeedMultiplier: 0.8, castSpeedMultiplier: 0.8, healingReceivedMultiplier: 0.7 },
   },
+  blight: {
+    id: 'blight', name: 'ติดเชื้อ', duration: 5, stackPolicy: 'REFRESH_DURATION',
+    modifiers: { healingReceivedMultiplier: .7 },
+  },
+  scarlet_fever: {
+    id: 'scarlet_fever', name: 'ไข้โลหิต', duration: Infinity, stackPolicy: 'NONE', buff: true,
+    modifiers: { attackSpeedMultiplier: 1.15 },
+  },
   briar_stance: {
     id: 'briar_stance', name: 'โล่พุ่มหนาม', duration: 3, stackPolicy: 'REFRESH_DURATION', buff: true,
     modifiers: { damageTakenMultiplier: 0.7 },

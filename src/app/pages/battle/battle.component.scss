@@ -70,6 +70,10 @@
 }
 
 .alerts { position: absolute; left: 50%; top: calc(var(--hud-h, 64px) + 10px); transform: translateX(-50%); z-index: 210; display: grid; gap: 4px; pointer-events: none; }
+// Leave room for the ring HUD's objective and boss HP when several enemies cast together.
+app-ring-hud ~ .alerts {
+  top: 152px; width: min(94%, 950px); display: flex; flex-wrap: wrap; justify-content: center;
+}
 .alert {
   padding: 3px 12px; border-radius: 999px; background: #11151ce6; border: 1px solid var(--gold); white-space: nowrap;
   font: 700 13px var(--disp); color: var(--gold); text-align: center;

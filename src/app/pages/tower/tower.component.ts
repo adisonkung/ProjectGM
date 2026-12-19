@@ -28,7 +28,7 @@ import { TowerMonsterComponent } from './tower-monster.component';
 const RANK_ORDER: Record<MonsterRank, number> = { COMMON: 1, SPECIAL: 2, ELITE: 3, BOSS: 4, FINAL_BOSS: 5 };
 const RANK_LABEL: Record<MonsterRank, string> = { COMMON: 'ทั่วไป', SPECIAL: 'พิเศษ', ELITE: 'อีลีท', BOSS: 'บอส', FINAL_BOSS: 'บอส' };
 /** progress markers on the desktop bar — no reward data exists for them yet (open design decision) */
-const MILESTONES = [5, 10];
+const MILESTONES = [5, 10, 15, 20];
 
 export interface TowerRewardTile { icon: string; label: string; count: string }
 

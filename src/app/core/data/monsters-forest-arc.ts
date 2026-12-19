@@ -1,17 +1,14 @@
 import { FieldDefinition } from '../models/combat';
 import { AnimationConfig, MonsterDefinition, MonsterSkillDefinition, MonsterStats } from '../models/monster';
 import { FOREST_ARC_ANIMATIONS } from './forest-arc-art.generated';
+import { CORRUPTED_ANIMATIONS } from './corrupted-art.generated';
 import { GOBLIN_COURT_ANIMATIONS } from './goblin-court-art.generated';
 
-/**
- * Forest Arc. The original late-game enemies and Forest Oblivion retain their full
- * definitions for the next tower segment. Active encounters are in stages.ts.
- * All numbers are provisional until the roster is complete.
- */
+/** The two Forest Arc chapters share a registry. Active encounters are in stages.ts. */
 
 const mock = { clips: {} };
 /** the generated sheet when one exists, else the round mock */
-const art = (id: string): AnimationConfig => GOBLIN_COURT_ANIMATIONS[id] ?? FOREST_ARC_ANIMATIONS[id] ?? mock;
+const art = (id: string): AnimationConfig => CORRUPTED_ANIMATIONS[id] ?? GOBLIN_COURT_ANIMATIONS[id] ?? FOREST_ARC_ANIMATIONS[id] ?? mock;
 
 /** generic timings of a mock monster (same defaults as the legacy Stage 4–10 roster) */
 const base = (o: Partial<MonsterStats> & Pick<MonsterStats, 'maxHp' | 'attack' | 'defense' | 'moveSpeed' | 'attackRange' | 'attackCooldown'>): MonsterStats => ({
@@ -213,7 +210,54 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     conditions: [{ type: 'SELF_BELOW', pct: 0.85 }, { type: 'SELF_LACKS_STATUS', status: 'bark_guard' }], recovery: 0.3, interruptRecovery: 0,
   },
 
-  // ---- Forest Oblivion — Stage 10 stationary boss (user gameplay + VFX spec 2026-11-08, values PROVISIONAL).
+  // F11 teaches the healing penalty before the F17 roar can spread it to the party.
+  blister_bite: {
+    id: 'blister_bite', name: 'เขี้ยวสปอร์', label: 'BLISTER BITE', type: 'ATTACK',
+    clip: 'venom', hitFx: 'cf-blister', castTime: .75, cooldown: 8, firstCastDelay: 1,
+    interruptible: false, range: 1.6, target: { type: 'CURRENT_TARGET' },
+    effects: [
+      { type: 'DAMAGE', mul: 1.15, area: 'SINGLE', center: 'TARGET' },
+      { type: 'APPLY_STATUS', status: 'blight', to: 'HIT', duration: 3 },
+    ],
+    conditions: [{ type: 'ENEMY_WITHIN', range: 1.6 }], recovery: .3, interruptRecovery: .4,
+  },
+  mycelium_snare: {
+    id: 'mycelium_snare', name: 'บ่วงรากจันทรา', label: 'MOON SNARE', type: 'ATTACK',
+    clip: 'snare', hitFx: 'cf-snare', castTime: 1.8, cooldown: 10, firstCastDelay: 2,
+    interruptible: true, interruptPriority: 'HIGH',
+    target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true, maxTargets: 2 },
+    effects: [
+      { type: 'DAMAGE', mul: 1.05, damageType: 'MAGIC', area: 'SINGLE', center: 'TARGET' },
+      { type: 'APPLY_STATUS', status: 'root', to: 'HIT', duration: 2.5 },
+    ],
+    conditions: [], recovery: .4, interruptRecovery: .7,
+  },
+  crescent_gore: {
+    id: 'crescent_gore', name: 'เขาจันทร์เสี้ยว', label: 'CRESCENT GORE', type: 'ATTACK',
+    clip: 'gore', castTime: 1, cooldown: 7, firstCastDelay: 4, interruptible: false, range: 2,
+    target: { type: 'CURRENT_TARGET' },
+    effects: [{ type: 'DAMAGE', mul: 1.45, area: 'FRONT_3X3', center: 'SELF' }, { type: 'KNOCKBACK', cells: 1 }],
+    conditions: [{ type: 'ENEMY_WITHIN', range: 2 }], recovery: .45, interruptRecovery: .5,
+  },
+  blight_bellow: {
+    id: 'blight_bellow', name: 'คำรามแพร่เชื้อ', label: 'BLIGHT BELLOW', type: 'ATTACK',
+    clip: 'bellow', hitFx: 'cf-blister', castTime: 2.2, cooldown: 13, firstCastDelay: 2,
+    interruptible: true, interruptPriority: 'CRITICAL', target: { type: 'SELF' },
+    effects: [
+      { type: 'DAMAGE', mul: .86, damageType: 'MAGIC', area: 'ALL_ENEMIES', center: 'SELF' },
+      { type: 'APPLY_STATUS', status: 'blight', to: 'HIT' },
+    ],
+    conditions: [], recovery: .35, interruptRecovery: .8,
+  },
+  blood_rend: {
+    id: 'blood_rend', name: 'กรงเล็บฉีกกระชาก', label: 'BLOOD REND', type: 'ATTACK',
+    clip: 'rend', castTime: 1.25, cooldown: 7, firstCastDelay: 5,
+    interruptible: false, range: 2, target: { type: 'CURRENT_TARGET' },
+    effects: [{ type: 'DAMAGE', mul: 1.45, area: 'FRONT_3X3', center: 'SELF', bonusVsStatus: { status: 'blight', mul: 1.25 } }],
+    conditions: [{ type: 'ENEMY_WITHIN', range: 2 }], recovery: .45, interruptRecovery: .5,
+  },
+
+  // ---- Forest Oblivion — Stage 20 stationary boss (user gameplay + VFX spec 2026-11-08, values PROVISIONAL).
   // Every attack comes from its fixed anchor and travels right → left; the Pulse charge is the Break window that opens
   // the chest Core (exposed_core). Phase 2 (Oblivion Awakening, 50 %) swaps in the stronger Eruption / Mist versions.
   /** heavy frontal ground punish: 2 × 3 cells in front, knocks the heroes hit back one cell */
@@ -374,6 +418,30 @@ export const FOREST_ARC_MONSTERS: Record<string, MonsterDefinition> = {
     ai: { targeting: { strategy: 'NEAREST_REACHABLE_FRONT', targetLockDuration: 1.5 }, movement: 'MELEE_CHASE' },
     attack: melee('branch_strike', 1.3, 0.4), skills: [], animation: art('young_treant'),
   },
+  blister_beetle: {
+    id: 'blister_beetle', name: 'ด้วงพุพอง', rank: 'COMMON', role: 'MELEE / DEBUFFER', tags: TAGS('corrupted', 'insect'),
+    displayClass: 'fighter', visual: 'mock_fa_blister_beetle',
+    stats: base({ maxHp: 410, attack: 61, defense: 28, moveSpeed: 2.65, attackRange: 1.3, attackCooldown: 1.55, attackWindup: .285 }),
+    ai: { targeting: FRONT, movement: 'MELEE_CHASE', skillPriority: ['blister_bite'] },
+    attack: melee('chitin_horn'), skills: ['blister_bite'], animation: art('blister_beetle'),
+  },
+  sicklehorn: {
+    id: 'sicklehorn', name: 'กวางเขาจันทร์วิปลาส', rank: 'ELITE', role: 'MELEE / CONTROL', tags: TAGS('corrupted', 'stag'),
+    displayClass: 'fighter', visual: 'mock_fa_sicklehorn',
+    stats: base({ maxHp: 2750, attack: 94, defense: 32, moveSpeed: 2.8, attackRange: 1.7, attackCooldown: 1.55,
+      attackWindup: .352, collisionRadius: .52, minHitReactionInterval: 1.8 }),
+    ai: { targeting: FRONT, movement: 'MELEE_CHASE', skillPriority: ['mycelium_snare', 'crescent_gore'] },
+    attack: melee('antler_thrust'), skills: ['mycelium_snare', 'crescent_gore'], animation: art('sicklehorn'),
+  },
+  hollow_maw: {
+    id: 'hollow_maw', name: 'อสูรหมีเขี้ยวโลหิต', rank: 'BOSS', role: 'BRUISER / DEBUFFER', tags: TAGS('corrupted', 'bear'),
+    displayClass: 'tank', visual: 'mock_fa_hollow_maw', immune: ['KNOCKBACK', 'STUN'],
+    stats: base({ maxHp: 8900, attack: 145, defense: 50, moveSpeed: 1.6, attackRange: 1.85, attackCooldown: 1.7,
+      attackWindup: .4, collisionRadius: .7, minHitReactionInterval: 3, hitReactionDuration: .1 }),
+    ai: { targeting: FRONT, movement: 'MELEE_CHASE', skillPriority: ['blight_bellow', 'blood_rend'] },
+    attack: melee('maw_claw', 1.12, .45), skills: ['blight_bellow', 'blood_rend'], animation: art('hollow_maw'),
+    phases: [{ id: 'scarlet_fever', label: 'SCARLET FEVER', hpBelow: .5, cooldownScale: .8, statuses: ['scarlet_fever'] }],
+  },
   // stats ← legacy mist_wraith
   mist_wraith: {
     id: 'mist_wraith', name: 'วิญญาณหมอก', rank: 'SPECIAL', role: 'EVASIVE / BACKLINE PRESSURE', tags: TAGS('mist'),
@@ -454,7 +522,7 @@ export const FOREST_ARC_MONSTERS: Record<string, MonsterDefinition> = {
     ],
   },
   /**
-   * Reserved boss — stats ← legacy fallen_forest_guardian. LOCKED: never moves. `holdArena` leash 0 (no chase, no
+   * Stage 20 boss — stats ← legacy fallen_forest_guardian. LOCKED: never moves. `holdArena` leash 0 (no chase, no
    * stepping off its spawn cell), immune to KNOCKBACK / TAUNT / ROOT / STUN, no movement skills, no root motion.
    */
   forest_oblivion: {

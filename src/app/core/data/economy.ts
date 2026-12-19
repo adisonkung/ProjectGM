@@ -89,6 +89,17 @@ export const TOWER_REWARDS: Record<number, { clear: RewardBundle; firstClear: Re
   8: { clear: { heroExp: 45 }, firstClear: { heroExp: 550, items: [{ itemId: 'universal_memory', count: 30 }, { itemId: 'bt_stone_2', count: 2 }] } },
   9: { clear: { heroExp: 70 }, firstClear: { heroExp: 600, items: [{ itemId: 'universal_memory', count: 35 }, { itemId: 'bt_stone_3', count: 2 }] } },
   10: { clear: { heroExp: 125 }, firstClear: { heroExp: 800, items: [{ itemId: 'universal_memory', count: 50 }, { itemId: 'bt_stone_3', count: 3 }] } },
+  // Keep the first chapter's Universal Memory budget fixed. New clears support level 10 skill upgrades.
+  11: { clear: { heroExp: 85 }, firstClear: { heroExp: 650, items: [{ itemId: 'skill_tome_3', count: 1 }, { itemId: 'bt_stone_3', count: 1 }] } },
+  12: { clear: { heroExp: 90 }, firstClear: { heroExp: 670, items: [{ itemId: 'skill_tome_3', count: 1 }, { itemId: 'bt_stone_3', count: 1 }] } },
+  13: { clear: { heroExp: 105 }, firstClear: { heroExp: 750, items: [{ itemId: 'skill_tome_3', count: 1 }, { itemId: 'bt_stone_3', count: 2 }] } },
+  14: { clear: { heroExp: 95 }, firstClear: { heroExp: 690, items: [{ itemId: 'skill_tome_3', count: 1 }, { itemId: 'bt_stone_3', count: 1 }] } },
+  15: { clear: { heroExp: 105 }, firstClear: { heroExp: 730, items: [{ itemId: 'skill_tome_3', count: 1 }, { itemId: 'bt_stone_3', count: 2 }] } },
+  16: { clear: { heroExp: 110 }, firstClear: { heroExp: 760, items: [{ itemId: 'skill_tome_3', count: 1 }, { itemId: 'bt_stone_3', count: 2 }] } },
+  17: { clear: { heroExp: 135 }, firstClear: { heroExp: 900, items: [{ itemId: 'skill_tome_3', count: 2 }, { itemId: 'bt_stone_3', count: 3 }] } },
+  18: { clear: { heroExp: 120 }, firstClear: { heroExp: 800, items: [{ itemId: 'skill_tome_3', count: 1 }, { itemId: 'bt_stone_3', count: 2 }] } },
+  19: { clear: { heroExp: 125 }, firstClear: { heroExp: 850, items: [{ itemId: 'skill_tome_3', count: 1 }, { itemId: 'bt_stone_3', count: 2 }] } },
+  20: { clear: { heroExp: 150 }, firstClear: { heroExp: 1000, items: [{ itemId: 'skill_tome_3', count: 3 }, { itemId: 'bt_stone_3', count: 4 }] } },
 };
 
 // ------------------------------------------------------------------ farm dungeon encounters
