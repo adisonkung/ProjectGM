@@ -60,8 +60,18 @@ describe('battle preload list', () => {
     expect(sprites).toContain(MONSTERS['mushroom_creature'].animation.sheet!);
     expect(sprites).toContain(MONSTERS['forest_wolf'].animation.sheet!);
   });
-  it('covers the Stage 10 boss sheet and its FX strips', () => {
-    const files = battleSpriteFiles(stageMonsterSprites(STAGES[9]));
+  it('loads the king, guard, seer, Elder Treant and their effects on the right floors', () => {
+    const camp = battleSpriteFiles(stageMonsterSprites(STAGES[6]));
+    const grove = battleSpriteFiles(stageMonsterSprites(STAGES[9]));
+    expect(camp).toEqual(jasmine.arrayContaining(['enemy-fa-goblin-king.png', 'fx-fa-royal-seal.png',
+      'fx-fa-crown-quake.png', 'fx-fa-thorn-fury.png', 'fx-fa-briar-ward.png']));
+    expect(grove).toEqual(jasmine.arrayContaining(['enemy-fa-elder-treant.png', 'fx-fa-call-summon.png',
+      'fx-fa-lantern-spore.png', 'fx-fa-spore-burst.png', 'fx-fa-spore-motes.png']));
+    expect([...camp, ...grove].some(f => f.startsWith('fx-fo-'))).toBeFalse();
+  });
+  it('still supports the reserved Forest Oblivion sheet and effects', () => {
+    const files = battleSpriteFiles(stageMonsterSprites({ floor: 0, mode: 'eliminate', timeLimit: 60,
+      enemies: [{ enemy: 'forest_oblivion', r: 1, c: 1 }] }));
     expect(files).toContain(MONSTERS['forest_oblivion'].animation.sheet!);
     expect(files.some(f => f.startsWith('fx-fo-'))).toBeTrue();
   });

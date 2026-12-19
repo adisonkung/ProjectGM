@@ -2,7 +2,7 @@ import { StageDef } from '../models/stage';
 
 /**
  * Tower Stages 1–10 — Forest Arc (claude/eldervane-monster-spec-s1-10.md §3, 2026-11-05).
- * Wave compositions = the spec's PROPOSED table (not locked). Floor level / time limit / `monsterTuning` /
+ * The second half of the forest roster is reserved for the next ten floors. Floor level / time limit / `monsterTuning` /
  * background kept from the previous tower so progression and rewards are unchanged — difficulty is PROVISIONAL
  * until a balance pass (`npm run balance`). The previous floors are in legacy-tower-stages.ts (test fixture only).
  *
@@ -50,40 +50,39 @@ export const STAGES: StageDef[] = [
       [...at('thorn_slime', 0, 0, 2), ...at('forest_wolf', 1, 0, 2)],
       [...at('thorn_slime', 0, 0, 2), ...at('mushroom_creature', 1, 0, 2)],
     ] },
-  // S6 Mist Border — flying harassment; Young Treant introduces the family before S7
+  // S6 Mist Border — flying harassment; Young Treant introduces the family before the Elder Treant
   { floor: 6, recommendedLevel: 6, monsterTuning: { hp: 1.12, atk: 1.05, def: 1.05 }, name: 'Mist Border', background: 'twilight-1', mode: 'eliminate', timeLimit: 120,
     enemies: [...at('mist_bat', 0, 0, 2), ...at('forest_wolf', 1, 0, 2)],
     rounds: [
       [...at('mist_bat', 0, 0, 1, 2), ...at('goblin_archer', 3, 1)],
       [...at('young_treant', 0, 1), ...at('mist_bat', 1, 0, 2), ...at('goblin_archer', 3, 1)],
     ] },
-  // S7 Ancient Grove — first boss check: Elder Treant (Tank / Summoner); its adds come from Call of the Forest
-  { floor: 7, recommendedLevel: 8, monsterTuning: { hp: 1.3, atk: 1.12, def: 1.12 }, name: 'Ancient Grove', background: 'twilight-1', mode: 'eliminate', timeLimit: 150,
-    enemies: [...at('young_treant', 0, 1), ...at('forest_slime', 0, 0, 2)],
+  // S7 Teach the guard stance, then interrupt the king before he calls reinforcements.
+  { floor: 7, recommendedLevel: 8, monsterTuning: { hp: 1.3, atk: 1.12, def: 1.12 }, name: 'Thorncrown Camp', background: 'twilight-1', mode: 'eliminate', timeLimit: 150,
+    enemies: [...at('briar_guard', 0, 1), ...at('forest_goblin', 0, 0, 2), ...at('goblin_archer', 3, 1)],
     rounds: [
-      [...at('young_treant', 0, 1), ...at('mist_bat', 1, 0, 2)],
+      [...at('briar_guard', 0, 0, 2), ...at('mist_bat', 1, 1), ...at('goblin_archer', 3, 0, 2)],
+      at('goblin_king', 1, 1),
+    ] },
+  // S8 One interruptible spore caster, then a protected pair.
+  { floor: 8, recommendedLevel: 8, monsterTuning: { hp: 1.25, atk: 1.15, def: 1.1 }, name: 'Lantern Fen', background: 'misty-1', mode: 'eliminate', timeLimit: 120,
+    enemies: [...at('mushroom_creature', 0, 0, 2), ...at('thorn_slime', 0, 1), ...at('spore_seer', 3, 1)],
+    rounds: [
+      [...at('briar_guard', 0, 1), ...at('thorn_slime', 0, 0, 2), ...at('mist_bat', 1, 0, 2)],
+      [...at('briar_guard', 0, 1), ...at('mushroom_creature', 0, 0, 2), ...at('spore_seer', 3, 0, 2)],
+    ] },
+  // S9 Mix fast flankers with protected ranged threats.
+  { floor: 9, recommendedLevel: 10, monsterTuning: { hp: 1.3, atk: 1.18, def: 1.18 }, name: 'Briar Watch', background: 'misty-1', mode: 'eliminate', timeLimit: 140,
+    enemies: [...at('briar_guard', 0, 0, 2), ...at('mist_bat', 1, 0, 2), ...at('spore_seer', 3, 1)],
+    rounds: [
+      [...at('young_treant', 0, 1), ...at('thorn_slime', 0, 0, 2), ...at('spore_seer', 3, 0, 2), ...at('goblin_archer', 3, 1)],
+      [...at('briar_guard', 0, 0, 2), ...at('young_treant', 0, 1), ...at('mist_bat', 1, 1), ...at('spore_seer', 3, 0, 2)],
+    ] },
+  // S10 Save interrupts for the Elder Treant's roots and Call of the Forest.
+  { floor: 10, recommendedLevel: 10, monsterTuning: { hp: 1.4, atk: 1.22, def: 1.25 }, name: 'Ancient Grove', background: 'misty-1', mode: 'eliminate', timeLimit: 210,
+    enemies: [...at('young_treant', 0, 0, 2), ...at('thorn_slime', 0, 1), ...at('mist_bat', 1, 0, 2), ...at('spore_seer', 3, 1)],
+    rounds: [
+      [...at('briar_guard', 0, 1), ...at('young_treant', 0, 0, 2), ...at('spore_seer', 3, 0, 2)],
       at('elder_treant', 1, 1),
-    ] },
-  // S8 Twilight Forest — evasive attacker, cast interruption under pressure
-  { floor: 8, recommendedLevel: 8, monsterTuning: { hp: 1.25, atk: 1.15, def: 1.1 }, name: 'Twilight Forest', background: 'misty-1', mode: 'eliminate', timeLimit: 120,
-    enemies: [...at('corrupted_wolf', 0, 0, 2), ...at('mist_bat', 1, 1)],
-    rounds: [
-      [...at('young_treant', 0, 1), ...at('mist_wraith', 2, 1)],
-      [...at('corrupted_wolf', 0, 0, 2), ...at('mist_wraith', 2, 1), ...at('dark_shaman', 3, 1)],
-    ] },
-  // S9 Dark Misty Forest — combined support / control (Witch controls space, Shaman empowers / weakens)
-  { floor: 9, recommendedLevel: 10, monsterTuning: { hp: 1.3, atk: 1.18, def: 1.18 }, name: 'Dark Misty Forest', background: 'misty-1', mode: 'eliminate', timeLimit: 140,
-    enemies: [...at('corrupted_treant', 0, 1), ...at('corrupted_wolf', 0, 0, 2)],
-    rounds: [
-      [...at('corrupted_wolf', 0, 0, 2), ...at('mist_wraith', 2, 1), ...at('dark_shaman', 3, 1)],
-      [...at('corrupted_treant', 0, 1), ...at('mist_wraith', 2, 0), ...at('mist_witch', 3, 2)],
-    ] },
-  // S10 Dark Mist Gate — Forest Arc boss: Forest Oblivion, fixed anchor (never moves), protected / exposed core + Break
-  { floor: 10, recommendedLevel: 10, monsterTuning: { hp: 1.4, atk: 1.22, def: 1.25 }, name: 'Dark Mist Gate', background: 'misty-1', mode: 'eliminate', timeLimit: 210,
-    enemies: [...at('corrupted_treant', 0, 1), ...at('corrupted_wolf', 0, 0, 2), ...at('corrupted_wolf', 1, 1), ...at('mist_wraith', 2, 1)],
-    rounds: [
-      [...at('corrupted_treant', 0, 1), ...at('corrupted_wolf', 0, 0, 2), ...at('mist_wraith', 2, 1),
-        ...at('dark_shaman', 3, 0), ...at('mist_witch', 3, 2)],
-      at('forest_oblivion', 1, 1),
     ] },
 ];
