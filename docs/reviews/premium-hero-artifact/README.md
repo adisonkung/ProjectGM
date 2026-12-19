@@ -39,3 +39,24 @@ Each image shows the game before (left) and after (right) at 1440×900. Two extr
 Validation: app and spec typechecks, 13 affected specs (armory, artifact panel, phase 4 pages,
 hero collection) and the production build pass. Initial bundle unchanged at 984.49 kB;
 `artifact-panel.scss` is 16.28 kB (warning only), the hero premium sheet is under the 8 kB warning.
+
+## Follow-up: grouped artifact actions (2026-12-19)
+
+User: the artifact buttons sat in two packed rows; separate them into clear categories.
+
+- `artifact-actions.jpg` — previous round (left) and grouped actions (right), 1440×900.
+- `artifact-action-states.jpg` — locked, equipped, new-value choice, 5th reroll with too little star dust, salvage confirmation and fusion.
+
+The detail column now has one full-width primary button that names the hero
+(สวมใส่ให้… / ถอดออกจาก…), then two labelled groups. **พัฒนา** holds เสริมพลัง
+(+N → +N+1) and เปลี่ยนค่า (attempt n/5, picker on the 5th). **จัดการ** holds ล็อก and
+ย่อย. Each card has a gold line icon, a verb, what it does, and a cost chip whose mark
+matches the wallet (spark = ผงดารา, gem = แก่นวัตถุโบราณ). A short chip turns red and the
+card says which material is missing. Disabled salvage says why (ถอดออกก่อน / ปลดล็อกก่อน).
+A pending reroll shows two option cards (ใช้ค่าเดิม / รับค่าใหม่) with each value. The header
+groups the wallet apart from the weekly-boss link, and the star filter is one segmented
+track. Fusion uses the same section headings for the guarantee and materials.
+
+Same actions, rules, costs and order of operations; only layout and labels changed.
+App and spec typechecks, 11 armory/phase-4 specs and the production build pass
+(`artifact-panel.scss` 19.67 kB, warning only; initial bundle unchanged).
