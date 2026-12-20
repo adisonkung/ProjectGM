@@ -4,6 +4,7 @@ import { addMissingStarters, newGameState } from '../data/starter';
 import { emptyVault, reconcileRelics, validRelics } from '../rules/artifacts';
 import { autoPlace, normalizePresets } from '../rules/team';
 import { GameState } from '../models/game-state';
+import { readConstellation } from '../rules/constellation';
 import { migrateHeroProgress } from '../rules/leveling';
 import { normalizeIsland } from '../rules/island';
 import { normalizeGuild } from '../rules/guild-save';
@@ -40,6 +41,7 @@ export function migrate(raw: unknown): GameState | null {
   out.heroes = out.heroes.map(h => {
     // `equipment` = provisional v5 field · `injury` = removed injury system (heroes are never locked out now)
     const { equipment: _legacy, injury: _injury, ...rest } = h as typeof h & { equipment?: unknown; injury?: unknown };
+    if (rest.constellation !== undefined) rest.constellation = readConstellation(rest.constellation);
     return migrateHeroProgress(rest);
   });
   out.island = normalizeIsland(s.island, out);

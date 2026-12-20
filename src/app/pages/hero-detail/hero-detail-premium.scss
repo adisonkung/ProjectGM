@@ -8,6 +8,7 @@ $hair: linear-gradient(90deg, rgba(230, 200, 138, 0), rgba(230, 200, 138, .3) 14
 $foil: linear-gradient(180deg, #fff8e6 0%, #f3dca4 30%, #c99a52 58%, #8c622a 72%, #e9cc8c 88%, #fff1cf 100%);
 
 // ---------------------------------------------------------------- title plate
+:host { --hero-corners: #{g.filigree(5px, 46px)}; }
 .identity { gap: 10px; }
 .hero-name { align-items: center; text-align: center;
   .latin { font-size: clamp(40px, 3.7vw, 56px); letter-spacing: .03em; padding: 0 .1em;
@@ -38,7 +39,7 @@ $foil: linear-gradient(180deg, #fff8e6 0%, #f3dca4 30%, #c99a52 58%, #8c622a 72%
 
 // ---------------------------------------------------------------- folio: engraved edge + filigree corners
 .panel { border: 0; border-radius: 3px; gap: 16px; padding: 22px clamp(16px, 1.8vw, 28px) 20px;
-  background: g.filigree(5px, 46px),
+  background: var(--hero-corners),
     radial-gradient(ellipse 80% 38% at 50% 0%, rgba(243, 220, 164, .1), rgba(243, 220, 164, 0) 70%),
     radial-gradient(ellipse 70% 40% at 50% 100%, rgba(142, 42, 47, .14), rgba(142, 42, 47, 0) 70%),
     linear-gradient(165deg, rgba(36, 24, 16, .93), rgba(15, 11, 9, .84) 58%, rgba(22, 14, 10, .9));

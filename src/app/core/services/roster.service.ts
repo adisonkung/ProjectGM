@@ -1,6 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { HERO_BY_ID } from '../data/heroes';
 import { OwnedHero } from '../models/hero';
+import { ConstellationEdit, editConstellation } from '../rules/constellation';
 import { heroStats, power } from '../rules/stats';
 import { breakthrough, BreakthroughFail, heroProgressView, useAllPotionsToCap, useExpPotion } from '../rules/leveling';
 import { TRAINING_SLOTS } from '../data/economy';
@@ -31,6 +32,16 @@ export class RosterService {
 
   power(h: OwnedHero) {
     return power(this.stats(h));
+  }
+
+  /** Free edits don't advance growth missions or touch inventory, gear or team slots. */
+  editStars(uid: number, edit: ConstellationEdit): boolean {
+    const hero = this.heroes().find(h => h.uid === uid);
+    if (!hero) return false;
+    const next = editConstellation(hero, edit);
+    if (next === hero) return false;
+    this.save.update(s => ({ ...s, heroes: s.heroes.map(h => h.uid === uid ? next : h) }));
+    return true;
   }
 
   /** current star (developed, else base rarity) */

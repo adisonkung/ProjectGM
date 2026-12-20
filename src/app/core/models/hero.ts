@@ -29,6 +29,8 @@ export interface OwnedHero {
   breakthroughTier?: number;
   /** skill ranks 1–5 per slot (missing = 1) */
   skillRanks?: Partial<Record<'skill' | 'skill2' | 'ult', number>>;
+  /** Independent of rarity, ascension and equipment. Missing means no allocated points. */
+  constellation?: import('./constellation').Constellation;
   /** equipped items per slot (the item lives here while equipped; `equippedHeroId` = this uid) */
   artifact?: import('./artifact').Relic;
   gear?: Partial<Record<import('./equipment').EquipmentSlot, import('./equipment').EquipmentInstance>>;

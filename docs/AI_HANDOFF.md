@@ -1,4 +1,12 @@
 # Current Development State
+## Hero constellations · Codex · 2026-12-20
+
+Branch `wip/codex-constellation` continues confirmed `wip/codex-boss-hud` at `3a67e0663a045e168057d078aa0704e3c4674539`. [Desktop screenshots, rules and balance results](reviews/constellation/README.md). Pending visual review.
+
+Hero detail → กลุ่มดาว gives every owned hero six freely refundable points on each of three independent pages. Only the selected page affects combat. The first two ranks of each path give more per point. Orion improves basic attacks and crit, Draco improves skills and BREAK, Scutum mitigates damage and boosts healing received, and Cygnus supports healing, shields and skill cooldowns. Existing gear limits, final BREAK and cooldown caps, base stats, star ascension, battle rating and gauge rules stay intact. Old v6 saves begin unallocated. Malformed pages reset individually during load.
+
+Both TypeScript checks, 1,457 Karma tests, the production build and the starter-team AUTO and TACTICAL smoke simulation on floors 1–20 passed. Existing legacy portrait requests, Angular, Sass, CommonJS and size warnings remain. Verified editing, free reset, undo, page switching, reload and hero switching on desktop. In the separate 2,800-fight comparison, win rates among fully allocated builds spanned 3.75 percentage points across the chosen two teams and five floors.
+
 ## Desktop boss HUD · Codex · 2026-12-20
 
 Branch `wip/codex-boss-hud` continues confirmed `wip/codex-artifact-vfx` at `01239af1bdc4edb40d4834ac442e11aed4498ea7`. [Before and after screenshots](reviews/boss-hud/README.md). Pending visual review.

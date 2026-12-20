@@ -33,6 +33,11 @@
       }
     </nav>
 
+    @if (tab() === 'constellation') {
+      @for (owner of [h]; track owner.uid) {
+        <app-constellation id="hero-panel" role="tabpanel" aria-labelledby="hero-tab-constellation" tabindex="0" [hero]="owner" />
+      }
+    } @else {
     <div class="info">
       <div class="identity">
         <h2 class="hero-name"><span class="latin">{{ latinName() }}</span><span class="th">{{ tp.name }}</span></h2>
@@ -113,6 +118,12 @@
                 }
               </tbody>
             </table>
+            }
+            @if (constellationStats().length) {
+              <div class="extra">
+                <button type="button" class="link" (click)="tab.set('constellation')">กลุ่มดาว</button>
+                @for (line of constellationStats(); track line) { <span class="chip gold">{{ line }}</span> }
+              </div>
             }
             @if (extraStats().length) { <div class="extra">@for (x of extraStats(); track x.stat) { <span class="chip">{{ x.text }}</span> }</div> }
           </section>
@@ -302,6 +313,7 @@
 
     </div>
 
+    }
     @if (strip().length > 1) {
       <nav class="roster" aria-label="สลับฮีโร่">
         @for (r of strip(); track r.uid) {

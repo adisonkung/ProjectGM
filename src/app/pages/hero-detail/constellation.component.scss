@@ -1,0 +1,122 @@
+@use '../../shared/gilded' as g;
+
+:host {
+  grid-column: 2 / 4; grid-row: 2 / 4; min-width: 0; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) 600px; gap: 24px;
+  align-items: center; color: g.$text; font-family: g.$font-body;
+}
+button, summary { cursor: pointer; color: inherit; font: inherit; }
+button { background: none; border: 0; padding: 0; }
+button:disabled { cursor: default; }
+button:focus-visible, summary:focus-visible { outline: 2px solid g.$gold-pale; outline-offset: 3px; }
+.atlas {
+  position: relative; aspect-ratio: 1; width: min(95%, 720px, calc(112dvh - 206px));
+  justify-self: end; margin-bottom: 4vh; isolation: isolate;
+  filter: drop-shadow(0 12px 18px #0f0b09bb);
+}
+.sky { width: 100%; height: 100%; display: block; overflow: visible; }
+.pattern {
+  polyline { fill: none; stroke: #d4ab68; stroke-opacity: .58; stroke-width: 1.7; }
+  .link { stroke: g.$gold-pale; stroke-opacity: 1; stroke-width: 3; filter: drop-shadow(0 0 5px #ffc454); }
+  text { font-size: 19px; fill: g.$gold-bright; stroke: g.$ink; stroke-width: 5px; paint-order: stroke; }
+  &.focused { polyline { stroke-opacity: 1; } text { fill: white; } }
+}
+.dial {
+  fill: g.$gold-bright; font-size: 16px;
+  .count { font: 700 60px g.$font-label; fill: g.$gold-pale; filter: drop-shadow(0 0 9px #feb45299); }
+}
+.node {
+  position: absolute; width: 8%; aspect-ratio: 1; translate: -50% -50%;
+  display: grid; place-items: center; border-radius: 50%;
+  span {
+    width: 50%; aspect-ratio: 1; display: grid; place-items: center; position: relative;
+    border-radius: 50%; background: radial-gradient(#62422b, #1e140e 70%);
+    box-shadow: inset 0 0 0 1.5px g.$gold-line, 0 0 0 3px #0f0b09ab;
+    transition: scale .18s;
+    &::before { content: ''; @include g.spark(80%, g.$gold-line); }
+  }
+  &.last span { width: 65%; outline: 1px solid g.$gold-deep; outline-offset: 3px; }
+  &.lit span {
+    background: radial-gradient(#fff, #ffc761 24%, #8e2a2f 67%); scale: 1.15;
+    box-shadow: inset 0 0 0 1.5px g.$gold-bright, 0 0 12px 3px #ffb54b9f, 0 0 28px #ffae5199;
+    &::before { width: 152%; height: 152%; background: g.$text; }
+  }
+  &:hover:not(:disabled) span { scale: 1.3; filter: brightness(1.4); }
+  &:disabled span { opacity: .58; }
+}
+.folio {
+  box-sizing: border-box; max-height: 100%; overflow: auto; padding: 24px 28px 16px;
+  scrollbar-color: g.$gold-deep transparent; scrollbar-width: thin;
+  background: var(--hero-corners), radial-gradient(ellipse at 50% 0%, #58361d88, transparent 52%),
+    linear-gradient(155deg, #190f0bf5, #0f0b09ef 60%, #301413f5);
+  @include g.engraved;
+}
+header {
+  display: flex; gap: 16px; align-items: center;
+  img { width: 82px; height: 82px; object-fit: cover; border-radius: 50%; padding: 3px; background: g.$gold-ring; box-shadow: 0 0 18px #ffd08044; }
+  small { font: 600 13px g.$font-label; color: g.$gold-line; letter-spacing: .2em; }
+  h2 { margin: 0; line-height: 1.2; font-size: 34px; @include g.foil; }
+  b { font-weight: 500; font-size: 17px; color: g.$text-body; }
+}
+.remaining {
+  margin-left: auto; text-align: right; font-size: 16px; color: g.$text-2;
+  strong { display: block; font: 700 34px g.$font-label; color: g.$gold-bright; }
+}
+.pages {
+  margin-top: 18px; display: flex; gap: 9px;
+  button { flex: 1; font-size: 19px; height: 47px; border: 1px solid #e6c88a55; color: g.$text-2; }
+  small { margin-left: 9px; font-size: 15px; }
+  button[aria-pressed='true'] {
+    font-weight: 600; border-color: g.$gold-line; color: g.$gold-pale;
+    background: linear-gradient(#872f2c, #4a1615);
+    box-shadow: inset 0 0 0 3px #2c1415, inset 0 0 0 4px #e6c88a55;
+  }
+}
+p, .feedback { color: g.$text-2; font-size: 16px; line-height: 1.55; margin: 10px 0; }
+section {
+  position: relative; border-top: 1px solid #e6c88a40; padding: 18px 0;
+  display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center;
+  svg {
+    width: 40px; padding: 8px; border: 1px solid #e6c88a80; border-radius: 50%;
+    stroke: g.$gold-line; stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round;
+  }
+  &.raised svg { background: radial-gradient(g.$burgundy, #351517); border-color: g.$gold-bright; stroke: g.$gold-pale; }
+  &.highlight { background: linear-gradient(90deg, transparent, #f3dca411, transparent); }
+}
+.name { display: flex; align-items: center; gap: 18px; font-size: 22px; line-height: 1.4; }
+.pips {
+  display: flex; gap: 7px;
+  i { width: 9px; height: 9px; rotate: 45deg; border: 1px solid #c99a5280; }
+  .up { background: g.$gold-ring; box-shadow: 0 0 8px #ffc965aa; }
+}
+.effect { color: g.$text-2; font-size: 16px; line-height: 1.4; }
+.raised .effect { color: g.$gold-pale; }
+em { font-size: 14px; font-style: normal; margin-right: 6px; color: g.$gold-line; }
+.controls {
+  display: flex; align-items: center;
+  button { font: 500 25px/1 g.$font-body; width: 42px; height: 42px; color: g.$gold-pale; border-radius: 50%; border: 1px solid g.$gold-line; }
+  .plus { background: linear-gradient(#843130, #3a1511); }
+  strong { font: 600 24px g.$font-label; width: 35px; text-align: center; }
+}
+.folio button:disabled { opacity: .38; }
+.folio button:hover:enabled { filter: brightness(1.25); box-shadow: inset 0 0 12px #e6c88a44; }
+details { border-top: 1px solid #e6c88a40; padding: 14px 0; color: g.$gold-line; font-size: 16px; }
+footer {
+  display: grid; grid-template-columns: 1fr 1.4fr; gap: 14px;
+  button { color: g.$gold-pale; font-size: 18px; font-weight: 600; height: 52px; border: 1px solid #e6c88a99; }
+  .refund { color: g.$ink; background: linear-gradient(g.$gold-pale, #dbb779 64%, #bd8c48); }
+}
+.feedback { display: block; margin: 10px 0 0; text-align: center; }
+@media (max-width: 1180px) {
+  :host { grid-template-columns: minmax(0, 1fr) 505px; gap: 10px; }
+  .folio { padding: 18px; }
+  section { gap: 8px; grid-template-columns: 48px 1fr auto; svg { width: 32px; } }
+  .controls strong { width: 28px; }
+  .effect { font-size: 15px; }
+}
+@media (max-height: 730px) {
+  section { padding-block: 11px; }
+  .pages { margin-top: 10px; }
+  .folio { padding-block: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .node span { transition: none; } }

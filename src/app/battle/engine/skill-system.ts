@@ -132,8 +132,9 @@ export function breakPowerOf(base: number | undefined, u?: BattleUnit, slot?: Sk
   return Math.min(base + bonus, SKILL_RANK_LIMITS.maxSingleBreak);
 }
 
-/** progression multiplier of a skill slot (rank power); basic attacks = 1 */
-const rankPower = (u: BattleUnit, slot: SkillSlot) => (slot !== 'attack' && u.mods ? u.mods.skillPower[slot] : 1);
+/** Basic attacks (including healing bolts) and active skills have separate power budgets. */
+const rankPower = (u: BattleUnit, slot: SkillSlot) =>
+  slot === 'attack' ? u.mods?.basicPower ?? 1 : u.mods?.skillPower[slot] ?? 1;
 const CRIT_CHANCE = 0.1;
 /** minimum skill lock so a skill never gets clipped by the next basic attack */
 const SKILL_LOCK = 0.4;

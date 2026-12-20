@@ -1,3 +1,4 @@
+import { ConstellationComponent, starSummary } from './constellation.component';
 import { RELICS } from '../../core/data/artifacts';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { ORDINARY_SLOTS, SLOT_NAMES, SLOT_ICONS } from '../../core/data/equipment-patch-one';
@@ -36,8 +37,8 @@ const UPGRADE_ERROR: Record<SkillUpgradeError, string> = {
   MAX_RANK: 'ระดับสูงสุดแล้ว', RANK_CAP: 'ติดเพดานระดับ — ต้อง Breakthrough', NEED_LEVEL: 'เลเวลไม่ถึง',
   NEED_BREAKTHROUGH: 'ต้อง Breakthrough ก่อน', NEED_MATERIALS: 'Skill Tome ไม่พอ', NEED_GOLD: 'ทองไม่พอ', NO_HERO: '',
 };
-type DetailTab = 'overview' | 'stats' | 'skills' | 'gear' | 'growth' | 'star';
-const DETAIL_TABS: readonly string[] = ['overview', 'stats', 'skills', 'gear', 'growth', 'star'];
+type DetailTab = 'overview' | 'stats' | 'skills' | 'gear' | 'growth' | 'star' | 'constellation';
+const DETAIL_TABS: readonly string[] = ['overview', 'stats', 'skills', 'gear', 'growth', 'star', 'constellation'];
 /** `?tab=` deep link (bag "use" opens growth / skills / star) — unknown values open the overview */
 const detailTab = (q: string | null | undefined): DetailTab => (q && DETAIL_TABS.includes(q) ? q as DetailTab : 'overview');
 
@@ -51,7 +52,7 @@ const SLOT_ICON = SLOT_ICONS;
 /** Hero detail (Gilded Ember): fixed key art, vertical tabs, floating identity + panel, roster strip. */
 @Component({
   selector: 'app-hero-detail',
-  imports: [CollectionHeaderComponent, AwakenedStarComponent, HeroStarsComponent, StateEmblemComponent, EquipmentArtComponent, SheetFxComponent, RouterLink, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent],
+  imports: [ConstellationComponent, CollectionHeaderComponent, AwakenedStarComponent, HeroStarsComponent, StateEmblemComponent, EquipmentArtComponent, SheetFxComponent, RouterLink, HeroPortraitComponent, IconComponent, CitadelFrameComponent, CitadelIconComponent],
   templateUrl: './hero-detail.component.html',
   styleUrls: ['./hero-detail.component.scss', './hero-detail-premium.scss'],
 })
@@ -172,9 +173,14 @@ export class HeroDetailComponent {
     { id: 'gear', label: 'อุปกรณ์', icon: 'armory' },
     { id: 'growth', label: 'เลเวล', icon: 'crystal' },
     { id: 'star', label: 'อัปดาว', icon: 'star' },
+    { id: 'constellation', label: 'กลุ่มดาว', icon: 'star' },
   ];
 
-  readonly numerals = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+  readonly numerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  readonly constellationStats = computed(() => {
+    const h = this.hero();
+    return h ? starSummary(h) : [];
+  });
   /** drifting embers over the key art: [left %, top %, delay s] */
   readonly motes = [[22, 70, 0], [34, 78, 1.4], [44, 64, 2.8], [27, 58, 4.1], [48, 82, 5.3]];
   readonly skillSel = signal(0);

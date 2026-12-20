@@ -7,6 +7,7 @@ import { OwnedHero } from '../models/hero';
 import { CombatModifiers, PowerProfile, SkillKind, SkillRanks } from '../models/progression';
 import { CRIT_CHANCE_BASE, CRIT_MULTIPLIER_BASE } from '../data/classes';
 import { heroGearTotals, profileGear } from './equipment';
+import { constellationBonuses } from './constellation';
 import { heroStar, starPerk } from './stars';
 
 const SLOTS: SkillKind[] = ['skill', 'skill2', 'ult'];
@@ -38,19 +39,21 @@ export function gearStatBonus(h: OwnedHero): { hp: number; atk: number; def: num
 export function combatModifiers(h: OwnedHero): CombatModifiers {
   const g = heroGearTotals(h);
   const perk = starPerk(heroStar(h));
+  const stars = constellationBonuses(h);
   const per = <T>(f: (k: SkillKind) => T) => Object.fromEntries(SLOTS.map(k => [k, f(k)])) as Record<SkillKind, T>;
   return {
     ...(h.artifact ? { artifact: { kind: h.artifact.kind, stars: h.artifact.stars } } : {}),
-    skillPower: per(() => 1 + g.skillDamage),
-    // star perk CDR multiplies the gear multiplier (engine still clamps total CDR — SKILL_RANK_LIMITS)
-    cooldown: per(() => (1 - g.cooldownReduction) * perk.cooldown),
-    breakBonus: per(() => g.breakPower),
-    healing: 1 + g.healingPower,
-    shieldPower: 1 + g.shieldPower,
-    healingReceived: 1 + g.healingReceived,
-    critChance: CRIT_CHANCE_BASE + g.critChance + perk.crit,
+    // Gear caps are applied first. The engine still caps combined CDR and single-skill BREAK.
+    ...(stars.basic ? { basicPower: 1 + stars.basic } : {}),
+    skillPower: per(() => (1 + g.skillDamage) * (1 + stars.skill)),
+    cooldown: per(k => (1 - g.cooldownReduction) * perk.cooldown * (k === 'ult' ? 1 : 1 - stars.haste)),
+    breakBonus: per(() => g.breakPower + stars.breakPower),
+    healing: (1 + g.healingPower) * (1 + stars.support),
+    shieldPower: (1 + g.shieldPower) * (1 + stars.support),
+    healingReceived: (1 + g.healingReceived) * (1 + stars.received),
+    critChance: CRIT_CHANCE_BASE + g.critChance + perk.crit + stars.crit,
     critMultiplier: CRIT_MULTIPLIER_BASE + g.critDamage,
-    damageReduction: g.damageReduction,
+    damageReduction: g.damageReduction + (1 - g.damageReduction) * stars.guard,
     bleedReduction: g.bleedReduction,
     diveReduction: g.diveReduction,
     execution: g.execution,

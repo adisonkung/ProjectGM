@@ -1,0 +1,120 @@
+<div class="atlas" aria-label="แผนที่กลุ่มดาว" role="group">
+  <svg viewBox="0 0 600 600" class="sky" aria-hidden="true">
+    <defs>
+      <pattern id="dust" width="117" height="113" patternUnits="userSpaceOnUse" patternTransform="rotate(19)">
+        <g fill="#ffecc4">
+          <circle cx="2" cy="19" r="1.1"/><circle cx="40" cy="25" r=".8"/><circle cx="70" cy="36" r=".6"/>
+          <circle cx="94" cy="94" r=".9"/><circle cx="83" cy="60" r="1.1"/><circle cx="57" cy="74" r=".75"/>
+          <path d="M21 59 22 64 27 65 22 66 21 71 20 66 15 65 20 64Z"/>
+        </g>
+      </pattern>
+      <radialGradient id="glow">
+        <stop stop-color="#bb833b" stop-opacity=".28"/><stop offset="1" stop-color="#8e2a2f" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="astrolabe-gold" x2=".8" y2="1">
+        <stop stop-color="#a2682e"/><stop offset=".3" stop-color="#fff1cf"/>
+        <stop offset=".65" stop-color="#916330"/><stop offset=".88" stop-color="#ffe9af"/><stop offset="1" stop-color="#a2682e"/>
+      </linearGradient>
+      <radialGradient id="astrolabe-ink">
+        <stop stop-color="#0f0b09" stop-opacity=".97"/><stop offset=".84" stop-color="#160e0b" stop-opacity=".86"/>
+        <stop offset="1" stop-color="#25160d" stop-opacity=".94"/>
+      </radialGradient>
+    </defs>
+    <g stroke="url(#astrolabe-gold)" fill="none">
+      <circle cx="300" cy="300" r="278" stroke-width="3" fill="url(#astrolabe-ink)"/>
+      <g stroke="none">
+        <circle cx="300" cy="300" r="257" fill="url(#dust)" opacity=".4"/>
+        <circle cx="300" cy="300" r="254" fill="url(#glow)"/>
+      </g>
+      <circle cx="300" cy="300" r="286"/>
+      <circle cx="300" cy="300" r="268" stroke-dasharray="1 6" stroke-width="7"/>
+      <circle cx="300" cy="300" r="258"/>
+      <circle cx="300" cy="300" r="181" opacity=".36" stroke-dasharray="3 7"/>
+      @for (a of marks; track a) {
+        <g [attr.transform]="'rotate(' + a + ' 300 300)'">
+          <path d="M300 6 311 22 300 50 289 22Z" fill="#22130d"/>
+          <path d="M300 13 304 23 300 36 296 23Z" fill="url(#astrolabe-gold)"/>
+          <path d="M274 21Q293 26 300 51Q307 26 326 21M285 39 300 57 315 39"/>
+          <path d="M300 61V206" [attr.opacity]="a % 90 ? .12 : .7"/>
+        </g>
+      }
+      <circle cx="300" cy="300" r="95" stroke-dasharray="1 4"/>
+      <circle cx="300" cy="300" r="84" stroke-width="2"/>
+      @for (a of marks; track a) {
+        <path [attr.transform]="'rotate(' + a + ' 300 300)'"
+          d="M282 220 300 189 318 220Q300 207 282 220Z" fill="#321e13"/>
+      }
+      <circle cx="300" cy="300" r="78" fill="#221510"/>
+      <circle cx="300" cy="300" r="73"/>
+    </g>
+    @for (p of paths(); track p.id) {
+      <g class="pattern" [class.focused]="preview() === p.id">
+        <polyline [attr.points]="p.points"/>
+        @if (p.rank > 1) { <polyline class="link" [attr.points]="p.lit"/> }
+        <text [attr.x]="p.label[0]" [attr.y]="p.label[1]" text-anchor="middle">{{ p.name }}</text>
+      </g>
+    }
+    <g text-anchor="middle" class="dial">
+      <text x="300" y="272">แต้มเหลือ</text>
+      <text x="300" y="331" class="count">{{ left() }}</text>
+      <text x="300" y="356">จาก {{ budget }}</text>
+    </g>
+  </svg>
+  @for (p of paths(); track p.id) {
+    @for (node of p.nodes; track $index; let i = $index) {
+      @let target = p.rank === i + 1 ? i : i + 1;
+      <button class="node" type="button" [class.lit]="i < p.rank" [class.last]="i === budget - 1"
+        [style.left.%]="node[0] / 6" [style.top.%]="node[1] / 6"
+        [disabled]="target > p.rank + left()" (click)="rank(p.id, target)"
+        [attr.aria-label]="p.name + ' ปรับเป็น ' + target + ' แต้ม'" [attr.aria-pressed]="i < p.rank"
+        [title]="p.name + ' · ' + target + ' แต้ม'" (mouseenter)="preview.set(p.id)" (mouseleave)="preview.set(null)">
+        <span></span>
+      </button>
+    }
+  }
+</div>
+
+<div class="folio">
+  <header>
+    @if (portrait(); as src) { <img [src]="src" alt="" /> }
+    <div><small>CONSTELLATION</small><h2>กลุ่มดาว</h2><b>{{ title() }}</b></div>
+    <div class="remaining" role="status">แต้มคงเหลือ <strong>{{ left() }} / {{ budget }}</strong></div>
+  </header>
+  <div class="pages" role="group" aria-label="เลือกชุดกลุ่มดาว">
+    @for (page of pages(); track page.id) {
+      <button type="button" [attr.aria-pressed]="active() === page.id" (click)="switchPage(page.id)">
+        ชุด {{ page.label }} <small>{{ page.points }}/{{ budget }}</small>
+      </button>
+    }
+  </div>
+  <p>ใช้ทีละชุด · บันทึกอัตโนมัติแยกตามฮีโร่</p>
+  @for (p of paths(); track p.id) {
+    <section [attr.data-path]="p.id" [class.raised]="p.rank > 0" [class.highlight]="preview() === p.id"
+      (mouseenter)="preview.set(p.id)" (mouseleave)="preview.set(null)">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path [attr.d]="p.glyph"/></svg>
+      <div class="path">
+        <div class="name"><b>{{ p.name }}</b>
+          <span class="pips" aria-hidden="true">@for (n of p.nodes; track $index) { <i [class.up]="$index < p.rank"></i> }</span>
+        </div>
+        <div class="effect">@if (!p.rank) { <em>แต้มแรก</em> }{{ p.effect }}</div>
+      </div>
+      <div class="controls">
+        <button class="minus" type="button" [attr.aria-label]="'ลดแต้ม' + p.name" [disabled]="!p.rank" (click)="rank(p.id, p.rank - 1)">−</button>
+        <strong>{{ p.rank }}</strong>
+        <button class="plus" type="button" [attr.aria-label]="'เพิ่มแต้ม' + p.name" [disabled]="!left()" [title]="p.next" (click)="rank(p.id, p.rank + 1)">+</button>
+      </div>
+    </section>
+  }
+  <details>
+    <summary>ผลของแต่ละสายและวิธีจัดแต้ม</summary>
+    <p>2 แต้มแรกของแต่ละสายให้โบนัสต่อแต้มสูงกว่า แต้มถัดไปช่วยดันจุดเด่นของสายนั้นจนเต็ม</p>
+    <p>เลือกดาวบนแผนที่เพื่อเติมถึงจุดนั้น หรือใช้ปุ่ม + และ − เพื่อปรับทีละแต้ม ใช้ได้ทีละชุดเท่านั้น</p>
+    <p>นายพรานเสริมการโจมตีปกติรวมถึงกระสุนฮีล มังกรเสริมพลังสกิลและอัลติ ทุก 2 แต้มเพิ่ม BREAK 1 ให้เฉพาะท่าที่ทำ BREAK ได้</p>
+    <p>โล่พิทักษ์ลดความเสียหายและเพิ่มฮีลที่ได้รับ หงส์เสริมฮีลและโล่ที่สร้าง ลดคูลดาวน์สกิล 1 และ 2 ตามเพดานเดิมของเกม</p>
+  </details>
+  <footer>
+    <button type="button" class="undo" [disabled]="!canUndo()" (click)="undo()">ย้อนกลับ 1 ครั้ง</button>
+    <button type="button" class="refund" [disabled]="left() === budget" (click)="reset()">คืนแต้มชุดนี้ฟรี</button>
+  </footer>
+  <span class="feedback" role="status">{{ note() || '2 แต้มแรกของแต่ละสายได้โบนัสต่อแต้มมากกว่า' }}</span>
+</div>

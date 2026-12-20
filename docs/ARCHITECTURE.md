@@ -84,7 +84,8 @@ art/incoming/    user source art (gitignored)    assets/heroes/Kael/  canonical 
   - Look kits up with `kitOf(heroId, cls)`.
   - Ranks come from `rankedKit()` (`core/rules/skill-ranks.ts`).
 - **Stats:** `core/rules/stats.ts` (`heroStats`, `LEVEL_GROWTH`) and `core/data/classes.ts` (`HERO_CLASS_BASE`, `STAR_STAT_MULTIPLIER`, gauge constants).
-- **Owned state:** `GameState.heroes: OwnedHero[]` (star, level, exp, breakthroughTier, gear, skillRanks).
+- **Owned state:** `GameState.heroes: OwnedHero[]` (star, level, exp, breakthroughTier, gear, artifact, skillRanks, constellation).
+- **Constellations** are edited per hero in `pages/hero-detail/constellation.component.ts`. `core/rules/constellation.ts` validates independent pages, restores malformed pages to zero points and calculates the selected modifiers. `combatModifiers()` in `core/rules/progression.ts` feeds them to `teamToUnits()`. See [rules and simulations](reviews/constellation/README.md).
 - **Art:** `core/data/hero-art.ts` (`HERO_ART`).
 
 ### Skill system
