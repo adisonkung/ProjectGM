@@ -44,10 +44,10 @@ $line: #e2b97152;
     font: 700 1.03em Georgia, serif;
     background: linear-gradient(#362c29, #211d1f); box-shadow: inset 0 1px #fff1d514;
     i {
-      display: grid; place-items: center; width: 1.7em; height: 1.7em;
-      color: var(--vault-gold); font: 700 .87em Georgia, serif;
-      background: linear-gradient(140deg, #b08a4a, #312019); border: 1px solid #e1b26c;
-      clip-path: polygon(0 12%, 50% 0, 100% 12%, 93% 74%, 50% 100%, 7% 74%);
+      display: grid; place-items: center; flex: none;
+      img, span { grid-area: 1 / 1; }
+      img { width: 2em; height: 2em; }
+      span { color: #fff2cc; font: 700 .74em/1 Georgia, serif; text-shadow: 0 1px 2px #180807; }
     }
     &[aria-pressed=true] {
       color: #fff8e4; border-color: #ffd188;
@@ -153,6 +153,7 @@ dialog {
     div + div b { color: var(--vault-gold); }
   }
   article {
+    img { width: 1.35em; height: 1.35em; vertical-align: middle; margin-right: .45em; }
     border-top: 1px solid #f8ca822a; padding: .75em 0;
     strong { float: right; color: #ffd199; font-size: .9em; }
     p { margin-top: .25em; }

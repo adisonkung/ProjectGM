@@ -1,4 +1,12 @@
 # Current Development State
+## Constellation and boss icons · Codex · 2026-12-21
+
+Branch `feature/boss-constellation-icons` continues the confirmed `wip/codex-constellation` base at `f27f3a28bdccb34a042f4ac4facd0bf6c705ec65`. [Desktop review with 15 before and after pairs](reviews/boss-constellation-icons/index.html) and [19 new icons](reviews/boss-constellation-icons/icons.png). Pending visual approval.
+
+Two ImageGen boards in `assets/ui/insignia/` supply the four constellation paths, tab, node states, boss ranks, cast types and Regulus lobby icons. Run `assets/ui/insignia/export.sh` with ImageMagick 7 to rebuild the transparent WebPs in `public/ui/insignia/`. The boss guide and combat HUD share cast icons. The artifact panel reuses existing action and currency art. Star connections, HP, cast progress and gameplay rules are unchanged.
+
+Both TypeScript checks, 1,458 Karma tests and the production build passed. Existing Angular, Sass, CommonJS and bundle size warnings remain. Verified star allocation, refund, undo, all three difficulty buttons, the boss guide, artifact lock and all cast states in Regulus and tower floor 20 on desktop.
+
 ## Hero constellations · Codex · 2026-12-20
 
 Branch `wip/codex-constellation` continues confirmed `wip/codex-boss-hud` at `3a67e0663a045e168057d078aa0704e3c4674539`. [Desktop screenshots, rules and balance results](reviews/constellation/README.md). Pending visual review.

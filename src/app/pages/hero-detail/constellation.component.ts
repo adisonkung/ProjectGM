@@ -7,26 +7,22 @@ import { readConstellation, spent, STAR_PAGES, STAR_PATHS, STAR_POINTS, starBonu
 import { RosterService } from '../../core/services/roster.service';
 
 const patterns: Record<StarPath, {
-  name: string; glyph: string; nodes: [number, number][]; label: [number, number];
+  name: string; nodes: [number, number][]; label: [number, number];
 }> = {
   orion: {
     name: 'นายพราน', label: [155, 258],
-    glyph: 'M8 9Q38 10 39 40L8 9ZM7 41 41 7M41 17V7H31M6 33l8 8',
     nodes: [[237,198],[178,214],[118,176],[163,147],[213,151],[244,91]],
   },
   draco: {
     name: 'มังกร', label: [445, 258],
-    glyph: 'M14 42Q3 23 24 16L13 5 29 11 38 6 35 18 43 26 35 30 27 24Q14 26 18 36L32 33 22 42ZM29 17 32 19',
     nodes: [[363,198],[408,220],[470,191],[405,158],[375,106],[439,128]],
   },
   scutum: {
     name: 'โล่พิทักษ์', label: [155, 351],
-    glyph: 'M24 4 41 11 39 28Q35 39 24 44Q13 39 9 28L7 11ZM24 11V36M14 19H34',
     nodes: [[223,393],[153,378],[102,411],[144,465],[206,499],[245,448]],
   },
   cygnus: {
     name: 'หงส์', label: [445, 351],
-    glyph: 'M24 42 19 32Q6 27 4 9L20 21 24 5 28 21 44 9Q42 27 29 32ZM9 22 18 27M39 22 30 27',
     nodes: [[377,393],[342,466],[398,441],[458,384],[488,425],[430,483]],
   },
 };
@@ -72,7 +68,7 @@ export class ConstellationComponent {
     const chart = patterns[id];
     const next = { ...b, [id]: Math.min(rank + 1, this.budget) };
     return {
-      ...chart, id, rank,
+      ...chart, id, rank, icon: '/ui/insignia/' + id + '.webp',
       effect: pathBonus(rank ? b : next, id),
       next: pathBonus(next, id),
       points: chart.nodes.join(' '),

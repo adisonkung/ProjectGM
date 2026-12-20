@@ -7,7 +7,7 @@
       <span class="purse"><i class="cur dust" aria-hidden="true"></i>ผงดารา <b>{{v.dust}}</b></span>
       <span class="purse"><i class="cur essence" aria-hidden="true"></i>แก่นวัตถุโบราณ <b>{{v.essence}}</b></span>
     </div>
-    <button class="boss" routerLink="/regulus"><app-icon name="crown" [size]="18" />บอสรายสัปดาห์</button>
+    <button class="boss" routerLink="/regulus"><img src="/ui/insignia/crown.webp" width="22" height="22" alt="" />บอสรายสัปดาห์</button>
     <button class="close" (click)="closed.emit()" aria-label="ปิด">✕</button>
   </header>
   <main>
@@ -119,12 +119,12 @@
             <section class="group" aria-labelledby="relic-grow">
               <h4 id="relic-grow">พัฒนา</h4>
               <button class="act" [disabled]="a.level>=max||v.dust<dust(a)" (click)="run({op:'enhance',id:a.id})">
-                <i class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i>
+                <i class="glyph" aria-hidden="true"><img src="/ui/generated/craft/enhance.webp" alt="" /></i>
                 <span><b>เสริมพลัง</b><small>{{a.level>=max?'ถึง +'+max+' แล้ว':'+'+a.level+' → +'+(a.level+1)+(dust(a)>v.dust?' · ผงดาราไม่พอ':'')}}</small></span>
                 @if(a.level<max){<em class="cost" [class.short]="v.dust<dust(a)"><i class="cur dust" aria-hidden="true"></i>{{dust(a)}}</em>}
               </button>
               <button class="act" [disabled]="v.essence<cost(a)||(a.rolls===4&&!choice())" (click)="run({op:'reroll',id:a.id,choice:choice()})">
-                <i class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7 M4 3v5h5"/></svg></i>
+                <i class="glyph" aria-hidden="true"><img src="/ui/generated/battle/restart.webp" alt="" /></i>
                 <span><b>เปลี่ยนค่า</b><small>{{(a.rolls===4?'ครั้งที่ 5/5 · เลือกค่าเอง':'สุ่มใหม่ ครั้งที่ '+(a.rolls+1)+'/5')+(cost(a)>v.essence?' · แก่นไม่พอ':'')}}</small></span>
                 <em class="cost" [class.short]="v.essence<cost(a)"><i class="cur essence" aria-hidden="true"></i>{{cost(a)}}</em>
               </button>
@@ -136,11 +136,11 @@
             <section class="group manage" aria-labelledby="relic-manage">
               <h4 id="relic-manage">จัดการ</h4>
               <button class="act" [attr.aria-pressed]="a.locked" (click)="run({op:'lock',id:a.id})">
-                <i class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6z M8 11V7a4 4 0 0 1 8 0v4"/></svg></i>
+                <i class="glyph" aria-hidden="true"><img src="/ui/generated/utility/lock.webp" alt="" /></i>
                 <span><b>{{a.locked?'ปลดล็อก':'ล็อก'}}</b><small>{{a.locked?'ตอนนี้ย่อยไม่ได้':'กันย่อยโดยไม่ตั้งใจ'}}</small></span>
               </button>
               <button class="act danger" [disabled]="a.locked||equipped" (click)="run({op:'salvage',id:a.id})">
-                <i class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l6 7-6 13-6-13z M6 9h12 M12 2v20"/></svg></i>
+                <i class="glyph" aria-hidden="true"><img src="/ui/generated/craft/salvage.webp" alt="" /></i>
                 <span><b>ย่อย</b><small>{{equipped?'ถอดออกก่อนจึงย่อยได้':a.locked?'ปลดล็อกก่อนจึงย่อยได้':'ได้แก่นคืน'}}</small></span>
                 @if(!equipped&&!a.locked){<em class="cost gain"><i class="cur essence" aria-hidden="true"></i>+{{yield(a)}}</em>}
               </button>

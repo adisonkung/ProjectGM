@@ -51,6 +51,7 @@
       <g class="pattern" [class.focused]="preview() === p.id">
         <polyline [attr.points]="p.points"/>
         @if (p.rank > 1) { <polyline class="link" [attr.points]="p.lit"/> }
+        <image [attr.href]="p.icon" [attr.x]="p.label[0] < 300 ? 68 : 492" [attr.y]="p.label[1] - 27" width="40" height="40"/>
         <text [attr.x]="p.label[0]" [attr.y]="p.label[1]" text-anchor="middle">{{ p.name }}</text>
       </g>
     }
@@ -68,7 +69,7 @@
         [disabled]="target > p.rank + left()" (click)="rank(p.id, target)"
         [attr.aria-label]="p.name + ' ปรับเป็น ' + target + ' แต้ม'" [attr.aria-pressed]="i < p.rank"
         [title]="p.name + ' · ' + target + ' แต้ม'" (mouseenter)="preview.set(p.id)" (mouseleave)="preview.set(null)">
-        <span></span>
+        <img [src]="i === budget - 1 ? '/ui/insignia/capstone.webp' : i < p.rank ? '/ui/insignia/lit.webp' : '/ui/insignia/dormant.webp'" alt="" />
       </button>
     }
   }
@@ -91,7 +92,7 @@
   @for (p of paths(); track p.id) {
     <section [attr.data-path]="p.id" [class.raised]="p.rank > 0" [class.highlight]="preview() === p.id"
       (mouseenter)="preview.set(p.id)" (mouseleave)="preview.set(null)">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path [attr.d]="p.glyph"/></svg>
+      <img class="path-icon" [src]="p.icon" alt="" />
       <div class="path">
         <div class="name"><b>{{ p.name }}</b>
           <span class="pips" aria-hidden="true">@for (n of p.nodes; track $index) { <i [class.up]="$index < p.rank"></i> }</span>

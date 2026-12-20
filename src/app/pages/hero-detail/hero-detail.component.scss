@@ -49,6 +49,7 @@
       .no { color: g.$gold-bright; }
       .gem { left: -10px; width: 18px; height: 18px; margin-top: -9px; background: #fff8e6; filter: drop-shadow(0 0 6px g.$gold-bright); } } }
   .no { font: 600 12px g.$font-label; letter-spacing: .16em; color: #8c7e6a; width: 26px; }
+  .star-emblem { position: absolute; left: -15px; top: 50%; translate: 0 -50%; filter: drop-shadow(0 1px 2px #120b06); }
   .gem { position: absolute; left: -7px; top: 50%; margin-top: -6px; @include g.spark(12px, rgba(230, 200, 138, .3)); }
 }
 
@@ -234,7 +235,7 @@ table { width: 100%; border-collapse: collapse; font-size: 16px;
   .info::before { content: none; }
   .art { position: absolute; top: 0; height: 56vw; .ring { display: none; } }
   .detail { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'art' 'tabs' 'info' 'roster'; grid-template-rows: auto 40vw auto auto auto; }
-  .tabs { flex-direction: row; overflow-x: auto; padding: 0; button { border-left: 0; border-bottom: 2px solid rgba(230, 200, 138, .18); padding: 0 12px; &.on { border-bottom-color: g.$gold-bright; } } .gem, .no { display: none; } }
+  .tabs { flex-direction: row; overflow-x: auto; padding: 0; button { border-left: 0; border-bottom: 2px solid rgba(230, 200, 138, .18); padding: 0 12px; &.on { border-bottom-color: g.$gold-bright; } } .gem, .star-emblem, .no { display: none; } }
   .roster { flex-wrap: wrap; }
 }
 

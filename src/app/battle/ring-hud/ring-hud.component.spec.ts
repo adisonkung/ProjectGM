@@ -52,11 +52,21 @@ describe('RingHudComponent (battle HUD C · Cinematic Ring)', () => {
   };
   const cast = { label: 'SPEAR', name: 'หอกสั่งตาย', left: 1.23, pct: 37, interruptible: true };
 
+  it('changes the crest when a final boss takes the plate', () => {
+    ref.setInput('boss', boss);
+    f.detectChanges();
+    expect(el.querySelector('.crest')!.getAttribute('src')).toBe('/ui/insignia/boss.webp');
+    ref.setInput('boss', { ...boss, final: true });
+    f.detectChanges();
+    expect(el.querySelector('.crest')!.getAttribute('src')).toBe('/ui/insignia/final-boss.webp');
+  });
+
   it('keeps real HP visible below one percent and removes the countdown on interrupt', () => {
     ref.setInput('boss', { ...boss, cast, barrageLane: 0 });
     f.detectChanges();
     expect(el.querySelector('.numbers')!.textContent).toContain('8 / 10,000');
     expect(el.querySelector('.numbers em')!.textContent).toBe('<1%');
+    expect(el.querySelector('.cast-head img')!.getAttribute('src')).toBe('/ui/insignia/cut.webp');
     expect(el.querySelector('.casting[data-kind="cut"]')!.textContent).toContain('ตัดการร่ายได้');
     expect(el.querySelector('.cast-head')!.textContent).toContain('เลนบน');
     expect(el.querySelector('.cast-head time')!.textContent).toBe('1.3 วิ');
@@ -73,12 +83,14 @@ describe('RingHudComponent (battle HUD C · Cinematic Ring)', () => {
     const hard = { ...cast, interruptible: false };
     ref.setInput('boss', { ...boss, cast: hard });
     f.detectChanges();
+    expect(el.querySelector('.cast-head img')!.getAttribute('src')).toBe('/ui/insignia/guard.webp');
     expect(el.querySelector('.casting[data-kind="guard"]')!.textContent).toContain('ตั้งรับ');
     expect(el.querySelector('.break-track')).toBeNull();
     for (const breakPct of [0, 59, 99.7, 110]) {
       ref.setInput('boss', { ...boss, cast: { ...hard, breakPct } });
       f.detectChanges();
       const pct = Math.min(100, breakPct) + '%';
+      expect(el.querySelector('.cast-head img')!.getAttribute('src')).toBe('/ui/insignia/break.webp');
       expect(el.querySelector('.casting[data-kind="break"]')!.textContent).toContain('BREAK ' + Math.floor(Math.min(100, breakPct)) + '%');
       expect(el.querySelector<HTMLElement>('.break-track i')!.style.width).toBe(pct);
       expect(el.querySelector<HTMLElement>('.cast-track i')!.style.width).toBe('37%');

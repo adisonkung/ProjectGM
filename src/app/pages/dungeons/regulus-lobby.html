@@ -14,10 +14,7 @@
   <div class="stage">
     <section class="legend" aria-labelledby="emperor">
       <div class="kicker">
-        <svg viewBox="0 0 40 32" aria-hidden="true">
-          <path d="M3 5l10 10 7-13 7 13L37 5l-4 19H7zM8 27h24v3H8z"/>
-          <path fill="#671525" d="M20 12l3 5-3 5-3-5z"/>
-        </svg>
+        <img src="/ui/insignia/crown.webp" alt="" />
         บอสรายสัปดาห์
       </div>
       <h2 id="emperor">เรกูลัส</h2>
@@ -26,11 +23,11 @@
       <p>{{ stage().special?.goal }}</p>
       <div class="links">
         <button type="button" (click)="open('guide', info)" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></svg>
+          <img src="/ui/insignia/guide.webp" alt="" />
           คู่มือบอส
         </button>
         <a routerLink="/armory" [queryParams]="{ tab: 'artifacts' }">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11V8Q2 4 6 4h12q4 0 4 4v3M2 11h7m6 0h7v9H2v-9M7 4v7m10-7v7M7 14v6m10-6v6M9 9h6v5H9z"/></svg>
+          <img src="/ui/insignia/vault.webp" alt="" />
           คลังอาร์ติแฟกต์
         </a>
       </div>
@@ -43,7 +40,10 @@
         <div class="choices" role="group" aria-labelledby="difficulty">
           @for (t of tiers; track t.id) {
             <button type="button" [attr.aria-pressed]="d === t" (click)="tier.set(t)">
-              <i aria-hidden="true">{{ ['I', 'II', 'III'][$index] }}</i>{{ t.name }}
+              <i aria-hidden="true">
+                <img [src]="'/ui/insignia/' + t.id + '.webp'" alt="" />
+                <span>{{ ['I', 'II', 'III'][$index] }}</span>
+              </i>{{ t.name }}
             </button>
           }
         </div>
@@ -127,15 +127,15 @@
         </div>
         <h3>วิธีรับมือสกิล</h3>
         <article>
-          <b>{{ skills['royal_lance'].name }}</b><strong>ขัดจังหวะได้</strong>
+          <img src="/ui/insignia/cut.webp" alt="" /><b>{{ skills['royal_lance'].name }}</b><strong>ขัดจังหวะได้</strong>
           <p>เล็งฮีลเลอร์ เมจ หรือนักธนูก่อน ใช้สกิลขัดจังหวะระหว่างร่าย {{ skills['royal_lance'].castTime }} วินาที</p>
         </article>
         <article>
-          <b>{{ skills['imperial_barrage'].name }}</b><strong>ขัดจังหวะไม่ได้</strong>
+          <img src="/ui/insignia/guard.webp" alt="" /><b>{{ skills['imperial_barrage'].name }}</b><strong>ขัดจังหวะไม่ได้</strong>
           <p>กระจายทีมหลายแถว บอสเล็งแถวที่มีฮีโร่มากที่สุด สุ่มเมื่อเสมอกัน แล้วปักอาวุธจากขวาไปซ้ายหลังเตือน {{ skills['imperial_barrage'].castTime }} วินาที</p>
         </article>
         <article>
-          <b>{{ skills['treasury_rain'].name }}</b><strong>Break {{ skills['treasury_rain'].breakRequired }}</strong>
+          <img src="/ui/insignia/break.webp" alt="" /><b>{{ skills['treasury_rain'].name }}</b><strong>Break {{ skills['treasury_rain'].breakRequired }}</strong>
           <p>โจมตีเวททั้งทีม สะสม Break ให้ครบระหว่างร่าย {{ skills['treasury_rain'].castTime }} วินาทีเพื่อหยุดท่า</p>
         </article>
       } @else {

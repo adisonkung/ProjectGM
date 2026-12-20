@@ -28,7 +28,12 @@
     <nav class="tabs" role="tablist" aria-label="รายละเอียดฮีโร่" aria-orientation="vertical" (keydown)="onTabKey($event)">
       @for (item of tabs; track item.id; let i = $index) {
         <button type="button" role="tab" [id]="'hero-tab-' + item.id" aria-controls="hero-panel" [attr.aria-selected]="tab() === item.id" [attr.tabindex]="tab() === item.id ? 0 : -1" [class.on]="tab() === item.id" (click)="tab.set(item.id)">
-          <i class="gem" aria-hidden="true"></i><span class="no" aria-hidden="true">{{ numerals[i] }}</span><span class="lbl">{{ item.label }}</span>
+          @if (item.id === 'constellation') {
+            <img class="star-emblem" src="/ui/insignia/astrolabe.webp" width="28" height="28" alt="" />
+          } @else {
+            <i class="gem" aria-hidden="true"></i>
+          }
+          <span class="no" aria-hidden="true">{{ numerals[i] }}</span><span class="lbl">{{ item.label }}</span>
         </button>
       }
     </nav>

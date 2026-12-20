@@ -22,10 +22,16 @@ describe('Constellation editor', () => {
     };
     sync();
     expect(el.querySelectorAll('.node').length).toBe(24);
+    for (const section of el.querySelectorAll<HTMLElement>('[data-path]')) {
+      expect(section.querySelector('.path-icon')!.getAttribute('src')).toBe('/ui/insignia/' + section.dataset['path'] + '.webp');
+    }
+    expect(el.querySelector('.node img')!.getAttribute('src')).toContain('dormant.webp');
     expect(el.querySelectorAll('.minus:disabled').length).toBe(4);
     click('[data-path="orion"] .plus');
+    expect(el.querySelector('.node.lit img')!.getAttribute('src')).toContain('lit.webp');
     click('.pages button:nth-child(2)');
     click('.node.last');
+    expect(el.querySelector('.node.last.lit img')!.getAttribute('src')).toContain('capstone.webp');
     expect(f.componentInstance.left()).toBe(0);
     expect(el.querySelectorAll('.plus:disabled').length).toBe(4);
     click('.refund');

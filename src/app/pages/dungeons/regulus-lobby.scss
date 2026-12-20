@@ -92,7 +92,7 @@ a, button {
 }
 .kicker {
   display: flex; align-items: center; gap: .56em; color: #ffe1a5; font-size: 1.04em;
-  svg { width: 1.65em; fill: currentColor; }
+  img { width: 1.65em; height: 1.45em; object-fit: contain; }
   &::after { content: ''; width: 7em; height: 1px; background: linear-gradient(90deg, #ffd276, transparent); }
 }
 .epithet { font: 700 1.75em/1.48 var(--vault-title); }
@@ -109,7 +109,7 @@ a, button {
     border: 1px solid #d8b679b3; box-shadow: inset 0 0 0 3px #120a0c80;
     &:hover { border-color: #ffdf8c; background: #502029; }
   }
-  svg { width: 1.3em; stroke: var(--vault-gold); stroke-width: 1.6; stroke-linejoin: round; fill: none; }
+  img { width: 1.45em; height: 1.45em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .scenery i, .gaze, .emperor::before { animation: none; opacity: 0; }

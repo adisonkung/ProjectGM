@@ -24,8 +24,10 @@ describe('Regulus lobby', () => {
 
   it('previews the selected raid, keeps the selection on return and opens the correct battle', () => {
     expect(find('a.fight')?.getAttribute('href')).toBe('/battle?raid=normal&go=1');
+    expect(find('.choices [aria-pressed=true] img')?.getAttribute('src')).toBe('/ui/insignia/normal.webp');
     find('.choices button:last-child')!.click();
     show(1);
+    expect(find('.choices [aria-pressed=true] img')?.getAttribute('src')).toBe('/ui/insignia/nightmare.webp');
     expect(find('.stats')?.textContent).toContain('30,500');
     expect(find('.rates span:last-child')?.textContent).toContain('1%');
     expect(find('.prizes')?.textContent).toContain('×4');
