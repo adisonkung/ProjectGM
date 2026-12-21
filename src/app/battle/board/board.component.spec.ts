@@ -192,6 +192,59 @@ describe('BoardComponent', () => {
     expect(component.spread().get(2)![0]).toBeLessThan(0);                            // foes face left: mirrored
   });
 
+  it('separates a full party, keeps seals fixed and sorts fractional lanes by drawn depth', () => {
+    const unit: UnitView = { id: 1, name: 'A', cls: 'fighter', side: 'ally', r: .27, c: 3, hpPct: 100, manaPct: 0, shieldPct: 0, alive: true, taunt: false };
+    const seal: UnitView = { ...unit, id: 6, side: 'enemy', seal: { energy: false, remaining: 100 } };
+    for (const count of [2, 3, 4, 5]) {
+      const team = Array.from({ length: count }, (_, i) => ({ ...unit, id: i + 1 }));
+      fixture.componentRef.setInput('units', [...team, seal]);
+      const offsets = component.spread();
+      expect(offsets.get(seal.id)).toEqual([0, 0, 0, 0]);
+      for (const u of team) {
+        const [x, y] = offsets.get(u.id)!;
+        expect(Number.isInteger(component.unitZ(u))).toBeTrue();
+        for (const v of team.filter(v => v.id !== u.id)) {
+          const [vx, vy] = offsets.get(v.id)!;
+          expect(Math.hypot(x - vx, y - vy)).toBeGreaterThan(48);
+          if (y > vy) expect(component.unitZ(u)).toBeGreaterThan(component.unitZ(v));
+        }
+      }
+    }
+  });
+
+  it('draws both halves of a split ultimate and a contact on the same staggered body', async () => {
+    const u: UnitView = { id: 1, name: 'B', cls: 'fighter', side: 'ally', r: .5, c: 3, hpPct: 100, manaPct: 0, shieldPct: 0, alive: true, taunt: false };
+    fixture.componentRef.setInput('units', [u, { ...u, id: 2 }]);
+    fixture.componentRef.setInput('fx', [
+      { id: 11, r: .5, c: 3, name: 'bl-ult4-charge-back', angle: 0, follow: 1 },
+      { id: 12, r: .5, c: 3, name: 'bl-ult4-charge-front', angle: 0, follow: 1 },
+      { id: 13, r: .5, c: 3, name: 'my-ult-arc1', angle: 0, follow: 1, lockAfterMs: 0 },
+    ]);
+    fixture.detectChanges();
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const el = fixture.nativeElement as HTMLElement;
+    const body = el.querySelector<HTMLElement>('.unit[data-uid="1"]')!.style.transform;
+    expect(body).not.toBe(component.pos(.5, 3));
+    const wraps = Array.from(el.querySelectorAll<HTMLElement>('.fx-wrap'));
+    expect(wraps.map(w => w.style.transform)).toEqual([body, body, body]);
+    const halves = wraps.slice(0, 2).map(w => w.querySelector<HTMLElement>('.fx')!.style);
+    expect(halves[0].opacity).toBe('1');
+    expect(halves[0].opacity).toBe(halves[1].opacity);
+  });
+
+  it('leaves room at melee contact on either flank without changing combat positions', () => {
+    const u: UnitView = { id: 1, name: 'B', cls: 'fighter', side: 'ally', r: .5, c: 3, hpPct: 100, manaPct: 0, shieldPct: 0, alive: true, taunt: false };
+    for (const sign of [-1, 1]) {
+      const enemy: UnitView = { ...u, id: 2, side: 'enemy', c: 3 + sign * .5 };
+      fixture.componentRef.setInput('units', [u, enemy]);
+      const spread = component.spread();
+      const gap = enemy.c + spread.get(2)![0] / 100 - u.c - spread.get(1)![0] / 100;
+      expect(gap * sign).toBeCloseTo(.78);
+      expect(u.c).toBe(3);
+      expect(enemy.c).toBe(3 + sign * .5);
+    }
+  });
+
   it('eases teammates on neighbouring cells apart sideways when they are drawn almost on top of each other', () => {
     const a: UnitView = { id: 1, name: 'A', cls: 'tank', side: 'ally', r: 1, c: 3.4, hpPct: 100, manaPct: 0, shieldPct: 0, alive: true, taunt: false };
     const b: UnitView = { ...a, id: 2, name: 'B', cls: 'fighter', r: 1.45, c: 3.55 };

@@ -57,7 +57,7 @@ One per FX key. Fields:
   - `on`: cast / vfx / impact;
   - `event` + `eventIndex`;
   - `hitIndex`, `perHit`, `exceptPrimary`.
-- **Timing:** `delayMs`, `repeat`, `fadeOutMs`, `from` / `stripFrames`.
+- **Timing:** `delayMs`, `repeat`, `fadeOutMs`, `from` / `stripFrames`. Set `syncFrames` on both halves of a split strip to sample them on the same battle clock in DOM and Pixi.
 - **Look:**
   - `layer`: `under` | default over;
   - `blend: 'add'`, `pixelated`, `particles`.
@@ -100,10 +100,10 @@ The left column is **CANONICAL DESIGN INTENT** (the baseline concepts). The righ
 | Character Renderer | DOM `app-unit-sprite` / Pixi `PixiUnitLayer` (pure `unit-clip.ts`) |
 | Main / Impact / Field / Residual Renderer | One FX layer: `app-fx-sprite` / Pixi FX, split by `layer: under/over` and z order |
 | Projectile Renderer | `app-projectile` / Pixi bolts (`projectilePoseAt`) |
-| Ground Renderer | `layer: 'under'` FX (shockwaves, rings) |
+| Ground Renderer | `fxGround` resolves `onLane`, area footprints and unattached underlays. Set `onLane: false` for a contact underlay. |
 | FOLLOW_OWNER | `FxDef.attach` (default for `repeat` / `fadeOutMs` FX on a unit) → `FxView.follow` |
 | FOLLOW_ANCHOR | *Partial / planned.* `FxDef.anchor` resolved once at spawn (`fxOffset`). It does **not** keep following the anchor. |
-| WORLD_SPACE | Default: FX placed at the spawn cell |
+| WORLD_SPACE | Body impacts sample the rendered unit once with `follow` and `lockAfterMs: 0`. The contact stays in world space. Explicit blink origins and ground footprints retain their own coordinates. |
 | FOLLOW_PROJECTILE | *Planned.* Not implemented as an attachment mode. Projectiles are one strip with an impact frame. |
 | Anchors | `SheetDef.anchors`: feet, bodyCenter, weaponTip, skillOrigin, ultimateChargeOrigin, ultimateForwardOrigin, plus per-hero extras such as ultTip1..3 and ultAir. There is no shieldFront or targetContactPoint key; FX use `dx`/`dy` offsets on the target instead. |
 
@@ -156,4 +156,4 @@ Documentation only — do not implement these as part of unrelated work; each ne
 - Approved assets are never silently replaced by older versions.
 
 
-User-requested melee arrival correction: BattleComponent marks a settled basic melee windup as planted. BoardComponent uses its exact current position (including current stack offset) for that snapshot rather than continued movement interpolation. DOM and Pixi share this exception; normal walking and authored root-motion inside the sheet are unchanged. See [MELEE_STOP_BEFORE_ATTACK.md](MELEE_STOP_BEFORE_ATTACK.md).
+User-requested melee arrival correction: BattleComponent marks a settled basic melee windup as planted. BoardComponent snaps to the current combat position. The separate visual offset between teammates eases as the formation changes. DOM and Pixi share this behavior. Normal walking and authored root motion inside the sheet are unchanged. See [MELEE_STOP_BEFORE_ATTACK.md](MELEE_STOP_BEFORE_ATTACK.md).

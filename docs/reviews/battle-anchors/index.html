@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จุดเกิด VFX และระยะยืนในสนามรบ</title>
+<style>
+body{background:#10151f;color:#efece1;max-width:1760px;margin:36px auto;padding:0 3vw;font:16px/1.6 system-ui,sans-serif}
+h1,h2{color:#ffd695;margin-bottom:8px}p{max-width:940px;color:#c3cddd;margin:6px 0 16px}nav{position:sticky;top:0;background:#10151ff2;padding:14px 0;display:flex;gap:26px;border-bottom:1px solid #424552}
+a{color:#a7dfff;text-underline-offset:4px}section{scroll-margin-top:66px}article{margin-bottom:30px}
+div{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+img{width:100%;height:auto;display:block;box-shadow:0 0 0 1px #465263;border-radius:4px;margin-top:6px}
+span{font-weight:600;color:#96eccd}small{color:#b9c0d2}h3{margin-bottom:4px}
+</style>
+<h1>จุดเกิด VFX และระยะยืนในสนามรบ</h1>
+<p>ภาพจากเกมจริงบน Chromium ที่ 1440 × 810 พิกเซล แตะภาพเพื่อเปิดต้นฉบับ ทีมทดสอบใช้ไป๋หลง เยว่เจิ้ง โมเย่ ถังซวิ่น และหลินเสวี่ย เลเวล 10 ความเร็ว ×1 ภาพแต่ละคู่จับช่วงเดียวกันจากการเล่นคนละรอบ จังหวะท่า ความเสียหาย และเป้าหมายจึงต่างกันได้เล็กน้อย</p>
+<nav><a href="#royal">เรกูลัส</a><a href="#tower">หอคอย ชั้น 10</a><a href="#farm">ด่านฝึก III</a></nav>
+<section id="royal"><h2>เรกูลัส · Normal</h2><p>ไป๋หลงกับเยว่เจิ้งเข้าประชิดศิลาเดียวกันที่ตำแหน่งกึ่งกลางระหว่างสองแถว เดิมมังกรชั้นหลังอยู่เหนือชั้นหน้าครึ่งช่อง หลังปรับทั้งสองชั้นยึดตามเท้าของไป๋หลง</p>
+<p><span>33.6 → 43.0 FPS</span> ในช่วงเปิดฉาก 8 วินาที เวลาเฉลี่ยต่อเฟรม 29.81 → 23.27 มิลลิวินาที ค่า P95 ลดจาก 51.3 เป็น 47.1 มิลลิวินาที วัดด้วย requestAnimationFrame ในบิลด์พัฒนาบน Chromium ที่ปิด GPU อย่างละหนึ่งรอบ ตัวเลขนี้ใช้เทียบในสภาพทดสอบเดียวกันเท่านั้น</p>
+<article><h3>มังกรพุ่งลง</h3><div>
+<a href="before-royal-dive.jpg">ก่อนแก้ · 38128710<img width="1440" height="810" loading="lazy" src="before-royal-dive.jpg" alt="เรกูลัส · Normal มังกรพุ่งลง ก่อนแก้ · 38128710"></a>
+<a href="after-royal-dive.jpg">หลังแก้<img width="1440" height="810" loading="lazy" src="after-royal-dive.jpg" alt="เรกูลัส · Normal มังกรพุ่งลง หลังแก้"></a>
+</div></article>
+<article><h3>มังกรหมุนรอบตัว</h3><div>
+<a href="before-royal-twirl.jpg">ก่อนแก้ · 38128710<img width="1440" height="810" loading="lazy" src="before-royal-twirl.jpg" alt="เรกูลัส · Normal มังกรหมุนรอบตัว ก่อนแก้ · 38128710"></a>
+<a href="after-royal-twirl.jpg">หลังแก้<img width="1440" height="810" loading="lazy" src="after-royal-twirl.jpg" alt="เรกูลัส · Normal มังกรหมุนรอบตัว หลังแก้"></a>
+</div></article>
+<article><h3>ตำแหน่งประชิด</h3><div>
+<a href="before-royal-stack.jpg">ก่อนแก้ · 38128710<img width="1440" height="810" loading="lazy" src="before-royal-stack.jpg" alt="เรกูลัส · Normal ตำแหน่งประชิด ก่อนแก้ · 38128710"></a>
+<a href="after-royal-stack.jpg">หลังแก้<img width="1440" height="810" loading="lazy" src="after-royal-stack.jpg" alt="เรกูลัส · Normal ตำแหน่งประชิด หลังแก้"></a>
+</div></article>
+</section>
+<section id="tower"><h2>หอคอย · ชั้น 10</h2><p>ฮีโร่และมอนสเตอร์เข้าโจมตีกันในพื้นที่แคบ ตัวที่ยืนซ้อนกันเยื้องตำแหน่งและแยกแถบเลือด ตัวเลขความเสียหายยังอาจบังตัวละครชั่วขณะ</p>
+<article><h3>ตำแหน่งประชิด</h3><div>
+<a href="before-tower-stack.jpg">ก่อนแก้ · 38128710<img width="1440" height="810" loading="lazy" src="before-tower-stack.jpg" alt="หอคอย · ชั้น 10 ตำแหน่งประชิด ก่อนแก้ · 38128710"></a>
+<a href="after-tower-stack.jpg">หลังแก้<img width="1440" height="810" loading="lazy" src="after-tower-stack.jpg" alt="หอคอย · ชั้น 10 ตำแหน่งประชิด หลังแก้"></a>
+</div></article>
+<article><h3>มังกรหมุนรอบตัว</h3><div>
+<a href="before-tower-twirl.jpg">ก่อนแก้ · 38128710<img width="1440" height="810" loading="lazy" src="before-tower-twirl.jpg" alt="หอคอย · ชั้น 10 มังกรหมุนรอบตัว ก่อนแก้ · 38128710"></a>
+<a href="after-tower-twirl.jpg">หลังแก้<img width="1440" height="810" loading="lazy" src="after-tower-twirl.jpg" alt="หอคอย · ชั้น 10 มังกรหมุนรอบตัว หลังแก้"></a>
+</div></article>
+<article><h3>มังกรพุ่งลง</h3><div>
+<a href="before-tower-dive.jpg">ก่อนแก้ · 38128710<img width="1440" height="810" loading="lazy" src="before-tower-dive.jpg" alt="หอคอย · ชั้น 10 มังกรพุ่งลง ก่อนแก้ · 38128710"></a>
+<a href="after-tower-dive.jpg">หลังแก้<img width="1440" height="810" loading="lazy" src="after-tower-dive.jpg" alt="หอคอย · ชั้น 10 มังกรพุ่งลง หลังแก้"></a>
+</div></article>
+</section>
+<section id="farm"><h2>ด่านฝึก · Training III</h2><p>ตรวจระยะยืนและมังกรขณะฮีโร่หลายตัวบุกเข้าแถวบน ทิศพุ่งของมังกรยังอิงท่าเดิม</p>
+<article><h3>ตำแหน่งประชิด</h3><div>
+<a href="before-farm-stack.jpg">ก่อนแก้ · 38128710<img width="1440" height="810" loading="lazy" src="before-farm-stack.jpg" alt="ด่านฝึก · Training III ตำแหน่งประชิด ก่อนแก้ · 38128710"></a>
+<a href="after-farm-stack.jpg">หลังแก้<img width="1440" height="810" loading="lazy" src="after-farm-stack.jpg" alt="ด่านฝึก · Training III ตำแหน่งประชิด หลังแก้"></a>
+</div></article>
+<article><h3>มังกรหมุนรอบตัว</h3><div>
+<a href="before-farm-twirl.jpg">ก่อนแก้ · 38128710<img width="1440" height="810" loading="lazy" src="before-farm-twirl.jpg" alt="ด่านฝึก · Training III มังกรหมุนรอบตัว ก่อนแก้ · 38128710"></a>
+<a href="after-farm-twirl.jpg">หลังแก้<img width="1440" height="810" loading="lazy" src="after-farm-twirl.jpg" alt="ด่านฝึก · Training III มังกรหมุนรอบตัว หลังแก้"></a>
+</div></article>
+<article><h3>มังกรพุ่งลง</h3><div>
+<a href="before-farm-dive.jpg">ก่อนแก้ · 38128710<img width="1440" height="810" loading="lazy" src="before-farm-dive.jpg" alt="ด่านฝึก · Training III มังกรพุ่งลง ก่อนแก้ · 38128710"></a>
+<a href="after-farm-dive.jpg">หลังแก้<img width="1440" height="810" loading="lazy" src="after-farm-dive.jpg" alt="ด่านฝึก · Training III มังกรพุ่งลง หลังแก้"></a>
+</div></article>
+</section>
+<small>DOM · Desktop · ภาพจากเกมก่อนและหลังแก้ รอตรวจภาพ</small>
+</html>

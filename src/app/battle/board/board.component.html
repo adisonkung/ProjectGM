@@ -43,7 +43,7 @@
                        [castTime]="anims()[u.id]?.castTime" [castClip]="anims()[u.id]?.castClip" [force]="!!anims()[u.id]?.force" [frozen]="!!ultimate() && ultimate()!.actor !== u.id" />
       @if (u.alive && u.cast) { <app-cast-bar [cast]="u.cast" [boss]="u.cast === featuredCast()" [edge]="edgeOf(u)" [style.bottom]="castBottom(u)" /> }
       @if (u.alive) {
-        <div class="bars">
+        <div class="bars" [class.compact]="!!spread().get(u.id)?.[2]">
           @if (u.shieldPct > 0) {
             <!-- หลอดขาวเหนือเลือด = โล่ (เกราะบัฟ) ยาวตามสัดส่วนโล่ต่อเลือดสูงสุด -->
             <div class="bar armor" title="โล่"><i [style.width.%]="u.shieldPct > 100 ? 100 : u.shieldPct"></i></div>
