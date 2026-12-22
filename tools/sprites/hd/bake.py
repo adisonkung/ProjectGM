@@ -20,7 +20,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
-MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'sylas', 'linxue', 'sylvara', 'forge')
+MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'sylas', 'linxue', 'sylvara', 'forge',
+           'sylas2', 'garrick2', 'mirelle1', 'nyra1', 'raven1', 'han1', 'fei2', 'lysa3')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
