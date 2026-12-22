@@ -294,7 +294,7 @@ describe('BattleComponent', () => {
       { ...source, type: 'animEvent', kind: 'ult', event: 'VFX_SPAWN', name: 'CASTLE_RISE' },
       { type: 'FIELD_STARTED', fieldId: 1, src: caster.id, at: target.pos, area: 'ADJACENT_8', duration: 6 },
     ]);
-    for (const name of ['mo-s2-spawn', 'mo-s2-loop', 'mo-s2-burst', 'mo-ult-burst', 'mo-ult-field']) {
+    for (const name of ['mo6-s2-eye', 'mo6-s2-gaze-back', 'mo6-s2-gaze-front', 'mo-ult-burst', 'mo-ult-field']) {
       expect(component.fx().find(f => f.name === name)?.angle).withContext(name).toBe(0);
     }
     component.ngOnDestroy();

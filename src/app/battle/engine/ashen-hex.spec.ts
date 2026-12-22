@@ -75,26 +75,23 @@ describe('Mordrienne Vale (3★ Mage, Phase A)', () => {
     expect(at('DAMAGE')).toEqual([1370]);
     expect(at('RECOVERY_START')).toEqual([1460]);
     expect(sh.anims.skill2!.steps!.reduce((a, b) => a + b, 0)).toBe(1890);
-    expect(sh.fx!.skill2).toEqual(['mo-s2-spawn', 'mo-s2-loop', 'mo-s2-burst', 'mo-s2-tip1', 'mo-s2-tip2']);
+    expect(sh.fx!.skill2).toEqual(['mo6-s2-eye', 'mo6-s2-gaze-back', 'mo6-s2-gaze-front', 'mo-s2-tip1', 'mo-s2-tip2']);
     // green flash on the wand tip at each strike, riding on her
     const t1 = FX['mo-s2-tip1'], t2 = FX['mo-s2-tip2'];
     expect([t1.at, t1.event, t1.eventIndex, t2.eventIndex, t1.attach, t1.pixelated]).toEqual(['self', 'VFX_SPAWN', 0, 1, true, true]);
     expect([t2.dx, t2.dy]).toEqual([t1.dx, t1.dy]);
-    const sp = FX['mo-s2-spawn'], lp = FX['mo-s2-loop'], bu = FX['mo-s2-burst'];
-    // all three on the ground plane at the same 2 × 2 area centre, never attached to her or the target
-    for (const d of [sp, lp, bu]) {
-      expect([d.at, d.groundArea, d.dy, d.layer, d.attach, d.pixelated]).toEqual(['target', 'SQUARE_2', 27.25, 'under', false, true]);
-      expect(d.pivot![0]).toBe(0.5);
+    const eye = FX['mo6-s2-eye'], back = FX['mo6-s2-gaze-back'], front = FX['mo6-s2-gaze-front'];
+    // the eye and its gaze lie on the ground plane at the same 2 × 2 area centre, never attached to her or the target
+    for (const d of [eye, back, front]) {
+      expect([d.at, d.groundArea, d.dy, d.attach]).toEqual(['target', 'SQUARE_2', 27.25, false]);
       expect(d.repeat).toBeUndefined();
     }
-    // same ring diameter on the board: ring source px × scale is equal (spawn / loop ring 200 px, burst 250 px)
-    expect(200 * sp.scale!).toBeCloseTo(250 * bu.scale!, 6);
-    expect(sp.scale).toBe(lp.scale!);
-    expect([sp.event, sp.eventIndex, lp.event, bu.event, bu.eventIndex]).toEqual(['VFX_SPAWN', 0, 'CHARGE_START', 'VFX_SPAWN', 1]);
-    // spawn ends as the loop starts; the loop's single cycle ends exactly at strike 2; the burst peaks (f3) on the hit
-    expect(Math.round(400 + sp.frames * sp.frameMs)).toBe(650);
-    expect(650 + lp.frames * lp.frameMs).toBe(1270);
-    expect(1270 + 2 * bu.frameMs).toBe(1370);
+    expect([eye.layer, back.layer, front.layer]).toEqual(['under', 'under', undefined]);
+    expect([eye.event, eye.eventIndex, back.event, back.eventIndex, front.eventIndex]).toEqual(['VFX_SPAWN', 0, 'VFX_SPAWN', 1, 1]);
+    // the eye opens on strike 1 and is still open when the hit lands; the gaze starts on strike 2 and outlives the hit
+    expect(400 + eye.frames * eye.frameMs).toBeGreaterThan(1370);
+    expect(1270 + front.frames * front.frameMs).toBeGreaterThan(1370);
+    expect(front.frames * front.frameMs).toBeCloseTo(back.frames * back.frameMs, 6);
   });
 
   it('kit keeps the Mage class ids + cooldowns; control, not burst: no shield / heal / interrupt / Break', () => {

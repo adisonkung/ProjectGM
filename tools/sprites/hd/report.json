@@ -109,6 +109,138 @@
   ],
   "px": 1.5
  },
+ "draeven-s2-claw": {
+  "frames": 34,
+  "w": 263,
+  "h": 365,
+  "frameMs": 25.0,
+  "pivot": [
+   0.11787,
+   0.70274
+  ],
+  "px": 1.25
+ },
+ "draeven-s2-well-back": {
+  "frames": 26,
+  "w": 201,
+  "h": 169,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49751,
+   0.78107
+  ],
+  "px": 1.5
+ },
+ "draeven-s2-well-front": {
+  "frames": 26,
+  "w": 190,
+  "h": 173,
+  "frameMs": 33.333,
+  "pivot": [
+   0.63684,
+   0.85549
+  ],
+  "px": 1.5
+ },
+ "draeven-ult-crown-back": {
+  "frames": 39,
+  "w": 389,
+  "h": 314,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49936,
+   0.71178
+  ],
+  "px": 1.25
+ },
+ "draeven-ult-crown-front": {
+  "frames": 39,
+  "w": 392,
+  "h": 238,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50064,
+   0.64496
+  ],
+  "px": 1.25
+ },
+ "draeven-ult-oath-back": {
+  "frames": 33,
+  "w": 160,
+  "h": 268,
+  "frameMs": 33.333,
+  "pivot": [
+   0.51562,
+   0.89925
+  ],
+  "px": 1.5
+ },
+ "draeven-ult-oath-front": {
+  "frames": 33,
+  "w": 139,
+  "h": 250,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49281,
+   0.912
+  ],
+  "px": 1.5
+ },
+ "elira-s1-lantern-back": {
+  "frames": 35,
+  "w": 187,
+  "h": 199,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.84422
+  ],
+  "px": 1.5
+ },
+ "elira-s1-lantern-front": {
+  "frames": 35,
+  "w": 203,
+  "h": 288,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.88542
+  ],
+  "px": 1.5
+ },
+ "elira-s1-wick": {
+  "frames": 17,
+  "w": 160,
+  "h": 130,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.52308
+  ],
+  "px": 1.5
+ },
+ "elira-s2-wings-back": {
+  "frames": 38,
+  "w": 345,
+  "h": 320,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.86875
+  ],
+  "px": 1.5
+ },
+ "elira-s2-wings-front": {
+  "frames": 38,
+  "w": 345,
+  "h": 280,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.83214
+  ],
+  "px": 1.5
+ },
  "fei-s1-loose": {
   "frames": 11,
   "w": 251,
@@ -373,6 +505,50 @@
   ],
   "px": 1.25
  },
+ "lucien-s1-chalice-back": {
+  "frames": 33,
+  "w": 197,
+  "h": 200,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.835
+  ],
+  "px": 1.5
+ },
+ "lucien-s1-chalice-front": {
+  "frames": 33,
+  "w": 176,
+  "h": 258,
+  "frameMs": 33.333,
+  "pivot": [
+   0.64489,
+   0.94186
+  ],
+  "px": 1.5
+ },
+ "lucien-s1-thorns-back": {
+  "frames": 21,
+  "w": 108,
+  "h": 89,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50463,
+   1.97753
+  ],
+  "px": 1.5
+ },
+ "lucien-s1-thorns-front": {
+  "frames": 21,
+  "w": 145,
+  "h": 92,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   1.71739
+  ],
+  "px": 1.5
+ },
  "lysa-s1-laurel-back": {
   "frames": 31,
   "w": 181,
@@ -615,6 +791,39 @@
   ],
   "px": 1.5
  },
+ "mordrienne-s2-eye": {
+  "frames": 47,
+  "w": 375,
+  "h": 252,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49733,
+   0.54762
+  ],
+  "px": 1.5
+ },
+ "mordrienne-s2-gaze-back": {
+  "frames": 23,
+  "w": 338,
+  "h": 329,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49926,
+   0.82067
+  ],
+  "px": 1.25
+ },
+ "mordrienne-s2-gaze-front": {
+  "frames": 23,
+  "w": 330,
+  "h": 175,
+  "frameMs": 33.333,
+  "pivot": [
+   0.48712,
+   0.61143
+  ],
+  "px": 1.25
+ },
  "moye-s1-orchid": {
   "frames": 32,
   "w": 309,
@@ -625,6 +834,61 @@
    0.51625
   ],
   "px": 1.5
+ },
+ "moye-ult-cut1": {
+  "frames": 28,
+  "w": 226,
+  "h": 227,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5354,
+   0.4141
+  ],
+  "px": 1.5
+ },
+ "moye-ult-cut2": {
+  "frames": 21,
+  "w": 281,
+  "h": 238,
+  "frameMs": 33.333,
+  "pivot": [
+   0.47331,
+   0.5042
+  ],
+  "px": 1.5
+ },
+ "moye-ult-cut3": {
+  "frames": 14,
+  "w": 308,
+  "h": 270,
+  "frameMs": 33.333,
+  "pivot": [
+   0.37662,
+   0.52963
+  ],
+  "px": 1.5
+ },
+ "moye-ult-lance": {
+  "frames": 15,
+  "w": 462,
+  "h": 333,
+  "frameMs": 25,
+  "pivot": [
+   0.54113,
+   0.66667
+  ],
+  "px": 1.25
+ },
+ "moye-ult-pierce": {
+  "frames": 40,
+  "w": 528,
+  "h": 323,
+  "frameMs": 25,
+  "pivot": [
+   0.37784,
+   0.47368
+  ],
+  "px": 1.25
  },
  "nyra-s1-comet": {
   "frames": 8,
@@ -658,6 +922,28 @@
    0.50889
   ],
   "px": 1.5
+ },
+ "nyra-s2-geode-back": {
+  "frames": 32,
+  "w": 344,
+  "h": 306,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50073,
+   0.78758
+  ],
+  "px": 1.25
+ },
+ "nyra-s2-geode-front": {
+  "frames": 32,
+  "w": 362,
+  "h": 275,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50069,
+   0.76364
+  ],
+  "px": 1.25
  },
  "nyra-ult-crash-back": {
   "frames": 27,

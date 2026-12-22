@@ -1,82 +1,41 @@
 """Elira S1 — the lantern of the hearth. The gem of her staff catches like a wick; over the ally a gold lantern swings in,
-its doors open and the light of home pours down, with a ring of small flames at the feet. Draft: the lantern is drawn in code."""
+its doors open and the light of home pours down, with a ring of small flames at the feet. The lantern comes from Blender (b_hearth.py)."""
 import math
 import random
 
 import numpy as np
 
+import blend
 import kit
-from kit import TAU, Spray, bevel, clamp, flare, heat, hexc, metal, out3, prog, rays, relit, sample, shape, shock, smooth, sparks, sstep
+from kit import TAU, Spray, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep
 from sketch import candle
 
 RUST, AMBER, GOLD, CREAM, PALE = hexc('4a2404'), hexc('eda02a'), hexc('ffc95a'), hexc('fff0c4'), hexc('fffaf0')
 SKYB = hexc('8fd4ff')
 DAWN = [(0, RUST * 0), (.12, AMBER * .55), (.4, AMBER * .95 + GOLD * .1), (.8, GOLD * 1.5), (1.4, CREAM * 2.6), (2.6, PALE * 5), (4, PALE * 9)]
 F = 1 / 30
-TOP = -160                                                                  # the hook the lantern hangs from, over the feet
-ROPE = 6
+TOP, SIZE = -167, 1.2                                                            # the hook the lantern hangs from, over the feet
 
 
 class HD(kit.HD):
     burn = (.10, .10, .10)
 
 
-W, H = 220, 340
-SC = .215                                                                   # sprite px -> atlas px
+BOX = (150, 200, 75, 172)
 
 
-def frame():
-    """the lantern without its doors: ring, ogee roof, posts, foot. origin of the sprite = its middle"""
-    c = W / 2
-    ell = lambda x, y, rx, ry, n=40: [(x + math.cos(a) * rx, y + math.sin(a) * ry) for a in np.linspace(0, TAU, n, endpoint=False)]
-    roof = [(c - 6, 52), (c - 12, 66), (c - 20, 76), (c - 34, 88), (c - 66, 106), (c - 88, 116), (c - 94, 128), (c + 94, 128), (c + 88, 116), (c + 66, 106), (c + 34, 88), (c + 20, 76), (c + 12, 66), (c + 6, 52)]
-    rim = [(c - 80, 128), (c - 76, 142), (c + 76, 142), (c + 80, 128)]
-    foot = [(c - 76, 268), (c - 90, 280), (c - 90, 292), (c - 52, 300), (c - 30, 310), (c - 10, 316), (c - 5, 334), (c + 5, 334), (c + 10, 316), (c + 30, 310), (c + 52, 300), (c + 90, 292), (c + 90, 280), (c + 76, 268)]
-    posts = [[(c + s * 74, 140), (c + s * 62, 140), (c + s * 62, 270), (c + s * 74, 270)] for s in (-1, 1)]
-    a = shape((W, H), [ell(c, 28, 24, 24), roof, rim, foot, *posts], [ell(c, 28, 15, 15)])
-    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
-    rib = 2.0 * np.cos((x - c) / 11) * (y > 60) * (y < 128) + 1.6 * np.cos(y / 2.6) * (y > 268) * (y < 300)
-    return bevel(a, 11, 1.1, rib), a
-
-
-def door():
-    """one shutter: a thin frame with a sun cut into it; hinge at the left edge"""
-    w, h = 64, 130
-    ell = lambda x, y, r, n=30: [(x + math.cos(a) * r, y + math.sin(a) * r) for a in np.linspace(0, TAU, n, endpoint=False)]
-    a = shape((w, h), [[(1, 1), (w - 1, 1), (w - 1, h - 1), (1, h - 1)]], [[(9, 9), (w - 9, 9), (w - 9, 40), (9, 40)], [(9, 92), (w - 9, 92), (w - 9, h - 9), (9, h - 9)], ell(w / 2, 66, 17)])
-    a = np.maximum(a, shape((w, h), [ell(w / 2, 66, 6), [(w / 2 - 2, 44), (w / 2 + 2, 44), (w / 2 + 2, 90), (w / 2 - 2, 90)], [(10, 64), (w - 10, 64), (w - 10, 68), (10, 68)]]))
-    return bevel(a, 6, 1.0), a
-
-
-LAMP, DOOR = frame(), door()
-BRASS = hexc('d79a3a') * .95
-
-
-def lamp(L, t, e, open_, alpha):
-    """hangs from (0, TOP) and swings"""
+def pose(t):
+    """swing of the lantern, how far its doors stand open, its fire, how much of it is there: shared with the Blender scene"""
     sw = .30 * math.exp(-t * 2.6) * math.cos(t * 9.5)
-    s, c = math.sin(sw), math.cos(sw)
-    at = lambda x, y: (x * c - y * s, TOP + ROPE + x * s + y * c)              # sprite px from the top middle, in atlas px
-    fx, fy = at(0, 205 * SC)
-    # the fire inside, seen through the open front
-    q = L.poly([at(-68 * SC, 140 * SC), at(68 * SC, 140 * SC), at(68 * SC, 270 * SC), at(-68 * SC, 270 * SC)])
-    L.cover(q, RUST * .55 + AMBER * .22, .92 * alpha)
-    d2 = ((L.X - fx) / 9.5) ** 2 + ((L.Y - fy) / 11) ** 2
-    L.add(heat(q * (np.exp(-d2) * .75 + .16) * e * alpha, DAWN))
-    candle(L, *at(0, 262 * SC), 26, 1.15 * min(e, 1.3) * alpha, t, DAWN, 3, RUST)
-    sh = metal(BRASS, CREAM * .5, (fx, fy), .85, 1.0, rim=GOLD * .15, wear=.30, reach=34)
-    dn, da = DOOR
-    for k in (-1, 1):                                                       # doors: hinged on the posts, swinging toward us and out
-        th = open_ * 2.35
-        w = math.cos(th)
-        hx = k * 70 * SC
-        cx = hx - k * 32 * SC * w * (1 + .10 * math.sin(th))
-        x, y = at(cx, 205 * SC)
-        if abs(w) > .06:
-            relit(L, dn, da, x, y, SC, sw, sh, alpha, flip=k > 0, sx=w * (1 + .10 * math.sin(th)))
-    x, y = at(0, H / 2 * SC)
-    relit(L, LAMP[0], LAMP[1], x, y, SC, sw, sh, alpha)
-    return fx, fy
+    op = out3(clamp((t - .05) / .16)) * (1 - .55 * smooth(prog(t, .78, .98)))
+    e = (.55 + .85 * op + 1.3 * math.exp(-((t - .12) / .05) ** 2) + .10 * math.sin(t * 31)) * (1 - prog(t, .84, 1.12))
+    return sw, op, e, smooth(clamp((t + .03) / .07)) * (1 - smooth(prog(t, .92, 1.14)))
+
+
+def fire(t):
+    """where its flame hangs"""
+    sw = pose(max(t, 0))[0]
+    return -math.sin(sw) * 47 * SIZE, TOP + math.cos(sw) * 47 * SIZE
 
 
 def coil(t, k, n=60):
@@ -94,14 +53,12 @@ def bless(ts, px=2.0):
     fl = [(TAU * i / 11 + r.uniform(-.1, .1), r.uniform(13, 20), .10 + .035 * (i % 5)) for i in range(11)]
     sp = Spray(40, 4, (40, 170), (.2, .5), born=(.02, .10), grav=120, spread=(8, 4))
     for t in ts:
-        B, L = HD(150, 200, 75, 172, px), HD(150, 200, 75, 172, px)
-        a = smooth(clamp((t + .03) / .07)) * (1 - smooth(prog(t, .92, 1.14)))
-        op = out3(clamp((t - .05) / .16)) * (1 - .55 * smooth(prog(t, .78, .98)))
-        e = (.55 + .85 * op + 1.3 * math.exp(-((t - .12) / .05) ** 2) + .10 * math.sin(t * 31)) * (1 - prog(t, .84, 1.12))
+        B, L = HD(*BOX, px), HD(*BOX, px)
+        _, op, e, a = pose(max(t, 0))
         fall = clamp((t - .06) / .13)                                         # how far the light has poured
         # the light coming down
         for C, g in ((B, 1.0), (L, .42)):
-            v = clamp(1) * (C.Y - (TOP + 44)) / (-TOP - 44)
+            v = clamp(1) * (C.Y - (TOP + 62)) / (-TOP - 62)
             hw = 9 + 25 * np.clip(v, 0, 1) ** .8
             q = np.abs(C.X) / hw
             n = sample('ridge', C.X / hw * .22 + .3, v * .45 - t * 1.5, 3)
@@ -126,7 +83,9 @@ def bless(ts, px=2.0):
             k = out3(clamp((t - b - .08) / .10)) * (1 - smooth(prog(t, .78 + b * .6, 1.02 + b * .6)))
             C = L if math.sin(a_) > 0 else B
             candle(C, math.cos(a_) * 44, math.sin(a_) * 44 * .36 + 1, h * (.4 + .6 * k), 1.15 * k, t, DAWN, a_ * 7, RUST)
-        fx, fy = lamp(L, max(t, 0), e, op, a)
+        fx, fy = fire(t)
+        L.add(heat(np.exp(-(((L.X - fx) / 26) ** 2 + ((L.Y - fy) / 26) ** 2)) * .34 * e * a, DAWN))
+        blend.lay(L, 'elira-lantern', t, a, .92, deep=.12)
         flare(L, fx, fy, 30 + 34 * op, .42 * e * a, DAWN, (0, math.pi / 2))
         rays(L, fx, fy, 50, .34 * e * a * op, t, DAWN, 5, inner=.55)
         for x, y, v, b, lf, s, ph in mot:

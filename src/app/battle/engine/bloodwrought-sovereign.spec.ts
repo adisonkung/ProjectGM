@@ -31,29 +31,35 @@ describe('Draeven (3★ Tank / Fighter label → Tank class, Phase A)', () => {
     expect(at('attack', 'DAMAGE').map(t => Math.round(t * 1000))).toEqual([340]);
     expect(at('skill', 'DAMAGE').length).toBe(1);
     expect(at('skill2', 'DAMAGE').length).toBe(1);
-    // S2: the original clip with the charge held on F12 (step 5); the release (Crimson Wave F1 at max size + damage)
-    // after the hold; the charge has built for the whole hold and is gone by the burst
+    // S2: the original clip with the charge held on F12 (step 5); the blood rises for the whole hold and the hand
+    // comes down with the strike, on the lane, still there when the damage lands
     const s2 = SHEETS['hero-draeven.png'].anims.skill2!;
     expect(s2.steps![5]).toBe(450);
     expect(Math.round(at('skill2', 'DAMAGE')[0] * 1000)).toBe(980);
     expect(at('skill2', 'VFX_SPAWN')[0]).toBeCloseTo(at('skill2', 'DAMAGE')[0], 5);
-    const ch = FX['dr-s2-charge'];
-    const holdEnd = s2.steps!.slice(0, 6).reduce((x, y) => x + y, 0);
-    expect(ch.delayMs! + ch.frames * ch.frameMs).toBeCloseTo(holdEnd, 3);
-    expect((ch.delayMs! + ch.frames * ch.frameMs + ch.fadeOutMs!) / 1000).toBeLessThanOrEqual(at('skill2', 'DAMAGE')[0]);
+    const well = FX['dr6-s2-well-front'], claw = FX['dr6-s2-claw'];
+    const holdEnd = s2.steps!.slice(0, 6).reduce((x, y) => x + y, 0) / 1000;
+    expect(well.event).toBe('CHARGE_START');
+    expect(at('skill2', 'CHARGE_START')[0] + well.frames * well.frameMs / 1000).toBeGreaterThan(holdEnd);
+    expect([claw.event, claw.onLane, claw.attach]).toEqual(['STRIKE_START', true, false]);
+    expect(at('skill2', 'STRIKE_START')[0]).toBeLessThan(at('skill2', 'DAMAGE')[0]);
+    expect(at('skill2', 'STRIKE_START')[0] + claw.frames * claw.frameMs / 1000).toBeGreaterThan(at('skill2', 'DAMAGE')[0]);
     expect(at('ult', 'DAMAGE').length).toBe(1);
     expect(at('ult', 'CHARGE_START')[0]).toBeLessThan(at('ult', 'DAMAGE')[0]);
-    // Ult Blood Dominion: charge 0.60 s, strike 0.95 s, final damage 1.10 s, clip ends 1.80 s; both auras build to the
-    // strike, the final impact starts on the damage at full size, the Dominion loop follows the buff
+    // Ult Blood Dominion: charge 0.60 s, strike 0.95 s, final damage 1.10 s, clip ends 1.80 s; the oath and the blade
+    // charge build to the strike, the crown rises on the damage, the Dominion loop follows the buff
     const ms = (k: string) => Math.round(at('ult', k)[0] * 1000);
     expect([ms('CHARGE_START'), ms('STRIKE_START'), ms('DAMAGE')]).toEqual([600, 950, 1100]);
     expect(SHEETS['hero-draeven.png'].anims.ult!.steps!.reduce((x, y) => x + y, 0)).toBe(1800);
-    const body = FX['dr-ult-body'], sword = FX['dr-ult-sword'];
-    // the body aura runs from the cast to the Final Impact exactly
-    expect(body.on).toBe('cast');
-    expect(body.frames * body.frameMs).toBeCloseTo(1100, 3);
+    const oath = FX['dr6-ult-oath-front'], sword = FX['dr-ult-sword'];
+    // the blood oath runs from the cast to the Final Impact exactly
+    expect(oath.on).toBe('cast');
+    expect(oath.frames * oath.frameMs).toBeCloseTo(1100, 3);
     expect((sword.delayMs ?? 0) + sword.frames * sword.frameMs).toBeCloseTo(350, 3);
-    expect(SHEETS['hero-draeven.png'].fx!.ult).toContain('dr-ult-impact');
+    for (const n of ['dr6-ult-crown-back', 'dr6-ult-crown-front']) {
+      expect(SHEETS['hero-draeven.png'].fx!.ult).toContain(n);
+      expect([FX[n].on, FX[n].dx, FX[n].onLane, FX[n].attach]).toEqual(['impact', 150, true, false]);
+    }
     expect(SHEETS['hero-draeven.png'].statusFx!['sovereign_dominion'].loop).toBe('dr-ult-dominion');
     // S1: the taunt loop runs from the cast start — one cycle as a cast FX ends exactly at the taunt (status applied)
     const lead = FX['dr-s1-loop-lead'];

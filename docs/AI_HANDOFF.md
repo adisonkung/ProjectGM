@@ -1,9 +1,11 @@
 # Current Development State
-## Code drafts for eight more skill effects, round 6 — Claude, 2026-12-22
+## Eight more skill effects with Blender models, round 6 — Claude, 2026-12-22
 
-Branch `wip/claude-vfx-drafts-round6`, on top of the unmerged `wip/claude-vfx-blender-round5`. [Old / draft clips and wiring patch](reviews/vfx-round6-drafts/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.
+Branch `wip/claude-vfx-blender-round6`, on top of the unmerged `wip/claude-vfx-blender-round5` (it contains the code drafts of `wip/claude-vfx-drafts-round6`). [Before / after clips, captures and rebuild steps](reviews/vfx-blender-round6/README.md). Pending visual review; not merged.
 
-User: "มีตัวไหนปรับได้อีกไหม ... วาดด้วยโค๊ดก่อน ถ้า ok ค่อยใช้ blender". Elira S1 (lantern) and S2 (wings), Lucien S1 (chalice, thorns), Draeven S2 (hand of blood) and Ultimate (crown), Mordrienne S2 (eye in the ground), Nyra S2 (geode; her approved rune stays), Mo Ye Ultimate (lance of black petals). New modules in `tools/sprites/hd/`: `elira1`, `elira2`, `lucien1`, `draeven2`, `draevenult`, `mordrienne2`, `nyra2`, `moyeult`, with `sketch.py` for the solid stand-ins.
+User: "เดรเวน S2 อยากให้เล็กลง และ ทำ Blender ทั้ง 8 สกิลได้เลย". Elira S1 (gold lantern) and S2 (white wings that close as a shield), Lucien S1 (chalice of black iron, crown of thorns; the cross on his staff stays), Draeven S2 (clawed hand of blood at 64 % of the draft, ending at the wrist, with shorter claw marks) and Ultimate (crown of blooded iron), Mordrienne S2 (serpent's eye in the ground), Nyra S2 (geode; her approved rune stays), Mo Ye Ultimate (black petals that gather into a lance; her wings stay). New Blender scenes `b_hearth`, `b_gore`, `b_curse` in `tools/sprites/hd/`. Rebuild: `blend.py` (needs bpy and scikit-image), `bake.py`, `apply.py`, optimizer.
+
+New FX keys `el6-*`, `lu6-*`, `dr6-*`, `mo6-*`, `ny7-*`, `my6-*`; the old ones stay defined but unbound. The eight skills now download 11.1 MB instead of 9.2 MB. Typechecks, 1,468 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM. No combat values or timings changed.
 
 ## Eight more skill effects with Blender models, round 5 — Claude, 2026-12-22
 

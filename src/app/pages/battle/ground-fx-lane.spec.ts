@@ -42,7 +42,7 @@ describe('ground-placed skill FX stay on the logical lane', () => {
     expect(fxGround('mf5-s2-seal')).toBeTrue();       // groundArea
     expect(fxGround('kl-ult-xwave')).toBeTrue();     // explicit area wave
     expect(fxGround('kl3-s1-sunder')).toBeFalse();    // a hit on the body
-    expect(fxGround('el-s2-main')).toBeFalse();      // attached: rides its ally
+    expect(fxGround('el6-s2-wings-front')).toBeFalse(); // attached: rides its ally
   });
 
   it('a floor mark on a leaning target is drawn on its lane; a body impact stays on the body', () => {

@@ -63,8 +63,8 @@ def feather_mesh(name, mat, seed=0, broad=1.0, n=26):
     return S.obj(name, bm, mat, smooth=True)
 
 
-def holy_feather():
-    """ivory shot through with mint light, gold on the shaft"""
+def holy_feather(hem=hexc('5effca'), warm=((.0, hexc('b8721c')), (.40, hexc('ffd68a')), (.80, hexc('fff6e2')), (1.0, hexc('ffffff')))):
+    """ivory shot through with mint light (or whatever light is at its edge), gold on the shaft. warm = the vane without the mint"""
     m = B.Mat('holy')
     u = m.n('ShaderNodeSeparateXYZ', {0: m.n('ShaderNodeUVMap', uv_map='u').outputs[0]})
     U, V = u.outputs[0], m.math('ABSOLUTE', u.outputs[1])
@@ -72,15 +72,15 @@ def holy_feather():
     oi = m.n('ShaderNodeObjectInfo')
     shaft = m.math('POWER', m.math('SUBTRACT', 1.0, m.math('MINIMUM', m.math('MULTIPLY', V, 5.0), 1.0)), 2.0)
     col = m.ramp(m.math('ADD', m.math('MULTIPLY', U, .75), m.math('MULTIPLY', barb, .22)), [(.02, hexc('ffe9b8')), (.30, hexc('fff6e0')), (.62, hexc('c9f7e2')), (.86, hexc('4fd8ac')), (1.0, hexc('0f9f7a'))])
-    warm = m.n('ShaderNodeMix', data_type='RGBA')                             # object colour green: 1 = mint tipped, 0 = gold and ivory
-    m.t.links.new(m.n('ShaderNodeSeparateColor', {0: oi.outputs['Color']}).outputs[1], warm.inputs[0])
-    m.t.links.new(m.ramp(U, [(.0, hexc('b8721c')), (.40, hexc('ffd68a')), (.80, hexc('fff6e2')), (1.0, hexc('ffffff'))]), warm.inputs[6])
-    m.t.links.new(col, warm.inputs[7])
-    col = warm.outputs[2]
+    mw = m.n('ShaderNodeMix', data_type='RGBA')                               # object colour green: 1 = mint tipped, 0 = gold and ivory
+    m.t.links.new(m.n('ShaderNodeSeparateColor', {0: oi.outputs['Color']}).outputs[1], mw.inputs[0])
+    m.t.links.new(m.ramp(U, warm), mw.inputs[6])
+    m.t.links.new(col, mw.inputs[7])
+    col = mw.outputs[2]
     edge = m.math('POWER', V, 5.0)
     e = m.math('ADD', m.math('ADD', m.math('MULTIPLY', shaft, 1.5), m.math('MULTIPLY', edge, .30)), m.math('MULTIPLY', m.math('POWER', U, 3.0), .35))
     ecol = m.n('ShaderNodeMix', {0: shaft}, data_type='RGBA')
-    ecol.inputs[6].default_value = (*[float(c) for c in hexc('5effca')], 1)
+    ecol.inputs[6].default_value = (*[float(c) for c in hem], 1)
     ecol.inputs[7].default_value = (*[float(c) for c in hexc('ffe08a')], 1)
     m.t.links.new(shaft, ecol.inputs[0])
     bp = m.n('ShaderNodeBump', {'Height': barb, 'Strength': .5, 'Distance': .6})

@@ -156,7 +156,7 @@ describe('Nyra — Arcane Bolt · Amethyst Rush · Amethyst Eruption · Arcane C
     expect(fxFor(SPRITE, 'skill', { on: 'event', event: 'CHARGE_START' })).toEqual(['ny4-s1-focus', 'ny-s1-charge']);
     expect(fxFor(SPRITE, 'skill', { on: 'impact' })).toEqual(['ny4-s1-geode']);
     expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'CHARGE_START' })).toEqual(['ny-s2-rune']);
-    expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['ny-s2-erupt']);
+    expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['ny7-s2-geode-back', 'ny7-s2-geode-front']);
     expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'CHARGE_PEAK' })).toEqual(['ny6-ult-gate']);
     expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'STRIKE_START' })).toEqual(['ny6-ult-fall']);
     expect(fxFor(SPRITE, 'ult', { on: 'impact' })).toEqual(['ny6-ult-crash-back', 'ny6-ult-crash-front', 'ny-ult-hit']);

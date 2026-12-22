@@ -1,5 +1,6 @@
 """Materials, models and lights shared by the Blender scenes (b_*.py)."""
 import math
+import os
 import random
 
 import bpy
@@ -11,6 +12,7 @@ import solid as B
 
 FLAT = B.ELEV
 PX = 1.5
+QUICK = float(os.environ.get('HD_QUICK_PX', '.6'))                            # size of a --quick render against the real one
 BOX = None                                                                   # frame box of the scene being rendered
 
 
@@ -22,8 +24,8 @@ def scene(w, h, ox, oy, quick=False, tilt=False, samples=20, bounces=6, px=PX):
     s.cycles.caustics_reflective = s.cycles.caustics_refractive = False
     s.cycles.sample_clamp_indirect = 4
     s.cycles.sample_clamp_direct = 12
-    B.camera(w, h, ox, oy, px * (.6 if quick else 1), FLAT if tilt else 0.0)
-    return px * (.6 if quick else 1)
+    B.camera(w, h, ox, oy, px * (QUICK if quick else 1), FLAT if tilt else 0.0)
+    return px * (QUICK if quick else 1)
 
 
 def run(ts, update, quick=False, step=1):

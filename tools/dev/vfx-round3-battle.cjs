@@ -1,9 +1,17 @@
-// The Blender effects of 2026-12-22 (round 3, or SET=round4 / round5) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
-// VFX_URL=http://127.0.0.1:4210 [SET=round4|round5] node tools/dev/vfx-round3-battle.cjs <out dir>
+// The Blender effects of 2026-12-22 (round 3, or SET=round4 / round5 / round6) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
+// VFX_URL=http://127.0.0.1:4210 [SET=round4|round5|round6] node tools/dev/vfx-round3-battle.cjs <out dir>
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4200';
-const TEAMS = process.env.SET === 'round5' ? {
+const TEAMS = process.env.SET === 'round6' ? {
+  a: { ids: ['draeven', 'bailong', 'mordrienne', 'nyra', 'elira'], want: ['dr6-s2-well-back', 'dr6-s2-well-front', 'dr6-s2-claw', 'dr6-ult-oath-back', 'dr6-ult-oath-front', 'dr6-ult-crown-back', 'dr6-ult-crown-front',
+    'mo6-s2-eye', 'mo6-s2-gaze-back', 'mo6-s2-gaze-front', 'ny7-s2-geode-back', 'ny7-s2-geode-front', 'el6-s1-wick', 'el6-s1-lantern-back', 'el6-s1-lantern-front', 'el6-s2-wings-back', 'el6-s2-wings-front'],
+    shot: ['dr6-s2-claw', 'dr6-ult-crown-front', 'mo6-s2-gaze-front', 'ny7-s2-geode-front', 'el6-s1-lantern-front', 'el6-s2-wings-front'],
+    order: [['draeven', 'ult', 'dr6-ult-crown-front'], ['mordrienne', 'skill2', 'mo6-s2-gaze-front'], ['nyra', 'skill2', 'ny7-s2-geode-front']] },
+  b: { ids: ['garrick', 'moye', 'kael', 'sylvara', 'lucien'], want: ['my6-ult-cut1', 'my6-ult-cut2', 'my6-ult-cut3', 'my-ult-aura', 'my6-ult-lance', 'my6-ult-pierce', 'lu-s1-cross', 'lu6-s1-chalice-back', 'lu6-s1-chalice-front', 'lu6-s1-thorns-back', 'lu6-s1-thorns-front'],
+    shot: ['my6-ult-cut3', 'my6-ult-lance', 'my6-ult-pierce', 'lu6-s1-chalice-front'],
+    order: [['moye', 'ult', 'my6-ult-pierce']] },
+} : process.env.SET === 'round5' ? {
   a: { ids: ['aren', 'moye', 'vaelric', 'sylvara', 'lysa'], want: ['ar6-s1-sun', 'ar6-s1-cut', 'my5-s1-orchid', 'vn5-s1-mirror', 'sw6-ult-loose', 'sw6-ult-meadow-in', 'sw6-ult-open', 'sw6-ult-meadow', 'sw6-ult-skyfall', 'sw6-ult-strike',
     'sw6-ult-meadow-out', 'sw6-ult-close', 'ly6-s1-staff', 'ly6-s1-laurel-back', 'ly6-s1-laurel-front'],
     shot: ['ar6-s1-sun', 'my5-s1-orchid', 'vn5-s1-mirror', 'sw6-ult-strike', 'ly6-s1-laurel-front'],

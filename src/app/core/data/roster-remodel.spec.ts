@@ -266,7 +266,7 @@ describe('Mo Ye (3★ Assassin, base sheet)', () => {
     const hits = ms('ult', 'DAMAGE');
     const starts = ms('ult', 'STRIKE_START');
     for (const index of [0, 1, 2]) {
-      const key = 'my-ult-arc' + (index + 1);
+      const key = 'my6-ult-cut' + (index + 1);
       expect(fxFor('hero-moye.png', 'ult', { on: 'event', event: 'STRIKE_START', index })).toEqual([key]);
       expect(starts[index] + fxDuration(key)).toBeGreaterThan(hits[index]);
     }
@@ -286,9 +286,10 @@ describe('Mo Ye (3★ Assassin, base sheet)', () => {
     expect(clip.root).toBeUndefined();                // no leap in the new motion
     const imp = clip.impact as { hitStopMs: number; shakePx: number }[];
     expect(imp[3].hitStopMs).toBeGreaterThan(Math.max(...imp.slice(0, 3).map(i => i.hitStopMs)));
-    expect(fxFor('hero-moye.png', 'ult', { on: 'impact', hit: 3 }).sort()).toEqual(['my-ult-impact', 'my-ult-residual']);
+    expect(fxFor('hero-moye.png', 'ult', { on: 'impact', hit: 3 }).sort()).toEqual(['my6-ult-pierce']);
     expect(fxFor('hero-moye.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 3 })).toEqual([]);
-    expect(fxFor('hero-moye.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['my-ult-aura']);
+    expect(fxFor('hero-moye.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['my-ult-aura', 'my6-ult-lance']);
+    expect(ms('ult', 'CHARGE_START')[0] + fxDuration('my6-ult-lance')).toBeGreaterThan(1545);   // the lance flies until the thrust lands
     expect(FX['my-ult-aura'].dy).toBeGreaterThan(-30);   // the petal charge sits around her body, on the ground
   });
 });
@@ -539,15 +540,15 @@ describe('Elira painted rework', () => {
     expect(animTiming('hero-elira.png', 'ult').total).toBeCloseTo(10 / 12, 2);
     expect(sh.fieldFx!.loopAfterStart).toBeTrue();
     expect(fxFor('hero-elira.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['el-ult-charge']);
-    expect(sh.fx!.skill).toEqual(['el-s1-main', 'el-s1-impact']);
+    expect(sh.fx!.skill).toEqual(['el6-s1-wick', 'el6-s1-lantern-back', 'el6-s1-lantern-front']);
     expect(sh.anims.skill2!.row).toBe(6);
     expect(animTiming('hero-elira.png', 'skill2').hit).toBeCloseTo(0.5, 6);
-    expect(fxFor('hero-elira.png', 'skill2', { on: 'impact' })).toEqual(['el-s2-main', 'el-s2-impact']);
+    expect(fxFor('hero-elira.png', 'skill2', { on: 'impact' })).toEqual(['el6-s2-wings-back', 'el6-s2-wings-front']);
     expect(sh.anims.skill!.row).toBe(5);
     expect(animTiming('hero-elira.png', 'skill').hit).toBeCloseTo(0.5, 6);
     expect(animTiming('hero-elira.png', 'skill').total).toBeCloseTo(10 / 12, 2);
-    expect(fxFor('hero-elira.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['el-s1-main']);
-    expect(fxFor('hero-elira.png', 'skill', { on: 'impact' })).toEqual(['el-s1-impact']);
+    expect(fxFor('hero-elira.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['el6-s1-wick']);
+    expect(fxFor('hero-elira.png', 'skill', { on: 'impact' })).toEqual(['el6-s1-lantern-back', 'el6-s1-lantern-front']);
     expect(HERO_ART['elira']).toEqual({ portrait: 'portraits/elira.webp', s1: 'skills/elira-s1.webp',
       s2: 'skills/elira-s2.webp', ult: 'skills/elira-ult.webp', banner: 'banners/elira.webp' });
     expect(sh.projectile!.attack).toBe('el-basic-light');
