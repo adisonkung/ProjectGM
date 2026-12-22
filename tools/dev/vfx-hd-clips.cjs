@@ -57,7 +57,18 @@ const SETS = { hd: [
   ['mordrienne-s2', 'hero=mordrienne&enemy=alpha_wolf&bg=forest-1', 'skill2', 3, 2.7, 'มอร์เดรียนน์ · S2', [560, 850, 1200, 1390, 1480, 1700], [60, 20]],
   ['nyra-s2', 'hero=nyra&enemy=alpha_wolf&bg=misty-1', 'skill2', 3, 2.4, 'ไนรา · S2', [700, 930, 1000, 1200, 1480, 1650], [60, 20]],
   ['moye-ult', 'hero=moye&enemy=alpha_wolf&bg=twilight-1', 'ult', 1, 2.9, 'โม่เย่ · อัลติ', [560, 790, 1060, 1480, 1570, 1800], [-20, 20]],
+], round7: [ // SET=round7: eight more skills
+  ['moye-s2', 'hero=moye&enemy=alpha_wolf&bg=twilight-1', 'skill2', 3, 1.9, 'โม่เย่ · S2', [250, 380, 540, 630, 760, 950], [20, 20]],
+  ['vaelric-s2', 'hero=vaelric&enemy=alpha_wolf&bg=misty-1', 'skill2', 1, 2.1, 'เวลริค · S2', [430, 560, 720, 930, 1050, 1280], [20, -20]],
+  ['draeven-s1', 'hero=draeven&enemy=alpha_wolf&bg=twilight-1', 'skill', 1, 3.6, 'เดรเวน · S1', [300, 560, 900, 1600, 2380, 2560], [-10, 20]],
+  ['garrick-s1', 'hero=garrick&enemy=alpha_wolf&bg=misty-1', 'skill', 1, 2.6, 'การ์ริก · S1', [430, 510, 640, 900, 1250, 1900], [-10, 0]],
+  ['garrick-ult', 'hero=garrick&enemy=alpha_wolf&bg=forest-1', 'ult', 1, 2.7, 'การ์ริก · อัลติ', [420, 620, 810, 900, 1300, 1700], [0, 0]],
+  ['yuezheng-ult', 'hero=yuezheng&enemy=alpha_wolf&bg=twilight-1', 'ult', 1, 3.1, 'เยว่เจิ้ง · อัลติ', [700, 1150, 1400, 1470, 1650, 2150], [0, -10]],
+  ['lucien-s2', 'hero=lucien&bg=forest-1', 'skill2', 3, 2.2, 'ลูเซียน · S2', [300, 460, 600, 800, 1150, 1500], [30, 10]],
+  ['lucien-ult', 'hero=lucien&bg=misty-1', 'ult', 3, 3.9, 'ลูเซียน · อัลติ', [800, 1400, 2200, 2330, 2650, 2950], [30, -10]],
 ] };
+// the lab's dummies never hit back: the burst of a paid Blood Debt is started by hand at this time (ms)
+const BURST = { 'draeven-s1': [2300, /^dr7?-s1-(loop|debt)/, [['dr7-s1-reprisal-back', 'dr7-s1-reprisal-front'], ['dr-s1-eruption']]] };
 SETS.all = Object.values(SETS).flat();
 const CASES = SETS[process.env.SET || 'hd'];
 const FONT = process.env.VFX_FONT || '/usr/share/fonts/opentype/tlwg/Loma-Bold.otf';
@@ -95,15 +106,20 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
     const box = await page.locator('.stage').boundingBox();
     const clip = { x: box.x + 215 + off[0], y: box.y + 170 + off[1], width: 360, height: 260 };
     const dir = fs.mkdtempSync('/tmp/vfx-hd-');
+    const burst = () => page.evaluate(([name, gone, sets]) => { const c = ng.getComponent(document.querySelector('app-sprite-lab')), me = c.units()[0], re = new RegExp(gone);
+      const own = JSON.stringify(c.fx()).includes('dr7-') ? sets[0] : sets[1];
+      const add = own.map((n, i) => ({ id: 9e6 + i, r: me.r, c: me.c, name: n, angle: 0, offset: [0, 27.25], under: n === 'dr-s1-eruption' ? false : i === 0, follow: me.id }));
+      c.fx.update(l => [...l.filter(f => !re.test(f.name)), ...add]); }, [name, BURST[name][1].source, BURST[name][2]]);
     const shot = i => page.screenshot({ path: `${dir}/${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 92, clip });
     if (mode === 'stills') {
       await page.clock.runFor(200);
       await start();
       let t = 0;
-      for (const [i, at] of stills.entries()) { while (t < at) { const d = Math.min(33, at - t); await page.clock.runFor(d); t += d; } await shot(i); }
+      for (const [i, at] of stills.entries()) { while (t < at) { const d = Math.min(33, at - t); await page.clock.runFor(d); if (BURST[name] && t < BURST[name][0] && t + d >= BURST[name][0]) await burst(); t += d; } await shot(i); }
     } else for (let i = 0; i < Math.round(secs * 30); i++) {
       if (i === 6) await start();
       await page.clock.runFor(i % 3 ? 33 : 34);
+      if (BURST[name] && i === 6 + Math.round(BURST[name][0] * .03)) await burst();
       await shot(i);
     }
     await ctx.close();

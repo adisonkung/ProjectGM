@@ -1,0 +1,155 @@
+diff --git a/src/app/core/data/sprites.ts b/src/app/core/data/sprites.ts
+index 896e1e5f..cca1da02 100644
+--- a/src/app/core/data/sprites.ts
++++ b/src/app/core/data/sprites.ts
+@@ -493,8 +493,8 @@ export const SHEETS: Record<string, SheetDef> = {
+     projectile: { attack: 'lu-bolt' },
+     attackFx: ['lu-atk-glow'],
+     fx: { skill: ['lu-s1-cross', 'lu6-s1-chalice-back', 'lu6-s1-chalice-front', 'lu6-s1-thorns-back', 'lu6-s1-thorns-front'],
+-      skill2: ['lu-s2-source', 'lu-s2-link', 'lu-s2-absorb'],
+-      ult: ['lu-ult-aura', 'lu-ult-staff', 'lu-ult-release', 'lu-ult-wave', 'lu-ult-ally-release'] },
++      skill2: ['lu7-s2-veil-back', 'lu7-s2-veil-front', 'lu7-s2-thread', 'lu7-s2-heart'],
++      ult: ['lu7-ult-wings', 'lu-ult-staff', 'lu7-ult-dawn', 'lu7-ult-tide', 'lu7-ult-feather'] },
+     anims: {
+       idle: { row: 0, frames: 16, ms: 125 }, walk: { row: 1, frames: 15, ms: 60, pace: runPace(15, 60) },
+       hurt: { row: 2, frames: 13, ms: 35 },
+@@ -522,11 +522,11 @@ export const SHEETS: Record<string, SheetDef> = {
+   'hero-draeven.png': {
+     // cell 290 wide (root 145, 155): the S2 burst / impact disc reach 140 px ahead of the feet
+     cols: 28, rows: 8, cellW: 290, cellH: 170,
+-    fx: { skill: 'dr-s1-loop-lead', skill2: ['dr6-s2-well-back', 'dr6-s2-well-front', 'dr6-s2-claw'],
++    fx: { skill: ['dr7-s1-lead-back', 'dr7-s1-lead-front'], skill2: ['dr6-s2-well-back', 'dr6-s2-well-front', 'dr6-s2-claw'],
+       ult: ['dr6-ult-oath-back', 'dr6-ult-oath-front', 'dr-ult-sword', 'dr6-ult-crown-back', 'dr6-ult-crown-front'] },
+     // S1 Blood Debt (user 2026-10-26): the loop follows the real status; the eruption starts on the threshold hit
+-    statusFx: { blood_debt: { loop: 'dr-s1-loop' }, sovereign_dominion: { loop: 'dr-ult-dominion' } },
+-    retaliateFx: { blood_debt: 'dr-s1-eruption' },
++    statusFx: { blood_debt: { loop: 'dr7-s1-debt-front' }, sovereign_dominion: { loop: 'dr-ult-dominion' } },
++    retaliateFx: { blood_debt: 'dr7-s1-reprisal-front' },
+     anims: {
+       idle: { row: 0, frames: 12, ms: 160 }, walk: { row: 1, frames: 8, ms: 85, pace: runPace(8, 85) },
+       // provisional: the stagger at the start of the death sheet (no hurt clip supplied)
+@@ -615,7 +615,7 @@ export const SHEETS: Record<string, SheetDef> = {
+       })),
+     ] },
+     motionFx: { skill: { start: 'vn-s1-main', loop: 'vn-s1-loop' } },
+-    fx: { skill: ['vn5-s1-mirror'], skill2: ['vn-s2-impact-1', 'vn-s2-impact-2', 'vn-s2-impact-3'] },
++    fx: { skill: ['vn5-s1-mirror'], skill2: ['vn7-s2-requiem-back', 'vn7-s2-requiem-front'] },
+   },
+   // Elira painted rework (user 2026-12-11, tools/sprites/elira_v2.py): old event times kept so the el-* VFX stay in sync
+   'hero-elira.png': {
+@@ -762,7 +762,7 @@ export const SHEETS: Record<string, SheetDef> = {
+     fx: {
+       skill: ['yz-s1-main', 'yz-s1-impact'],
+       skill2: ['yz3-s2-tiger', 'yz3-s2-burst'],
+-      ult: ['yz-ult-charge', 'yz-ult-impact', 'yz-ult-wave', 'yz-ult-field-back', 'yz-ult-field-front'],
++      ult: ['yz7-ult-gather-back', 'yz7-ult-gather-front', 'yz7-ult-bastion-back', 'yz7-ult-bastion-front', 'yz-ult-field-back', 'yz-ult-field-front'],
+     },
+   },
+   // Mo Ye — Shadow Orchid Blade, rework (user 2026-12-09, assets/heroes/MoYe → tools/sprites/moye_v2.py): painted,
+@@ -823,7 +823,7 @@ export const SHEETS: Record<string, SheetDef> = {
+     },
+     fx: {
+       skill: ['my5-s1-orchid'],
+-      skill2: ['my-s2-main', 'my-s2-reappear', 'my-s2-impact'],
++      skill2: ['my7-s2-flight', 'my7-s2-wings', 'my7-s2-wound'],
+       ult: ['my-ult-trail', 'my6-ult-cut1', 'my6-ult-cut2', 'my6-ult-cut3', 'my-ult-aura', 'my6-ult-lance', 'my6-ult-pierce'],
+     },
+   },
+@@ -941,13 +941,13 @@ export const SHEETS: Record<string, SheetDef> = {
+       },
+     },
+     statusFx: {
+-      brace_counter: { loop: 'gr-s1-aura' },
++      brace_counter: { loop: 'gr7-s1-guard-front' },
+       gate_stance: { loop: 'gr-ult-aura' },
+       gate_ward: { loop: 'gr-ult-ward' },
+     },
+     fx: {
+-      skill: ['gr-s1-main'], skill2: ['gr4-s2-hammer', 'gr4-s2-quake'],
+-      ult: ['gr-ult-main', 'gr-ult-wave'],
++      skill: ['gr7-s1-wall-back', 'gr7-s1-wall-front'], skill2: ['gr4-s2-hammer', 'gr4-s2-quake'],
++      ult: ['gr7-ult-gate-back', 'gr7-ult-gate-front'],
+     },
+   },
+   'hero-kael.png': {
+@@ -2809,6 +2809,65 @@ export const FX: Record<string, FxDef> = {
+     file: 'fx-lucien-s1-gain.png', frames: 18, w: 206, h: 222, frameMs: 35, at: 'self',
+     pivot: [0.5, 190 / 222], dy: 27.25, fitCells: 1.62, layer: 'under', attach: true,
+   },
++  // round 7 drafts (tools/sprites/hd/): drawn in code
++  'my7-s2-flight': { file: 'fx-moye-s2-flight.png', frames: 22, w: 524, h: 208, frameMs: 1000 / 40,
++    pivot: [0.11641, 0.52885], scale: 4 / 9, at: 'self', orient: 'flip', on: 'vfx', dy: -22, attach: false, onLane: false, bakedBloom: true },
++  'my7-s2-wings': { file: 'fx-moye-s2-wings.png', frames: 30, w: 450, h: 348, frameMs: 1000 / 40,
++    pivot: [0.5, 0.60345], scale: 4 / 9, at: 'self', orient: 'flip', event: 'REAPPEAR_START', dx: 40, dy: -22, attach: true, layer: 'under', bakedBloom: true },
++  'my7-s2-wound': { file: 'fx-moye-s2-wound.png', frames: 24, w: 353, h: 361, frameMs: 1000 / 40,
++    pivot: [0.48159, 0.52909], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', dy: -22, attach: false, onLane: false, bakedBloom: true },
++  'vn7-s2-requiem-back': { file: 'fx-vaelric-s2-requiem-back.png', frames: 35, w: 386, h: 348, frameMs: 1000 / 30,
++    pivot: [0.50065, 0.81034], scale: 8 / 15, at: 'self', orient: 'flip', groundArea: 'FRONT_RECT_2X3', on: 'impact', hitIndex: 0, dy: 27.25, attach: false, layer: 'under', bakedBloom: true },
++  'vn7-s2-requiem-front': { file: 'fx-vaelric-s2-requiem-front.png', frames: 35, w: 363, h: 200, frameMs: 1000 / 30,
++    pivot: [0.49656, 0.62], scale: 8 / 15, at: 'self', orient: 'flip', groundArea: 'FRONT_RECT_2X3', on: 'impact', hitIndex: 0, dy: 27.25, attach: false, bakedBloom: true },
++  'dr7-s1-lead-back': { file: 'fx-draeven-s1-lead-back.png', frames: 18, w: 178, h: 151, frameMs: 684 / 18,
++    pivot: [0.49719, 0.77483], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, on: 'cast', attach: true, layer: 'under', bakedBloom: true },
++  'dr7-s1-lead-front': { file: 'fx-draeven-s1-lead-front.png', frames: 18, w: 162, h: 127, frameMs: 684 / 18,
++    pivot: [0.51543, 0.69291], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, on: 'cast', attach: true, bakedBloom: true },
++  'dr7-s1-debt-back': { file: 'fx-draeven-s1-debt-back.png', frames: 36, w: 179, h: 147, frameMs: 1368 / 36,
++    pivot: [0.5, 0.77551], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, attach: true, layer: 'under', bakedBloom: true },
++  'dr7-s1-debt-front': { file: 'fx-draeven-s1-debt-front.png', frames: 36, w: 167, h: 105, frameMs: 1368 / 36,
++    pivot: [0.5, 0.81905], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, attach: true, pair: 'dr7-s1-debt-back', bakedBloom: true },
++  'dr7-s1-reprisal-back': { file: 'fx-draeven-s1-reprisal-back.png', frames: 24, w: 370, h: 266, frameMs: 1000 / 30,
++    pivot: [0.50135, 0.66165], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, attach: true, layer: 'under', bakedBloom: true },
++  'dr7-s1-reprisal-front': { file: 'fx-draeven-s1-reprisal-front.png', frames: 24, w: 382, h: 198, frameMs: 1000 / 30,
++    pivot: [0.50393, 0.61616], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, attach: true, pair: 'dr7-s1-reprisal-back', bakedBloom: true },
++  'gr7-s1-wall-back': { file: 'fx-garrick-s1-wall-back.png', frames: 30, w: 413, h: 427, frameMs: 1000 / 30,
++    pivot: [0.49637, 0.86417], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, on: 'vfx', attach: true, layer: 'under', bakedBloom: true },
++  'gr7-s1-wall-front': { file: 'fx-garrick-s1-wall-front.png', frames: 30, w: 406, h: 127, frameMs: 1000 / 30,
++    pivot: [0.5, 0.59843], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, on: 'vfx', attach: true, bakedBloom: true },
++  'gr7-s1-guard-back': { file: 'fx-garrick-s1-guard-back.png', frames: 36, w: 192, h: 224, frameMs: 1000 / 25,
++    pivot: [0.4974, 0.98661], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, attach: true, layer: 'under', bakedBloom: true },
++  'gr7-s1-guard-front': { file: 'fx-garrick-s1-guard-front.png', frames: 36, w: 189, h: 127, frameMs: 1000 / 25,
++    pivot: [0.5, 0.70079], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, attach: true, pair: 'gr7-s1-guard-back', bakedBloom: true },
++  'gr7-ult-gate-back': { file: 'fx-garrick-ult-gate-back.png', frames: 49, w: 470, h: 322, frameMs: 1000 / 30,
++    pivot: [0.5, 0.77174], scale: 8 / 15, at: 'self', orient: 'flip', dy: 27.25, event: 'CHARGE_START', attach: false, onLane: false, layer: 'under', bakedBloom: true },
++  'gr7-ult-gate-front': { file: 'fx-garrick-ult-gate-front.png', frames: 49, w: 457, h: 320, frameMs: 1000 / 30,
++    pivot: [0.49891, 0.77656], scale: 8 / 15, at: 'self', orient: 'flip', dy: 27.25, event: 'CHARGE_START', attach: false, onLane: false, bakedBloom: true },
++  'yz7-ult-gather-back': { file: 'fx-yuezheng-ult-gather-back.png', frames: 31, w: 362, h: 421, frameMs: 1050 / 31,
++    pivot: [0.50552, 0.88955], scale: 8 / 15, at: 'self', orient: 'flip', dy: 27.25, event: 'CHARGE_START', attach: false, onLane: false, layer: 'under', bakedBloom: true },
++  'yz7-ult-gather-front': { file: 'fx-yuezheng-ult-gather-front.png', frames: 31, w: 309, h: 271, frameMs: 1050 / 31,
++    pivot: [0.51133, 0.82103], scale: 8 / 15, at: 'self', orient: 'flip', dy: 27.25, event: 'CHARGE_START', attach: false, onLane: false, bakedBloom: true },
++  'yz7-ult-bastion-back': { file: 'fx-yuezheng-ult-bastion-back.png', frames: 32, w: 542, h: 352, frameMs: 1000 / 30,
++    pivot: [0.5, 0.75994], scale: 8 / 15, at: 'self', orient: 'flip', dy: 27.25, on: 'impact', attach: false, onLane: false, layer: 'under', bakedBloom: true },
++  'yz7-ult-bastion-front': { file: 'fx-yuezheng-ult-bastion-front.png', frames: 32, w: 549, h: 356, frameMs: 1000 / 30,
++    pivot: [0.49909, 0.77107], scale: 8 / 15, at: 'self', orient: 'flip', dy: 27.25, on: 'impact', attach: false, onLane: false, bakedBloom: true },
++  'lu7-s2-veil-back': { file: 'fx-lucien-s2-veil-back.png', frames: 43, w: 241, h: 272, frameMs: 1000 / 30,
++    pivot: [0.50207, 0.86765], scale: 4 / 9, at: 'target', orient: 'flip', event: 'CHARGE_START', dy: 27.25, attach: true, layer: 'under', bakedBloom: true },
++  'lu7-s2-veil-front': { file: 'fx-lucien-s2-veil-front.png', frames: 43, w: 223, h: 241, frameMs: 1000 / 30,
++    pivot: [0.50224, 0.91701], scale: 4 / 9, at: 'target', orient: 'flip', event: 'CHARGE_START', dy: 27.25, attach: true, bakedBloom: true },
++  'lu7-s2-thread': { file: 'fx-lucien-s2-thread.png', frames: 39, w: 480, h: 110, frameMs: 1000 / 30,
++    pivot: [0, 0.5], at: 'target', event: 'CHARGE_START', span: true, dy: -22, fitCells: 4, attach: false, bakedBloom: true },
++  'lu7-s2-heart': { file: 'fx-lucien-s2-heart.png', frames: 29, w: 211, h: 286, frameMs: 1000 / 30,
++    pivot: [0.49526, 0.9021], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, on: 'impact', attach: true, bakedBloom: true },
++  'lu7-ult-wings': { file: 'fx-lucien-ult-wings.png', frames: 64, w: 600, h: 388, frameMs: 1000 / 25,
++    pivot: [0.5, 0.78608], scale: 8 / 15, at: 'self', orient: 'flip', dy: 27.25, event: 'CHARGE_START', attach: true, layer: 'under', bakedBloom: true },
++  'lu7-ult-dawn': { file: 'fx-lucien-ult-dawn.png', frames: 17, w: 422, h: 395, frameMs: 1000 / 30,
++    pivot: [0.5, 0.82532], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, on: 'impact', attach: true, bakedBloom: true },
++  'lu7-ult-tide': { file: 'fx-lucien-ult-tide.png', frames: 25, w: 686, h: 339, frameMs: 1000 / 30,
++    pivot: [0.5, 0.57227], scale: 8 / 15, at: 'self', orient: 'flip', dy: 27.25, on: 'impact', delayMs: 300, attach: false, layer: 'under', bakedBloom: true },
++  'lu7-ult-feather': { file: 'fx-lucien-ult-feather.png', frames: 25, w: 212, h: 282, frameMs: 1000 / 30,
++    pivot: [0.49764, 0.85106], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 'all', exceptPrimary: true, arrival: { from: 0.54, speed: 5.86 }, delayMs: 300, dy: 27.25, attach: true, bakedBloom: true },
+   'lu-s2-source': {
+     file: 'fx-lucien-s2-source.png', frames: 32, w: 252, h: 238, frameMs: 40, at: 'target',
+     event: 'CHARGE_START', pivot: [0.5, 200 / 238], dy: 27.25, fitCells: 2.03, orient: 'flip', attach: true,
+diff --git a/src/app/pages/battle/battle.component.ts b/src/app/pages/battle/battle.component.ts
+index ab4357ec..9ef42ace 100644
+--- a/src/app/pages/battle/battle.component.ts
++++ b/src/app/pages/battle/battle.component.ts
+@@ -1801,8 +1801,8 @@ export class BattleComponent implements OnDestroy {
+           // Blood Reprisal: the burst (Crimson Spike Eruption) starts on the threshold hit; damage lands at its peak
+           const name = retaliateFx(unitOf(e.src).sprite, e.status);
+           const p = posOf(e.src);
+-          if (name) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, offset: fxOffset(name),
+-            under: FX[name].layer === 'under', follow: fxAttached(name) ? e.src : undefined });
++          if (name) for (const layer of fxLayers(name)) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: layer, angle: 0, offset: fxOffset(layer),
++            under: FX[layer].layer === 'under', follow: fxAttached(layer) ? e.src : undefined });
+           break;
+         }
+         case 'retaliate': {

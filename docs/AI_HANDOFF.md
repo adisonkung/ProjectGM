@@ -1,4 +1,10 @@
 # Current Development State
+## Code drafts for eight more skill effects, round 7 — Claude, 2026-12-22
+
+Branch `wip/claude-vfx-drafts-round7`, on top of the unmerged `wip/claude-vfx-blender-round6`. [Old / draft clips and wiring patch](reviews/vfx-round7-drafts/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.
+
+User: "มีตัวไหนปรับได้อีกไหม ... วาดด้วยโค๊ดก่อน ถ้า ok ค่อยใช้ blender". Mo Ye S2 (butterflies, wings), Vaelric S2 (pipe organ), Draeven S1 (five blood spears, ring of spikes), Garrick S1 (lion shields) and Ultimate (gatehouse with a portcullis), Yue Zheng Ultimate (giant seal; his orbiting armor stays), Lucien S2 (veil, thread, heart in thorns) and Ultimate (six black wings that turn to light). New modules in `tools/sprites/hd/`: `moye2`, `vaelric2`, `draeven1`, `garrick1`, `garrickult`, `yuezhengult`, `lucien2`, `lucienult`; `sketch.py` gained stone solids and butterflies. Not redrawn yet: Tang Xun Ult, Kael Ult, Yue Zheng S1, Lin Xue S1 and Ult, Mirelle Ult, Han Ult, Fei Ult, Mordrienne Ult, Aren Ult, Bai Long Ult, Vaelric Ult, Elira Ult.
+
 ## Eight more skill effects with Blender models, round 6 — Claude, 2026-12-22
 
 Branch `wip/claude-vfx-blender-round6`, on top of the unmerged `wip/claude-vfx-blender-round5` (it contains the code drafts of `wip/claude-vfx-drafts-round6`). [Before / after clips, captures and rebuild steps](reviews/vfx-blender-round6/README.md). Pending visual review; not merged.
