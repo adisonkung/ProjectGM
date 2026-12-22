@@ -1,8 +1,7 @@
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { SUMMON_SEALS, SUMMON_SEAL_COST } from '../../core/data/summon-seals';
 import { SummonButtonComponent } from './summon-button.component';
-import { CitadelIconComponent } from '../../shared/citadel-icon.component';
-import { HeroClass } from '../../core/models/hero';
+import { GuideSection, SummonGuideComponent } from './summon-guide.component';
 import { SummonCampaign } from './summon-campaign.component';
 import { CitadelFrameComponent } from '../../shared/citadel-frame.component';
 import { TowerOrnamentComponent } from '../tower/tower-ornament.component';
@@ -11,7 +10,7 @@ import { RouterLink } from '@angular/router';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { HERO_BY_ID, HEROES } from '../../core/data/heroes';
 import { CLASS_NAME } from '../../core/data/classes';
-import { DUPLICATE_MEMORY, GACHA, MAX_STAR, STAR_UP_COST } from '../../core/data/stars';
+import { GACHA } from '../../core/data/stars';
 import { GachaService } from '../../core/services/gacha.service';
 import { SaveService } from '../../core/services/save.service';
 import { HeroPortraitComponent } from '../../shared/hero-portrait.component';
@@ -31,7 +30,7 @@ const FEATURED = { id: 'lucien', epithet: 'THE BLACK SAINT', latin: 'Lucien Valt
 @Component({
   selector: 'app-gacha',
   host: { class: 'summon-classic' },
-  imports: [HeroStarsComponent, SummonButtonComponent, CitadelIconComponent, CitadelFrameComponent, TowerOrnamentComponent, HeroPortraitComponent, IconComponent, RouterLink, SummonBookComponent, CollectionHeaderComponent],
+  imports: [HeroStarsComponent, SummonButtonComponent, SummonGuideComponent, CitadelFrameComponent, TowerOrnamentComponent, HeroPortraitComponent, IconComponent, RouterLink, SummonBookComponent, CollectionHeaderComponent],
   templateUrl: './gacha.component.html',
   styleUrl: './gacha.component.scss',
 })
@@ -46,7 +45,11 @@ export class GachaComponent {
   readonly standardSeals = computed(() => this.save.state().inventory[SUMMON_SEALS.standard.id] ?? 0);
   get freeSummons(): boolean { return this.gacha.freeSummons; }
   canAfford(n: 1 | 10): boolean { return this.freeSummons || this.standardSeals() >= (n === 10 ? SUMMON_SEAL_COST.multi : SUMMON_SEAL_COST.single); }
-  readonly info = signal<'banner' | 'rates' | 'pool' | 'memory' | null>(null);
+  readonly info = signal<'banner' | GuideSection | null>(null);
+  readonly guideSection = computed(() => {
+    const section = this.info();
+    return section === 'banner' ? null : section;
+  });
   readonly showResults = signal(false);
   readonly pending = signal<1 | 10 | null>(null);
   readonly confirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
@@ -58,9 +61,8 @@ export class GachaComponent {
   readonly pendingCost = computed(() => this.pending() === 10 ? SUMMON_SEAL_COST.multi : SUMMON_SEAL_COST.single);
   readonly lastCount = signal<1 | 10>(1);
   readonly pity = computed(() => this.save.state().pity ?? 0);
-  readonly pool = HEROES.map(h => ({ ...h, portrait: heroArt(h.id)?.portrait, className: CLASS_NAME[h.cls] }));
-  readonly classIcon = (cls: HeroClass) => ({ tank: 'class-tank', fighter: 'class-fighter', assassin: 'class-assassin', archer: 'class-archer', mage: 'class-mage', healer: 'class-healer' })[cls];
-  readonly preview = this.pool.slice(0, 5);
+  readonly pool = HEROES;
+  readonly preview = HEROES.slice(0, 5).map(h => ({ ...h, portrait: heroArt(h.id)?.portrait }));
   private readonly featuredId = HERO_BY_ID[FEATURED.id] && heroArt(FEATURED.id)?.banner ? FEATURED.id : HEROES.find(h => heroArt(h.id)?.banner)?.id;
   readonly featured = this.featuredId ? {
     name: HERO_BY_ID[this.featuredId].name,
@@ -74,7 +76,7 @@ export class GachaComponent {
   readonly campaign: SummonCampaign = { id: 'standard', kind: 'standard', label: 'อัญเชิญปกติ', title: 'เสียงเรียกแห่งดวงดาว', subtitle: 'เหล่าวีรชนแห่งเอลเดอร์เวย์น', art: this.showcase };
   readonly infoDialog = viewChild.required<ElementRef<HTMLDialogElement>>('infoDialog');
   readonly resultsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('resultsDialog');
-  openInfo(kind: 'banner' | 'rates' | 'pool' | 'memory'): void {
+  openInfo(kind: 'banner' | GuideSection): void {
     this.info.set(kind);
     if (!this.infoDialog().nativeElement.open) this.infoDialog().nativeElement.showModal();
     this.infoDialog().nativeElement.querySelector<HTMLElement>('.modal-body')?.scrollTo(0, 0);
@@ -88,15 +90,10 @@ export class GachaComponent {
   /** the summon book ends on its own card summary; "ผลครั้งล่าสุด" on the page still opens the results list */
   finishSummon(): void { this.playing.set(false); }
   summonAgain(): void { this.playing.set(false); this.summon(this.lastCount()); }
-  readonly MAX_STAR = MAX_STAR;
   readonly gems = computed(() => this.save.state().gems);
   /** pulls left until the guaranteed 3★ */
   readonly pityLeft = computed(() => GACHA.pity - (this.save.state().pity ?? 0));
   readonly rate3 = Math.round((GACHA.rates[3] ?? 0) * 100);
-  readonly rates = Object.entries(GACHA.rates).map(([star, r]) => ({ star: +star, pct: Math.round(r * 100), count: HEROES.filter(h => h.star === +star).length }));
-  readonly dupMemory = Object.entries(DUPLICATE_MEMORY).map(([star, m]) => ({ star: +star, m }));
-  readonly toSix = Object.values(STAR_UP_COST).slice(2).reduce((a, b) => a + b, 0);
-
   readonly results = signal<SummonPull[]>([]);
   /** the summon cinematic is playing (results grid shows once it ends / is skipped) */
   readonly playing = signal(false);

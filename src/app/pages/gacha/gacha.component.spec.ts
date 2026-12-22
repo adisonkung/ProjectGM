@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SUMMON_SEALS, SUMMON_SEAL_COST } from '../../core/data/summon-seals';
+import { HEROES } from '../../core/data/heroes';
+import { GACHA } from '../../core/data/stars';
 import { GachaService } from '../../core/services/gacha.service';
 import { SaveService } from '../../core/services/save.service';
 import { GachaComponent } from './gacha.component';
@@ -142,6 +144,91 @@ describe('GachaComponent', () => {
     fixture.detectChanges();
     component.book()!.loading.set(false);
     fixture.detectChanges();
+  });
+
+  it('links each live rate to the matching hero list without rolling or spending', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const save = TestBed.inject(SaveService);
+    save.update(s => ({ ...s, pity: 17 }));
+    const before = JSON.stringify(save.state());
+    component.openInfo('rates');
+    fixture.detectChanges();
+    const button = (selector: string) => root.querySelector<HTMLButtonElement>('app-summon-guide ' + selector)!;
+    expect(root.querySelector('.meter')?.getAttribute('aria-valuenow')).toBe('17');
+    expect(root.querySelector('.free')).toBeNull();
+    for (const [star, rate] of Object.entries(GACHA.rates)) {
+      const row = button(`[data-tier="${star}"]`);
+      expect(row.textContent).toContain(Math.round(rate * 100) + '%');
+      row.click();
+      fixture.detectChanges();
+      const labels = Array.from(root.querySelectorAll('.pool-grid > button'), b => b.getAttribute('aria-label'));
+      const expected = HEROES.filter(h => h.star === +star);
+      expect(labels.length).toBe(expected.length);
+      for (const h of expected) expect(labels.some(text => text?.startsWith(h.name + ' '))).toBeTrue();
+      button('[data-section="rates"]').click();
+      fixture.detectChanges();
+    }
+    expect(JSON.stringify(save.state())).toBe(before);
+    expect(component.pending()).toBeNull();
+    component.closeInfo();
+  });
+
+  it('shows the selected hero, searches by name and can clear a filter with no matches', () => {
+    component.openInfo('pool');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const search = root.querySelector<HTMLInputElement>('.filters input')!;
+    const applyQuery = (text: string) => {
+      search.value = text;
+      search.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const cards = () => root.querySelectorAll<HTMLButtonElement>('.pool-grid > button');
+    expect(cards().length).toBe(HEROES.length);
+    cards()[1].click();
+    fixture.detectChanges();
+    expect(root.querySelector('aside h3')?.textContent).toBe(HEROES[1].name);
+    applyQuery('  FEI ');
+    expect(cards().length).toBe(1);
+    expect(root.querySelector('aside h3')?.textContent).toBe('เฟย');
+    applyQuery('unknown hero');
+    expect(cards().length).toBe(0);
+    root.querySelector<HTMLButtonElement>('.empty button')!.click();
+    fixture.detectChanges();
+    expect(cards().length).toBe(HEROES.length);
+    expect(search.value).toBe('');
+    component.closeInfo();
+  });
+
+  it('retains both the class filter and its visible selection when switching chapters', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const select = () => root.querySelector<HTMLSelectElement>('.filters select')!;
+    component.openInfo('pool');
+    fixture.detectChanges();
+    select().value = 'mage';
+    select().dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    component.openInfo('memory');
+    fixture.detectChanges();
+    component.openInfo('pool');
+    fixture.detectChanges();
+    expect(select().value).toBe('mage');
+    expect(root.querySelectorAll('.pool-grid > button').length).toBe(HEROES.filter(h => h.cls === 'mage').length);
+    component.closeInfo();
+  });
+
+  it('previews each memory path through six stars using the current duplicate conversion', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    component.openInfo('memory');
+    fixture.detectChanges();
+    for (const [base, total, converted] of [[1, 610, 30], [2, 570, 40], [3, 500, 55]]) {
+      root.querySelector<HTMLButtonElement>(`.yields button:has(app-hero-stars[aria-label="${base} ดาว"])`)!.click();
+      fixture.detectChanges();
+      expect(root.querySelectorAll('.growth li').length).toBe(6 - base);
+      expect(root.querySelector('.growth h3 b')?.textContent).toBe(String(total));
+      expect(root.querySelector('.growth p b')?.textContent).toContain(String(converted));
+    }
+    component.closeInfo();
   });
 
   it('prepares a hidden book on entry without rolling or spending', () => {

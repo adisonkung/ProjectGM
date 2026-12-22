@@ -11,7 +11,7 @@
 @keyframes key-breathe{to{scale:1.03;translate:0 -4px;}}
 
 /* shared Characters header (user 2026-11-28): same top menu as heroes / armory / forge */
-.top-bar{position:absolute;inset:0 0 auto;z-index:3;padding:10px clamp(20px,3.4vw,54px) 13px;app-collection-header{max-width:1536px;margin-inline:auto;}}
+.top-bar{--extra-icon-size:34px;position:absolute;inset:0 0 auto;z-index:3;padding:10px clamp(20px,3.4vw,54px) 13px;app-collection-header{max-width:1536px;margin-inline:auto;}}
 .summon-ui{position:relative;display:grid;grid-template-columns:132px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;
   min-height:max(100%,560px);padding:calc(54px + clamp(24px,5dvh,56px)) clamp(20px,3.4vw,48px) clamp(20px,4.5dvh,44px) clamp(16px,1.9vw,28px);gap:20px clamp(24px,4.4vw,64px);box-sizing:border-box;}
 .eyebrow{font:600 12px var(--title);letter-spacing:.32em;color:var(--gold);}
@@ -115,7 +115,25 @@
 }
 @media(prefers-reduced-motion:reduce){.key-art>img,.key-art>video{animation:none;}.pity-rail i{transition:none;}}
 
-// ── dialogs (unchanged from the previous gate) ──
+// The guide uses native modal focus, Escape and backdrop dismissal like the other dialogs.
+.guide-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: min(1140px, 94vw);
+  height: min(706px, 91dvh);
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  color: #f8f1e4;
+  background: #0c1425;
+  border-radius: 12px;
+  box-shadow: 0 26px 90px #01040ccd, 0 0 0 1px #cda769, 0 0 0 5px #0c142595;
+  &::backdrop { background: #040714b8; backdrop-filter: blur(8px); }
+  &[open] { animation: summon-modal-in .18s var(--ease-out); }
+}
+@media (prefers-reduced-motion: reduce) { .guide-dialog[open] { animation: none; } }
+
 
 .summon-dialog .hero-lineup{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;}
 .summon-dialog .pool-card{position:relative;isolation:isolate;border:0;border-radius:0;background:none;overflow:hidden;padding:6px;aspect-ratio:.54;min-width:0;>img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);} >span{position:absolute;inset:auto 6px 6px;display:grid;gap:2px;padding:18px 2px 4px;background:linear-gradient(transparent,#0e1727dd 40%);small{font:500 13px Georgia,serif;color:#f1ce85;}b{font-size:11px;color:#fff0d3;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}}&:hover{filter:brightness(1.12);}}
@@ -125,9 +143,7 @@
 .dialog-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-bottom:16px;border-bottom:1px solid #a47e4566;h2{font:700 27px/1.6 'Eldervane Trirong',var(--body);color:#ffe7ba;margin:0;}p{margin:4px 0 0;color:#d6c29e;font-size:13px;}}
 .close{position:relative;isolation:isolate;flex:none;width:44px;height:44px;padding:0;min-height:44px;border:0;background:none;color:#f4cd8a;font-size:29px;line-height:1;}
 .dialog-intro{font-size:13px;color:#cbbb9d;}
-.pool-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;article{position:relative;isolation:isolate;display:grid;gap:5px;align-content:start;text-align:center;min-width:0;padding:7px 7px 10px;}.pool-portrait > img{width:100%;aspect-ratio:.82;object-fit:cover;object-position:center 20%;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);}b{font-size:13px;font-weight:500;color:#fff0cf;}small{font-size:10px;color:#d8c29b;}}
 .pool-notice{padding:12px 14px;border-left:2px solid #bf9557;background:#bc914712;color:#ded0b6;font-size:13px;}
-.memory-rules{list-style:none;padding:0;border-block:1px solid #9f7d4155;li{display:flex;justify-content:space-between;gap:20px;padding:14px 8px;border-bottom:1px solid #9f7d4133;color:#ebc883;span{color:#d8c9ac;}b{color:#f7db9c;}}}
 .gm-btn{position:relative;isolation:isolate;clip-path:none;background:none;border:0;border-radius:0;box-shadow:none;min-height:52px;padding:12px 25px;color:#ffe6b8;font:500 16px/1.7 'Eldervane Trirong',var(--body);}
 .confirm-dialog{width:min(630px,calc(100% - 28px));}
 .confirm-copy{text-align:center;font-size:17px;strong{font-weight:500;color:#f4d091;}}
@@ -140,19 +156,14 @@
 .res{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:4px;min-width:0;height:clamp(200px,28dvh,280px);padding:20px 12px 14px;background:none;border:0;overflow:hidden;>app-citadel-frame{z-index:0;} &::before{content:'';position:absolute;inset:7px;z-index:2;pointer-events:none;background:linear-gradient(0deg,#081423 0%,#081423e8 26%,#08142333 65%,transparent);}.result-portrait{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);object-fit:cover;object-position:center 20%;z-index:1;} >b,>span,>small,>app-hero-stars,.more,.tag{position:relative;z-index:3;}b{font-size:16px;font-weight:500;}small{font-size:10px;color:#d6c6a7;line-height:1.5;text-align:center;}.gm-stars{color:#efc97f;font:500 15px Georgia,serif;}.more{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#e9ca91;min-height:34px;}.tag{position:absolute;top:13px;left:13px;background:#b00014;color:#fff0ce;font-style:normal;font-size:11px;padding:2px 7px;}}
 .result-actions{max-width:650px;margin-inline:auto;}
 a:focus-visible,button:focus-visible{outline:2px solid #ffe5a5;outline-offset:4px;}
-.rates-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px;}
-.rates-prices{margin:17px 0;display:grid;gap:12px;>div{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 27px;color:#ffe7b8;}dt{font:600 17px/1.5 'Eldervane Trirong',var(--body);}dd{margin:0;display:flex;align-items:center;gap:7px;font:500 19px var(--title);app-icon{color:#80d9fb;}}small{font-size:11px;color:#c9b28c;text-align:center;}}
-.memory-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:25px;align-items:center;padding-top:20px;}
-.memory-key-art{position:relative;display:grid;justify-items:center;padding:16px 16px 22px;border:1px solid #977137;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);background:radial-gradient(ellipse at 50% 30%,#72bce62b,transparent 65%),#0a1622;img{width:85%;aspect-ratio:.85;object-fit:cover;mask-image:linear-gradient(#000 70%,transparent);}app-icon{color:#e4bf75;margin-top:-15px;}b{font:600 24px/1.7 var(--title);color:#f7dca3;}small{font-size:12px;color:#c0ad88;}}
-.memory-copy{min-width:0;font-size:13px;}.memory-copy .gm-btn{width:100%;}
 .summon-dialog[open]{animation:summon-modal-in .16s var(--ease-out);}
 @keyframes summon-modal-in{from{opacity:0;scale:.985;}to{opacity:1;scale:1;}}
 .banner-details-art{position:relative;height:235px;overflow:hidden;margin-top:19px;border-block:1px solid #846131;img{width:100%;height:100%;object-fit:cover;object-position:70% 35%;} >div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:end;padding:20px;background:linear-gradient(0deg,#07111bf5,transparent 75%);}h3{font:700 28px/1.7 'Eldervane Trirong',var(--body);margin:3px 0;}p{font-size:12px;margin:0;color:#d7c4a0;}}
 .summon-dialog .hero-lineup{max-width:570px;margin:15px auto;}.summon-dialog .pool-card{aspect-ratio:.72;}
 .summon-dialog .pool-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;button{position:relative;isolation:isolate;display:grid;justify-items:center;align-content:center;gap:6px;min-height:60px;padding:10px 12px;border:0;background:none;color:#e8d0a1;font-size:11px;}button:hover{filter:brightness(1.13);}}
-@media(max-width:720px){.summon-dialog{width:calc(100% - 24px);padding:19px;max-height:88dvh;}.dialog-heading{gap:12px;h2{font-size:23px;}}.modal-body{max-height:calc(88dvh - 130px);}.pool-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;article{padding:6px 6px 9px;}b{font-size:11px;}small{font-size:9px;}}.summon-dialog table th,.summon-dialog table td{padding-inline:4px;font-size:12px;}.confirm-copy{font-size:15px;}.confirm-wallet{gap:12px 20px;>span{font-size:12px;}strong{font-size:19px;}}.confirm-banner{height:107px;b{font-size:19px;}span{font-size:11px;}}.confirm-note{font-size:11px;}.confirm-actions{gap:8px;>.gm-btn{padding-inline:15px;font-size:14px;}}.results-dialog{inset:60px 0 0;width:100%;height:calc(100dvh - 60px);max-height:none;padding:18px 16px;transform:none;.dialog-heading{top:-18px;padding:12px;h2{font-size:26px;}p{font-size:11px;}}}.results{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:17px 0;}.res{height:250px;padding:15px 9px 12px;b{font-size:14px;}small{font-size:10px;}}.result-actions{flex-direction:column;gap:9px;}.rates-layout{grid-template-columns:minmax(0,1fr);gap:0;}.rates-prices{margin-top:0;>div{padding:15px 23px;}dt{font-size:17px;}}.memory-layout{grid-template-columns:minmax(0,1fr);gap:8px;}.memory-key-art{max-width:220px;justify-self:center;img{max-height:185px;width:auto;}b{font-size:20px;}small{font-size:11px;}}.banner-details-art{height:200px;h3{font-size:23px;}}}
-@media(max-width:360px){.pool-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.res{height:225px;}}
+@media(max-width:720px){.summon-dialog{width:calc(100% - 24px);padding:19px;max-height:88dvh;}.dialog-heading{gap:12px;h2{font-size:23px;}}.modal-body{max-height:calc(88dvh - 130px);}.confirm-copy{font-size:15px;}.confirm-wallet{gap:12px 20px;>span{font-size:12px;}strong{font-size:19px;}}.confirm-banner{height:107px;b{font-size:19px;}span{font-size:11px;}}.confirm-note{font-size:11px;}.confirm-actions{gap:8px;>.gm-btn{padding-inline:15px;font-size:14px;}}.results-dialog{inset:60px 0 0;width:100%;height:calc(100dvh - 60px);max-height:none;padding:18px 16px;transform:none;.dialog-heading{top:-18px;padding:12px;h2{font-size:26px;}p{font-size:11px;}}}.results{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:17px 0;}.res{height:250px;padding:15px 9px 12px;b{font-size:14px;}small{font-size:10px;}}.result-actions{flex-direction:column;gap:9px;}.banner-details-art{height:200px;h3{font-size:23px;}}}
+@media(max-width:360px){.res{height:225px;}}
 @media(prefers-reduced-motion:reduce){.summon-dialog[open]{animation:none;}}
 .summon-dialog .eyebrow{font:500 9px var(--title);letter-spacing:.2em;color:#cfae74;}
 
-.seal-inline{display:inline-block;width:26px;height:30px;object-fit:contain;vertical-align:middle;flex:none;}
+.seal-inline{display:inline-block;width:29px;height:38px;object-fit:contain;vertical-align:middle;flex:none;filter:drop-shadow(0 2px 3px #060b1d);}

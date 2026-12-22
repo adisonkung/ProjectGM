@@ -1,4 +1,12 @@
 # Current Development State
+## Summon pages and guide · Codex · 2026-12-22
+
+Branch `feature/summon-archive` starts from confirmed `origin/master` at `3812871077ceb462b58e75b4ac9dcccd561585ea`. [Desktop comparison and icon originals](reviews/summon-archive/index.html) includes the first book layout and its reframed replacement. Visual approval is pending. No merge or deployment.
+
+The standard gate, wallet, confirmation and repeat action share the new page artwork. The guide links live rates to a searchable roster, keeps filters visible while the cards scroll and previews duplicate Memory and upgrade costs by starting rarity. The first book nearly touched the sides. Its replacement has an open cover spanning about 70% of the art panel. Run `bash assets/ui/summon-archive/export.sh` with ImageMagick 7 to rebuild the WebPs. Inventory IDs, costs, save data, draw rules, pity and the summon scene are unchanged.
+
+Both TypeScript checks, 1,462 Karma tests and the production build passed. Angular, Sass, CommonJS and component size warnings remain. The guide passed desktop checks at 1024×640, 1280×720, 1440×900 and 1920×1080, including tier links, class filter persistence, Thai search, clearing empty results, scrolling to the last card, all Memory paths and dismissal. The guide does not change hero, wallet or pity state. For paid-mode checks run `node tools/dev/summon-pages-browser.cjs` against a development server with Playwright and Chromium. Set `SUMMON_URL` and optionally `SUMMON_REPORT_DIR` for a new capture directory.
+
 ## Constellation and boss icons · Codex · 2026-12-21
 
 Branch `feature/boss-constellation-icons` continues the confirmed `wip/codex-constellation` base at `f27f3a28bdccb34a042f4ac4facd0bf6c705ec65`. [Desktop review with 15 before and after pairs](reviews/boss-constellation-icons/index.html) and [19 new icons](reviews/boss-constellation-icons/icons.png). Pending visual approval.
