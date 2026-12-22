@@ -1,4 +1,10 @@
 # Current Development State
+## Code drafts for eight more skill effects, round 6 — Claude, 2026-12-22
+
+Branch `wip/claude-vfx-drafts-round6`, on top of the unmerged `wip/claude-vfx-blender-round5`. [Old / draft clips and wiring patch](reviews/vfx-round6-drafts/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.
+
+User: "มีตัวไหนปรับได้อีกไหม ... วาดด้วยโค๊ดก่อน ถ้า ok ค่อยใช้ blender". Elira S1 (lantern) and S2 (wings), Lucien S1 (chalice, thorns), Draeven S2 (hand of blood) and Ultimate (crown), Mordrienne S2 (eye in the ground), Nyra S2 (geode; her approved rune stays), Mo Ye Ultimate (lance of black petals). New modules in `tools/sprites/hd/`: `elira1`, `elira2`, `lucien1`, `draeven2`, `draevenult`, `mordrienne2`, `nyra2`, `moyeult`, with `sketch.py` for the solid stand-ins.
+
 ## Eight more skill effects with Blender models, round 5 — Claude, 2026-12-22
 
 Branch `wip/claude-vfx-blender-round5`, on top of the unmerged `wip/claude-vfx-blender-round4` (it contains the code drafts of `wip/claude-vfx-drafts-round5`). [Before / after clips, captures and rebuild steps](reviews/vfx-blender-round5/README.md). Pending visual review; not merged.

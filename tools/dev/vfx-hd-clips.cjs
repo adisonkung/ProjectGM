@@ -48,6 +48,15 @@ const SETS = { hd: [
   ['aren-s1', 'hero=aren&enemy=alpha_wolf&bg=forest-1', 'skill', 1, 1.7, 'อาเรน · S1', [340, 390, 450, 560, 750, 950], [20, 10]],
   ['nyra-ult', 'hero=nyra&enemy=alpha_wolf&bg=misty-1', 'ult', 3, 3.3, 'ไนรา · อัลติ', [1250, 1500, 1750, 1900, 2150, 2400], [60, -22]],
   ['sylvara-ult', 'hero=sylvara&enemy=alpha_wolf&bg=twilight-1', 'ult', 4, 5.0, 'ซิลวารา · อัลติ', [760, 850, 1250, 1500, 2200, 3300], [80, 14]],
+], round6: [ // SET=round6: eight more skills
+  ['elira-s1', 'hero=elira&bg=forest-1', 'skill', 3, 2.1, 'เอลิรา · S1', [240, 540, 640, 850, 1150, 1500], [30, 20]],
+  ['elira-s2', 'hero=elira&bg=misty-1', 'skill2', 3, 2.2, 'เอลิรา · S2', [560, 680, 820, 1050, 1400, 1650], [30, 20]],
+  ['lucien-s1', 'hero=lucien&bg=twilight-1', 'skill', 3, 1.8, 'ลูเซียน · S1', [300, 420, 560, 750, 950, 1200], [30, 20]],
+  ['draeven-s2', 'hero=draeven&enemy=alpha_wolf&bg=twilight-1', 'skill2', 1, 2.3, 'เดรเวน · S2', [450, 850, 960, 1010, 1150, 1600], [20, 0]],
+  ['draeven-ult', 'hero=draeven&enemy=alpha_wolf&bg=misty-1', 'ult', 1, 2.9, 'เดรเวน · อัลติ', [500, 900, 1130, 1300, 1700, 2200], [30, 0]],
+  ['mordrienne-s2', 'hero=mordrienne&enemy=alpha_wolf&bg=forest-1', 'skill2', 3, 2.7, 'มอร์เดรียนน์ · S2', [560, 850, 1200, 1390, 1480, 1700], [60, 20]],
+  ['nyra-s2', 'hero=nyra&enemy=alpha_wolf&bg=misty-1', 'skill2', 3, 2.4, 'ไนรา · S2', [700, 930, 1000, 1200, 1480, 1650], [60, 20]],
+  ['moye-ult', 'hero=moye&enemy=alpha_wolf&bg=twilight-1', 'ult', 1, 2.9, 'โม่เย่ · อัลติ', [560, 790, 1060, 1480, 1570, 1800], [-20, 20]],
 ] };
 SETS.all = Object.values(SETS).flat();
 const CASES = SETS[process.env.SET || 'hd'];

@@ -23,14 +23,16 @@ from PIL import Image
 MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'sylas', 'linxue', 'sylvara', 'forge',
            'sylas2', 'garrick2', 'mirelle1', 'nyra1', 'raven1', 'han1', 'fei2', 'lysa3',
            'fei1', 'sylvara1', 'sylas1', 'mordrienne1', 'lysa2', 'han2', 'aren2', 'bailong1',
-           'bailong2', 'moye1', 'vaelric1', 'lysa1', 'mirelle2', 'aren1', 'nyrault', 'sylvarault')
+           'bailong2', 'moye1', 'vaelric1', 'lysa1', 'mirelle2', 'aren1', 'nyrault', 'sylvarault',
+           'elira1', 'elira2', 'lucien1', 'draeven2', 'draevenult', 'mordrienne2', 'nyra2', 'moyeult')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
                        'tangxun-s2-bind-a', 'tangxun-s2-bind-b', 'sylas-ult-lance',
                        'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo', 'aren-s2-aura'), 2),
       **dict.fromkeys(('raven-ult-axe', 'raven-ult-quake', 'kael-s2-cross', 'linxue-s2-heal', 'sylas-ult-break', 'sylvara-s2-whip',
-                       'nyra-ult-crash', 'nyra-ult-fall', 'nyra-ult-gate', 'sylvara-ult-skyfall', 'sylvara-ult-open', 'sylvara-ult-close', 'sylvara-ult-loose', 'mirelle-s2-cage'), 1.25)}
+                       'nyra-ult-crash', 'nyra-ult-fall', 'nyra-ult-gate', 'sylvara-ult-skyfall', 'sylvara-ult-open', 'sylvara-ult-close', 'sylvara-ult-loose', 'mirelle-s2-cage',
+                       'draeven-s2-claw', 'draeven-ult-crown', 'nyra-s2-geode', 'mordrienne-s2-gaze', 'moye-ult-lance', 'moye-ult-pierce'), 1.25)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = dict.fromkeys(('sylas-s1-moonbolt', 'sylas-s2-bolt3', 'sylas-s2-final3', 'sylas-ult-lance', 'mordrienne-s1-skull', 'sylvara-s1-thorn', 'mirelle-s1-spear', 'nyra-s1-comet',
                       'fei-s1-swallow', 'fei-s2-shot', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'bailong-s1-dragon',
