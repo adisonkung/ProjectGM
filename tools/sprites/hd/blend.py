@@ -15,17 +15,17 @@ import time
 import numpy as np
 
 CACHE = os.environ.get('HD_CACHE', os.path.join(tempfile.gettempdir(), 'eldervane-hd'))
-MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b_thorn', 'b_ice', 'b_flora', 'b_glass', 'b_hearth', 'b_gore', 'b_curse')
+MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b_thorn', 'b_ice', 'b_flora', 'b_glass', 'b_hearth', 'b_gore', 'b_curse', 'b_guard', 'b_city', 'b_swarm', 'b_silk')
 _LOAD = {}
 
 
 def frame(name, t):
     """the render of `name` nearest to time t: picture, pixels per unit, frame box"""
     if name not in _LOAD:
-        f = f'{CACHE}/{name}.npz'
-        if not os.path.exists(f) and not os.path.exists(f'{CACHE}/{name}-quick.npz'):
+        f = [q for q in (f'{CACHE}/{name}.npz', f'{CACHE}/{name}-quick.npz') if os.path.exists(q)]
+        if not f:
             raise SystemExit(f'{name} is not rendered yet: run `python tools/sprites/hd/blend.py {name}` (needs bpy)')
-        z = np.load(f if os.path.exists(f) and not os.environ.get('HD_QUICK') else f'{CACHE}/{name}-quick.npz')
+        z = np.load(f[-1 if os.environ.get('HD_QUICK') else 0])
         _LOAD[name] = z['ts'], z['im'], float(z['px']), z['box']
     ts, im, px, box = _LOAD[name]
     return im[int(np.abs(ts - t).argmin())].astype(np.float32), px, box
@@ -51,6 +51,13 @@ def lay(L, name, t, alpha=1.0, gain=1.0, dx=0.0, dy=0.0, mask=None, scale=1.0, d
     L.light *= 1 - a
     L.c = L.c * (1 - a) + c * q * gain
     L.a = L.a * (1 - a[..., 0]) + a[..., 0]
+
+
+def shine(L, name, t, gain=1.0, mask=None):
+    """a render that is nothing but light: it covers nothing, it only adds"""
+    T = type(L)(L.w, L.h, L.ox, L.oy, L.px)
+    lay(T, name, t, 1.0, gain, mask=mask)
+    L.add(T.c)
 
 
 def put(L, name, t, x, y, scale=1.0, turn=0.0, alpha=1.0, gain=1.0):

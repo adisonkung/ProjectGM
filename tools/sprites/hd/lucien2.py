@@ -1,18 +1,21 @@
 """Lucien S2 Martyr's Veil — a veil of blood-red silk with a gold hem comes down over the ally; one thread is drawn out of it, bead by
-bead, across the field, and tied to a burning heart in a cage of thorns: from now on it is he who bleeds."""
+bead, across the field, and tied to a burning heart in a cage of thorns: from now on it is he who bleeds. Cloth, beads and heart are
+modelled in b_silk.py."""
 import math
 import random
 
 import numpy as np
 
+import blend
 import kit
-from kit import TAU, clamp, curve, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sstep
-from lucien1 import BLOOD, CREAM, CRIM, GOLD, GRACE, INK, PALE
-from sketch import flesh, gore
+from kit import TAU, clamp, flare, heat, out3, prog, rays, sample, shock, smooth, sstep
+from lucien1 import BLOOD, CRIM, GRACE
 
 F = 1 / 30
 SPAN = 320
-THORN = (INK, hexc('4a2a24') * .9, GOLD * .5)
+VEIL, HEARTBOX = (180, 220, 90, 186), (170, 220, 85, 182)
+HALF = .56                                                                   # how much of the cloth lies behind the ally
+CLASP = (62, 21)                                                             # height and depth of the clasp it is held by
 
 
 class HD(kit.HD):
@@ -25,46 +28,27 @@ def fall(t):
     return out3(u) + .05 * math.sin(clamp((t - .26) / .30) * TAU) * (1 - clamp((t - .26) / .30))
 
 
-def cloth(L, t, front, gone):
-    """the veil: a hood over the head that falls to the ground on both sides, open in front"""
+def drape(U, V, t):
+    """the cloth as a surface: U round him from one free edge to the other, V from the crown to the hem -> (across, toward us, up). shared with the Blender scene"""
     f = fall(t)
-    top = -96 - 58 * (1 - f)
-    hem = 3 - 104 * (1 - f)
-    y = L.Y
-    v = np.clip((y - top) / (hem - top), 0, 1.2)                               # 0 on the crown, 1 at the hem
-    open_ = 1 - f * .25
-    wide = (21 * np.sqrt(np.clip(1 - (1 - np.clip(v / .20, 0, 1)) ** 2, 0, 1)) + 23 * np.clip(v - .16, 0, 1) ** 1.15) * (1 + .16 * (1 - f)) + 3.4 * np.sin(v * 5 - t * 7) * v
-    s = L.X / np.maximum(wide, .5)
-    fold = s * 6.4 + 1.1 * np.sin(v * 3.2 + s * 2 - t * 3.0) + 1.6 * (sample('cloud', s * .3, v * .25 - t * .15, 3) - .5)
-    lap = np.cos(fold * 1.75)
-    fine = np.cos(fold * 4.4 + v * 3)
-    a = np.clip((1 - np.abs(s)) * wide * L.k * .8 + .5, 0, 1) * np.clip((hem + 2.6 * np.sin(fold * 1.75) * f - y) * L.k * .8 + .5, 0, 1) * (y > top)
-    slit = (7.5 + 9 * np.clip(v - .1, 0, 1) ** .7) * open_ + 1.4 * np.sin(v * 9 - t * 5)   # it is drawn apart in front of the face and the breast
-    face = np.clip((np.abs(L.X - 1) - slit) * L.k * .5 + .5, 0, 1)
-    low = np.clip((v - .15) * 14, 0, 1)
-    if front:
-        a = a * np.maximum(face, 1 - low)
-    keep = 1.0
-    if gone > 0:
-        n = sample('fine', L.X / 80, y / 80, 5) * .66 + .34 * np.clip(v, 0, 1)
-        keep = sstep(gone * 1.25 - .14, gone * 1.25 + .05, n)
-        L.add(heat(np.exp(-((n - gone * 1.25) / .05) ** 2) * a * 1.5, GRACE))
-    a = a * keep
-    glow = 1.0 * math.exp(-((t - .40) / .10) ** 2)
-    lam = np.clip(.5 + .5 * lap - .28 * s, 0, 1)
-    rim = np.clip(np.abs(s), 0, 1) ** 7
-    if front:
-        col = INK + BLOOD * (.42 + .5 * lam)[..., None] + CRIM * (lam ** 2.4 * .40 + rim * .35)[..., None] + CREAM * (np.clip(lap, 0, 1) ** 9 * .20 + np.clip(fine, 0, 1) ** 9 * .06)[..., None]
-        L.cover(a, col, .80 + .14 * np.clip(lap, 0, 1))
-        band = np.exp(-((hem + 2.6 * np.sin(fold * 1.75) * f - y - 4.2) / 1.5) ** 2) + .8 * np.exp(-((hem + 2.6 * np.sin(fold * 1.75) * f - y - 8.4) / .7) ** 2)
-        knot = (np.cos(fold * 7) > .45) * np.exp(-((hem - y - 6.3) / 2.2) ** 2) * .5
-        edge = np.exp(-((np.abs(L.X - 1) - slit - 1.6) / 1.1) ** 2) * low + np.exp(-((np.abs(s) - .97) * wide / .9) ** 2) * .5
-        gold = np.clip(band + knot + edge, 0, 1) * a
-        L.cover(gold * .85, GOLD * (.22 + .8 * lam)[..., None])
-        L.add(heat(gold * (.42 + .4 * lam + 1.3 * glow) + a * np.clip(lap, 0, 1) ** 6 * (.10 + .5 * glow), GRACE))
-    else:
-        L.cover(a, INK * .8 + BLOOD * (.30 + .3 * lam)[..., None], .72)
-        L.add((np.exp(-((L.X / 26) ** 2 + ((y + 46) / 48) ** 2)) * (.10 * f + .30 * glow) * (1 - gone))[..., None] * CRIM)
+    top, hem = 101 + 58 * (1 - f), 1 + 108 * (1 - f)
+    q = np.clip((V - .07) / .11, 0, 1)
+    slit = (.10 + .54 * q * q * (3 - 2 * q)) * (1 - .84 * np.exp(-((V - .385) / .075) ** 2)) * (1 - .30 * np.clip((V - .4) / .3, 0, 1)) + .30 * (1 - f)   # open for the face, held at the breast
+    th = slit + (TAU - 2 * slit) * U
+    dome = np.sqrt(np.clip(1 - (1 - np.clip(V / .20, 0, 1)) ** 2, 0, 1))
+    r = (21.5 * dome + 24 * np.clip(V - .17, 0, 1) ** 1.12) * (1 + .20 * (1 - f))
+    a = np.clip(V - .12, 0, 1) ** .9
+    ph = th * 10 + 1.5 * np.sin(V * 3.4 - t * 3.2) + .8 * np.sin(th * 3 + 1)
+    pleat = np.cos(ph) + .34 * np.cos(ph * 2 + .6) + .30 * np.sin(th * 23 + V * 4 - t * 2)
+    r = r + a * (5.6 + 2.4 * (1 - f)) * pleat * (.72 + .28 * np.sin(th * 4 + 2)) - 2.6 * np.exp(-((V - .385) / .05) ** 2)
+    x = np.sin(th) * r + 3.0 * np.sin(V * 5 - t * 7) * V * (.4 + .6 * math.exp(-max(0, t - .3) * 3))
+    d = np.cos(th) * r * .80 + 2.0 * np.exp(-((V - .13) / .08) ** 2) * np.cos(th)
+    z = top - (top - hem) * V ** .97 + a ** 4 * 2.6 * np.cos(ph + .5) * f
+    return x, d, np.maximum(z, .4)
+
+
+def clasped(t):
+    return out3(clamp((t - .30) / .10)) * (1 - smooth(prog(t, 1.10, 1.30)))
 
 
 def veil(ts, px=2.0):
@@ -72,7 +56,7 @@ def veil(ts, px=2.0):
     r = random.Random(6)
     mot = [(r.uniform(-34, 34), r.uniform(-90, 4), r.uniform(20, 64), r.uniform(.30, 1.25), r.uniform(.3, .5), r.uniform(.7, 1.5)) for _ in range(44)]
     for t in ts:
-        B, L = HD(180, 220, 90, 186, px), HD(180, 220, 90, 186, px)
+        B, L = HD(*VEIL, px), HD(*VEIL, px)
         a = clamp((t + .02) / .07)
         gone = smooth(prog(t, 1.02, 1.40))
         tie = math.exp(-((t - .40) / .07) ** 2)
@@ -82,13 +66,17 @@ def veil(ts, px=2.0):
         B.add((np.exp(-((B.X / 44) ** 2 + (B.Y / 15) ** 2)) * (.30 * clamp(t / .3) + .4 * tie) * (1 - gone))[..., None] * CRIM)
         rays(B, 0, -56, 104, .7 * math.exp(-(t / .07) ** 2) + .5 * tie, t, GRACE, 3, inner=.3)
         if a > 0:
-            cloth(B, t, False, gone)
-            cloth(L, t, True, gone)
-        k = out3(clamp((t - .30) / .10)) * (1 - smooth(prog(t, .98, 1.14)))      # the clasp the thread is drawn from
+            keep = edge = None
+            if gone > 0:                                                      # it burns away from the hem up
+                n = sample('fine', L.X / 80, L.Y / 80, 5) * .66 + .34 * np.clip((L.Y + 96) / 100, 0, 1)
+                keep, edge = sstep(gone * 1.25 - .14, gone * 1.25 + .05, n), np.exp(-((n - gone * 1.25) / .05) ** 2)
+            for C, side in ((B, 'far'), (L, 'near')):
+                blend.lay(C, f'lucien-veil-{side}', max(t, 0), a, .92, mask=keep, deep=.06)
+                if gone > 0:
+                    C.add(heat(edge * 1.3 * (1 - gone) * np.clip(C.a, 0, 1), GRACE))
+        k = clasped(t)                                                        # the clasp the thread is drawn from
         if k > 0:
-            rr = np.hypot(L.X, L.Y + 62)
-            L.add(heat((np.exp(-((rr - 4.6) / .9) ** 2) + np.exp(-(rr / 2.6) ** 2) * 1.6) * k * (1.1 + tie), GRACE))
-            flare(L, 0, -62, 30 + 70 * tie, (.30 + 1.0 * tie) * k, GRACE, (0, math.pi / 2))
+            flare(L, 0, -51, 30 + 70 * tie, (.16 + 1.0 * tie) * k, GRACE, (0, math.pi / 2))
         for x, y, v, b, lf, s in mot:
             q = (t - b) / lf
             if 0 < q < 1:
@@ -120,32 +108,50 @@ def thread(ts, px=2.0):
                     continue
                 e = min(1, (b - .03) * 12, (.97 - b) * 12) * (1 - gone)
                 by = float(np.interp(b, k, sag))
-                r = 2.5 if i % 4 else 4.0
-                rr = np.hypot(L.X - b * SPAN, L.Y - by)
-                L.cover(np.clip((r - rr) * L.k * .8 + .5, 0, 1) * e, CRIM * .5 if i % 4 else GOLD * .6)
-                L.add(heat((np.exp(-((rr - r) / .8) ** 2) * .8 + np.exp(-(np.hypot(L.X - b * SPAN + r * .35, L.Y - by + r * .35) / (r * .4)) ** 2) * 1.6) * e, GRACE))
+                L.add(heat(np.exp(-(((L.X - b * SPAN) ** 2 + (L.Y - by) ** 2) / (30 if i % 4 else 64))) * .30 * e, GRACE))
+                blend.put(L, 'lucien-bead', 0 if i % 4 else 1, b * SPAN, by, .86 if i % 4 else 1.0, .4 * i, e, 1.1)
             hx = SPAN * (1 - u)
             c = 1 - smooth(prog(t, .36, .50))
             flare(L, hx, float(np.interp(0, k, sag)) if u >= 1 else float(sag[0]), 46, 1.3 * c * clamp((t - .10) / .05), GRACE, (0, math.pi / 2))
         yield L
 
 
-HEART = [(-9, -8, -5, 8, 10.5, 8.5, 5), (8, -9, 4, 8, 11.5, 8.0, 6), (-3, 4, 1.5, 21, 9.5, 2.0, 4), (3, -14, 9, -25, 4.6, 3.6, 3), (-4, -14, -8, -22, 3.6, 2.8, 2), (9, -24, 16, -27, 3.0, 2.2, 2)]
+HX, HY = 0, -112
+
+
+def loops():
+    """thorns wound round the heart: (x, down, toward us) on an egg"""
+    out = []
+    for tilt, yaw, off, sd in ((.55, .2, .10, 0), (-.50, -.5, -.22, 2), (1.15, .9, .05, 4), (-1.2, .3, .28, 5), (.10, -.2, .52, 7)):
+        u = np.linspace(0, TAU * 1.06, 60) + sd
+        R = math.sqrt(1 - off * off) * (1 + .07 * np.sin(u * 3 + sd) + .04 * np.linspace(0, 1, 60))
+        x, y, d = np.cos(u) * R, np.full(60, off) + .06 * np.sin(u * 2 + sd), np.sin(u) * R
+        y, d = y * math.cos(tilt) - d * math.sin(tilt), y * math.sin(tilt) + d * math.cos(tilt)
+        x, y = x * math.cos(yaw) - y * math.sin(yaw), x * math.sin(yaw) + y * math.cos(yaw)
+        out.append(np.stack([x * 26, y * 32 - 4, d * 19 + 2], 1))
+    return out
+
+
+LOOPS = loops()
+
+
+def pulse(t):
+    """(size, the beat 0..1, is it there)"""
+    a = out3(clamp((t + .02) / .10))
+    beat = max(math.exp(-((t - b) / .045) ** 2) + .55 * math.exp(-((t - b - .11) / .05) ** 2) for b in (.03, .34, .62))
+    return (.55 + .45 * a) * .92, beat, a > .02 and t < .95
 
 
 def heart(ts, px=2.0):
     """origin = his feet, t = 0 when the bond is tied: it hangs beside his staff and beats"""
     r = random.Random(12)
-    loops = [([(-26, -10), (-14, 7), (6, 4), (24, -8)], 1), ([(-24, 8), (-8, -7), (10, 2), (23, 12)], 1), ([(-20, -22), (-4, -14), (12, -20), (25, -16)], 1),
-             ([(24, -4), (10, 13), (-6, 12), (-20, 20)], 0), ([(20, -26), (2, -4), (-12, -6), (-26, -2)], 0)]
-    cx, cy = 0, -112
+    cx, cy = HX, HY
     drips = [(r.uniform(-8, 9), r.uniform(.1, .7), r.uniform(.28, .40)) for _ in range(7)]
     for t in ts:
-        L = HD(170, 220, 85, 182, px)
+        L = HD(*HEARTBOX, px)
         a = out3(clamp((t + .02) / .10))
         gone = smooth(prog(t, .66, .94))
-        beat = max(math.exp(-((t - b) / .045) ** 2) + .55 * math.exp(-((t - b - .11) / .05) ** 2) for b in (.03, .34, .62))
-        s = (.55 + .45 * a) * (1 + .10 * beat) * .92
+        _, beat, _ = pulse(t)
         L.add((np.exp(-(((L.X - cx) / 34) ** 2 + ((L.Y - cy) / 34) ** 2)) * (.12 + .34 * beat) * a * (1 - gone))[..., None] * CRIM)
         rays(L, cx, cy, 74, (.16 + .55 * beat) * a * (1 - gone), t, GRACE, 5, inner=.34)
         z = clamp((t - .02) / .34)
@@ -153,14 +159,13 @@ def heart(ts, px=2.0):
             shock(L, 0, 0, 14 + 34 * out3(z), 8 * (1 - z) + 1.5, 1.1 * (1 - z) ** 1.3, t, GRACE, .36, 4)
         L.add((np.exp(-((L.X / 40) ** 2 + (L.Y / 14) ** 2)) * .26 * a * (1 - gone))[..., None] * CRIM)
         if a * (1 - gone) > .02:
-            for pts, over in loops:                                           # thorns behind it
-                if not over:
-                    briar(L, pts, cx, cy, s, t, beat, a * (1 - gone), 3)
-            caps = [(cx + x0 * s, cy + y0 * s, cx + x1 * s, cy + y1 * s, r0 * s, r1 * s, h) for x0, y0, x1, y1, r0, r1, h in HEART]
-            flesh(L, caps, (INK + BLOOD * .5, CRIM * .75, PALE * .8), GRACE, gone=gone, seed=2, glow=.8 + 1.6 * beat, alpha=min(1, a * 1.3), soft=.42)
-            for pts, over in loops:
-                if over:
-                    briar(L, pts, cx, cy, s, t, beat, a * (1 - gone), 1)
+            keep = None
+            if gone > 0:
+                n = sample('fine', L.X / 60, L.Y / 60, 2)
+                keep = sstep(gone * 1.2 - .1, gone * 1.2 + .06, n)
+            blend.lay(L, 'lucien-heart', max(t, 0), min(1, a * 1.3), .95 + .25 * beat, mask=keep, deep=.05)
+            if gone > 0:
+                L.add(heat(np.exp(-((keep - .45) / .25) ** 2) * 1.0 * (1 - gone) * (L.a > .05), GRACE))
             L.add(heat(np.exp(-(((L.X - cx) / 9) ** 2 + ((L.Y - cy - 1) / 11) ** 2)) * (.04 + .22 * beat) * (1 - gone), GRACE))
         for x, b, lf in drips:                                                # what it costs
             q = (t - b) / lf
@@ -168,17 +173,6 @@ def heart(ts, px=2.0):
                 y = cy + 16 + (-cy - 16) * q ** 2
                 L.add(heat(np.exp(-(((L.X - x * .5) / 1.2) ** 2 + ((L.Y - y) / (3 + 6 * q)) ** 2)) * .8, GRACE))
         yield L
-
-
-def briar(L, pts, cx, cy, s, t, beat, a, seed):
-    p = curve([(cx + x * s, cy + y * s) for x, y in pts], 40)
-    n = len(p)
-    gore(L, p, np.linspace(1, .5, n) * 2.0 * a, 0, THORN, GRACE, .8 + beat, seed, 0)
-    for i in range(3, n - 2, 5):
-        d = p[i + 1] - p[i]
-        d = d / (np.hypot(*d) + 1e-6)
-        q = np.array([d[1], -d[0]]) * (1 if i % 2 else -1)
-        gore(L, np.stack([p[i] + q * k * 6.4 * s + d * k * k * 3 for k in np.linspace(0, 1, 6)]), np.linspace(1.6, .25, 6) * a, 0, THORN, GRACE, .9, i, 0)
 
 
 S = lambda a, b, d=F: [a + (i + .5) * d for i in range(round((b - a) / d))]

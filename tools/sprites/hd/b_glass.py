@@ -266,4 +266,71 @@ def mirror(quick):
     return ts, px, im
 
 
-SCENES = {'bailong-moon': moon, 'aren-sun': sun, 'vaelric-mirror': mirror}
+def cut_glass():
+    """broken air: clear, faintly smoked, a red night in its reflections; the edges burn. what is behind it shows through. object colour red = how much is left"""
+    m = B.Mat('cutglass')
+    co = m.n('ShaderNodeTexCoord').outputs['Object']
+    oi = m.n('ShaderNodeObjectInfo')
+    rnd = oi.outputs['Random']
+    fr = m.n('ShaderNodeFresnel', {'IOR': 1.75}).outputs[0]
+    n = m.n('ShaderNodeTexNoise', {'Vector': m.n('ShaderNodeVectorMath', {0: co, 1: m.n('ShaderNodeCombineXYZ', {0: m.math('MULTIPLY', rnd, 90.0), 1: 0.0, 2: m.math('MULTIPLY', rnd, 50.0)}).outputs[0]}, operation='ADD').outputs[0], 'Scale': .045, 'Detail': 3.0, 'Distortion': 1.2}).outputs[0]
+    ridge = m.math('POWER', m.math('SUBTRACT', 1.0, m.math('MINIMUM', m.math('MULTIPLY', m.math('ABSOLUTE', m.math('SUBTRACT', n, .5)), 9.0), 1.0)), 2.0)
+    side = m.math('SUBTRACT', 1.0, m.math('ABSOLUTE', m.n('ShaderNodeSeparateXYZ', {0: m.n('ShaderNodeTexCoord').outputs['Normal']}).outputs[1]))   # 1 on the broken sides
+    side = m.math('MINIMUM', m.math('MULTIPLY', side, 1.6), 1.0)
+    geo = m.n('ShaderNodeNewGeometry')
+    bn = m.n('ShaderNodeBevel', {'Radius': .9}, samples=6).outputs[0]
+    dt = m.n('ShaderNodeVectorMath', {0: bn, 1: geo.outputs['Normal']}, operation='DOT_PRODUCT').outputs['Value']
+    ed = m.math('POWER', m.math('MINIMUM', m.math('MULTIPLY', m.math('MAXIMUM', m.math('SUBTRACT', 1.0, dt), 0.0), 9.0), 1.0), 1.4)
+    e = m.math('ADD', m.math('MULTIPLY', ed, 1.5), m.math('ADD', m.math('MULTIPLY', ridge, .34), m.math('MULTIPLY', side, .5)))
+    bp = m.n('ShaderNodeBump', {'Height': n, 'Strength': .25, 'Distance': 4.0})
+    b = m.n('ShaderNodeBsdfPrincipled', {'Base Color': mix(m, side, hexc('1c1420'), hexc('c21a34')), 'Metallic': .35, 'Roughness': .03, 'IOR': 1.75, 'Specular IOR Level': 1.0, 'Coat Weight': 1.0, 'Coat Roughness': .01, 'Coat IOR': 1.7, 'Normal': bp.outputs[0],
+                                         'Emission Color': mix(m, m.math('ADD', m.math('MULTIPLY', side, .8), m.math('MULTIPLY', ridge, .5)), hexc('ffe4e8'), hexc('ff2c4a')), 'Emission Strength': m.math('MULTIPLY', e, oi.outputs['Alpha'])})
+    see = m.math('MINIMUM', m.math('ADD', m.math('ADD', .40, m.math('MULTIPLY', fr, 1.2)), m.math('ADD', m.math('MULTIPLY', side, .5), ed)), 1.0)
+    see = m.math('MULTIPLY', see, m.n('ShaderNodeSeparateColor', {0: oi.outputs['Color']}).outputs[0])
+    mx = m.n('ShaderNodeMixShader', {0: see})
+    m.t.links.new(m.n('ShaderNodeBsdfTransparent').outputs[0], mx.inputs[1])
+    m.t.links.new(b.outputs[0], mx.inputs[2])
+    return m.surface(mx.outputs[0])
+
+
+def panes(near):
+    """the plates of the broken pane, two millimetres thick, on this side of the hole and on the other"""
+    def f(quick):
+        import bmesh
+        import vaelric2 as V
+        px = S.scene(*V.BOX, quick, samples=28, bounces=4, px=1.25)
+        S.sky(hexc('d8c4d8') * .50, hexc('5a1424') * .45, hexc('12020a'), 1.0, ((-2.3, .5, .10, .8, (11, 10, 11)), (-.8, .2, .08, .8, (8, 2.2, 3)), (1.35, .5, .3, .4, (6, 4.6, 5)), (-1.9, -.4, .5, .07, (6, 1.4, 2)), (-1.2, .9, .4, .10, (9, 8, 9)), (-1.57, .1, .05, .5, (9, 8.4, 9))))
+        B.light('SUN', (-60, -80, 80), hexc('fff4f4'), 2.0)
+        B.light('SUN', (70, -40, -30), hexc('ff3450'), 1.6)
+        mat = cut_glass()
+        O = []
+        for i, (p, _, _) in enumerate(V.CELLS):
+            bm = bmesh.new()
+            q = p * .985
+            A = [bm.verts.new((x, -1.5, -y)) for x, y in q]
+            C = [bm.verts.new((x * 1.02, 1.5, -y * 1.02)) for x, y in q]
+            n = len(A)
+            bm.faces.new(A)
+            bm.faces.new(C[::-1])
+            for j in range(n):
+                bm.faces.new((A[j], C[j], C[(j + 1) % n], A[(j + 1) % n]))
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            O.append(S.obj(f'p{i}', bm, mat, bevel=.35, seg=1))
+
+        def update(t):
+            seen = set()
+            for i, c, size, turn, roll, ax, dep, front, left in V.plates(t):
+                if bool(front) != near or left <= .02:
+                    continue
+                seen.add(i)
+                O[i].matrix_world = Matrix.Translation((c[0], -dep, -c[1])) @ Matrix.Rotation(turn, 4, 'Y') @ Matrix.Rotation(roll, 4, Vector((math.cos(ax), 0, -math.sin(ax)))) @ Matrix.Scale(size, 4)
+                O[i].color = (left, 1, 1, 1.0)
+            for i, o in enumerate(O):
+                o.hide_render = i not in seen
+        ts, im = S.run([t for t in V.JOBS['vaelric-s2-requiem']['ts'] if V.CUTS[2] <= t < V.SHUT[1] + .03], update, quick)
+        return ts, px, im
+    return f
+
+
+SCENES = {'bailong-moon': moon, 'aren-sun': sun, 'vaelric-mirror': mirror,
+          'vaelric-panes-far': panes(False), 'vaelric-panes-near': panes(True)}

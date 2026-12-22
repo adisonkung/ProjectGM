@@ -5,21 +5,36 @@ import random
 
 import numpy as np
 
+import blend
 import kit
 from kit import TAU, Spray, blade, clamp, flare, heat, out3, prog, rays, sample, shock, smooth, sparks, sstep
-from moyeult import BLOOD, CRIM, INK, WINE
-from sketch import butterfly, lace
+from moyeult import BLOOD, CRIM, INK
 
 F = 1 / 40
-BLACK, RED = lace(INK * .9, WINE * .55, BLOOD, .42, .6), lace(WINE * .5, CRIM * .6, BLOOD, 1.1, .8)
+FLAPS, VIEWS = 10, 3                                                         # phases and views of the small renders
+WINGS = (300, 250, 150, 140)
 
 
 class HD(kit.HD):
     burn = (.14, .10, .12)
 
 
+def butterfly(L, x, y, span, angle, beat, red, alpha=1.0, view=0):
+    """(x, y) = its middle, span = one wing in atlas px, angle = where the head points (0 = up), beat = phase of its wings; modelled in b_swarm.py"""
+    i = int(beat / TAU * FLAPS) % FLAPS + FLAPS * (view % VIEWS)
+    blend.put(L, 'moye-fly-red' if red else 'moye-fly-black', i, x, y, span / 28 * 1.12, angle, alpha, 1.05 if red else .95)
+
+
+def spread(t):
+    """the great wings: (length of a fore wing, how far they stand up, light in the glass, lift): shared with the Blender scene"""
+    op = out3(clamp((t + .02) / .09))
+    gone = smooth(prog(t, .20, .46))
+    g = math.exp(-((t - .06) / .05) ** 2)
+    return 104 * (.5 + .5 * op), 1.05 * (1 - op) + .16 + .42 * math.sin(math.pi * clamp((t - .10) / .16)), .35 + 2.4 * g + 1.6 * gone, -4 + 8 * gone
+
+
 _r = random.Random(4)
-SWARM = [(_r.uniform(-13, 13), _r.uniform(-40, 36), _r.uniform(0, .07), _r.uniform(210, 320), _r.uniform(-34, 26), _r.uniform(0, TAU), _r.uniform(9, 19), _r.uniform(16, 26), _r.random() < .22, _r.uniform(.22, .34)) for _ in range(46)]   # from, when, how far, lane, phase, size, beat, red, life
+SWARM = [(_r.uniform(-13, 13), _r.uniform(-40, 36), _r.uniform(0, .11), _r.uniform(210, 320), _r.uniform(-46, 38), _r.uniform(0, TAU), _r.uniform(9, 19), _r.uniform(16, 26), _r.random() < .22, _r.uniform(.22, .34)) for _ in range(42)]   # from, when, how far, lane, phase, size, beat, red, life
 HOME = [(TAU * i / 26 + _r.uniform(-.1, .1), _r.uniform(66, 128), _r.uniform(0, .035), _r.uniform(8, 17), _r.uniform(0, TAU), _r.uniform(18, 26), _r.random() < .25) for i in range(26)]
 LOOSE = [(_r.uniform(-1, 1), _r.uniform(-1, .7), _r.uniform(30, 90), _r.uniform(50, 150), _r.uniform(.30, .52), _r.uniform(8, 17), _r.uniform(0, TAU), _r.uniform(14, 22), _r.random() < .25, _r.uniform(0, .10)) for _ in range(30)]
 
@@ -48,7 +63,7 @@ def flight(ts, px=2.0):
             X = x + d * u + 6 * math.sin(ph + q * 9)
             Y = y * (1 - .6 * u) + lane * math.sin(math.pi * q ** .8) * .9 + 7 * math.sin(ph * 2 + q * 13)
             a = min(1, q * 7) * (1 - smooth(clamp((q - .68) / .32)))
-            butterfly(L, X, Y, s, math.pi / 2 + .5 * math.sin(ph + q * 11), .25 + .75 * abs(math.sin(ph + t * beat)), RED if red else BLACK, a)
+            butterfly(L, X, Y, s, math.pi / 2 + .5 * math.sin(ph + q * 11), ph + t * beat, red, a, int(ph * 7))
         flare(L, 0, 0, 70, 1.2 * math.exp(-(t / .035) ** 2), BLOOD, (0,))
         yield L
 
@@ -56,24 +71,26 @@ def flight(ts, px=2.0):
 def wings(ts, px=2.0):
     """origin = her body behind the target, t = 0 when she is back; she strikes at .05"""
     for t in ts:
-        L = HD(300, 250, 150, 140, px)
+        L = HD(*WINGS, px)
         op = out3(clamp((t + .02) / .09))
         gone = smooth(prog(t, .20, .46))
         g = math.exp(-((t - .06) / .05) ** 2)
         L.add((np.exp(-((L.X / 46) ** 2 + (L.Y / 50) ** 2)) * (.30 * op * (1 - gone) + .5 * g))[..., None] * CRIM)
         rays(L, 0, -8, 116, .7 * g, t, BLOOD, 4, inner=.2)
         if gone < 1:
-            keep = lambda X, Y: sstep(gone * 1.15 - .1, gone * 1.15 + .06, sample('fine', X / 80, Y / 80, 6) * .7 + .3 * np.clip(1 - np.hypot(X, Y) / 120, 0, 1))
-            butterfly(L, 0, 4 - 8 * gone, 104 * (.5 + .5 * op), 0, (.30 + .70 * op) * (1 - .16 * math.sin(math.pi * clamp((t - .10) / .14))), lace(INK * .8, WINE * .42, BLOOD, .34 + 1.2 * g + .8 * gone, .75), min(1, op * 1.2), keep)
+            keep = sstep(gone * 1.15 - .1, gone * 1.15 + .06, sample('fine', L.X / 80, L.Y / 80, 6) * .7 + .3 * np.clip(1 - np.hypot(L.X, L.Y) / 120, 0, 1)) if gone > 0 else None
+            blend.lay(L, 'moye-great', max(t, 0), min(1, op * 1.2), .95, mask=keep)
+            if gone > 0:
+                L.add(heat(np.exp(-((keep - .45) / .25) ** 2) * .9 * (1 - gone) * (L.a > .05), BLOOD))
         for a, d, b, s, ph, beat, red in HOME:                                  # they come home
             q = clamp((t - b + .03) / .09)
             if q < 1:
                 r = d * (1 - q) ** 1.4
-                butterfly(L, math.cos(a + 1.4 * q) * r, math.sin(a + 1.4 * q) * r * .85, s * (1 - .4 * q), a - math.pi / 2, .3 + .7 * abs(math.sin(ph + t * beat)), RED if red else BLACK, min(1, (1 - q) * 3))
+                butterfly(L, math.cos(a + 1.4 * q) * r, math.sin(a + 1.4 * q) * r * .85, s * (1 - .4 * q), a - math.pi / 2, ph + t * beat, red, min(1, (1 - q) * 3), int(ph * 7))
         for x, y, vx, vy, lf, s, ph, beat, red, b in LOOSE:                     # and the wings let some go
             q = (t - .20 - b) / lf
             if 0 < q < 1:
-                butterfly(L, x * 84 + x * vx * q, y * 60 - vy * q * (.6 + .4 * q), s, .6 * math.sin(ph + q * 6) + x * .5, .25 + .75 * abs(math.sin(ph + t * beat)), RED if red else BLACK, min(1, q * 6) * (1 - q) ** .7)
+                butterfly(L, x * 84 + x * vx * q, y * 60 - vy * q * (.6 + .4 * q), s, .6 * math.sin(ph + q * 6) + x * .5, ph + t * beat, red, min(1, q * 6) * (1 - q) ** .7, int(ph * 7))
         yield L
 
 
@@ -97,7 +114,7 @@ def wound(ts, px=2.0):
             q = (t - .01) / lf
             if 0 < q < 1:
                 d = v * lf * (1 - (1 - q) ** 2)
-                butterfly(L, math.cos(a) * d + 5 * math.sin(ph + q * 9), math.sin(a) * d * .8 - 34 * q * q, s, a + math.pi / 2 + .4 * math.sin(ph + q * 8), .25 + .75 * abs(math.sin(ph + t * beat)), RED if red else BLACK, min(1, q * 8) * (1 - q) ** .7)
+                butterfly(L, math.cos(a) * d + 5 * math.sin(ph + q * 9), math.sin(a) * d * .8 - 34 * q * q, s, a + math.pi / 2 + .4 * math.sin(ph + q * 8), ph + t * beat, red, min(1, q * 8) * (1 - q) ** .7, int(ph * 7))
         flare(L, 0, 0, 120, 1.9 * e, BLOOD, (.58, -.62))
         sparks(L, sp.at(t), BLOOD, 2.1)
         yield L

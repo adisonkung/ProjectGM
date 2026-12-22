@@ -1,18 +1,19 @@
 """Lucien Ultimate Black Miracle — six black wings open behind him, pair by pair, under a halo of iron thorns; fire eats along the
-edge of every feather. When he lets go they all turn to light at once and go out over his people as a wave."""
+edge of every feather. When he lets go they all turn to light at once and go out over his people as a wave. Feathers and halo are
+modelled in b_silk.py."""
 import math
 import random
 
 import numpy as np
 
+import blend
 import kit
-from kit import TAU, Spray, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep
+from kit import TAU, Spray, clamp, flare, heat, out3, prog, rays, sample, shock, smooth, sparks, sstep
 from lucien1 import BLOOD, CREAM, CRIM, GOLD, GRACE, INK, PALE
-from sketch import feather, gore, quill
 
 DAWN = [(0, GOLD * 0), (.12, GOLD * .45), (.4, GOLD * .95), (.8, GOLD * 1.2 + CREAM * .5), (1.4, CREAM * 2.6), (2.6, PALE * 5), (4, PALE * 9)]
 F = 1 / 30
-SOOT, ASH = hexc('100a10'), hexc('3a2a34')
+BOX, HALO = (500, 326, 250, 258), (0, -118, 25)
 FREE = 1.902                                                                 # he lets go: everything turns to light
 
 
@@ -34,20 +35,62 @@ def plan(base, length, spread, n, scale):
     return out
 
 
-WINGS = [(plan(-52, 62, (-18, 92), 10, 1.0), .00, (3, -66)), (plan(-14, 58, (-14, 84), 9, .86), .22, (4, -58)), (plan(28, 44, (-16, 62), 8, .74), .44, (4, -48))]
+WINGS = [(plan(-56, 64, (-20, 60), 10, 1.0), .00, (3, -68)), (plan(-8, 60, (-14, 52), 9, .88), .22, (5, -58)), (plan(38, 46, (-14, 44), 8, .76), .44, (4, -46))]
+
+
+_f = random.Random(4)
+FLY = [(_f.uniform(.5, 1.4), _f.uniform(-60, 60), _f.uniform(.42, .62), _f.uniform(0, .06)) for _ in range(400)]
+
+
+def breath(t):
+    """(the held breath before he lets go, the flash when he does)"""
+    return smooth(prog(t, 1.45, FREE)), math.exp(-((t - FREE - .02) / .07) ** 2)
+
+
+def crowned(t):
+    """(how much of the halo is there, its fire)"""
+    q = t - FREE
+    swell, flash = breath(t)
+    return out3(clamp((t - .50) / .35)) * (1 - smooth(clamp(q / .22)) if q > 0 else 1), .5 + .9 * swell + 1.5 * flash
+
+
+def feathers(t):
+    """every feather of the six wings: ((wing, number, side), root x, y, angle, length, row, wing, how much of it is there, turned to light, its fire): shared with the Blender scene"""
+    q = t - FREE
+    swell, flash = breath(t)
+    out = smooth(clamp(q / .06)) if q > 0 else 0
+    for w, (plan_, lag, root) in enumerate(WINGS):
+        o = clamp((t - .10 - lag) / .55)
+        if o <= 0:
+            continue
+        op = 1 - (1 - o) ** 3 + .06 * math.sin(o * math.pi * 2) * (1 - o)
+        beat = 3.2 * math.sin(t * 2.6 - (2 - w) * .8) * (1 - swell) + 7 * swell
+        for j, (row, x, y, an, ln, i) in enumerate(plan_):
+            k = .18 + .82 * op
+            ang = an + (1 - op) * (78 - an) * .85 - beat * (.6 + .4 * x / 60)  # folded: every feather hangs down
+            X, Y, al = root[0] + x * k, root[1] + y * k + (1 - op) * 24 - beat * x / 70, min(1, o * 4)
+            if q > 0:
+                v, dv, lf, b = FLY[(i + (2 - w) * 97) % 400]
+                z = clamp((q - b) / lf)
+                a0 = math.radians(ang)
+                X, Y = X + 62 * v * out3(z) * math.cos(a0 * .8), Y + 42 * v * out3(z) * math.sin(a0) - 14 * z + dv * .25 * z
+                ang += dv * z
+                al *= (1 - z) ** 1.2
+            if al > .02:
+                fire = (.34 + .60 * swell + .10 * math.sin(i * 1.9 + t * 5)) * (1 - out) + .9 * out + 1.1 * flash
+                for s in (-1, 1):
+                    yield (w, j, s), X, Y, ang, ln, row, w, al, out, fire
 
 
 def wings(ts, px=1.25):
     """origin = his feet, t = 0 when he lifts the staff"""
     r = random.Random(4)
     mot = [(r.uniform(-120, 120), r.uniform(-170, 0), r.uniform(20, 80), r.uniform(.1, 2.2), r.uniform(.4, .9), r.uniform(.8, 1.7)) for _ in range(120)]
-    fly = [(r.uniform(.5, 1.4), r.uniform(-60, 60), r.uniform(.42, .62), r.uniform(0, .06)) for _ in range(400)]
     for t in ts:
-        L = HD(480, 310, 240, 244, px)
+        L = HD(*BOX, px)
         q = t - FREE
         out = smooth(clamp(q / .06)) if q > 0 else 0
-        flash = math.exp(-((q - .02) / .07) ** 2)
-        swell = smooth(prog(t, 1.45, FREE))                                   # the held breath before it
+        swell, flash = breath(t)
         up = clamp(t / .5) * (1 - smooth(clamp(q / .3)) if q > 0 else 1)
         L.add((np.exp(-((L.X / 105) ** 2 + ((L.Y + 76) / 74) ** 2)) * ((.12 + .10 * swell) * up + .42 * flash))[..., None] * (CRIM * (1 - out) + GOLD * out))
         rays(L, 0, -84, 190, (.10 + .22 * swell) * up + .9 * flash, t, GRACE, 4, inner=.35)
@@ -59,38 +102,13 @@ def wings(ts, px=1.25):
         m = np.exp(-((rho - R) / 1.6) ** 2) + np.exp(-((rho - R * .86) / .9) ** 2) * .5 + (rho > R) * (rho < R + 11 * np.clip(1 - spine * 3.2, 0, 1)) * .8
         L.cover(sstep(R, R - 12, rho) * .55 * up, BLOOD * .5 + INK)
         L.add(heat((m * (.6 + .7 * n) + sstep(R, R - 30, rho) * n ** 3 * .5) * up, GRACE))
-        for w, (feathers, lag, root) in enumerate(reversed(WINGS)):
-            o = clamp((t - .10 - lag) / .55)
-            if o <= 0:
-                continue
-            op = 1 - (1 - o) ** 3 + .06 * math.sin(o * math.pi * 2) * (1 - o)
-            beat = 3.2 * math.sin(t * 2.6 - w * .8) * (1 - swell) + 7 * swell
-            for row, x, y, an, ln, i in feathers:
-                k = (.18 + .82 * op)
-                fold = (1 - op) * (78 - an) * .85                             # folded: every feather hangs down
-                ang = an + fold - beat * (.6 + .4 * x / 60)
-                px_, py_ = x * k, y * k + (1 - op) * 24 - beat * x / 70
-                al = min(1, o * 4)
-                gx = gy = 0
-                if q > 0:
-                    v, dv, lf, b = fly[(i + w * 97) % 400]
-                    z = clamp((q - b) / lf)
-                    a0 = math.radians(ang)
-                    gx, gy = 150 * v * out3(z) * math.cos(a0 * .8), 90 * v * out3(z) * math.sin(a0) - 30 * z + dv * .25 * z
-                    ang += dv * z
-                    al *= (1 - z) ** .8
-                if al <= .02:
-                    continue
-                a0 = math.radians(ang)
-                cx, cy = root[0] + px_ + gx + math.cos(a0) * ln * .46, root[1] + py_ + gy + math.sin(a0) * ln * .46
-                ember = .40 + .60 * swell + .13 * math.sin(i * 1.9 + t * 5)
-                base = (SOOT if row < 2 else ASH * .7) * (1 - out) + CREAM * .9 * out
-                sh = singe(base, ember * (1 - out) + 1.5 * out + 1.3 * flash, out)
-                feather(L, cx, cy, ln, a0, sh, al, .95)
-                feather(L, -cx, cy, ln, math.pi - a0, sh, al, .95, flip=True)
-        h = out3(clamp((t - .50) / .35)) * (1 - smooth(clamp(q / .22)) if q > 0 else 1)
+        if t < FREE + .72:
+            blend.lay(L, 'lucien-six', t, 1, .92 + .3 * flash, deep=.05 * (1 - out))
+        h, e = crowned(t)
         if h > .02:
-            halo(L, 0, -118, 25 * (.6 + .4 * h), t, h, .5 + .9 * swell + 1.5 * flash)
+            rr = np.hypot(L.X - HALO[0], L.Y - HALO[1])
+            L.add(heat(np.exp(-(rr / (HALO[2] * .9)) ** 4) * .05 * e * h, GRACE))
+            flare(L, HALO[0], HALO[1] - HALO[2], 40, .5 * e * h, GRACE, (0, math.pi / 2))
         for x, y, v, b, lf, s in mot:                                          # ash and embers
             z = (t - b) / lf
             if 0 < z < 1:
@@ -98,33 +116,9 @@ def wings(ts, px=1.25):
         yield L
 
 
-def singe(base, e, light):
-    """a black feather with fire in its edge; light 0..1 turns it into a white one"""
-    def f(n, X, Y, s):
-        up = np.clip(n[..., 2] * .8 + .30, 0, 1)
-        lam = np.clip(n[..., 0] * -.35 + n[..., 2] * .6 + .1, 0, 1)
-        c = base * (.55 + 1.3 * up)[..., None] + CRIM * (lam ** 3 * .30 * (1 - light))[..., None] + PALE * (lam ** 5 * (.10 + .6 * light))[..., None]
-        fire = np.clip(-n[..., 2] * .9 + np.abs(n[..., 0]) * .5 - .05, 0, 1) ** 1.6 * (.35 + 1.1 * sample('ridge', X / 60, Y / 60, 6))
-        return c.astype(np.float32), heat((fire * 1.3 + s * .16 + lam ** 6 * .5 + light * .9) * e, GRACE)
-    return f
-
-
-def halo(L, x, y, r, t, a, e):
-    """a crown of iron thorns, seen from the front and a little below"""
-    k = np.linspace(0, TAU, 90)
-    pal = (INK, hexc('5a4038') * .9, GOLD * .9)
-    for ph in (0, math.pi):
-        rr = r + 1.6 * np.sin(k * 9 + ph + t * .6)
-        gore(L, np.stack([x + np.cos(k) * rr, y + np.sin(k) * rr], 1), np.full(90, 1.9 * a), 0, pal, GRACE, .8 + e, 3 + int(ph), 0)
-    for i in range(18):
-        an = TAU * i / 18 + t * .12
-        ln = (17 if i % 3 == 0 else 8.5) * a
-        d, q = np.array([math.cos(an), math.sin(an)]), np.array([-math.sin(an), math.cos(an)])
-        b = np.array([x, y]) + d * r
-        gore(L, np.stack([b + d * u * ln + q * u * u * 2.4 for u in np.linspace(0, 1, 7)]), np.linspace(2.3, .3, 7) * a, 0, pal, GRACE, .9 + e, i, 0)
-    rr = np.hypot(L.X - x, L.Y - y)
-    L.add(heat((np.exp(-((rr - r + 4.5) / .8) ** 2) * .8 + np.exp(-(rr / (r * .9)) ** 4) * .05) * e * a, GRACE))
-    flare(L, x, y - r, 40, .5 * e * a, GRACE, (0, math.pi / 2))
+def white(L, x, y, ln, an, turn, alpha):
+    """one white feather, its middle at (x, y); turn = phase of its roll"""
+    blend.put(L, 'lucien-quill', int(turn / TAU * 12) % 12, x, y, ln / 44, an, alpha, 1.1)
 
 
 def dawn(ts, px=2.0):
@@ -175,7 +169,7 @@ def wave(ts, px=1.25):
             al = c * clamp(t / .08)
             if al > .03:
                 an = math.atan2(math.sin(a) * fl, math.cos(a)) + .85 + math.radians(tilt) * math.sin(ph + t * 4)
-                feather(L, x, y, ln, an, quill(CREAM * .85, PALE, DAWN, (0, 0), 260, 1.2, .8), al, .70 + .3 * abs(math.sin(ph + t * 5)))
+                white(L, x, y, ln * 1.1, an, ph + t * 5, al)
         yield L
 
 
@@ -191,7 +185,7 @@ def blessing(ts, px=2.0):
         x, y = 15 * math.sin(u * 5.2 + .6) * (1 - u * .6), -138 + 92 * smooth(u)
         L.add((np.exp(-((L.X / 30) ** 2 + ((L.Y + 46) / 40) ** 2)) * (.10 * a + .5 * hit))[..., None] * GOLD)
         if a > .02:
-            feather(L, x, y, 46, math.radians(100) + .8 * math.cos(u * 5.2 + .6) * (1 - u * .5), quill(CREAM, PALE, DAWN, (x, y - 20), 60, 1.5), a, .55 + .45 * abs(math.cos(u * 6)))
+            white(L, x, y, 50, math.radians(100) + .8 * math.cos(u * 5.2 + .6) * (1 - u * .5), u * 6, a)
             L.add(heat(np.exp(-(((L.X - x) / 9) ** 2 + ((L.Y - y) / 22) ** 2)) * .30 * a, DAWN))
         rays(L, 0, -46, 74, .8 * hit, t, DAWN, 3, inner=.2)
         flare(L, 0, -46, 80, 1.3 * hit, DAWN, (0, math.pi / 2))

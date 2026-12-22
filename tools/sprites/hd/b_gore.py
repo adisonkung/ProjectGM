@@ -1,5 +1,7 @@
-"""Draeven's blood: the streams that climb to his blade, the clawed hand it makes, single drops, and the crown of black iron it stands in."""
+"""Draeven's blood: the streams that climb to his blade, the clawed hand it makes, single drops, and the crown of black iron it stands in; the five spears that
+wait round him and the spikes the ground answers with."""
 import math
+import random
 
 import bmesh
 import bpy
@@ -412,5 +414,132 @@ def crown(which, near):
     return f
 
 
+# ------------------------------------------------------------------ Blood Debt: five spears, and the ground's answer
+def lance(name, mat, seed=0, ribs=4, barbs=True):
+    """a spear of blood 1 unit long along +z, its middle at the origin: four edges wound about it, drawn out to a needle, dripping at the foot"""
+    n, m = 60, 48
+    U, A = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, math.tau, m, False), indexing='ij')
+    P = [(0, .03), (.05, .24), (.10, .36), (.16, .30), (.24, .20), (.31, .26), (.355, .62), (.40, .96), (.45, 1.0), (.58, .78), (.74, .46), (.88, .20), (1, .01)]
+    r = np.interp(U, *zip(*P)) * .084
+    tw = A - 1.9 * U + .25 * np.sin(U * 9 + seed)
+    edge = np.abs(np.cos(tw * ribs / 2)) ** 5
+    flat_ = np.clip((U - .31) / .08, 0, 1)
+    r = r * (1 + (.55 * edge - .22) * flat_ + .07 * np.sin(U * 22 + 3 * np.sin(A + seed)) * (1 - U) + .03 * np.sin(A * 3 + U * 40 + seed))
+    V = np.stack([np.cos(A) * r, np.sin(A) * r, U - .5], -1).reshape(-1, 3)
+    F = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)] + [tuple(range(m))[::-1]]
+    o = raw(name, V, F, mat, True)
+    parts = [o]
+    if barbs:
+        for i in range(3):                                                    # hooks that ran out of it and froze
+            a = i * math.tau / 3 + seed
+            c = S.crystal(f'{name}b{i}', .16, .017, mat, i + seed, .2, 5, .8, .003)
+            c.matrix_world = Matrix.Translation((math.cos(a) * .030, math.sin(a) * .030, -.13 + .015 * i)) @ Vector((math.cos(a) * .72, math.sin(a) * .72, .66)).to_track_quat('Z', 'Y').to_matrix().to_4x4()
+            parts.append(c)
+    return parts
+
+
+def lances(name, near):
+    def f(quick):
+        import draeven1 as V
+        px = S.scene(*V.BOX, quick, tilt=True, samples=24, bounces=4, px=2)
+        room_gore()
+        red = blood(scale=1.7, streak=.3)
+        L_ = [lance(f'l{i}', red, i) for i in range(5)]
+        put = [carry(p) for p in L_]
+        dr = [ball(f'd{i}', (0, 0, 0), 1.9, red, (1, 1, 1), 3) for i in range(5)]
+
+        def update(t):
+            Q = V.ring(t - V.LEAD, lambda i: V.raise_(i, t)) if name == 'lead' else V.ring(t)
+            for p, m, (x, y, z, ln, lean, turn, front, k) in zip(L_, put, Q):
+                m(Matrix.Translation((x, y, z / UP)) @ Matrix.Rotation(lean, 4, 'Y') @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Diagonal((ln * (.4 + .6 * k), ln * (.4 + .6 * k), ln, 1)))
+                for o in p:
+                    o.hide_render = k <= .02
+                    o.visible_camera = front == near
+                    o.color = (1, 1, 1, .42)
+            for o, (x, y, z, st, front, a) in zip(dr, V.drips(t - (V.LEAD if name == 'lead' else 0))):
+                o.hide_render = a <= .02 or (name == 'lead' and t < .62)
+                o.visible_camera = front == near
+                o.matrix_world = Matrix.Translation((x, y, z / UP)) @ Matrix.Diagonal((a / st ** .5, a / st ** .5, a * st, 1))
+                o.color = (1, 1, 1, .5)
+        ts, im = S.run(V.JOBS[f'draeven-s1-{name}']['ts'], update, quick)
+        return ts, px, im
+    return f
+
+
+def thorn(name, mat, seed):
+    """a spike of blood torn up out of the ground, 1 tall along +z: it bends, it is ribbed, the ground hangs from its foot"""
+    rnd = random.Random(seed)
+    n, m = 44, 30
+    U, A = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, math.tau, m, False), indexing='ij')
+    r = (1 - U) ** .82 * .105 + .002 + .06 * np.exp(-U / .035)
+    k = rnd.choice((3, 4, 5))
+    r = r * (1 + .30 * np.abs(np.cos(A * k / 2 + U * 2.6 + seed)) ** 4 + .12 * np.sin(U * 24 + 2 * np.sin(A * 2 + seed)) * (1 - U))
+    b, c = rnd.uniform(-.10, .10), rnd.uniform(.04, .12)
+    X, Y = c * np.sin(U * 2.6) + b * U ** 2, .05 * np.sin(U * 5 + seed)
+    V = np.stack([np.cos(A) * r + X, np.sin(A) * r + Y, U], -1).reshape(-1, 3)
+    F = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)]
+    parts = [raw(name, V, F, mat, True)]
+    for i in range(rnd.choice((1, 2, 3))):
+        a, z = rnd.uniform(0, math.tau), rnd.uniform(.18, .55)
+        q = S.crystal(f'{name}s{i}', rnd.uniform(.20, .36), .030, mat, i + seed, .15, 5, .9, .004)
+        q.matrix_world = Matrix.Translation((c * math.sin(z * 2.6), 0, z)) @ Vector((math.cos(a) * .7, math.sin(a) * .7, .8)).to_track_quat('Z', 'Y').to_matrix().to_4x4()
+        parts.append(q)
+    return parts
+
+
+def spikes(near):
+    def f(quick):
+        import draeven1 as V
+        px = S.scene(*V.BURST, quick, tilt=True, samples=20, bounces=4, px=2)
+        room_gore()
+        hold_floor()
+        red = blood(scale=1.6, streak=.5)
+        T_ = [thorn(f't{i}', red, i) for i in range(len(V.SPIKES))]
+        put = [carry(p) for p in T_]
+        W = [lance(f'l{i}', red, i) for i in range(5)]
+        putw = [carry(p) for p in W]
+        rnd = random.Random(3)
+        fly = [(ball(f'b{i}', (0, 0, 0), 1, red, (1, 1, 1), 3), rnd.uniform(0, math.tau), rnd.uniform(20, 80), rnd.uniform(60, 190), rnd.uniform(110, 300), rnd.uniform(1.0, 2.8), rnd.uniform(0, .04)) for i in range(46)]
+        lamp = B.light('POINT', (0, 0, 12), hexc('ff3838'), 0, 12)
+
+        def update(t):
+            for p, m, (a, r, h, w, b) in zip(T_, put, V.SPIKES):
+                g = V.growth(b, t)
+                z = math.sin(a)
+                lean = .50 if r > 36 else .22
+                M = Matrix.Translation((math.cos(a) * r, -z * r, -2)) @ Matrix.Rotation(-a, 4, 'Z') @ Matrix.Rotation(lean, 4, 'Y')
+                m(M @ Matrix.Diagonal((w * 9.5 * (.4 + .6 * g), w * 9.5 * (.4 + .6 * g), max(h * 1.14 * g, .01), 1)))
+                for o in p:
+                    o.hide_render = g <= .03
+                    o.visible_camera = (z > .12) == near
+                    o.color = (1, 1, 1, .36 + 1.2 * math.exp(-((t - .17) / .05) ** 2))
+            Q = list(V.falling(t))
+            for i, (p, m) in enumerate(zip(W, putw)):
+                for o in p:
+                    o.hide_render = not Q
+                    if Q:
+                        o.visible_camera = Q[i][5] == near
+                        o.color = (1, 1, 1, .6)
+                if Q:
+                    x, y, z, tip, turn, _ = Q[i]
+                    m(Matrix.Translation((x, y, z / UP)) @ Matrix.Rotation(tip, 4, 'Y') @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Scale(60, 4))
+            for o, a, r, out, up, s, b in fly:                                # what it throws up
+                q = t - .125 - b
+                z = up * q - 430 * q * q
+                o.hide_render = q <= 0 or z < 0
+                o.visible_camera = (math.sin(a) > .12) == near
+                vz = up - 860 * q
+                D = Vector((math.cos(a) * out, -math.sin(a) * out, vz))
+                k = 1 + min(D.length, 300) / 190
+                o.matrix_world = Matrix.Translation((math.cos(a) * (r + out * q), -math.sin(a) * (r + out * q), z)) @ D.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((s / k ** .5, s / k ** .5, s * k, 1))
+                o.color = (1, 1, 1, .6)
+            lamp.data.energy = 6e4 * math.exp(-((t - .16) / .07) ** 2) + 5e3
+        ts, im = S.run(V.JOBS['draeven-s1-reprisal']['ts'], update, quick)
+        return ts, px, im
+    return f
+
+
 SCENES = {'draeven-hand': hand, 'draeven-well-far': well(False), 'draeven-well-near': well(True), 'draeven-drop': drop,
-          'draeven-crown-far': crown('domain', False), 'draeven-crown-near': crown('domain', True), 'draeven-oath-far': crown('oath', False), 'draeven-oath-near': crown('oath', True)}
+          'draeven-crown-far': crown('domain', False), 'draeven-crown-near': crown('domain', True), 'draeven-oath-far': crown('oath', False), 'draeven-oath-near': crown('oath', True),
+          'draeven-lead-far': lances('lead', False), 'draeven-lead-near': lances('lead', True), 'draeven-debt-far': lances('debt', False), 'draeven-debt-near': lances('debt', True),
+          'draeven-spikes-far': spikes(False), 'draeven-spikes-near': spikes(True)}

@@ -222,7 +222,7 @@ def knight():
     c = Clay()
     c.add(BOX, (0, 0, 7), (38, 26, 7), STEEL, r=1.5).add(BOX, (0, 0, 17), (33, 22, 5), STEEL, r=1.5)
     c.limb([(13, 0, 22), (13, -1, 56), (11, 0, 90)], (9, 10, 12), STEEL, 2, True)
-    c.add(ELL, (14, -9, 25), (9, 14, 6), STEEL, 2, mirror=True).add(ELL, (13, -10, 58), (8, 6, 9), STEEL, 1.5, mirror=True)
+    c.add(ELL, (14, -9, 25), (9, 14, 6), STEEL, 2, mirror=True).add(ELL, (13, -6, 58), (8, 6, 9), STEEL, 1.5, mirror=True)
     for i in range(7):                                                        # surcoat in folds
         x = (i - 3) * 6.6
         c.limb([(x * .8, -9 + abs(x) * .15, 98), (x * 1.0, -13 + abs(x) * .2, 70), (x * 1.18, -12 + abs(x) * .22, 42)], (4.6, 5.0, 4.4), CLOTH, 3)

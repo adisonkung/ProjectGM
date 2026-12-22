@@ -1,42 +1,54 @@
 """Yue Zheng Ultimate Mountain Seal Bastion — the guardian of the mountain gate gets up out of the fire behind him: a general in red
-plate and gold as tall as a tower. He lifts his tiger shield as Yue Zheng lifts his, and plants it with him."""
+plate and gold as tall as a tower. He lifts his tiger shield as Yue Zheng lifts his, and plants it with him. He is sculpted in colossus.py
+and cast in b_guard.py."""
 import math
 import random
 
 import numpy as np
 
+import blend
 import kit
-from kit import TAU, Debris, Fluid, Sim, Spray, clamp, cracks, fire, flare, heat, hexc, out3, prog, rays, rocks, sample, shock, smoke, smooth, sparks, sstep
-from sketch import lit, statue
+from kit import TAU, Debris, Fluid, Sim, Spray, clamp, cracks, fire, flare, heat, out3, prog, rays, rocks, sample, shock, smoke, smooth, sparks, sstep
 from yuezheng import COAL, CRIM, FIRE, FLAME, GOLD, RED
 
 F = 1 / 30
 SLAM = (.965, 1.05)                                                          # the shield comes down while he slams his; contact = the end of gather
 BACK, SIZE = -12, .84                                                        # he stands this far behind the hero's feet; atlas px per unit of the sculpture
-ARMOUR = {1: (hexc('e0a33c') * .80, .9), 2: (hexc('b3180f') * .80, .55), 3: (hexc('2a1016'), .1), 4: (hexc('2c2a32'), .5), 5: (hexc('ffdf8a'), 0),
-          6: (hexc('c4140f') * .8, .15), 7: (hexc('f0b64a') * .85, .95), 8: (hexc('9aa0ac'), .8), 9: (hexc('4a2a20'), .3)}
+BOX = {'gather': (330, 340, 165, 288), 'bastion': (440, 340, 220, 266)}
 
 
 class HD(kit.HD):
     burn = (.18, .09, .03)
 
 
-def general(L, t, y, lift, e, glow, gone=0.0, ground=None):
-    """lift 0..1 = the shield; y = how far he still is in the ground; e = the fire at his feet; glow = his eyes"""
-    fig = lit('general', int(round(clamp(lift) * 5)), ARMOUR, lames=1.0)
-    top = BACK - 285 * SIZE
+def stand(job, t):
+    """how far he still is in the ground, how high he holds the shield, the fire at his feet, the light in his eyes: shared with the Blender scene"""
+    if job == 'gather':
+        up = out3(clamp((t - .10) / .58))
+        fall = clamp((t - SLAM[0]) / (SLAM[1] - SLAM[0])) ** 1.6
+        lift = smooth(clamp((t - .40) / .40)) * (1 - fall)
+        return 215 * (1 - up) - 6 * lift + 4 * fall, lift, 1.15, 1.7 * smooth(prog(t, .58, .72)) + .9 * math.exp(-((t - .72) / .06) ** 2)
+    hit = math.exp(-(t / .055) ** 2)
+    return 4 * math.exp(-t * 6) + 2.4 * math.exp(-t * 12) * math.sin(t * 80), 0.0, 1.1 + 1.6 * math.exp(-t * 7), 1.6 + 2 * hit
 
-    def mask(X, Y):
-        m = np.ones_like(X)
-        if ground is not None:
-            m = m * np.clip((ground - Y) * .5, 0, 1)
-        low = (BACK + y - Y) / SIZE                                           # his robe is smoke below the knees, beside the shield
-        m = m * np.maximum(sstep(8, 52, low + 26 * (sample('cloud', X / 90, Y / 70 + t * .5, 4) - .5)), (np.abs(X) < 43) * (lift < .15) * 1.0)
-        if gone > 0:
-            n = sample('fine', X / 90, Y / 90, 5) * .62 + .38 * np.clip((Y - top) / (BACK - top), 0, 1)
-            m = m * sstep(gone * 1.25 - .14, gone * 1.25 + .05, n)
-        return m
-    statue(L, fig, 0, BACK + y, SIZE, FLAME, .95, FIRE * (1.1 * e), glow, .30 + .5 * max(0, e - 1) + 1.1 * gone, 1, mask)
+
+def general(L, job, t, gone=0.0, ground=None):
+    y, lift, _, _ = stand(job, t)
+    X, Y = L.X, L.Y
+    top = BACK - 285 * SIZE
+    m = np.ones_like(X)
+    if ground is not None:
+        m = m * np.clip((ground - Y) * .5, 0, 1)
+    low = (BACK + y - Y) / SIZE                                               # his robe is smoke below the knees, beside the shield
+    m = m * np.maximum(sstep(-2, 32, low + 26 * (sample('cloud', X / 90, Y / 70 + t * .5, 4) - .5)), (np.abs(X) < 43) * (lift < .15) * 1.0)
+    edge = 0
+    if gone > 0:
+        n = sample('fine', X / 90, Y / 90, 5) * .62 + .38 * np.clip((Y - top) / (BACK - top), 0, 1)
+        k = sstep(gone * 1.25 - .14, gone * 1.25 + .05, n)
+        m, edge = m * k, np.exp(-((k - .45) / .24) ** 2) * (1 - gone)
+    blend.lay(L, f'yuezheng-guard-{job}', t, 1, .78, mask=m.astype(np.float32), deep=.16)
+    if gone > 0:                                                              # he burns away along the hem
+        L.add(heat(edge * np.clip(L.a, 0, 1) * 1.2, FLAME))
 
 
 def ring_feed(r, a, b, amp, seed=2):
@@ -61,7 +73,7 @@ def embers(B, L, t, mot):
 
 def gather(ts, px=1.25):
     """origin = his feet, t = 0 when he lifts the shield; the big shield touches the ground at the end"""
-    w, h, ox, oy = 330, 340, 165, 288
+    w, h, ox, oy = BOX['gather']
     r = random.Random(4)
     mot = [(r.uniform(0, TAU), r.uniform(40, 112), r.uniform(60, 210), r.uniform(0, .8), r.uniform(.35, .7), r.uniform(.8, 1.7)) for _ in range(90)]
     feed = ring_feed(92, .03, 1.2, .70)
@@ -78,13 +90,11 @@ def gather(ts, px=1.25):
         B.add((np.exp(-((B.X / 118) ** 2 + (B.Y / 44) ** 2)) * .34 * clamp(t / .25))[..., None] * RED)
         cracks(B, 0, BACK, 118, out3(clamp((t - .02) / .4)), .5 + .5 * math.exp(-((t - .3) / .2) ** 2), FLAME, 6, 11, .36)
         up = out3(clamp((t - .10) / .58))
-        fall = clamp((t - SLAM[0]) / (SLAM[1] - SLAM[0])) ** 1.6
-        lift = smooth(clamp((t - .40) / .40)) * (1 - fall)
-        y = 215 * (1 - up) - 6 * lift + 4 * fall
+        y = stand('gather', t)[0]
         B.add((np.exp(-((B.X / 96) ** 2 + ((B.Y - y + 110) / 110) ** 2)) * (.16 * up + .16 * math.exp(-((t - .72) / .12) ** 2)))[..., None] * FIRE)
         rays(B, 0, y - 176, 170, .42 * math.exp(-((t - .72) / .10) ** 2), t, FLAME, 5, inner=.35)
         if t > .10:
-            general(B, t, y, lift, 1.15, 1.7 * smooth(prog(t, .58, .72)) + .9 * math.exp(-((t - .72) / .06) ** 2), ground=BACK + 6)
+            general(B, 'gather', t, ground=BACK + 6)
         k = math.exp(-((t - .72) / .05) ** 2)
         for s in (-1, 1):
             flare(B, s * 6 * SIZE, BACK + y - 207 * SIZE, 60, .9 * k, FLAME, (0,))
@@ -96,7 +106,7 @@ def gather(ts, px=1.25):
 
 def bastion(ts, px=1.25):
     """origin = his feet, t = 0 when both shields land"""
-    w, h, ox, oy = 440, 340, 220, 266
+    w, h, ox, oy = BOX['bastion']
     db = Debris(40, 5, (110, 380), (2.4, 8), spread=110, grav=520)
     sp = Spray(220, 6, (110, 520), (.2, .6), a=(-math.pi, .05), born=(0, .04), grav=360, flat=.9, spread=(60, 8))
     feed = ring_feed(140, -.01, .46, 1.15, 3)
@@ -123,9 +133,8 @@ def bastion(ts, px=1.25):
                 shock(B, 0, BACK + 8, 60 + 140 * out3(z), 24 * (1 - z) + 2, 2.0 * k * (1 - z) ** 1.2, t, FLAME, .36, 3)
         rays(B, 0, -60, 220, .85 * hit, t, FLAME, 6, inner=.3)
         smoke(B, fl, COAL * 1.4, CRIM * .7, .5, 1, np.clip(.5 - B.Y / 8, 0, 1))
-        jolt = 2.4 * math.exp(-t * 12) * math.sin(t * 80)
         if gone < 1:
-            general(B, t, 4 * math.exp(-t * 6) + jolt, 0, 1.1 + 1.6 * math.exp(-t * 7), 1.6 + 2 * hit, gone)
+            general(B, 'bastion', t, gone)
         k = math.exp(-((t - .05) / .09) ** 2)                                  # the tiger on the shield roars
         B.add(heat(np.exp(-(((B.X) / 30) ** 2 + ((B.Y - BACK + 84 * SIZE) / 26) ** 2)) * .55 * k, FLAME))
         fire(B, fl, FLAME, .80, t, 1.6, side=np.clip(.5 - (B.Y + 20) / 8, 0, 1), body=COAL)

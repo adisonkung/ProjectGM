@@ -1,11 +1,12 @@
 """Vaelric S2 Hollow Requiem — he does not cut the enemies, he cuts the place they stand in. The first two cuts leave tears in the air
 with a red night behind them, and the air round them cracks like glass; the third breaks the whole pane. For a breath one looks through
-the hole, then it shuts on itself."""
+the hole, then it shuts on itself. The plates are glass, ray-traced in b_glass.py."""
 import math
 import random
 
 import numpy as np
 
+import blend
 import kit
 from kit import TAU, Spray, blade, clamp, flare, heat, hexc, out3, prog, rays, sample, smooth, sparks, sstep
 from sketch import lines, pane
@@ -149,44 +150,29 @@ def cracks_(L, t, hot):
         lines(L, sl, it, GLASS, 1.15)
 
 
-def shard(L, p, c, turn, th, ax, alpha, t, seed):
-    """one plate of broken air: turn = in the picture, th = how far it has rolled about the axis ax"""
-    u = np.array([math.cos(ax), math.sin(ax)])
-    n = np.array([-u[1], u[0]])
-    k = math.cos(th)
-    q = np.outer(p @ u, u) + np.outer((p @ n) * k, n)
-    s, o = math.sin(turn), math.cos(turn)
-    q = q @ np.array([[o, s], [-s, o]]) + c
-    if abs(k) < .06:
-        return
-    th_ = np.array([.8, 1.0]) * 2.4 * math.sin(th)                            # its thickness, seen from the side
-    sl, m = pane(L, q + th_)
-    if sl is None or min(m.shape) < 4:
-        return
-    L.c[sl] = L.c[sl] * (1 - .7 * m[..., None] * alpha) + (GORE * .8 + INK) * (.7 * m[..., None] * alpha)
-    L.a[sl] = L.a[sl] * (1 - .7 * m * alpha) + .7 * m * alpha
-    L.light[sl] *= 1 - .7 * m[..., None] * alpha
-    sl, m = pane(L, q)
-    if sl is None or min(m.shape) < 4:
-        return
-    X, Y = L.X[sl] - float(c[0]), L.Y[sl] - float(c[1])
-    face = abs(k)
-    glint = math.exp(-((th * 1.0 % math.pi - 1.0) / .20) ** 2)
-    band = np.exp(-(((X * .7 + Y + 14 * math.sin(th * 1.3 + seed)) / 6) ** 2)) + .5 * np.exp(-(((X * .7 + Y - 9 + 14 * math.sin(th * 1.3 + seed)) / 2) ** 2))
-    refl = sample('cloud', X / 90 + seed * .37 + th * .15, Y / 90, 3)
-    a = m * alpha * (.40 + .22 * refl)
-    L.c[sl] = L.c[sl] * (1 - a[..., None]) + (SILVER * (.10 + .24 * refl * face)[..., None] + CRIM * (.10 * (1 - refl))[..., None]) * a[..., None]
-    L.a[sl] = L.a[sl] * (1 - a) + a
-    L.light[sl] *= 1 - a[..., None]
-    L.light[sl] += heat(m * alpha * (band * (.22 + .5 * face) + glint * 1.0 + .05), GLASS)
-    it = []
-    for i in range(len(q)):
-        a_, b_ = q[i], q[(i + 1) % len(q)]
-        d = b_ - a_
-        g = (-d[1] * -.5 + d[0] * -.85) / (np.hypot(*d) + 1e-6)
-        it.append((*a_, *b_, .7, alpha * (.22 + .72 * clamp(g))))
-    lines(L, sl, it, GLASS, 1.1)
-    lines(L, sl, [(x0 + 1, y0 + 1, x1 + 1, y1 + 1, .8, e_ * .6) for x0, y0, x1, y1, _, e_ in it], REQ, .9)
+BOX = (400, 320, 200, 206)
+
+
+def shut(t):
+    return clamp((t - SHUT[0]) / (SHUT[1] - SHUT[0])) ** 1.7
+
+
+def plates(t):
+    """every piece of the pane at time t: (number, middle, size, turned in the picture, rolled about the axis ax, toward us, is it on our side, how much of it is left): shared with the Blender scene"""
+    q, close = t - CUTS[2], shut(t)
+    sq = np.array([1 - .35 * close, 1 - close])                               # it shuts like an eye
+    for i, ((p, c, far), (v, dx, dy, spin, roll, ax, front, lf)) in enumerate(zip(CELLS, FLY)):
+        d = (c - MID) / (np.hypot(*(c - MID)) + 1e-3)
+        if far > .74:                                                         # the frame keeps its teeth until it shuts
+            k = out3(clamp(q / .2))
+            if close < 1:
+                yield i, MID + (c - MID) * sq * (1.02 + .02 * math.sin(t * 7 + i)), .86 * (1 - .5 * close), .05 * spin * k, .45 * math.sin(i * 2.1 + t * 3) + .06 * roll * k, ax, 6 * math.sin(i), i % 3 == 0, 1 - smooth(prog(t, 1.02, 1.08))
+            continue
+        z = max(q, 0) / lf
+        if z >= 1:
+            continue
+        go = 1 - (1 - z) ** 2
+        yield i, c + d * 128 * v * go * np.array([1.0, .74]) + np.array([dx, dy]) * go + np.array([0, 118 * z * z]), (1 - .25 * z) * (1 + (.5 if front else -.2) * go), spin * go * .5, roll * go * .8 + .15, ax, (90 if front else -60) * go, front, min(1, (1 - z) * 2.6)
 
 
 def requiem(ts, px=1.5):
@@ -194,9 +180,9 @@ def requiem(ts, px=1.5):
     sp = [Spray(60 + 60 * (k == 2), 5 + k, (90, 420), (.15, .42), born=(b, b + .04), grav=220, flat=.8, spread=(50, 26)) for k, b in enumerate(CUTS)]
     dust = Spray(170, 9, (40, 300), (.25, .60), size=(.3, 1.1), born=(.5, .53), grav=150, flat=.8, spread=(96, 50), streak=.010)
     for t in ts:
-        B, L = HD(400, 320, 200, 206, px), HD(400, 320, 200, 206, px)
+        B, L = HD(*BOX, px), HD(*BOX, px)
         q = t - CUTS[2]
-        close = clamp((t - SHUT[0]) / (SHUT[1] - SHUT[0])) ** 1.7
+        close = shut(t)
         bang = math.exp(-(q / .05) ** 2) if q > -.03 else 0
         g = np.exp(-((B.X / 130) ** 2 + ((B.Y - 4) / 40) ** 2))
         B.add((g * (.10 + .5 * bang + .20 * (q > 0) * (1 - close)))[..., None] * CRIM)
@@ -208,7 +194,6 @@ def requiem(ts, px=1.5):
                     tear(L, k, t, w, 1 + 1.3 * math.exp(-z / .06))
             cracks_(L, t, .9 * smooth(prog(t, .44, .50)))
         else:
-            a = 1 - smooth(prog(t, 1.02, 1.08))
             sq = np.array([1 - .35 * close, 1 - close])                       # it shuts like an eye
             hole = MID + (HOLE - MID) * sq * (1 + .04 * math.sin(t * 9)) * (.72 + .28 * out3(clamp(q / .06)))
             if close < 1:
@@ -219,20 +204,9 @@ def requiem(ts, px=1.5):
                 night(B, full, t, 1.0 + 1.2 * bang + 1.2 * close)
                 it = [(*hole[i], *hole[(i + 1) % len(hole)], 1.3, .8) for i in range(len(hole))]
                 lines(B, np.s_[0:B.H, 0:B.W], it, REQ, 1.5 + 1.2 * close)
-            for i, ((p, c, far), (v, dx, dy, spin, roll, ax, front, lf)) in enumerate(zip(CELLS, FLY)):
-                C = L if front else B
-                d = (c - MID) / (np.hypot(*(c - MID)) + 1e-3)
-                if far > .74:                                                 # the frame keeps its teeth until it shuts
-                    if close < 1:
-                        c2 = MID + (c - MID) * sq * (1.02 + .02 * math.sin(t * 7 + i))
-                        shard(B if i % 3 else L, p * (.80 * (1 - .5 * close)), c2, .05 * spin * out3(clamp(q / .2)), .45 * math.sin(i * 2.1 + t * 3) + .06 * roll * out3(clamp(q / .2)), ax, .9 * a, t, i)
-                    continue
-                z = q / lf
-                if z >= 1:
-                    continue
-                go = 1 - (1 - z) ** 2
-                c2 = c + d * 128 * v * go * np.array([1.0, .74]) + np.array([dx, dy]) * go + np.array([0, 118 * z * z])
-                shard(C, p * (1 - .25 * z), c2, spin * go * .5, roll * go * .8 + .15, ax, min(1, (1 - z) * 2.6), t, i)
+            if t < SHUT[1] + .02:
+                blend.lay(B, 'vaelric-panes-far', t, 1, .95 + .8 * bang)
+                blend.lay(L, 'vaelric-panes-near', t, 1, .95 + .8 * bang)
             sparks(L, dust.at(t, *MID), GLASS, 2.2)
             k = math.exp(-((t - SHUT[1]) / .035) ** 2)                         # the last of it is a line
             blade(B, (MID[0] - 96, MID[1] + 4), (MID[0] + 96, MID[1] - 4), 5 * k + .2, 1.9 * k, t, REQ, 7)
