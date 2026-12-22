@@ -59,14 +59,14 @@ function thrust(seed = 7, slot: 'skill' | 'skill2' | 'ult' = 'skill', foeHp = 99
 describe('Bai Long v4 — data (sheet / clip events, motions only)', () => {
   const sheet = SHEETS[SPRITE];
 
-  it('painted atlas: 8 rows, bottom-anchored 240 × 230 cells, no pixelation; S1 river dragon, S2 wave and the baked ult VFX', () => {
+  it('painted atlas: 8 rows, bottom-anchored 240 × 230 cells, no pixelation; S1 river dragon, S2 moon and the baked ult VFX', () => {
     const a = sheet.anims;
     expect([a.idle!.frames, a.walk!.frames, a.hurt!.frames, a.attack!.frames, a.die!.frames]).toEqual([18, 16, 10, 14, 20]);
     expect(new Set(Object.values(a).map(x => x!.row)).size).toBe(8);
     expect([sheet.cols, sheet.rows, sheet.cellW, sheet.cellH]).toEqual([59, 8, 240, 230]);
     expect(sheet.pixelated).toBeFalsy();
     expect(fxNames(SPRITE, 'skill')).toEqual(['bl5-s1-dragon', 'bl5-s1-splash']);
-    expect(fxNames(SPRITE, 'skill2')).toEqual(['bailong-sweeping-moon', 'bailong-sweeping-moon-hit']);
+    expect(fxNames(SPRITE, 'skill2')).toEqual(['bl6-s2-moon', 'bl6-s2-cut']);
     const ult = fxNames(SPRITE, 'ult');
     expect(ult.length).toBe(10);
     // every ult layer plays from the cast, in order, ending before the clip + its slam burst

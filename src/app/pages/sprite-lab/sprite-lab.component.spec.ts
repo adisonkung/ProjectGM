@@ -93,21 +93,21 @@ describe('Sprite lab projectile area and status-owned Root review', () => {
     const lab = fixture.componentInstance;
     lab.play('ult');
     tick(701);
-    expect(lab.fx().filter(f => f.name === 'sw-ult-ascent').length).toBe(1);
+    expect(lab.fx().filter(f => f.name === 'sw6-ult-loose').length).toBe(1);
     expect(lab.log().filter(l => l.text === 'PROJECTILE_SPAWN').length).toBe(1);
     expect(lab.projectiles()).toEqual([]);
     tick(500);
-    expect(lab.fx().some(f => f.name === 'sw-ult-field-loop' && f.managed && f.loop)).toBeTrue();
-    expect(lab.fx().filter(f => f.name === 'sw-ult-rain' && f.loop).length).toBe(1);
+    expect(lab.fx().some(f => f.name === 'sw6-ult-meadow' && f.managed && f.loop)).toBeTrue();
+    expect(lab.fx().filter(f => f.name === 'sw6-ult-skyfall' && f.loop).length).toBe(1);
     expect(lab.floats()).toEqual([]);
     for (let i = 0; i < 5; i++) {
       tick(500);
-      expect(lab.fx().filter(f => f.name === 'sw-ult-rain').length).toBe(1);
+      expect(lab.fx().filter(f => f.name === 'sw6-ult-skyfall').length).toBe(1);
     }
     tick(600);
     expect(lab.log().filter(l => l.text.startsWith('FIELD_PULSED')).length).toBe(12);
-    expect(lab.fx().some(f => f.name === 'sw-ult-rain')).toBeFalse();
-    expect(lab.fx().some(f => f.name === 'sw-ult-field-loop')).toBeFalse();
+    expect(lab.fx().some(f => f.name === 'sw6-ult-skyfall')).toBeFalse();
+    expect(lab.fx().some(f => f.name === 'sw6-ult-meadow')).toBeFalse();
     tick(1000);
     expect(lab.fx()).toEqual([]);
     lab.reset(); tick(8000);
@@ -153,11 +153,11 @@ describe('Sprite lab engine-backed area/status review', () => {
     const lab = fixture.componentInstance;
     lab.play('skill2');
     tick(animTiming('hero-mirelle.png', 'skill2').hit * 1000 + 60);
-    const area = lab.fx().filter(f => f.name === 'mf-s2-main');
-    expect(area.length).toBe(1);
-    expect([area[0].r, area[0].c]).toEqual([1.5, 9.5]);
+    const area = lab.fx().filter(f => f.name.startsWith('mf5-s2-cage'));
+    expect(area.map(f => f.name)).toEqual(['mf5-s2-cage-back', 'mf5-s2-cage-front']);
+    for (const f of area) expect([f.r, f.c]).toEqual([1.5, 9.5]);
     expect(lab.floats().filter(f => f.kind === 'dmg').length).toBe(4);
-    const binds = lab.fx().filter(f => f.name === 'mf-s2-bind');
+    const binds = lab.fx().filter(f => f.name === 'mf5-s2-cuff');
     expect(binds.length).toBe(1);
     expect(binds[0].follow).toBe(2);
     expect(lab.units().find(u => u.id === 2)!.statuses!.map(b => b.id)).toContain('root');

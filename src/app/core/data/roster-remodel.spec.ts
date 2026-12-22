@@ -70,7 +70,7 @@ describe('Sylvara painted rework (2026-12-10) and provisional skill slots', () =
     expect(sh.projectile!.skill).toBe('sw5-s1-thorn');
     expect(sh.fx!.skill).toEqual(['sw5-s1-nock', 'sw5-s1-tree-back', 'sw5-s1-tree-front']);
     expect(sh.fx!.skill2).toEqual(['sy2-s2-aura', 'sy2-s2-release', 'sy3-s2-whip']);
-    expect(sh.fieldFx!.wave).toEqual(jasmine.objectContaining({ rain: 'sw-ult-rain', loop: true, impactPerPulse: 2 }));
+    expect(sh.fieldFx!.wave).toEqual(jasmine.objectContaining({ rain: 'sw6-ult-skyfall', loop: true, impactPerPulse: 2 }));
     expect(Object.keys(FX).filter(k => k.startsWith('sw-')).sort()).toEqual(['sw-basic-arrow', 'sw-s1-impact', 'sw-s1-projectile',
       'sw-s2-impact', 'sw-s2-projectile', 'sw-s2-root-loop', 'sw-s2-root-start',
       'sw-ult-ascent', 'sw-ult-charge', 'sw-ult-field-loop', 'sw-ult-field-start', 'sw-ult-impact', 'sw-ult-rain', 'sw-ult-residual']);
@@ -101,7 +101,7 @@ describe('Sylvara painted rework (2026-12-10) and provisional skill slots', () =
     expect(events.find(e => e.event === 'PROJECTILE_SPAWN')!.t).toBeCloseTo(0.7, 8);
     expect(animTiming('hero-sylvara.png', 'ult').hit).toBeCloseTo(1.2, 3);
     expect(animTiming('hero-sylvara.png', 'ult').total).toBeCloseTo(1.4, 3);
-    expect(fxFor('hero-sylvara.png', 'ult', { on: 'event', event: 'PROJECTILE_SPAWN' })).toEqual(['sw-ult-ascent']);
+    expect(fxFor('hero-sylvara.png', 'ult', { on: 'event', event: 'PROJECTILE_SPAWN' })).toEqual(['sw6-ult-loose']);
     expect(fxFor('hero-sylvara.png', 'ult', { on: 'impact' })).toEqual([]);
     expect(SHEETS['hero-sylvara.png'].projectile!.ult).toBeUndefined();
     expect(SYLVARA_PRODUCTION.clips.ult.finalSync).toBe('AWAITING_REVIEW');
@@ -228,16 +228,16 @@ describe('Mo Ye (3★ Assassin, base sheet)', () => {
   const ms = (anim: 'skill' | 'skill2' | 'ult', e: string) =>
     animEvents('hero-moye.png', anim).filter(x => x.event === e).map(x => Math.round(x.t * 1000));
 
-  it('S1 Orchid Sever (rework): two thrusts, hits 200 / 450 ms, 0.76 s, crossing cuts on the target', () => {
+  it('S1 Orchid Sever (rework): two thrusts, hits 200 / 450 ms, 0.76 s, an orchid that opens and is cut in two', () => {
     expect(clipClock(SHEETS['hero-moye.png'].anims.skill!).total).toBeCloseTo(0.762, 2);
     expect(ms('skill', 'DAMAGE')).toEqual([200, 450]);
     expect(ms('skill', 'STRIKE_START')).toEqual([150, 415]);
     expect(kitOf('moye', 'assassin').skill.repeat!.count).toBe(2);
-    expect(fxFor('hero-moye.png', 'skill', { on: 'impact', hit: 0 }).sort()).toEqual(['my-s1-impact1', 'my-s1-main']);
-    expect(fxFor('hero-moye.png', 'skill', { on: 'impact', hit: 1 })).toEqual(['my-s1-impact2']);
-    // The second sweep starts 15 frames after the first and meets the second thrust.
-    expect(Math.round(15 * FX['my-s1-main'].frameMs)).toBe(ms('skill', 'DAMAGE')[1] - ms('skill', 'DAMAGE')[0]);
-    expect(['my-s1-main', 'my-s1-impact1', 'my-s1-impact2'].every(k => FX[k].at === 'target')).toBeTrue();
+    expect(fxFor('hero-moye.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['my5-s1-orchid']);
+    expect(fxFor('hero-moye.png', 'skill', { on: 'impact', hit: 1 })).toEqual([]);
+    // one strip on the target: the flower opens on the first hit and is cut in two on its tenth frame, the second hit
+    expect(10 * FX['my5-s1-orchid'].frameMs).toBeCloseTo(ms('skill', 'DAMAGE')[1] - ms('skill', 'DAMAGE')[0], 6);
+    expect(FX['my5-s1-orchid'].at).toBe('target');
   });
 
   it('S2 Phantom Step (rework): vanish in the crouch · blink · reappear · lunge damage 601 ms, opacity runtime', () => {

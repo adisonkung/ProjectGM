@@ -39,7 +39,7 @@ describe('ground-placed skill FX stay on the logical lane', () => {
 
   it('classifies floor marks and body impacts', () => {
     expect(fxGround('mo-ult-burst')).toBeTrue();     // under layer, not riding a unit
-    expect(fxGround('mf-s2-main')).toBeTrue();       // groundArea
+    expect(fxGround('mf5-s2-seal')).toBeTrue();       // groundArea
     expect(fxGround('kl-ult-xwave')).toBeTrue();     // explicit area wave
     expect(fxGround('kl3-s1-sunder')).toBeFalse();    // a hit on the body
     expect(fxGround('el-s2-main')).toBeFalse();      // attached: rides its ally

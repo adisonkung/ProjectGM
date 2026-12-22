@@ -262,14 +262,14 @@ describe('BattleComponent', () => {
     // The original target moved and died during the cast. Engine AoE uses its captured cast-start cell.
     target.pos = { r: 2, c: 12 }; target.alive = false;
     host.handleEvents([{ type: 'animEvent', src: caster.id, kind: 'skill2', event: 'VFX_SPAWN', name: 'GLASSBIND_VFX' }]);
-    const main = component.fx().find(f => f.name === 'mf-s2-main')!;
+    const main = component.fx().find(f => f.name === 'mf5-s2-cage-front')!;
     expect(main.r).toBe(1.5);
     expect(main.c).toBe(9.5 + engine.formation.originPosition - engine.cameraX);
     host.handleEvents([{ type: 'immune', src: caster.id, dst: target.id, skill: 'Root' }]);
-    expect(component.fx().some(f => f.name === 'mf-s2-bind')).toBeFalse();
+    expect(component.fx().some(f => f.name === 'mf5-s2-cuff')).toBeFalse();
     target.alive = true;
     host.handleEvents([{ type: 'buff', src: caster.id, dst: target.id, buff: 'root', name: 'Root', refreshed: false }]);
-    expect(component.fx().filter(f => f.name === 'mf-s2-bind').length).toBe(1);
+    expect(component.fx().filter(f => f.name === 'mf5-s2-cuff').length).toBe(1);
     tick(2000);
     component.ngOnDestroy();
     discardPeriodicTasks();

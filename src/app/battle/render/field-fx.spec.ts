@@ -70,25 +70,26 @@ describe('generic field visual lifecycle', () => {
     s.player.hold(3, 999);
     s.player.advance(3.1);
     for (const id of shown) expect(s.shown.has(id)).toBeTrue();
-    expect(s.spawned.filter(n => n === 'sw-ult-rain').length).toBe(1);
+    expect(s.spawned.filter(n => n === 'sw6-ult-skyfall').length).toBe(1);
   });
 
   it('plays one looping rain shower for the whole field and rotates two impacts per authoritative pulse', () => {
     const s = scene();
     const field: FieldLifecycleEvent = { ...start, area: 'RECT_3X2', duration: 3, interval: 0.25 };
     s.player.handle(field, 'hero-sylvara.png', 16, 0);
-    expect([...s.shown.values()].filter(f => f.name === 'sw-ult-rain')).toEqual([{ name: 'sw-ult-rain', loop: true }]);
+    expect([...s.shown.values()].filter(f => f.name === 'sw6-ult-skyfall')).toEqual([{ name: 'sw6-ult-skyfall', loop: true }]);
     for (let index = 0; index < 12; index++) {
       s.player.advance(index * 0.25 + 0.2);
       const pulse: FieldLifecycleEvent = { ...field, type: 'FIELD_PULSED', index };
       s.player.handle(pulse, undefined, 999, (index + 1) * 0.25);
       s.player.handle(pulse, undefined, 999, (index + 1) * 0.25);
     }
-    expect(s.spawned.filter(n => n === 'sw-ult-rain').length).toBe(1);
-    expect(s.spawned.filter(n => n === 'sw-ult-impact').length).toBe(24);
+    expect(s.spawned.filter(n => n === 'sw6-ult-skyfall').length).toBe(1);
+    expect(s.spawned.filter(n => n === 'sw6-ult-strike').length).toBe(24);
     s.player.handle({ ...field, type: 'FIELD_ENDED', reason: 'EXPIRED' }, undefined, 999, 3);
-    expect([...s.shown.values()].some(f => f.name === 'sw-ult-rain')).toBeFalse();
-    expect(s.spawned.filter(n => n === 'sw-ult-residual').length).toBe(1);
+    expect([...s.shown.values()].some(f => f.name === 'sw6-ult-skyfall')).toBeFalse();
+    // the ring and the crown above it open and close together (`FxDef.pair`)
+    for (const n of ['sw6-ult-meadow-in', 'sw6-ult-open', 'sw6-ult-meadow-out', 'sw6-ult-close']) expect(s.spawned.filter(x => x === n).length).withContext(n).toBe(1);
     const positions = [...s.player.positions(20).values()];
     expect(positions).toContain({ r: 1.5, c: 5 }); // residual on the field centre, fixed world cell
     s.player.advance(7);
@@ -101,13 +102,13 @@ describe('generic field visual lifecycle', () => {
       const field: FieldLifecycleEvent = { ...start, area: 'RECT_3X2', duration: 3, interval: 0.25 };
       s.player.handle(field, 'hero-sylvara.png', 0, 0);
       s.player.advance(0.1);
-      expect(s.spawned).toContain('sw-ult-rain');
+      expect(s.spawned).toContain('sw6-ult-skyfall');
       s.player.handle({ ...field, type: 'FIELD_ENDED', reason }, undefined, 0, 0.2);
       s.player.advance(20);
       expect(s.shown.size).toBe(0);
-      expect(s.spawned.filter(n => n === 'sw-ult-rain').length).toBe(1);
-      expect(s.spawned).not.toContain('sw-ult-impact');
-      expect(s.spawned).not.toContain('sw-ult-residual');
+      expect(s.spawned.filter(n => n === 'sw6-ult-skyfall').length).toBe(1);
+      expect(s.spawned).not.toContain('sw6-ult-strike');
+      expect(s.spawned).not.toContain('sw6-ult-close');
     }
   });
 

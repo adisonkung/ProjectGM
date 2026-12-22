@@ -1,9 +1,17 @@
-// The Blender effects of 2026-12-22 (round 3, or SET=round4) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
-// VFX_URL=http://127.0.0.1:4210 [SET=round4] node tools/dev/vfx-round3-battle.cjs <out dir>
+// The Blender effects of 2026-12-22 (round 3, or SET=round4 / round5) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
+// VFX_URL=http://127.0.0.1:4210 [SET=round4|round5] node tools/dev/vfx-round3-battle.cjs <out dir>
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4200';
-const TEAMS = process.env.SET === 'round4' ? {
+const TEAMS = process.env.SET === 'round5' ? {
+  a: { ids: ['aren', 'moye', 'vaelric', 'sylvara', 'lysa'], want: ['ar6-s1-sun', 'ar6-s1-cut', 'my5-s1-orchid', 'vn5-s1-mirror', 'sw6-ult-loose', 'sw6-ult-meadow-in', 'sw6-ult-open', 'sw6-ult-meadow', 'sw6-ult-skyfall', 'sw6-ult-strike',
+    'sw6-ult-meadow-out', 'sw6-ult-close', 'ly6-s1-staff', 'ly6-s1-laurel-back', 'ly6-s1-laurel-front'],
+    shot: ['ar6-s1-sun', 'my5-s1-orchid', 'vn5-s1-mirror', 'sw6-ult-strike', 'ly6-s1-laurel-front'],
+    order: [['sylvara', 'ult', 'sw6-ult-loose'], ['vaelric', 'skill', 'vn5-s1-mirror']] },
+  b: { ids: ['yuezheng', 'bailong', 'mirelle', 'nyra', 'elira'], want: ['bl6-s2-moon', 'bl6-s2-cut', 'mf5-s2-seal', 'mf5-s2-cage-back', 'mf5-s2-cage-front', 'mf5-s2-cuff', 'ny6-ult-gate', 'ny6-ult-fall', 'ny6-ult-crash-back', 'ny6-ult-crash-front'],
+    shot: ['bl6-s2-moon', 'mf5-s2-cage-front', 'ny6-ult-fall', 'ny6-ult-crash-front'],
+    order: [['nyra', 'ult', 'ny6-ult-fall'], ['mirelle', 'skill2', 'mf5-s2-cuff']] },
+} : process.env.SET === 'round4' ? {
   a: { ids: ['han', 'aren', 'sylas', 'mordrienne', 'lysa'], want: ['hn5-s2-bell-back', 'hn5-s2-bell-front', 'ar5-s2-swords', 'ar5-s2-flash', 'ar5-s2-aura', 'ar5-s2-aura-back', 'sy5-s1-eclipse', 'bolt:sy5-s1-moonbolt', 'sy5-s1-brand',
     'sy5-s1-mark-in', 'sy5-s1-mark', 'mo5-s1-gather', 'bolt:mo5-s1-skull', 'mo5-s1-brand', 'mo5-s1-mark-in', 'mo5-s1-mark', 'ly5-s2-spark', 'ly5-s2-rose-back', 'ly5-s2-rose-front', 'ly5-s2-halo'],
     shot: ['hn5-s2-bell-front', 'ar5-s2-swords', 'ar5-s2-aura', 'sy5-s1-brand', 'mo5-s1-brand', 'ly5-s2-rose-back'] },
@@ -19,7 +27,7 @@ const TEAMS = process.env.SET === 'round4' ? {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
   const run = async (key, floor, render) => {
-    const { ids, want, shot } = TEAMS[key];
+    const { ids, want, shot, order = [] } = TEAMS[key];   // order: what the player asks for until its layer has been seen (gauge and cooldown filled)
     const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -46,15 +54,22 @@ const TEAMS = process.env.SET === 'round4' ? {
     const seen = {}, shots = new Set();
     const end = Date.now() + 55000;
     while (Date.now() < end && !(want.every(n => seen[n]) && shot.every(n => shots.has(n)))) {
-      const s = await page.evaluate(([others, revive]) => {
+      const s = await page.evaluate(([others, revive, order]) => {
         const c = ng.getComponent(document.querySelector('app-battle')), units = c.engine.units;
         const lysa = units.find(u => u.heroId === 'lysa' && u.alive), raven = units.find(u => u.heroId === 'raven');
         if (lysa && raven?.alive && others && !window.__down) { raven.hp = 1; raven.shield = 0; window.__down = 1; }          // her Ultimate needs a fallen ally
         if (revive && lysa && raven && !raven.alive && !window.__ult) { lysa.mana = 100; window.__ult = c.engine.requestUlt(lysa.id); }
+        for (const [id, slot] of order) {
+          const u = units.find(x => x.heroId === id && x.alive);
+          if (!u) continue;
+          u.hp = u.maxHp;
+          if (slot === 'ult') { if (!u.ultQueued) { u.mana = u.maxMana; c.engine.requestUlt(u.id); } }
+          else if (u.skillQueued !== slot && u.castLock <= 0) { u[slot === 'skill' ? 'cd1' : 'cd2'] = 0; c.engine.requestSkill(u.id, slot); }
+        }
         return { fx: [...c.fx().map(f => f.name), ...c.projectiles().map(p => 'bolt:' + p.name)], done: !!c.result() };
-      }, [!!seen['rv4-s1-two'], want.includes('ly4-ult-prayer')]);
+      }, [!!seen['rv4-s1-two'], want.includes('ly4-ult-prayer'), order.filter(o => !seen[o[2]])]);
       for (const n of s.fx) seen[n] = (seen[n] ?? 0) + 1;
-      for (const n of shot) if (s.fx.includes(n) && seen[n] >= (process.env.SET === 'round4' ? 4 : 3) && !shots.has(n)) { shots.add(n); await page.screenshot({ path: `${out}/battle-${render}-${n}.jpg`, type: 'jpeg', quality: 85 }); }
+      for (const n of shot) if (s.fx.includes(n) && seen[n] >= (process.env.SET ? 4 : 3) && !shots.has(n)) { shots.add(n); await page.screenshot({ path: `${out}/battle-${render}-${n}.jpg`, type: 'jpeg', quality: 85 }); }
       if (s.done) break;
       await page.waitForTimeout(40);
     }

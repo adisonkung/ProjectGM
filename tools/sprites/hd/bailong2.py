@@ -1,13 +1,13 @@
 """Bai Long S2 Sweeping Moon — the spear drags the moon itself down through the column: a crescent of pale moon rock,
-cratered and lit from its rim, with the river running in its wake. Draft: the crescent is drawn in code (sketch.py)."""
+cratered and lit from its rim, with the river running in its wake. The crescent and its rubble come from Blender (b_glass.py)."""
 import math
 import random
 
 import numpy as np
 
+import blend
 import kit
-from kit import (TAU, Spray, blade, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smooth, sparks, sstep)
-from extra import cover
+from kit import (Spray, blade, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smooth, sparks, sstep)
 
 INK, NAVY, BLUE, SKY, PEARL = hexc('04101f'), hexc('12306e'), hexc('4aa8ff'), hexc('bfe6ff'), hexc('fffdf2')
 MOON = [(0, NAVY * 0), (.12, NAVY * .8), (.4, BLUE * .6), (.8, BLUE * .9 + SKY * .5), (1.4, SKY * 2.4), (2.6, PEARL * 5), (4, PEARL * 9)]
@@ -19,39 +19,33 @@ _r = random.Random(8)
 CRATERS = [(_r.uniform(.04, .96), _r.uniform(.10, .90), _r.choice((2.2, 3, 3.6, 5, 7.5))) for _ in range(58)]
 
 
+SWEEP, CRUMBLE = (270, 330, 96, 168), .24
+
+
+def span(t):
+    """angles of its two horns, shared with the Blender scene"""
+    go = smooth(clamp(t / .125))
+    return A0 + .30 + (A1 - A0 - .30) * go, A0 - .06 + .55 * smooth(prog(t, .10, .30))
+
+
+def relief(s, q, prof, ang):
+    """height (px), dark ground, bright rays over the crescent: s = way along the rim, q = 0 outer rim .. 1 hollow"""
+    h, ray = np.zeros_like(s), np.zeros_like(s)
+    for i, (cu, cv, cr) in enumerate(CRATERS):
+        ds, dv = s - (A0 + (A1 - A0) * cu) * R, q * prof - cv * W * math.sin(math.pi * cu) ** .72
+        d = np.hypot(ds, dv) / cr
+        if d.min() > 4:
+            continue
+        h += np.where(d < 1, -.62 * (1 - d ** 4), 0) * cr * .42 + np.exp(-((d - 1.06) / .17) ** 2) * cr * .24 + (cr > 4) * np.exp(-(d / .20) ** 2) * cr * .22
+        if i % 5 == 0:
+            ray += np.clip(np.cos(np.arctan2(dv, ds) * 7 + i), 0, 1) ** 6 * np.exp(-np.maximum(d - 1, 0) / .9) * .55
+    h += 2.6 * sample('cloud', s / 120, q * .30, 4) + 1.4 * sample('fine', s / 90, q * .38, 6)
+    mare = sstep(.44, .62, sample('cloud', s / 150 + .3, q * .32 + .1, 9))
+    return h, mare, np.clip(ray, 0, 1)
+
+
 class HD(kit.HD):
     burn = (.12, .13, .14)
-
-
-def crescent(L, head, tail, t, gone, e, dx=0.0):
-    """the moon's own edge between the angles tail .. head; u 0..1 along the whole sweep"""
-    X, Y = L.X - CX - dx, L.Y - CY
-    rho, ang = np.hypot(X, Y), np.arctan2(Y, X)
-    u = (ang - tail) / max(head - tail, .05)
-    prof = W * np.clip(np.sin(np.pi * np.clip(u, 0, 1)), 0, 1) ** .72 * clamp((head - tail) / .7) + 1e-3
-    v = (R - rho) / prof                                                     # 0 at the outer rim, 1 at the inner hollow
-    a = np.clip((R - rho) * L.k + .5, 0, 1) * np.clip((prof - (R - rho)) * L.k * .7 + .5, 0, 1) * (u > 0) * (u < 1)
-    if not a.any():
-        return a
-    s = ang * R                                                              # px along the rim
-    hgt = np.zeros_like(rho)
-    for cu, cv, cr in CRATERS:
-        ds, dv = s - (A0 + (A1 - A0) * cu) * R, (R - rho) - cv * W * math.sin(math.pi * cu) ** .72
-        q = np.hypot(ds, dv) / cr
-        hgt += np.where(q < 1, -.55 * (1 - q * q), 0) * cr * .35 + np.exp(-((q - 1.08) / .20) ** 2) * cr * .13
-    hgt += 3.4 * sample('cloud', s / 120, rho / 120, 4) + 1.5 * sample('fine', s / 90, rho / 90, 6)
-    gs, gr = np.gradient(hgt, axis=1) * L.k, np.gradient(hgt, axis=0) * L.k
-    nx, ny = X / np.maximum(rho, 1), Y / np.maximum(rho, 1)
-    lit = np.clip(.30 + 1.05 * (1 - np.clip(v, 0, 1)) ** 1.25 - (gs * nx + gr * ny) * .42, .02, 1.6)
-    mare = sstep(.42, .66, sample('cloud', s / 150 + .3, rho / 110 + .1, 9))
-    col = (PEARL * .74 + SKY * .10) * lit[..., None] * (1 - .42 * mare[..., None]) + NAVY * .55 * np.clip(v, 0, 1)[..., None]
-    if gone > 0:
-        n = sample('fine', X / 100, Y / 100, 3) * .7 + .3 * (1 - u)
-        a = a * sstep(gone * 1.25 - .12, gone * 1.25 + .04, n)
-        L.add(heat(np.exp(-((n - gone * 1.25) / .06) ** 2) * (a > .02) * 1.4, MOON))
-    cover(L, np.s_[:, :], a, col.astype(np.float32))
-    L.add(heat((np.exp(-np.maximum(R - rho, 0) / 1.5) * 2.6 + np.exp(-np.maximum(R - rho, 0) / 7) * .55) * a * e, MOON))
-    return a
 
 
 def sweep(ts, px=2.0):
@@ -60,10 +54,9 @@ def sweep(ts, px=2.0):
     rng = random.Random(2)
     drops = [(rng.uniform(.1, .95), rng.uniform(-6, 26), rng.uniform(60, 200), rng.uniform(.6, 1.7), rng.uniform(.25, .5), rng.uniform(-.5, .5)) for _ in range(54)]
     for t in ts:
-        L = HD(270, 330, 96, 168, px)
-        go = smooth(clamp(t / .125))
-        head = A0 + .30 + (A1 - A0 - .30) * go
-        gone = smooth(prog(t, .26, .60))
+        L = HD(*SWEEP, px)
+        head, tail = span(t)
+        gone = smooth(prog(t, CRUMBLE, .58))
         e = 1.0 + 1.6 * math.exp(-((t - .11) / .05) ** 2)
         halo = np.exp(-((np.hypot(L.X - CX, L.Y - CY) - R + 8) / 34) ** 2) * sstep(-1.35, -.5, np.arctan2(L.Y - CY, L.X - CX)) * sstep(head + .1, head - .7, np.arctan2(L.Y - CY, L.X - CX))
         L.add((halo * .20 * e * (1 - gone) * smooth(clamp(t / .06)))[..., None] * SKY)
@@ -73,7 +66,16 @@ def sweep(ts, px=2.0):
             rr = R - 26 - i * 8 - 16 * k * (1 + 1.5 * t) + 5 * np.sin(k * 9 - t * 24 + i * 2)
             p = np.stack([CX + np.cos(a) * rr, CY + np.sin(a) * rr + 120 * max(0, t - .12) ** 2 * (1 + i * .4)], 1)
             silk(L, p, (10 - i * 1.5) * np.sin(np.pi * np.clip(k * .92 + .06, 0, 1)) ** .8, t, WATER, i + 3, .16 + .10 * i + .9 * gone, 1.1, 1.1)
-        crescent(L, head, A0 - .06 + .55 * smooth(prog(t, .10, .30)), t, gone, e)
+        X, Y = L.X - CX, L.Y - CY
+        rho, ang = np.hypot(X, Y), np.arctan2(Y, X)
+        n = sample('fine', X / 80, Y / 80, 3) * .72 + .28 * np.clip((ang - A0) / (A1 - A0), 0, 1)
+        left = 1 if gone <= 0 else sstep(gone * 1.28 - .14, gone * 1.28 - .06, n)
+        blend.lay(L, 'bailong-moon', t, 1, 1.12 + .55 * (e - 1), mask=None if gone <= 0 else np.broadcast_to(np.maximum(left, (rho > R + 1) | (rho < R - W * 1.05)), L.a.shape).astype(np.float32))
+        u = np.clip((ang - tail) / max(head - tail, .05), 0, 1)
+        rim = np.exp(-(np.maximum(R - rho, 0) / 1.4) ** 2) * (rho < R + .8) * np.clip(np.sin(np.pi * u), 0, 1) ** .4 * left
+        L.add(heat((rim * 1.9 + np.exp(-np.abs(R - rho) / 8) * .30 * np.sin(np.pi * u) * (ang > tail) * (ang < head) * (1 - gone)) * e, MOON))
+        if gone > 0:                                                          # what is about to break off glows along its edge
+            L.add(heat(np.exp(-((n - gone * 1.28 + .10) / .035) ** 2) * (rho < R) * (rho > R - W * np.clip(np.sin(np.pi * u), 0, 1) ** .72) * (ang > tail) * (ang < head) * 1.3 * (1 - gone) ** .5, MOON))
         if t < .16:                                                           # the point of the spear leading it
             x, y = CX + math.cos(head) * R, CY + math.sin(head) * R
             flare(L, x, y, 84, 2.0 * (1 - prog(t, .10, .16)), MOON, (head + math.pi / 2, head))

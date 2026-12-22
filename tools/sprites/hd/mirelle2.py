@@ -1,21 +1,20 @@
 """Mirelle S2 Glassbind — frost draws a snow crystal under the enemies while she reads; then ribs of clear ice shoot up round
-them, bow inward and lock like a cage, stand for a breath and burst. Draft: the ribs are drawn in code."""
+them, bow inward and lock like a cage, stand for a breath and burst. The ice comes from Blender (b_ice.py)."""
 import math
 import random
 
 import numpy as np
 
+import blend
 import kit
-from kit import (TAU, Spray, clamp, curve, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep)
-from extra import cover, window
-from sketch import crystal
+from kit import (TAU, Spray, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep)
 
 INK, NAVY, ICE, FROST, PALE = hexc('06101f'), hexc('1c4a86'), hexc('63c3f4'), hexc('cdf2ff'), hexc('fdffff')
 COLD = [(0, NAVY * 0), (.12, NAVY * .8), (.4, ICE * .65), (.8, ICE * 1.1 + FROST * .3), (1.4, FROST * 2.4), (2.6, PALE * 5), (4, PALE * 9)]
-CLEAR = (NAVY * .55, ICE * .62, PALE * .9)
 F = 1 / 30
 RX, RY = 82, 40                                                              # the 2 x 2 on the ground, seen from the side
 LOCK, BURST = .17, .56
+CAGE, CUFF = (280, 250, 140, 184), (120, 90, 60, 62)
 
 
 class HD(kit.HD):
@@ -50,7 +49,6 @@ def seal(ts, px=2.0):
         tip = np.exp(-((rho - front) / .05) ** 2) * rime * (1 - u) * .8
         L.add(heat(g * (.45 + 1.5 * sample('ridge', X * .9, Y * .6, 4) ** 1.3) + L.blur(g, 2.2) * .35 + tip, COLD))
         L.add((rime * .06 * e)[..., None] * ICE)
-        it = []
         for a_, r, v, b, lf, s in fl:
             q = (t - b) / lf
             if 0 < q < 1:
@@ -63,62 +61,22 @@ def ribs():
     """(foot angle, height, width, lean along the ring, start)"""
     r = random.Random(12)
     out = []
-    for i in range(14):
-        a = TAU * (i + .5 + r.uniform(-.18, .18)) / 14
-        out.append((a, r.uniform(108, 138) * (1.0 if math.sin(a) < 0 else .92), r.uniform(5.6, 8.2), r.uniform(-.25, .25), r.uniform(0, .045), i))
+    for i in range(12):
+        a = TAU * (i + .5 + r.uniform(-.18, .18)) / 12
+        out.append((a, r.uniform(108, 138) * (1.0 if math.sin(a) < 0 else .92), r.uniform(5.6, 8.0), r.uniform(-.25, .25), r.uniform(0, .045), i))
     return out
 
 
 RIBS = ribs()
 
 
-def rib(L, r, t, gone, light):
-    """a curved blade of ice from the ground to the crown of the cage"""
-    a, h, w, ln, b, i = r
-    g = out3(clamp((t - b) / .11))
-    if g <= 0:
-        return
-    bend = smooth(clamp((t - b - .05) / (LOCK - .06)))
-    k = np.linspace(0, 1, 34)
-    out = .22 * (1 - bend)                                                    # first out like a claw, then shut
-    rad = 1 + out * k - (.96 * bend) * k ** 2.1 + .10 * np.sin(k * math.pi)
-    p = np.stack([np.cos(a + ln * k * bend) * RX * rad, np.sin(a + ln * k * bend) * RY * rad - h * np.sin(k * 1.45) / math.sin(1.45)], 1)
-    m = max(4, int(34 * g))
-    p = p[:m]
-    kk = np.linspace(0, 1, m)
-    wd = w * np.clip(1 - kk, 0, 1) ** .62 * np.clip(.42 + kk * 4, 0, 1) * (1 + .22 * (np.mod(kk * 4.0 + i * .3, 1) - .5)) + .2
-    ok, u, d = L.path(p, w + 2)
-    if not ok.any():
-        return
-    ww = np.interp(u, kk, wd).astype(np.float32)
-    al = np.clip((ww - np.abs(d)) * L.k * .9 + .5, 0, 1) * ok
-    if gone > 0:
-        al = al * (sample('fine', L.X / 60 + i * .3, L.Y / 60, 5) > gone)
-    q = d / ww
-    fac = sample('cloud', u * 1.6 + i * .37, np.floor(q * 1.5 + .5) * .3, 3)  # flat faces along the blade
-    lit = np.where(q < -.25, .95, np.where(q < .35, .42, .16)) * (.55 + .75 * fac)
-    col = CLEAR[0] * .8 + CLEAR[1] * lit[..., None] + CLEAR[2] * (np.clip(lit - .62, 0, 1) ** 1.6 * 1.7)[..., None]
-    cover(L, np.s_[:, :], al * .90, (col * (.55 + .45 * np.clip(u * 3, 0, 1))[..., None]).astype(np.float32))
-    ed = np.exp(-((1 - np.abs(q)) * ww / .8) ** 2) * (.35 + .75 * (q < 0)) + np.exp(-((q + .25) * ww / .6) ** 2) * .5
-    vein = np.clip(sample('ridge', u * .9 + i * .2, q * .12, 8) - .6, 0, 1) * 1.6
-    L.add(heat((ed + vein + np.exp(-((1 - u) / .05) ** 2) * .8) * al * light, COLD))
-
-
 def cage(ts, px=2.0):
     """origin = the middle of the area on the ground. back / front of the cage either side of those inside"""
-    rng = random.Random(8)
-    bits = []
-    for r in RIBS:
-        for _ in range(5):
-            k = rng.uniform(.05, .95)
-            bits.append((r[0], k, r[1], rng.uniform(90, 260), rng.uniform(-150, 20), rng.uniform(9, 24), rng.uniform(2.2, 4.6), rng.uniform(0, TAU), rng.uniform(-9, 9), rng.uniform(.24, .40), rng.randrange(9)))
-    small = [(TAU * i / 26 + rng.uniform(-.1, .1), rng.uniform(.86, 1.16), rng.uniform(13, 32), rng.uniform(2.6, 5), rng.uniform(-.5, .5), i) for i in range(26)]
     sp = Spray(120, 5, (70, 380), (.18, .50), a=(-math.pi, 0), born=(0, .05), spread=(70, 10), grav=360, flat=1)
     sb = Spray(150, 6, (90, 460), (.18, .46), born=(BURST, BURST + .04), spread=(56, 34), grav=330, flat=.9)
     for t in ts:
-        B, L = HD(280, 250, 140, 184, px), HD(280, 250, 140, 184, px)
+        B, L = HD(*CAGE, px), HD(*CAGE, px)
         burst = max(0, t - BURST)
-        gone = smooth(prog(burst, 0, .10))
         out = 1 - smooth(prog(burst, .06, .40))
         flash = 1.9 * math.exp(-((t - LOCK) / .045) ** 2)
         light = .62 + flash * .8 + 1.4 * math.exp(-((t - BURST) / .04) ** 2) + .10 * math.sin(t * 26)
@@ -127,26 +85,9 @@ def cage(ts, px=2.0):
         g = np.exp(-(((B.X / RX) ** 2 + (B.Y / RY) ** 2)) * 1.1)
         B.cover(g * sstep(.25, .6, sample('fine', B.X / 90, B.Y / 50, 6) + .25), FROST * .55, .50 * out)
         B.add((g * .20 * light * out)[..., None] * ICE)
-        for C, sel in ((B, False), (L, True)):
-            for a, r, h, w, ln, i in sorted(small, key=lambda q: math.sin(q[0])):
-                if (math.sin(a) > 0) == sel:
-                    k = out3(clamp((t - .01 * (i % 5)) / .10)) * (1 - .0 * burst)
-                    x, y = math.cos(a) * RX * r, math.sin(a) * RY * r
-                    crystal(C, (x, y + 2), (x + math.cos(a) * h * .45 + ln * 6, y - h * k), w, CLEAR, COLD, t, i, light * .8, clamp(out * 1.4), gone=smooth(prog(burst, .05, .30)))
-            for r in sorted(RIBS, key=lambda q: math.sin(q[0])):
-                if (math.sin(r[0]) > 0) == sel:
-                    if gone < 1:
-                        rib(C, r, t, gone, light)
-            if burst > 0:
-                for a, k, h, v, vy, s, w, ph, w_, lf, i in bits:
-                    q = burst / lf
-                    if q < 1 and (math.sin(a) > 0) == sel:
-                        rr = 1 - .86 * k ** 2.1
-                        x = math.cos(a) * (RX * rr + v * burst) + 0
-                        y = math.sin(a) * (RY * rr + v * .4 * burst) - h * math.sin(k * 1.45) + vy * burst + 420 * burst * burst
-                        an = ph + w_ * burst
-                        d = np.array([math.cos(an), math.sin(an)]) * s * .5
-                        crystal(C, (x - d[0], y - d[1]), (x + d[0], y + d[1]), w * (1 - .4 * q), CLEAR, COLD, t, i, 1.0, clamp((1 - q) * 3), .45)
+        blend.lay(B, 'mirelle-cage-far', t, .96, 1.0 + .35 * flash)
+        L.cover(np.exp(-((L.X / 74) ** 2 + ((L.Y + 52) / 60) ** 2) ** 2) * smooth(prog(t, LOCK - .06, LOCK + .04)) * (burst <= 0), FROST * .6, .10)   # cold breath held inside
+        blend.lay(L, 'mirelle-cage-near', t, .92, 1.08 + .35 * flash)
         if t < BURST + .02:
             y = -122
             rays(L, 0, y, 60, .8 * flash, t, COLD, 5, inner=.2)
@@ -163,18 +104,13 @@ def cage(ts, px=2.0):
 
 def bind(ts, px=2.0):
     """origin = the feet of a rooted enemy: a cuff of ice grows round the ankles, holds and cracks"""
-    r = random.Random(4)
-    cr = [(TAU * i / 13 + r.uniform(-.15, .15), r.uniform(12, 25), r.uniform(3.4, 5.4), r.uniform(-.3, .3), i) for i in range(13)]
     sp = Spray(50, 3, (50, 230), (.14, .34), born=(.80, .84), grav=300, flat=.8, spread=(18, 4))
     for t in ts:
-        L = HD(120, 90, 60, 62, px)
+        L = HD(*CUFF, px)
         gone = prog(t, .80, 1.0)
         e = .75 + 1.4 * math.exp(-(t / .06) ** 2) + 1.0 * math.exp(-((t - .82) / .05) ** 2)
         L.add((np.exp(-((L.X / 34) ** 2 + (L.Y / 15) ** 2)) * .24 * e * (1 - gone))[..., None] * ICE)
-        for a, h, w, ln, i in sorted(cr, key=lambda q: math.sin(q[0])):
-            x, y = math.cos(a) * 25, math.sin(a) * 10
-            k = out3(clamp((t - .012 * (i % 4)) / .12))
-            crystal(L, (x, y + 3), (x - math.cos(a) * h * .35 + ln * 8, y - h * k), w, CLEAR, COLD, t, i, e * .8, 1, gone=gone)
+        blend.lay(L, 'mirelle-cuff', t, 1, 1.05 + .3 * (e - .75))
         z = clamp(t / .26)
         shock(L, 0, 0, 14 + 24 * out3(z), 8 * (1 - z) + 1, 1.3 * (1 - z) ** 1.3, t, COLD, .38, 2)
         sparks(L, sp.at(t, 0, -6), COLD, 2)

@@ -30,11 +30,11 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'tangxun-s2-bind-a', 'tangxun-s2-bind-b', 'sylas-ult-lance',
                        'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo', 'aren-s2-aura'), 2),
       **dict.fromkeys(('raven-ult-axe', 'raven-ult-quake', 'kael-s2-cross', 'linxue-s2-heal', 'sylas-ult-break', 'sylvara-s2-whip',
-                       'nyra-ult-crash', 'nyra-ult-fall', 'nyra-ult-gate', 'sylvara-ult-skyfall', 'sylvara-ult-loose', 'mirelle-s2-cage'), 1.25)}
+                       'nyra-ult-crash', 'nyra-ult-fall', 'nyra-ult-gate', 'sylvara-ult-skyfall', 'sylvara-ult-open', 'sylvara-ult-close', 'sylvara-ult-loose', 'mirelle-s2-cage'), 1.25)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = dict.fromkeys(('sylas-s1-moonbolt', 'sylas-s2-bolt3', 'sylas-s2-final3', 'sylas-ult-lance', 'mordrienne-s1-skull', 'sylvara-s1-thorn', 'mirelle-s1-spear', 'nyra-s1-comet',
                       'fei-s1-swallow', 'fei-s2-shot', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'bailong-s1-dragon',
-                      'sylas-s1-eclipse', 'mordrienne-s1-gather', 'sylvara-s1-nock', 'mirelle-s1-gather', 'tangxun-s1-coil'), .8)
+                      'lysa-s1-staff', 'sylas-s1-eclipse', 'mordrienne-s1-gather', 'sylvara-s1-nock', 'mirelle-s1-gather', 'tangxun-s1-coil'), .8)
 # slow ground light needs fewer frames: seconds per frame, over the same length
 STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24}
 

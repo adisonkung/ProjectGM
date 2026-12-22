@@ -22,11 +22,12 @@ export class FieldFxPlayback {
 
   constructor(private readonly host: Host) {}
 
-  private spawn(name: string | undefined, world: Cell, loop: boolean, clock: number, fieldId?: number): number | undefined {
-    if (!name || !FX[name]) return undefined;
+  /** Ids of everything this name stands for: the effect and its other depth layer (`FxDef.pair`). */
+  private spawn(name: string | undefined, world: Cell, loop: boolean, clock: number, fieldId?: number): number[] {
+    if (!name || !FX[name]) return [];
     const id = this.host.spawn(name, world, loop);
     this.owned.set(id, { world: { ...world }, expires: loop ? Infinity : clock + fxLength(FX[name]), fieldId });
-    return id;
+    return [id, ...this.spawn(FX[name].pair, world, loop, clock, fieldId)];
   }
 
   handle(e: FieldLifecycleEvent, sprite: string | undefined, origin: number, clock: number): void {
@@ -39,10 +40,9 @@ export class FieldFxPlayback {
       const world = { r: center.r, c: origin + center.c };
       const loopAt = def.loopAfterStart && def.start && FX[def.start] ? clock + fxLength(FX[def.start]) : undefined;
       // A looping rain (`wave.loop`) is one continuous shower for the field's whole life.
-      const ids = [this.spawn(def.start, world, false, clock, e.fieldId),
-        loopAt == null ? this.spawn(def.loop, world, true, clock, e.fieldId) : undefined,
-        def.wave?.loop ? this.spawn(def.wave.rain, world, true, clock, e.fieldId) : undefined]
-        .filter((id): id is number => id != null);
+      const ids = [...this.spawn(def.start, world, false, clock, e.fieldId),
+        ...(loopAt == null ? this.spawn(def.loop, world, true, clock, e.fieldId) : []),
+        ...(def.wave?.loop ? this.spawn(def.wave.rain, world, true, clock, e.fieldId) : [])];
       this.fields.set(e.fieldId, { sprite, world, ids, started: clock, interval: e.interval ?? 0,
         duration: e.duration, loopAt, nextRain: 1, pulses: new Set(), area: e.area });
     } else {
@@ -75,8 +75,7 @@ export class FieldFxPlayback {
     this.remove([...this.owned].filter(([, f]) => f.expires <= clock + 1e-9).map(([id]) => id));
     for (const [fieldId, f] of this.fields) {
       if (f.loopAt != null && clock >= f.loopAt - 1e-9) {
-        const id = this.spawn(SHEETS[f.sprite]?.fieldFx?.loop, f.world, true, clock, fieldId);
-        if (id != null) f.ids.push(id);
+        f.ids.push(...this.spawn(SHEETS[f.sprite]?.fieldFx?.loop, f.world, true, clock, fieldId));
         f.loopAt = undefined;
       }
       const wave = SHEETS[f.sprite]?.fieldFx?.wave;

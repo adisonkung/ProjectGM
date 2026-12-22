@@ -6,6 +6,7 @@ the matching module (nyra1.py, han1.py, ...). The pictures are linear and premul
 usage: python blend.py [name filter] [--quick]      needs bpy; writes to $HD_CACHE (default: <tmp>/eldervane-hd), read by bake.py
 """
 import importlib
+import math
 import os
 import sys
 import tempfile
@@ -14,7 +15,7 @@ import time
 import numpy as np
 
 CACHE = os.environ.get('HD_CACHE', os.path.join(tempfile.gettempdir(), 'eldervane-hd'))
-MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b_thorn')
+MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b_thorn', 'b_ice', 'b_flora', 'b_glass')
 _LOAD = {}
 
 
@@ -30,8 +31,8 @@ def frame(name, t):
     return im[int(np.abs(ts - t).argmin())].astype(np.float32), px, box
 
 
-def lay(L, name, t, alpha=1.0, gain=1.0, dx=0.0, dy=0.0, mask=None, scale=1.0):
-    """puts a render in front of what the canvas holds, origin on origin"""
+def lay(L, name, t, alpha=1.0, gain=1.0, dx=0.0, dy=0.0, mask=None, scale=1.0, deep=0.0):
+    """puts a render in front of what the canvas holds, origin on origin; deep: how much its dark tones sink to black"""
     import cv2
     im, px, (w, h, ox, oy) = frame(name, t)
     k = scale * L.k / px
@@ -43,9 +44,43 @@ def lay(L, name, t, alpha=1.0, gain=1.0, dx=0.0, dy=0.0, mask=None, scale=1.0):
         im = np.maximum(cv2.warpAffine(im, np.float32([[k, 0, x + (k - 1) / 2], [0, k, y + (k - 1) / 2]]), (L.W, L.H), flags=cv2.INTER_CUBIC if k > 1 else cv2.INTER_LINEAR), 0)
     q = alpha if mask is None else alpha * mask[..., None]
     a = np.clip(im[..., 3:4], 0, 1) * q
+    c = np.minimum(im[..., :3], 12)
+    if deep:
+        v = c.max(-1, keepdims=True)
+        c = c * v / (v + deep * np.clip(im[..., 3:4], 0, 1) + 1e-6)
     L.light *= 1 - a
-    L.c = L.c * (1 - a) + np.minimum(im[..., :3], 12) * q * gain
+    L.c = L.c * (1 - a) + c * q * gain
     L.a = L.a * (1 - a[..., 0]) + a[..., 0]
+
+
+def put(L, name, t, x, y, scale=1.0, turn=0.0, alpha=1.0, gain=1.0):
+    """a small render laid down at (x, y), turned and scaled; only touches the window it covers"""
+    import cv2
+    if alpha <= .01 or scale <= .02:
+        return
+    im, px, (w, h, ox, oy) = frame(name, t)
+    k = scale * L.k / px
+    if k < 1:
+        q = cv2.resize(im, (max(1, round(im.shape[1] * k)), max(1, round(im.shape[0] * k))), interpolation=cv2.INTER_AREA)
+        fx, fy = q.shape[1] / im.shape[1] * px, q.shape[0] / im.shape[0] * px
+        im, k = q, 1.0
+    else:
+        fx = fy = px
+    X, Y = (L.ox + x) * L.k, (L.oy + y) * L.k
+    c, s = math.cos(turn) * k, math.sin(turn) * k
+    M = np.float32([[c, -s, X - (c * ox * fx - s * oy * fy)], [s, c, Y - (s * ox * fx + c * oy * fy)]])
+    q = M[:, :2] @ np.float32([[0, im.shape[1], 0, im.shape[1]], [0, 0, im.shape[0], im.shape[0]]]) + M[:, 2:]
+    x0, y0 = np.maximum(0, np.floor(q.min(1))).astype(int)
+    x1, y1 = np.minimum((L.W, L.H), np.ceil(q.max(1)) + 1).astype(int)
+    if x1 <= x0 or y1 <= y0:
+        return
+    M[:, 2] -= (x0, y0)
+    im = np.maximum(cv2.warpAffine(im, M, (int(x1 - x0), int(y1 - y0)), flags=cv2.INTER_LINEAR), 0)
+    sl = np.s_[y0:y1, x0:x1]
+    a = np.clip(im[..., 3:4], 0, 1) * alpha
+    L.light[sl] *= 1 - a
+    L.c[sl] = L.c[sl] * (1 - a) + np.minimum(im[..., :3], 12) * alpha * gain
+    L.a[sl] = L.a[sl] * (1 - a[..., 0]) + a[..., 0]
 
 
 def main():

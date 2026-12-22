@@ -140,8 +140,8 @@ describe('Nyra — Arcane Bolt · Amethyst Rush · Amethyst Eruption · Arcane C
     expect(u['CHARGE_START']).toBeLessThan(u['VANISH_START']);
     expect(u['VANISH_START']).toBeLessThan(u['STRIKE_START']);
     expect(u['DAMAGE']).toBeLessThan(u['REAPPEAR_START']);
-    // the giant crystal touches the ground exactly on the damage event; the ult charge lasts until it dissolves
-    expect(Math.abs(fxLength(FX['ny-ult-giant']) - (u['DAMAGE'] - u['STRIKE_START']))).toBeLessThan(0.01);
+    // the mountain leaves the seal in the sky and touches the ground exactly on the damage event; the ult charge lasts until it dissolves
+    expect(Math.abs(fxLength(FX['ny6-ult-fall']) - (u['DAMAGE'] - u['STRIKE_START']))).toBeLessThan(0.01);
     expect(Math.abs(fxLength(FX['ny-ult-charge']) - (u['VANISH_START'] - u['CHARGE_START']))).toBeLessThan(0.03);
     // the S1 charge strip holds the crystal until it launches
     expect(fxLength(FX['ny-s1-charge'])).toBeGreaterThanOrEqual(s1['DAMAGE'] - s1['CHARGE_START']);
@@ -157,8 +157,9 @@ describe('Nyra — Arcane Bolt · Amethyst Rush · Amethyst Eruption · Arcane C
     expect(fxFor(SPRITE, 'skill', { on: 'impact' })).toEqual(['ny4-s1-geode']);
     expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'CHARGE_START' })).toEqual(['ny-s2-rune']);
     expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['ny-s2-erupt']);
-    expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'STRIKE_START' })).toEqual(['ny-ult-giant']);
-    expect(fxFor(SPRITE, 'ult', { on: 'impact' })).toEqual(['ny-ult-impact', 'ny-ult-hit']);
+    expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'CHARGE_PEAK' })).toEqual(['ny6-ult-gate']);
+    expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'STRIKE_START' })).toEqual(['ny6-ult-fall']);
+    expect(fxFor(SPRITE, 'ult', { on: 'impact' })).toEqual(['ny6-ult-crash-back', 'ny6-ult-crash-front', 'ny-ult-hit']);
   });
 
   it('Ult body/feet charge loops through recovery and fades after the clip; the separate crystal keeps its own lifecycle', () => {

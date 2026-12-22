@@ -1,25 +1,23 @@
 """Nyra Ultimate Arcane Catastrophe — a seal opens in the sky, a mountain of amethyst comes through it point first, buries
-itself among a crown of smaller crystals, and goes to pieces. Draft: the crystals are drawn in code."""
+itself among a crown of smaller crystals, and goes to pieces. The crystals come from Blender (b_ice.py)."""
 import math
 import random
 
 import numpy as np
 
+import blend
 import kit
-from kit import (TAU, Debris, Fluid, Sim, Spray, blade, clamp, cracks, fire, flare, heat, hexc, lightning, out3, prog, rays, rocks, sample, shock, silk, smoke, smooth,
-                 sparks, sstep, vortex)
-from extra import hoop
-from sketch import crystal
+from kit import (TAU, Debris, Fluid, Sim, Spray, clamp, cracks, flare, heat, hexc, lightning, out3, prog, rays, rocks, sample, shock, smoke,
+                 smooth, sparks, sstep)
 
 VOID, PLUM, VIOLET, LILAC, PALE = hexc('0d0618'), hexc('3a1466'), hexc('8f3df0'), hexc('d9a4ff'), hexc('fbf0ff')
 ARC = [(0, PLUM * 0), (.12, PLUM * .8), (.4, VIOLET * .65), (.8, VIOLET * 1.2 + LILAC * .25), (1.4, LILAC * 2.4), (2.6, PALE * 5), (4, PALE * 9)]
-AME = (PLUM * .75, VIOLET * .62 + PLUM * .3, PALE * .85)
 F = 1 / 30
 SKY = -262                                                                   # how high the seal hangs over the target's feet
 DROP = .455                                                                  # STRIKE_START to the hit
 OPEN = .755                                                                  # the seal is shown this long before the hit
 GX, GY = 92, 25
-BIG = dict(h=200, w=37)
+MOUNT = (190, 300, 95, 286)                                                  # the mountain by itself, its point on the origin
 
 
 class HD(kit.HD):
@@ -61,7 +59,7 @@ def gate(ts, px=2.0):
         for i in range(8):                                                    # diamonds set on the outer ring
             a = i * TAU / 8 + t * .5
             x, y = math.cos(a) * GX * 1.24 * k, SKY + math.sin(a) * GY * 1.24 * k
-            crystal(L, (x, y - 8 * k), (x, y + 10 * k), 3.6 * k, AME, ARC, t, i, 1.0, 1 - shut, .55)
+            blend.put(L, 'nyra-lone', i, x, y, .46 * k, 0, 1 - shut, 1.3)
         L.add((np.exp(-((rho / 1.5) ** 2)) * .30 * e)[..., None] * PLUM)
         if .05 < t < .75:                                                     # what leaks out of it
             for _ in range(2):
@@ -71,19 +69,10 @@ def gate(ts, px=2.0):
         yield L
 
 
-def body(L, tip, t, light, alpha=1.0, gone=0.0, seed=4):
-    """the mountain: one great crystal with four grown into its sides, all pointing down"""
-    h, w = BIG['h'], BIG['w']
-    for dx, dy, hh, ww, ln, s in ((-31, -86, 104, 15, .16, 11), (30, -70, 118, 17, -.14, 13), (-20, -132, 92, 13, .10, 17), (22, -146, 84, 14, -.10, 19)):
-        crystal(L, (dx + ln * -hh * .6, tip + dy - hh * .5), (dx * .62 + ln * hh * .3, tip + dy + hh * .5), ww, AME, ARC, t, s, light * .85, alpha, .62, gone=gone)
-    crystal(L, (3, tip - h * .50), (-5, tip - h - 26), w * .97, AME, ARC, t, seed + 3, light, alpha, .58, gone=gone)      # it has a point at either end
-    crystal(L, (0, tip - h * .74), (0, tip), w, AME, ARC, t, seed, light * 1.1, alpha, .46, gone=gone)
-
-
 def fall(ts, px=2.0):
     """origin = the target's feet, which the point reaches at .455"""
     rng = random.Random(6)
-    lone = [(rng.uniform(-74, 74), rng.uniform(-40, 60), rng.uniform(20, 38), rng.uniform(4, 7), rng.randrange(20), rng.uniform(0, .08)) for _ in range(9)]
+    lone = [((-1) ** i * rng.uniform(40, 84), 14 + 15 * i + rng.uniform(-6, 6), rng.uniform(.55, 1.05), rng.randrange(8), rng.uniform(0, .08)) for i in range(11)]
     for t in ts:
         L = HD(230, 460, 115, 430, px)
         u = clamp(t / .20)
@@ -102,11 +91,9 @@ def fall(ts, px=2.0):
                 p = np.stack([sg * (3 + 60 * k ** .7) * (1 + .1 * math.sin(t * 60)), tip + 4 - 190 * k], 1)
                 ok, uu, d = A.path(p, 7)
                 A.add(heat(np.exp(-(d / (1.2 + 3 * uu)) ** 2) * ok * (1 - uu) ** 1.2 * 2.2 * speed, ARC))
-        for x, dy, h, w, sd, b in lone:
-            q = clamp((t - .06 - b) / (DROP - .06 - b))
-            y = SKY + 30 * clamp((t - b) / .2) + (-SKY + 6) * q ** 2.0 * .92 + dy * .5
-            crystal(A, (x, y - h), (x, y), w, AME, ARC, t, sd, 1.0, clamp((t - b) / .08), .6)
-        body(A, tip, t, .8 + .7 * speed)
+        for x, dy, z, sd, b in lone:                                         # splinters that come with it
+            blend.put(A, 'nyra-lone', sd + t * 12, x * (1 - .25 * v), tip - dy - 20 * (1 - v) + 40 * b, z, .10 * (x > 0) - .05, clamp((t - b) / .08), 1.0 + .4 * speed)
+        blend.lay(A, 'nyra-mount', t, 1, 1.05 + .35 * speed, dx=-10, dy=tip + 5)
         L.c, L.a = A.c * top[..., None], A.a * top
         L.light = A.light * top[..., None]
         flare(L, 0, tip, 60 + 110 * speed, .5 + 1.5 * speed, ARC, (0, math.pi / 2))
@@ -122,13 +109,6 @@ STAND = .40                                                                  # i
 
 def impact(ts, px=2.0):
     """origin = the target's feet. back = the crystals behind those who are hit, front = what comes up before them"""
-    rng = random.Random(5)
-    crown = []
-    for i in range(22):
-        a = TAU * (i + rng.uniform(-.25, .25)) / 22
-        r = rng.uniform(.62, 1.05)
-        crown.append((a, r, rng.uniform(34, 82) * (1.15 if math.sin(a) < .2 else .62), rng.uniform(6.5, 12), rng.uniform(.18, .46), rng.randrange(40), rng.uniform(0, .05)))
-    bits = [(rng.uniform(-1, 1), rng.uniform(.02, .98), rng.uniform(80, 330), rng.uniform(-260, -10), rng.uniform(16, 46), rng.uniform(4, 9.5), rng.uniform(0, TAU), rng.uniform(-9, 9), rng.uniform(.32, .52), rng.randrange(40), rng.random() < .5) for _ in range(64)]
     deb = Debris(26, 7, (120, 420), (3, 9), spread=60)
     sp = Spray(190, 8, (160, 760), (.16, .55), a=(-math.pi, 0), born=(0, .05), spread=(26, 6), grav=420, flat=1)
     sb = Spray(170, 9, (90, 520), (.18, .50), born=(STAND, STAND + .04), spread=(30, 90), grav=280, flat=.9)
@@ -144,7 +124,6 @@ def impact(ts, px=2.0):
         B, L = HD(*BOX, px), HD(*BOX, px)
         fl = sm.to(t)
         br = max(0, t - STAND)
-        gone = smooth(prog(br, 0, .09))
         out = 1 - smooth(prog(br, .08, .42))
         hit = math.exp(-(t / .05) ** 2)
         light = .75 + 2.2 * hit + 1.8 * math.exp(-((t - STAND) / .045) ** 2) + .5 * clamp(t / STAND) ** 3 * (br <= 0)
@@ -156,35 +135,14 @@ def impact(ts, px=2.0):
             shock(B, 0, 3, 20 + 96 * out3(z2), 16 * (1 - z2) + 2, 1.3 * (1 - z2) ** 1.4, t, ARC, .36, 8)
         smoke(B, fl, VOID * 1.4, PLUM * .9 + VIOLET * .08, .62 * out, 1.0)
         B.add((np.exp(-((B.X / 92) ** 2 + ((B.Y + 76) / 120) ** 2)) * .20 * light * out)[..., None] * PLUM)
-        for C, sel in ((B, False), (L, True)):
-            for a, r, hh, ww, ln, sd, b in sorted(crown, key=lambda q: math.sin(q[0])):
-                if (math.sin(a) > .25) == sel:
-                    k = out3(clamp((t - b - .02 * r) / .10))
-                    if k < .2:
-                        continue
-                    x, y = math.cos(a) * 112 * r, 3 + math.sin(a) * 40 * r
-                    crystal(C, (x, y + 4), (x + math.cos(a) * hh * ln * 1.6 * k, y - hh * k), ww, AME, ARC, t, sd, light * .75, clamp(out * 1.5), .58, gone=smooth(prog(br, .06, .34)))
-            if not sel and gone < 1:
-                A = HD(*BOX, px)
-                body(A, 46 * out3(clamp(t / .05)), t, light, 1, gone)
-                m = sstep(9, 3, A.Y + 2.5 * np.sin(A.X / 5))                  # sunk in the ground
-                q = (A.a * m)[..., None]
-                B.light = B.light * (1 - q) + A.light * m[..., None]
-                B.c = B.c * (1 - q) + A.c * m[..., None]
-                B.a = B.a * (1 - q[..., 0]) + q[..., 0]
-                if br <= 0:                                                   # it cracks from the point up
-                    u = smooth(prog(t, .10, STAND))
-                    rr = random.Random(2)
-                    for i in range(4):
-                        x = rr.uniform(-24, 24)
-                        lightning(B, (x * .4, 0), (x + rr.uniform(-10, 10), -40 - 150 * u * rr.uniform(.6, 1)), rr, 12, 1.3 * u, ARC, .7, 2, 5)
-            for sx, k, v, vy, s, ww, ph, w_, lf, sd, fr in bits:
-                q = br / lf
-                if 0 < q < 1 and fr == sel:
-                    x = sx * BIG['w'] * .8 + sx * v * br
-                    y = -k * (BIG['h'] - 46) + vy * br + 520 * br * br
-                    d = np.array([math.cos(ph + w_ * br), math.sin(ph + w_ * br)]) * s * .5
-                    crystal(C, (x - d[0], y - d[1]), (x + d[0], y + d[1]), ww * (1 - .3 * q), AME, ARC, t, sd, 1.1, clamp((1 - q) * 3), .5)
+        blend.lay(B, 'nyra-crash-far', t, 1, 1.0 + .30 * (light - .75))
+        if br <= 0:                                                          # it cracks from the point up
+            u = smooth(prog(t, .10, STAND))
+            rr = random.Random(2 + int(t * 15))
+            for i in range(3):
+                x = rr.uniform(-24, 24)
+                lightning(B, (x * .4, 0), (x + rr.uniform(-10, 10), -30 - 130 * u * rr.uniform(.6, 1)), rr, 12, .9 * u, ARC, .6, 2, 5)
+        blend.lay(L, 'nyra-crash-near', t, 1, 1.05 + .30 * (light - .75))
         rocks(L, deb.at(t, 0, 2, 8, (.5, .8)), .55, VIOLET, (0, -10, 40), rim=LILAC * .5, albedo=(.10, .08, .13))
         if t < .30:
             c = 1 - t / .30

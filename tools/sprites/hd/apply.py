@@ -26,7 +26,10 @@ def entry(m):
         return txt
     r = rep[name]
     done.add(name)
-    txt = re.sub(r'frames: \d+, w: \d+, h: \d+', f"frames: {r['frames']}, w: {r['w']}, h: {r['h']}", txt)
+    part = 'stripFrames:' in txt                    # plays only some frames of the strip
+    txt = re.sub(r'frames: (\d+), w: \d+, h: \d+', lambda q: f"frames: {q.group(1) if part else r['frames']}, w: {r['w']}, h: {r['h']}", txt)
+    if part:
+        txt = re.sub(r'stripFrames: \d+', f"stripFrames: {r['frames']}", txt)
     old = float(eval(re.search(r'frameMs: ([^,]+),', txt).group(1).replace('Math.PI', '3.141592653589793')))
     if abs(old - r['frameMs']) > .05 or re.search(r'frameMs: \d+\.\d+,', txt):
         txt = re.sub(r'frameMs: [^,]+,', f"frameMs: {ms(r['frameMs'], r['frames'])},", txt)

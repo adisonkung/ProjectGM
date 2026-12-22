@@ -18,7 +18,7 @@ describe('Phantom Crossing actual-engine review', () => {
       expect(contact[0].t).toBeCloseTo(.6, 7);
       expect(contact[0].events.filter(e => e.type === 'damage').length).toBe(2);
       expect(contact.flatMap(s => s.events).filter(e => e.type === 'damage').length).toBe(6);
-      expect(fxFor('hero-vaelric.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['vn-s1-impact']);
+      expect(fxFor('hero-vaelric.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['vn5-s1-mirror']);
       expect(fxFor('hero-vaelric.png', 'skill', { on: 'impact', hit: 1 })).toEqual([]);
       expect(fxFor('hero-vaelric.png', 'skill', { on: 'impact', hit: 2 })).toEqual([]);
       expect(contact[0].positions[1].c).toBe(start + direction * 3);
@@ -51,21 +51,22 @@ describe('Glassbind isolated skill review and generic presentation', () => {
     const roots = review.samples.flatMap(s => s.events).filter(e => e.type === 'buff' && e.buff === 'root');
     expect(roots.length).toBe(1);
     if (roots[0].type === 'buff') expect(review.ids.get(roots[0].dst)).toBe(2);
-    expect(appliedStatusFx('hero-mirelle.png', 'root')).toBe('mf-s2-bind');
+    expect(appliedStatusFx('hero-mirelle.png', 'root')).toBe('mf5-s2-cuff');
     expect(appliedStatusFx('hero-mirelle.png', 'chill')).toBeUndefined();
     expect(appliedStatusFx('hero-kael.png', 'root')).toBeUndefined();
     expect(JSON.stringify(targets)).toBe(snapshot);
     expect(review.samples.at(-1)!.statuses[2].map(b => b.id)).not.toContain('root');
-    expect(fxFor('hero-mirelle.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['mf-s2-main']);
+    expect(fxFor('hero-mirelle.png', 'skill2', { on: 'event', event: 'CAST_START' })).toEqual(['mf5-s2-seal']);
+    expect(fxFor('hero-mirelle.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['mf5-s2-cage-back', 'mf5-s2-cage-front']);
     expect(fxFor('hero-mirelle.png', 'skill2', { on: 'impact' })).toEqual([]);
   });
 
   it('ground placement matches the oriented 2×2 cells at either facing and the bottom lane, independent of PNG size', () => {
-    const d = FX['mf-s2-main'];
+    const d = FX['mf5-s2-cage-front'];
     expect(groundFxCell(d, { r: 1, c: 5 }, { r: 1, c: 9 })).toEqual({ r: 1.5, c: 9.5 });
     expect(groundFxCell(d, { r: 1, c: 8 }, { r: 2, c: 4 })).toEqual({ r: 1.5, c: 3.5 });
     expect(groundFxCell({ ...d, w: 999, h: 999 }, { r: 1, c: 5 }, { r: 1, c: 9 })).toEqual({ r: 1.5, c: 9.5 });
-    expect(groundFxCell(FX['mf-s2-bind'], { r: 1, c: 5 }, { r: 2, c: 9 })).toEqual({ r: 2, c: 9 });
+    expect(groundFxCell(FX['mf5-s2-cuff'], { r: 1, c: 5 }, { r: 2, c: 9 })).toEqual({ r: 2, c: 9 });
   });
 
   it('Winterglass Field has exactly six light pulses on occupants, with no launch burst or damaging shatter', () => {

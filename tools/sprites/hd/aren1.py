@@ -1,53 +1,40 @@
 """Aren S1 Rising Slash — his blade goes up and the sun comes up with it: a disc of engraved gold rises out of the ground
-behind the target, throws its rays and burns away. Draft: the disc is drawn in code."""
+behind the target, throws its rays and burns away. The disc comes from Blender (b_glass.py)."""
 import math
-import random
 
 import numpy as np
 
+import blend
 import kit
-from kit import (TAU, Spray, arc, blade, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep)
-from extra import cover
+from kit import (Spray, arc, blade, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep)
 
 INK, RUST, AMBER, GOLD, PALE = hexc('150a02'), hexc('7a3e08'), hexc('ff9a1c'), hexc('ffd35c'), hexc('fff7dc')
 SOUL = [(0, RUST * 0), (.12, RUST * .5), (.4, AMBER * .45 + GOLD * .15), (.8, AMBER * .5 + GOLD * 1.0), (1.4, GOLD * 2.7), (2.6, PALE * 5), (4, PALE * 9)]
 F = 1 / 40
 RAD = 46
+DISC = (210, 210, 105, 105)
+shine = lambda t: .85 + 1.7 * math.exp(-((t - .12) / .06) ** 2)              # shared with the Blender scene
 
 
 class HD(kit.HD):
     burn = (.14, .13, .06)
 
 
-def disc(L, x, y, spin, e, floor, gone, t):
-    """a sun of beaten gold: boss, engraved ring, sixteen flames, straight and waved by turns"""
-    X, Y = L.X - x, L.Y - y
-    rho, th = np.hypot(X, Y), np.arctan2(Y, X) - spin
-    n = 16
-    a = np.mod(th / TAU * n + .5, 1) - .5                                    # across one flame
-    odd = np.mod(np.floor(th / TAU * n + .5), 2)
-    ln = np.where(odd > 0, 34, 46)
-    k = np.clip((rho - RAD * .86) / ln, 0, 1.2)
-    wav = np.where(odd > 0, .20 * np.sin(k * 7) * k, 0)
-    wd = np.where(odd > 0, .40, .34) * np.clip(1 - k, 0, 1) ** .8
-    q = (a - wav) / np.maximum(wd, 1e-3)
-    fl = np.clip((1 - np.abs(q)) * wd * TAU / n * np.maximum(rho, 1) * L.k * .8 + .5, 0, 1) * (k > 0) * (k < 1)
-    body = np.clip((RAD - rho) * L.k + .5, 0, 1)
-    al = np.maximum(body, fl) * np.clip((floor - L.Y) * L.k * .5 + .5, 0, 1)
+def disc(L, y, e, gone, t):
+    """the wrought sun with its middle at height y, cut off by the ground, burning away from its flames inward"""
+    X, Y = L.X, L.Y - y
+    rho = np.hypot(X, Y)
+    m = np.clip((3 - L.Y) * L.k * .5 + .5, 0, 1)
     if gone > 0:
-        al = al * sstep(gone * 1.3 - .14, gone * 1.3 + .05, sample('fine', X / 100, Y / 100, 3) * .7 + .3 * np.clip(1 - rho / 90, 0, 1))
-    rr = rho / RAD
-    groove = sum(np.exp(-((rr - g) / .018) ** 2) for g in (.94, .72, .66, .30))
-    teeth = np.exp(-((np.mod(th / TAU * 48, 1) - .5) / .16) ** 2) * (rr > .74) * (rr < .92)
-    petals = np.abs(np.sin(th * 6 + .0)) ** .7 * sstep(.31, .36, rr) * sstep(.65, .58, rr)
-    face = (.42 + .30 * petals + .22 * teeth + .35 * sstep(.30, .0, rr)) * (rr < 1) + np.where(q < 0, .82, .34) * (rr >= 1)
-    brush = sample('fine', th * 1.2, rr * .8, 6)
-    lean = np.clip(.75 - .55 * Y / RAD * .6 - .2 * X / RAD, .2, 1.5)
-    lit = np.clip(face * 1.45 * lean * (.75 + .5 * brush) - .30 * groove * (rr < 1), .02, 1.5)
-    col = RUST * .34 + (GOLD * .95 + AMBER * .22) * lit[..., None] + PALE * (np.clip(lit - .62, 0, 1) ** 1.5 * 1.3)[..., None]
-    cover(L, np.s_[:, :], al, col.astype(np.float32))
-    rim = np.exp(-((rho - RAD) / 1.1) ** 2) + np.exp(-((1 - np.abs(q)) * wd * TAU / n * rho / .8) ** 2) * fl * (q < 0) * .8 + .6 * np.exp(-((rr - .69) / .02) ** 2)
-    L.add(heat((rim * .9 + sstep(.30, .05, rr) * 1.1 + petals * .12) * al * e, SOUL))
+        n = sample('fine', X / 100, Y / 100, 3) * .7 + .3 * np.clip(1 - rho / 90, 0, 1)
+        edge = np.exp(-((n - gone * 1.3 + .02) / .045) ** 2)
+        m = m * sstep(gone * 1.3 - .10, gone * 1.3 + .02, n)
+    a = L.a.copy()
+    blend.lay(L, 'aren-sun', t, 1, 1.02 + .40 * (e - .85), dy=y, mask=m.astype(np.float32))
+    on = np.clip(L.a - a, 0, 1)
+    if gone > 0:
+        L.add(heat(edge * np.maximum(on, .0) * 2.4, SOUL))
+    L.add(heat((np.exp(-(rho / 9) ** 2) * .9 + np.exp(-((rho - RAD) / 1.6) ** 2) * .35) * m * e * (1 - gone), SOUL))
 
 
 def sun(ts, px=2.0):
@@ -59,14 +46,14 @@ def sun(ts, px=2.0):
         y = 52 - 88 * up
         gone = smooth(prog(t, .42, .74))
         out = 1 - gone
-        e = .85 + 1.7 * math.exp(-((t - .12) / .06) ** 2)
+        e = shine(t)
         sky = sstep(16, -4, L.Y)
         for r, g, n, s in ((150, 1.0, 1.0, 5), (104, .8, 1.6, 8)):            # the day it brings
             A = HD(260, 220, 130, 172, px)
             rays(A, 0, y, r * (.4 + .6 * out3(clamp(t / .16))), g * e * out, t * .5, SOUL, s, inner=.20, n=n)
             L.add(A.light * sky[..., None])
         L.add((np.exp(-((L.X / 74) ** 2 + ((L.Y - y) / 66) ** 2)) * .24 * e * out * sky)[..., None] * GOLD)
-        disc(L, 0, y, .10 + .55 * t, e, 3, gone, t)
+        disc(L, y, e, gone, t)
         ln = np.exp(-(np.abs(L.X) / 60) ** 2) * np.exp(-((L.Y - 2) / 1.6) ** 2)
         L.add(heat(ln * 2.6 * e * out * clamp(t / .04), SOUL))                # the horizon, white hot
         z = clamp(t / .34)
