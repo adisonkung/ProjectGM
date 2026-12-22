@@ -1,4 +1,10 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## VFX samples from a reference clip — Claude, 2026-12-22
+
+Branch `wip/claude-vfx-ref-samples` from `origin/master` 38128710. [Five before / after clips](docs/reviews/vfx-ref-samples/README.md). Preview only, waiting for the user to choose.
+
+User shared a reel and asked for samples on several skills: Raven S2, Sylvara S2, Forge Core Detonation, Lin Xue S2 and Sylas Ultimate. `tools/sprites/vfx_ref_samples.py` draws them in code with the new `vfx_kit.py` (ribbons, polygons, noise, small 3D shapes) and composes both versions with the real clip timing and FxDef boxes. Nothing is bound in `sprites.ts`. No kit, timing or asset changes.
+
 ## Constellation and boss icons · Codex · 2026-12-21
 
 Branch `feature/boss-constellation-icons` continues the confirmed `wip/codex-constellation` base at `f27f3a28bdccb34a042f4ac4facd0bf6c705ec65`. [Desktop review with 15 before and after pairs](docs/reviews/boss-constellation-icons/index.html) and [19 new icons](docs/reviews/boss-constellation-icons/icons.png). Pending visual approval.
