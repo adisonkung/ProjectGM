@@ -44,7 +44,7 @@ def plan():
 
 
 PLAN = plan()
-BOX, LET = (230, 220, 115, 186), .82
+BOX, LET = (320, 238, 160, 202), .82                                          # wide enough for the wings at full sweep
 
 
 def feathers(t):

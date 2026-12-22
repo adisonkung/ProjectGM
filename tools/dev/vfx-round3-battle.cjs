@@ -5,9 +5,9 @@ const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4200';
 const TEAMS = process.env.SET === 'round6' ? {
   a: { ids: ['draeven', 'bailong', 'mordrienne', 'nyra', 'elira'], want: ['dr6-s2-well-back', 'dr6-s2-well-front', 'dr6-s2-claw', 'dr6-ult-oath-back', 'dr6-ult-oath-front', 'dr6-ult-crown-back', 'dr6-ult-crown-front',
-    'mo6-s2-eye', 'mo6-s2-gaze-back', 'mo6-s2-gaze-front', 'ny7-s2-geode-back', 'ny7-s2-geode-front', 'el6-s1-wick', 'el6-s1-lantern-back', 'el6-s1-lantern-front', 'el6-s2-wings-back', 'el6-s2-wings-front'],
-    shot: ['dr6-s2-claw', 'dr6-ult-crown-front', 'mo6-s2-gaze-front', 'ny7-s2-geode-front', 'el6-s1-lantern-front', 'el6-s2-wings-front'],
-    order: [['draeven', 'ult', 'dr6-ult-crown-front'], ['mordrienne', 'skill2', 'mo6-s2-gaze-front'], ['nyra', 'skill2', 'ny7-s2-geode-front']] },
+    'mo6-s2-eye', 'mo6-s2-gaze-back', 'mo6-s2-gaze-front', 'ny7-s2-crystals-back', 'ny7-s2-crystals-front', 'el6-s1-wick', 'el6-s1-lantern-back', 'el6-s1-lantern-front', 'el6-s2-wings-back', 'el6-s2-wings-front'],
+    shot: ['dr6-s2-claw', 'dr6-ult-crown-front', 'mo6-s2-gaze-front', 'ny7-s2-crystals-front', 'el6-s1-lantern-front', 'el6-s2-wings-front'],
+    order: [['draeven', 'ult', 'dr6-ult-crown-front'], ['mordrienne', 'skill2', 'mo6-s2-gaze-front'], ['nyra', 'skill2', 'ny7-s2-crystals-front']] },
   b: { ids: ['garrick', 'moye', 'kael', 'sylvara', 'lucien'], want: ['my6-ult-cut1', 'my6-ult-cut2', 'my6-ult-cut3', 'my-ult-aura', 'my6-ult-lance', 'my6-ult-pierce', 'lu-s1-cross', 'lu6-s1-chalice-back', 'lu6-s1-chalice-front', 'lu6-s1-thorns-back', 'lu6-s1-thorns-front'],
     shot: ['my6-ult-cut3', 'my6-ult-lance', 'my6-ult-pierce', 'lu6-s1-chalice-front'],
     order: [['moye', 'ult', 'my6-ult-pierce']] },

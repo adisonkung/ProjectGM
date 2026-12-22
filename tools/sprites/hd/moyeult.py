@@ -24,7 +24,7 @@ class HD(kit.HD):
 CUTS = [(64, .50, -.42, -.35, 2.7, 1, 15), (72, .46, .50, 3.35, 2.8, -1, 17), (80, .72, -.06, .95, 3.3, 1, 20)]
 
 
-CUTBOX, LANCE, PIERCE = (260, 230, 130, 118), (450, 280, 280, 180), (450, 280, 170, 144)
+CUTBOX, LANCE, PIERCE = (260, 230, 130, 118), (530, 292, 280, 188), (450, 318, 170, 144)
 LIFE = (.80, .58, .32)                                                       # how long the petals of each cut hang there: until CHARGE_START
 
 

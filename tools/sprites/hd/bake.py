@@ -32,7 +32,7 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo', 'aren-s2-aura'), 2),
       **dict.fromkeys(('raven-ult-axe', 'raven-ult-quake', 'kael-s2-cross', 'linxue-s2-heal', 'sylas-ult-break', 'sylvara-s2-whip',
                        'nyra-ult-crash', 'nyra-ult-fall', 'nyra-ult-gate', 'sylvara-ult-skyfall', 'sylvara-ult-open', 'sylvara-ult-close', 'sylvara-ult-loose', 'mirelle-s2-cage',
-                       'draeven-s2-claw', 'draeven-ult-crown', 'nyra-s2-geode', 'mordrienne-s2-gaze', 'moye-ult-lance', 'moye-ult-pierce'), 1.25)}
+                       'draeven-s2-claw', 'draeven-ult-crown', 'nyra-s2-crystals', 'mordrienne-s2-gaze', 'moye-ult-lance', 'moye-ult-pierce'), 1.25)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = dict.fromkeys(('sylas-s1-moonbolt', 'sylas-s2-bolt3', 'sylas-s2-final3', 'sylas-ult-lance', 'mordrienne-s1-skull', 'sylvara-s1-thorn', 'mirelle-s1-spear', 'nyra-s1-comet',
                       'fei-s1-swallow', 'fei-s2-shot', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'bailong-s1-dragon',

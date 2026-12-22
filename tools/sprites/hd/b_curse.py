@@ -1,4 +1,4 @@
-"""Dark things: the eye Mordrienne opens in the ground, the geode that breaks out under Nyra's rune, Mo Ye's thousand petals."""
+"""Dark things: the eye Mordrienne opens in the ground, the amethyst that breaks out of Nyra's rune, Mo Ye's thousand petals."""
 import math
 import random
 
@@ -196,74 +196,9 @@ def shards(near):
 
 
 # ------------------------------------------------------------------ Nyra
-def agate():
-    """the cut face: rings of banded stone round the hollow. local x, z = the face, vertex colour 'k': red = 0 at the hollow .. 1 at the rind"""
-    m = B.Mat('agate')
-    a = m.n('ShaderNodeVertexColor', layer_name='k')
-    s = m.n('ShaderNodeSeparateColor', {0: a.outputs[0]})
-    co = m.n('ShaderNodeTexCoord').outputs['Object']
-    n = m.n('ShaderNodeTexNoise', {'Vector': co, 'Scale': .10, 'Detail': 5.0, 'Distortion': .8}).outputs[0]
-    f = m.n('ShaderNodeTexNoise', {'Vector': co, 'Scale': .35, 'Detail': 7.0, 'Roughness': .7}).outputs[0]
-    q = m.math('ADD', s.outputs[0], m.math('MULTIPLY', m.math('SUBTRACT', n, .5), .20))
-    bands = [(.00, hexc('f4e6ff')), (.07, hexc('caa2f0')), (.12, hexc('fbf4ff')), (.19, hexc('6a34a8')), (.25, hexc('b98ae6')), (.31, hexc('f6ecff')), (.37, hexc('43206e')), (.45, hexc('8e5cc8')), (.50, hexc('e9d6ff')), (.56, hexc('57307f')), (.64, hexc('2a1738')),
-             (.72, hexc('8d6f9e')), (.77, hexc('3a2648')), (.88, hexc('1b131f')), (1.0, hexc('3f3442'))]
-    col = mix(m, s.outputs[1], m.ramp(q, [(p, c * .62) for p, c in bands]), hexc('1d0838'))
-    rind = m.math('MINIMUM', m.math('MAXIMUM', m.math('MULTIPLY', m.math('SUBTRACT', q, .80), 14.0), 0.0), 1.0)
-    fine = m.math('MULTIPLY', m.math('SINE', m.math('MULTIPLY', q, 190.0)), .5)
-    bp = m.n('ShaderNodeBump', {'Height': m.math('ADD', m.math('MULTIPLY', f, m.math('ADD', .10, rind)), m.math('MULTIPLY', fine, .05)), 'Strength': .6, 'Distance': 2.0})
-    oi = m.n('ShaderNodeObjectInfo').outputs['Alpha']
-    b = m.n('ShaderNodeBsdfPrincipled', {'Base Color': mix(m, m.math('MULTIPLY', m.math('SUBTRACT', f, .35), .5), col, hexc('1a0f24')), 'Roughness': m.math('ADD', .10, m.math('MULTIPLY', rind, .7)), 'Coat Weight': m.math('SUBTRACT', 1.0, rind), 'Coat Roughness': .03, 'Normal': bp.outputs[0],
-                                         'Subsurface Weight': .15, 'Subsurface Radius': (.8, .4, 1.0), 'Subsurface Scale': 4.0, 'Emission Color': hexc('b066ff'), 'Emission Strength': m.math('MULTIPLY', oi, m.math('MULTIPLY', m.math('POWER', m.math('SUBTRACT', 1.0, m.math('MINIMUM', q, 1.0)), 3.0), .8))})
-    return m.surface(b.outputs[0])
-
-
-def half_geode(name, R, seed, rind, face, gem):
-    """half a stone: its round back toward +y, the cut face looks at -y; hollow in the middle, lined with points. returns parts"""
-    rnd = random.Random(seed)
-    lump = lambda a, z=0.0: 1 + .10 * noise.noise(Vector((math.cos(a) * 1.3 + seed, math.sin(a) * 1.3, z * 1.7))) + .05 * noise.noise(Vector((math.cos(a) * 4, math.sin(a) * 4 + seed, z * 4)))
-    n, H = 96, .60
-    # face: from the rind to the lip of the hollow, then down into it
-    V, F, K = [], [], []
-    rows = [(1.0, .0, 1.0), (.985, -.02, .97), (.90, -.012, .82), (.80, 0, .60), (.72, 0, .38), (.65, 0, .16), (.61, .005, .04), (.585, .05, 0), (.52, .22, 0), (.40, .36, 0), (.22, .44, 0), (.02, .47, 0)]
-    for r, y, k in rows:
-        for i in range(n):
-            a = i * math.tau / n
-            q = r * R * (lump(a) if r > .8 else 1 + (lump(a) - 1) * .8)
-            V.append((math.cos(a) * q, y * R + .8 * noise.noise(Vector((math.cos(a) * r * 5, math.sin(a) * r * 5, seed))), math.sin(a) * q * 1.06))
-            K.append(k)
-    m = len(rows)
-    F = [(j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n) for j in range(m - 1) for i in range(n)]
-    o1 = raw(name + 'face', V, F, face, True, 40)
-    c = o1.data.color_attributes.new('k', 'FLOAT_COLOR', 'POINT')
-    c.data.foreach_set('color', np.array([(k, float(i >= 7 * n), 0, 1) for i, k in enumerate(K)], np.float32).ravel())
-    # back: a rough dome
-    V, F = [], []
-    m = 26
-    for j in range(m + 1):
-        b = j / m * math.pi / 2
-        for i in range(n):
-            a = i * math.tau / n
-            q = math.cos(b) * R * lump(a, j / m) * (1 + .05 * noise.noise(Vector((math.cos(a) * 7, math.sin(a) * 7, b * 7 + seed))))
-            V.append((math.cos(a) * q, math.sin(b) * R * .80 * (1 + .10 * noise.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, b * 3)))), math.sin(a) * q * 1.06))
-    F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m) for i in range(n)]
-    o2 = raw(name + 'back', V, F, rind, False)
-    P = [o1, o2]
-    pts = []
-    for i in range(105):                                                     # points crowd the hollow, all leaning to its middle
-        rr, a = math.sqrt(rnd.random()) * H, rnd.uniform(0, math.tau)
-        ln = R * rnd.uniform(.20, .40) * (1.15 - .35 * rr / H)
-        y = float(np.interp(rr, [0, .22, .40, .52, .585], [.47, .44, .36, .22, .05])) * R
-        o = S.crystal(f'{name}c{i}', ln, ln * rnd.uniform(.17, .26), gem, i + seed * 7, rnd.uniform(.45, .65), 6, .9, .15)
-        d = Vector((-math.cos(a) * rr * .9 + rnd.uniform(-.25, .25), -.80, -math.sin(a) * rr * .9 + rnd.uniform(-.25, .25)))
-        o.matrix_world = Matrix.Translation((math.cos(a) * rr * R, y + ln * .12, math.sin(a) * rr * R * 1.06)) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-        pts.append(o)
-    return P, pts
-
-
-def geode(near):
+def crystals(near):
     def f(quick):
         import nyra2 as V
-        from b_hearth import carry
         px = S.scene(*V.BOX, quick, tilt=True, samples=20, bounces=5, px=V.PX)
         S.sky(hexc('e0c4ff') * .9, hexc('3b1580') * .45, hexc('05010c'), 1.0, ((-2.35, .45, .16, .8, (9, 8, 10)), (-.75, .35, .12, .7, (4, 2.6, 6)), (-1.5, .8, .5, .10, (6, 5, 7)), (1.3, .8, .3, .3, (2, 1.6, 2.6))))
         B.light('SUN', (-90, -50, 60), hexc('fff2ff'), 3.6)
@@ -271,13 +206,6 @@ def geode(near):
         hold_floor(-2)
         gem = amethyst()
         rnd = random.Random(12)
-        parts = []
-        if not near:
-            rind = S.stone('rind', hexc('0b0810'), hexc('2c2433'), hexc('8c7c94'), .07, hexc('b26aff'), 1.0)
-            face = agate()
-            for s in (-1, 1):
-                P, pts = half_geode(f'h{s}', 49, 4 + s, rind, face, gem)
-                parts.append((s, carry(P + pts), P, pts))
         big = [(S.crystal(f'b{i}', q[1] + 14, q[2] * 1.05, gem, i + 3, rnd.uniform(.60, .76), bevel=.6), q) for i, q in enumerate(V.BIG)] if not near else []
         side = []
         for i, q in enumerate(V.BIG if not near else []):                     # younger points at the foot of every big one
@@ -287,22 +215,9 @@ def geode(near):
         small = [(S.crystal(f's{i}', q[2] + 8, q[3] * 1.05, gem, i + 40, rnd.uniform(.5, .7), bevel=.4), q) for i, q in enumerate(V.SMALL) if (math.sin(q[0]) > .25) == near]
         bits = [(S.chip(f'c{i}', q[4] * .62, gem, i + 7, rnd.uniform(.35, .7)), q) for i, q in enumerate(V.BITS)] if near else []
         lamp = B.light('POINT', (0, 0, 0), hexc('c78aff'), 0, 12)
-        heart = [B.light('POINT', (0, 0, 0), hexc('b46aff'), 0, 4) for _ in parts]
 
         def update(t):
-            rise, op, hit, br, gone, crumble, e = V.state(t)
-            for (s, put_, P, pts), h in zip(parts, heart):
-                x = s * (14 + 70 * op)
-                k = .55 + .45 * rise
-                # closed: the cut faces look at each other; open: they lie back and look at us
-                yaw = s * (math.pi / 2) * (1 - op) + s * .34 * op
-                M = Matrix.Translation((x, 26 - 10 * op, 49 * k * .82 - 52 * (1 - rise) - 38 * crumble)) @ Matrix.Rotation(-s * .20 * op, 4, 'Y') @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(-.34 * op, 4, 'X') @ Matrix.Scale(k, 4)
-                put_(M)
-                for o in P:
-                    o.color = (1, 1, 1, 1.4 * e if o is P[0] else 3.0 * e)
-                for o in pts:
-                    o.color = (1, 1, 1, .12 + .50 * e)
-                h.location, h.data.energy = M @ Vector((0, -8, 0)), 2.4e4 * e * op
+            hit, br, gone, e = V.state(t)
             for i, (o, (x, h, w, ln)) in enumerate(big):
                 g = out3(clamp((t - .035 - .012 * (i % 4)) / .09)) + .04 * math.sin(math.pi * clamp((t - .10) / .16))
                 j = .82 * (1 - gone)
@@ -335,7 +250,7 @@ def geode(near):
                 o.matrix_world = Matrix.Translation(SIDE * (x + vx * d) - HIGH * Y + NEAR * (30 + om * 8 * d)) @ Euler((ph + om * d, ph * 2 + om * .7 * d, ph + om * d)).to_matrix().to_4x4() @ Matrix.Scale(max(k, .01), 4)
                 o.color = (1, 1, 1, .6 + 1.6 * math.exp(-d * 8))
             lamp.location, lamp.data.energy = (0, -40, 40), 3.4e5 * hit + 2.6e5 * br * (1 - gone) + 2.4e4 * (1 - gone)
-        ts, im = S.run(V.JOBS['nyra-s2-geode']['ts'], update, quick)
+        ts, im = S.run(V.JOBS['nyra-s2-crystals']['ts'], update, quick)
         return ts, px, im
     return f
 
@@ -403,5 +318,5 @@ def petal_scene(which):
     return f
 
 
-SCENES = {'mordrienne-eye': eye, 'mordrienne-shards-far': shards(False), 'mordrienne-shards-near': shards(True), 'nyra-stone-far': geode(False), 'nyra-stone-near': geode(True),
+SCENES = {'mordrienne-eye': eye, 'mordrienne-shards-far': shards(False), 'mordrienne-shards-near': shards(True), 'nyra-crystals-far': crystals(False), 'nyra-crystals-near': crystals(True),
           'moye-cut1': petal_scene('cut1'), 'moye-cut2': petal_scene('cut2'), 'moye-cut3': petal_scene('cut3'), 'moye-lance': petal_scene('lance'), 'moye-pierce': petal_scene('pierce')}

@@ -12,10 +12,12 @@ Each clip shows the current game at the left and the new effect at the right, bo
 | [draeven-s2.mp4](draeven-s2.mp4) | Draeven S2 | blood that winds up out of a pool to his blade, and a clawed hand of blood. The hand is drawn at 64 % of the draft and ends at the wrist, and its five claw marks are shorter and thinner, as asked. The area that is hit is the same |
 | [draeven-ult.mp4](draeven-ult.mp4) | Draeven Ultimate | a small crown over his head that drips, then a crown of blooded iron as wide as the area. The coil on the blade and the Dominion loop stay |
 | [mordrienne-s2.mp4](mordrienne-s2.mp4) | Mordrienne S2 | a serpent's eye with scaled stone lids in the ground, and the splinters her gaze throws up. Her wand flashes stay |
-| [nyra-s2.mp4](nyra-s2.mp4) | Nyra S2 | a dark stone that splits into a geode with agate bands and amethyst. Her approved rune and the hit star stay |
+| [nyra-s2.mp4](nyra-s2.mp4) | Nyra S2 | a crown of amethyst, tall in the middle and leaning out at the sides, that goes to light and flies apart. No round stone halves beside it (user 2026-12-22). Her approved rune and the hit star stay |
 | [moye-ult.mp4](moye-ult.mp4) | Mo Ye Ultimate | black petals that hang where each cut went, gather into one lance and go through the target. Her wings stay behind her |
 
 The eight skills now download 11.1 MB instead of 9.2 MB.
+
+Follow-up the same day: "ไนรา S2 เอากลมๆ 2 ข้างออก · เอลิรา S2 ... ปีกมันจะโดนตัดขอบออกเลยดูแหว่งๆ". The geode halves of Nyra S2 are gone, and Elira's wings have a wider canvas: at full sweep their tips had been cut in four frames. The lance and splinters of Mo Ye and Mordrienne had small cuts of the same kind and got more room too.
 
 Damage, cooldowns, targets, cast times and the times of every hit are unchanged. The old effects stay defined but unbound.
 
@@ -37,7 +39,7 @@ pip install bpy numpy scipy opencv-python-headless numba pillow scikit-image
 ```
 
 ```bash
-python tools/sprites/hd/blend.py elira-,lucien-,draeven-,mordrienne-eye,mordrienne-shards,nyra-stone,moye-cut,moye-lance,moye-pierce
+python tools/sprites/hd/blend.py elira-,lucien-,draeven-,mordrienne-eye,mordrienne-shards,nyra-crystals,moye-cut,moye-lance,moye-pierce
 ```
 
 ```bash
