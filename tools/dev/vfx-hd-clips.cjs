@@ -59,16 +59,18 @@ const SETS = { hd: [
   ['moye-ult', 'hero=moye&enemy=alpha_wolf&bg=twilight-1', 'ult', 1, 2.9, 'โม่เย่ · อัลติ', [560, 790, 1060, 1480, 1570, 1800], [-20, 20]],
 ], round7: [ // SET=round7: eight more skills
   ['moye-s2', 'hero=moye&enemy=alpha_wolf&bg=twilight-1', 'skill2', 3, 1.9, 'โม่เย่ · S2', [250, 380, 540, 630, 760, 950], [20, 20]],
-  ['vaelric-s2', 'hero=vaelric&enemy=alpha_wolf&bg=misty-1', 'skill2', 1, 2.1, 'เวลริค · S2', [430, 560, 720, 930, 1050, 1280], [20, -20]],
+  ['vaelric-s2', 'hero=vaelric&enemy=alpha_wolf&bg=misty-1', 'skill2', 1, 2.1, 'เวลริค · S2', [430, 560, 720, 910, 990, 1240], [20, 0]],
   ['draeven-s1', 'hero=draeven&enemy=alpha_wolf&bg=twilight-1', 'skill', 1, 3.6, 'เดรเวน · S1', [300, 560, 900, 1600, 2380, 2560], [-10, 20]],
   ['garrick-s1', 'hero=garrick&enemy=alpha_wolf&bg=misty-1', 'skill', 1, 2.6, 'การ์ริก · S1', [430, 510, 640, 900, 1250, 1900], [-10, 0]],
-  ['garrick-ult', 'hero=garrick&enemy=alpha_wolf&bg=forest-1', 'ult', 1, 2.7, 'การ์ริก · อัลติ', [420, 620, 810, 900, 1300, 1700], [0, 0]],
-  ['yuezheng-ult', 'hero=yuezheng&enemy=alpha_wolf&bg=twilight-1', 'ult', 1, 3.1, 'เยว่เจิ้ง · อัลติ', [700, 1150, 1400, 1470, 1650, 2150], [0, -10]],
+  ['garrick-ult', 'hero=garrick&enemy=alpha_wolf&bg=forest-1', 'ult', 1, 2.7, 'การ์ริก · อัลติ', [420, 620, 810, 900, 1300, 1700], [-88, 0]],
+  ['yuezheng-ult', 'hero=yuezheng&enemy=alpha_wolf&bg=twilight-1', 'ult', 1, 3.1, 'เยว่เจิ้ง · อัลติ', [700, 1150, 1400, 1470, 1650, 2150], [-60, -20]],
   ['lucien-s2', 'hero=lucien&bg=forest-1', 'skill2', 3, 2.2, 'ลูเซียน · S2', [300, 460, 600, 800, 1150, 1500], [30, 10]],
   ['lucien-ult', 'hero=lucien&bg=misty-1', 'ult', 3, 3.9, 'ลูเซียน · อัลติ', [800, 1400, 2200, 2330, 2650, 2950], [30, -10]],
 ] };
 // the lab's dummies never hit back: the burst of a paid Blood Debt is started by hand at this time (ms)
 const BURST = { 'draeven-s1': [2300, /^dr7?-s1-(loop|debt)/, [['dr7-s1-reprisal-back', 'dr7-s1-reprisal-front'], ['dr-s1-eruption']]] };
+// the ally of the lab stands in the lane above, in front of what rises there: one cell behind the hero instead
+const ASIDE = ['garrick-ult', 'yuezheng-ult'];
 SETS.all = Object.values(SETS).flat();
 const CASES = SETS[process.env.SET || 'hd'];
 const FONT = process.env.VFX_FONT || '/usr/share/fonts/opentype/tlwg/Loma-Bold.otf';
@@ -100,6 +102,8 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
     await page.waitForTimeout(name === 'lysa-ult' ? 7000 : 4200);
     if (name !== 'forge') // a knockback in the warm-up leaves the target a cell further: back to the starting cells
       await page.evaluate(d => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.reset(); const [me, a] = c.units(); c.place(a.id, { r: me.r, c: me.c + d }); }, distance);
+    if (ASIDE.includes(name))
+      await page.evaluate(() => { const c = ng.getComponent(document.querySelector('app-sprite-lab')), me = c.units()[0], at = c.reviewPositions, set = at.set.bind(at); at.set = v => set(v[199] ? { ...v, 199: { ...v[199], r: me.r, c: me.c - 1 } } : v); });
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3000));
     // Pixi plays the last layers of the warm-up to their end on its own clock: give it that time before the first frame
     for (let i = 0; i < 28; i++) await page.clock.runFor(100);

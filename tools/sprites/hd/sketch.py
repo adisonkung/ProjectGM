@@ -358,7 +358,7 @@ def wall(poly, y0, y1, col, em=None):
     return out[:1] + [([(poly[i][0], y1, poly[i][1]), (poly[(i + 1) % n][0], y1, poly[(i + 1) % n][1]), (poly[(i + 1) % n][0], y0, poly[(i + 1) % n][1]), (poly[i][0], y0, poly[i][1])][::-1], col, em) for i in range(n)] + out[1:]
 
 
-def solids(L, faces, key=(-.55, -.62, .56), kcol=(1.6, 1.55, 1.5), amb=(.42, .46, .60), rim=(.9, .95, 1.1), alpha=1.0, mask=None, grain=.45, seed=1, lit=None, shift=(0, 0)):
+def solids(L, faces, key=(-.55, -.62, .56), kcol=(1.6, 1.55, 1.5), amb=(.42, .46, .60), rim=(.9, .95, 1.1), alpha=1.0, mask=None, grain=.45, seed=1, lit=None, shift=(0, 0), tint=None):
     """[(points, colour, light)] back to front: stone and iron with worn edges. mask(X, Y) 0..1; lit = [(x, y, z, colour, reach)] lamps"""
     key = np.asarray(key, np.float32) / np.linalg.norm(key)
     view = np.array([0, -COSE, SINE], np.float32)
@@ -406,6 +406,8 @@ def solids(L, faces, key=(-.55, -.62, .56), kcol=(1.6, 1.55, 1.5), amb=(.42, .46
     A, img, emi, edge = f(A), f(img), f(emi), f(edge)
     X, Y = L.X[sl], L.Y[sl]
     g = 1 - grain + 2 * grain * sample('fine', (X - shift[0]) / 70, (Y - shift[1]) / 70, seed) * (.5 + sample('cloud', (X - shift[0]) / 120, (Y - shift[1]) / 120, seed + 1))
+    if tint is not None:                                                     # tint(X, Y): block joints and the like, over every face
+        g = g * tint(X, Y)
     img = img * g[..., None] + rim * (edge * A * .16 * g)[..., None]
     m = alpha if mask is None else alpha * mask(X, Y)
     a = np.clip(A * m, 0, 1)[..., None]
@@ -476,3 +478,87 @@ def butterfly(L, x, y, span, angle, flap, shade, alpha=1.0, mask=None):
         w = max(.10, flap)
         dx, dy = side * 210 * k * w, -8 * k
         relit(L, N, A, x + dx * c - dy * s, y + dx * s + dy * c, k, angle, shade, alpha, flip=side < 0, sx=w, mask=mask, extra=E)
+
+
+# ------------------------------------------------------------------ sculptures of colossus.py, lit once and laid many times
+_LIT = {}
+
+
+def lit(name, i, pal, key=(-.55, -.55, .63), kcol=(1.5, 1.4, 1.25), amb=(.30, .28, .34), under=(0, -70, -30), reach=130, lames=0.0):
+    """-> (foot of the figure in sprite px, px per unit, alpha, colour under the sky, colour under the fire at its feet, eyes and edges). pal: material -> (colour, gloss 0..1)"""
+    k = (name, i, lames)
+    if k in _LIT:
+        return _LIT[k]
+    import colossus
+    m = colossus.load()[name][i].astype(np.float32)
+    _, _, sc, ox, oy, _, _ = colossus.SHOTS[name]
+    n, p, mat, ao = m[..., :3].copy(), m[..., 3:6], np.round(m[..., 6]).astype(int), m[..., 7]
+    A = (mat > 0).astype(np.float32)
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    if lames:                                                                 # small plates laced in rows
+        on = (mat == 2) & (y > -46) & (z < 208)
+        row = z / 7.5
+        col = x / 6.2 + .5 * (np.floor(row) % 2)
+        fz, fx = row - np.floor(row), col - np.floor(col)
+        n[..., 2] += np.where(on, (fz - .35) * 1.1 * lames, 0)
+        n[..., 0] += np.where(on, (fx - .5) * .7 * lames, 0)
+        ao = ao * np.where(on & ((fz < .13) | (fx < .10)), .42, 1)
+    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-3)
+    key = np.asarray(key) / np.linalg.norm(key)
+    C, G = np.zeros((*A.shape, 3), np.float32), np.zeros_like(A)
+    for q, (c, g) in pal.items():
+        C[mat == q], G[mat == q] = c, g
+    wear = .72 + .5 * sample('fine', x / 60 + y / 90, z / 60, 7) * (.6 + .8 * sample('cloud', x / 90, z / 90 + y / 80, 3))
+    C = C * wear[..., None]
+
+    def light(d, col, pw=1.0):
+        lam = np.clip((n * d).sum(-1), 0, 1)
+        h = d + np.array([0, -1, 0], np.float32)
+        h = h / np.linalg.norm(h, axis=-1, keepdims=True)
+        sp = np.clip((n * h).sum(-1), 0, 1)
+        return (C * (lam * (1 - .45 * G))[..., None] + (C * .75 + .10) * (G * (sp ** 34 * 2.6 + sp ** 9 * .55))[..., None]) * np.asarray(col, np.float32) * pw
+    up = np.clip(n[..., 2] * .5 + .5, 0, 1)
+    refl = sstep(-.10, .30, n[..., 2]) * .8 + sstep(.5, .95, n[..., 2]) * 1.1
+    sky = (C * (np.asarray(amb, np.float32) * (.35 + up[..., None] * .9)) + C * (G * refl * .55)[..., None]) * (ao ** 1.3)[..., None]
+    sky = sky + light(np.broadcast_to(np.float32(key), n.shape), kcol) * (.25 + .75 * ao)[..., None]
+    sky = sky + light(np.broadcast_to(np.float32([.86, .30, .42]), n.shape), np.asarray(kcol) * .55) * ao[..., None]
+    d = np.asarray(under, np.float32) - p
+    r = np.linalg.norm(d, axis=-1, keepdims=True)
+    fire = light((d / np.maximum(r, 1e-3)).astype(np.float32), 2.2) * (ao ** .7 / (1 + (r[..., 0] / reach) ** 2))[..., None]
+    rim = np.clip(1 + n[..., 1], 0, 1) ** 2.4 * A * ao
+    E = np.dstack([(mat == 5) * 1.0, rim, np.clip(z / 260, 0, 1)]).astype(np.float32)
+    s = 3                                                                     # nothing beyond the outline may bleed in
+    for q in (sky, fire):
+        w = cv2.GaussianBlur(A, (0, 0), s)[..., None]
+        q[A == 0] = (cv2.GaussianBlur(q, (0, 0), s) / np.maximum(w, 1e-3))[A == 0]
+    _LIT[k] = (ox, oy), sc, cv2.GaussianBlur(A, (0, 0), .6), sky.astype(np.float32), fire.astype(np.float32), E
+    return _LIT[k]
+
+
+def statue(L, fig, x, foot, scale, stops, sky=1.0, fire=(0, 0, 0), eyes=1.0, rim=0.0, alpha=1.0, mask=None, flip=False, ghost=0.0):
+    """lays a lit figure; fire = colour of the light at its feet; mask(X, Y) 0..1; ghost 1 = only its light"""
+    (ox, oy), sc, A, C, U, E = fig
+    k = scale / sc * L.k
+    cx, cy = L.to((x, foot))
+    f = -1 if flip else 1
+    h, w = A.shape
+    x0, x1 = sorted((cx - ox * k * f, cx + (w - ox) * k * f))
+    a0, b0, a1, b1 = max(0, int(x0)), max(0, int(cy - oy * k)), min(L.W, int(x1) + 1), min(L.H, int(cy + (h - oy) * k) + 1)
+    if a1 <= a0 or b1 <= b0 or alpha <= .01:
+        return
+    q = min(1.0, k)
+    M = np.array([[k / q * f, 0, cx - ox * k * f - a0], [0, k / q, cy - oy * k - b0]], np.float32)
+    put = lambda i: cv2.warpAffine(cv2.resize(i, None, fx=q, fy=q, interpolation=cv2.INTER_AREA) if q < 1 else i, M, (a1 - a0, b1 - b0), flags=cv2.INTER_LINEAR)
+    sl = np.s_[b0:b1, a0:a1]
+    X, Y = L.X[sl], L.Y[sl]
+    a = put(A) * alpha
+    if mask is not None:
+        a = a * mask(X, Y)
+    e = put(E)
+    if ghost < 1:
+        a3 = np.clip(a * (1 - ghost), 0, 1)[..., None]
+        L.light[sl] *= 1 - a3
+        L.c[sl] = L.c[sl] * (1 - a3) + (put(C) * sky + put(U) * np.asarray(fire, np.float32)) * a3
+        L.a[sl] = L.a[sl] * (1 - a3[..., 0]) + a3[..., 0]
+    n = .5 + .9 * sample('ridge', X / 90, Y / 90 + eyes * .3, 5)
+    L.light[sl] += heat((e[..., 0] * eyes * 1.6 + e[..., 1] * rim * n) * a, stops)
