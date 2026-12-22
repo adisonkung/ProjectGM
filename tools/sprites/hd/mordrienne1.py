@@ -1,13 +1,14 @@
-"""Mordrienne S1 Ashen Mark — a skull of green fire gathers on the wand, flies screaming and burns its hex into the target. (draft)"""
+"""Mordrienne S1 Ashen Mark — a skull of green fire gathers on the wand, flies screaming and burns its hex into the target.
+The skull comes from Blender (b_beasts.py)."""
 import math
 import random
 
 import numpy as np
 
+import blend
 import kit
 from extra import hoop
-from kit import (TAU, Fluid, Sim, Spray, clamp, fire, flare, heat, hexc, out3, prog, rays, relit, sample, shock, silk, smoke, smooth, sparks, sstep)
-from sculpt import head
+from kit import (TAU, Fluid, Sim, Spray, clamp, fire, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep)
 
 INK, SOOT, DEEP, ACID, GLOW, PALE = hexc('050a07'), hexc('141a15'), hexc('0a5a34'), hexc('27e07a'), hexc('b6ffc4'), hexc('fbfff0')
 HEX = [(0, DEEP * 0), (.12, DEEP * .6), (.4, ACID * .5), (.8, ACID * 1.2), (1.4, ACID * 1.4 + GLOW * 1.6), (2.6, PALE * 5), (4, PALE * 9)]
@@ -18,34 +19,6 @@ SC = .20
 
 class HD(kit.HD):
     burn = (.14, .14, .10)
-
-
-_K = {}
-
-
-def skull(jaw):
-    j = int(round(clamp(jaw) * 3))
-    if j not in _K:
-        N, A, E = head('skull', j / 3)
-        m = E[..., 0]
-        _K[j] = N, A, np.dstack([m == 4, m == 3, E[..., 1]]).astype(np.float32)
-    return _K[j]
-
-
-def bone(t, glow, below=(0, 30)):
-    """charred bone, lit by the fire inside it"""
-    def f(n, X, Y, x):
-        tooth, hole, ao = x[..., 0:1], np.clip(x[..., 1:2], 0, 1), np.clip(x[..., 2:3], 0, 1)
-        up = np.clip(n[..., 2:3] * .5 + .5, 0, 1)
-        gr = sample('fine', X / 70, Y / 70, 5)[..., None]
-        crack = np.clip(sample('ridge', X / 95, Y / 95, 8) - .55, 0, 1)[..., None]
-        col = (hexc('d9e2c2') * .80 + tooth * PALE * .45) * (.18 + .95 * up ** 1.4) * (.25 + .75 * ao) * (.65 + .6 * gr)
-        col = col * (1 - hole) * (1 - np.clip(crack * 3, 0, .8))
-        rim = np.clip(1 + n[..., 1:2], 0, 1) ** 2
-        under = np.clip(-n[..., 2:3] * .8 - n[..., 0:1] * .5, 0, 1)
-        e = (rim[..., 0] * .16 + under[..., 0] * .20 + hole[..., 0] * (.10 + 1.1 * sample('ridge', X / 40, Y / 40 + t * 2, 3) ** 1.6) + crack[..., 0] ** 1.3 * 3.0) * glow
-        return col.astype(np.float32), heat(e, HEX)
-    return f
 
 
 def sigil(L, x, y, r, u, e, t, spin=0.0, sq=1.0, dark=.6, rag=1.0):
@@ -80,6 +53,8 @@ def flames(L, x, y, r, n, h, t, e, seed=1, w=3.4):
         th, ph, hh = TAU * (i + rng.uniform(-.3, .3)) / n, rng.random(), rng.uniform(.6, 1.25) * h
         q = (ph + t * 2.2) % 1
         k = hh * (.35 + .8 * math.sin(math.pi * q))
+        if k < .5:                                 # not lit yet
+            continue
         X, Y = x + math.cos(th) * r, y + math.sin(th) * r
         up = (Y - L.Y) / k
         dx = L.X - X - (3.5 * np.sin(up * 3 + t * 16 + i) * np.clip(up, 0, 1))
@@ -114,8 +89,7 @@ def gather(ts, px=2.0):
                 L.add(heat(L.streaks([(*p[i], *p[i + 1], 1.5 * (1 - i / 14), math.sin(math.pi * v) * (1 - i / 14)) for i in range(13)]) * 2, HEX))
         fire(L, fl, HEX, 1.0 * e, t, 1.7, INK)
         if after == 0:
-            N, A, E = skull(.75 * smooth(prog(u, .5, 1)))
-            relit(L, N, A, 2, 0, SC * (.40 + .60 * out3(u)), -.12 * (1 - u), bone(t, .5 + .5 * u), smooth(prog(u, .10, .55)), extra=E)
+            blend.lay(L, 'mordrienne-gather', t, smooth(prog(u, .10, .55)), .80)
         c = 1 - clamp(after / .16)
         if after > 0 and c > 0:
             rays(L, 0, 0, 66, 1.2 * c ** 2, t, HEX, 4)
@@ -143,11 +117,10 @@ def fly(idx, n=8, px=2.0):
         for j in range(3):
             k = np.linspace(0, 1, 40)
             p = np.stack([-12 - k * tail * (.9 + .12 * j), (j - 1) * 11 + np.sin(k * 6.5 - i * 1.4 + j * 2) * (4 + 16 * k)], 1)
-            silk(L, p, 4.6 * np.sin(np.pi * np.clip(k * .88 + .10, 0, 1)) ** .8, t, RAG, j + 2, .34 + .4 * last, 1.3, 1.1)
+            silk(L, p, 3.4 * np.sin(np.pi * np.clip(k * .88 + .10, 0, 1)) ** .8, t, RAG, j + 2, .50 + .4 * last, 1.3, 1.1)
         if not last:
-            N, A, E = skull((.7, 1, 1, .8, 1, 1, .7)[int(i) % 7])
             flames(L, -10, 2, 27, 9, 26, t * 1.4, .8, 6, 4.2)
-            relit(L, N, A, 2, 0, SC * 1.34, .10 * math.sin(i * 1.9), bone(t, .9), 1, extra=E)
+            blend.lay(L, 'mordrienne-fly', i, gain=.80)
             hoop(L, 22 - 26 * ((i * .37) % 1), 0, 30 + 16 * ((i * .37) % 1), 6, .8 * (1 - (i * .37) % 1), t, HEX, i + 1, .30, dark=INK)
         r = random.Random(int(i) + 5)
         sparks(L, [(x, y, x - r.uniform(5, 16), y - r.uniform(-2, 5), r.uniform(.3, .9), r.uniform(.4, 1) * e) for x, y in ((r.uniform(-tail, 10), r.uniform(-24, 24)) for _ in range(20))], HEX, 2)
@@ -179,11 +152,8 @@ def brand(ts, px=2.0):
         flames(L, 0, 0, r, 20, 27 * k * end, t, 1.0 * end, 4)
         z = prog(t, .27, .52)                                                 # the face lunges out of the hex, bites, blows away as ash
         if z < 1:
-            jaw = 1 if t < .085 else 1 - smooth(prog(t, .085, .13))
-            N, A, E = skull(jaw)
-            g = .55 + .45 * out3(clamp(t / .09)) + .05 * math.exp(-((t - .14) / .03) ** 2) + .12 * z
-            relit(L, N, A, 4 + 4 * z, -4 - 16 * z, SC * 2.05 * g, -.08 + .10 * smooth(prog(t, .08, .14)), bone(t, .75 + .7 * hit), 1 - .5 * z, extra=E,
-                  mask=None if z <= 0 else lambda X, Y: sstep(z * 1.25 - .12, z * 1.25 + .06, sample('fine', X / 120, Y / 120, 4) * .7 + .3 * np.clip((X + 60) / 120, 0, 1)))
+            m = None if z <= 0 else sstep(z * 1.25 - .12, z * 1.25 + .06, sample('fine', L.X / 120, L.Y / 120, 4) * .7 + .3 * np.clip((L.X + 60) / 120, 0, 1))
+            blend.lay(L, 'mordrienne-bite', t, 1 - .5 * z, .80, mask=m)
         c = 1 - prog(t, 0, .20)
         if c > 0:
             rays(L, 0, 0, 112, .9 * c ** 2, t, HEX, 5, inner=.35)
@@ -231,6 +201,17 @@ def mark_in(ts, px=2.0):
         yield L
 
 
+# the skull for Blender: canvas box, times, and (x, y, px per model unit, jaw degrees, roll, fire) at a time
+U = 130                                                                     # sprite px per model unit in sculpt.py
+JAW = lambda j: 2 + 38 * j
+SOLID = {
+    'gather': ((230, 220, 118, 116), [(i + .5) * F for i in range(8)],
+               lambda t: (2, 0, U * SC * (.40 + .60 * out3(clamp(t / .25))), JAW(.75 * smooth(prog(clamp(t / .25), .5, 1))), -.12 * (1 - clamp(t / .25)), .6 + .9 * clamp(t / .25))),
+    'fly': ((300, 150, 218, 78), list(range(7)), lambda i: (2, 0, U * SC * 1.34, JAW((.7, 1, 1, .8, 1, 1, .7)[int(i)]), .10 * math.sin(i * 1.9), 1.5)),
+    'bite': ((300, 290, 145, 165), [(i + .5) * F for i in range(16)],
+             lambda t: (4 + 4 * prog(t, .27, .52), -4 - 16 * prog(t, .27, .52), U * SC * 2.05 * (.55 + .45 * out3(clamp(t / .09)) + .05 * math.exp(-((t - .14) / .03) ** 2) + .12 * prog(t, .27, .52)),
+                        JAW(1 if t < .085 else 1 - smooth(prog(t, .085, .13))), -.08 + .10 * smooth(prog(t, .08, .14)), 1.0 + 2.2 * math.exp(-t * 7))),
+}
 S = lambda a, b, d=F: [a + (i + .5) * d for i in range(round((b - a) / d))]
 JOBS = {
     'mordrienne-s1-gather': dict(fn=gather, ts=S(0, 14 * F), ms=1000 / 30),

@@ -1,9 +1,15 @@
-// The eight Blender effects of 2026-12-22 (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
-// VFX_URL=http://127.0.0.1:4210 node tools/dev/vfx-round3-battle.cjs <out dir>
+// The Blender effects of 2026-12-22 (round 3, or SET=round4) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
+// VFX_URL=http://127.0.0.1:4210 [SET=round4] node tools/dev/vfx-round3-battle.cjs <out dir>
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4200';
-const TEAMS = {
+const TEAMS = process.env.SET === 'round4' ? {
+  a: { ids: ['han', 'aren', 'sylas', 'mordrienne', 'lysa'], want: ['hn5-s2-bell-back', 'hn5-s2-bell-front', 'ar5-s2-swords', 'ar5-s2-flash', 'ar5-s2-aura', 'ar5-s2-aura-back', 'sy5-s1-eclipse', 'bolt:sy5-s1-moonbolt', 'sy5-s1-brand',
+    'sy5-s1-mark-in', 'sy5-s1-mark', 'mo5-s1-gather', 'bolt:mo5-s1-skull', 'mo5-s1-brand', 'mo5-s1-mark-in', 'mo5-s1-mark', 'ly5-s2-spark', 'ly5-s2-rose-back', 'ly5-s2-rose-front', 'ly5-s2-halo'],
+    shot: ['hn5-s2-bell-front', 'ar5-s2-swords', 'ar5-s2-aura', 'sy5-s1-brand', 'mo5-s1-brand', 'ly5-s2-rose-back'] },
+  b: { ids: ['garrick', 'bailong', 'fei', 'sylvara', 'elira'], want: ['bl5-s1-dragon', 'bl5-s1-splash', 'fe5-s1-loose', 'bolt:fe5-s1-swallow', 'fe5-s1-plume', 'sw5-s1-nock', 'bolt:sw5-s1-thorn', 'sw5-s1-tree-back', 'sw5-s1-tree-front'],
+    shot: ['bl5-s1-dragon', 'fe5-s1-plume', 'sw5-s1-tree-back'] },
+} : {
   a: { ids: ['garrick', 'raven', 'han', 'sylas', 'lysa'], want: ['gr4-s2-hammer', 'gr4-s2-quake', 'rv4-s1-one', 'rv4-s1-two', 'hn4-s1-staff', 'hn4-s1-mountain', 'sy4-s2-muzzle1', 'sy4-s2-muzzle3', 'sy4-s2-pin-a',
     'sy4-s2-pin-b', 'sy4-s2-burst', 'bolt:sy4-s2-bolt', 'bolt:sy4-s2-final', 'ly4-ult-prayer', 'ly4-ult-revive-back', 'ly4-ult-revive-front'], shot: ['gr4-s2-quake', 'rv4-s1-two', 'hn4-s1-mountain', 'sy4-s2-burst', 'ly4-ult-revive-front'] },
   b: { ids: ['yuezheng', 'mirelle', 'nyra', 'fei', 'elira'], want: ['mf4-s1-gather', 'mf4-s1-bloom', 'bolt:mf4-s1-spear', 'ny4-s1-focus', 'ny4-s1-geode', 'bolt:ny4-s1-comet', 'fe4-s2-draw', 'fe4-s2-wake', 'fe4-s2-pierce', 'bolt:fe4-s2-shot'],
@@ -39,16 +45,16 @@ const TEAMS = {
     await page.waitForFunction(() => { const e = document.querySelector('app-battle'); return e && ng.getComponent(e).running?.(); }, null, { timeout: 60000 });
     const seen = {}, shots = new Set();
     const end = Date.now() + 55000;
-    while (Date.now() < end && !want.every(n => seen[n])) {
-      const s = await page.evaluate(others => {
+    while (Date.now() < end && !(want.every(n => seen[n]) && shot.every(n => shots.has(n)))) {
+      const s = await page.evaluate(([others, revive]) => {
         const c = ng.getComponent(document.querySelector('app-battle')), units = c.engine.units;
         const lysa = units.find(u => u.heroId === 'lysa' && u.alive), raven = units.find(u => u.heroId === 'raven');
         if (lysa && raven?.alive && others && !window.__down) { raven.hp = 1; raven.shield = 0; window.__down = 1; }          // her Ultimate needs a fallen ally
-        if (lysa && raven && !raven.alive && !window.__ult) { lysa.mana = 100; window.__ult = c.engine.requestUlt(lysa.id); }
+        if (revive && lysa && raven && !raven.alive && !window.__ult) { lysa.mana = 100; window.__ult = c.engine.requestUlt(lysa.id); }
         return { fx: [...c.fx().map(f => f.name), ...c.projectiles().map(p => 'bolt:' + p.name)], done: !!c.result() };
-      }, !!seen['rv4-s1-two']);
+      }, [!!seen['rv4-s1-two'], want.includes('ly4-ult-prayer')]);
       for (const n of s.fx) seen[n] = (seen[n] ?? 0) + 1;
-      for (const n of shot) if (s.fx.includes(n) && seen[n] >= 3 && !shots.has(n)) { shots.add(n); await page.screenshot({ path: `${out}/battle-${render}-${n}.jpg`, type: 'jpeg', quality: 85 }); }
+      for (const n of shot) if (s.fx.includes(n) && seen[n] >= (process.env.SET === 'round4' ? 4 : 3) && !shots.has(n)) { shots.add(n); await page.screenshot({ path: `${out}/battle-${render}-${n}.jpg`, type: 'jpeg', quality: 85 }); }
       if (s.done) break;
       await page.waitForTimeout(40);
     }

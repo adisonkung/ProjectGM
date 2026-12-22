@@ -1,9 +1,11 @@
 # Current Development State
-## Eight skill effects, round 4 drafts — Claude, 2026-12-22
+## Eight more skill effects with Blender models — Claude, 2026-12-22
 
-Branch `wip/claude-vfx-drafts-round4`, on top of the unmerged `wip/claude-vfx-blender-round3`. [Clips, wiring patch and rebuild steps](reviews/vfx-round4-drafts/README.md). **Drafts, not in the game**: waiting for the user's choice.
+Branch `wip/claude-vfx-blender-round4`, on top of the unmerged `wip/claude-vfx-blender-round3` (it contains the code drafts of `wip/claude-vfx-drafts-round4`). [Before / after clips, captures and rebuild steps](reviews/vfx-blender-round4/README.md). Pending visual review; not merged.
 
-User asked again for more skills "วาดด้วยโค้ดก่อน ถ้า ok ค่อยใช้ blender". Drafted in `tools/sprites/hd/` (`fei1`, `sylvara1`, `sylas1`, `mordrienne1`, `lysa2`, `han2`, `aren2`, `bailong1`; `sculpt.py` = skull and dragon head, `sketch.py` = code-drawn crystals, spikes and feathers): Fei S1, Sylvara S1, Sylas S1, Mordrienne S1, Lysa S2, Han S2, Aren S2, Bai Long S1. `kit.HD.void` masks matter that swallows light; existing strips bake byte for byte as before. Next step for each approved draft: Blender solids, bake, wiring, specs, optimizer, the usual checks. `src/` and `public/` are unchanged on this branch.
+User: "ทำ Blender ครบทั้ง 8 สกิล · ซิลวารา s1 พอเป็นต้นไม้แนวนอนมันแปลกๆ ปรับให้หน่อย · อาเรน S2 ไม่ต้องให้ดาบ 5 เล่มลอยอยู่ตลอดบัฟ เอาแค่ออร่าทองๆพอ". Fei S1 (jade swallows), Sylvara S1 (thorned arrow, a tree that rises upright behind the target), Sylas S1 (dark moon and sight), Mordrienne S1 (burning skull), Lysa S2 (rose window), Han S2 (temple bell; the floating stones stay), Aren S2 (seven swords open and burn away, then only a golden aura for the buff), Bai Long S1 (river dragon). New Blender scenes: `b_beasts`, `b_relics`, `b_thorn` in `tools/sprites/hd/`; `sculpt.py` = signed-distance skull and dragon head, meshed with scikit-image. Rebuild: `blend.py` (needs bpy and scikit-image), `bake.py`, `apply.py`, optimizer.
+
+New FX keys `fe5-*`, `sw5-*`, `sy5-*`, `mo5-*`, `ly5-*`, `hn5-*`, `ar5-*`, `bl5-*`; the old ones stay defined but unbound. Fei's S1 clip now names `PROJECTILE_SPAWN`, so the flash at her bow shows in fights. The eight skills now download 12.6 MB instead of 1.4 MB. Typechecks, 1,468 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM. Known limit: in full-screen fights the canvas is as wide as the board, so a wide effect on a unit in the outermost column is cut at the board edge (not new, not changed here). No combat values or timings changed.
 
 ## Eight skill effects with Blender models — Claude, 2026-12-22
 

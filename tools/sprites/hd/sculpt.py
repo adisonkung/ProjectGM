@@ -1,14 +1,9 @@
-"""Signed-distance sculptures for the drafts: a skull and an eastern dragon's head, ray-marched to normal / material maps for a few jaw angles.
-usage: python sculpt.py [preview.png] -> heads.npz"""
+"""Signed-distance sculptures: a skull and an eastern dragon's head. b_beasts.py turns them into meshes."""
 import math
-import os
 
 import numba as nb
 import numpy as np
 
-from tiger import view
-
-HERE = os.path.dirname(os.path.abspath(__file__))
 # ellipsoid: (material, centre x forward / y side / z up, radii, blend, tilt in the x-z plane); y != 0 is mirrored; blend < 0 carves
 SKULL = dict(
     head=[(0, (-.08, 0, .36), (.78, .64, .62), .0, 0), (0, (.42, 0, .30), (.42, .56, .46), .20, 0), (0, (.64, .30, .43), (.25, .27, .13), .06, .28), (0, (.56, 0, -.06), (.36, .34, .34), .16, 0),
@@ -29,7 +24,7 @@ DRAGON = dict(
     down=[(1.40, .06, .12, .032), (1.32, .165, .31, .052), (1.12, .19, .15, .038), (.94, .20, .18, .042), (.76, .21, .14, .040), (.58, .22, .16, .040)],
     lip=(-.13, -.33),
     # antlers and brow / jaw spikes: base, direction, length, radii, material
-    horns=[((-.14, .24, .46), (-.62, .22, .72), .62, .085, .060, 5), ((-.52, .37, .90), (-.95, .18, .28), .74, .062, .014, 5), ((-.36, .32, .72), (.10, .22, .95), .42, .050, .010, 5), ((-.84, .43, 1.00), (-.30, .10, .95), .34, .036, .008, 5),
+    horns=[((-.14, .24, .46), (-.62, .22, .72), .72, .105, .075, 5), ((-.59, .39, .97), (-.93, .18, .34), .92, .078, .016, 5), ((-.38, .33, .76), (.16, .22, .95), .50, .064, .012, 5), ((-.92, .45, 1.09), (-.30, .10, .95), .46, .050, .010, 5), ((-1.16, .50, 1.18), (-.62, .10, -.30), .30, .038, .008, 5),
            ((-.50, .52, .02), (-.95, .34, .10), .50, .085, .008, 0), ((-.42, .50, -.24), (-.90, .36, -.28), .44, .075, .008, 0), ((.10, .42, .42), (-.85, .30, .40), .34, .060, .008, 0)], lift=0.0)
 
 
@@ -103,90 +98,3 @@ def field(x, y, z, E, C):
         elif e < d:
             d, m = e, int(mat)
     return d, m
-
-
-@nb.njit(parallel=True, fastmath=True, cache=True)
-def march(W, H, scale, ox, oy, R, E, C):
-    out = np.zeros((H, W, 6), np.float32)
-    for j in nb.prange(H):
-        for i in range(W):
-            sx, sz = (i + .5 - ox) / scale, -(j + .5 - oy) / scale
-            t = -4.0
-            for _ in range(130):
-                x = R[0, 0] * sx + R[0, 1] * t + R[0, 2] * sz
-                y = R[1, 0] * sx + R[1, 1] * t + R[1, 2] * sz
-                z = R[2, 0] * sx + R[2, 1] * t + R[2, 2] * sz
-                d, m = field(x, y, z, E, C)
-                if d < .003:
-                    e = .004
-                    gx = field(x + e, y, z, E, C)[0] - field(x - e, y, z, E, C)[0]
-                    gy = field(x, y + e, z, E, C)[0] - field(x, y - e, z, E, C)[0]
-                    gz = field(x, y, z + e, E, C)[0] - field(x, y, z - e, E, C)[0]
-                    n = math.sqrt(gx * gx + gy * gy + gz * gz) + 1e-9
-                    gx, gy, gz = gx / n, gy / n, gz / n
-                    ao = 0.0
-                    for k in range(1, 6):
-                        h = .06 * k
-                        ao += (h - field(x + gx * h, y + gy * h, z + gz * h, E, C)[0]) / 2 ** k
-                    out[j, i, 0] = R[0, 0] * gx + R[1, 0] * gy + R[2, 0] * gz
-                    out[j, i, 1] = R[0, 1] * gx + R[1, 1] * gy + R[2, 1] * gz
-                    out[j, i, 2] = R[0, 2] * gx + R[1, 2] * gy + R[2, 2] * gz
-                    out[j, i, 3] = m + 1
-                    out[j, i, 4] = max(0.0, 1 - 4.5 * ao)
-                    out[j, i, 5] = x
-                    break
-                t += d * .75
-                if t > 4:
-                    break
-    return out
-
-
-VIEWS = {'skull': (SKULL, (2, 14, 28, 40), 380, 360, 130, 165, 180, 34, 4), 'dragon': (DRAGON, (6, 18, 30, 40), 470, 400, 130, 228, 215, 26, 6)}
-
-
-def main():
-    out = {}
-    for k, (d, jaws, W, H, sc, ox, oy, yaw, pitch) in VIEWS.items():
-        R = view(math.radians(yaw), math.radians(pitch))
-        a = np.stack([march(W, H, sc, ox, oy, R, *build(d, math.radians(j))) for j in jaws])
-        a[..., :3] *= 127
-        a[..., 4] *= 127
-        a[..., 5] *= 50                                                      # x forward, -2.5 .. 2.5
-        out[k] = np.clip(np.round(a), -127, 127).astype(np.int8)
-    np.savez_compressed(f'{HERE}/heads.npz', **out)
-    return out
-
-
-_H = None
-
-
-def head(name, jaw):
-    """normals, silhouette, extra (material 0..5, ambient occlusion, forward position) for a jaw opening 0..1"""
-    global _H
-    if _H is None:
-        z = np.load(f'{HERE}/heads.npz')
-        _H = {k: z[k] / np.array([127, 127, 127, 1, 127, 50], np.float32) for k in z.files}
-    a = _H[name][int(round(max(0, min(1, jaw)) * 3))]
-    return a[..., :3], (a[..., 3] > 0).astype(np.float32), a[..., 3:6]
-
-
-if __name__ == '__main__':
-    import sys
-    import time
-    t = time.time()
-    a = main()
-    print({k: v.shape for k, v in a.items()}, round(time.time() - t, 1), 's')
-    if len(sys.argv) > 1:
-        from PIL import Image
-        rows = []
-        for k, v in a.items():
-            r = []
-            for b in v / np.array([127, 127, 127, 1, 127, 50], np.float32):
-                l = np.array([.45, -.6, .65]) / np.linalg.norm([.45, -.6, .65])
-                s = np.clip((b[..., :3] * l).sum(-1), 0, 1) * .75 + .2
-                s = s * (.35 + .65 * b[..., 4])
-                tint = np.array([[0, 0, 0], [.9, .9, .85], [1, 0, 0], [.25, .1, .1], [1, 1, .8], [.8, .2, .2], [1, .7, .2]])[b[..., 3].astype(int)]
-                r.append((s[..., None] * tint * 255).clip(0, 255).astype(np.uint8))
-            rows.append(np.hstack(r)[:, :1680])
-        w = max(r.shape[1] for r in rows)
-        Image.fromarray(np.vstack([np.pad(r, ((0, 0), (0, w - r.shape[1]), (0, 0))) for r in rows])).save(sys.argv[1])

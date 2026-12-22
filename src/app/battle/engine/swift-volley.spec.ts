@@ -1,7 +1,7 @@
 import { ENEMIES } from '../../core/data/enemies';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import { CLASS_KITS, kitOf } from '../../core/data/hero-skills';
-import { SHEETS, animTiming } from '../../core/data/sprites';
+import { animEvents, SHEETS, animTiming } from '../../core/data/sprites';
 import { StageDef } from '../../core/models/stage';
 import { UnitSpec } from '../../core/models/unit';
 import { heroStats } from '../../core/rules/stats';
@@ -54,7 +54,7 @@ describe('Fei — Arrow Shot · Swift Volley · Piercing Shot · Fivefold Spirit
   it('is a 1★ Archer (existing class, class ids) on the starter bench with a sheet', () => {
     expect(HERO_BY_ID['fei']).toEqual(jasmine.objectContaining({ cls: 'archer', star: 1, sprite: 'hero-fei.png' }));
     expect([kit().skill.id, kit().skill2.id, kit().ult.id]).toEqual([CLASS_KITS.archer.skill.id, CLASS_KITS.archer.skill2.id, CLASS_KITS.archer.ult.id]);
-    expect(SHEETS['hero-fei.png'].projectile).toEqual({ attack: 'fe-arrow', skill: 'fe-s1-arrow', skill2: 'fe4-s2-shot', ult: ['fe-ult-arrow-a', 'fe-ult-arrow-b', 'fe-ult-arrow-c', 'fe-ult-arrow-d', 'fe-ult-arrow-e'] });
+    expect(SHEETS['hero-fei.png'].projectile).toEqual({ attack: 'fe-arrow', skill: 'fe5-s1-swallow', skill2: 'fe4-s2-shot', ult: ['fe-ult-arrow-a', 'fe-ult-arrow-b', 'fe-ult-arrow-c', 'fe-ult-arrow-d', 'fe-ult-arrow-e'] });
   });
 
   it('1. Arrow Shot: one arrow per attack, the clip shows one release', () => {
@@ -70,6 +70,9 @@ describe('Fei — Arrow Shot · Swift Volley · Piercing Shot · Fivefold Spirit
 
   it('2–4. Swift Volley: three arrows, each at its own random living enemy, repeats allowed, every enemy eligible', () => {
     expect(animTiming('hero-fei.png', 'skill').hits.length).toBe(3);
+    // projectile skills send no DAMAGE clip event: the flash at the bow hangs on the spawn, once per shot (user 2026-12-22)
+    const at = (k: string) => animEvents('hero-fei.png', 'skill').filter(e => e.event === k).map(e => e.t);
+    expect(at('PROJECTILE_SPAWN')).toEqual(at('DAMAGE'));
     const seen = new Set<number>();
     let repeated = false;
     for (let seed = 1; seed <= 12; seed++) {

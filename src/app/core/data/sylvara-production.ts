@@ -36,7 +36,7 @@ export const SYLVARA_PRODUCTION = {
   clips: {
     skill: { state: 'PROVISIONAL_REVIEW', proposedLabel: 'Emerald Piercer', frames: 10,
       assets: ['CHARACTER', 'PROJECTILE', 'IMPACT'], charge: 'NO_SEPARATE_SOURCE',
-      projectile: 'sw-s1-projectile', impact: 'sw-s1-impact', finalSync: 'AWAITING_REVIEW' },
+      projectile: 'sw5-s1-thorn', impact: 'sw5-s1-tree-back', finalSync: 'AWAITING_REVIEW' },
     skill2: { state: 'PROVISIONAL_REVIEW', proposedLabel: 'Verdant Snare', frames: 10,
       sourcePose7: 'RETAINED_IN_ATLAS_NOT_PLAYED_BAKED_VOLLEY',
       assets: ['CHARACTER', 'PROJECTILE', 'IMPACT', 'ROOT_START', 'ROOT_LOOP'], finalSync: 'AWAITING_REVIEW' },

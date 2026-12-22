@@ -1,4 +1,103 @@
 {
+ "aren-s2-aura-back": {
+  "frames": 36,
+  "w": 182,
+  "h": 276,
+  "frameMs": 66.667,
+  "pivot": [
+   0.50275,
+   0.68841
+  ],
+  "px": 1.5
+ },
+ "aren-s2-aura-front": {
+  "frames": 36,
+  "w": 117,
+  "h": 257,
+  "frameMs": 66.667,
+  "pivot": [
+   0.49145,
+   0.69261
+  ],
+  "px": 1.5
+ },
+ "aren-s2-flash": {
+  "frames": 27,
+  "w": 329,
+  "h": 324,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.75154
+  ],
+  "px": 1.5
+ },
+ "aren-s2-swords": {
+  "frames": 33,
+  "w": 425,
+  "h": 441,
+  "frameMs": 33.333,
+  "pivot": [
+   0.48941,
+   0.67234
+  ],
+  "px": 1.5
+ },
+ "bailong-s1-dragon": {
+  "frames": 24,
+  "w": 556,
+  "h": 259,
+  "frameMs": 25,
+  "pivot": [
+   0.19964,
+   0.47876
+  ],
+  "px": 1.5
+ },
+ "bailong-s1-splash": {
+  "frames": 14,
+  "w": 272,
+  "h": 202,
+  "frameMs": 25,
+  "pivot": [
+   0.47059,
+   0.4703
+  ],
+  "px": 1.5
+ },
+ "fei-s1-loose": {
+  "frames": 11,
+  "w": 251,
+  "h": 173,
+  "frameMs": 25,
+  "pivot": [
+   0.37849,
+   0.5
+  ],
+  "px": 1.5
+ },
+ "fei-s1-plume": {
+  "frames": 23,
+  "w": 328,
+  "h": 246,
+  "frameMs": 25,
+  "pivot": [
+   0.42988,
+   0.48374
+  ],
+  "px": 1.5
+ },
+ "fei-s1-swallow": {
+  "frames": 8,
+  "w": 494,
+  "h": 260,
+  "frameMs": 50,
+  "pivot": [
+   0.5,
+   0.5
+  ],
+  "px": 1.5
+ },
  "fei-s2-draw": {
   "frames": 22,
   "w": 375,
@@ -131,6 +230,28 @@
   ],
   "px": 1.5
  },
+ "han-s2-bell-back": {
+  "frames": 33,
+  "w": 438,
+  "h": 480,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50228,
+   0.81875
+  ],
+  "px": 1.5
+ },
+ "han-s2-bell-front": {
+  "frames": 33,
+  "w": 459,
+  "h": 483,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5098,
+   0.81366
+  ],
+  "px": 1.5
+ },
  "kael-s1-sunder": {
   "frames": 24,
   "w": 465,
@@ -208,6 +329,50 @@
   ],
   "px": 1.25
  },
+ "lysa-s2-halo": {
+  "frames": 40,
+  "w": 202,
+  "h": 204,
+  "frameMs": 100,
+  "pivot": [
+   0.5,
+   0.82353
+  ],
+  "px": 2
+ },
+ "lysa-s2-rose-back": {
+  "frames": 36,
+  "w": 352,
+  "h": 369,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50142,
+   0.70461
+  ],
+  "px": 1.5
+ },
+ "lysa-s2-rose-front": {
+  "frames": 36,
+  "w": 349,
+  "h": 303,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.70627
+  ],
+  "px": 1.5
+ },
+ "lysa-s2-spark": {
+  "frames": 16,
+  "w": 188,
+  "h": 131,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50266,
+   0.5
+  ],
+  "px": 1.5
+ },
  "lysa-ult-prayer": {
   "frames": 34,
   "w": 285,
@@ -268,6 +433,61 @@
   "w": 600,
   "h": 130,
   "frameMs": 50,
+  "pivot": [
+   0.5,
+   0.5
+  ],
+  "px": 1.5
+ },
+ "mordrienne-s1-brand": {
+  "frames": 25,
+  "w": 419,
+  "h": 378,
+  "frameMs": 33.333,
+  "pivot": [
+   0.48329,
+   0.62831
+  ],
+  "px": 1.5
+ },
+ "mordrienne-s1-gather": {
+  "frames": 14,
+  "w": 269,
+  "h": 243,
+  "frameMs": 33.333,
+  "pivot": [
+   0.47584,
+   0.50206
+  ],
+  "px": 1.5
+ },
+ "mordrienne-s1-mark-hd": {
+  "frames": 30,
+  "w": 122,
+  "h": 127,
+  "frameMs": 66.667,
+  "pivot": [
+   0.5,
+   0.53543
+  ],
+  "px": 2
+ },
+ "mordrienne-s1-mark-in-hd": {
+  "frames": 12,
+  "w": 177,
+  "h": 176,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.50284
+  ],
+  "px": 1.5
+ },
+ "mordrienne-s1-skull": {
+  "frames": 8,
+  "w": 654,
+  "h": 182,
+  "frameMs": 60,
   "pivot": [
    0.5,
    0.5
@@ -417,6 +637,61 @@
   ],
   "px": 1.25
  },
+ "sylas-s1-brand": {
+  "frames": 23,
+  "w": 435,
+  "h": 405,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.53704
+  ],
+  "px": 1.5
+ },
+ "sylas-s1-eclipse": {
+  "frames": 20,
+  "w": 288,
+  "h": 225,
+  "frameMs": 25,
+  "pivot": [
+   0.44792,
+   0.49778
+  ],
+  "px": 1.5
+ },
+ "sylas-s1-mark-hd": {
+  "frames": 22,
+  "w": 122,
+  "h": 123,
+  "frameMs": 100,
+  "pivot": [
+   0.5,
+   0.50407
+  ],
+  "px": 2
+ },
+ "sylas-s1-mark-in-hd": {
+  "frames": 14,
+  "w": 161,
+  "h": 161,
+  "frameMs": 25,
+  "pivot": [
+   0.5,
+   0.5
+  ],
+  "px": 1.5
+ },
+ "sylas-s1-moonbolt": {
+  "frames": 8,
+  "w": 716,
+  "h": 144,
+  "frameMs": 60,
+  "pivot": [
+   0.5,
+   0.5
+  ],
+  "px": 1.5
+ },
  "sylas-s2-bolt3": {
   "frames": 8,
   "w": 322,
@@ -546,6 +821,50 @@
   "pivot": [
    0,
    0.5
+  ],
+  "px": 1.5
+ },
+ "sylvara-s1-nock": {
+  "frames": 21,
+  "w": 314,
+  "h": 253,
+  "frameMs": 25,
+  "pivot": [
+   0.50318,
+   0.50593
+  ],
+  "px": 1.5
+ },
+ "sylvara-s1-thorn": {
+  "frames": 8,
+  "w": 646,
+  "h": 132,
+  "frameMs": 50,
+  "pivot": [
+   0.5,
+   0.5
+  ],
+  "px": 1.5
+ },
+ "sylvara-s1-tree-back": {
+  "frames": 35,
+  "w": 376,
+  "h": 367,
+  "frameMs": 33.333,
+  "pivot": [
+   0.45479,
+   0.88283
+  ],
+  "px": 1.5
+ },
+ "sylvara-s1-tree-front": {
+  "frames": 35,
+  "w": 415,
+  "h": 317,
+  "frameMs": 33.333,
+  "pivot": [
+   0.45301,
+   0.82019
   ],
   "px": 1.5
  },

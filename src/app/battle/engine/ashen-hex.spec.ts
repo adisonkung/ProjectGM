@@ -2,7 +2,7 @@ import { ENEMIES } from '../../core/data/enemies';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import { CLASS_KITS, kitOf } from '../../core/data/hero-skills';
 import { HERO_ART } from '../../core/data/hero-art';
-import { animEvents, FX, projectileOrigin, SHEETS } from '../../core/data/sprites';
+import { animEvents, FX, fxFor, projectileOrigin, SHEETS } from '../../core/data/sprites';
 import { OwnedHero } from '../../core/models/hero';
 import { EnemyPlacement, StageDef } from '../../core/models/stage';
 import { UnitSpec } from '../../core/models/unit';
@@ -23,7 +23,7 @@ describe('Mordrienne Vale (3★ Mage, Phase A)', () => {
     expect(HERO_BY_ID['mordrienne']).toEqual(jasmine.objectContaining({ cls: 'mage', star: 3, sprite: 'hero-mordrienne.png' }));
     expect(HERO_ART['mordrienne']).toEqual(jasmine.objectContaining({ portrait: 'portraits/mordrienne.webp',
       banner: 'banners/mordrienne.webp' }));
-    expect(sh.projectile).toEqual({ attack: 'mo-hex-bolt', skill: 'mo-s1-bolt' });
+    expect(sh.projectile).toEqual({ attack: 'mo-hex-bolt', skill: 'mo5-s1-skull' });
     expect(FX['mo-hex-bolt'].file).toBe('fx-mordrienne-hex-bolt.png');
   });
 
@@ -40,28 +40,29 @@ describe('Mordrienne Vale (3★ Mage, Phase A)', () => {
     expect(at('ult', 'DAMAGE')[0]).toBeGreaterThan(at('ult', 'STRIKE_START')[0]);
   });
 
-  it('S1 Timeline Sync: charge at the wand tip from 0.05 s to the release 0.30 s, bolt from the muzzle, Hex Mark owned by the status', () => {
+  it('S1 Timeline Sync: the skull gathers at the wand tip from 0.05 s to the release 0.30 s and leaves from the muzzle, Hex Mark owned by the status', () => {
     const sh = SHEETS['hero-mordrienne.png'];
     const at = (ev: string) => animEvents('hero-mordrienne.png', 'skill').filter(e => e.event === ev).map(e => Math.round(e.t * 1000));
     expect(at('CAST_START')).toEqual([50]);
     expect(at('DAMAGE')).toEqual([300]);
     expect(at('RECOVERY_START')).toEqual([710]);
     expect(sh.anims.skill!.steps!.reduce((a, b) => a + b, 0)).toBe(1110);
-    const ch = FX['mo-s1-charge'];
-    expect(sh.fx!.skill).toBe('mo-s1-charge');
-    expect([ch.on, ch.delayMs, ch.pixelated]).toEqual(['cast', 50, true]);
-    // grows until the release, then collapses in 3 frames — never replays after the launch
-    expect(ch.delayMs! + (ch.frames - 3) * ch.frameMs).toBe(300);
-    const bolt = FX['mo-s1-bolt'];
+    const ch = FX['mo5-s1-gather'];
+    expect(sh.fx!.skill).toEqual(['mo5-s1-gather', 'mo5-s1-brand']);
+    expect([ch.on, ch.delayMs, ch.repeat]).toEqual(['cast', 50, undefined]);
+    // the skull is whole at the release; the rest of the strip is fire dying down
+    expect(ch.delayMs! + 7.5 * ch.frameMs).toBe(300);
+    expect(fxFor('hero-mordrienne.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['mo5-s1-brand']);
+    const bolt = FX['mo5-s1-skull'];
     expect(bolt.muzzle).toEqual([91.25, -38.5]);
-    expect([bolt.angle0, bolt.noRotate, bolt.pixelated]).toEqual([0, undefined, true]);
-    expect(sh.statusFx!['hex_mark']).toEqual({ start: 'mo-s1-mark-in', loop: 'mo-s1-mark' });
-    const mi = FX['mo-s1-mark-in'], ml = FX['mo-s1-mark'];
-    expect(ml.delayMs).toBe(mi.frames * mi.frameMs);
+    expect([bolt.angle0, bolt.noRotate]).toEqual([0, undefined]);
+    expect(sh.statusFx!['hex_mark']).toEqual({ start: 'mo5-s1-mark-in', loop: 'mo5-s1-mark' });
+    const mi = FX['mo5-s1-mark-in'], ml = FX['mo5-s1-mark'];
+    expect(ml.delayMs).toBeCloseTo(mi.frames * mi.frameMs, 6);
     expect([mi.attach, ml.attach]).toEqual([true, true]);
     // the muzzle mirrors with the facing
-    expect(projectileOrigin('mo-s1-bolt', { x: 3, y: 4 }, 8)).toEqual({ x: 3 + 0.9125, y: 4 - 0.385 });
-    expect(projectileOrigin('mo-s1-bolt', { x: 8, y: 4 }, 3)).toEqual({ x: 8 - 0.9125, y: 4 - 0.385 });
+    expect(projectileOrigin('mo5-s1-skull', { x: 3, y: 4 }, 8)).toEqual({ x: 3 + 0.9125, y: 4 - 0.385 });
+    expect(projectileOrigin('mo5-s1-skull', { x: 8, y: 4 }, 3)).toEqual({ x: 8 - 0.9125, y: 4 - 0.385 });
     expect(projectileOrigin('mo-hex-bolt', { x: 3, y: 4 }, 8)).toEqual({ x: 3, y: 4 });
   });
 

@@ -22,7 +22,6 @@ from PIL import Image
 
 MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'sylas', 'linxue', 'sylvara', 'forge',
            'sylas2', 'garrick2', 'mirelle1', 'nyra1', 'raven1', 'han1', 'fei2', 'lysa3',
-           # drafts, code only (user 2026-12-22: draw with code first, Blender once approved)
            'fei1', 'sylvara1', 'sylas1', 'mordrienne1', 'lysa2', 'han2', 'aren2', 'bailong1')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size

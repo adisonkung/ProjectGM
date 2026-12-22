@@ -1,18 +1,43 @@
-"""Sylas S1 Dusk Mark — a small eclipse forms on the crossbow; the bolt carries it over and it closes on the target as a sight. (draft)"""
+"""Sylas S1 Dusk Mark — a small eclipse forms on the crossbow; the bolt carries it over and it closes on the target as a sight.
+The moon, the blades and the bolt come from Blender (b_relics.py)."""
 import math
 import random
 
 import numpy as np
 
+import blend
 import kit
 from extra import hoop, mach
 from kit import (TAU, Spray, blade, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smooth, sparks, vortex)
-from sketch import needle
-from sylas import DUSK, ICE, INK, NAVY
+from sylas import DUSK, INK, NAVY
 from sylas2 import CLOTH
 
-STEEL = (INK * 1.5, NAVY * 1.1, ICE * .8)
 F = 1 / 40
+
+
+LOOP = 2.2
+CHARGE, FLYBOX, BRAND, MARKIN, MARK = (220, 200, 100, 100), (330, 150, 244, 75), (290, 270, 145, 145), (130, 130, 65, 65), (72, 72, 36, 36)
+
+
+def sight(which, t):
+    """the moon and the four blades that aim at it, shared with the Blender scene: x, y, moon radius, blade tip, blade foot, width, angle, blade opacity, ring radius"""
+    if which == 'charge':
+        u = clamp(t / .31)
+        r = 4 + 17 * smooth(u) + .8 * math.sin(t * 60) * u
+        return 10, 0, r, r + 7, r + 36, 5.0 * u + .4, t * 4, u, 0
+    if which == 'fly':
+        return 0, 0, 15, 20, 45, 4.6, t * .5, 1, 0
+    if which == 'brand':
+        sh, cl = smooth(prog(t, .30, .60)), smooth(prog(t, .16, .245))
+        op = out3(clamp(t / .13))
+        f = 88 - 46 * cl
+        return 0, 0, (8 + 40 * op) * (1 - .74 * sh), f * (1 - .55 * sh), (f + 56) * (1 - .62 * sh), 9.0 * (1 - .5 * sh), -.10 * (1 - cl), smooth(prog(t, .05, .12)), 62 * (1 - .60 * sh) + 30 * (1 - cl)
+    if which == 'mark-in':
+        u = smooth(clamp(t / .28))
+        return 0, 0, 22 - 12.5 * u, 34 - 21 * u, 62 - 34 * u, 5.2 - 1.6 * u, .7 * (1 - u) ** 2, smooth(clamp(t / .05)), 0
+    a = t / LOOP * TAU
+    br = 1.4 * (.5 - .5 * math.cos(a * 2))
+    return 0, 0, 9.5, 13 + br, 28 + br, 3.6, 0, 1, 0
 
 
 class HD(kit.HD):
@@ -39,21 +64,13 @@ def eclipse(L, x, y, r, e, t, spin=0.0, sq=1.0, ray=1.0, bite=.16):
     L.add(heat(np.exp(-(((L.X - bx) ** 2 + (L.Y - by) ** 2) / (r * bite) ** 2)) * 3.2 * e, DUSK))
 
 
-def fangs(L, x, y, r0, r1, w, e, rot, t):
-    """four sight blades pointing at the middle"""
-    for i in range(4):
-        a = rot + i * math.pi / 2
-        c, s = math.cos(a), math.sin(a)
-        needle(L, (x + c * r1, y + s * r1), (x + c * r0, y + s * r0), w, STEEL, DUSK, t, 1.0 * e, min(1, e))
-
-
 def charge(ts, px=2.0):
     """origin = the crossbow tip; released at .31"""
     rng = random.Random(7)
     dust = [(rng.uniform(0, TAU), rng.uniform(44, 92), rng.uniform(0, .5), rng.uniform(.35, .5), rng.uniform(1.4, 2.8)) for _ in range(30)]
     sp = Spray(60, 5, (120, 420), (.10, .28), a=(-.6, .6), grav=10, flat=1)
     for t in ts:
-        L = HD(220, 200, 100, 100, px)
+        L = HD(*CHARGE, px)
         u, after = clamp(t / .31), max(0, t - .31)
         if after == 0:
             r = 4 + 17 * smooth(u) + .8 * math.sin(t * 60) * u
@@ -66,7 +83,7 @@ def charge(ts, px=2.0):
                     p = np.stack([10 + np.cos(a + sw * (v - q)) * d, np.sin(a + sw * (v - q)) * d], 1)
                     L.add(heat(L.streaks([(*p[i], *p[i + 1], 1.3 * (1 - i / 12), math.sin(math.pi * v) * (1 - i / 12)) for i in range(11)]) * 2, DUSK))
             eclipse(L, 10, 0, r, .5 + .8 * u, t, .12 * t, 1, .6 + .7 * u)
-            fangs(L, 10, 0, r + 7, r + 30, 2.0 * u + .2, u, t * 4, t)
+            blend.lay(L, 'sylas-moon-charge', t, min(1, .2 + 1.6 * u))
             L.add(heat(np.exp(-((np.hypot(L.X - 10, L.Y) - r) / 1.2) ** 2) * 2.0 * u ** 3, DUSK))
         else:                                                                 # it snaps shut into the bolt
             z = clamp(after / .16)
@@ -80,7 +97,7 @@ def charge(ts, px=2.0):
 def fly(idx, n=8, px=2.0):
     """origin = the eclipse on the bolt's head"""
     for i in idx:
-        L = HD(330, 150, 244, 75, px)
+        L = HD(*FLYBOX, px)
         t, last = i * .06, i == n - 1
         e = .35 if last else 1.0
         tail = 90 + 110 * min(1, i / 4)
@@ -91,10 +108,8 @@ def fly(idx, n=8, px=2.0):
         blade(L, (-tail, 0), (30, 0), 7, 1.1 * e, t, DUSK, 4, INK)
         mach(L, 58, 0, .60, 200, 1.0 * e, t, DUSK, 5, 7, INK)
         if not last:
-            needle(L, (-58, 0), (54, 0), 3.4, STEEL, DUSK, t, 1.4)
-            eclipse(L, 0, 0, 15, 1.25, t, i * .13, .82, 1.3)
-            needle(L, (4, 0), (56, 0), 3.0, STEEL, DUSK, t, 1.5)
-            fangs(L, 0, 0, 20, 38, 2.2, 1.0, i * .5, t)
+            eclipse(L, 0, 0, 15, 1.25, t, i * .13, 1, 1.3)
+            blend.lay(L, 'sylas-moon-fly', i)
             flare(L, 52, 0, 74, 1.6, DUSK, (0, math.pi / 2))
         yield L
 
@@ -103,7 +118,7 @@ def brand(ts, px=2.0):
     """origin = the target's body: the eclipse opens, four blades close, only the mark is left"""
     sp = Spray(110, 9, (150, 560), (.16, .44), grav=60, flat=.95)
     for t in ts:
-        L = HD(290, 270, 145, 145, px)
+        L = HD(*BRAND, px)
         c, end = 1 - prog(t, 0, .22), 1 - smooth(prog(t, .46, .74))
         op = out3(clamp(t / .13))
         sh = smooth(prog(t, .30, .60))
@@ -119,7 +134,11 @@ def brand(ts, px=2.0):
         cl = smooth(prog(t, .16, .245))                                       # the sight snaps in
         if t > .05:
             f = 88 - 46 * cl
-            fangs(L, 0, 0, f * (1 - .55 * sh), (f + 50) * (1 - .62 * sh), 5.2 * (1 - .5 * sh), smooth(prog(t, .05, .12)) * end * 1.2, -.10 * (1 - cl), t)
+            for q in range(4):                                                # light runs along the blades as they shut
+                a = q * math.pi / 2 - .10 * (1 - cl)
+                g = math.exp(-((t - .22) / .05) ** 2)
+                blade(L, (math.cos(a) * (f + 60), math.sin(a) * (f + 60)), (math.cos(a) * f * .7, math.sin(a) * f * .7), 5 * g + .1, 1.6 * g, t, DUSK, q)
+        blend.lay(L, 'sylas-moon-brand', t, end)
         k = math.exp(-((t - .25) / .035) ** 2)
         flare(L, 0, 0, 170, 1.7 * k + 1.6 * c ** 3, DUSK, (0, math.pi / 2))
         z = clamp((t - .235) / .26)
@@ -128,15 +147,14 @@ def brand(ts, px=2.0):
         yield L
 
 
-LOOP = 2.2
 
 
 def mark_in(ts, px=2.0):
     for t in ts:
-        L = HD(130, 130, 65, 65, px)
+        L = HD(*MARKIN, px)
         u = smooth(clamp(t / .28))
         eclipse(L, 0, 0, 22 - 12.5 * u, 1.0 * smooth(clamp(t / .05)), 0, .30 * (1 - u), 1, .7)
-        fangs(L, 0, 0, 34 - 21 * u, 58 - 34 * u, 3.0 - 1.1 * u, smooth(clamp(t / .05)), .7 * (1 - u) ** 2, 0)
+        blend.lay(L, 'sylas-moon-in', t, smooth(clamp(t / .05)))
         flare(L, 0, 0, 54, 1.5 * math.exp(-((t - .28) / .05) ** 2), DUSK, (0, math.pi / 2))
         yield L
 
@@ -144,11 +162,10 @@ def mark_in(ts, px=2.0):
 def mark(ts, px=2.0):
     """what stays: a coin-sized eclipse between four blades; loops"""
     for t in ts:
-        L = HD(72, 72, 36, 36, px)
+        L = HD(*MARK, px)
         a = t / LOOP * TAU
         eclipse(L, 0, 0, 9.5, .85 + .20 * math.sin(a * 2), 0, 0, 1, .7 + .25 * math.sin(a))
-        br = 1.4 * (.5 - .5 * math.cos(a * 2))
-        fangs(L, 0, 0, 13 + br, 24 + br, 1.9, .9, 0, 0)
+        blend.lay(L, 'sylas-moon-mark', t)
         yield L
 
 

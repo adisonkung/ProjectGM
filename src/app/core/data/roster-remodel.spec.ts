@@ -67,8 +67,8 @@ describe('Sylvara painted rework (2026-12-10) and provisional skill slots', () =
     expect(HERO_ART['sylvara']).toEqual({ portrait: 'portraits/sylvara.webp', s1: 'skills/sylvara-s1.webp',
       s2: 'skills/sylvara-s2.webp', ult: 'skills/sylvara-ult.webp', banner: 'banners/sylvara.webp' });
     expect(sh.projectile!.attack).toBe('sw-basic-arrow');
-    expect(sh.projectile!.skill).toBe('sw-s1-projectile');
-    expect(sh.fx!.skill).toEqual(['sy2-s1-charge', 'sw-s1-impact']);
+    expect(sh.projectile!.skill).toBe('sw5-s1-thorn');
+    expect(sh.fx!.skill).toEqual(['sw5-s1-nock', 'sw5-s1-tree-back', 'sw5-s1-tree-front']);
     expect(sh.fx!.skill2).toEqual(['sy2-s2-aura', 'sy2-s2-release', 'sy3-s2-whip']);
     expect(sh.fieldFx!.wave).toEqual(jasmine.objectContaining({ rain: 'sw-ult-rain', loop: true, impactPerPulse: 2 }));
     expect(Object.keys(FX).filter(k => k.startsWith('sw-')).sort()).toEqual(['sw-basic-arrow', 'sw-s1-impact', 'sw-s1-projectile',
@@ -88,10 +88,12 @@ describe('Sylvara painted rework (2026-12-10) and provisional skill slots', () =
     }
     // S1 reuses the basic-attack pose, so its own charge VFX (arrowhead, CHARGE_START → release) sets it apart
     expect(fxFor('hero-sylvara.png', 'skill', { on: 'cast' })).toEqual([]);
-    expect(fxFor('hero-sylvara.png', 'skill', { on: 'event', event: 'CHARGE_START' })).toEqual(['sy2-s1-charge']);
+    expect(fxFor('hero-sylvara.png', 'skill', { on: 'event', event: 'CHARGE_START' })).toEqual(['sw5-s1-nock']);
     const charge = animEvents('hero-sylvara.png', 'skill').find(e => e.event === 'CHARGE_START')!.t;
-    expect(charge * 1000 + 15 * FX['sy2-s1-charge'].frameMs).toBeCloseTo(500, -1);
-    expect(fxFor('hero-sylvara.png', 'skill', { on: 'impact' })).toEqual(['sw-s1-impact']);
+    expect(charge * 1000 + 15 * FX['sw5-s1-nock'].frameMs).toBeCloseTo(500, -1);
+    // the tree stands upright on the target's lane: trunk behind it, leaves in front (user 2026-12-22)
+    expect(fxFor('hero-sylvara.png', 'skill', { on: 'impact' })).toEqual(['sw5-s1-tree-back', 'sw5-s1-tree-front']);
+    expect([FX['sw5-s1-tree-back'].layer, FX['sw5-s1-tree-front'].onLane]).toEqual(['under', true]);
   });
 
   it('Ult releases one arrow before field activation, with no impact burst or damaging projectile', () => {

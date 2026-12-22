@@ -14,7 +14,7 @@ import time
 import numpy as np
 
 CACHE = os.environ.get('HD_CACHE', os.path.join(tempfile.gettempdir(), 'eldervane-hd'))
-MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings')
+MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b_thorn')
 _LOAD = {}
 
 

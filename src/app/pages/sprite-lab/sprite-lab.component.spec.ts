@@ -385,7 +385,7 @@ describe('Player training controls', () => {
       return at;
     };
     const me = lab.units()[0].c;
-    for (const [kind, name] of [['ult', 'ly4-ult-revive-front'], ['skill2', 'ly-s2-crest']] as const) {
+    for (const [kind, name] of [['ult', 'ly4-ult-revive-front'], ['skill2', 'ly5-s2-rose-front']] as const) {
       expect(seen(kind, name)).withContext(name).toBeDefined();
     }
     expect(seen('ult', 'ly4-ult-revive-back')).not.toBe(me);

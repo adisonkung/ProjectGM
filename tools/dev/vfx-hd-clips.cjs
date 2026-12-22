@@ -30,7 +30,7 @@ const SETS = { hd: [
   ['han-s1', 'hero=han&enemy=alpha_wolf&bg=forest-1', 'skill', 1, 2.0, 'ฮั่น · S1', [600, 780, 840, 950, 1150, 1350], [0, 40]],
   ['fei-s2', 'hero=fei&enemy=alpha_wolf&bg=misty-1', 'skill2', 4, 1.9, 'เฟย · S2', [420, 620, 720, 850, 930, 1100], [70, 40]],
   ['lysa-ult', 'hero=lysa&bg=forest-1', 'ult', 3, 2.7, 'ไลซา · อัลติ', [500, 750, 1150, 1330, 1450, 1800], [30, 40]],
-], round4: [ // SET=round4: eight code drafts
+], round4: [ // SET=round4: eight more skills
   ['fei-s1', 'hero=fei&enemy=alpha_wolf&bg=forest-1', 'skill', 4, 1.7, 'เฟย · S1', [230, 350, 480, 620, 780, 950], [60, 40]],
   ['sylvara-s1', 'hero=sylvara&enemy=alpha_wolf&bg=misty-1', 'skill', 4, 2.2, 'ซิลวารา · S1', [400, 580, 720, 900, 1050, 1350], [60, 40]],
   ['sylas-s1', 'hero=sylas&enemy=alpha_wolf&bg=twilight-1', 'skill', 4, 2.4, 'ไซลัส · S1', [420, 560, 760, 950, 1100, 1400], [60, 40]],

@@ -42,9 +42,12 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
     expect(SHEETS[SPRITE].anims.ult!.steps!.reduce((x, y) => x + y, 0)).toBe(2500);
   });
 
-  it('VFX sync: S1 charge collapses on the release · S2 one muzzle flash per shot · Ult charge + aura last exactly the hold', () => {
-    const ch = FX['sy-s1-charge'];
-    expect(ms('skill', 'CHARGE_START')[0] + ch.frames * ch.frameMs).toBe(ms('skill', 'DAMAGE')[0] + 10);
+  it('VFX sync: the S1 eclipse snaps shut on the release and opens on the target · S2 one muzzle flash per shot · Ult charge + aura last exactly the hold', () => {
+    // the last 0.19 s of the strip are the snap itself (user 2026-12-22)
+    const ch = FX['sy5-s1-eclipse'];
+    expect(ms('skill', 'CHARGE_START')[0] + ch.frames * ch.frameMs - 190).toBe(ms('skill', 'DAMAGE')[0]);
+    expect(fxFor(SPRITE, 'skill', { on: 'event', event: 'CHARGE_START' })).toEqual(['sy5-s1-eclipse']);
+    expect(fxFor(SPRITE, 'skill', { on: 'impact', hit: 0 })).toEqual(['sy5-s1-brand']);
     for (const i of [0, 1, 2]) expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'PROJECTILE_SPAWN', index: i })).toEqual([`sy4-s2-muzzle${i + 1}`]);
     expect(ms('skill2', 'PROJECTILE_SPAWN')).toEqual(ms('skill2', 'DAMAGE')); // projectile skills send no DAMAGE clip event
     const hold = ms('ult', 'DAMAGE')[0] - ms('ult', 'CHARGE_START')[0];
@@ -57,7 +60,7 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
     expect(fxFor(SPRITE, 'ult', { on: 'impact', hit: 0 })).toEqual(['sy-ult-wake', 'sy-ult-impact', 'sy-ult-flash', 'sy-ult-marked']);
     expect(FX['sy-ult-marked'].bonusOnly).toBeTrue();
     expect([FX['sy-ult-marked'].bonusOnly, FX['sy-s2-burst'].bonusOnly, FX['sy-s2-burst'].hitIndex]).toEqual([true, true, 2]);
-    expect(SHEETS[SPRITE].statusFx!['dusk_mark']).toEqual({ start: 'sy-s1-mark-in', loop: 'sy-s1-mark' });
+    expect(SHEETS[SPRITE].statusFx!['dusk_mark']).toEqual({ start: 'sy5-s1-mark-in', loop: 'sy5-s1-mark' });
   });
 
   it('S2 flashes at the tip, bolts 1–2 stay stuck in the target and bolt 3 sets both off (user 2026-12-22) · Ult recoil / shake / bigger impact', () => {
@@ -82,12 +85,12 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
 
   it('projectiles: Dusk Bolt from the crossbow tip · S2 two rapid bolts then the Final Piercing Shot (per shot)', () => {
     expect([projectileOf(SPRITE, 'attack'), projectileOf(SPRITE, 'skill'), projectileOf(SPRITE, 'ult')])
-      .toEqual(['sy-bolt', 'sy-s1-bolt', 'sy-ult-lance']);
+      .toEqual(['sy-bolt', 'sy5-s1-moonbolt', 'sy-ult-lance']);
     expect([0, 1, 2, 5].map(i => projectileOf(SPRITE, 'skill2', i))).toEqual(['sy4-s2-bolt', 'sy4-s2-bolt', 'sy4-s2-final', 'sy4-s2-final']);
-    expect(projectileOf('hero-mordrienne.png', 'skill', 2)).toBe('mo-s1-bolt');
+    expect(projectileOf('hero-mordrienne.png', 'skill', 2)).toBe('mo5-s1-skull');
     expect(FX['sy4-s2-final'].overshoot).toBeGreaterThan(0);
     // the muzzle mirrors with the facing
-    const o = projectileOrigin('sy-s1-bolt', { x: 3, y: 4 }, 8);
+    const o = projectileOrigin('sy5-s1-moonbolt', { x: 3, y: 4 }, 8);
     expect([o.x, o.y]).toEqual([3 + 0.54, 4 - 0.429]);
   });
 
