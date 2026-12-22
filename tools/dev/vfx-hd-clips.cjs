@@ -1,7 +1,7 @@
 // The eleven HDR skill effects (tools/sprites/hd/) in the real sprite lab, stepped on a frozen page clock (30 fps, exact times).
 // Stills:  node tools/dev/vfx-hd-clips.cjs stills <url> <out dir>          one sheet of key frames per skill
 // Clips:   node tools/dev/vfx-hd-clips.cjs clips <before url> <after url> <out dir>   (two dev servers) side by side
-// VFX_RENDER=dom, ONLY=raven-s2,kael-s1
+// VFX_RENDER=dom, SET=hd|round3|round4|all, ONLY=raven-s2,kael-s1
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -40,6 +40,7 @@ const SETS = { hd: [
   ['aren-s2', 'hero=aren&enemy=alpha_wolf&bg=twilight-1', 'skill2', 2, 2.8, 'อาเรน · S2', [480, 650, 850, 1200, 1600, 2300], [0, 40]],
   ['bailong-s1', 'hero=bailong&enemy=alpha_wolf&bg=misty-1', 'skill', 1, 1.8, 'ไป๋หลง · S1', [560, 640, 720, 800, 900, 1050], [40, 40]],
 ] };
+SETS.all = Object.values(SETS).flat();
 const CASES = SETS[process.env.SET || 'hd'];
 const FONT = process.env.VFX_FONT || '/usr/share/fonts/opentype/tlwg/Loma-Bold.otf';
 const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: 'inherit' }).on('exit', c => c ? no(new Error('ffmpeg')) : ok()));

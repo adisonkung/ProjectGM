@@ -1,5 +1,5 @@
 """Aren S2 Battle Spirit — seven golden swords rise behind him, open like a crown and burn away into
-a golden aura, which is all that stays while the spirit lasts (user 2026-12-22: no floating swords). The swords come from Blender (b_relics.py)."""
+small golden motes round him, which is all that stays while the spirit lasts (user 2026-12-22: no floating swords, a small aura). The swords come from Blender (b_relics.py)."""
 import math
 import random
 
@@ -90,64 +90,38 @@ def flash(ts, px=2.0):
         yield L
 
 
-LOOP = 2.4
-
-
-def tongues(L, items, u):
-    """curved flames, each living its own life, seamless over the loop: the brightest wins. items = (x, y, lean, height, width, phase, lives per loop)"""
-    m = np.zeros_like(L.X)
-    for x, y, lean, h, w, ph, k in items:
-        q = (ph + u * k) % 1
-        hh = h * (.35 + .75 * math.sin(math.pi * q) ** .8)
-        yy = y - 26 * q
-        up = (yy - L.Y) / hh                                                  # 0 at its root, 1 at its point
-        c = np.clip(up, 0, 1)
-        dx = L.X - x * (1 - .10 * q) - lean * (np.sin(c * 2.2) * 1.1 - .5 * c) - 3.2 * np.sin(up * 4.2 - q * 8 + ph * 6) * c
-        f = np.exp(-np.abs(dx / (w * np.clip(1 - up, .02, 1) ** .75 * np.clip(up * 3.2 + .55, .1, 1) + .25)) ** 2.4) * sstep(-.30, .12, up) * np.clip(1 - up, 0, 1) ** .45
-        m = np.maximum(m, f * math.sin(math.pi * q) ** .7)
-    return m
+LOOP = 3.2
 
 
 def aura(ts, px=2.0):
-    """the spirit itself, for as long as it lasts: golden fire that wraps him from the feet and streams off his shoulders. back = the fire, front = thin licks and embers"""
-    rng = random.Random(5)
-    p = [(rng.uniform(-30, 30), rng.uniform(-10, 50), rng.random(), rng.choice((1, 2)), rng.uniform(44, 92), rng.uniform(.3, .95), rng.uniform(0, TAU)) for _ in range(42)]
-    side = [(0, 46), (19, 44), (24, 26), (25, 6), (23, -12), (14, -30), (0, -38)]                 # his outline: foot, hip, shoulder, crown
-    ys, xs = np.array([q[1] for q in side], float), np.array([q[0] for q in side], float)
-
-    def ring(n, r, h, w, s0):
-        out = []
-        for i in range(n):
-            g, q = (-1) ** i, (i + rng.random()) / n
-            y = 46 - 84 * q ** .85
-            x = float(np.interp(-y, -ys, xs)) * r
-            lean = 4 + 9 * (1 - abs(q - .45)) - 13 * max(0, q - .45) / .55           # out at the hips, home again over his crown
-            out.append((g * x, y, g * lean * r, h * rng.uniform(.75, 1.25) * (.8 + .5 * q), w * rng.uniform(.8, 1.25), rng.random(), rng.choice((2, 3))))
-        return out
-    far, mid, near = ring(30, 1.18, 50, 10.5, 1), ring(26, .92, 40, 7.0, 2), ring(9, .95, 26, 3.6, 3)
-    crown = lambda n, h, w: [((i - (n - 1) / 2) * 22 / n + rng.uniform(-2, 2), rng.uniform(-40, -14), rng.uniform(-3, 3), h * rng.uniform(.75, 1.2), w * rng.uniform(.8, 1.2), (i * .382 + .1) % 1, 2) for i in range(n)]
-    far += crown(9, 62, 10.5)                                                  # these close the flame above his head
-    mid += crown(8, 48, 7.0)
-    near = [q for q in near if q[1] > 0]
+    """the spirit itself, for as long as it lasts (user 2026-12-22: small, just golden motes round him): a thin glow close to the body and
+    gold dust that circles him as it climbs. back = the glow and the dust behind him, front = the dust before him"""
+    rng = random.Random(11)
+    dust = [(rng.uniform(0, TAU), rng.uniform(17, 27), rng.uniform(4, 48), rng.uniform(30, 58), rng.random(), rng.choice((1, 1, 2)), rng.choice((-1, 1, 1)) * rng.uniform(.5, .9), rng.choice((.62, .7, .8, .9, 1.05, 1.25))) for _ in range(64)]
+    glints = [(rng.uniform(0, TAU), rng.uniform(16, 25), rng.uniform(-34, 36), (i + .5) / 6) for i in range(6)]
     for t in ts:
-        B, L = HD(190, 220, 95, 150, px), HD(190, 220, 95, 150, px)
+        B, L = HD(120, 140, 60, 80, px), HD(120, 140, 60, 80, px)
         u = t / LOOP
-        a = u * TAU
-        br = 1 + .10 * math.sin(a * 2)
-        B.add((np.exp(-((B.X / 46) ** 2 + ((B.Y - 2) / 66) ** 2) * 1.5) * .20 * br)[..., None] * GOLD)
-        m = tongues(B, far, u)
-        n = sample('cloud', B.X / 110, B.Y / 190 + 2 * u, 3)
-        B.cover(sstep(.05, .7, m), RUST * .7 + AMBER * .20, .34)              # a warm body, so it holds on bright grass
-        B.add(heat((m ** 1.5 * .42 + np.exp(-((m - .34) / .16) ** 2) * .30) * (.55 + .8 * n) * br, SOUL))
-        m = tongues(B, mid, u)
-        B.add(heat((m ** 1.3 * .95) * (.55 + .8 * n) * br, SOUL))
-        L.add(heat(tongues(L, near, u) ** 1.4 * .85, SOUL))
-        it = []
-        for x, y, ph, k, v, s, b in p:
+        br = 1 + .12 * math.sin(u * TAU * 2)
+        g = np.exp(-(np.abs(B.X / 24) ** 2 + np.abs((B.Y - 4) / 42) ** 2.4))
+        n = sample('cloud', B.X / 80, B.Y / 120 + 2 * u, 3)
+        B.cover(g, RUST * .4 + AMBER * .45, .20 * br)                         # holds the gold on bright grass
+        B.add((g * (.17 + .07 * n) * br)[..., None] * (GOLD * .7 + AMBER * .3))
+        for a, r, y, up, ph, k, turn, s in dust:
             q = (ph + u * k) % 1
-            X, Y = x + 7 * math.sin(b + q * 7), y - v * q * 1.4
-            it.append((X, Y, X + 1.2 * math.cos(b + q * 7), Y + 3.0, s, math.sin(math.pi * q) ** .8))
-        sparks(L, it, SOUL, 2.2)
+            an = a + turn * q * TAU * .8
+            C = L if math.sin(an) > 0 else B
+            x, y1 = math.cos(an) * r * (1 - .25 * q), y - up * q - 3 * math.sin(an)
+            e = math.sin(math.pi * q) ** .7 * (.72 + .28 * math.sin(ph * 40 + u * k * TAU * 5))
+            e *= .62 if C is L and abs(x) < 13 else 1                         # keep his face and chest clear
+            m = np.exp(-((C.X - x) ** 2 + (C.Y - y1) ** 2) / (1.15 * s) ** 2)
+            C.cover(np.exp(-((C.X - x) ** 2 + (C.Y - y1) ** 2) / (2.0 * s + .5) ** 2), RUST * .7 + AMBER * .35, .62 * e)
+            C.add(heat(m * 2.5 * e, SOUL))
+        for a, r, y, ph in glints:                                            # now and then one catches the light
+            q = ((u - ph) % 1) / .16
+            if q < 1:
+                C = L if math.sin(a) > 0 else B
+                flare(C, math.cos(a) * r, y - 5 * q, 15, 1.5 * math.sin(math.pi * q), SOUL, (0, math.pi / 2))
         yield B, L
 
 
@@ -155,5 +129,5 @@ S = lambda a, b, d=F: [a + (i + .5) * d for i in range(round((b - a) / d))]
 JOBS = {
     'aren-s2-swords': dict(fn=rise, ts=S(0, 33 * F), ms=1000 / 30),
     'aren-s2-flash': dict(fn=flash, ts=S(0, 27 * F), ms=1000 / 30),
-    'aren-s2-aura': dict(fn=aura, ts=[i * LOOP / 36 for i in range(36)], ms=LOOP * 1000 / 36, split=True),
+    'aren-s2-aura': dict(fn=aura, ts=[i * LOOP / 64 for i in range(64)], ms=50, split=True),
 }

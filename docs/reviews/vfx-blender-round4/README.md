@@ -12,10 +12,20 @@ Each clip shows the current game at the left and the new effect at the right, bo
 | [mordrienne-s1.mp4](mordrienne-s1.mp4) | Mordrienne S1 | a charred skull with a hinged jaw that flies in green fire and bites |
 | [lysa-s2.mp4](lysa-s2.mp4) | Lysa S2 | a rose window of gold tracery and emerald and sapphire glass that lights pane by pane, a small one stays as the halo |
 | [han-s2.mp4](han-s2.mp4) | Han S2 | a bronze temple bell with studs and inscriptions that drops over him, tolls and flakes away. The floating stones of 2026-12-12 stay |
-| [aren-s2.mp4](aren-s2.mp4) | Aren S2 | seven golden swords that open behind him and burn away. During the buff there is only a golden aura, no swords and no ring under his feet |
+| [aren-s2.mp4](aren-s2.mp4) | Aren S2 | seven golden swords that open behind him and burn away. During the buff there are only small golden motes round him, no swords and no ring under his feet (the clip shows the first, larger aura, see below) |
 | [bailong-s1.mp4](bailong-s1.mp4) | Bai Long S1 | a river dragon with a sculpted head, overlapping scales, a mane and whiskers |
 
-Damage, cooldowns, targets, cast times and the times of every hit are unchanged. The old effects stay defined but unbound. The replaced strips were 1.4 MB, the new ones are 12.6 MB.
+Damage, cooldowns, targets, cast times and the times of every hit are unchanged. The old effects stay defined but unbound. The replaced strips were 1.4 MB, the new ones are 12.2 MB.
+
+## Smaller shots and a smaller aura for Aren
+
+User 2026-12-22, after the clips: "ลดขนาด projectile ที่ปรับๆมาลงนิดนึง · ลดขนาด ออร่า อาเรน S2 ลงหน่อยให้เป็น ออร่าทองๆ ระอองรอบตัวเล็กๆ พอ". [Before / after, all 13 skills](smaller-shots.mp4) (the clips in the table above show the first size).
+
+- Every shot of the reworked skills is drawn at 80 %: Sylas S1, S2, Ultimate · Mordrienne S1 · Sylvara S1 · Mirelle S1 · Nyra S1 · Fei S1, S2 · Tang Xun S1, S2 · Bai Long S1. Its dragon still reaches the same three cells at the same times.
+- What forms at the hand or bow and then flies (Sylas' moon, Mordrienne's skull, Sylvara's arrow, Mirelle's spear, Tang Xun's fang) is smaller by the same amount, so nothing changes size when it leaves. Hits keep their size.
+- Aren's fire aura is replaced by a thin glow and small gold dust that circles him as it climbs.
+
+The sizes are in `SIZE` in `bake.py`. The changed strips download 4.0 MB instead of 4.9 MB.
 
 ## How it is made
 

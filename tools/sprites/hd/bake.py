@@ -27,8 +27,12 @@ SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
                        'tangxun-s2-bind-a', 'tangxun-s2-bind-b', 'sylas-ult-lance',
-                       'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo'), 2),
+                       'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo', 'aren-s2-aura'), 2),
       **dict.fromkeys(('raven-ult-axe', 'raven-ult-quake', 'kael-s2-cross', 'linxue-s2-heal', 'sylas-ult-break', 'sylvara-s2-whip'), 1.25)}
+# drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
+SIZE = dict.fromkeys(('sylas-s1-moonbolt', 'sylas-s2-bolt3', 'sylas-s2-final3', 'sylas-ult-lance', 'mordrienne-s1-skull', 'sylvara-s1-thorn', 'mirelle-s1-spear', 'nyra-s1-comet',
+                      'fei-s1-swallow', 'fei-s2-shot', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'bailong-s1-dragon',
+                      'sylas-s1-eclipse', 'mordrienne-s1-gather', 'sylvara-s1-nock', 'mirelle-s1-gather', 'tangxun-s1-coil'), .8)
 # slow ground light needs fewer frames: seconds per frame, over the same length
 STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24}
 
@@ -81,17 +85,18 @@ def run(args):
     t0 = time.time()
     _, job = jobs()[name]
     px = PX.get(name, 1.5)
+    k = px * SIZE.get(name, 1)                     # canvas px per designed px; the game still shows px per atlas px
     if name in STEP:
         ts, d = job['ts'], job['ts'][1] - job['ts'][0]
         t0_, n = ts[0] - d / 2, round(d * len(ts) / STEP[name])
         d = d * len(ts) / n
         job = dict(job, ts=[t0_ + (i + .5) * d for i in range(n)], ms=d * 1000)
     frames = []
-    for L in job['fn'](list(job['ts']), px=px):
+    for L in job['fn'](list(job['ts']), px=k):
         L = L if isinstance(L, (list, tuple)) else (L,)
         for q in L:
             q.open_x = bool(job.get('span'))
-        frames.append([(q.image(), q.ox * px, q.oy * px) for q in L])
+        frames.append([(q.image(), q.ox * k, q.oy * k) for q in L])
     res = {}
     names = [f'{name}-back', f'{name}-front'] if job.get('split') else [name]
     for i, n in enumerate(names):

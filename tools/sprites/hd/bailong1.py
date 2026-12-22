@@ -15,9 +15,9 @@ RIVER = [(0, NAVY * 0), (.12, NAVY * .8), (.4, BLUE * .7), (.8, BLUE * 1.2 + SKY
 WATER = (NAVY * .5 + BLUE * .35, BLUE * .55 + SKY * .35, PEARL * .95, [(0, BLUE * 0), (.5, SKY * .7), (1, PEARL * 1.6)])
 MANE = (NAVY * .55, BLUE * .55, SKY * .9, [(0, BLUE * 0), (.5, BLUE * 1.0), (1, SKY * 1.6)])
 F = 1 / 40
-REACH, BITE = 205, .28                                                      # px from the spear tip to where the jaws close, and when
+REACH, BITE = 256, .28                                                      # px from the spear tip to where the jaws close, and when. Shown at .8 (bake.SIZE): 205 px in the game
 SC = .245
-BOX = (380, 210, 74, 112)
+BOX = (431, 210, 74, 112)
 
 
 class HD(kit.HD):
