@@ -5,13 +5,14 @@ import random
 import numpy as np
 
 import kit
-from extra import feather, wing
-from kit import (TAU, Spray, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smooth, sparks, sstep)
+from blend import lay
+from kit import (TAU, Spray, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep)
 
 INK, DEEP, JADE, MINT, PALE, GOLD, SUN = hexc('032a24'), hexc('0a7f69'), hexc('25dfb0'), hexc('b4ffe6'), hexc('fbfff4'), hexc('ffdf8e'), hexc('f2ab3a')
 LIFE = [(0, DEEP * 0), (.12, DEEP * .5), (.4, JADE * .55), (.8, JADE * 1.0 + MINT * .35), (1.4, MINT * 2.2 + GOLD * .4), (2.6, PALE * 5), (4, PALE * 8)]
 HOLY = [(0, SUN * 0), (.15, SUN * .4), (.5, SUN * .9 + GOLD * .2), (1.0, GOLD * 2.0), (2.2, PALE * 5), (4, PALE * 9)]
 F = 1 / 30
+BOX = (360, 330, 180, 272)                                                    # frame box, shared with b_wings.py
 RISE = .55                                                                   # the ally comes back
 
 
@@ -45,22 +46,11 @@ def rose(L, x, y, r, u, e, t, flat=.36, seed=2):
     L.add(heat(i * grow * 1.5 * e, HOLY))
 
 
-def plume(front, glow):
-    def f(n, X, Y, s):
-        sky = np.clip(n[..., 2] * .6 + .55, 0, 1)
-        v = sample('ridge', X / 90, Y / 120, 4)
-        lit = np.clip(n[..., 2], 0, 1)[..., None]
-        c = JADE * .30 + (MINT * .80 + GOLD * .14) * sky[..., None] + PALE * .9 * lit ** 2
-        return (c * front).astype(np.float32), heat((.10 + .45 * v ** 2 + lit[..., 0] ** 4 * .7) * glow, LIFE) + heat(s * 1.0 * glow, HOLY)
-    return f
-
-
 def revive(ts, px=2.0):
     """origin = the ally's feet; yields (behind the ally, in front)"""
-    w, h, ox, oy = 360, 330, 180, 272
+    w, h, ox, oy = BOX
     rng = random.Random(7)
     motes = [(rng.uniform(-105, 105), rng.uniform(-26, 26), rng.uniform(60, 190), rng.uniform(0, 1.0), rng.uniform(.4, .8), rng.uniform(.3, .9), rng.uniform(0, 6)) for _ in range(130)]
-    sheds = [(rng.uniform(-110, 110), rng.uniform(-150, -40), rng.uniform(14, 24), rng.uniform(0, 6), rng.uniform(-2, 2), rng.uniform(1.5, 4), rng.uniform(0, .12), rng.uniform(14, 34)) for _ in range(16)]
     sp = Spray(130, 5, (90, 420), (.3, .8), a=(math.pi, TAU), born=(0, .06), grav=90)
     thr = [(i * TAU / 9, rng.uniform(.8, 1.1)) for i in range(9)]
     for t in ts:
@@ -79,12 +69,7 @@ def revive(ts, px=2.0):
         up = sstep(4, -10, L.Y) * np.clip(1 + L.Y / 262, 0, 1) ** .6
         B.add(heat((np.exp(-v ** 2 * 1.5) * (.35 + 1.5 * n ** 1.5) + np.exp(-(v * 4) ** 2) * 1.1) * up * col * (.8 + .7 * pop), LIFE))
         if q > -.06:                                                          # wings thrown open on the return
-            o = .16 + .84 * out3(clamp((q + .02) / .20))
-            beat = .10 * math.sin(clamp((q - .2) / .5) * TAU)
-            al = smooth(prog(q, -.06, .02)) * (1 - smooth(prog(q, .42, .74)))
-            g = .5 + 1.4 * pop + .3 * (1 - o)
-            for s in (-1, 1):
-                wing(B if o > .15 else L, 0, -46 - 12 * o, s, clamp(o - max(0, beat)), lambda row: plume(.75 + .2 * row, g * (1 + .3 * row)), al * (1 if o > .15 else .85), 1.32 if o > .15 else .95, 3 * beat, 1.75)
+            lay(B, 'lysa-wings', t)
         if t < RISE:
             for a0, k in thr:                                                 # threads of life wind up off the window
                 p_ = clamp(t / .52 * k)
@@ -107,10 +92,7 @@ def revive(ts, px=2.0):
                 if 0 < z < 1:
                     shock(B, 0, 0, 24 + (140 - 24 * i) * out3(z), 20 * (1 - z) + 3, (1.7 - .5 * i) * (1 - z) ** 1.5, t, LIFE if i else HOLY, flat=.36, seed=3 + i)
             sparks(L, sp.at(q, 0, -44), HOLY)
-            for x, y, s, ph, w_, tw, bo, vy in sheds:                         # feathers let go
-                k = q - bo - .10
-                if k > 0:
-                    feather(L, x + 12 * math.sin(k * 3 + ph), y + vy * k + 40 * k * k, s, ph + w_ * k, plume(.9, .8), smooth(clamp(k / .1)) * (1 - prog(k, .30, .60)), math.cos(tw * k + ph))
+            lay(L, 'lysa-down', t)
         it = []
         for x, y, v, bo, lf, sz, ph in motes:
             k = (t - bo) / lf

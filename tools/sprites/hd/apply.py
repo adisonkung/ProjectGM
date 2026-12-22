@@ -36,7 +36,7 @@ def entry(m):
         txt = re.sub(r'scale: [^,]+,', f"scale: {num(round(1 / (1.3 * r['px']), 4))},", txt)
     elif 'span: true' not in txt:
         k = re.search(r'scale: ([^,]+),', txt).group(1)
-        rel = {'tx3-s1-bite2': .81, 'tx3-s1-bite3': .72}.get(m.group(1), 1)         # the second and third body hit are smaller
+        rel = {'tx3-s1-bite2': .81, 'tx3-s1-bite3': .72, 'mf4-s1-bloom': .8, 'ny4-s1-geode': .8}.get(m.group(1), 1)   # second and third body hit; an S1 stays below the Ultimate
         new = SCALE[r['px']] if rel == 1 else num(round(rel / (1.5 * r['px']), 4))
         txt = txt.replace(f'scale: {k},', f'scale: {new},', 1)
     return txt

@@ -2,88 +2,24 @@
 import math
 import random
 
-import cv2
 import numpy as np
 
 import kit
-from extra import slab
-from kit import (TAU, Debris, Fluid, Sim, Spray, arc, clamp, cracks, curve, flare, from_height, heat, hexc, metal, out3, prog, rays, relit, rocks, sample, shape, shock,
-                 smoke, smooth, sparks, sstep)
+from blend import lay
+from kit import (TAU, Debris, Fluid, Sim, Spray, arc, clamp, cracks, flare, heat, hexc, out3, prog, rays, rocks, sample, shock, smoke, smooth, sparks, sstep)
 
 INK, NAVY, BLUE, SKY, ICE = hexc('050b18'), hexc('123a7a'), hexc('2f80ff'), hexc('9fd2ff'), hexc('f2f9ff')
 GOLD, AMBER = hexc('ffd27a'), hexc('d98a1e')
 STEEL = [(0, NAVY * 0), (.12, NAVY * .8), (.4, BLUE * .7), (.8, BLUE * 1.5 + SKY * .2), (1.4, SKY * 2.6), (2.6, ICE * 5), (4, ICE * 9)]
 FORGE = [(0, AMBER * 0), (.15, AMBER * .4), (.5, AMBER * 1.1), (1.0, GOLD * 2.2), (2.2, ICE * 5), (4, ICE * 9)]
 F = 1 / 30
+FALL, QUAKE = (470, 350, 235, 300), (420, 400, 195, 250)                      # frame boxes, shared with b_ground.py
 HIT, DROP = .347, .23                                                       # from ANTICIPATION_PEAK: contact, start of the fall
 AT = 78                                                                      # the hammer lands this far ahead of his feet
-Q, SW, SH, PX, PY = 3.2, 212, 124, 12, 60
 
 
 class HD(kit.HD):
     burn = (.12, .12, .12)
-
-
-_H = None
-
-
-def hammer_sprite():
-    """war hammer, haft along +x, striking face toward +y: normals, silhouette, (gold, runes, face)"""
-    global _H
-    if _H is None:
-        W, H = int(SW * Q), int(SH * Q)
-        T = lambda p: (np.asarray(p, np.float32) + (PX, PY)) * Q
-        y, x = np.mgrid[0:H, 0:W].astype(np.float32)
-        ax, ay = x / Q - PX, y / Q - PY
-        body = shape((W, H), [T([(134, -30), (182, -30), (182, 30), (134, 30)])])
-        up = shape((W, H), [T([(128, -52), (188, -52), (192, -46), (192, -34), (182, -26), (134, -26), (124, -34), (124, -46)])])
-        lo = shape((W, H), [T([(128, 52), (188, 52), (194, 44), (194, 32), (182, 24), (134, 24), (122, 32), (122, 44)])])
-        hw = 4.6 + .7 * np.cos(ax * .8) * (ax < 90)
-        haft = np.clip((hw - np.abs(ay)) * Q + .5, 0, 1) * sstep(-4, -3, ax) * (1 - sstep(199, 200, ax))
-        dist = lambda A: cv2.distanceTransform((A > .5).astype(np.uint8), cv2.DIST_L2, 5) / Q
-        h = np.sqrt(np.clip(hw ** 2 - ay ** 2, 0, None)) * (haft > .5)
-        h = np.maximum(h, (np.minimum(dist(body), 5) * .9 + 5) * (body > .5))
-        for A in (up, lo):
-            h = np.maximum(h, (np.minimum(dist(A), 6) * 1.1 + 7) * (A > .5))
-        band = ((np.abs(np.abs(ay) - 20) < 2.6) * body + (np.abs(np.abs(ay) - 30) < 1.6) * np.maximum(up, lo) + (np.abs(ax - 100) < 3) * haft + (ax < 3) * haft)
-        rr = np.hypot(ax - 158, ay)
-        boss = np.clip((14 - rr) * Q + .5, 0, 1)
-        h = np.maximum(h, (12 + np.sqrt(np.clip(15 ** 2 - rr ** 2, 0, None)) * .5) * (boss > .5))
-        h += 1.4 * band
-        # the crest: a shield with a cross of light
-        sx, sy = ax - 158, ay
-        crest = ((np.abs(sx) < 1.6) | (np.abs(sy + 1.5) < 1.6)) * (rr < 10) + np.exp(-((rr - 11.5) / .8) ** 2)
-        rune = np.zeros_like(h)
-        for x0 in (132, 145, 158, 171, 184):                                 # carved lozenges round both faces
-            for s in (-1, 1):
-                q = np.abs(ax - x0) / 3.6 + np.abs(s * ay - 41) / 5.5
-                rune = np.maximum(rune, np.exp(-((q - .8) / .16) ** 2) + (q < .28))
-        rune = cv2.GaussianBlur(np.clip(rune + crest, 0, 1).astype(np.float32), (0, 0), .8)
-        h += .5 * sample('fine', x / 280, y / 280, 2) + .7 * (sample('cloud', x / 600, y / 600, 7) > .84) - rune * 1.0
-        A = np.maximum.reduce([body, up, lo, haft, boss])
-        N = from_height(cv2.GaussianBlur((h * Q).astype(np.float32), (0, 0), 1.3))
-        E = np.dstack([np.clip(np.maximum(band, boss), 0, 1), rune * np.maximum.reduce([body, up, lo, boss]), np.exp(-np.abs(ay - 51) / 2.5) * lo]).astype(np.float32)
-        _H = N, A.astype(np.float32), E
-    return _H
-
-
-def hammer(L, piv, a, k, t, glow=1.0, erode=0.0, alpha=1.0):
-    N, A, E = hammer_sprite()
-    off = np.array([SW / 2 - PX, SH / 2 - PY]) * k
-    c = np.array(piv) + np.array([off[0] * math.cos(a) - off[1] * math.sin(a), off[0] * math.sin(a) + off[1] * math.cos(a)])
-    iron = metal(hexc('56617a'), BLUE * 1.2 + SKY * .2, (c[0] + 60, c[1] + 70), np.array([.62, .72, .95]), 1.1, rim=BLUE * .8, wear=.45, reach=130)
-    gold = metal(hexc('c98a2e'), GOLD, (c[0] + 60, c[1] + 70), np.array([1.0, .9, .75]), 1.3, rim=GOLD * .4, wear=.3, reach=130)
-
-    def shade(n, X, Y, e):
-        g = np.clip(e[..., 0:1], 0, 1)
-        v = sample('ridge', X / 110, Y / 110 - t, 5)
-        return iron(n, X, Y) * (1 - g) + gold(n, X, Y) * g, heat((e[..., 1] * (1.4 + 1.6 * v) + e[..., 2] * 1.8 * glow) * glow, STEEL)
-    m = None
-    if erode > 0:
-        def m(X, Y):
-            z = sample('fine', X / 120, Y / 120 + t * .4, 8) * .7 + sample('cloud', X / 200, Y / 200, 4) * .3
-            return sstep(erode * 1.25 - .10, erode * 1.25 + .06, z)
-    relit(L, N, A, c[0], c[1], k / Q, a, shade, alpha, mask=m, extra=E)
 
 
 PIV = (AT - 158 * 1.0, -52)
@@ -96,7 +32,7 @@ def pose(t):
 
 def fall(ts, px=2.0):
     """origin = his feet: the hammer gathers over him, then comes down with the blow"""
-    w, h, ox, oy = 470, 350, 235, 300
+    w, h, ox, oy = FALL
     sp = Spray(70, 3, (30, 130), (.14, .34), born=(0, .2), grav=-20, flat=1, spread=(60, 40))
     for t in ts:
         L = HD(w, h, ox, oy, px)
@@ -120,7 +56,8 @@ def fall(ts, px=2.0):
                 if np.ptp(p[:, 0]) + np.ptp(p[:, 1]) > 2:
                     ok, ku, d = L.path(p, 6)
                     L.add(heat(np.where(ok, np.exp(-(d / (1.2 * (1 - ku) + .2)) ** 2) * (1 - ku) * sstep(0, .06, ku), 0) * math.sin(math.pi * v) * 1.7, STEEL if i % 3 else FORGE))
-        hammer(L, PIV, a, k, t, .7 + 1.0 * math.exp(-abs(t - .17) * 18) + .8 * prog(t, DROP, HIT), 1 - g if g < 1 else 0)
+        z = sample('fine', L.X / 120, L.Y / 120 + t * .4, 8) * .7 + sample('cloud', L.X / 200, L.Y / 200, 4) * .3
+        lay(L, 'garrick-hammer', t, gain=.62, mask=sstep((1 - g) * 1.25 - .10, (1 - g) * 1.25 + .06, z) if g < 1 else None)
         flare(L, *c, 80, 1.7 * math.exp(-abs(t - .17) * 24), STEEL, (0, math.pi / 2))
         sparks(L, sp.at(t, *c), STEEL, 2)
         yield L
@@ -128,16 +65,7 @@ def fall(ts, px=2.0):
 
 def quake(ts, px=2.0):
     """origin = the floor where it lands; the lanes above and below break too"""
-    w, h, ox, oy = 420, 400, 195, 250
-    rng = random.Random(14)
-    rows = []
-    for lane, (y0, k) in enumerate(((-80, .8), (0, 1.15), (80, .8))):          # three broken heaps, one in each lane
-        for i in range(8):
-            a = TAU * (i + rng.uniform(-.25, .25)) / 8 + lane
-            r = rng.uniform(.75, 1.1) * (1 if i % 2 else .55)
-            x, y = 52 * k * r * math.cos(a), y0 + 25 * k * r * math.sin(a)
-            rows.append((x, y, rng.uniform(17, 27) * k, rng.uniform(9, 15) * k, rng.uniform(.15, .55) * (1 if x > 0 else -1), (8 + 22 * rng.random()) * k * (1.1 - .5 * r), lane * 8 + i))
-    rows.sort(key=lambda q: q[1])
+    w, h, ox, oy = QUAKE
     sp = Spray(200, 5, (140, 520), (.24, .7), a=(math.pi * .98, math.pi * 2.02), born=(0, .05), grav=330, spread=(30, 40))
     gs = Spray(110, 6, (180, 640), (.2, .55), a=(math.pi * 1.02, math.pi * 1.98), born=(0, .03), grav=300, spread=(18, 4))
     st = Debris(46, 9, (120, 420), (3, 9), a=(-math.pi + .2, -.2), spread=60, born=(0, .04), grav=380)
@@ -159,17 +87,12 @@ def quake(ts, px=2.0):
             z = clamp((t - .05 * i) / .42)
             if 0 < z < 1:
                 shock(L, 0, 0, 24 + (138 - 26 * i) * out3(z), 22 * (1 - z) + 3, (2.0 - .6 * i) * (1 - z) ** 1.5, t, STEEL if i == 0 else FORGE, flat=.62, seed=5 + i)
-        for x, y, wd, th, tilt, rise, sd in rows:
-            v = t - .012 - .0011 * math.hypot(x, y)
-            if v <= 0:
-                continue
-            pop = out3(clamp(v / .10)) + .22 * math.sin(math.pi * clamp(v / .26))
-            slab(L, x, y, wd, th * min(1, pop), tilt * pop * (.6 + .4 * end), rise * pop * (.35 + .65 * end), (hexc('3a3a40'), hexc('9a968f')), (BLUE * 2.0 + SKY * .6) * (hit + .12), (0, 6), sd, end, .42,
-                 (.9 * hit + .22) * end, STEEL)
+        lay(L, 'garrick-quake', t, end)
         smoke(L, fl, hexc('5a5f6e') * .5, hexc('a9afc0') * .9, .62 * end, .7 + 1.2 * hit)
         d = smooth(prog(t, .06, .40))
         if d < 1:
-            hammer(L, (-158, -52), 0, 1.0, t, 1.0 + 1.6 * hit + d, d)
+            z = sample('fine', L.X / 120, L.Y / 120 + t * .4, 8) * .7 + sample('cloud', L.X / 200, L.Y / 200, 4) * .3
+            lay(L, 'garrick-hammer', HIT, gain=.62, dx=-AT, mask=sstep(d * 1.25 - .10, d * 1.25 + .06, z))
         c = 1 - prog(t, 0, .20)
         rays(L, 0, -4, 150, 1.4 * c ** 1.5, t, STEEL, 12, .7)
         flare(L, 0, -4, 210, 2.6 * c ** 2, FORGE, (0, math.pi / 2))

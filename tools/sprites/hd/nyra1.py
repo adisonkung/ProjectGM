@@ -5,25 +5,20 @@ import random
 import numpy as np
 
 import kit
-from extra import crystal, hoop, mach
-from kit import (TAU, Fluid, Sim, Spray, blade, clamp, cracks, fire, flare, heat, hexc, lightning, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep, vortex)
+from blend import lay
+from extra import hoop, mach
+from kit import (TAU, Fluid, Sim, Spray, clamp, fire, flare, heat, hexc, lightning, out3, prog, rays, sample, silk, smoke, smooth, sparks, sstep, vortex)
 
 VOID, PLUM, VIOLET, LILAC, PALE = hexc('07030f'), hexc('3a0f78'), hexc('9a35ff'), hexc('d9a4ff'), hexc('fbf1ff')
 ARC = [(0, PLUM * 0), (.12, PLUM * .8), (.4, VIOLET * .6), (.8, VIOLET * 1.4 + LILAC * .2), (1.4, LILAC * 2.3), (2.6, PALE * 5), (4, PALE * 9)]
 GEM = (hexc('260a55'), hexc('8a45d8'), hexc('f3dcff'))
 CLOTH = (VOID, PLUM * .8, LILAC * .5, [(0, VIOLET * 0), (.5, VIOLET * .8), (1, LILAC * 1.4)])
 F = 1 / 30
+FLY, GEO = (360, 140, 262, 70), (380, 310, 180, 160)                       # frame boxes, shared with b_gems.py
 
 
 class HD(kit.HD):
     burn = (.14, .09, .14)
-
-
-def gem(L, x, y, a, ln, w, t, gain, seed=5):
-    """double-pointed amethyst"""
-    c, s = math.cos(a), math.sin(a)
-    crystal(L, (x + c * 1, y + s * 1), (x - c * ln * .42, y - s * ln * .42), w, GEM, ARC, t, seed + 1, gain, 1, .30)
-    crystal(L, (x - c * 1, y - s * 1), (x + c * ln * .58, y + s * ln * .58), w, GEM, ARC, t, seed, gain, 1, .38)
 
 
 def focus(ts, px=2.0):
@@ -53,7 +48,7 @@ def focus(ts, px=2.0):
 
 def fly(idx, n=8, px=2.0):
     for i in idx:
-        L = HD(360, 140, 262, 70, px)
+        L = HD(*FLY, px)
         t, e = i * .05, .35 if i == n - 1 else 1.0
         tail = 80 + 150 * min(1, i / (n - 2))
         s = 34 - L.X
@@ -70,7 +65,7 @@ def fly(idx, n=8, px=2.0):
             silk(L, p, (1.2 + 4.2 * np.abs(np.cos(ph))) * np.sin(np.pi * np.clip(k * .92 + .06, 0, 1)) ** .6, t, CLOTH, j + 2, .10 + .5 * (e < 1), 1.3, 1.0)
         mach(L, 62, 0, .62, 170, 1.1 * e, t, ARC, 5, 7, VOID)
         if e == 1:
-            gem(L, 6, 0, 0, 104, 14, t, 1.3)
+            lay(L, 'nyra-comet', i)
             flare(L, 62, 0, 84, 1.9, ARC, (0, math.pi / 2))
             r = random.Random(int(i) + 2)
             for _ in range(2):
@@ -85,14 +80,8 @@ BOOM = .15
 
 def geode(ts, px=2.0):
     """origin = the target's body"""
-    w, h, ox, oy = 380, 310, 180, 160
+    w, h, ox, oy = GEO
     rng = random.Random(12)
-    ring = [(i * TAU / 11 + rng.uniform(-.1, .1), rng.uniform(26, 40), rng.uniform(5, 7.5), i) for i in range(11)]
-    out = []
-    for i in range(15):
-        a = i * TAU / 15 + rng.uniform(-.16, .16)
-        out.append((a, rng.uniform(56, 104) * (1 + .22 * math.cos(a)) * (1 if i % 3 else 1.12), rng.uniform(8, 14), i))
-    out.sort(key=lambda q: -q[1])
     sp = Spray(190, 5, (120, 560), (.22, .62), born=(0, .05), grav=150)
     mot = [(rng.uniform(-90, 100), rng.uniform(-70, 60), rng.uniform(40, 120), rng.uniform(0, .25), rng.uniform(.4, .9), rng.uniform(0, 6)) for _ in range(60)]
 
@@ -107,12 +96,7 @@ def geode(ts, px=2.0):
             u = t / BOOM
             L.add((np.exp(-((L.X / 90) ** 2 + (L.Y / 80) ** 2) * 1.6) * .35)[..., None] * VIOLET)
             vortex(L, 0, 0, 138 * (1.05 - .45 * u), 1.5, t, ARC, 5, 4, 4.2, .74, .16, 3.2)
-            for a0, ln, wd, i in ring:
-                a = a0 + 2.6 * u ** 2
-                r = 104 * (1 - u ** 2.2) + 20
-                x, y = math.cos(a) * r, math.sin(a) * r * .70
-                c, s = -math.cos(a), -math.sin(a) * .7
-                crystal(L, (x - c * ln * .5, y - s * ln * .5), (x + c * ln * .6, y + s * ln * .6), wd * min(1, .3 + u * 3), GEM, ARC, t, i + 2, 1.2, 1, .45)
+            lay(L, 'nyra-geode', t)
             rho = np.hypot(L.X, L.Y)
             R = 12 + 20 * smooth(u) - 14 * u ** 6
             L.cover(np.clip((R - rho) * .6 + .5, 0, 1), VOID, .97)
@@ -126,15 +110,7 @@ def geode(ts, px=2.0):
         L.add((np.exp(-((L.X / 110) ** 2 + (L.Y / 95) ** 2) * 1.5) * (.75 * hit + .10 * end))[..., None] * VIOLET)
         smoke(L, fl, VOID * 1.6, PLUM * 1.5, .80 * end, .8 + 2 * hit)
         fire(L, fl, ARC, .8, t, 1.7)
-        gone = smooth(prog(q, .24, .54))
-        for a, ln, wd, i in out:
-            v = q - .003 * (i % 5)
-            if v <= 0 or gone >= 1:
-                continue
-            g = out3(clamp(v / .09)) + .08 * math.sin(math.pi * clamp(v / .2)) + .18 * gone
-            c, s = math.cos(a), math.sin(a) * .9
-            r0 = 6 + 26 * gone
-            crystal(L, (c * r0, s * r0), (c * (r0 + ln * g), s * (r0 + ln * g)), wd * min(1, .4 + .7 * g), GEM, ARC, t, i + 4, .75 + 1.6 * hit + .8 * gone, 1, .56, gone=gone)
+        lay(L, 'nyra-geode', t)
         c = 1 - prog(q, 0, .22)
         rays(L, 0, 0, 150, 1.5 * c ** 1.5, t, ARC, 7, .9)
         flare(L, 0, 0, 200, 2.8 * c ** 2.2, ARC, (0, math.pi / 2))

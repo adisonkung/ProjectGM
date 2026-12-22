@@ -62,6 +62,8 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
     if (name !== 'forge') // a knockback in the warm-up leaves the target a cell further: back to the starting cells
       await page.evaluate(d => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.reset(); const [me, a] = c.units(); c.place(a.id, { r: me.r, c: me.c + d }); }, distance);
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3000));
+    // Pixi plays the last layers of the warm-up to their end on its own clock: give it that time before the first frame
+    for (let i = 0; i < 28; i++) await page.clock.runFor(100);
     const box = await page.locator('.stage').boundingBox();
     const clip = { x: box.x + 215 + off[0], y: box.y + 170 + off[1], width: 360, height: 260 };
     const dir = fs.mkdtempSync('/tmp/vfx-hd-');

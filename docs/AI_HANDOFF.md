@@ -1,9 +1,11 @@
 # Current Development State
-## Eight more skill effects, code drafts — Claude, 2026-12-22
+## Eight skill effects with Blender models — Claude, 2026-12-22
 
-Branch `wip/claude-vfx-drafts-round3`, on top of the unmerged `wip/claude-vfx-six-skills`. [Clips, wiring patch and rebuild steps](reviews/vfx-round3-drafts/README.md). **Drafts, not in the game**: waiting for the user's choice.
+Branch `wip/claude-vfx-blender-round3`, on top of the unmerged `wip/claude-vfx-six-skills` (it contains the code drafts of `wip/claude-vfx-drafts-round3`). [Before / after clips, captures and rebuild steps](reviews/vfx-blender-round3/README.md). Pending visual review; not merged.
 
-User: "ขอเป็นรูปแบบนี้และสไตล์นี้เลย คือวาดด้วยโค๊ดก่อน ถ้า ok ค่อยใช้ blender วาดให้สวยและพรีเมี่ยมขึ้น". Drafted in `tools/sprites/hd/` (`sylas2`, `garrick2`, `mirelle1`, `nyra1`, `raven1`, `han1`, `fei2`, `lysa3`, shared pieces in `extra.py`): Sylas S2, Garrick S2, Mirelle S1, Nyra S1, Raven S1, Han S1, Fei S2, Lysa Ultimate. Next step for each approved draft: model its solid parts in Blender (`solid.py`), bake, apply the wiring, optimize, run the usual checks. `src/` and `public/` are unchanged on this branch; no combat values or timings change.
+User: "ทำ Blender ทั้ง 8 สกิล และ เรเวน s1 ไม่ต้องมีปีกอีกาดำ". Sylas S2, Garrick S2, Mirelle S1, Nyra S1, Raven S1 (crossing cuts and a star of blood crystal, no wings or feathers), Han S1, Fei S2, Lysa Ultimate. `tools/sprites/hd/blend.py` ray-traces the solids (scenes `b_gems`, `b_ground`, `b_arms`, `b_wings`; materials and models in `studio.py`) into a cache outside Git; the hero modules lay them between their light layers with `blend.lay()`. Rebuild: `blend.py` (needs bpy, ~25 min on four cores), `bake.py`, `apply.py`, optimizer.
+
+New FX keys `sy4-*`, `gr4-*`, `mf4-*`, `ny4-*`, `rv4-*`, `hn4-*`, `fe4-*`, `ly4-*`; the old ones stay defined but unbound. The eight skills now download 15.5 MB instead of 1.0 MB. Sylas' muzzle flashes now show in fights: his S2 clip names `PROJECTILE_SPAWN`, because projectile skills send no `DAMAGE` clip event. Typechecks, 1,468 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM. No combat values or timings changed.
 
 ## Skill effects redrawn with real light — Claude, 2026-12-22
 

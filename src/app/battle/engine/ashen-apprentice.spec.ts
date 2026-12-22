@@ -72,7 +72,7 @@ describe('Nyra — Arcane Bolt · Amethyst Rush · Amethyst Eruption · Arcane C
     expect(SHEETS[SPRITE].projectile?.attack).toBe('ny-bolt');
     const [cx, cy] = SHEETS[SPRITE].anchors!['crystal'];
     expect(FX['ny-bolt'].muzzle).toEqual([cx, cy + 8]);
-    expect(FX['ny-rush'].muzzle).toEqual([cx, cy + 8]);
+    expect(FX['ny4-s1-comet'].muzzle).toEqual([cx, cy + 8]);
     expect(FX['ny-crystal'].dx).toBe(cx);
     expect(FX['ny-crystal'].dy).toBe(cy);
   });
@@ -82,7 +82,7 @@ describe('Nyra — Arcane Bolt · Amethyst Rush · Amethyst Eruption · Arcane C
     expect(s1.delivery).toBe('PROJECTILE');
     expect(s1.repeat).toBeUndefined();
     expect(s1.effects).toEqual([jasmine.objectContaining({ type: 'DAMAGE', area: 'SINGLE', damageType: 'MAGIC' })]);
-    expect(SHEETS[SPRITE].projectile?.skill).toBe('ny-rush');
+    expect(SHEETS[SPRITE].projectile?.skill).toBe('ny4-s1-comet');
     const b = battle(block(2, 2));
     const t = b.foes()[0];
     b.cast('skill');
@@ -149,11 +149,12 @@ describe('Nyra — Arcane Bolt · Amethyst Rush · Amethyst Eruption · Arcane C
 
   it('VFX: every bound FX exists and is preloaded; layers on their events', () => {
     const names = sheetFxNames(SHEETS[SPRITE]);
-    for (const n of ['ny-crystal', 'ny-warp-out', 'ny-warp-in', 'ny-bolt', 'ny-rush', ...Object.values(SHEETS[SPRITE].fx!).flat()]) {
+    for (const n of ['ny-crystal', 'ny-warp-out', 'ny-warp-in', 'ny-bolt', 'ny4-s1-comet', ...Object.values(SHEETS[SPRITE].fx!).flat()]) {
       expect(FX[n]).withContext(n).toBeDefined();
       expect(names).withContext(n).toContain(n);
     }
-    expect(fxFor(SPRITE, 'skill', { on: 'event', event: 'CHARGE_START' })).toEqual(['ny-s1-charge']);
+    expect(fxFor(SPRITE, 'skill', { on: 'event', event: 'CHARGE_START' })).toEqual(['ny4-s1-focus', 'ny-s1-charge']);
+    expect(fxFor(SPRITE, 'skill', { on: 'impact' })).toEqual(['ny4-s1-geode']);
     expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'CHARGE_START' })).toEqual(['ny-s2-rune']);
     expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['ny-s2-erupt']);
     expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'STRIKE_START' })).toEqual(['ny-ult-giant']);

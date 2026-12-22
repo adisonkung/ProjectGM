@@ -52,9 +52,11 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
     expect(Math.abs(at('STRIKE_START') - 24 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('DAMAGE') - 31 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('RECOVERY_START') - 37 / 60)).toBeLessThan(0.01);
-    expect(fxFor('hero-garrick.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['gr-s2-main']);
-    expect(fxFor('hero-garrick.png', 'skill2', { on: 'impact', hit: 0 })).toEqual(['gr-s2-impact', 'gr-s2-shock']);
-    expect(FX['gr-s2-shock']).toEqual(jasmine.objectContaining({ exceptPrimary: true }));
+    // the great hammer falls with his own and lands on the damage frame; one break covers the three lanes in front
+    expect(fxFor('hero-garrick.png', 'skill2', { on: 'event', event: 'ANTICIPATION_PEAK' })).toEqual(['gr4-s2-hammer']);
+    expect(at('ANTICIPATION_PEAK') + FX['gr4-s2-hammer'].frames * FX['gr4-s2-hammer'].frameMs / 1000).toBeCloseTo(at('DAMAGE'), 2);
+    expect(fxFor('hero-garrick.png', 'skill2', { on: 'impact', hit: 0 })).toEqual(['gr4-s2-quake']);
+    expect(FX['gr4-s2-quake']).toEqual(jasmine.objectContaining({ at: 'self', onLane: true }));
   });
 
   it('Ult Hold the Gate sync sheet: 1.60 s clip, cast start F18, activation F48, recovery F78 · aura covers the 6 s buff', () => {

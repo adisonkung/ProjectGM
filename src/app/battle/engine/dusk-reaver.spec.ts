@@ -45,7 +45,8 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
   it('VFX sync: S1 charge collapses on the release · S2 one muzzle flash per shot · Ult charge + aura last exactly the hold', () => {
     const ch = FX['sy-s1-charge'];
     expect(ms('skill', 'CHARGE_START')[0] + ch.frames * ch.frameMs).toBe(ms('skill', 'DAMAGE')[0] + 10);
-    for (const i of [0, 1, 2]) expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'DAMAGE', index: i })).toEqual([`sy-s2-muzzle${i + 1}`]);
+    for (const i of [0, 1, 2]) expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'PROJECTILE_SPAWN', index: i })).toEqual([`sy4-s2-muzzle${i + 1}`]);
+    expect(ms('skill2', 'PROJECTILE_SPAWN')).toEqual(ms('skill2', 'DAMAGE')); // projectile skills send no DAMAGE clip event
     const hold = ms('ult', 'DAMAGE')[0] - ms('ult', 'CHARGE_START')[0];
     for (const n of ['sy-ult-rings-back', 'sy-ult-rings-front', 'sy-ult-aura']) expect(FX[n].frames * FX[n].frameMs * (FX[n].repeat ?? 1)).withContext(n).toBeCloseTo(hold, 6);
     // three rune rings open along the shot during the hold; the release breaks them (user 2026-12-22)
@@ -59,13 +60,14 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
     expect(SHEETS[SPRITE].statusFx!['dusk_mark']).toEqual({ start: 'sy-s1-mark-in', loop: 'sy-s1-mark' });
   });
 
-  it('revision (user 2026-10-27): S2 flashes ahead of the tip + sparks shots 1–2 on the target · Ult recoil / shake / bigger impact', () => {
-    for (const i of [1, 2, 3]) expect(FX[`sy-s2-muzzle${i}`].dx).toBeGreaterThan(0);
-    expect(fxFor(SPRITE, 'skill2', { on: 'impact', hit: 0 })).toEqual(['sy-s2-hit1']);
-    expect(fxFor(SPRITE, 'skill2', { on: 'impact', hit: 1 })).toEqual(['sy-s2-hit2']);
-    // shot 3: light spark on an unmarked target, heavy blast + Marked Burst on a marked one
-    expect(fxFor(SPRITE, 'skill2', { on: 'impact', hit: 2 })).toEqual(['sy-s2-hit3', 'sy-s2-hit3-marked', 'sy-s2-burst']);
-    expect([FX['sy-s2-hit3'].noBonusOnly, FX['sy-s2-hit3-marked'].bonusOnly]).toEqual([true, true]);
+  it('S2 flashes at the tip, bolts 1–2 stay stuck in the target and bolt 3 sets both off (user 2026-12-22) · Ult recoil / shake / bigger impact', () => {
+    for (const i of [1, 2, 3]) expect(FX[`sy4-s2-muzzle${i}`].anchor).toBe('tipS2');
+    expect(fxFor(SPRITE, 'skill2', { on: 'impact', hit: 0 })).toEqual(['sy4-s2-pin-a']);
+    expect(fxFor(SPRITE, 'skill2', { on: 'impact', hit: 1 })).toEqual(['sy4-s2-pin-b']);
+    // each stuck bolt is still there when the third one lands; a marked target adds the Marked Burst
+    const shot = ms('skill2', 'DAMAGE');
+    expect(['sy4-s2-pin-a', 'sy4-s2-pin-b'].map((n, i) => shot[i] + FX[n].frames * FX[n].frameMs >= shot[2])).toEqual([true, true]);
+    expect(fxFor(SPRITE, 'skill2', { on: 'impact', hit: 2 })).toEqual(['sy4-s2-burst', 'sy-s2-burst']);
     expect(FX['sy-ult-aura'].layer).toBeUndefined(); // the charge aura is drawn in front of him
     const ult = SHEETS[SPRITE].anims.ult!;
     expect(ult.eventFeel!.DAMAGE!.shakePx).toBeGreaterThan(0); // the release shakes the screen
@@ -81,9 +83,9 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
   it('projectiles: Dusk Bolt from the crossbow tip · S2 two rapid bolts then the Final Piercing Shot (per shot)', () => {
     expect([projectileOf(SPRITE, 'attack'), projectileOf(SPRITE, 'skill'), projectileOf(SPRITE, 'ult')])
       .toEqual(['sy-bolt', 'sy-s1-bolt', 'sy-ult-lance']);
-    expect([0, 1, 2, 5].map(i => projectileOf(SPRITE, 'skill2', i))).toEqual(['sy-s2-bolt', 'sy-s2-bolt', 'sy-s2-final', 'sy-s2-final']);
+    expect([0, 1, 2, 5].map(i => projectileOf(SPRITE, 'skill2', i))).toEqual(['sy4-s2-bolt', 'sy4-s2-bolt', 'sy4-s2-final', 'sy4-s2-final']);
     expect(projectileOf('hero-mordrienne.png', 'skill', 2)).toBe('mo-s1-bolt');
-    expect(FX['sy-s2-final'].overshoot).toBeGreaterThan(0);
+    expect(FX['sy4-s2-final'].overshoot).toBeGreaterThan(0);
     // the muzzle mirrors with the facing
     const o = projectileOrigin('sy-s1-bolt', { x: 3, y: 4 }, 8);
     expect([o.x, o.y]).toEqual([3 + 0.54, 4 - 0.429]);
@@ -176,7 +178,7 @@ describe('Sylas Veyrn (3★ Archer) — engine', () => {
     const ev = run(b.e, 2.5);
     const shots = ev.filter(x => x.type === 'projectile' && x.src === b.sy.id && x.kind === 'skill2') as Extract<BattleEvent, { type: 'projectile' }>[];
     expect(shots.map(s => s.index ?? 0)).toEqual([0, 1, 2]);
-    expect(shots.map(s => projectileOf(SPRITE, 'skill2', s.index))).toEqual(['sy-s2-bolt', 'sy-s2-bolt', 'sy-s2-final']);
+    expect(shots.map(s => projectileOf(SPRITE, 'skill2', s.index))).toEqual(['sy4-s2-bolt', 'sy4-s2-bolt', 'sy4-s2-final']);
     const imp = ev.filter(x => x.type === 'impact' && x.src === b.sy.id && x.kind === 'skill2') as Extract<BattleEvent, { type: 'impact' }>[];
     expect(imp.find(i => i.index === 2)!.bonus).toContain(f.id);
   });

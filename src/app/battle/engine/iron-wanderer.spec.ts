@@ -191,9 +191,11 @@ describe('Han — Staff Strike · Mountain Breaker · Iron Body · Unshakable Mo
     expect(b.han.buffs.find(x => x.def.id === 'iron_body')!.remaining).toBeLessThan(left);
   });
 
-  it('VFX: S1 trail on STRIKE_START + hit on impact · S2 burst + aura loop · Ult charge / mountain / pulse + aura loop', () => {
-    expect(fxFor('hero-han.png', 'skill', { on: 'event', event: 'STRIKE_START' })).toEqual(['hn-s1-trail']);
-    expect(fxFor('hero-han.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['hn-s1-hit']);
+  it('VFX: S1 staff from ANTICIPATION_PEAK to the hit + mountain on impact · S2 burst + aura loop · Ult charge / mountain / pulse + aura loop', () => {
+    expect(fxFor('hero-han.png', 'skill', { on: 'event', event: 'ANTICIPATION_PEAK' })).toEqual(['hn4-s1-staff']);
+    expect(fxFor('hero-han.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['hn4-s1-mountain']);
+    const s1 = animEvents('hero-han.png', 'skill'), when = (k: string) => s1.find(e => e.event === k)!.t;
+    expect(when('ANTICIPATION_PEAK') + FX['hn4-s1-staff'].frames * FX['hn4-s1-staff'].frameMs / 1000).toBeCloseTo(when('DAMAGE'), 2);
     expect(fxFor('hero-han.png', 'skill2', { on: 'event', event: 'CHARGE_START' })).toEqual(['hn-s2-burst']);
     expect(fxFor('hero-han.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['hn-ult-charge']);
     expect(fxFor('hero-han.png', 'ult', { on: 'event', event: 'SKILL_ACTIVATE' })).toEqual(['hn-ult-mountain', 'hn-ult-pulse']);
@@ -201,7 +203,7 @@ describe('Han — Staff Strike · Mountain Breaker · Iron Body · Unshakable Mo
     expect(sfx['iron_body'].loop).toBe('hn-s2-aura');
     expect(sfx['unshakable_mountain'].loop).toBe('hn-ult-aura');
     expect(sfx['iron_body'].loop).not.toBe(sfx['unshakable_mountain'].loop);
-    for (const name of ['hn-atk-arc', 'hn-s1-trail', 'hn-s1-hit', 'hn-s2-burst', 'hn-s2-aura', 'hn-ult-charge', 'hn-ult-mountain',
+    for (const name of ['hn-atk-arc', 'hn4-s1-staff', 'hn4-s1-mountain', 'hn-s2-burst', 'hn-s2-aura', 'hn-ult-charge', 'hn-ult-mountain',
       'hn-ult-pulse', 'hn-ult-taunt', 'hn-ult-aura']) expect(FX[name]).withContext(name).toBeDefined();
     // the plant (activation) comes after the charge and before recovery; the buffs outlast the clip
     const ev = animEvents('hero-han.png', 'ult');

@@ -27,7 +27,7 @@ describe('Sprite lab single-target projectile review', () => {
     expect(lab.floats().some(f=>f.kind==='buff')).toBeTrue();
     expect(lab.anims()[2]!.anim).toBe('hurt');
     expect(lab.anims()[3]?.anim).not.toBe('hurt');
-    expect(lab.fx().map(f => f.name)).toEqual(['mf-s1-impact']);
+    expect(lab.fx().map(f => f.name)).toEqual(['mf4-s1-bloom']);
     lab.reset();
     tick(2000);
     expect(lab.projectiles()).toEqual([]);
@@ -385,10 +385,10 @@ describe('Player training controls', () => {
       return at;
     };
     const me = lab.units()[0].c;
-    for (const [kind, name] of [['ult', 'ly-ult-pillar'], ['skill2', 'ly-s2-crest']] as const) {
+    for (const [kind, name] of [['ult', 'ly4-ult-revive-front'], ['skill2', 'ly-s2-crest']] as const) {
       expect(seen(kind, name)).withContext(name).toBeDefined();
     }
-    expect(seen('ult', 'ly-ult-circle')).not.toBe(me);
+    expect(seen('ult', 'ly4-ult-revive-back')).not.toBe(me);
     f.destroy();
   }));
 });
