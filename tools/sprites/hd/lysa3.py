@@ -78,10 +78,10 @@ def revive(ts, px=2.0):
         n = sample('ridge', L.X / 60, L.Y / 260 + t * 1.4, 4)
         up = sstep(4, -10, L.Y) * np.clip(1 + L.Y / 262, 0, 1) ** .6
         B.add(heat((np.exp(-v ** 2 * 1.5) * (.35 + 1.5 * n ** 1.5) + np.exp(-(v * 4) ** 2) * 1.1) * up * col * (.8 + .7 * pop), LIFE))
-        if q > -.30:                                                          # wings: folded as a cocoon, thrown open on the return
-            o = out3(clamp((q + .02) / .20)) if q > -.02 else 0
+        if q > -.06:                                                          # wings thrown open on the return
+            o = .16 + .84 * out3(clamp((q + .02) / .20))
             beat = .10 * math.sin(clamp((q - .2) / .5) * TAU)
-            al = smooth(prog(q, -.30, -.10)) * (1 - smooth(prog(q, .42, .74)))
+            al = smooth(prog(q, -.06, .02)) * (1 - smooth(prog(q, .42, .74)))
             g = .5 + 1.4 * pop + .3 * (1 - o)
             for s in (-1, 1):
                 wing(B if o > .15 else L, 0, -46 - 12 * o, s, clamp(o - max(0, beat)), lambda row: plume(.75 + .2 * row, g * (1 + .3 * row)), al * (1 if o > .15 else .85), 1.32 if o > .15 else .95, 3 * beat, 1.75)

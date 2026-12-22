@@ -9,7 +9,7 @@ const [mode, ...args] = process.argv.slice(2);
 const out = args.pop();
 const render = process.env.VFX_RENDER || 'pixi';
 // name, lab query, action, target distance, clip length (s), title, still times (ms), crop offset
-const CASES = [
+const SETS = { hd: [
   ['raven-s2', 'hero=raven&enemy=alpha_wolf&bg=forest-1', 'skill2', 1, 1.9, 'เรเวน · S2', [300, 470, 540, 600, 700, 850]],
   ['raven-ult', 'hero=raven&enemy=alpha_wolf&bg=forest-1', 'ult', 1, 3.1, 'เรเวน · อัลติ', [1200, 1400, 1520, 1600, 1750, 2100]],
   ['tangxun-s1', 'hero=tangxun&enemy=alpha_wolf&bg=forest-1', 'skill', 3, 1.9, 'ถังซวิ่น · S1', [500, 700, 760, 820, 900, 1000]],
@@ -21,7 +21,17 @@ const CASES = [
   ['linxue-s2', 'hero=linxue&bg=misty-1', 'skill2', 3, 2.3, 'หลินเสวี่ย · S2', [250, 480, 620, 760, 900, 1200]],
   ['sylvara-s2', 'hero=sylvara&enemy=alpha_wolf&bg=forest-1', 'skill2', 4, 4.2, 'ซิลวารา · S2', [700, 780, 1000, 1600, 2600, 2900], [90, 0]],
   ['forge', 'monster=ancient_forge_guardian&bg=equipment-hunt', 'forge_core_detonation', 4, 3.2, 'ผู้พิทักษ์เตาหลอม', [400, 900, 1120, 1200, 1320, 1600], [-130, 0]],
-];
+], round3: [ // SET=round3: eight more skills
+  ['sylas-s2', 'hero=sylas&enemy=alpha_wolf&bg=twilight-1', 'skill2', 3, 2.0, 'ไซลัส · S2', [300, 460, 700, 930, 1060, 1200], [40, 40]],
+  ['garrick-s2', 'hero=garrick&enemy=alpha_wolf&bg=forest-1', 'skill2', 1, 1.7, 'การ์ริก · S2', [330, 470, 530, 640, 800, 1000], [0, 40]],
+  ['mirelle-s1', 'hero=mirelle&enemy=alpha_wolf&bg=misty-1', 'skill', 3, 2.2, 'มิเรลล์ · S1', [300, 480, 640, 900, 1000, 1200], [40, 40]],
+  ['nyra-s1', 'hero=nyra&enemy=alpha_wolf&bg=forest-1', 'skill', 3, 2.2, 'ไนรา · S1', [350, 580, 680, 950, 1100, 1250], [40, 40]],
+  ['raven-s1', 'hero=raven&enemy=alpha_wolf&bg=forest-1', 'skill', 1, 1.9, 'เรเวน · S1', [430, 500, 800, 860, 950, 1150], [0, 40]],
+  ['han-s1', 'hero=han&enemy=alpha_wolf&bg=forest-1', 'skill', 1, 2.0, 'ฮั่น · S1', [600, 780, 840, 950, 1150, 1350], [0, 40]],
+  ['fei-s2', 'hero=fei&enemy=alpha_wolf&bg=misty-1', 'skill2', 4, 1.9, 'เฟย · S2', [420, 620, 720, 850, 930, 1100], [70, 40]],
+  ['lysa-ult', 'hero=lysa&bg=forest-1', 'ult', 3, 2.7, 'ไลซา · อัลติ', [500, 750, 1150, 1330, 1450, 1800], [30, 40]],
+] };
+const CASES = SETS[process.env.SET || 'hd'];
 const FONT = process.env.VFX_FONT || '/usr/share/fonts/opentype/tlwg/Loma-Bold.otf';
 const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: 'inherit' }).on('exit', c => c ? no(new Error('ffmpeg')) : ok()));
 (async () => {
@@ -48,7 +58,7 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
     if (name === 'forge') action = await page.evaluate(k => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); const b = [...document.querySelectorAll('app-sprite-lab button')].findIndex(x => /DETONATION/i.test(x.textContent)); return window.__core = b < 0 ? k : b; }, kind);
     const start = () => name === 'forge' && typeof action === 'number' ? page.evaluate(i => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.speed.set(1); c.loop.set(false); document.querySelectorAll('app-sprite-lab button')[i].click(); }, action) : play();
     await start();
-    await page.waitForTimeout(4200);
+    await page.waitForTimeout(name === 'lysa-ult' ? 7000 : 4200);
     if (name !== 'forge') // a knockback in the warm-up leaves the target a cell further: back to the starting cells
       await page.evaluate(d => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.reset(); const [me, a] = c.units(); c.place(a.id, { r: me.r, c: me.c + d }); }, distance);
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3000));
@@ -80,7 +90,7 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
       const label = (t, color) => `drawtext=fontfile=${FONT}:text='${t}':x=14:y=12:fontsize=22:fontcolor=${color}`;
       const pad = 'scale=630:454:flags=lanczos,pad=634:500:2:46:color=0x0f0c0e';
       await run(['-framerate', '30', '-i', `${a}/%03d.jpg`, '-framerate', '30', '-i', `${b}/%03d.jpg`, '-filter_complex',
-        `[0:v]${pad},${label(c[5] + '   |   เดิม', '0xbeb6b0')}[x];[1:v]${pad},${label('ใหม่', '0xffd68c')}[y];[x][y]hstack`,
+        `[0:v]${pad},${label(c[5] + '   |   เดิม', '0xbeb6b0')}[x];[1:v]${pad},${label(process.env.LABEL || 'ใหม่', '0xffd68c')}[y];[x][y]hstack`,
         '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}/${c[0]}.mp4`]);
       for (const d of [a, b]) fs.rmSync(d, { recursive: true });
     }

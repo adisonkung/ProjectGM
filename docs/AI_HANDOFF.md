@@ -1,4 +1,10 @@
 # Current Development State
+## Eight more skill effects, code drafts — Claude, 2026-12-22
+
+Branch `wip/claude-vfx-drafts-round3`, on top of the unmerged `wip/claude-vfx-six-skills`. [Clips, wiring patch and rebuild steps](reviews/vfx-round3-drafts/README.md). **Drafts, not in the game**: waiting for the user's choice.
+
+User: "ขอเป็นรูปแบบนี้และสไตล์นี้เลย คือวาดด้วยโค๊ดก่อน ถ้า ok ค่อยใช้ blender วาดให้สวยและพรีเมี่ยมขึ้น". Drafted in `tools/sprites/hd/` (`sylas2`, `garrick2`, `mirelle1`, `nyra1`, `raven1`, `han1`, `fei2`, `lysa3`, shared pieces in `extra.py`): Sylas S2, Garrick S2, Mirelle S1, Nyra S1, Raven S1, Han S1, Fei S2, Lysa Ultimate. Next step for each approved draft: model its solid parts in Blender (`solid.py`), bake, apply the wiring, optimize, run the usual checks. `src/` and `public/` are unchanged on this branch; no combat values or timings change.
+
 ## Skill effects redrawn with real light — Claude, 2026-12-22
 
 Branch `wip/claude-vfx-six-skills`, on top of the unmerged `wip/claude-vfx-ref-samples`. [Before / after clips and captures](reviews/vfx-hdr/README.md). Pending visual review; neither branch is merged.
