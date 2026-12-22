@@ -1,4 +1,5 @@
-"""Reference-inspired VFX samples (user 2026-12-22: "ลองทำหลายๆ สกิลให้ดูหน่อย"). PREVIEW ONLY: nothing here is bound in sprites.ts.
+"""Reference-inspired VFX for five skills (user 2026-12-22): the drawing functions + the before / after preview.
+tools/sprites/vfx_ref_bake.py bakes the same functions into the strips the game uses.
 
 The reference clip gave the structure (gather -> short hold -> burst -> fading residue, one dominant hue + a bright core);
 shapes, palette and drawing are our own and follow each hero's existing kit, clip timing and board scale.
@@ -214,6 +215,7 @@ def raven_burst(t):
 V_INK, V_DEEP, V_LEAF, V_LIT, V_GLOW = rgb('0a2412'), rgb('14592b'), rgb('2f9a3c'), rgb('9be35a'), rgb('eaffb0')
 F_DEEP, F_ROSE, F_PINK, F_GOLD = rgb('8f1736'), rgb('e8385c'), rgb('ffa9a6'), rgb('ffd968')
 V_END = 2.0
+V_LOOP = TAU / 5                                 # every held motion repeats after this, so the root loop is seamless
 
 
 def vine(L, pts, wmax, u, seed, wither=0.0, thorns=True, sway=0.0):
@@ -296,18 +298,18 @@ VINES = [  # control points around the target's feet (0, 0), y up is negative; (
 BLOOMS = [(-26, -40, 11, 0), (24, -52, 13, .08), (-4, -70, 10, .16), (12, -22, 9.5, .22), (-16, -14, 8, .28), (30, -20, 7.5, .33)]
 
 
-def sylvara_vines(t, front):
-    """origin = the target's feet, t = seconds after the arrow lands"""
+def sylvara_vines(t, front, end=V_END, whip=True):
+    """origin = the target's feet, t = seconds after the arrow lands, end = when the root ends"""
     L = Layer(280, 170, 150, 132)
     if t <= 0:
         return L
-    wither = smooth(prog(t, V_END - 0.05, V_END + 0.35))
-    gone = prog(t, V_END + 0.08, V_END + 0.5)
+    wither = smooth(prog(t, end - 0.05, end + 0.35))
+    gone = prog(t, end + 0.08, end + 0.5)
     if not front:
         # broken earth + a green light under the knot
         e = smooth(clamp(t / 0.16))
         L.over(L.blob(0, 2, 62 * e + 1, 19 * e + 1, 0.8) * (0.5 + 0.5 * L.noise(7, 6)), rgb('1f3315'), 0.75 * (1 - gone))
-        g = L.blob(0, 0, 58, 17, 1.6) * (0.75 + 0.25 * math.sin(t * 7))
+        g = L.blob(0, 0, 58, 17, 1.6) * (0.75 + 0.25 * math.sin(t * 5))
         L.over(g, V_GLOW, 0.45 * e * (1 - wither) + 0.8 * (1 - prog(t, 0, 0.25)) * (1 - wither))
         rng = random.Random(4)
         clods = []
@@ -319,7 +321,7 @@ def sylvara_vines(t, front):
                 clods.append([(x - s, y), (x, y - s), (x + s * 1.1, y + s * 0.2), (x, y + s)])
         if clods:
             L.over(L.poly(*clods), rgb('3a2b18'))
-    if front:
+    if front and whip:
         # the whip: whips over from the caster's side and strikes the ground (first beat)
         gw = out3(prog(t, 0.0, 0.16))
         back = smooth(prog(t, 0.24, 0.46))
@@ -352,7 +354,7 @@ def sylvara_vines(t, front):
             if g > 0.02:
                 sq = 1 - 0.07 * smooth(prog(t, 0.45, 0.62)) + 0.025 * math.sin(t * 5 + i)   # the knot tightens and breathes
                 p = curve(c, 64) * np.array([[sq, 1]])
-                vine(A, p, w, g, i * 7 + 1, wither, True, t * 2.4)
+                vine(A, p, w, g, i * 7 + 1, wither, True, t * 5)
         if front:
             for bx, by in ((-40, 9), (36, 11), (14, 15)):   # soil heaped over the roots
                 for j in range(7):
@@ -362,7 +364,7 @@ def sylvara_vines(t, front):
                     A.over(A.blur(A.poly(pl), 0.5), rgb('1a1209'), 0.9)
                     A.over(A.poly(pl), rgb('5b4326') * (0.8 + 0.1 * (j % 4)))
             for i, (x, y, r, d) in enumerate(BLOOMS):
-                flower(A, x, y, r, clamp((t - 0.62 - d) / 0.26) * (1 if t < V_END else 0), i * 0.8 + 0.06 * math.sin(t * 3 + i), t)
+                flower(A, x, y, r, clamp((t - 0.62 - d) / 0.26) * (1 if t < end else 0), i * 0.8 + 0.06 * math.sin(t * 5 + i), t)
         k = 1.0
         if gone > 0:
             k = np.clip((A.noise(6, 9) - gone * 1.15) * 6 + 0.5, 0, 1)
@@ -371,13 +373,16 @@ def sylvara_vines(t, front):
     if front:
         # petals: a few drift while the blossoms are open, all of them scatter at the end
         rng = random.Random(15)
-        burst = t - V_END
+        burst = t - end
         for i in range(74):
             loose = i < 16
             bx, by, _, bd = BLOOMS[i % 6]
             if loose:
-                age = (t - 0.95 - i * 0.075) / 0.95
-                if not 0 < age < 1:
+                life = V_LOOP * 0.5
+                n_ = math.floor((t - i * V_LOOP / 16) / V_LOOP)      # which lap this petal is on
+                born = i * V_LOOP / 16 + n_ * V_LOOP
+                age = (t - born) / life
+                if not 0 < age < 1 or born < 0.62 or born > end:
                     continue
                 x, y = bx + 24 * age + 7 * math.sin(age * 7 + i), by + 46 * age
                 al = min(1, 4 * (1 - age))
@@ -390,7 +395,7 @@ def sylvara_vines(t, front):
                 y = by + math.sin(a) * v * 0.75 * q + 62 * burst * burst
                 al = clamp((0.85 - burst) * 3.2)
             r, s = i + t * 5, 2.9 if i % 3 else 3.8
-            fold = 0.35 + 0.6 * abs(math.sin(t * 6 + i))
+            fold = 0.35 + 0.6 * abs(math.sin(t * 5 + i))
             cr, sr = math.cos(r), math.sin(r)
             pts = [(x + (px * cr - py * fold * sr) * s, y + (px * sr + py * fold * cr) * s) for px, py in ((-1, 0), (-.3, .75), (.6, .6), (1.1, 0), (.6, -.6), (-.3, -.75))]
             m = L.poly(curve(pts + [pts[0]], 14))

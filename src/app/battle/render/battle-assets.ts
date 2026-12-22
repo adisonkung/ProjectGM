@@ -16,7 +16,7 @@ export function sheetFxNames(def: SheetDef): string[] {
     ...Object.values(def.motionFx ?? {}).flatMap(f => [f.start, f.loop]),
     ...[def.companion?.loop, def.companion?.vanish, def.companion?.reappear],
     ...Object.values(def.appliedStatusFx ?? {}), ...Object.values(def.retaliateFx ?? {}), ...(def.selfReviveFx ?? []),
-    ...Object.values(def.statusFx ?? {}).flatMap(f => [f.start, f.loop, f.accent?.fx]),
+    ...Object.values(def.statusFx ?? {}).flatMap(f => [f.start, f.loop, f.end, f.accent?.fx]),
     ...[def.fieldFx?.start, def.fieldFx?.loop, def.fieldFx?.end, def.fieldFx?.residual, def.fieldFx?.wave?.rain, def.fieldFx?.wave?.impact],
     ...Object.values(def.sequenceFx ?? {}).flatMap(cues => cues.flatMap(cue => [...cue.names, ...Object.values(cue.variants ?? {}).flat(), ...(cue.outward?.trails ?? [])]))]
     .filter((n): n is string => !!n);
@@ -29,6 +29,7 @@ export function fxFiles(names: Iterable<string>): string[] {
     const d = FX[n];
     if (!d) continue;
     out.add(d.file);
+    if (d.pair && FX[d.pair]) out.add(FX[d.pair].file);
     if (d.hitFx && FX[d.hitFx]) out.add(FX[d.hitFx].file);
   }
   return [...out];

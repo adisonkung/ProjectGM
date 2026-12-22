@@ -15,29 +15,38 @@ describe('generic status-owned visual lifecycle', () => {
     return { playback, shown, spawns };
   }
 
-  it('grows once, loops only the stable strip and retains the same visuals across status refreshes', () => {
+  it('grows once, loops the held strip across refreshes and plays the ending once when the root is over', () => {
     const s = scene();
+    const names = () => [...s.shown.values()].map(f => f.name);
     s.playback.sync([root], 1);
-    expect(s.shown.size).toBe(2);
-    expect([...s.shown.values()].filter(f => f.loop).map(f => f.name)).toEqual(['sw-s2-root-loop']);
-    s.playback.sync([root], 1.5);
-    expect([...s.shown.values()].map(f => f.name)).toEqual(['sw-s2-root-loop']);
-    s.playback.sync([root], 2.5); // refreshed status remains present; do not restart growth
-    expect(s.spawns.length).toBe(2);
-    s.playback.sync([], 3);
+    expect(names()).toEqual(['sy3-s2-vine-in-back', 'sy3-s2-vine-in', 'sy3-s2-vine-loop-back', 'sy3-s2-vine-loop']);
+    expect([...s.shown.values()].filter(f => f.loop).map(f => f.name)).toEqual(['sy3-s2-vine-loop-back', 'sy3-s2-vine-loop']);
+    s.playback.sync([root], 2.3);
+    expect(names()).toEqual(['sy3-s2-vine-loop-back', 'sy3-s2-vine-loop']);
+    s.playback.sync([root], 3.5); // refreshed status remains present; do not restart growth
+    expect(s.spawns.length).toBe(4);
+    s.playback.sync([], 4);
+    expect(names()).toEqual(['sy3-s2-vine-out-back', 'sy3-s2-vine-out']);
+    s.playback.sync([], 4.8);
+    expect(names().length).toBe(2);
+    s.playback.sync([], 4.9);
     expect(s.shown.size).toBe(0);
   });
 
-  it('removes growth/loop immediately on cleanse, death or reset, including during delayed loop startup', () => {
+  it('an early cleanse or death replaces growth/loop with the ending; a reset clears everything at once', () => {
     const s = scene();
     s.playback.sync([root, { ...root, target: 3 }], 0);
-    expect(s.shown.size).toBe(4);
+    expect(s.shown.size).toBe(8);
     s.playback.sync([{ ...root, target: 3 }], 0.1);
-    expect([...s.shown.values()].every(f => f.target === 3)).toBeTrue();
+    expect([...s.shown.values()].filter(f => f.target === 2).map(f => f.name)).toEqual(['sy3-s2-vine-out-back', 'sy3-s2-vine-out']);
+    s.playback.hold(1, 1000);      // an exclusive Ultimate holds the board: the ending waits too
+    s.playback.sync([{ ...root, target: 3 }], 1.5);
+    expect([...s.shown.values()].filter(f => f.target === 2).length).toBe(2);
     s.playback.clear(); s.playback.clear();
     expect(s.shown.size).toBe(0);
+    const spawned = s.spawns.length;
     s.playback.sync([], 5);
-    expect(s.spawns.length).toBe(4);
+    expect(s.spawns.length).toBe(spawned);
   });
 
   it('holds Bark Guard on translucent frame five and only flashes while the status is present', () => {
@@ -98,6 +107,9 @@ describe('generic status-owned visual lifecycle', () => {
     expect(s.shown.size).toBe(0);
     s.playback.sync([root], 1);
     s.playback.sync([{ ...root, source: 8, sprite: 'hero-kael.png' }], 1.1);
+    // only the ending of Sylvara's own root; Kael's root shows nothing
+    expect([...s.shown.values()].map(f => f.name)).toEqual(['sy3-s2-vine-out-back', 'sy3-s2-vine-out']);
+    s.playback.sync([{ ...root, source: 8, sprite: 'hero-kael.png' }], 2.1);
     expect(s.shown.size).toBe(0);
   });
 });

@@ -1,4 +1,4 @@
-import { FX, SHEETS } from '../../core/data/sprites';
+import { FX, fxLayers, SHEETS } from '../../core/data/sprites';
 import { Cell } from '../../core/models/unit';
 import { fxLength } from './fx-clip';
 
@@ -16,18 +16,31 @@ interface Host {
 
 interface StatusFxState {
   ids: number[];
-  start?: number;
+  start?: number[];
   startEnd: number;
   nextAccent: number;
   accent?: { id: number; ends: number };
+  last: StatusFxInstance;
 }
 
 /** Visual ownership follows actual statuses. Refresh extends the loop; expiry/cleanse/death removes it. */
 export class StatusFxPlayback {
   private active = new Map<string, StatusFxState>();
+  /** one-shot endings still playing after their status is gone */
+  private endings: { ids: number[]; ends: number }[] = [];
   constructor(private readonly host: Host) {}
 
+  /** an effect and its paired depth layer */
+  private spawn(name: string, i: StatusFxInstance, loop: boolean): number[] {
+    return fxLayers(name).map(layer => this.host.spawn(layer, i.target, i.at, loop, i.sprite));
+  }
+
   sync(instances: StatusFxInstance[], clock: number): void {
+    this.endings = this.endings.filter(e => {
+      if (clock < e.ends - 1e-9) return true;
+      this.host.remove(e.ids);
+      return false;
+    });
     const live = new Set<string>();
     for (const instance of instances) {
       const def = SHEETS[instance.sprite ?? '']?.statusFx?.[instance.status];
@@ -36,16 +49,18 @@ export class StatusFxPlayback {
       live.add(key);
       let state = this.active.get(key);
       if (!state) {
-        const start = def.start && FX[def.start] ? this.host.spawn(def.start, instance.target, instance.at, false, instance.sprite) : undefined;
-        const loop = this.host.spawn(def.loop, instance.target, instance.at, true, instance.sprite);
-        state = { ids: start == null ? [loop] : [start, loop], start,
+        const start = def.start && FX[def.start] ? this.spawn(def.start, instance, false) : undefined;
+        const loop = this.spawn(def.loop, instance, true);
+        state = { ids: [...(start ?? []), ...loop], start, last: instance,
           startEnd: clock + (def.start && FX[def.start] ? fxLength(FX[def.start]) : 0),
           nextAccent: clock + (def.accent?.interval ?? Infinity) };
         this.active.set(key, state);
       }
+      state.last = instance;
       if (state.start != null && clock >= state.startEnd - 1e-9) {
-        this.host.remove([state.start]);
-        state.ids = state.ids.filter(id => id !== state!.start);
+        const done = state.start;
+        this.host.remove(done);
+        state.ids = state.ids.filter(id => !done.includes(id));
         state.start = undefined;
       }
       const accent = state.accent;
@@ -65,17 +80,23 @@ export class StatusFxPlayback {
     for (const [key, state] of this.active) if (!live.has(key)) {
       this.host.remove(state.ids);
       this.active.delete(key);
+      const end = SHEETS[state.last.sprite ?? '']?.statusFx?.[state.last.status]?.end;
+      if (end && FX[end]) this.endings.push({ ids: this.spawn(end, state.last, false),
+        ends: clock + Math.max(...fxLayers(end).map(n => fxLength(FX[n]))) });
     }
   }
 
   clear(): void {
     for (const state of this.active.values()) this.host.remove(state.ids);
     this.active.clear();
+    for (const e of this.endings) this.host.remove(e.ids);
+    this.endings = [];
   }
 
   hold(seconds: number, afterId: number): void {
+    for (const e of this.endings) if (e.ids[0] <= afterId) e.ends += seconds;
     for (const state of this.active.values()) {
-      if (state.start != null && state.start <= afterId) state.startEnd += seconds;
+      if (state.start != null && state.start[0] <= afterId) state.startEnd += seconds;
       if (state.ids[0] <= afterId) state.nextAccent += seconds;
       if (state.accent && state.accent.id <= afterId) state.accent.ends += seconds;
     }

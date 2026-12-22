@@ -146,7 +146,7 @@ export interface SheetDef {
   /** FX on this unit when it revives itself (HeroKit.emergencyRevive) — played at its position on the `revive` event */
   selfReviveFx?: string[];
   /** Persistent status visuals, owned by real status presence rather than fixed VFX duration. */
-  statusFx?: Record<string, { start?: string; loop: string; accent?: { fx: string; interval: number } }>;
+  statusFx?: Record<string, { start?: string; loop: string; /** one-shot when the status ends */ end?: string; accent?: { fx: string; interval: number } }>;
   /** Presentation of this caster's fixed fields. Engine lifecycle events, not animation end, own their lifetime. */
   fieldFx?: { start?: string; loop: string; end?: string; residual?: string;
     /** Defer loop playback until the formation finishes; default preserves existing overlays. */
@@ -282,9 +282,14 @@ export interface FxDef {
   fitRows?: number;
   /**
    * a link / tether at 'target': drawn from the target back to the caster — pivot on the target end (use pivot [0, y]),
-   * rotated toward the caster and stretched lengthwise to their distance (height kept) — e.g. Lucien's Burden Link
+   * rotated toward the caster and stretched lengthwise to their distance (height kept) — e.g. Lucien's Burden Link.
+   * With `anchor`, the far end is that point on the caster (a weapon tip) instead of the caster's cell
    */
   span?: boolean;
+  /** at 'self': turned from its anchor toward the cast target, along the line the shot will fly (a target may be on another lane) */
+  aim?: boolean;
+  /** The other depth layer of this effect: spawned and removed together with it (status and monster ground effects). */
+  pair?: string;
   /** Straight beam shaft: stretch only its length from the anchor to the visible battlefield edge. */
   toBoardEdge?: boolean;
   /** A board-wide effect is vertically centred across the playable lanes. */
@@ -376,11 +381,12 @@ export const SHEETS: Record<string, SheetDef> = {
   'hero-sylas.png': {
     cols: 23, rows: 8, cellW: 260, cellH: 170,
     anchors: { feet: [0, 27.25], bodyCenter: [0, -21.5], tipS1: [54, -50.9], tipS2: [53.1, -43.6], tipUlt: [43.4, -31.5] },
-    projectile: { attack: 'sy-bolt', skill: 'sy-s1-bolt', skill2: ['sy-s2-bolt', 'sy-s2-bolt', 'sy-s2-final'], ult: 'sy-ult-bolt' },
+    projectile: { attack: 'sy-bolt', skill: 'sy-s1-bolt', skill2: ['sy-s2-bolt', 'sy-s2-bolt', 'sy-s2-final'], ult: 'sy-ult-lance' },
     fx: {
       skill: 'sy-s1-charge',
       skill2: ['sy-s2-muzzle1', 'sy-s2-muzzle2', 'sy-s2-muzzle3', 'sy-s2-hit1', 'sy-s2-hit2', 'sy-s2-hit3', 'sy-s2-hit3-marked', 'sy-s2-burst'],
-      ult: ['sy-ult-lock', 'sy-ult-aura', 'sy-ult-charge', 'sy-ult-impact', 'sy-ult-flash', 'sy-ult-marked'],
+      ult: ['sy-ult-lock', 'sy-ult-aura', 'sy-ult-rings-back', 'sy-ult-rings-front', 'sy-ult-break-back', 'sy-ult-break-front', 'sy-ult-wake',
+        'sy-ult-impact', 'sy-ult-flash', 'sy-ult-marked'],
     },
     // Dusk Mark: appears on the hit, lives exactly as long as the status
     statusFx: { dusk_mark: { start: 'sy-s1-mark-in', loop: 'sy-s1-mark' } },
@@ -416,7 +422,7 @@ export const SHEETS: Record<string, SheetDef> = {
       // flight → vortex Impact Burst (+ Marked Execution on a Dusk-Marked target) → re-aim → stand up · idle 2.50
       ult: { row: 7, frames: 23, ms: 60, seq: Array.from({ length: 23 }, (_, i) => i),
         steps: [50, 50, 50, 50, 50, 60, 60, 60, 60, 70, 1200, 90, 70, 70, 70, 80, 50, 50, 50, 50, 50, 50, 60],
-        events: { CAST_START: 0, CHARGE_START: 10, CHARGE_PEAK: 10.8, DAMAGE: 11, RECOVERY_START: 12 },
+        events: { CAST_START: 0, CHARGE_START: 10, CHARGE_PEAK: 10.8, PROJECTILE_SPAWN: 11, DAMAGE: 11, RECOVERY_START: 12 },
         // recoil (user 2026-10-27): the release kicks him back 0.7 cell (56 atlas px, ease-out over ~0.2 s), he holds
         // there, then eases back while standing up (visual root motion — his board cell does not change)
         root: [[0, 0, 0], [11, 0, 0], [11.25, -15.2, 0], [11.5, -27.3, 0], [11.75, -36.8, 0], [12, -43.9, 0], [12.25, -49, 0], [12.5, -52.4, 0], [12.75, -54.5, 0], [13, -55.6, 0], [13.25, -55.9, 0], [13.5, -56, 0], [15.5, -56, 0], [16.2, -54.4, 0], [16.9, -50.2, 0], [17.6, -43.9, 0], [18.3, -36.3, 0], [19, -28, 0], [19.7, -19.7, 0], [20.4, -12.1, 0], [21.1, -5.8, 0], [21.8, -1.6, 0], [22.5, 0, 0]],
@@ -666,11 +672,11 @@ export const SHEETS: Record<string, SheetDef> = {
         events: { CAST_START: 0, CHARGE_START: 1.0, PROJECTILE_SPAWN: 16.0, SKILL_ACTIVATE: 30.0, DAMAGE: 30.0, RECOVERY_START: 30.0 } },
     },
     projectile: { attack: 'sw-basic-arrow', skill: 'sw-s1-projectile', skill2: 'sw-s2-projectile' },
-    fx: { skill: ['sy2-s1-charge', 'sw-s1-impact'], skill2: ['sy2-s2-aura', 'sy2-s2-release', 'sw-s2-impact'],
+    fx: { skill: ['sy2-s1-charge', 'sw-s1-impact'], skill2: ['sy2-s2-aura', 'sy2-s2-release', 'sy3-s2-whip'],
       ult: ['sw-ult-charge', 'sw-ult-ascent'] },
     fieldFx: { start: 'sw-ult-field-start', loop: 'sw-ult-field-loop', residual: 'sw-ult-residual',
       wave: { rain: 'sw-ult-rain', impact: 'sw-ult-impact', leadMs: 0, impactCells: true, loop: true, impactPerPulse: 2 } },
-    statusFx: { root: { start: 'sw-s2-root-start', loop: 'sw-s2-root-loop' } },
+    statusFx: { root: { start: 'sy3-s2-vine-in', loop: 'sy3-s2-vine-loop', end: 'sy3-s2-vine-out' } },
   },
   // ศัตรู: แผ่นของมอนสเตอร์สร้างจาก MONSTERS[*].animation ด้านล่าง (monsterSheet) ไม่ต้องเขียนซ้ำที่นี่
   // ไป๋หลง (ทวนมังกรขาว) — tools/sprites/bailong.py จากภาพของผู้ใช้ (แผ่นตัวละคร ≠ แผ่น VFX)
@@ -1046,7 +1052,7 @@ export const SHEETS: Record<string, SheetDef> = {
       },
     },
     projectile: { attack: 'linxue-lotus' },
-    fx: { skill: ['lx-s1-bloom', 'lx-s1-splash'], skill2: ['lx-s2-main', 'lx-s2-guard'], ult: ['lx-ult-charge', 'lx-ult-main', 'lx-ult-revive'] },
+    fx: { skill: ['lx-s1-bloom', 'lx-s1-splash'], skill2: ['lx-s2-cranes-back', 'lx-s2-cranes-front', 'lx-s2-heal-back', 'lx-s2-heal-front', 'lx-s2-guard'], ult: ['lx-ult-charge', 'lx-ult-main', 'lx-ult-revive'] },
   },
   'hero-aren.png': {
     // Aren (user 2026-12-05, assets/heroes/Aren → tools/sprites/aren.py): painted, 240 × 200 cells, feet 15 px above the
@@ -1203,7 +1209,7 @@ export const SHEETS: Record<string, SheetDef> = {
     cols: 33, rows: 8, cellW: 260, cellH: 200,
     anchors: { feet: [0, 27.5], bodyCenter: [0, -25], axeContact: [81, 20] },
     attackFx: ['rv-atk-slash', 'rv-atk-hit'],
-    fx: { skill: ['rv-s1-slash', 'rv-s1-hit'], skill2: ['rv-s2-slash', 'rv-s2-hit'], ult: ['rv-ult-charge', 'rv-ult-slam', 'rv-ult-impact'] },
+    fx: { skill: ['rv-s1-slash', 'rv-s1-hit'], skill2: ['rv-s2-gather-back', 'rv-s2-gather-front', 'rv-s2-ring-back', 'rv-s2-ring-front', 'rv-s2-burst'], ult: ['rv-ult-charge', 'rv-ult-slam', 'rv-ult-impact'] },
     anims: {
       idle: { row: 0, frames: 19, ms: 120 },
       walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
@@ -1664,6 +1670,55 @@ export const FX: Record<string, FxDef> = {
   'rv-ult-slam': { file: 'fx-raven-ult-slam.png', frames: 14, w: 240, h: 300, frameMs: 22, at: 'self', event: 'STRIKE_START',
     pivot: [80 / 240, 285 / 300], dy: 27.5, scale: 4 / 9, attach: true },
   // Ult C: heavy ground impact on the target at FINAL_IMPACT (radial shockwave, cracks, stone fragments)
+  // Reference-inspired set (user 2026-12-22 "ใส่ทั้ง 5 สกิล", tools/sprites/vfx_ref_bake.py): drawn at 1.5 px per atlas px, normal
+  // blending. A unit stands between a `-back` (under) and a `-front` strip. The effects they replace stay defined above / below.
+  'rv-s2-gather-back': { file: 'fx-raven-s2-gather-back.png', frames: 10, w: 211, h: 70, frameMs: 1000 / 30,
+    pivot: [0.59242, 1.3], scale: 4 / 9, at: 'self', dy: 27.5, attach: true, event: 'CAST_START', delayMs: 80, layer: 'under' },
+  'rv-s2-gather-front': { file: 'fx-raven-s2-gather-front.png', frames: 10, w: 191, h: 71, frameMs: 1000 / 30,
+    pivot: [0.27225, 0.91549], scale: 4 / 9, at: 'self', dy: 27.5, attach: true, event: 'CAST_START', delayMs: 80, bakedBloom: true },
+  'rv-s2-ring-back': { file: 'fx-raven-s2-ring-back.png', frames: 21, w: 339, h: 80, frameMs: 1000 / 30,
+    pivot: [0.45723, 1.35], scale: 4 / 9, at: 'self', dy: 27.5, attach: true, event: 'ANTICIPATION_PEAK', delayMs: 20, layer: 'under' },
+  'rv-s2-ring-front': { file: 'fx-raven-s2-ring-front.png', frames: 21, w: 332, h: 81, frameMs: 1000 / 30,
+    pivot: [0.4759, 0.76543], scale: 4 / 9, at: 'self', dy: 27.5, attach: true, event: 'ANTICIPATION_PEAK', delayMs: 20, bakedBloom: true },
+  'rv-s2-burst': { file: 'fx-raven-s2-burst.png', frames: 24, w: 340, h: 200, frameMs: 1000 / 30,
+    pivot: [0.47941, 0.415], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 3, dy: -17.5, bakedBloom: true },
+  // Verdant Snare: the lash on the hit, then the knot belongs to the root status (grow → held loop → petals when it ends)
+  'sy3-s2-whip': { file: 'fx-sylvara-s2-whip.png', frames: 14, w: 295, h: 215, frameMs: 1000 / 30,
+    pivot: [0.70169, 0.86047], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', dy: 27.25, bakedBloom: true },
+  'sy3-s2-vine-in-back': { file: 'fx-sylvara-s2-vine-in-back.png', frames: 25, w: 190, h: 180, frameMs: 400 * Math.PI / 25,
+    pivot: [0.5, 0.81111], scale: 4 / 9, at: 'target', dy: 27.25, attach: true, layer: 'under' },
+  'sy3-s2-vine-in': { file: 'fx-sylvara-s2-vine-in-front.png', frames: 25, w: 181, h: 157, frameMs: 400 * Math.PI / 25,
+    pivot: [0.50829, 0.78344], scale: 4 / 9, at: 'target', dy: 27.25, attach: true, bakedBloom: true, pair: 'sy3-s2-vine-in-back' },
+  'sy3-s2-vine-loop-back': { file: 'fx-sylvara-s2-vine-back.png', frames: 25, w: 190, h: 180, frameMs: 400 * Math.PI / 25,
+    pivot: [0.5, 0.81111], scale: 4 / 9, at: 'target', dy: 27.25, attach: true, delayMs: 400 * Math.PI, layer: 'under' },
+  'sy3-s2-vine-loop': { file: 'fx-sylvara-s2-vine-front.png', frames: 25, w: 174, h: 174, frameMs: 400 * Math.PI / 25,
+    pivot: [0.5, 0.70115], scale: 4 / 9, at: 'target', dy: 27.25, attach: true, delayMs: 400 * Math.PI, bakedBloom: true, pair: 'sy3-s2-vine-loop-back' },
+  'sy3-s2-vine-out-back': { file: 'fx-sylvara-s2-vine-out-back.png', frames: 16, w: 190, h: 180, frameMs: 1000 / 30,
+    pivot: [0.5, 0.81111], scale: 4 / 9, at: 'target', dy: 27.25, attach: true, layer: 'under' },
+  'sy3-s2-vine-out': { file: 'fx-sylvara-s2-vine-out-front.png', frames: 26, w: 299, h: 220, frameMs: 1000 / 30,
+    pivot: [0.37458, 0.74545], scale: 4 / 9, at: 'target', dy: 27.25, attach: true, bakedBloom: true, pair: 'sy3-s2-vine-out-back' },
+  // Spirit Mend: cranes circle the ally from the cast, gather on the heal beat, a jade pillar and three cranes rise
+  'lx-s2-cranes-back': { file: 'fx-linxue-s2-cranes-back.png', frames: 17, w: 277, h: 65, frameMs: 1000 / 30,
+    pivot: [0.51444, 1.72308], scale: 4 / 9, at: 'target', orient: 'flip', dy: 27.25, attach: true, event: 'CAST_START', delayMs: 60, fadeOutMs: 110, layer: 'under' },
+  'lx-s2-heal-back': { file: 'fx-linxue-s2-heal-back.png', frames: 22, w: 262, h: 307, frameMs: 1000 / 30,
+    pivot: [0.49809, 0.86645], scale: 4 / 9, at: 'target', orient: 'flip', dy: 27.25, attach: true, on: 'impact', hitIndex: 1, layer: 'under' },
+  'lx-s2-cranes-front': { file: 'fx-linxue-s2-cranes-front.png', frames: 17, w: 270, h: 128, frameMs: 1000 / 30,
+    pivot: [0.47222, 0.92969], scale: 4 / 9, at: 'target', orient: 'flip', dy: 27.25, attach: true, event: 'CAST_START', delayMs: 60, fadeOutMs: 110, bakedBloom: true },
+  'lx-s2-heal-front': { file: 'fx-linxue-s2-heal-front.png', frames: 32, w: 255, h: 285, frameMs: 1000 / 30,
+    pivot: [0.47647, 0.95789], scale: 4 / 9, at: 'target', orient: 'flip', dy: 27.25, attach: true, on: 'impact', hitIndex: 1, bakedBloom: true },
+  // Nightfall Execution: three rune rings open along the shot during the hold; the release breaks them
+  'sy-ult-rings-back': { file: 'fx-sylas-ult-rings-back.png', frames: 36, w: 144, h: 141, frameMs: 1000 / 30,
+    pivot: [-0.125, 0.49645], scale: 4 / 9, at: 'self', anchor: 'tipUlt', aim: true, attach: false, event: 'CHARGE_START', layer: 'under', onLane: false },
+  'sy-ult-break-back': { file: 'fx-sylas-ult-break-back.png', frames: 19, w: 163, h: 178, frameMs: 1000 / 30,
+    pivot: [-0.16564, 0.49438], scale: 4 / 9, at: 'self', anchor: 'tipUlt', aim: true, attach: false, event: 'PROJECTILE_SPAWN', layer: 'under', onLane: false },
+  'sy-ult-rings-front': { file: 'fx-sylas-ult-rings-front.png', frames: 36, w: 278, h: 141, frameMs: 1000 / 30,
+    pivot: [0.18345, 0.49645], scale: 4 / 9, at: 'self', anchor: 'tipUlt', aim: true, attach: false, event: 'CHARGE_START', bakedBloom: true },
+  'sy-ult-break-front': { file: 'fx-sylas-ult-break-front.png', frames: 19, w: 274, h: 180, frameMs: 1000 / 30,
+    pivot: [0.18248, 0.5], scale: 4 / 9, at: 'self', anchor: 'tipUlt', aim: true, attach: false, event: 'PROJECTILE_SPAWN', bakedBloom: true },
+  'sy-ult-lance': { file: 'fx-sylas-ult-lance.png', frames: 9, w: 328, h: 56, frameMs: 50, at: 'target', angle0: 0,
+    scale: 0.5128, muzzle: [43.4, -23.5], bakedBloom: true },
+  'sy-ult-wake': { file: 'fx-sylas-ult-wake.png', frames: 12, w: 480, h: 80, frameMs: 1000 / 30,
+    pivot: [0, 0.5], at: 'target', on: 'impact', span: true, anchor: 'tipUlt', dy: -8, fitCells: 4, attach: false, bakedBloom: true },
   // Nyra (user 2026-12-09, tools/sprites/nyra_vfx.py): the crystal companion + amethyst VFX, drawn at 1.5 × atlas px
   // (scale 4/9, projectiles 0.5128), normal blending with obsidian rims. Crystal layers sit on the crystal (anchor
   // [50, −42.5] — mirrored with her facing).
@@ -3170,4 +3225,35 @@ export function fxOffset(name: string, sprite?: string): [number, number] {
   if (!d) return [0, 0];
   const a = d.anchor && sprite ? SHEETS[sprite]?.anchors?.[d.anchor] : undefined;
   return [(a?.[0] ?? 0) + (d.dx ?? 0), (a?.[1] ?? 0) + (d.dy ?? 0)];
+}
+
+/** an effect with its paired depth layer, back layer first */
+export function fxLayers(name: string): string[] {
+  const pair = FX[name]?.pair;
+  return pair && FX[pair] ? [pair, name] : [name];
+}
+
+type BoardPoint = { r: number; c: number };
+
+/** A tether (`FxDef.span`) from the target back to the caster: its angle and stretch between the two real end points. */
+export function fxSpan(name: string, sprite: string | undefined, caster: BoardPoint, target: BoardPoint, casterLeft: boolean): { angle: number; stretch: number } {
+  const d = FX[name];
+  const a = d.anchor ? SHEETS[sprite ?? '']?.anchors?.[d.anchor] : undefined;
+  const end = a ? { x: (casterLeft ? -a[0] : a[0]) - (d.dx ?? 0), y: a[1] - (d.dy ?? 0) } : { x: 0, y: 0 };
+  const x = caster.c - target.c + end.x / 100, y = caster.r - target.r + end.y / 100;
+  return { angle: (Math.atan2(y, x) * 180) / Math.PI, stretch: Math.hypot(x, y) / fxWidthCells(d) };
+}
+
+/** projectiles fly to 42 % of the cell height: 8 % above its centre */
+const PROJECTILE_LINE = -8;
+
+/** `FxDef.aim`: the turn (degrees, applied after mirroring) from the effect's anchor to where a shot at the target arrives. */
+export function fxAim(name: string, sprite: string | undefined, caster: BoardPoint, target: BoardPoint): { angle: number; flip: boolean } {
+  const flip = target.c < caster.c;
+  const [ox, oy] = fxOffset(name, sprite);
+  const x = target.c - caster.c - (flip ? -ox : ox) / 100;
+  const y = target.r - caster.r + (PROJECTILE_LINE - oy) / 100;
+  // closer than the weapon tip: keep the shot level instead of turning it around
+  if (flip ? x >= 0 : x <= 0) return { angle: 0, flip };
+  return { angle: (Math.atan2(flip ? -y : y, Math.abs(x)) * 180) / Math.PI, flip };
 }

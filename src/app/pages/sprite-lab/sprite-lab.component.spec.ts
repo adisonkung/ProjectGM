@@ -73,12 +73,15 @@ describe('Sprite lab projectile area and status-owned Root review', () => {
     expect(lab.fx().map(f => f.name)).toEqual(['sy2-s2-aura', 'sy2-s2-release']);
     expect(lab.floats()).toEqual([]);
     tick(360);
-    expect(lab.fx().filter(f => f.name === 'sw-s2-impact').length).toBe(1);
-    expect(lab.fx().filter(f => f.name === 'sw-s2-root-start').length).toBe(4);
-    expect(lab.fx().filter(f => f.name === 'sw-s2-root-loop' && f.managed && f.loop).length).toBe(4);
-    tick(600);
-    expect(lab.fx().map(f => f.name)).toEqual(Array(4).fill('sw-s2-root-loop'));
-    tick(1500);
+    expect(lab.fx().filter(f => f.name === 'sy3-s2-whip').length).toBe(1);
+    expect(lab.fx().filter(f => f.name === 'sy3-s2-vine-in').length).toBe(4);
+    expect(lab.fx().filter(f => f.name === 'sy3-s2-vine-loop' && f.managed && f.loop).length).toBe(4);
+    tick(1350);
+    // both depth layers of every knot stay for the rest of the root
+    expect(lab.fx().map(f => f.name)).toEqual(Array(4).fill(['sy3-s2-vine-loop-back', 'sy3-s2-vine-loop']).flat());
+    tick(700);
+    expect(new Set(lab.fx().map(f => f.name))).toEqual(new Set(['sy3-s2-vine-out-back', 'sy3-s2-vine-out']));
+    tick(1100);
     expect(lab.fx()).toEqual([]);
     lab.reset();
     tick(5000);

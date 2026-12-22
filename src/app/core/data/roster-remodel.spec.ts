@@ -69,7 +69,7 @@ describe('Sylvara painted rework (2026-12-10) and provisional skill slots', () =
     expect(sh.projectile!.attack).toBe('sw-basic-arrow');
     expect(sh.projectile!.skill).toBe('sw-s1-projectile');
     expect(sh.fx!.skill).toEqual(['sy2-s1-charge', 'sw-s1-impact']);
-    expect(sh.fx!.skill2).toEqual(['sy2-s2-aura', 'sy2-s2-release', 'sw-s2-impact']);
+    expect(sh.fx!.skill2).toEqual(['sy2-s2-aura', 'sy2-s2-release', 'sy3-s2-whip']);
     expect(sh.fieldFx!.wave).toEqual(jasmine.objectContaining({ rain: 'sw-ult-rain', loop: true, impactPerPulse: 2 }));
     expect(Object.keys(FX).filter(k => k.startsWith('sw-')).sort()).toEqual(['sw-basic-arrow', 'sw-s1-impact', 'sw-s1-projectile',
       'sw-s2-impact', 'sw-s2-projectile', 'sw-s2-root-loop', 'sw-s2-root-start',
@@ -113,9 +113,9 @@ describe('Sylvara painted rework (2026-12-10) and provisional skill slots', () =
     expect(fxFor('hero-sylvara.png', 'skill2', { on: 'cast' })).toEqual([]);
     expect(fxFor('hero-sylvara.png', 'skill2', { on: 'event', event: 'CHARGE_START' })).toEqual(['sy2-s2-aura']);
     expect(fxFor('hero-sylvara.png', 'skill2', { on: 'event', event: 'PROJECTILE_SPAWN' })).toEqual(['sy2-s2-release']);
-    expect(fxFor('hero-sylvara.png', 'skill2', { on: 'impact' })).toEqual(['sw-s2-impact']);
+    expect(fxFor('hero-sylvara.png', 'skill2', { on: 'impact' })).toEqual(['sy3-s2-whip']);
     expect(FX['sw-s2-impact'].groundArea).toBe('SQUARE_2');
-    expect(SHEETS['hero-sylvara.png'].statusFx!['root']).toEqual({ start: 'sw-s2-root-start', loop: 'sw-s2-root-loop' });
+    expect(SHEETS['hero-sylvara.png'].statusFx!['root']).toEqual({ start: 'sy3-s2-vine-in', loop: 'sy3-s2-vine-loop', end: 'sy3-s2-vine-out' });
     expect([FX['sw-s2-root-loop'].from, FX['sw-s2-root-loop'].frames]).toEqual([5, 5]);
   });
 });
@@ -464,11 +464,15 @@ describe('Lin Xue (3★ Healer / Support, painted rework)', () => {
     expect(ev('RECOVERY_START')).toEqual([54]);
     expect(clip.root).toBeUndefined();
     expect(clip.impact).toBeUndefined();
-    expect(fxFor('hero-linxue.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['lx-s2-main']);
+    // cranes circle from the cast and gather exactly on the heal beat; the pillar belongs to the real heal (user 2026-12-22)
+    expect(fxFor('hero-linxue.png', 'skill2', { on: 'event', event: 'CAST_START' })).toEqual(['lx-s2-cranes-back', 'lx-s2-cranes-front']);
+    const cranes = FX['lx-s2-cranes-front'];
+    expect(Math.abs(cranes.delayMs! + cranes.frames * cranes.frameMs - 634)).toBeLessThan(17);
+    expect(fxFor('hero-linxue.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual([]);
     expect(FX['lx-s2-main'].at).toBe('target');
-    // no impact VFX on the cleanse / heal beats — only the persistent guard shell when the Qi Guard lands
+    // nothing on the cleanse beat · the pillar on the heal · the persistent guard shell when the Qi Guard lands
     expect(fxFor('hero-linxue.png', 'skill2', { on: 'impact', hit: 0 })).toEqual([]);
-    expect(fxFor('hero-linxue.png', 'skill2', { on: 'impact', hit: 1 })).toEqual([]);
+    expect(fxFor('hero-linxue.png', 'skill2', { on: 'impact', hit: 1 })).toEqual(['lx-s2-heal-back', 'lx-s2-heal-front']);
     expect(fxFor('hero-linxue.png', 'skill2', { on: 'impact', hit: 2 })).toEqual(['lx-s2-guard']);
     // the Main VFX runs T020–T067; the guard shell starts T058 and covers the 4 s Qi Guard
     expect(FX['lx-s2-main'].frames).toBe(48);

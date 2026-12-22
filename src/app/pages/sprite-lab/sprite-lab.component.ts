@@ -24,9 +24,9 @@ import { LANES, SCENERY_ROWS } from '../../battle/engine/grid';
 import { BACKGROUNDS } from '../../core/data/backgrounds';
 import { MONSTERS } from '../../core/data/monsters';
 import { HEROES } from '../../core/data/heroes';
-import { CLASS_PROJECTILE, animOf, clipClock, eventFeelOf, FX, fxAttached, fxFor, fxOffset, fxWidthCells, FxTrigger, FRAME_MS, IDLE_FRAME_MS, impactFeelOf, SHEETS, SkillKind, SpriteAnim } from '../../core/data/sprites';
+import { CLASS_PROJECTILE, animOf, clipClock, eventFeelOf, FX, fxAttached, fxFor, fxOffset, FxTrigger, FRAME_MS, IDLE_FRAME_MS, impactFeelOf, SHEETS, SkillKind, SpriteAnim } from '../../core/data/sprites';
 import { kitOf } from '../../core/data/hero-skills';
-import { appliedStatusFx, projectileOf, projectileOrigin } from '../../core/data/sprites';
+import { appliedStatusFx, fxAim, fxLayers, fxSpan, projectileOf, projectileOrigin } from '../../core/data/sprites';
 import { STATUS_ICONS } from '../../core/data/visuals';
 import { groundFxCell } from '../../battle/render/fx-clip';
 import { FieldFxPlayback } from '../../battle/render/field-fx';
@@ -1154,12 +1154,12 @@ export class SpriteLabComponent implements OnDestroy {
             );
           } else if (e.type === 'monsterGround') {
             if (e.replace) this.fx.update((l) => l.filter((f) => f.owner !== 1));
-            for (const at of e.cells) {
+            for (const at of e.cells) for (const layer of fxLayers(e.fx)) {
               const follow = e.followTarget != null ? id(e.followTarget) : undefined;
               const point = follow != null ? pos[follow] : at,
                 duration = e.durationMs ?? fxDuration(e.fx);
               this.monsterEffect(
-                e.fx,
+                layer,
                 point ?? at,
                 1,
                 {
@@ -1247,6 +1247,7 @@ export class SpriteLabComponent implements OnDestroy {
       this.note(-1, 'no VFX for VFX_SPAWN → skipped (combat unaffected)');
     const units = this.units();
     const me = units[0];
+    const aimed = units.find((u) => u.id === this.dummyIds[0]);
     for (const name of names) {
       const def = FX[name];
       const at =
@@ -1275,9 +1276,10 @@ export class SpriteLabComponent implements OnDestroy {
           c: cell.c,
           name,
           delayMs,
-          angle: def.span ? (Math.atan2(me.r - u.r, me.c - u.c) * 180) / Math.PI : 0,
-          stretch: def.span ? distance / fxWidthCells(def) : undefined,
+          angle: 0,
           flip: !def.span && !!me.flip,
+          ...(def.span ? fxSpan(name, sprite, me, u, !!me.flip) : {}),
+          ...(def.aim && aimed ? fxAim(name, sprite, me, aimed) : {}),
           offset: fxOffset(name, def.at === 'self' ? sprite : undefined),
           under: def.layer === 'under',
           follow: fxAttached(name) ? u.id : undefined,

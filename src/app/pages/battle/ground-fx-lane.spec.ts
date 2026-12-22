@@ -5,7 +5,7 @@ import { BattleEngine, BattleEvent } from '../../battle/engine/battle-engine';
 import { isPlayerUnit } from '../../battle/engine/stage/party';
 import { BattlePreloadService, PreloadJob } from '../../battle/render/battle-preload';
 import { BoardComponent, FxView } from '../../battle/board/board.component';
-import { fxGround } from '../../core/data/sprites';
+import { fxGround, SHEETS } from '../../core/data/sprites';
 
 /**
  * User 2026-12-11: area skill VFX "cast on the middle lane, popped up to the top lane". Melee bodies lean up to half a lane
@@ -58,9 +58,12 @@ describe('ground-placed skill FX stay on the logical lane', () => {
   it('an area FX on impact uses the cell the hit resolved on, even when the target died or moved', () => {
     const { hero, foe } = leaning();
     hero.sprite = 'hero-sylvara.png';
+    const fx = SHEETS['hero-sylvara.png'].fx!, bound = fx.skill2;
+    fx.skill2 = ['sw-s2-impact'];   // any SQUARE_2 impact strip
     host().handleEvents([{ type: 'cast', src: hero.id, skill: 's2', kind: 'skill2', dst: foe.id }]);
     foe.pos = { r: 2, c: foe.pos.c };   // walked down a lane before the arrow landed
     host().handleEvents([{ type: 'impact', src: hero.id, kind: 'skill2', index: 0, hits: [], cell: { r: 0, c: foe.pos.c } }]);
+    fx.skill2 = bound;
     expect(placed('sw-s2-impact').map(f => f.r)).toEqual([0.5]);   // SQUARE_2 around lane 0 → rows 0–1
   });
 });

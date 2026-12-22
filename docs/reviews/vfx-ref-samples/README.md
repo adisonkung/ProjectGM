@@ -1,8 +1,10 @@
-# VFX samples from the reference clip (preview only)
+# Reference-inspired VFX for five skills
 
-User 2026-12-22: "ลองทำหลายๆ สกิลให้ดูหน่อย", after sharing a reel of six effects. These are samples to pick from. Nothing is bound in `sprites.ts`, and the game is unchanged.
+User 2026-12-22: "ลองทำหลายๆ สกิลให้ดูหน่อย", then "ใส่ทั้ง 5 สกิล" after seeing the clips. All five are now in the game. [Captures from real fights](in-game.jpg) (tower floor 10 and Hunt V; the third one uses the DOM renderer). Pending visual review.
 
-Each clip shows the shipped effect on the left and the sample on the right, using the real map, sprite sheets, clip timing and FxDef boxes. The stage is composed by a script, not recorded in the game.
+Damage, cooldowns, durations, targets and cast times are unchanged.
+
+The clips below are the approved samples: the previous effect on the left and the new one on the right, using the real map, sprite sheets, clip timing and FxDef boxes. The stage is composed by a script, not recorded in the game.
 
 | Clip | Skill | Idea taken from the reference | Our version |
 | --- | --- | --- | --- |
@@ -16,7 +18,19 @@ The sixth effect (a glowing manta ray) has no sample: no hero has a matching the
 
 The shapes, palettes and code are our own. No art or code from the reference is used.
 
-## Rebuild
+## In the game
+
+- Strips: `python3 tools/sprites/vfx_ref_bake.py [out] [name]`, then `npm run sprites:optimize`. Frame sizes and pivots are in `tools/sprites/vfx_ref_report.json`; `sprites.ts` and `daily-dungeon-presentation.ts` copy them.
+- `FxDef.pair`: the second depth layer of a status or monster ground effect. It spawns and is removed with the first.
+- `SheetDef.statusFx[..].end`: a one-shot when the status ends for any reason (time, cleanse, death). Sylvara's petals use it.
+- `FxDef.aim`: turns a self effect toward the cast target, so Sylas's rings follow a shot to another lane. A `span` with an `anchor` ends on the caster's weapon tip.
+- Sylas's Ultimate clip now names `PROJECTILE_SPAWN` at the same frame as `DAMAGE`. Forge Core's `mainDuration` is 1.3 s for the longer blast (visual only).
+- The previous effects stay defined but unbound: `rv-s2-slash`, `rv-s2-hit`, `sw-s2-impact`, `sw-s2-root-*`, `lx-s2-main`, `sy-ult-charge`, `sy-ult-bolt`, `forge-core-warning`, `forge-core-explosion`.
+
+Checks: `tools/dev/vfx-ref-browser.cjs` (sprite lab at exact times, Pixi or DOM) and `tools/dev/vfx-ref-battle.cjs` (real fights: every layer appears, no page errors).
+
+## Rebuild the comparison clips
+
 
 ```bash
 npx tsc -p tsconfig.sim.json && node tools/dev/vfx-ref-data.cjs > /tmp/vfx.json
@@ -24,9 +38,3 @@ python3 tools/sprites/vfx_ref_samples.py /tmp/vfx.json docs/reviews/vfx-ref-samp
 ```
 
 Drawing kit: `tools/sprites/vfx_kit.py`. Add a name (`raven`) to render one clip, and `--sheet t0 t1 count` for a still sheet.
-
-## Before any of these ships
-
-- Bake the chosen layers to strips, bind them in `sprites.ts`, run `npm run sprites:optimize`, then check Pixi and DOM.
-- Layers behind and in front of a unit need separate strips. Sylvara's vines must follow the real root status, which can end early.
-- The Guardian's core must be removed if the cast is interrupted.

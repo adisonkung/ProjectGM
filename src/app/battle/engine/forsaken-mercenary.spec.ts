@@ -161,8 +161,9 @@ describe('Raven — Axe Strike · Crimson Double Cleave · Crimson Sweep · Exec
   it('VFX: every bound FX exists, slash + impact per S1 hit, sweep on STRIKE_START, ult A/B/C on their events', () => {
     for (const name of [...SHEETS[SPRITE].attackFx!, ...Object.values(SHEETS[SPRITE].fx!).flat()]) expect(FX[name]).withContext(name).toBeDefined();
     expect(fxFor(SPRITE, 'skill', { on: 'impact' })).toEqual(['rv-s1-slash', 'rv-s1-hit']);
-    expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'STRIKE_START' })).toEqual(['rv-s2-slash']);
-    expect(fxFor(SPRITE, 'skill2', { on: 'impact' })).toEqual(['rv-s2-hit']);
+    expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'CAST_START' })).toEqual(['rv-s2-gather-back', 'rv-s2-gather-front']);
+    expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'ANTICIPATION_PEAK' })).toEqual(['rv-s2-ring-back', 'rv-s2-ring-front']);
+    expect(fxFor(SPRITE, 'skill2', { on: 'impact' })).toEqual(['rv-s2-burst']);
     expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['rv-ult-charge']);
     expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'STRIKE_START' })).toEqual(['rv-ult-slam']);
     expect(fxFor(SPRITE, 'ult', { on: 'impact' })).toEqual(['rv-ult-impact']);

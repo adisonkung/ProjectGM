@@ -47,9 +47,13 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
     expect(ms('skill', 'CHARGE_START')[0] + ch.frames * ch.frameMs).toBe(ms('skill', 'DAMAGE')[0] + 10);
     for (const i of [0, 1, 2]) expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'DAMAGE', index: i })).toEqual([`sy-s2-muzzle${i + 1}`]);
     const hold = ms('ult', 'DAMAGE')[0] - ms('ult', 'CHARGE_START')[0];
-    for (const n of ['sy-ult-charge', 'sy-ult-aura']) expect(FX[n].frames * FX[n].frameMs * (FX[n].repeat ?? 1)).toBe(hold);
+    for (const n of ['sy-ult-rings-back', 'sy-ult-rings-front', 'sy-ult-aura']) expect(FX[n].frames * FX[n].frameMs * (FX[n].repeat ?? 1)).withContext(n).toBeCloseTo(hold, 6);
+    // three rune rings open along the shot during the hold; the release breaks them (user 2026-12-22)
+    expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['sy-ult-aura', 'sy-ult-rings-back', 'sy-ult-rings-front']);
+    expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'PROJECTILE_SPAWN' })).toEqual(['sy-ult-break-back', 'sy-ult-break-front']);
+    expect(ms('ult', 'PROJECTILE_SPAWN')).toEqual(ms('ult', 'DAMAGE'));
     expect(fxFor(SPRITE, 'ult', { on: 'event', event: 'CAST_START' })).toEqual(['sy-ult-lock']);
-    expect(fxFor(SPRITE, 'ult', { on: 'impact', hit: 0 })).toEqual(['sy-ult-impact', 'sy-ult-flash', 'sy-ult-marked']);
+    expect(fxFor(SPRITE, 'ult', { on: 'impact', hit: 0 })).toEqual(['sy-ult-wake', 'sy-ult-impact', 'sy-ult-flash', 'sy-ult-marked']);
     expect(FX['sy-ult-marked'].bonusOnly).toBeTrue();
     expect([FX['sy-ult-marked'].bonusOnly, FX['sy-s2-burst'].bonusOnly, FX['sy-s2-burst'].hitIndex]).toEqual([true, true, 2]);
     expect(SHEETS[SPRITE].statusFx!['dusk_mark']).toEqual({ start: 'sy-s1-mark-in', loop: 'sy-s1-mark' });
@@ -76,7 +80,7 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
 
   it('projectiles: Dusk Bolt from the crossbow tip · S2 two rapid bolts then the Final Piercing Shot (per shot)', () => {
     expect([projectileOf(SPRITE, 'attack'), projectileOf(SPRITE, 'skill'), projectileOf(SPRITE, 'ult')])
-      .toEqual(['sy-bolt', 'sy-s1-bolt', 'sy-ult-bolt']);
+      .toEqual(['sy-bolt', 'sy-s1-bolt', 'sy-ult-lance']);
     expect([0, 1, 2, 5].map(i => projectileOf(SPRITE, 'skill2', i))).toEqual(['sy-s2-bolt', 'sy-s2-bolt', 'sy-s2-final', 'sy-s2-final']);
     expect(projectileOf('hero-mordrienne.png', 'skill', 2)).toBe('mo-s1-bolt');
     expect(FX['sy-s2-final'].overshoot).toBeGreaterThan(0);

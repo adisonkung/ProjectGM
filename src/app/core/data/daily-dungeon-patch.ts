@@ -82,8 +82,8 @@ export function dailyPatchSkills(old: Record<string, MonsterSkillDefinition>): R
     forge_core_detonation: { id: 'forge_core_detonation', name: 'Forge Core Detonation', label: 'FORGE CORE DETONATION', type: 'ATTACK', clip: 'core',
       castTime: v.coreCast, cooldown: v.coreCooldown, interruptible: true, firstCastDelay: 8,
       target: { type: 'ALL_HEROES' }, conditions: [],
-      groundTargets: { count: v.coreTargets, lockAfter: 0, markFx: 'forge-core-warning', impactFx: 'forge-core-explosion' },
-      stagedFx: { charge: 'forge-core-warning', main: 'forge-core-explosion', hitLead: .2, mainDuration: .8 },
+      groundTargets: { count: v.coreTargets, lockAfter: 0, markFx: 'forge-core-call', impactFx: 'forge-core-blast' },
+      stagedFx: { charge: 'forge-core-call', main: 'forge-core-blast', hitLead: .2, mainDuration: 1.3 },
       effects: [{ type: 'DAMAGE', mul: v.coreMultiplier, area: 'SINGLE', center: 'TARGET', damageType: 'MAGIC' }], recovery: .7, interruptRecovery: .5 },
   };
 }

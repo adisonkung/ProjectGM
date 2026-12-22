@@ -56,7 +56,7 @@ import { PlacementComponent } from '../../battle/placement/placement.component';
 import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
 import { playImpactFeel } from '../../battle/impact-feel/impact-feel';
 import { BoardRenderer, savedRenderer, saveRenderer } from '../../battle/render/renderer-pref';
-import { animOf, appliedStatusFx, retaliateFx, selfReviveFx, CLASS_PROJECTILE, FX, fxFor, eventFeelOf, fxAttached, fxGround, fxOffset, FxTrigger, fxWidthCells, impactFeelOf, projectileOf, projectileOrigin, SHEETS, SkillKind } from '../../core/data/sprites';
+import { animOf, appliedStatusFx, retaliateFx, selfReviveFx, CLASS_PROJECTILE, FX, fxFor, eventFeelOf, fxAim, fxAttached, fxGround, fxLayers, fxSpan, fxOffset, FxTrigger, fxWidthCells, impactFeelOf, projectileOf, projectileOrigin, SHEETS, SkillKind } from '../../core/data/sprites';
 import { edgeBeamStretch, groundFxCell } from '../../battle/render/fx-clip';
 import { FieldFxPlayback } from '../../battle/render/field-fx';
 import { BattleEngine, BattleEvent, BattleResult, BattleUnit } from '../../battle/engine/battle-engine';
@@ -1370,9 +1370,14 @@ export class BattleComponent implements OnDestroy {
           // tether (FxDef.span): from the target back to the caster, stretched to their distance
           let stretch: number | undefined;
           if (def.span && def.at === 'target' && q !== p) {
-            angle = (Math.atan2(p.r - q.r, p.c - q.c) * 180) / Math.PI;
+            ({ angle, stretch } = fxSpan(name, sprite, p, q, !!casterLeft));
             flip = false;
-            stretch = Math.hypot(p.c - q.c, p.r - q.r) / fxWidthCells(def);
+          }
+          // a self effect laid along the coming shot (FxDef.aim)
+          // release events carry no target: the one locked at the cast start gives the line
+          const shotAt = def.aim ? target ?? this.castAim.get(src)?.id : undefined;
+          if (shotAt != null && shotAt !== src && this.engine.units.some(u => u.id === shotAt)) {
+            ({ angle, flip } = fxAim(name, sprite, p, posOf(shotAt)));
           }
           // wave arrival (FxDef.arrival): the copy on this unit waits until a wave from the caster reaches it
           const delayMs = def.arrival && q !== p
@@ -1720,17 +1725,17 @@ export class BattleComponent implements OnDestroy {
             if (e.fx === 'so-s1-impact') this.sound.play('solar-seal', this.solarAudio.signal);
             if (e.fx === 'so-s3-impact') this.sound.play('solar-judgement', this.solarAudio.signal);
           }
-          const d=FX[e.fx];
-          if(!d)break;
+          if(!FX[e.fx])break;
           if (e.replace) {
             this.fx.update(list => list.filter(f => f.owner !== e.src));
             fx.splice(0, fx.length, ...fx.filter(f => f.owner !== e.src));
           }
-          for(const cell of e.cells){
+          for(const cell of e.cells) for(const name of fxLayers(e.fx)){
+            const d=FX[name];
             const duration=e.durationMs??fxDuration(e.fx),target=e.followTarget!=null?posOf(e.followTarget):null;
             const c = target?.c ?? cell.c + this.engine.formation.originPosition - this.engine.cameraX;
-            const offset = fxOffset(e.fx, unitOf(e.src).sprite);
-            fx.push({id:++this.floatId,r:target?.r??cell.r,c,name:e.fx,angle:0,follow:e.followTarget,
+            const offset = fxOffset(name, unitOf(e.src).sprite);
+            fx.push({id:++this.floatId,r:target?.r??cell.r,c,name,angle:0,follow:e.followTarget,
               offset, stretch: d.toBoardEdge ? edgeBeamStretch(d, c, !!e.flip, offset) : undefined,
               under:d.layer==='under',owner:e.src,managed:true,flip:e.flip,loop:e.loop,retainOnActivate:e.retainOnActivate,
               track:{durationMs:duration,alpha:[[0,1],[Math.max(0,duration-90),1],[duration,0]]}});

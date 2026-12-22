@@ -1,9 +1,11 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
-## VFX samples from a reference clip — Claude, 2026-12-22
+## Reference-inspired VFX on five skills — Claude, 2026-12-22
 
-Branch `wip/claude-vfx-ref-samples` from `origin/master` 38128710. [Five before / after clips](docs/reviews/vfx-ref-samples/README.md). Preview only, waiting for the user to choose.
+Branch `wip/claude-vfx-ref-samples` from `origin/master` 38128710. [Clips, in-game captures and rebuild steps](docs/reviews/vfx-ref-samples/README.md). Pending visual review.
 
-User shared a reel and asked for samples on several skills: Raven S2, Sylvara S2, Forge Core Detonation, Lin Xue S2 and Sylas Ultimate. `tools/sprites/vfx_ref_samples.py` draws them in code with the new `vfx_kit.py` (ribbons, polygons, noise, small 3D shapes) and composes both versions with the real clip timing and FxDef boxes. Nothing is bound in `sprites.ts`. No kit, timing or asset changes.
+User shared a reel, saw five samples and asked for all of them in the game: Raven S2 (crimson ring + silk burst), Sylvara S2 (thorn knot that flowers while the root lasts), Forge Core Detonation (basalt core that drops), Lin Xue S2 (paper cranes + jade pillar, Qi Guard dome kept) and Sylas Ultimate (three rune rings, light lance). Our own code-drawn art: `vfx_kit.py`, `vfx_ref_samples.py`, `vfx_ref_bake.py`, then the optimizer.
+
+Generic additions: `FxDef.pair` (second depth layer for status / monster ground effects), `statusFx.end` (one-shot when a status ends), `FxDef.aim` and anchored `span`. No combat values or timings changed. The old effects stay defined but unbound. Typechecks, all specs and the production build pass; checked in Pixi and DOM, in the sprite lab and in real fights.
 
 ## Constellation and boss icons · Codex · 2026-12-21
 

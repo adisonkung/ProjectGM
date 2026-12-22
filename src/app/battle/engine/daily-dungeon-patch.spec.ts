@@ -73,7 +73,7 @@ describe('Daily dungeon Patch 1',()=>{
   });
   it('preloads every staged VFX, ground wave and separate projectile before dungeon entry',()=>{
     const files=battleSpriteFiles(FARM_DUNGEONS.filter(d=>d.type==='TRAINING'||d.type==='EQUIPMENT').flatMap(d=>stageMonsterSprites(d.stage)));
-    for(const name of ['trial-pulse-charge','trial-pulse-wave','furnace-charge','furnace-main','furnace-residual','forge-core-warning','forge-core-explosion','relic-bolt']){
+    for(const name of ['trial-pulse-charge','trial-pulse-wave','furnace-charge','furnace-main','furnace-residual','forge-core-call','forge-core-call-rock','forge-core-blast','forge-core-blast-fire','relic-bolt']){
       expect(files).withContext(name).toContain(FX[name].file);
     }
   });
@@ -132,8 +132,8 @@ describe('Daily dungeon Patch 1',()=>{
   it('Core warning and explosion share frozen cells; Main F3 hits all occupied warned nodes simultaneously',()=>{
     const f=fixture('ancient_forge_guardian');f.cast('forge_core_detonation');f.run(.95);
     expect(f.heroes.every(h=>h.hp===h.maxHp)).toBeTrue();f.run(.1);
-    const warning=f.log.find((e):e is Extract<typeof e,{type:'monsterGround'}>=>e.type==='monsterGround'&&e.fx==='forge-core-warning')!;
-    const main=f.log.find((e):e is Extract<typeof e,{type:'monsterGround'}>=>e.type==='monsterGround'&&e.fx==='forge-core-explosion')!;
+    const warning=f.log.find((e):e is Extract<typeof e,{type:'monsterGround'}>=>e.type==='monsterGround'&&e.fx==='forge-core-call')!;
+    const main=f.log.find((e):e is Extract<typeof e,{type:'monsterGround'}>=>e.type==='monsterGround'&&e.fx==='forge-core-blast')!;
     expect(main.cells).toEqual(warning.cells);expect(FX[main.fx].pivot).toEqual(FX[warning.fx].pivot);
     expect(FX[main.fx].fitCells!).toBeGreaterThan(FX[warning.fx].fitCells!);
     const hits=f.log.filter(e=>e.type==='damage');expect(hits.length).toBe(3);expect(new Set(hits.map(e=>e.t)).size).toBe(1);
