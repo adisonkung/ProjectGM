@@ -1,4 +1,10 @@
 # Current Development State
+## Code drafts for eight more skill effects, round 5 — Claude, 2026-12-22
+
+Branch `wip/claude-vfx-drafts-round5`, on top of the unmerged `wip/claude-vfx-blender-round4`. [Old / draft clips, wiring patch and rebuild steps](reviews/vfx-round5-drafts/README.md). Drafts only: the game itself is unchanged. Pending the user's choice of which go to Blender.
+
+User asked for more skills in the same style, "วาดด้วยโค๊ดก่อน ถ้า ok ค่อยใช้ blender". Bai Long S2 (moon rock crescent), Mo Ye S1 (black orchid cut in two), Vaelric S1 (black glass pane that shatters), Lysa S1 (gold laurel crown), Mirelle S2 (cage of ice), Aren S1 (engraved sun disc), Nyra Ultimate (sky seal and amethyst mountain; her circle and aura stay), Sylvara Ultimate (crown of leaves, one continuous shower). New modules in `tools/sprites/hd/`: `bailong2`, `moye1`, `vaelric1`, `lysa1`, `mirelle2`, `aren1`, `nyrault`, `sylvarault`; `sketch.py` draws the stand-ins for solids. The app typecheck passes with the wiring applied; Karma and a build were not run, because no game file changed.
+
 ## Eight more skill effects with Blender models — Claude, 2026-12-22
 
 Branch `wip/claude-vfx-blender-round4`, on top of the unmerged `wip/claude-vfx-blender-round3` (it contains the code drafts of `wip/claude-vfx-drafts-round4`). [Before / after clips, captures and rebuild steps](reviews/vfx-blender-round4/README.md). Pending visual review; not merged.
