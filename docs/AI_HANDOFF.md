@@ -1,9 +1,17 @@
 # Current Development State
+## Skill effects redrawn with real light — Claude, 2026-12-22
+
+Branch `wip/claude-vfx-six-skills`, on top of the unmerged `wip/claude-vfx-ref-samples`. [Before / after clips and captures](reviews/vfx-hdr/README.md). Pending visual review; neither branch is merged.
+
+User: "รูปแบบดีแล้ว แต่ vfx วาดไม่สวยไม่อลังการเหมือนงาน ref". The concept, FX keys, layers and hit times of all eleven skills stay (Raven S2 + Ultimate, Tang Xun S1 + S2, Kael S1 + S2, Yue Zheng S2, Sylas Ultimate, Lin Xue S2, Sylvara S2, Forge Core Detonation). Every frame is redrawn by `tools/sprites/hd/`: linear HDR light with bloom, fluid fire and smoke, lit stones, metal, glass, a sculpted tiger head. This replaces `vfx_kit.py`, `vfx_ref_samples.py`, `vfx_ref_bake.py` and `vfx_six.py`.
+
+Rebuild: `python tools/sprites/hd/bake.py public/sprites [name]` (numpy, scipy, opencv, numba, pillow), `python tools/sprites/hd/apply.py` (writes sizes, pivots and scales into `sprites.ts` and `daily-dungeon-presentation.ts`), then the optimizer, which stores these strips as WebP q84 / alpha 75. The eleven skills now download 23.8 MB instead of 11.7 MB. `rv3-ult-axe` holds its last frame for 90 ms so the axe does not vanish before the impact. Typechecks, 1,468 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM. No combat values or timings changed.
+
 ## VFX for six more skills — Claude, 2026-12-22
 
 Branch `wip/claude-vfx-six-skills`, on top of the unmerged `wip/claude-vfx-ref-samples`. [Before / after clips and captures](reviews/vfx-six-skills/README.md). Pending visual review; neither branch is merged.
 
-User asked which effects could still improve, then "ทำทั้ง 6 สกิล": Tang Xun S1 (jade fang drill) and S2 (a real chain, cut by blade 3), Raven Ultimate (giant shadow axe, split floor), Yue Zheng S2 (flame tiger instead of the white flash), Kael S1 (armour plate split in two) and S2 (burning cross). Drawn in `tools/sprites/vfx_six.py`, baked by `vfx_ref_bake.py`, then the optimizer. New FX keys `tx3-*`, `rv3-*`, `yz3-*`, `kl3-*`; the old ones stay defined but unbound.
+User asked which effects could still improve, then "ทำทั้ง 6 สกิล": Tang Xun S1 (jade fang drill) and S2 (a real chain, cut by blade 3), Raven Ultimate (giant shadow axe, split floor), Yue Zheng S2 (flame tiger instead of the white flash), Kael S1 (armour plate split in two) and S2 (burning cross). The drawing is replaced by the entry above. New FX keys `tx3-*`, `rv3-*`, `yz3-*`, `kl3-*`; the old ones stay defined but unbound.
 
 Two fixes found on the way: projectile skills send no `DAMAGE` clip event, so Tang Xun's hand flashes never showed (his clips now name `PROJECTILE_SPAWN`), and the sprite lab picks impact recipients like the battle page (Lysa's resurrection light and guard crest). No combat values or timings changed. Typechecks, 1,468 Karma tests and the production build pass; checked in Pixi and DOM in real fights.
 
@@ -11,7 +19,7 @@ Two fixes found on the way: projectile skills send no `DAMAGE` clip event, so Ta
 
 Branch `wip/claude-vfx-ref-samples` from `origin/master` 38128710. [Clips, in-game captures and rebuild steps](reviews/vfx-ref-samples/README.md). Pending visual review.
 
-User shared a reel, saw five samples and asked for all of them in the game: Raven S2 (crimson ring + silk burst), Sylvara S2 (thorn knot that flowers while the root lasts), Forge Core Detonation (basalt core that drops), Lin Xue S2 (paper cranes + jade pillar, Qi Guard dome kept) and Sylas Ultimate (three rune rings, light lance). Our own code-drawn art: `vfx_kit.py`, `vfx_ref_samples.py`, `vfx_ref_bake.py`, then the optimizer.
+User shared a reel, saw five samples and asked for all of them in the game: Raven S2 (crimson ring + silk burst), Sylvara S2 (thorn knot that flowers while the root lasts), Forge Core Detonation (basalt core that drops), Lin Xue S2 (paper cranes + jade pillar, Qi Guard dome kept) and Sylas Ultimate (three rune rings, light lance). The drawing is replaced by the entry above.
 
 Generic additions: `FxDef.pair` (second depth layer for status / monster ground effects), `statusFx.end` (one-shot when a status ends), `FxDef.aim` and anchored `span`. No combat values or timings changed. The old effects stay defined but unbound. Typechecks, all specs and the production build pass; checked in Pixi and DOM, in the sprite lab and in real fights.
 

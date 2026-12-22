@@ -1,0 +1,120 @@
+"""Bakes the HDR skill effects (user 2026-12-22: "vfx วาดไม่สวยไม่อลังการเหมือนงาน ref") into the strips the game uses.
+
+usage: python tools/sprites/hd/bake.py [out=public/sprites] [name filter] [--dry]   -> then `npm run sprites:optimize`
+needs numpy, scipy, opencv, numba, pillow (rocks.py, which only builds rocks.npz, also needs bpy). report.json holds the frame size
+and pivot of every strip; apply.py writes them into sprites.ts.
+"""
+import importlib
+import json
+import math
+import os
+import sys
+import time
+from multiprocessing import Pool
+
+os.environ.setdefault('NUMBA_NUM_THREADS', '1')
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import cv2
+import numpy as np
+from PIL import Image
+
+MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'sylas', 'linxue', 'sylvara', 'forge')
+SPAN = 320
+# drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
+PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
+                       'tangxun-s2-bind-a', 'tangxun-s2-bind-b', 'sylas-ult-lance'), 2),
+      **dict.fromkeys(('raven-ult-axe', 'raven-ult-quake', 'kael-s2-cross', 'linxue-s2-heal', 'sylas-ult-break', 'sylvara-s2-whip'), 1.25)}
+# slow ground light needs fewer frames: seconds per frame, over the same length
+STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24}
+
+
+def jobs():
+    return {n: (m, j) for m in MODULES for n, j in importlib.import_module(m).JOBS.items()}
+
+
+def pack(name, got, job, px):
+    ims = np.stack([g[0] for g in got])
+    ox, oy = got[0][1:]
+    H, W = ims.shape[1:3]
+    seen = ims[..., 3].max(0) > 9
+    ys, xs = np.flatnonzero(seen.any(1)), np.flatnonzero(seen.any(0))
+    x0, x1, y0, y1 = max(0, xs[0] - 2), min(W, xs[-1] + 3), max(0, ys[0] - 2), min(H, ys[-1] + 3)
+    if job.get('span'):                            # exactly tip -> target, mirrored: a tether is drawn from the target back
+        x0, x1 = int(ox), int(ox + SPAN * px)
+    if job.get('sym') or job.get('span'):          # origin in the exact middle of the frame
+        r = int(math.ceil(max(oy - y0, y1 - oy)))
+        y0, y1 = int(oy - r), int(oy + r)
+        if job.get('sym'):
+            r = int(math.ceil(max(ox - x0, x1 - ox)))
+            x0, x1 = int(ox - r), int(ox + r)
+        pad = max(0, -x0, -y0, x1 - W, y1 - H)
+        ims = np.pad(ims, ((0, 0), (pad, pad), (pad, pad), (0, 0)))
+        x0, x1, y0, y1, ox, oy = x0 + pad, x1 + pad, y0 + pad, y1 + pad, ox + pad, oy + pad
+    ims = ims[:, y0:y1, x0:x1].copy()
+    # the crop goes through faint light: feather it so no edge shows
+    n, h, w = ims.shape[:3]
+    f = max(3, int(4 * px))
+    ex, ey = (np.clip(np.minimum(np.arange(s) + .5, np.arange(s)[::-1] + .5) / f, 0, 1) for s in (w, h))
+    if job.get('span'):
+        ex[:] = 1
+    ims[..., 3] = (ims[..., 3] * (ex[None, :] * ey[:, None])[None]).astype(np.uint8)
+    # two bits less colour halve the canonical PNGs, invisible under the dither
+    ims[..., :3] = np.clip((ims[..., :3].astype(np.int16) + 2) // 4 * 4, 0, 255)
+    ims[..., 3] = ims[..., 3] // 2 * 2
+    ims[ims[..., 3] < 4] = 0
+    pivot = [round((ox - x0) / (x1 - x0), 5), round((oy - y0) / (y1 - y0), 5)]
+    if job.get('sym'):                             # half a pixel at most
+        pivot = [.5, .5]
+    if job.get('span'):
+        ims, pivot = ims[:, :, ::-1], [0, 0.5]
+    return ims.transpose(1, 0, 2, 3).reshape(h, n * w, 4), dict(frames=n, w=w, h=h, frameMs=round(job['ms'], 3), pivot=pivot, px=px)
+
+
+def run(args):
+    name, out = args
+    cv2.setNumThreads(1)
+    t0 = time.time()
+    _, job = jobs()[name]
+    px = PX.get(name, 1.5)
+    if name in STEP:
+        ts, d = job['ts'], job['ts'][1] - job['ts'][0]
+        t0_, n = ts[0] - d / 2, round(d * len(ts) / STEP[name])
+        d = d * len(ts) / n
+        job = dict(job, ts=[t0_ + (i + .5) * d for i in range(n)], ms=d * 1000)
+    frames = []
+    for L in job['fn'](list(job['ts']), px=px):
+        L = L if isinstance(L, (list, tuple)) else (L,)
+        for q in L:
+            q.open_x = bool(job.get('span'))
+        frames.append([(q.image(), q.ox * px, q.oy * px) for q in L])
+    res = {}
+    names = [f'{name}-back', f'{name}-front'] if job.get('split') else [name]
+    for i, n in enumerate(names):
+        got = [f[i] for f in frames]
+        if i == 0 and job.get('back'):
+            got = got[:round(job['back'] * len(got) / len(jobs()[name][1]['ts']))]
+        im, info = pack(n, got, job, px)
+        if out:
+            Image.fromarray(im).save(f'{out}/fx-{n}.png')
+        res[n] = info
+    return name, res, time.time() - t0
+
+
+def main():
+    a = [x for x in sys.argv[1:] if x != '--dry']
+    out = a[0] if a else 'public/sprites'
+    names = [n for n in jobs() if len(a) < 2 or any(k in n for k in a[1].split(','))]
+    names.sort(key=lambda n: -len(jobs()[n][1]['ts']) * (3 if 'vine' in n or 'quake' in n or 'forge-core-blast' == n else 1))
+    f = f'{HERE}/report.json'
+    rep = json.load(open(f)) if os.path.exists(f) else {}
+    with Pool(int(os.environ.get('HD_JOBS', '4'))) as pool:
+        for name, res, s in pool.imap_unordered(run, [(n, None if '--dry' in sys.argv else out) for n in names]):
+            rep.update(res)
+            print(f'{name:28s} {s:6.1f} s ', ', '.join(f"{v['frames']} x {v['w']} x {v['h']} = {v['frames'] * v['w'] * v['h'] * 4 / 1e6:.0f} MB" for v in res.values()), flush=True)
+    json.dump(dict(sorted(rep.items())), open(f, 'w'), indent=1)
+
+
+if __name__ == '__main__':
+    main()

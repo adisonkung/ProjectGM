@@ -4,6 +4,8 @@ User 2026-12-22: after a survey of all 63 hero skills in the sprite lab, "ทำ
 
 Damage, cooldowns, durations, targets and cast times are unchanged.
 
+**The drawing shown here was replaced on the same day: see [vfx-hdr](../vfx-hdr/README.md).** The behaviour notes below still apply.
+
 The clips play the previous effect on the left and the new one on the right. Both sides are recorded in the real sprite lab.
 
 | Clip | Skill | Before | Now |
@@ -17,9 +19,9 @@ The clips play the previous effect on the left and the new one on the right. Bot
 
 ## In the game
 
-- Drawing: `tools/sprites/vfx_six.py` on the kit `vfx_kit.py`. Bake with `python3 tools/sprites/vfx_ref_bake.py [out] [name]`, copy the sizes and pivots from `tools/sprites/vfx_ref_report.json` into `sprites.ts`, then run `npm run sprites:optimize`.
+- Drawing and rebuild steps: [vfx-hdr](../vfx-hdr/README.md).
 - Tang Xun's clips now name `PROJECTILE_SPAWN` on the frames of `DAMAGE`. A projectile skill never sends a `DAMAGE` clip event, so his hand flashes (`tx-s2-release0/1/2`, and the old S1 one) had never appeared.
 - The sprite lab chose the recipients of an impact effect differently from the battle page. Lysa's resurrection light and guard crest were missing there; both now show. The battle page always drew them.
 - The previous effects stay defined but unbound: `tx-s1-fang`, `tx-s1-charge`, `tx-s1-release`, `tx-s1-impact1/2/3`, `tx-s2-blade`, `tx-s2-impact1/2/3`, `rv-ult-slam`, `rv-ult-impact`, `yz-s2-main`, `yz-s2-impact`, `kl-s1-impact`, `kl-s2-impact1/2`.
 
-Checks: `tools/dev/vfx-six-battle.cjs` (real fights: which layers appear, page errors). Clips: `tools/dev/vfx-six-clips.cjs <before url> <after url> <out>` with two dev servers.
+Checks: `tools/dev/vfx-six-battle.cjs` (real fights: which layers appear, page errors). Clips: `tools/dev/vfx-hd-clips.cjs`.

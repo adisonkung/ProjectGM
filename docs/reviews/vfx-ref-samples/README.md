@@ -4,6 +4,8 @@ User 2026-12-22: "ลองทำหลายๆ สกิลให้ดูห�
 
 Damage, cooldowns, durations, targets and cast times are unchanged.
 
+**The drawing shown here was replaced on the same day: see [vfx-hdr](../vfx-hdr/README.md).** The behaviour notes below still apply.
+
 The clips below are the approved samples: the previous effect on the left and the new one on the right, using the real map, sprite sheets, clip timing and FxDef boxes. The stage is composed by a script, not recorded in the game.
 
 | Clip | Skill | Idea taken from the reference | Our version |
@@ -20,7 +22,7 @@ The shapes, palettes and code are our own. No art or code from the reference is 
 
 ## In the game
 
-- Strips: `python3 tools/sprites/vfx_ref_bake.py [out] [name]`, then `npm run sprites:optimize`. Frame sizes and pivots are in `tools/sprites/vfx_ref_report.json`; `sprites.ts` and `daily-dungeon-presentation.ts` copy them.
+- Drawing and rebuild steps: [vfx-hdr](../vfx-hdr/README.md).
 - `FxDef.pair`: the second depth layer of a status or monster ground effect. It spawns and is removed with the first.
 - `SheetDef.statusFx[..].end`: a one-shot when the status ends for any reason (time, cleanse, death). Sylvara's petals use it.
 - `FxDef.aim`: turns a self effect toward the cast target, so Sylas's rings follow a shot to another lane. A `span` with an `anchor` ends on the caster's weapon tip.
@@ -28,13 +30,3 @@ The shapes, palettes and code are our own. No art or code from the reference is 
 - The previous effects stay defined but unbound: `rv-s2-slash`, `rv-s2-hit`, `sw-s2-impact`, `sw-s2-root-*`, `lx-s2-main`, `sy-ult-charge`, `sy-ult-bolt`, `forge-core-warning`, `forge-core-explosion`.
 
 Checks: `tools/dev/vfx-ref-browser.cjs` (sprite lab at exact times, Pixi or DOM) and `tools/dev/vfx-ref-battle.cjs` (real fights: every layer appears, no page errors).
-
-## Rebuild the comparison clips
-
-
-```bash
-npx tsc -p tsconfig.sim.json && node tools/dev/vfx-ref-data.cjs > /tmp/vfx.json
-python3 tools/sprites/vfx_ref_samples.py /tmp/vfx.json docs/reviews/vfx-ref-samples
-```
-
-Drawing kit: `tools/sprites/vfx_kit.py`. Add a name (`raven`) to render one clip, and `--sheet t0 t1 count` for a still sheet.

@@ -1,4 +1,4 @@
-// The six effects of 2026-12-22 (tools/sprites/vfx_six.py) in real battle-page fights: which layers appeared, page errors.
+// The six effects of 2026-12-22 (drawn by tools/sprites/hd) in real battle-page fights: which layers appeared, page errors.
 // VFX_URL=http://127.0.0.1:4210 node tools/dev/vfx-six-battle.cjs <out dir>
 const { chromium } = require('playwright');
 const fs = require('node:fs');

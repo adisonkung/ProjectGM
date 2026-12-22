@@ -1,0 +1,93 @@
+// The eleven HDR skill effects (tools/sprites/hd/) in the real sprite lab, stepped on a frozen page clock (30 fps, exact times).
+// Stills:  node tools/dev/vfx-hd-clips.cjs stills <url> <out dir>          one sheet of key frames per skill
+// Clips:   node tools/dev/vfx-hd-clips.cjs clips <before url> <after url> <out dir>   (two dev servers) side by side
+// VFX_RENDER=dom, ONLY=raven-s2,kael-s1
+const { chromium } = require('playwright');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const [mode, ...args] = process.argv.slice(2);
+const out = args.pop();
+const render = process.env.VFX_RENDER || 'pixi';
+// name, lab query, action, target distance, clip length (s), title, still times (ms), crop offset
+const CASES = [
+  ['raven-s2', 'hero=raven&enemy=alpha_wolf&bg=forest-1', 'skill2', 1, 1.9, 'เรเวน · S2', [300, 470, 540, 600, 700, 850]],
+  ['raven-ult', 'hero=raven&enemy=alpha_wolf&bg=forest-1', 'ult', 1, 3.1, 'เรเวน · อัลติ', [1200, 1400, 1520, 1600, 1750, 2100]],
+  ['tangxun-s1', 'hero=tangxun&enemy=alpha_wolf&bg=forest-1', 'skill', 3, 1.9, 'ถังซวิ่น · S1', [500, 700, 760, 820, 900, 1000]],
+  ['tangxun-s2', 'hero=tangxun&enemy=alpha_wolf&bg=misty-1', 'skill2', 3, 2.1, 'ถังซวิ่น · S2', [330, 480, 640, 830, 920, 1050]],
+  ['kael-s1', 'hero=kael&enemy=alpha_wolf&bg=forest-1', 'skill', 1, 1.6, 'เคล · S1', [510, 550, 600, 680, 800, 1000]],
+  ['kael-s2', 'hero=kael&enemy=alpha_wolf&bg=misty-1', 'skill2', 1, 1.9, 'เคล · S2', [350, 400, 760, 800, 880, 1050]],
+  ['yuezheng-s2', 'hero=yuezheng&enemy=alpha_wolf&bg=forest-1', 'skill2', 1, 1.4, 'เยว่เจิ้ง · S2', [200, 250, 300, 360, 440, 600]],
+  ['sylas-ult', 'hero=sylas&enemy=alpha_wolf&bg=twilight-1', 'ult', 4, 3.0, 'ไซลัส · อัลติ', [900, 1500, 1790, 1840, 1900, 2050], [70, 0]],
+  ['linxue-s2', 'hero=linxue&bg=misty-1', 'skill2', 3, 2.3, 'หลินเสวี่ย · S2', [250, 480, 620, 760, 900, 1200]],
+  ['sylvara-s2', 'hero=sylvara&enemy=alpha_wolf&bg=forest-1', 'skill2', 4, 4.2, 'ซิลวารา · S2', [700, 780, 1000, 1600, 2600, 2900], [90, 0]],
+  ['forge', 'monster=ancient_forge_guardian&bg=equipment-hunt', 'forge_core_detonation', 4, 3.2, 'ผู้พิทักษ์เตาหลอม', [400, 900, 1120, 1200, 1320, 1600], [-130, 0]],
+];
+const FONT = process.env.VFX_FONT || '/usr/share/fonts/opentype/tlwg/Loma-Bold.otf';
+const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: 'inherit' }).on('exit', c => c ? no(new Error('ffmpeg')) : ok()));
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+  const shoot = async (base, [name, query, kind, distance, secs, , stills, off = [0, 0]]) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1.75 });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.clock.install();                   // from the start: swapping clocks later sends the board's motion filter backwards
+    await page.goto(base);
+    await page.waitForURL('**/welcome');
+    await page.locator('#isle-name').fill('VfxReview');
+    await page.waitForTimeout(400);
+    await page.locator('button[type=submit]').click();
+    await page.waitForURL('**/home');
+    await page.goto(`${base}/sprite-lab?render=${render}&combat=1&distance=${distance}&${query}`);
+    await page.locator('app-sprite-lab').waitFor();
+    await page.waitForTimeout(1500);
+    const play = () => page.evaluate(a => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.speed.set(1); c.loop.set(false);
+      const m = c.actions?.().find?.(x => x.id === a || x.skill === a); c.play(m?.id ?? a); }, action);
+    let action = kind;
+    if (name === 'forge') action = await page.evaluate(k => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); const b = [...document.querySelectorAll('app-sprite-lab button')].findIndex(x => /DETONATION/i.test(x.textContent)); return window.__core = b < 0 ? k : b; }, kind);
+    const start = () => name === 'forge' && typeof action === 'number' ? page.evaluate(i => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.speed.set(1); c.loop.set(false); document.querySelectorAll('app-sprite-lab button')[i].click(); }, action) : play();
+    await start();
+    await page.waitForTimeout(4200);
+    if (name !== 'forge') // a knockback in the warm-up leaves the target a cell further: back to the starting cells
+      await page.evaluate(d => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.reset(); const [me, a] = c.units(); c.place(a.id, { r: me.r, c: me.c + d }); }, distance);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3000));
+    const box = await page.locator('.stage').boundingBox();
+    const clip = { x: box.x + 215 + off[0], y: box.y + 170 + off[1], width: 360, height: 260 };
+    const dir = fs.mkdtempSync('/tmp/vfx-hd-');
+    const shot = i => page.screenshot({ path: `${dir}/${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 92, clip });
+    if (mode === 'stills') {
+      await page.clock.runFor(200);
+      await start();
+      let t = 0;
+      for (const [i, at] of stills.entries()) { while (t < at) { const d = Math.min(33, at - t); await page.clock.runFor(d); t += d; } await shot(i); }
+    } else for (let i = 0; i < Math.round(secs * 30); i++) {
+      if (i === 6) await start();
+      await page.clock.runFor(i % 3 ? 33 : 34);
+      await shot(i);
+    }
+    await ctx.close();
+    if (errors.length) console.log(name, 'ERRORS', errors);
+    return dir;
+  };
+  const one = async c => {
+    if (mode === 'stills') {
+      const d = await shoot(args[0], c);
+      await run(['-i', `${d}/%03d.jpg`, '-vf', `scale=630:-1,tile=${Math.ceil(c[6].length / 2)}x2`, '-frames:v', '1', `${out}/${c[0]}-${render}.jpg`]);
+      fs.rmSync(d, { recursive: true });
+    } else {
+      const [a, b] = await Promise.all([shoot(args[0], c), shoot(args[1], c)]);
+      const label = (t, color) => `drawtext=fontfile=${FONT}:text='${t}':x=14:y=12:fontsize=22:fontcolor=${color}`;
+      const pad = 'scale=630:454:flags=lanczos,pad=634:500:2:46:color=0x0f0c0e';
+      await run(['-framerate', '30', '-i', `${a}/%03d.jpg`, '-framerate', '30', '-i', `${b}/%03d.jpg`, '-filter_complex',
+        `[0:v]${pad},${label(c[5] + '   |   เดิม', '0xbeb6b0')}[x];[1:v]${pad},${label('ใหม่', '0xffd68c')}[y];[x][y]hstack`,
+        '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}/${c[0]}.mp4`]);
+      for (const d of [a, b]) fs.rmSync(d, { recursive: true });
+    }
+    console.log(c[0]);
+  };
+  const todo = CASES.filter(c => !process.env.ONLY || process.env.ONLY.split(',').includes(c[0]));
+  const lanes = mode === 'stills' ? 4 : 2;
+  await Promise.all([...Array(lanes).keys()].map(async k => { for (let i = k; i < todo.length; i += lanes) await one(todo[i]).catch(e => console.log(todo[i][0], 'FAILED', String(e).slice(0, 400))); }));
+  await browser.close();
+})();

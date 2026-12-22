@@ -49,11 +49,11 @@ export const DAILY_PATCH_FX: Record<string, FxDef> = {
   'forge-core-vent-mid': ventGlow(-52, -133, 105),
   'forge-core-vent-front': ventGlow(-15, -148, 165),
   'forge-core-warning': strip('forge-core-warning', { fitCells: 1.6, layer: 'under' }),
-  // Basalt core (user 2026-12-22, tools/sprites/vfx_ref_bake.py): it hovers over the marked cell, cools, drops and detonates on
+  // Basalt core (user 2026-12-22, tools/sprites/hd/forge.py): it hovers over the marked cell, cools, drops and detonates on
   // the damage, 0.2 s into the blast. The named strip is the floor mark; its pair is drawn over the units.
-  'forge-core-call': reference('forge-core-call-ground', 24, 154, 52, [0.5, 0.5], { pair: 'forge-core-call-rock', layer: 'under' }),
-  'forge-core-call-rock': reference('forge-core-call', 24, 179, 282, [0.49721, 0.90426], { bakedBloom: true }),
-  'forge-core-blast': reference('forge-core-blast-ground', 39, 354, 110, [0.5, 0.5], { pair: 'forge-core-blast-fire', layer: 'under' }),
-  'forge-core-blast-fire': reference('forge-core-blast', 39, 300, 300, [0.5, 0.85], { bakedBloom: true }),
+  'forge-core-call': reference('forge-core-call-ground', 12, 440, 142, [0.5, 0.5], { frameMs: 1000 / 15, pair: 'forge-core-call-rock', layer: 'under' }),
+  'forge-core-call-rock': reference('forge-core-call', 24, 356, 346, [0.43539, 1.07514], { bakedBloom: true }),
+  'forge-core-blast': reference('forge-core-blast-ground', 19, 586, 202, [0.5, 0.5], { frameMs: 1300 / 19, pair: 'forge-core-blast-fire', layer: 'under' }),
+  'forge-core-blast-fire': reference('forge-core-blast', 31, 630, 578, [0.5, 0.77163], { frameMs: 1300 / 31, bakedBloom: true }),
   'forge-core-explosion': strip('forge-core-explosion', { fitCells: 2.65, fitRows: 2.45, layer: 'under' }),
 };

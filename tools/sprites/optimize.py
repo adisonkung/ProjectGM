@@ -8,6 +8,7 @@ Sprite optimizer: public/sprites/*.png (the pipeline's canonical output, kept as
     decode) are re-packed into a grid of whole frames (cols × rows) no wider than LIMIT. Renderers read the grid from
     the generated atlas (DOM + Pixi). Character sheets keep their grid (rows = clips) — already ≤ 5.5k wide, the
     Pixi layer chunks those when a GPU is smaller.
+  * The HDR light strips (tools/sprites/hd) use q84 / alpha 75: dithered glows cost three times as much at q90.
   * Writes generated atlas URLs / grids and visible character-row bounds for the cast bars.
   * Skips files whose output is newer than the source (re-run after any tools/sprites/* bake).
 
@@ -30,6 +31,9 @@ HEADS = os.path.join(ROOT, "src", "app", "core", "data", "sprite-heads.generated
 ATLAS = os.path.join(ROOT, 'src', 'app', 'core', 'data', 'sprite-atlas.ts')
 LIMIT = 4096
 QUALITY = 90
+LIGHT = (84, 75)                                # quality, alpha quality of the HDR light strips: a third of the size, no visible loss
+LIGHT_REPORT = os.path.join(ROOT, 'tools', 'sprites', 'hd', 'report.json')
+LIGHT_STRIPS = {f'fx-{n}.png' for n in json.load(open(LIGHT_REPORT))} if os.path.exists(LIGHT_REPORT) else set()
 MIN_GAIN = 0.92
 
 
@@ -75,7 +79,8 @@ def encode(job):
     if lossless:
         im.save(buf, 'WEBP', lossless=True, method=4)
     else:
-        im.save(buf, 'WEBP', quality=QUALITY, alpha_quality=100, method=4)
+        q, aq = LIGHT if file in LIGHT_STRIPS else (QUALITY, 100)
+        im.save(buf, 'WEBP', quality=q, alpha_quality=aq, method=4)
     png = io.BytesIO()
     im.save(png, 'PNG', optimize=True)
     src_size = os.path.getsize(src)
