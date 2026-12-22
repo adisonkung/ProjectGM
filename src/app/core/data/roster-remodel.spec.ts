@@ -160,8 +160,8 @@ describe('Yue Zheng (3★ Tank, painted motions)', () => {
     expect(ms('skill2', 'VFX_SPAWN')).toEqual([160]);
     expect(ms('skill2', 'DAMAGE')).toEqual([280]);
     expect(clipClock(a.skill2!).total).toBeCloseTo(0.64, 3);
-    expect(fxFor('hero-yuezheng.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['yz-s2-main']);
-    expect(fxFor('hero-yuezheng.png', 'skill2', { on: 'impact' })).toEqual(['yz-s2-impact']);
+    expect(fxFor('hero-yuezheng.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['yz3-s2-tiger']);
+    expect(fxFor('hero-yuezheng.png', 'skill2', { on: 'impact' })).toEqual(['yz3-s2-burst']);
     // Ult Mountain Seal Bastion: the charge runs from 0.40 s through ground contact at 1.45 s.
     expect(ms('ult', 'CHARGE_START')).toEqual([400]);
     expect(ms('ult', 'STRIKE_START')).toEqual([1400]);
@@ -338,15 +338,15 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, painted motions)', () 
     // the held pose is the frame the knife leaves from
     expect(clip.seq![13]).toBe(clip.seq![14]);
     expect(clip.steps![13]).toBe(280);
-    expect(SHEETS['hero-tangxun.png'].projectile!.skill).toBe('tx-s1-fang');
-    expect(FX['tx-s1-fang'].overshoot).toBeGreaterThanOrEqual(2);
+    expect(SHEETS['hero-tangxun.png'].projectile!.skill).toBe('tx3-s1-drill');
+    expect(FX['tx3-s1-drill'].overshoot).toBeGreaterThanOrEqual(2);
     // user 2026-12-09: the knives leave his hand (not his belly), and S1 charges jade energy in the hand, then flashes
-    for (const p of ['tangxun-knife', 'tx-s1-fang', 'tx-s2-blade']) expect(FX[p].muzzle![1]).toBeLessThan(-40);
-    expect(fxFor('hero-tangxun.png', 'skill', { on: 'event', event: 'ANTICIPATION_PEAK' })).toEqual(['tx-s1-charge']);
-    expect(fxFor('hero-tangxun.png', 'skill', { on: 'event', event: 'DAMAGE' })).toEqual(['tx-s1-release']);
+    for (const p of ['tangxun-knife', 'tx3-s1-drill', 'tx3-s2-nail', 'tx3-s2-cutter']) expect(FX[p].muzzle![1]).toBeLessThan(-40);
+    expect(fxFor('hero-tangxun.png', 'skill', { on: 'event', event: 'ANTICIPATION_PEAK' })).toEqual(['tx3-s1-coil']);
+    expect(fxFor('hero-tangxun.png', 'skill', { on: 'event', event: 'PROJECTILE_SPAWN' })).toEqual(['tx3-s1-blast']);
     const dmg = kitOf('tangxun', 'archer').skill.effects[0] as { pierceDelays?: number[] };
     expect(dmg.pierceDelays!.map(d => Math.round(d * 60))).toEqual([4, 6]);
-    for (const i of [0, 1, 2]) expect(fxFor('hero-tangxun.png', 'skill', { on: 'impact', hit: i })).toEqual([`tx-s1-impact${i + 1}`]);
+    expect([0, 1, 2].map(i => fxFor('hero-tangxun.png', 'skill', { on: 'impact', hit: i }))).toEqual([['tx3-s1-wake', 'tx3-s1-bite'], ['tx3-s1-bite2'], ['tx3-s1-bite3']]);
     const imp = clip.impact as { hitStopMs?: number }[];
     expect(imp[0].hitStopMs).toBeCloseTo(33, 0);
     expect(imp.slice(1).every(i => !i.hitStopMs)).toBeTrue();
@@ -358,15 +358,17 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, painted motions)', () 
     near(ms('skill2', 'STRIKE_START'), [165, 396, 660]);
     near(ms('skill2', 'DAMAGE'), [231, 462, 726]);
     near(ms('skill2', 'RECOVERY_START'), [792]);
-    expect(SHEETS['hero-tangxun.png'].projectile!.skill2).toBe('tx-s2-blade');
-    for (const i of [0, 1, 2]) expect(fxFor('hero-tangxun.png', 'skill2', { on: 'event', event: 'DAMAGE', index: i })).toEqual([`tx-s2-release${i}`]);
+    expect(SHEETS['hero-tangxun.png'].projectile!.skill2).toEqual(['tx3-s2-nail', 'tx3-s2-nail', 'tx3-s2-cutter']);
+    for (const i of [0, 1, 2]) expect(fxFor('hero-tangxun.png', 'skill2', { on: 'event', event: 'PROJECTILE_SPAWN', index: i })).toEqual([`tx-s2-release${i}`]);
     const s2 = kitOf('tangxun', 'archer').skill2;
     expect(s2.repeat).toEqual(jasmine.objectContaining({ count: 3, weights: [0.25, 0.3, 0.45] }));
     expect(s2.delivery).toBe('PROJECTILE');
     const gated = s2.effects.filter(e => e.onHits);
     expect(gated.map(e => e.type).sort()).toEqual(['APPLY_STATUS', 'INTERRUPT']);
     expect(gated.every(e => e.onHits!.join() === '2')).toBeTrue();
-    for (const i of [0, 1, 2]) expect(fxFor('hero-tangxun.png', 'skill2', { on: 'impact', hit: i })).toEqual([`tx-s2-impact${i + 1}`]);
+    expect([0, 1, 2].map(i => fxFor('hero-tangxun.png', 'skill2', { on: 'impact', hit: i }))).toEqual([
+      ['tx3-s2-chain-a', 'tx3-s2-bind-a-back', 'tx3-s2-bind-a-front'], ['tx3-s2-chain-b', 'tx3-s2-bind-b-back', 'tx3-s2-bind-b-front'],
+      ['tx3-s2-snap-a', 'tx3-s2-snap-b', 'tx3-s2-sever']]);
     expect((clip.impact as { hitStopMs?: number; shakePx?: number }[]).map(i => [i.hitStopMs, i.shakePx])).toEqual([[17, 1], [17, 1], [50, 4]]);
   });
 

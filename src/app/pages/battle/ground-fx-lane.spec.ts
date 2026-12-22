@@ -41,7 +41,7 @@ describe('ground-placed skill FX stay on the logical lane', () => {
     expect(fxGround('mo-ult-burst')).toBeTrue();     // under layer, not riding a unit
     expect(fxGround('mf-s2-main')).toBeTrue();       // groundArea
     expect(fxGround('kl-ult-xwave')).toBeTrue();     // explicit area wave
-    expect(fxGround('kl-s1-impact')).toBeFalse();    // a hit on the body
+    expect(fxGround('kl3-s1-sunder')).toBeFalse();    // a hit on the body
     expect(fxGround('el-s2-main')).toBeFalse();      // attached: rides its ally
   });
 
@@ -52,7 +52,7 @@ describe('ground-placed skill FX stay on the logical lane', () => {
     expect(placed('mo-ult-burst').map(f => f.r)).toEqual([1]);
     hero.sprite = 'hero-kael.png';
     host().handleEvents([{ type: 'impact', src: hero.id, dst: foe.id, kind: 'skill', index: 0, hits: [foe.id] }]);
-    expect(placed('kl-s1-impact').map(f => f.r)).toEqual([0.5]);
+    expect(placed('kl3-s1-sunder').map(f => f.r)).toEqual([0.5]);
   });
 
   it('an area FX on impact uses the cell the hit resolved on, even when the target died or moved', () => {

@@ -1235,6 +1235,7 @@ export class SpriteLabComponent implements OnDestroy {
     hits: number[] = [],
     bonus?: number[],
     from?: { x: number; y: number },
+    dst?: number,
   ): void {
     const sprite = this.hero().sprite;
     const names = fxFor(sprite, kind, trig);
@@ -1252,8 +1253,8 @@ export class SpriteLabComponent implements OnDestroy {
       const def = FX[name];
       const at =
         def.at === 'target'
-          ? (trig.on === 'event' ? this.dummyIds.slice(0, 1) : hits)
-              .slice(def.exceptPrimary ? 1 : 0)
+          ? (trig.on === 'event' ? this.dummyIds.slice(0, 1) : [...new Set([...(def.hitsOnly || dst == null ? [] : [dst]), ...hits])])
+              .filter((id) => !(def.exceptPrimary && id === dst))
               .slice(0, def.perHit === 'all' ? undefined : (def.perHit ?? 1))
               .map((id) => units.find((x) => x.id === id)!)
           : [me];
@@ -1464,7 +1465,7 @@ export class SpriteLabComponent implements OnDestroy {
             }
           } else if (e.type === 'impact') {
             if (e.hits?.length !== 0) this.feel(impactFeelOf(this.hero().sprite, e.kind, e.index ?? 0));
-            this.spawn(e.kind, { on: 'impact', hit: e.index }, (e.hits ?? []).map(id), e.bonus?.map(id));
+            this.spawn(e.kind, { on: 'impact', hit: e.index }, (e.hits ?? []).map(id), e.bonus?.map(id), undefined, e.dst == null ? undefined : id(e.dst));
             if (id(e.src) === HERO_ID) this.companion(e.kind, 'impact');
           } else if (e.type === 'shield') {
             this.result.update((r) => ({ ...r, shield: r.shield + e.amount }));

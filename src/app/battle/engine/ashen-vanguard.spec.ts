@@ -36,7 +36,7 @@ describe('Kael (3★ Fighter, base sheet + kit)', () => {
     expect(at('DAMAGE')).toEqual([498]);
     expect(at('RECOVERY_START')).toEqual([664]);
     expect(fxFor('hero-kael.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual([]);
-    expect(fxFor('hero-kael.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['kl-s1-impact']);
+    expect(fxFor('hero-kael.png', 'skill', { on: 'impact', hit: 0 })).toEqual(['kl3-s1-sunder']);
     expect(kitOf('kael', 'fighter').skill.repeat).toBeUndefined();
   });
 
@@ -48,8 +48,8 @@ describe('Kael (3★ Fighter, base sheet + kit)', () => {
     const at = (k: string) => ev.filter(e => e.event === k).map(e => Math.round(e.t * 1000));
     expect(at('DAMAGE')).toEqual([332, 747]);
     expect(kitOf('kael', 'fighter').skill2.repeat!.count).toBe(2);
-    expect(fxFor('hero-kael.png', 'skill2', { on: 'impact', hit: 0 })).toEqual(['kl-s2-impact1']);
-    expect(fxFor('hero-kael.png', 'skill2', { on: 'impact', hit: 1 })).toEqual(['kl-s2-impact2']);
+    expect(fxFor('hero-kael.png', 'skill2', { on: 'impact', hit: 0 })).toEqual(['kl3-s2-cut']);
+    expect(fxFor('hero-kael.png', 'skill2', { on: 'impact', hit: 1 })).toEqual(['kl3-s2-cross']);
   });
 
   it('Ult Ashen Rupture (user 2026-12-10): charge → slash 1 → slash 2 launches the X wave at 1.40 s, travel 12 cells / s', () => {

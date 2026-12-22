@@ -1,4 +1,12 @@
 # Current Development State
+## VFX for six more skills — Claude, 2026-12-22
+
+Branch `wip/claude-vfx-six-skills`, on top of the unmerged `wip/claude-vfx-ref-samples`. [Before / after clips and captures](reviews/vfx-six-skills/README.md). Pending visual review; neither branch is merged.
+
+User asked which effects could still improve, then "ทำทั้ง 6 สกิล": Tang Xun S1 (jade fang drill) and S2 (a real chain, cut by blade 3), Raven Ultimate (giant shadow axe, split floor), Yue Zheng S2 (flame tiger instead of the white flash), Kael S1 (armour plate split in two) and S2 (burning cross). Drawn in `tools/sprites/vfx_six.py`, baked by `vfx_ref_bake.py`, then the optimizer. New FX keys `tx3-*`, `rv3-*`, `yz3-*`, `kl3-*`; the old ones stay defined but unbound.
+
+Two fixes found on the way: projectile skills send no `DAMAGE` clip event, so Tang Xun's hand flashes never showed (his clips now name `PROJECTILE_SPAWN`), and the sprite lab picks impact recipients like the battle page (Lysa's resurrection light and guard crest). No combat values or timings changed. Typechecks, 1,468 Karma tests and the production build pass; checked in Pixi and DOM in real fights.
+
 ## Reference-inspired VFX on five skills — Claude, 2026-12-22
 
 Branch `wip/claude-vfx-ref-samples` from `origin/master` 38128710. [Clips, in-game captures and rebuild steps](reviews/vfx-ref-samples/README.md). Pending visual review.

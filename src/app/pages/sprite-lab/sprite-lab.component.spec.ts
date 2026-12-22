@@ -369,4 +369,26 @@ describe('Player training controls', () => {
     expect(lab.result().hits).toBe(0);
     f.destroy();
   }));
+
+  it('Lysa: the light falls on the fallen ally, the guard crest on its receiver (like the battle page)', fakeAsync(() => {
+    const f = open('lysa'),
+      lab = f.componentInstance;
+    const seen = (kind: 'skill2' | 'ult', name: string) => {
+      lab.play(kind);
+      let at: number | undefined;
+      for (let i = 0; i < 60 && at == null; i++) {
+        tick(50);
+        at = lab.fx().find((x) => x.name === name)?.c;
+      }
+      lab.reset();
+      tick(6000);
+      return at;
+    };
+    const me = lab.units()[0].c;
+    for (const [kind, name] of [['ult', 'ly-ult-pillar'], ['skill2', 'ly-s2-crest']] as const) {
+      expect(seen(kind, name)).withContext(name).toBeDefined();
+    }
+    expect(seen('ult', 'ly-ult-circle')).not.toBe(me);
+    f.destroy();
+  }));
 });

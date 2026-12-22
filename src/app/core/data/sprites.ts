@@ -760,7 +760,7 @@ export const SHEETS: Record<string, SheetDef> = {
     shieldFx: 'yz-ult-ward',
     fx: {
       skill: ['yz-s1-main', 'yz-s1-impact'],
-      skill2: ['yz-s2-main', 'yz-s2-impact'],
+      skill2: ['yz3-s2-tiger', 'yz3-s2-burst'],
       ult: ['yz-ult-charge', 'yz-ult-impact', 'yz-ult-wave', 'yz-ult-field-back', 'yz-ult-field-front'],
     },
   },
@@ -831,7 +831,7 @@ export const SHEETS: Record<string, SheetDef> = {
   // the knife in flight is the projectile (fx-tangxun-knife)
   'hero-tangxun.png': {
     cols: 63, rows: 8, cellW: 260, cellH: 170,
-    anchors: { feet: [0, 27.25], bodyCenter: [0, -22] },
+    anchors: { feet: [0, 27.25], bodyCenter: [0, -22], handS1: [36.25, -52.75], handS2: [63, -52.75] },
     anims: {
       idle: { row: 0, frames: 16, ms: 130 },
       walk: { row: 1, frames: 16, ms: 45, pace: runPace(16, 45) },
@@ -840,20 +840,20 @@ export const SHEETS: Record<string, SheetDef> = {
       // fast wind-up → arm out (the knife leaves = projectile, 0.22 s) → held → arm down · 0.63 s
       attack: { row: 4, frames: 17, ms: 37, events: { DAMAGE: 6, RECOVERY_START: 10 } },
       // S1 Piercing Fang (user 2026-12-09): fast draw → arm forward → the last frame held 0.28 s → the one blade leaves
-      // (DAMAGE 0.70 s, projectile 'tx-s1-fang' pierces the line) → back to idle · 0.97 s
+      // (DAMAGE 0.70 s, projectile 'tx3-s1-drill' pierces the line) → back to idle · 0.97 s
       skill: {
         row: 5, frames: 14, ms: 32,
         seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13, 11, 9, 6, 3, 1, 0],
         steps: [32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 280, 60, 35, 35, 35, 35, 35, 35],
-        events: { CAST_START: 0, ANTICIPATION_PEAK: 8, STRIKE_START: 13, DAMAGE: 14, RECOVERY_START: 15 },
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 8, STRIKE_START: 13, PROJECTILE_SPAWN: 14, DAMAGE: 14, RECOVERY_START: 15 },
         // target 1: 2-frame hit-stop + 3 px · pierced targets 2 / 3: no hit-stop, 1 px
         impact: [{ hitStopMs: 33, shakePx: 3, shakeMs: 50 }, { shakePx: 1, shakeMs: 40 }, { shakePx: 1, shakeMs: 40 }],
       },
       // S2 Severing Chain: three fast throws of ONE blade each (arm out 0.23 / 0.46 / 0.73 s = DAMAGE, one
-      // projectile 'tx-s2-blade' per throw) → arm down · 1.02 s
+      // projectile per throw: two chained blades, then the cutter) → arm down · 1.02 s
       skill2: {
         row: 6, frames: 31, ms: 33,
-        events: { CAST_START: 0, ANTICIPATION_PEAK: 4, STRIKE_START: [5, 12, 20], DAMAGE: [7, 14, 22], RECOVERY_START: 24 },
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 4, STRIKE_START: [5, 12, 20], PROJECTILE_SPAWN: [7, 14, 22], DAMAGE: [7, 14, 22], RECOVERY_START: 24 },
         // hit-stop 1 / 1 / 3 frames · shake 1 / 1 / 4 px (throw 3 = interrupt + Open Wound)
         impact: [{ hitStopMs: 17, shakePx: 1, shakeMs: 40 }, { hitStopMs: 17, shakePx: 1, shakeMs: 50 }, { hitStopMs: 50, shakePx: 4, shakeMs: 90 }],
       },
@@ -875,10 +875,11 @@ export const SHEETS: Record<string, SheetDef> = {
         eventFeel: { CHARGE_PEAK: { zoomPct: 3, shakeMs: 320 }, VFX_SPAWN: { shakePx: 3, shakeMs: 120 } },
       },
     },
-    projectile: { attack: 'tangxun-knife', skill: 'tx-s1-fang', skill2: 'tx-s2-blade' },
+    projectile: { attack: 'tangxun-knife', skill: 'tx3-s1-drill', skill2: ['tx3-s2-nail', 'tx3-s2-nail', 'tx3-s2-cutter'] },
     fx: {
-      skill: ['tx-s1-charge', 'tx-s1-release', 'tx-s1-impact1', 'tx-s1-impact2', 'tx-s1-impact3'],
-      skill2: ['tx-s2-release0', 'tx-s2-release1', 'tx-s2-release2', 'tx-s2-impact1', 'tx-s2-impact2', 'tx-s2-impact3'],
+      skill: ['tx3-s1-coil', 'tx3-s1-blast', 'tx3-s1-wake', 'tx3-s1-bite', 'tx3-s1-bite2', 'tx3-s1-bite3'],
+      skill2: ['tx-s2-release0', 'tx-s2-release1', 'tx-s2-release2', 'tx3-s2-chain-a', 'tx3-s2-bind-a-back', 'tx3-s2-bind-a-front',
+        'tx3-s2-chain-b', 'tx3-s2-bind-b-back', 'tx3-s2-bind-b-front', 'tx3-s2-snap-a', 'tx3-s2-snap-b', 'tx3-s2-sever'],
       ult: ['tx-ult-charge', 'tx-ult-main', 'tx-ult-blades-rear', 'tx-ult-blades-front',
         'tx-ult-spark0', 'tx-ult-spark1', 'tx-ult-spark2', 'tx-ult-spark3', 'tx-ult-impact', 'tx-ult-shock', 'tx-ult-residual'],
     },
@@ -1000,7 +1001,7 @@ export const SHEETS: Record<string, SheetDef> = {
       },
     },
     fx: {
-      skill: ['kl-s1-impact'], skill2: ['kl-s2-impact1', 'kl-s2-impact2'],
+      skill: ['kl3-s1-sunder'], skill2: ['kl3-s2-cut', 'kl3-s2-cross'],
       ult: ['kl-ult-charge', 'kl-ult-orbit', 'kl-ult-slash1', 'kl-ult-slam', 'kl-ult-xwave', 'kl-ult-impact'],
     },
   },
@@ -1209,7 +1210,7 @@ export const SHEETS: Record<string, SheetDef> = {
     cols: 33, rows: 8, cellW: 260, cellH: 200,
     anchors: { feet: [0, 27.5], bodyCenter: [0, -25], axeContact: [81, 20] },
     attackFx: ['rv-atk-slash', 'rv-atk-hit'],
-    fx: { skill: ['rv-s1-slash', 'rv-s1-hit'], skill2: ['rv-s2-gather-back', 'rv-s2-gather-front', 'rv-s2-ring-back', 'rv-s2-ring-front', 'rv-s2-burst'], ult: ['rv-ult-charge', 'rv-ult-slam', 'rv-ult-impact'] },
+    fx: { skill: ['rv-s1-slash', 'rv-s1-hit'], skill2: ['rv-s2-gather-back', 'rv-s2-gather-front', 'rv-s2-ring-back', 'rv-s2-ring-front', 'rv-s2-burst'], ult: ['rv-ult-charge', 'rv3-ult-axe', 'rv3-ult-crater', 'rv3-ult-quake'] },
     anims: {
       idle: { row: 0, frames: 19, ms: 120 },
       walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
@@ -1719,6 +1720,64 @@ export const FX: Record<string, FxDef> = {
     scale: 0.5128, muzzle: [43.4, -23.5], bakedBloom: true },
   'sy-ult-wake': { file: 'fx-sylas-ult-wake.png', frames: 12, w: 480, h: 80, frameMs: 1000 / 30,
     pivot: [0, 0.5], at: 'target', on: 'impact', span: true, anchor: 'tipUlt', dy: -8, fitCells: 4, attach: false, bakedBloom: true },
+  // Six more skills in the same style (user 2026-12-22 "ทำทั้ง 6 สกิล", tools/sprites/vfx_six.py → vfx_ref_bake.py). The effects they
+  // replace stay defined. Tang Xun S1: wind winds into a fang at the hand → it drills the line → every pierced unit is bitten
+  'tx3-s1-coil': { file: 'fx-tangxun-s1-coil.png', frames: 13, w: 172, h: 129, frameMs: 1000 / 30,
+    pivot: [0.51163, 0.5155], scale: 4 / 9, at: 'self', anchor: 'handS1', attach: true, event: 'ANTICIPATION_PEAK', bakedBloom: true },
+  'tx3-s1-blast': { file: 'fx-tangxun-s1-blast.png', frames: 12, w: 161, h: 110, frameMs: 1000 / 30,
+    pivot: [0.26087, 0.49545], scale: 4 / 9, at: 'self', anchor: 'handS1', aim: true, attach: false, event: 'PROJECTILE_SPAWN', bakedBloom: true },
+  'tx3-s1-drill': { file: 'fx-tangxun-s1-drill.png', frames: 9, w: 528, h: 120, frameMs: 50,
+    scale: 0.5128, at: 'target', angle0: 0, overshoot: 2.2, muzzle: [36.25, -44.75], bakedBloom: true },
+  'tx3-s1-wake': { file: 'fx-tangxun-s1-wake.png', frames: 15, w: 480, h: 104, frameMs: 1000 / 30,
+    pivot: [0, 0.5], at: 'target', on: 'impact', perHit: 1, span: true, dy: -8, fitCells: 4, attach: false, bakedBloom: true, hitIndex: 0, anchor: 'handS1' },
+  'tx3-s1-bite': { file: 'fx-tangxun-s1-bite.png', frames: 18, w: 260, h: 222, frameMs: 1000 / 30,
+    pivot: [0.22692, 0.49324], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, hitIndex: 0, dy: -12, bakedBloom: true },
+  'tx3-s1-bite2': { file: 'fx-tangxun-s1-bite.png', frames: 18, w: 260, h: 222, frameMs: 1000 / 30,
+    pivot: [0.22692, 0.49324], scale: 0.36, at: 'target', orient: 'flip', on: 'impact', perHit: 1, hitIndex: 1, dy: -12, bakedBloom: true },
+  'tx3-s1-bite3': { file: 'fx-tangxun-s1-bite.png', frames: 18, w: 260, h: 222, frameMs: 1000 / 30,
+    pivot: [0.22692, 0.49324], scale: 0.32, at: 'target', orient: 'flip', on: 'impact', perHit: 1, hitIndex: 2, dy: -12, bakedBloom: true },
+  // Tang Xun S2: blades 1 and 2 nail a chain to the target and tie it (each held until throw 3 lands), blade 3 cuts everything
+  'tx3-s2-nail': { file: 'fx-tangxun-s2-nail.png', frames: 9, w: 458, h: 46, frameMs: 50,
+    scale: 0.5128, at: 'target', angle0: 0, muzzle: [63, -45], bakedBloom: true },
+  'tx3-s2-cutter': { file: 'fx-tangxun-s2-cutter.png', frames: 9, w: 362, h: 128, frameMs: 50,
+    scale: 0.5128, at: 'target', angle0: 0, muzzle: [63, -45], bakedBloom: true },
+  'tx3-s2-chain-a': { file: 'fx-tangxun-s2-chain-a.png', frames: 15, w: 480, h: 74, frameMs: 1000 / 30,
+    pivot: [0, 0.5], at: 'target', on: 'impact', perHit: 1, span: true, dy: -8, fitCells: 4, attach: false, bakedBloom: true, hitIndex: 0, anchor: 'handS2' },
+  'tx3-s2-chain-b': { file: 'fx-tangxun-s2-chain-b.png', frames: 8, w: 480, h: 74, frameMs: 1000 / 30,
+    pivot: [0, 0.5], at: 'target', on: 'impact', perHit: 1, span: true, dy: -8, fitCells: 4, attach: false, bakedBloom: true, hitIndex: 1, anchor: 'handS2' },
+  'tx3-s2-snap-a': { file: 'fx-tangxun-s2-snap-a.png', frames: 15, w: 480, h: 118, frameMs: 1000 / 30,
+    pivot: [0, 0.5], at: 'target', on: 'impact', perHit: 1, span: true, dy: -8, fitCells: 4, attach: false, bakedBloom: true, hitIndex: 2, anchor: 'handS2' },
+  'tx3-s2-snap-b': { file: 'fx-tangxun-s2-snap-b.png', frames: 15, w: 480, h: 148, frameMs: 1000 / 30,
+    pivot: [0, 0.5], at: 'target', on: 'impact', perHit: 1, span: true, dy: -8, fitCells: 4, attach: false, bakedBloom: true, hitIndex: 2, anchor: 'handS2' },
+  'tx3-s2-bind-a-back': { file: 'fx-tangxun-s2-bind-a-back.png', frames: 15, w: 181, h: 69, frameMs: 1000 / 30,
+    pivot: [0.49448, 0.41304], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, hitIndex: 0, dy: -8, attach: true, layer: 'under' },
+  'tx3-s2-bind-a-front': { file: 'fx-tangxun-s2-bind-a-front.png', frames: 15, w: 176, h: 78, frameMs: 1000 / 30,
+    pivot: [0.50284, 0.26282], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, hitIndex: 0, dy: -8, attach: true, bakedBloom: true },
+  'tx3-s2-bind-b-back': { file: 'fx-tangxun-s2-bind-b-back.png', frames: 8, w: 176, h: 71, frameMs: 1000 / 30,
+    pivot: [0.50284, 0.82394], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, hitIndex: 1, dy: -8, attach: true, layer: 'under' },
+  'tx3-s2-bind-b-front': { file: 'fx-tangxun-s2-bind-b-front.png', frames: 8, w: 182, h: 79, frameMs: 1000 / 30,
+    pivot: [0.49725, 0.60127], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, hitIndex: 1, dy: -8, attach: true, bakedBloom: true },
+  'tx3-s2-sever': { file: 'fx-tangxun-s2-sever.png', frames: 22, w: 352, h: 257, frameMs: 1000 / 30,
+    pivot: [0.50142, 0.44553], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, hitIndex: 2, dy: -8, bakedBloom: true },
+  // Raven Ult: the shadow axe gathers at the apex and lands on the damage, the floor splits, blood blades and stone fly up
+  'rv3-ult-axe': { file: 'fx-raven-ult-axe.png', frames: 14, w: 497, h: 360, frameMs: 460 / 14,
+    pivot: [0.57143, 1.14583], scale: 4 / 9, at: 'self', dy: 27.5, attach: true, event: 'FINAL_ANTICIPATION', bakedBloom: true },
+  'rv3-ult-crater': { file: 'fx-raven-ult-crater.png', frames: 42, w: 473, h: 202, frameMs: 1000 / 30,
+    pivot: [0.5, 0.49752], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, dy: 27.5, layer: 'under' },
+  'rv3-ult-quake': { file: 'fx-raven-ult-quake.png', frames: 24, w: 417, h: 291, frameMs: 1000 / 30,
+    pivot: [0.506, 0.74914], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, dy: 27.5, bakedBloom: true },
+  // Yue Zheng S2: the flame tiger rides the shield through the dash and bites on the contact
+  'yz3-s2-tiger': { file: 'fx-yuezheng-s2-tiger.png', frames: 21, w: 325, h: 272, frameMs: 1000 / 45,
+    pivot: [0.51538, 0.50919], scale: 4 / 9, at: 'self', on: 'vfx', dx: 65, dy: -35.25, attach: true, bakedBloom: true },
+  'yz3-s2-burst': { file: 'fx-yuezheng-s2-burst.png', frames: 22, w: 366, h: 285, frameMs: 1000 / 30,
+    pivot: [0.35109, 0.78947], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, dy: 27.25, bakedBloom: true },
+  // Kael S1: an armour plate splits along the cut · S2: cut 1 burns on until cut 2 closes the cross, which then bursts
+  'kl3-s1-sunder': { file: 'fx-kael-s1-sunder.png', frames: 24, w: 340, h: 345, frameMs: 1000 / 30,
+    pivot: [0.51471, 0.5], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, dy: -14, bakedBloom: true },
+  'kl3-s2-cut': { file: 'fx-kael-s2-cut.png', frames: 13, w: 245, h: 200, frameMs: 1000 / 30,
+    pivot: [0.52041, 0.5125], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, hitIndex: 0, dy: -14, attach: true, bakedBloom: true },
+  'kl3-s2-cross': { file: 'fx-kael-s2-cross.png', frames: 24, w: 371, h: 345, frameMs: 1000 / 30,
+    pivot: [0.50539, 0.54348], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, hitIndex: 1, dy: -14, attach: true, bakedBloom: true },
   // Nyra (user 2026-12-09, tools/sprites/nyra_vfx.py): the crystal companion + amethyst VFX, drawn at 1.5 × atlas px
   // (scale 4/9, projectiles 0.5128), normal blending with obsidian rims. Crystal layers sit on the crystal (anchor
   // [50, −42.5] — mirrored with her facing).
@@ -2140,7 +2199,7 @@ export const FX: Record<string, FxDef> = {
     particles: [{ name: 'sparks', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], count: 12 }],
   },
   ...Object.fromEntries([0, 1, 2].map(i => [`tx-s2-release${i}`, {
-    file: 'fx-tangxun-release.png', frames: 9, w: 96, h: 96, frameMs: 28, at: 'self', orient: 'flip', event: 'DAMAGE', eventIndex: i,
+    file: 'fx-tangxun-release.png', frames: 9, w: 96, h: 96, frameMs: 28, at: 'self', orient: 'flip', event: 'PROJECTILE_SPAWN', eventIndex: i,
     dx: 63, dy: -52.75, scale: (1.05 + 0.15 * i) / 1.5,
     particles: [{ name: 'sparks', colors: [0xeafff4, 0x8ff0c8, 0x2fbf8a], count: 6 + 3 * i }],
   } satisfies FxDef])),
