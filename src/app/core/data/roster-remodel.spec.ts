@@ -170,10 +170,10 @@ describe('Yue Zheng (3★ Tank, painted motions)', () => {
     expect(ms('ult', 'DAMAGE')).toEqual([1450]);
     expect(ms('ult', 'RECOVERY_START')).toEqual([1850]);
     expect(clipClock(a.ult!).total).toBeCloseTo(2.09, 3);
-    expect(400 + fxDuration('yz-ult-charge')).toBe(1450);
+    expect(400 + fxDuration('yz7-ult-gather-front')).toBeCloseTo(1450, 3);
     expect(animEvents('hero-yuezheng.png', 'ult').some(x => x.event === 'VFX_SPAWN')).toBeFalse();
-    expect(fxFor('hero-yuezheng.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['yz-ult-charge']);
-    expect(fxFor('hero-yuezheng.png', 'ult', { on: 'impact' })).toEqual(['yz-ult-impact', 'yz-ult-wave', 'yz-ult-field-back', 'yz-ult-field-front']);
+    expect(fxFor('hero-yuezheng.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['yz7-ult-gather-back', 'yz7-ult-gather-front']);
+    expect(fxFor('hero-yuezheng.png', 'ult', { on: 'impact' })).toEqual(['yz7-ult-bastion-back', 'yz7-ult-bastion-front', 'yz-ult-field-back', 'yz-ult-field-front']);
     expect(fxDuration('yz-ult-field-back')).toBeGreaterThan(3000);
     expect(HERO_BY_ID['yuezheng']).toEqual(jasmine.objectContaining({ cls: 'tank', star: 3, sprite: 'hero-yuezheng.png' }));
   });
@@ -253,14 +253,14 @@ describe('Mo Ye (3★ Assassin, base sheet)', () => {
     // hidden (≤ 12 %) while travelling, fully back before the lunge
     expect(Math.max(...clip.opacity!.filter(([s]) => s >= 4 && s <= 6.5).map(k => k[1]))).toBeLessThanOrEqual(0.12);
     expect(clip.opacity![clip.opacity!.length - 1]).toEqual([8, 1]);
-    expect(fxFor('hero-moye.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['my-s2-main']);
-    expect(fxFor('hero-moye.png', 'skill2', { on: 'event', event: 'REAPPEAR_START' })).toEqual(['my-s2-reappear']);
-    expect(fxFor('hero-moye.png', 'skill2', { on: 'impact' })).toEqual(['my-s2-impact']);
+    expect(fxFor('hero-moye.png', 'skill2', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['my7-s2-flight']);
+    expect(fxFor('hero-moye.png', 'skill2', { on: 'event', event: 'REAPPEAR_START' })).toEqual(['my7-s2-wings']);
+    expect(fxFor('hero-moye.png', 'skill2', { on: 'impact' })).toEqual(['my7-s2-wound']);
   });
 
   it('keeps blink smoke at the departure point and opens the wings through the finishing hit', () => {
-    for (const key of ['my-s2-main', 'my-ult-trail']) expect(FX[key].attach).toBeFalse();
-    expect(FX['my-s2-reappear'].attach).toBeTrue();
+    for (const key of ['my7-s2-flight', 'my-ult-trail']) expect(FX[key].attach).toBeFalse();
+    expect(FX['my7-s2-wings'].attach).toBeTrue();
     expect(FX['my-ult-aura'].attach).toBeTrue();
     expect(FX['my-ult-aura'].layer).toBe('under');
     const hits = ms('ult', 'DAMAGE');

@@ -1,4 +1,12 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Eight more skill effects with Blender models, round 7 — Claude, 2026-12-22
+
+Branch `wip/claude-vfx-blender-round7`, on top of the unmerged `wip/claude-vfx-blender-round6` (it contains the code drafts of `wip/claude-vfx-drafts-round7`). [Before / after clips, captures and rebuild steps](docs/reviews/vfx-blender-round7/README.md). Pending visual review; not merged.
+
+User: "ทำ Blender ทั้ง 8 สกิลเลย". Mo Ye S2 (glass-winged butterflies, great wings), Vaelric S2 (three cuts, the pane breaks into 67 plates of glass; no raven, no paired side strokes), Draeven S1 (five blood spears, ring of spikes), Garrick S1 (lion shields; their outline as light while he braces) and Ultimate (city wall with gatehouse, stone knights and a ghost garrison), Yue Zheng Ultimate (a guardian general in red scale and gold; no seal, his orbiting armor stays), Lucien S2 (silk veil, rosary, heart in thorns) and Ultimate (six black wings under a thorn halo; the cross on his staff stays). New Blender scenes `b_guard`, `b_city`, `b_swarm`, `b_silk` in `tools/sprites/hd/`; `b_guard.cast()` meshes the sculptures of `colossus.py`. Rebuild: `blend.py` (needs bpy and scikit-image), `bake.py`, `apply.py`, optimizer.
+
+New FX keys `my7-*`, `vn7-*`, `dr7-*`, `gr7-*`, `yz7-*`, `lu7-*`; the old ones stay defined but unbound. Generic addition: a retaliation burst draws its paired depth layer too (`battle.component.ts`). The eight skills now download 20.3 MB instead of 19.1 MB. Typechecks, 1,468 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM. No combat values or timings changed. Not redrawn yet: Tang Xun Ult, Kael Ult, Yue Zheng S1, Lin Xue S1 and Ult, Mirelle Ult, Han Ult, Fei Ult, Mordrienne Ult, Aren Ult, Bai Long Ult, Vaelric Ult, Elira Ult.
+
 ## Code drafts for eight more skill effects, round 7 — Claude, 2026-12-22
 
 Branch `wip/claude-vfx-drafts-round7`, on top of the unmerged `wip/claude-vfx-blender-round6`. [Old / draft clips and wiring patch](docs/reviews/vfx-round7-drafts/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.

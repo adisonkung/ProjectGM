@@ -1801,8 +1801,8 @@ export class BattleComponent implements OnDestroy {
           // Blood Reprisal: the burst (Crimson Spike Eruption) starts on the threshold hit; damage lands at its peak
           const name = retaliateFx(unitOf(e.src).sprite, e.status);
           const p = posOf(e.src);
-          if (name) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, offset: fxOffset(name),
-            under: FX[name].layer === 'under', follow: fxAttached(name) ? e.src : undefined });
+          if (name) for (const layer of fxLayers(name)) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: layer, angle: 0, offset: fxOffset(layer),
+            under: FX[layer].layer === 'under', follow: fxAttached(layer) ? e.src : undefined });
           break;
         }
         case 'retaliate': {

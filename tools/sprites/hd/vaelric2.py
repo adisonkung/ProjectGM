@@ -150,7 +150,7 @@ def cracks_(L, t, hot):
         lines(L, sl, it, GLASS, 1.15)
 
 
-BOX = (400, 320, 200, 206)
+BOX = (480, 372, 240, 214)
 
 
 def shut(t):

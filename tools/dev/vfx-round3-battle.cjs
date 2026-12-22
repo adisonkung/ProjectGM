@@ -1,9 +1,17 @@
-// The Blender effects of 2026-12-22 (round 3, or SET=round4 / round5 / round6) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
-// VFX_URL=http://127.0.0.1:4210 [SET=round4|round5|round6] node tools/dev/vfx-round3-battle.cjs <out dir>
+// The Blender effects of 2026-12-22 (round 3, or SET=round4 / round5 / round6 / round7) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
+// VFX_URL=http://127.0.0.1:4210 [SET=round4|round5|round6|round7] node tools/dev/vfx-round3-battle.cjs <out dir>
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4200';
-const TEAMS = process.env.SET === 'round6' ? {
+const TEAMS = process.env.SET === 'round7' ? {
+  a: { ids: ['draeven', 'moye', 'vaelric', 'sylvara', 'lucien'], want: ['dr7-s1-lead-back', 'dr7-s1-lead-front', 'dr7-s1-debt-back', 'dr7-s1-debt-front', 'dr7-s1-reprisal-back', 'dr7-s1-reprisal-front',
+    'my7-s2-flight', 'my7-s2-wings', 'my7-s2-wound', 'vn7-s2-requiem-back', 'vn7-s2-requiem-front', 'lu7-s2-veil-back', 'lu7-s2-veil-front', 'lu7-s2-thread', 'lu7-s2-heart', 'lu7-ult-wings', 'lu7-ult-dawn', 'lu7-ult-tide', 'lu7-ult-feather'],
+    shot: ['dr7-s1-debt-front', 'dr7-s1-reprisal-front', 'my7-s2-wings', 'vn7-s2-requiem-front', 'lu7-s2-heart', 'lu7-ult-wings', 'lu7-ult-tide'],
+    order: [['draeven', 'skill', 'dr7-s1-reprisal-front'], ['lucien', 'ult', 'lu7-ult-feather'], ['moye', 'skill2', 'my7-s2-wound'], ['vaelric', 'skill2', 'vn7-s2-requiem-front']] },
+  b: { ids: ['garrick', 'yuezheng', 'kael', 'mirelle', 'elira'], want: ['gr7-s1-wall-back', 'gr7-s1-wall-front', 'gr7-s1-guard-back', 'gr7-s1-guard-front', 'gr7-ult-gate-back', 'gr7-ult-gate-front', 'yz7-ult-gather-back', 'yz7-ult-gather-front', 'yz7-ult-bastion-back', 'yz7-ult-bastion-front'],
+    shot: ['gr7-s1-wall-front', 'gr7-s1-guard-front', 'gr7-ult-gate-front', 'yz7-ult-gather-front', 'yz7-ult-bastion-front'],
+    order: [['garrick', 'skill', 'gr7-s1-guard-front'], ['garrick', 'ult', 'gr7-ult-gate-front'], ['yuezheng', 'ult', 'yz7-ult-bastion-front']] },
+} : process.env.SET === 'round6' ? {
   a: { ids: ['draeven', 'bailong', 'mordrienne', 'nyra', 'elira'], want: ['dr6-s2-well-back', 'dr6-s2-well-front', 'dr6-s2-claw', 'dr6-ult-oath-back', 'dr6-ult-oath-front', 'dr6-ult-crown-back', 'dr6-ult-crown-front',
     'mo6-s2-eye', 'mo6-s2-gaze-back', 'mo6-s2-gaze-front', 'ny7-s2-crystals-back', 'ny7-s2-crystals-front', 'el6-s1-wick', 'el6-s1-lantern-back', 'el6-s1-lantern-front', 'el6-s2-wings-back', 'el6-s2-wings-front'],
     shot: ['dr6-s2-claw', 'dr6-ult-crown-front', 'mo6-s2-gaze-front', 'ny7-s2-crystals-front', 'el6-s1-lantern-front', 'el6-s2-wings-front'],

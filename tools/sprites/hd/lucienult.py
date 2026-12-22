@@ -118,7 +118,7 @@ def wings(ts, px=1.25):
 
 def white(L, x, y, ln, an, turn, alpha):
     """one white feather, its middle at (x, y); turn = phase of its roll"""
-    blend.put(L, 'lucien-quill', int(turn / TAU * 12) % 12, x, y, ln / 44, an, alpha, 1.1)
+    blend.put(L, 'lucien-quill', int(turn / TAU * 12) % 12, x, y, ln / 44, an, alpha, 1.35)
 
 
 def dawn(ts, px=2.0):
@@ -128,10 +128,11 @@ def dawn(ts, px=2.0):
         L = HD(300, 280, 150, 226, px)
         e = math.exp(-(t / .06) ** 2)
         c = 1 - smooth(prog(t, .10, .52))
-        w = 11 + 26 * out3(clamp(t / .3))
-        n = sample('ridge', L.X / 90, L.Y / 200 + t * 1.6, 4)
-        col = np.exp(-(L.X / w) ** 2) * sstep(8, -6, L.Y) * np.clip((L.Y + 224) / 130, 0, 1)
-        L.add(heat(col * (.22 + 1.2 * n ** 1.8) * c, DAWN))
+        w = 20 + 26 * out3(clamp(t / .3))                                       # threads of light, thin enough to see him through
+        n = sample('ridge', L.X / 34, L.Y / 900 + t * .5, 4)
+        q = np.abs(L.X) / w
+        col = np.exp(-q ** 4) * (.35 + .65 * np.clip(q, 0, 1)) * np.clip((6 - L.Y) / 60, 0, 1) * np.clip((L.Y + 222) / 170, 0, 1) ** 1.4
+        L.add(heat(col * (.02 + 1.9 * n ** 4) * c, DAWN))
         rays(L, 0, -66, 150, 1.1 * e, t, DAWN, 7, inner=.2)
         flare(L, 0, -66, 170, 1.9 * e, DAWN, (0, math.pi / 2))
         z = clamp(t / .4)
@@ -168,7 +169,7 @@ def wave(ts, px=1.25):
             x, y = math.cos(a) * rr, math.sin(a) * rr * fl - 9 - 7 * math.sin(ph + t * 5) - max(0, t - .42) * 34 * sp
             al = c * clamp(t / .08)
             if al > .03:
-                an = math.atan2(math.sin(a) * fl, math.cos(a)) + .85 + math.radians(tilt) * math.sin(ph + t * 4)
+                an = math.atan2(math.cos(a) * fl, -math.sin(a)) - .42 + .5 * math.sin(ph) + math.radians(tilt) * math.sin(ph + t * 4)   # they are swept round with it
                 white(L, x, y, ln * 1.1, an, ph + t * 5, al)
         yield L
 

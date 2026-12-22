@@ -109,6 +109,72 @@
   ],
   "px": 1.5
  },
+ "draeven-s1-debt-back": {
+  "frames": 36,
+  "w": 181,
+  "h": 151,
+  "frameMs": 38,
+  "pivot": [
+   0.49448,
+   0.78808
+  ],
+  "px": 1.5
+ },
+ "draeven-s1-debt-front": {
+  "frames": 36,
+  "w": 167,
+  "h": 121,
+  "frameMs": 38,
+  "pivot": [
+   0.5,
+   0.75207
+  ],
+  "px": 1.5
+ },
+ "draeven-s1-lead-back": {
+  "frames": 18,
+  "w": 181,
+  "h": 154,
+  "frameMs": 38,
+  "pivot": [
+   0.49448,
+   0.78571
+  ],
+  "px": 1.5
+ },
+ "draeven-s1-lead-front": {
+  "frames": 18,
+  "w": 164,
+  "h": 131,
+  "frameMs": 38,
+  "pivot": [
+   0.52134,
+   0.70992
+  ],
+  "px": 1.5
+ },
+ "draeven-s1-reprisal-back": {
+  "frames": 24,
+  "w": 405,
+  "h": 286,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.68531
+  ],
+  "px": 1.5
+ },
+ "draeven-s1-reprisal-front": {
+  "frames": 24,
+  "w": 382,
+  "h": 207,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50393,
+   0.60386
+  ],
+  "px": 1.5
+ },
  "draeven-s2-claw": {
   "frames": 34,
   "w": 263,
@@ -362,6 +428,50 @@
   ],
   "px": 1.5
  },
+ "garrick-s1-guard-back": {
+  "frames": 36,
+  "w": 192,
+  "h": 241,
+  "frameMs": 40,
+  "pivot": [
+   0.4974,
+   0.9668
+  ],
+  "px": 1.5
+ },
+ "garrick-s1-guard-front": {
+  "frames": 36,
+  "w": 189,
+  "h": 127,
+  "frameMs": 40,
+  "pivot": [
+   0.5,
+   0.70079
+  ],
+  "px": 1.5
+ },
+ "garrick-s1-wall-back": {
+  "frames": 30,
+  "w": 413,
+  "h": 427,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49637,
+   0.86417
+  ],
+  "px": 1.5
+ },
+ "garrick-s1-wall-front": {
+  "frames": 30,
+  "w": 406,
+  "h": 127,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.59843
+  ],
+  "px": 1.5
+ },
  "garrick-s2-hammer": {
   "frames": 11,
   "w": 550,
@@ -383,6 +493,28 @@
    0.56855
   ],
   "px": 1.5
+ },
+ "garrick-ult-gate-back": {
+  "frames": 39,
+  "w": 699,
+  "h": 407,
+  "frameMs": 41.667,
+  "pivot": [
+   0.50536,
+   0.83292
+  ],
+  "px": 1.25
+ },
+ "garrick-ult-gate-front": {
+  "frames": 39,
+  "w": 590,
+  "h": 270,
+  "frameMs": 41.667,
+  "pivot": [
+   0.50042,
+   0.75556
+  ],
+  "px": 1.25
  },
  "han-s1-mountain": {
   "frames": 26,
@@ -548,6 +680,94 @@
    1.71739
   ],
   "px": 1.5
+ },
+ "lucien-s2-heart": {
+  "frames": 29,
+  "w": 211,
+  "h": 286,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49526,
+   0.9021
+  ],
+  "px": 1.5
+ },
+ "lucien-s2-thread": {
+  "frames": 39,
+  "w": 480,
+  "h": 110,
+  "frameMs": 33.333,
+  "pivot": [
+   0,
+   0.5
+  ],
+  "px": 1.5
+ },
+ "lucien-s2-veil-back": {
+  "frames": 43,
+  "w": 241,
+  "h": 272,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50207,
+   0.86765
+  ],
+  "px": 1.5
+ },
+ "lucien-s2-veil-front": {
+  "frames": 43,
+  "w": 222,
+  "h": 235,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.91915
+  ],
+  "px": 1.5
+ },
+ "lucien-ult-dawn": {
+  "frames": 17,
+  "w": 422,
+  "h": 395,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.82532
+  ],
+  "px": 1.5
+ },
+ "lucien-ult-feather": {
+  "frames": 25,
+  "w": 212,
+  "h": 282,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49764,
+   0.85106
+  ],
+  "px": 1.5
+ },
+ "lucien-ult-tide": {
+  "frames": 25,
+  "w": 677,
+  "h": 340,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50369,
+   0.57353
+  ],
+  "px": 1.25
+ },
+ "lucien-ult-wings": {
+  "frames": 64,
+  "w": 554,
+  "h": 408,
+  "frameMs": 40,
+  "pivot": [
+   0.4991,
+   0.79044
+  ],
+  "px": 1.25
  },
  "lysa-s1-laurel-back": {
   "frames": 31,
@@ -832,6 +1052,39 @@
   "pivot": [
    0.46764,
    0.51625
+  ],
+  "px": 1.5
+ },
+ "moye-s2-flight": {
+  "frames": 22,
+  "w": 540,
+  "h": 242,
+  "frameMs": 25,
+  "pivot": [
+   0.11296,
+   0.58264
+  ],
+  "px": 1.5
+ },
+ "moye-s2-wings": {
+  "frames": 30,
+  "w": 515,
+  "h": 400,
+  "frameMs": 25,
+  "pivot": [
+   0.50583,
+   0.6525
+  ],
+  "px": 1.5
+ },
+ "moye-s2-wound": {
+  "frames": 24,
+  "w": 356,
+  "h": 363,
+  "frameMs": 25,
+  "pivot": [
+   0.47753,
+   0.53168
   ],
   "px": 1.5
  },
@@ -1671,6 +1924,28 @@
   ],
   "px": 1.5
  },
+ "vaelric-s2-requiem-back": {
+  "frames": 34,
+  "w": 574,
+  "h": 442,
+  "frameMs": 33.333,
+  "pivot": [
+   0.52265,
+   0.55317
+  ],
+  "px": 1.25
+ },
+ "vaelric-s2-requiem-front": {
+  "frames": 34,
+  "w": 589,
+  "h": 377,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49066,
+   0.47613
+  ],
+  "px": 1.25
+ },
  "yuezheng-s2-burst": {
   "frames": 22,
   "w": 456,
@@ -1692,5 +1967,49 @@
    0.47706
   ],
   "px": 1.5
+ },
+ "yuezheng-ult-bastion-back": {
+  "frames": 34,
+  "w": 542,
+  "h": 401,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.79426
+  ],
+  "px": 1.25
+ },
+ "yuezheng-ult-bastion-front": {
+  "frames": 34,
+  "w": 549,
+  "h": 403,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49909,
+   0.80025
+  ],
+  "px": 1.25
+ },
+ "yuezheng-ult-gather-back": {
+  "frames": 31,
+  "w": 377,
+  "h": 398,
+  "frameMs": 33.871,
+  "pivot": [
+   0.49934,
+   0.87437
+  ],
+  "px": 1.25
+ },
+ "yuezheng-ult-gather-front": {
+  "frames": 31,
+  "w": 347,
+  "h": 286,
+  "frameMs": 33.871,
+  "pivot": [
+   0.48487,
+   0.81469
+  ],
+  "px": 1.25
  }
 }

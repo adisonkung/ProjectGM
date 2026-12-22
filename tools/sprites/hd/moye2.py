@@ -71,7 +71,7 @@ def flight(ts, px=2.0):
 def wings(ts, px=2.0):
     """origin = her body behind the target, t = 0 when she is back; she strikes at .05"""
     for t in ts:
-        L = HD(*WINGS, px)
+        L = HD(350, 284, 175, 174, px)                                        # wider than the render: the last of them fly off
         op = out3(clamp((t + .02) / .09))
         gone = smooth(prog(t, .20, .46))
         g = math.exp(-((t - .06) / .05) ** 2)

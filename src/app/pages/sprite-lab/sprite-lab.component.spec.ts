@@ -260,11 +260,11 @@ describe('Sprite lab Black Saint support effects', () => {
       lab.faceLeft.set(left);
       lab.play('skill2');
       tick(430);
-      const link = lab.fx().find(f => f.name === 'lu-s2-link')!;
+      const link = lab.fx().find(f => f.name === 'lu7-s2-thread')!;
       expect(lab.units()[1].side).toBe('ally');
       expect(link.c).toBe(lab.units()[1].c);
       expect(link.flip).toBeFalse();
-      expect(link.stretch).toBeCloseTo(1.5);
+      expect(link.stretch).toBeCloseTo(3 / 4);                 // drawn for a four-cell span
       expect(Math.abs(link.angle)).toBe(left ? 0 : 180);
       lab.reset();
     }
@@ -276,11 +276,11 @@ describe('Sprite lab Black Saint support effects', () => {
     const lab = fixture.componentInstance;
     lab.play('ult');
     tick(2450);
-    const releases = () => lab.fx().filter(f => f.name === 'lu-ult-ally-release');
+    const releases = () => lab.fx().filter(f => f.name === 'lu7-ult-feather');
     expect(releases().map(f => f.follow)).toEqual([2, 3]);
     expect(releases()[0].delayMs).toBeCloseTo((3 - .54) * 1000 / 5.86);
     expect(releases()[1].delayMs).toBeCloseTo((4 - .54) * 1000 / 5.86);
-    tick(1500);
+    tick(1600);
     expect(releases().map(f => f.follow)).toEqual([3]);
     tick(200);
     expect(lab.fx()).toEqual([]);

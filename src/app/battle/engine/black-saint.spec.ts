@@ -133,18 +133,17 @@ describe('Lucien Valthorne (3★ Healer) — The Black Saint', () => {
     expect(five.hot / zero.hot).toBeCloseTo(2.25, 3); // potency × (1 + 0.25 × 5)
   });
 
-  it('Ult visuals (user 2026-10-28): no Ult_Charge, ash aura from the raise, release peak → ONE team wave from Lucien → BurdenRelease on each ally on arrival', () => {
+  it('Ult visuals (user 2026-10-28): no Ult_Charge, six wings from the raise until he lets go → ONE team wave from Lucien → a feather on each ally on arrival', () => {
     const ult = SHEETS['hero-lucien.png'].fx!.ult as string[];
     expect(ult).not.toContain('lu-ult-charge');
     expect(FX['lu-ult-charge']).toBeUndefined();
-    expect(FX['lu-ult-aura'].event).toBe('CHARGE_START');
-    expect(FX['lu-ult-release'].at).toBe('self');
-    const wave = FX['lu-ult-wave'];
+    expect(FX['lu7-ult-wings'].event).toBe('CHARGE_START');
+    expect(FX['lu7-ult-dawn']).toEqual(jasmine.objectContaining({ at: 'self', on: 'impact' }));
+    const wave = FX['lu7-ult-tide'];
     expect([wave.at, wave.perHit, wave.attach]).toEqual(['self', undefined, false]);
-    // the wave waits for BurdenRelease's peak (frame 10)
-    expect(wave.delayMs).toBe(9 * FX['lu-ult-release'].frameMs);
-    const ally = FX['lu-ult-ally-release'];
-    expect(ally.file).toBe(FX['lu-ult-release'].file);
+    // the wave leaves once the wings have turned to light
+    expect(wave.delayMs).toBe(300);
+    const ally = FX['lu7-ult-feather'];
     expect([ally.at, ally.perHit, ally.exceptPrimary, ally.delayMs]).toEqual(['target', 'all', true, wave.delayMs]);
     expect(ally.arrival!.speed).toBeGreaterThan(0);
   });

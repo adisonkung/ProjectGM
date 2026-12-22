@@ -1,8 +1,6 @@
-"""Three guardians as signed-distance sculptures, ray-marched to normal / material / occlusion maps: a general in Chinese plate behind
-a tiger shield (six heights of the shield), a stone knight on his hammer, a soldier of the wall.
-the maps are made on first use and kept in the cache outside Git; python colossus.py sheet.jpg shows the clay. x right, y away from the eye, z up; 1 unit = 1 atlas px"""
+"""Three guardians as signed-distance sculptures: a general in Chinese plate behind a tiger shield (any height of the shield), a stone
+knight on his hammer, a soldier of the wall. b_guard.cast() turns them into meshes. x right, y away from the eye, z up"""
 import math
-import os
 
 import numba as nb
 import numpy as np
@@ -11,7 +9,7 @@ import tiger
 
 ELL, BOX, CAP, CYL, TOR = range(5)
 GOLD, PLATE, CLOTH, FACE, EYE, PLUME, BEAST, STEEL, LEATHER = range(1, 10)
-LIFTS = (0, .2, .4, .6, .8, 1)
+TAU = 2 * math.pi
 
 
 def rot(yaw=0, pitch=0, roll=0):
@@ -118,42 +116,6 @@ def field(x, y, z, P, S, TP, TT):
     return d, m
 
 
-@nb.njit(parallel=True, fastmath=True, cache=True)
-def march(W, H, sc, ox, oy, R, P, S, TP, TT, near, far, ao_):
-    out = np.zeros((H, W, 8), np.float32)
-    for j in nb.prange(H):
-        for i in range(W):
-            sx, sz = (i + .5 - ox) / sc, -(j + .5 - oy) / sc
-            t = near
-            for _ in range(140):
-                x = R[0, 0] * sx + R[0, 1] * t + R[0, 2] * sz
-                y = R[1, 0] * sx + R[1, 1] * t + R[1, 2] * sz
-                z = R[2, 0] * sx + R[2, 1] * t + R[2, 2] * sz
-                d, m = field(x, y, z, P, S, TP, TT)
-                if d < .04:
-                    e = .12
-                    gx = field(x + e, y, z, P, S, TP, TT)[0] - field(x - e, y, z, P, S, TP, TT)[0]
-                    gy = field(x, y + e, z, P, S, TP, TT)[0] - field(x, y - e, z, P, S, TP, TT)[0]
-                    gz = field(x, y, z + e, P, S, TP, TT)[0] - field(x, y, z - e, P, S, TP, TT)[0]
-                    n = math.sqrt(gx * gx + gy * gy + gz * gz) + 1e-9
-                    gx, gy, gz = gx / n, gy / n, gz / n
-                    ao = 0.0
-                    for k in range(1, 6):
-                        h = ao_ * k
-                        ao += (h - field(x + gx * h, y + gy * h, z + gz * h, P, S, TP, TT)[0]) / 2 ** k / ao_
-                    out[j, i, 0] = R[0, 0] * gx + R[1, 0] * gy + R[2, 0] * gz
-                    out[j, i, 1] = R[0, 1] * gx + R[1, 1] * gy + R[2, 1] * gz
-                    out[j, i, 2] = R[0, 2] * gx + R[1, 2] * gy + R[2, 2] * gz
-                    out[j, i, 3], out[j, i, 4], out[j, i, 5] = x, y, z
-                    out[j, i, 6] = m
-                    out[j, i, 7] = max(0.0, 1 - .42 * ao)
-                    break
-                t += d * .85
-                if t > far:
-                    break
-    return out
-
-
 def general(L):
     """L = how high he holds the shield"""
     c = Clay()
@@ -234,7 +196,7 @@ def knight():
     c.add(BOX, (0, -16, 164), (1.8, 2, 18), GOLD, r=1).add(TOR, (0, -1, 171), (15, 1.8, 1), GOLD)
     c.add(ELL, (6.5, -14.5, 167.6), (4.8, 2.6, 1.3), EYE, mirror=True)
     for i in range(9):                                                        # crown
-        a = TAU_ * i / 9 + TAU_ / 36
+        a = TAU * i / 9 + TAU / 36
         x, y = math.sin(a) * 14.5, -math.cos(a) * 14.5 - 1
         c.limb([(x, y, 183), (x * 1.18, y * 1.18, 194)], (2.6, .7), GOLD, .8)
     c.limb([(27, 0, 142), (38, -6, 116), (9, -27, 104)], (12, 10, 8), STEEL, 2, True)
@@ -259,54 +221,3 @@ def soldier():
     c.limb([(18, 0, 70), (27, -4, 54), (26, -12, 50)], (6, 5, 5), CLOTH, 1)
     c.add(CAP, (27, -13, -4), (27, -13, 132), LEATHER, r=1.9, r2=1.9).limb([(27, -13, 130), (27, -13, 140), (27, -13, 156)], (2.0, 4.6, .5), STEEL)
     return c.arr(), np.array([17, 4, 62, -19, 60, 1.8, 0, 0], np.float64), tiger.build(0)
-
-
-TAU_ = 2 * math.pi
-# name: (width, height, px per unit, origin x, origin y, pitch, builders)
-SHOTS = {
-    'general': (560, 700, 2.0, 280, 600, 7, [lambda q=q: general(q) for q in LIFTS]),
-    'knight': (260, 500, 2.4, 130, 480, 10, [knight]),
-    'soldier': (110, 270, 1.6, 48, 258, 10, [soldier]),
-}
-
-
-def load():
-    f = os.path.join(os.environ.get('HD_CACHE', '/tmp/eldervane-hd'), 'colossus.npz')
-    if not os.path.exists(f) or os.path.getmtime(f) < os.path.getmtime(__file__):
-        os.makedirs(os.path.dirname(f), exist_ok=True)
-        t = f'{f}.{os.getpid()}.npz'
-        np.savez_compressed(t, **main())
-        os.replace(t, f)
-    return np.load(f)
-
-
-def main():
-    a = {}
-    for n, (w, h, sc, ox, oy, pitch, make) in SHOTS.items():
-        R = tiger.view(0, math.radians(pitch))
-        o = []
-        for f in make:
-            P, S, (TP, TT) = f()
-            o.append(march(w, h, sc, ox, oy, R, P, S, TP, TT, -170.0, 170.0, 2.2))
-        a[n] = np.stack(o).astype(np.float16)
-    return a
-
-
-if __name__ == '__main__':
-    import sys
-    import time
-    t = time.time()
-    a = main()
-    print({k: v.shape for k, v in a.items()}, round(time.time() - t, 1), 's')
-    if len(sys.argv) > 1:
-        from PIL import Image
-        r = []
-        for b in (a['general'][0], a['general'][5], a['knight'][0], a['soldier'][0]):
-            b = b.astype(np.float32)
-            l = np.array([-.5, -.6, .65]) / np.linalg.norm([.5, .6, .65])
-            s = (np.clip((b[..., :3] * l).sum(-1), 0, 1) * .8 + .2) * (.3 + .7 * b[..., 7])
-            tint = np.array([[.2, .3, .2], [1, .75, .3], [.75, .12, .08], [.25, .1, .12], [.35, .33, .36], [1, 1, .6], [.9, .1, .1], [1, .8, .35], [.6, .65, .75], [.4, .25, .2]])[np.round(b[..., 6]).astype(int)]
-            q = (s[..., None] * tint * 255).clip(0, 255).astype(np.uint8)
-            q[b[..., 6] == 0] = (60, 90, 60)
-            r.append(np.pad(q, ((700 - q.shape[0], 0), (0, 6), (0, 0))))
-        Image.fromarray(np.hstack(r)).save(sys.argv[1])

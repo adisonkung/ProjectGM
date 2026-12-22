@@ -2,7 +2,7 @@ import { ENEMIES } from '../../core/data/enemies';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import { CLASS_KITS, kitInterrupts, kitOf } from '../../core/data/hero-skills';
 import { HERO_ART } from '../../core/data/hero-art';
-import { animEvents, FX, SHEETS } from '../../core/data/sprites';
+import { animEvents, FX, fxLayers, SHEETS } from '../../core/data/sprites';
 import { OwnedHero } from '../../core/models/hero';
 import { EnemyPlacement, StageDef } from '../../core/models/stage';
 import { UnitSpec } from '../../core/models/unit';
@@ -62,10 +62,14 @@ describe('Draeven (3★ Tank / Fighter label → Tank class, Phase A)', () => {
     }
     expect(SHEETS['hero-draeven.png'].statusFx!['sovereign_dominion'].loop).toBe('dr-ult-dominion');
     // S1: the taunt loop runs from the cast start — one cycle as a cast FX ends exactly at the taunt (status applied)
-    const lead = FX['dr-s1-loop-lead'];
+    const lead = FX['dr7-s1-lead-front'];
     expect(lead.on).toBe('cast');
     expect(lead.frames * lead.frameMs / 1000).toBeCloseTo(at('skill', 'SKILL_ACTIVATE')[0], 3);
-    expect(FX['dr-s1-loop'].frameMs).toBe(lead.frameMs);
+    expect(FX['dr7-s1-debt-front'].frameMs).toBeCloseTo(lead.frameMs, 6);
+    // both depth layers of the loop and of the counter come with their pair
+    expect(SHEETS['hero-draeven.png'].statusFx!['blood_debt'].loop).toBe('dr7-s1-debt-front');
+    expect(fxLayers('dr7-s1-debt-front')).toEqual(['dr7-s1-debt-back', 'dr7-s1-debt-front']);
+    expect(fxLayers(SHEETS['hero-draeven.png'].retaliateFx!['blood_debt'])).toEqual(['dr7-s1-reprisal-back', 'dr7-s1-reprisal-front']);
     expect(at('ult', 'STRIKE_START')[0] - at('ult', 'CHARGE_START')[0]).toBeCloseTo(0.35, 3);
   });
 

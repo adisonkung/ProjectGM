@@ -36,10 +36,13 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
     expect(Math.abs(at('STRIKE_START') - 18 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('DAMAGE') - 30 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('VFX_SPAWN') - 20 / 60)).toBeLessThan(0.01);
-    expect(fxFor('hero-garrick.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['gr-s1-main']);
-    expect(FX['gr-s1-main'].layer).toBe('under');
+    // the lion shields fall behind him and hit the ground (0.167 s in) as the skill takes effect
+    expect(fxFor('hero-garrick.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['gr7-s1-wall-back', 'gr7-s1-wall-front']);
+    expect(FX['gr7-s1-wall-back'].layer).toBe('under');
+    expect(at('VFX_SPAWN') + 0.167).toBeCloseTo(at('DAMAGE'), 2);
     expect(fxFor('hero-garrick.png', 'skill', { on: 'impact', hit: 0 })).toEqual([]);
-    expect(SHEETS['hero-garrick.png'].statusFx?.['brace_counter'].loop).toBe('gr-s1-aura');
+    expect(SHEETS['hero-garrick.png'].statusFx?.['brace_counter'].loop).toBe('gr7-s1-guard-front');
+    expect(FX['gr7-s1-guard-front'].pair).toBe('gr7-s1-guard-back');
   });
 
   it('S2 Hammerfall sync sheet: 1.02 s painted clip, release F24, damage + break + knockback + impact F31, recovery F37', () => {
@@ -69,8 +72,9 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
     expect(Math.abs(at('CHARGE_PEAK') - 36 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('DAMAGE') - 48 / 60)).toBeLessThan(0.01);
     expect(Math.abs(at('RECOVERY_START') - 78 / 60)).toBeLessThan(0.01);
-    expect(fxFor('hero-garrick.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['gr-ult-main']);
-    expect(fxFor('hero-garrick.png', 'ult', { on: 'impact', hit: 0 })).toEqual(['gr-ult-wave']);
+    // the city rises from the charge; its portcullis is down (0.50 s in) as the skill takes effect
+    expect(fxFor('hero-garrick.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['gr7-ult-gate-back', 'gr7-ult-gate-front']);
+    expect(at('CHARGE_START') + 0.5).toBeCloseTo(at('DAMAGE'), 2);
     const statusFx = SHEETS['hero-garrick.png'].statusFx!;
     expect(statusFx['gate_stance'].loop).toBe('gr-ult-aura');
     expect(statusFx['gate_ward'].loop).toBe('gr-ult-ward');
@@ -82,7 +86,8 @@ describe('Garrick (3★ Tank, base sheet + kit)', () => {
       expect(FX[key].attach).toBeTrue();
       expect(FX[key].frames * FX[key].frameMs).toBe(1440);
     }
-    expect(FX['gr-ult-main'].layer).toBe('under');
+    expect(FX['gr7-ult-gate-back'].layer).toBe('under');
+    for (const key of ['gr7-ult-gate-back', 'gr7-ult-gate-front']) expect(FX[key].attach).toBeFalse();
   });
 
   it('Brace for Impact / Hammerfall / Hold the Gate keep the Tank class ids + cooldowns', () => {

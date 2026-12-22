@@ -209,7 +209,7 @@ describe('Hearthlight Sanctuary isolated engine review', () => {
 
 
 describe('Hollow Requiem actual-engine sync', () => {
-  it('has three exact contacts and third-only Curse, with one shared area layer per hit', () => {
+  it('has three exact contacts and third-only Curse, with one shared area effect over all of them', () => {
     const targets = [0,1,2].flatMap(r => [6,7].map(c => ({ id: 2 + r*2 + c-6, pos: { r,c } })));
     const review = skillReview('vaelric', 'skill2', { r:1,c:5 }, targets);
     const contacts = review.samples.filter(s => s.events.some(e => e.type === 'damage'));
@@ -218,18 +218,19 @@ describe('Hollow Requiem actual-engine sync', () => {
     expect(contacts.slice(0,2).some(s => s.events.some(e => e.type === 'buff'))).toBeFalse();
     expect(contacts[2].events.filter(e => e.type === 'buff' && e.buff === 'curse_mark').length).toBe(6);
     expect(review.samples.every(s => s.positions[1].c === 5 && s.positions[1].r === 1)).toBeTrue();
-    for (let hit=0;hit<3;hit++) {
-      const names = fxFor('hero-vaelric.png','skill2',{on:'impact',hit});
-      expect(names).toEqual([`vn-s2-impact-${hit+1}`]);
-      expect(FX[names[0]].frames).toBe(16); expect(FX[names[0]].frameMs).toBe(25);
-      expect(FX[names[0]].at).toBe('self'); expect(FX[names[0]].attach).toBeFalse();
-      expect(FX[names[0]].perHit).toBeUndefined();
-      expect(FX[names[0]].groundArea).toBe('FRONT_RECT_2X3');
+    // one piece of glass for all three: the strip starts on the first hit and breaks 0.5 s in, on the third
+    expect(fxFor('hero-vaelric.png','skill2',{on:'impact',hit:0})).toEqual(['vn7-s2-requiem-back','vn7-s2-requiem-front']);
+    for (const hit of [1,2]) expect(fxFor('hero-vaelric.png','skill2',{on:'impact',hit})).toEqual([]);
+    for (const name of ['vn7-s2-requiem-back','vn7-s2-requiem-front']) {
+      expect(FX[name].frames*FX[name].frameMs).toBeGreaterThan(1100);
+      expect(FX[name].at).toBe('self'); expect(FX[name].attach).toBeFalse();
+      expect(FX[name].perHit).toBeUndefined();
+      expect(FX[name].groundArea).toBe('FRONT_RECT_2X3');
     }
   });
 
   it('centres the shared layer on the locked forward rectangle, regardless of target/occupant movement', () => {
-    const d = FX['vn-s2-impact-1'];
+    const d = FX['vn7-s2-requiem-front'];
     expect(groundFxCell(d, {r:1,c:5}, {r:0,c:4}, false)).toEqual({r:1,c:6.5});
     expect(groundFxCell(d, {r:1,c:8}, {r:2,c:9}, true)).toEqual({r:1,c:6.5});
     // Edge rectangles clip at the board, never shift toward a recipient or back onto the caster.

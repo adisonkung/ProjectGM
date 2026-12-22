@@ -83,21 +83,21 @@ def gate(ts, px=1.25):
         for x, b, v, lf, sd in dust:                                          # dust along the foot of the walls
             k = (t - b) / lf
             if 0 < k < 1:
-                n = sample('cloud', L.X / 60 + sd, L.Y / 40 + sd * .3 + t * .4, 4)
-                m = np.exp(-(((L.X - x) / (14 + 22 * k)) ** 2 + ((L.Y - BASE - 8 + v * .34 * k) / (7 + 11 * k)) ** 2)) * np.clip(n * 1.8 - .4, 0, 1)
-                L.cover(m * .55 * (1 - k) ** 1.2, np.array([.30, .34, .42]) * .55, 1)
+                n = sample('cloud', B.X / 60 + sd, B.Y / 40 + sd * .3 + t * .4, 4)
+                m = np.exp(-(((B.X - x) / (14 + 22 * k)) ** 2 + ((B.Y - BASE - 8 + v * .34 * k) / (7 + 11 * k)) ** 2)) * np.clip(n * 1.8 - .4, 0, 1)
+                B.cover(m * .55 * (1 - k) ** 1.2, np.array([.30, .34, .42]) * .55, 1)
         z = clamp(q / .46)
         if z > 0:
             shock(B, 0, 0, 40 + 196 * out3(z), 22 * (1 - z) + 2, 1.9 * (1 - z) ** 1.2, t, COLD, .30, 3)
             shock(L, 0, 8, 20 + 110 * out3(z), 11 * (1 - z) + 2, .8 * (1 - z) ** 1.6, t, COLD, .34, 7)
-        rocks(L, db.at(t, 0, BASE + 6, 18, (.55, .85), .25 * hit), .34, AZURE * .7, (0, -20, 40), ICE * .4, STONE * .6)
+        rocks(B, db.at(t, 0, BASE + 6, 18, (.55, .85), .25 * hit), .34, AZURE * .7, (0, -20, 40), ICE * .4, STONE * .6)
         if q > 0:
             rocks(L, d2.at(t, 0, -4, 14, (1.0, 1.3), .3 * hit), .34, AZURE * .8, (0, -10, 30), ICE * .5, STONE * .5)
-        flare(L, 0, -10, 230, 1.6 * hit, COLD, (0, math.pi / 2))
+        flare(L, 0, -10, 200, 1.6 * hit, COLD, (0, math.pi / 2))
         for x, y, v, b, lf, s in mot:
             k = (t - b) / lf
             if 0 < k < 1:
-                L.add(heat(np.exp(-(((L.X - x) ** 2 + (L.Y - y + v * k) ** 2) / s ** 2)) * 1.5 * math.sin(math.pi * k), COLD))
+                B.add(heat(np.exp(-(((B.X - x) ** 2 + (B.Y - y + v * k) ** 2) / s ** 2)) * 1.5 * math.sin(math.pi * k), COLD))
         sparks(L, sp.at(t, 0, -4, 30), COLD, 2.0)
         yield B, L
 

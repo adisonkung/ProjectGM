@@ -163,7 +163,7 @@ def heart(ts, px=2.0):
             if gone > 0:
                 n = sample('fine', L.X / 60, L.Y / 60, 2)
                 keep = sstep(gone * 1.2 - .1, gone * 1.2 + .06, n)
-            blend.lay(L, 'lucien-heart', max(t, 0), min(1, a * 1.3), .95 + .25 * beat, mask=keep, deep=.05)
+            blend.lay(L, 'lucien-heart', max(t, 0), min(1, a * 1.3), np.float32((1.0, .52, .60)) * (.95 + .25 * beat), mask=keep, deep=.14)
             if gone > 0:
                 L.add(heat(np.exp(-((keep - .45) / .25) ** 2) * 1.0 * (1 - gone) * (L.a > .05), GRACE))
             L.add(heat(np.exp(-(((L.X - cx) / 9) ** 2 + ((L.Y - cy - 1) / 11) ** 2)) * (.04 + .22 * beat) * (1 - gone), GRACE))
