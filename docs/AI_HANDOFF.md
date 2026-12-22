@@ -7,12 +7,6 @@ User: "ทำ Blender ทั้ง 8 สกิลเลย". Mo Ye S2 (glass-win
 
 New FX keys `my7-*`, `vn7-*`, `dr7-*`, `gr7-*`, `yz7-*`, `lu7-*`; the old ones stay defined but unbound. Generic addition: a retaliation burst draws its paired depth layer too (`battle.component.ts`). The eight skills now download 20.3 MB instead of 19.1 MB. Typechecks, 1,468 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM. No combat values or timings changed. Not redrawn yet: Tang Xun Ult, Kael Ult, Yue Zheng S1, Lin Xue S1 and Ult, Mirelle Ult, Han Ult, Fei Ult, Mordrienne Ult, Aren Ult, Bai Long Ult, Vaelric Ult, Elira Ult.
 
-## Code drafts for eight more skill effects, round 7 — Claude, 2026-12-22
-
-Branch `wip/claude-vfx-drafts-round7`, on top of the unmerged `wip/claude-vfx-blender-round6`. [Old / draft clips and wiring patch](reviews/vfx-round7-drafts/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.
-
-User: "มีตัวไหนปรับได้อีกไหม ... วาดด้วยโค๊ดก่อน ถ้า ok ค่อยใช้ blender". Mo Ye S2 (butterflies, wings), Vaelric S2 (three cuts tear the air open and it breaks like glass), Draeven S1 (five blood spears, ring of spikes), Garrick S1 (lion shields) and Ultimate (city wall with stone knights and a ghost garrison), Yue Zheng Ultimate (a guardian general as tall as a tower; his orbiting armor stays), Lucien S2 (veil, thread, heart in thorns) and Ultimate (six black wings that turn to light). New modules in `tools/sprites/hd/`: `moye2`, `vaelric2`, `draeven1`, `garrick1`, `garrickult`, `yuezhengult`, `lucien2`, `lucienult`; `sketch.py` gained stone solids, butterflies and lit statues, `colossus.py` sculpts the figures. Vaelric S2 and the Ultimates of Garrick and Yue Zheng are second drafts after the user's notes: no pipe organ, no seal. Not redrawn yet: Tang Xun Ult, Kael Ult, Yue Zheng S1, Lin Xue S1 and Ult, Mirelle Ult, Han Ult, Fei Ult, Mordrienne Ult, Aren Ult, Bai Long Ult, Vaelric Ult, Elira Ult.
-
 ## Eight more skill effects with Blender models, round 6 — Claude, 2026-12-22
 
 Branch `wip/claude-vfx-blender-round6`, on top of the unmerged `wip/claude-vfx-blender-round5` (it contains the code drafts of `wip/claude-vfx-drafts-round6`). [Before / after clips, captures and rebuild steps](reviews/vfx-blender-round6/README.md). Pending visual review; not merged.
