@@ -1,4 +1,10 @@
 # Current Development State
+## Inventory positioning · Codex · 2026-12-22
+
+Local branch `fix/bag-viewport` includes the local summon archive changes. The last confirmed shared base on `origin/master` is `3812871077ceb462b58e75b4ac9dcccd561585ea`. [Desktop comparison with offsets for 14 routes](reviews/bag-viewport.html). Visual review pending. No merge or deployment.
+
+`HomeBagComponent` opens a native modal so the viewport positions the panel independently of the invoking toolbar. The inventory panel has its own class to avoid Armory's height limit. Home, Island and Account retain their scene zoom. Inventory, equipment rules and saves are unchanged.
+
 ## Summon pages and guide · Codex · 2026-12-22
 
 Branch `feature/summon-archive` starts from confirmed `origin/master` at `3812871077ceb462b58e75b4ac9dcccd561585ea`. [Desktop comparison and icon originals](reviews/summon-archive/index.html) includes the first book layout and its reframed replacement. Visual approval is pending. No merge or deployment.

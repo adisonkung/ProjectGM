@@ -1,5 +1,4 @@
-import { A11yModule } from '@angular/cdk/a11y';
-import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { DEV_FLAGS } from '../../core/data/dev-flags';
 import { BAG_TABS, BagCategory, BagSlot, bagSlots, seedBag } from '../../core/rules/bag';
@@ -12,12 +11,14 @@ import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 /** Home bag (user 2026-11-24): tabs อุปกรณ์ / วัตถุดิบ / อัญเชิญ, 999 per slot, tap → detail with Use / Sell. */
 @Component({
   selector: 'app-home-bag',
-  imports: [A11yModule, HomeGlyphComponent, EquipmentArtComponent, DungeonRewardIconComponent],
+  imports: [HomeGlyphComponent, EquipmentArtComponent, DungeonRewardIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-bag.component.html',
   styleUrl: './home-bag.component.scss',
 })
-export class HomeBagComponent {
+export class HomeBagComponent implements AfterViewInit {
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
   private readonly save = inject(SaveService);
   private readonly gear = inject(EquipmentService);
   private readonly router = inject(Router);
@@ -40,6 +41,17 @@ export class HomeBagComponent {
     return list.find(s => s.key === this.selectedKey()) ?? list[0] ?? null;
   });
   readonly message = signal<string | null>(null);
+
+  ngAfterViewInit(): void {
+    // Use the browser top layer even inside a scaled scene or a positioned toolbar.
+    this.dialog().nativeElement.showModal();
+  }
+
+  close(): void {
+    // Restore focus to the opener before the parent removes the dialog.
+    this.dialog().nativeElement.close();
+    this.closed.emit();
+  }
 
   pickTab(t: BagCategory): void { this.tab.set(t); this.selectedKey.set(null); this.message.set(null); }
   pick(s: BagSlot): void { this.selectedKey.set(s.key); this.message.set(null); }
@@ -64,7 +76,7 @@ export class HomeBagComponent {
       const uid = memoryHero ?? st.team[0]?.uid ?? st.heroes[0]?.uid;
       url = uid === undefined ? '/heroes' : `/heroes/${uid}?tab=${s.use.heroTab}`;
     }
-    this.closed.emit();
+    this.close();
     void this.router.navigateByUrl(url);
   }
 

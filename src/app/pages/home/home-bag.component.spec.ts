@@ -23,6 +23,18 @@ describe('HomeBagComponent', () => {
     return { f, c: f.componentInstance, el: f.nativeElement as HTMLElement, save: TestBed.inject(SaveService) };
   }
 
+  it('centers the bag in the viewport inside a transformed header', () => {
+    const { el } = make();
+    el.style.cssText = 'display:block;position:absolute;top:0;height:60px;transform:scale(.8)';
+    const dialog = el.querySelector('dialog')!;
+    expect(dialog.matches(':modal')).toBeTrue();
+    // Measure the resting position after the shared dialog entrance transition.
+    for (const animation of dialog.getAnimations()) animation.finish();
+    const rect = el.querySelector('.inventory-window')!.getBoundingClientRect();
+    expect(Math.abs(rect.top + rect.bottom - window.innerHeight)).toBeLessThan(2);
+    expect(Math.abs(rect.left + rect.right - window.innerWidth)).toBeLessThan(2);
+  });
+
   it('dev seed fills all three tabs; every item id appears exactly once', () => {
     const { f, c, el, save } = make();
     save.update(s => ({ ...s, inventory: {}, equipment: [] }));
