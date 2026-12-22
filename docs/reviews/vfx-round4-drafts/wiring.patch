@@ -1,0 +1,179 @@
+diff --git a/src/app/core/data/sprites.ts b/src/app/core/data/sprites.ts
+index 569fa1db..a143c621 100644
+--- a/src/app/core/data/sprites.ts
++++ b/src/app/core/data/sprites.ts
+@@ -381,15 +381,15 @@ export const SHEETS: Record<string, SheetDef> = {
+   'hero-sylas.png': {
+     cols: 23, rows: 8, cellW: 260, cellH: 170,
+     anchors: { feet: [0, 27.25], bodyCenter: [0, -21.5], tipS1: [54, -50.9], tipS2: [53.1, -43.6], tipUlt: [43.4, -31.5] },
+-    projectile: { attack: 'sy-bolt', skill: 'sy-s1-bolt', skill2: ['sy4-s2-bolt', 'sy4-s2-bolt', 'sy4-s2-final'], ult: 'sy-ult-lance' },
++    projectile: { attack: 'sy-bolt', skill: 'sy5-s1-moonbolt', skill2: ['sy4-s2-bolt', 'sy4-s2-bolt', 'sy4-s2-final'], ult: 'sy-ult-lance' },
+     fx: {
+-      skill: 'sy-s1-charge',
++      skill: ['sy5-s1-eclipse', 'sy5-s1-brand'],
+       skill2: ['sy4-s2-muzzle1', 'sy4-s2-muzzle2', 'sy4-s2-muzzle3', 'sy4-s2-pin-a', 'sy4-s2-pin-b', 'sy4-s2-burst', 'sy-s2-burst'],
+       ult: ['sy-ult-lock', 'sy-ult-aura', 'sy-ult-rings-back', 'sy-ult-rings-front', 'sy-ult-break-back', 'sy-ult-break-front', 'sy-ult-wake',
+         'sy-ult-impact', 'sy-ult-flash', 'sy-ult-marked'],
+     },
+     // Dusk Mark: appears on the hit, lives exactly as long as the status
+-    statusFx: { dusk_mark: { start: 'sy-s1-mark-in', loop: 'sy-s1-mark' } },
++    statusFx: { dusk_mark: { start: 'sy5-s1-mark-in', loop: 'sy5-s1-mark' } },
+     anims: {
+       // idle: every 3rd of the 55-frame breathing loop · run: one 16-frame cycle, every 2nd
+       idle: { row: 0, frames: 18, ms: 125 }, walk: { row: 1, frames: 8, ms: 85, pace: runPace(8, 85) },
+@@ -434,13 +434,13 @@ export const SHEETS: Record<string, SheetDef> = {
+   'hero-mordrienne.png': {
+     cols: 31, rows: 8, cellW: 260, cellH: 170,
+     anchors: { feet: [0, 27.25], bodyCenter: [0, -22] },
+-    projectile: { attack: 'mo-hex-bolt', skill: 'mo-s1-bolt' },
+-    fx: { skill: 'mo-s1-charge', skill2: ['mo-s2-spawn', 'mo-s2-loop', 'mo-s2-burst', 'mo-s2-tip1', 'mo-s2-tip2'],
++    projectile: { attack: 'mo-hex-bolt', skill: 'mo5-s1-skull' },
++    fx: { skill: ['mo5-s1-gather', 'mo5-s1-brand'], skill2: ['mo-s2-spawn', 'mo-s2-loop', 'mo-s2-burst', 'mo-s2-tip1', 'mo-s2-tip2'],
+       ult: ['mo-ult-aura', 'mo-ult-circle', 'mo-ult-charge', 'mo-ult-burst'] },
+     // House of Ashes field: the loop + end fade are owned by the engine FIELD (start = activation peak, 6 s)
+     fieldFx: { loop: 'mo-ult-field', end: 'mo-ult-field-end' },
+     // Hex Mark: appears on the hit and lives exactly as long as the status
+-    statusFx: { hex_mark: { start: 'mo-s1-mark-in', loop: 'mo-s1-mark' } },
++    statusFx: { hex_mark: { start: 'mo5-s1-mark-in', loop: 'mo5-s1-mark' } },
+     anims: {
+       // idle (user 2026-10-27): the new wand-forward sheet, 18 frames (every 2nd of 36) — one loop 2.16 s
+       idle: { row: 0, frames: 18, ms: 120 }, walk: { row: 1, frames: 8, ms: 85, pace: runPace(8, 85) },
+@@ -671,8 +671,8 @@ export const SHEETS: Record<string, SheetDef> = {
+         steps: [80, 41, 42, 41, 41, 42, 41, 41, 42, 41, 41, 42, 41, 41, 42, 41, 17, 16, 17, 17, 16, 17, 50, 50, 50, 50, 50, 50, 50, 50, 40, 40, 40, 40, 40],
+         events: { CAST_START: 0, CHARGE_START: 1.0, PROJECTILE_SPAWN: 16.0, SKILL_ACTIVATE: 30.0, DAMAGE: 30.0, RECOVERY_START: 30.0 } },
+     },
+-    projectile: { attack: 'sw-basic-arrow', skill: 'sw-s1-projectile', skill2: 'sw-s2-projectile' },
+-    fx: { skill: ['sy2-s1-charge', 'sw-s1-impact'], skill2: ['sy2-s2-aura', 'sy2-s2-release', 'sy3-s2-whip'],
++    projectile: { attack: 'sw-basic-arrow', skill: 'sw5-s1-thorn', skill2: 'sw-s2-projectile' },
++    fx: { skill: ['sw5-s1-nock', 'sw5-s1-tree'], skill2: ['sy2-s2-aura', 'sy2-s2-release', 'sy3-s2-whip'],
+       ult: ['sw-ult-charge', 'sw-ult-ascent'] },
+     fieldFx: { start: 'sw-ult-field-start', loop: 'sw-ult-field-loop', residual: 'sw-ult-residual',
+       wave: { rain: 'sw-ult-rain', impact: 'sw-ult-impact', leadMs: 0, impactCells: true, loop: true, impactPerPulse: 2 } },
+@@ -1062,10 +1062,10 @@ export const SHEETS: Record<string, SheetDef> = {
+     cols: 25, rows: 14, cellW: 240, cellH: 200,
+     anchors: { feet: [0, 27.5], bodyCenter: [0, -20] },
+     // S1 / S2 VFX (user 2026-12-05, tools/sprites/aren_vfx.py): gold halo + hit burst · activation pillar + aura loop
+-    fx: { skill: ['ar-s1-glow', 'ar-s1-hit'], skill2: 'ar-s2-burst',
++    fx: { skill: ['ar-s1-glow', 'ar-s1-hit'], skill2: ['ar5-s2-swords', 'ar5-s2-flash'],
+       // Ult (user 2026-12-05): charge circle + peak burst · gold flare on Aren + hit on the target per strike · finisher column · return
+       ult: ['ar-ult-charge', 'ar-ult-peak', 'ar-ult-flare', 'ar-ult-hit', 'ar-ult-final', 'ar-ult-return', 'ar-ult-vanish', 'ar-ult-arrive'] },
+-    statusFx: { battle_spirit: { loop: 'ar-s2-aura' } },
++    statusFx: { battle_spirit: { loop: 'ar5-s2-embers' } },
+     anims: {
+       idle: { row: 0, frames: 19, ms: 110 },
+       walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+@@ -1111,9 +1111,9 @@ export const SHEETS: Record<string, SheetDef> = {
+     anchors: { feet: [0, 27.5], bodyCenter: [0, -25] },
+     projectile: { attack: 'ly-bolt' },
+     attackFx: ['ly-atk-flare'],
+-    fx: { skill: ['ly-s1-cast', 'ly-s1-heal'], skill2: ['ly-s2-cast', 'ly-s2-crest'],
++    fx: { skill: ['ly-s1-cast', 'ly-s1-heal'], skill2: ['ly5-s2-spark', 'ly5-s2-rose-back', 'ly5-s2-rose-front'],
+       ult: ['ly4-ult-prayer', 'ly-ult-flash', 'ly4-ult-revive-back', 'ly4-ult-revive-front'] },
+-    statusFx: { guard_blessing: { loop: 'ly-s2-aura' } },
++    statusFx: { guard_blessing: { loop: 'ly5-s2-halo' } },
+     // Emergency Self-Revival (user 2026-12-06): no recovery pose — a light burst covers her at once and she is back
+     selfReviveFx: ['ly-revive-cover', 'ly-ult-circle'],
+     anims: {
+@@ -1139,8 +1139,8 @@ export const SHEETS: Record<string, SheetDef> = {
+     // (tools/sprites/fei_vfx.py, ivory / jade / pale gold). Bow tip: standing draw +30, −59 · kneeling +28, −45 atlas px.
+     cols: 43, rows: 8, cellW: 220, cellH: 190,
+     anchors: { feet: [0, 27.5], bodyCenter: [0, -25], bowTip: [36, -46.25], bowTipKneel: [35, -28.75] },
+-    projectile: { attack: 'fe-arrow', skill: 'fe-s1-arrow', skill2: 'fe4-s2-shot', ult: ['fe-ult-arrow-a', 'fe-ult-arrow-b', 'fe-ult-arrow-c', 'fe-ult-arrow-d', 'fe-ult-arrow-e'] },
+-    fx: { skill: ['fe-s1-hit'], skill2: ['fe4-s2-draw', 'fe4-s2-wake', 'fe4-s2-pierce'], ult: ['fe-ult-aura-rise-back', 'fe-ult-aura-rise-front', 'fe-ult-charge-back', 'fe-ult-charge', 'fe-ult-tip-charge', 'fe-ult-flash', 'fe-ult-hit'] },
++    projectile: { attack: 'fe-arrow', skill: 'fe5-s1-swallow', skill2: 'fe4-s2-shot', ult: ['fe-ult-arrow-a', 'fe-ult-arrow-b', 'fe-ult-arrow-c', 'fe-ult-arrow-d', 'fe-ult-arrow-e'] },
++    fx: { skill: ['fe5-s1-loose', 'fe5-s1-plume'], skill2: ['fe4-s2-draw', 'fe4-s2-wake', 'fe4-s2-pierce'], ult: ['fe-ult-aura-rise-back', 'fe-ult-aura-rise-front', 'fe-ult-charge-back', 'fe-ult-charge', 'fe-ult-tip-charge', 'fe-ult-flash', 'fe-ult-hit'] },
+     anims: {
+       idle: { row: 0, frames: 18, ms: 120 },
+       walk: { row: 1, frames: 16, ms: 50, pace: runPace(16, 50) },
+@@ -1151,7 +1151,7 @@ export const SHEETS: Record<string, SheetDef> = {
+       die: { row: 4, frames: 19, ms: 65 },
+       // S1 Swift Volley: the same draw / release three times, fast — shots 0.20 / 0.44 / 0.68 s, each arrow at its own
+       // random enemy · 0.92 s
+-      skill: { row: 5, frames: 23, ms: 40, events: { CAST_START: 0, DAMAGE: [5, 11, 17], RECOVERY_START: 19 },
++      skill: { row: 5, frames: 23, ms: 40, events: { CAST_START: 0, PROJECTILE_SPAWN: [5, 11, 17], DAMAGE: [5, 11, 17], RECOVERY_START: 19 },
+         impact: { hitStopMs: 0, shakePx: 1, shakeMs: 60 } },
+       // S2 Piercing Shot: deep draw → concentration hold (charge at the arrowhead) → release 0.66 s → recoil → lower · 1.24 s
+       skill2: { row: 6, frames: 19, ms: 60, seq: Array.from({ length: 19 }, (_, i) => i),
+@@ -1175,7 +1175,7 @@ export const SHEETS: Record<string, SheetDef> = {
+     cols: 29, rows: 8, cellW: 260, cellH: 200,
+     anchors: { feet: [0, 27.5], bodyCenter: [0, -25], staffFoot: [35, 27.5] },
+     attackFx: ['hn-atk-arc'],
+-    fx: { skill: ['hn4-s1-staff', 'hn4-s1-mountain'], skill2: ['hn-s2-burst'], ult: ['hn-ult-charge', 'hn-ult-mountain', 'hn-ult-pulse'] },
++    fx: { skill: ['hn4-s1-staff', 'hn4-s1-mountain'], skill2: ['hn5-s2-bell-back', 'hn5-s2-bell-front'], ult: ['hn-ult-charge', 'hn-ult-mountain', 'hn-ult-pulse'] },
+     statusFx: { iron_body: { loop: 'hn-s2-aura' }, unshakable_mountain: { loop: 'hn-ult-aura' } },
+     // the taunt pulse shows only on enemies that really received the taunt (immune foes never get a buff event)
+     appliedStatusFx: { taunted: 'hn-ult-taunt' },
+@@ -1369,7 +1369,7 @@ export const SHEETS: Record<string, SheetDef> = {
+     },
+     // S1 dragon bolt · S2 the old Sweeping Moon wave · Ult the baked hybrid dragon (user 2026-12-05)
+     fx: {
+-      skill: ['bl-s1-flare', 'bl-s1-bolt', 'bl-s1-hit'],
++      skill: ['bl5-s1-dragon', 'bl5-s1-splash'],
+       skill2: ['bailong-sweeping-moon', 'bailong-sweeping-moon-hit'],
+       ult: [
+         'bl-ult4-charge-back', 'bl-ult4-charge-front', 'bl-ult4-twirl-back', 'bl-ult4-twirl-front',
+@@ -1834,6 +1834,64 @@ export const FX: Record<string, FxDef> = {
+     pivot: [0.50201, 0.83871], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, exceptPrimary: true, dy: 27.5, attach: true, layer: 'under', bakedBloom: true },
+   'ly4-ult-revive-front': { file: 'fx-lysa-ult-revive-front.png', frames: 41, w: 511, h: 380, frameMs: 1000 / 30,
+     pivot: [0.49902, 0.80789], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, exceptPrimary: true, dy: 27.5, attach: true, bakedBloom: true },
++  // Fourth set, code drafts (user 2026-12-22: "วาดด้วยโค้ดก่อน ถ้า ok ค่อยใช้ blender"): tools/sprites/hd/{fei1,sylvara1,sylas1,mordrienne1,
++  // lysa2,han2,aren2,bailong1}.py, sizes / pivots written by apply.py. The effects they replace stay defined but unbound.
++  'fe5-s1-loose': { file: 'fx-fei-s1-loose.png', frames: 11, w: 251, h: 173, frameMs: 1000 / 40,
++    pivot: [0.37849, 0.5], scale: 4 / 9, at: 'self', event: 'PROJECTILE_SPAWN', anchor: 'bowTip', attach: false, bakedBloom: true },
++  'fe5-s1-swallow': { file: 'fx-fei-s1-swallow.png', frames: 8, w: 494, h: 225, frameMs: 1000 / 20,
++    scale: 0.5128, at: 'target', angle0: 0, muzzle: [37.5, -38.25], bakedBloom: true },
++  'fe5-s1-plume': { file: 'fx-fei-s1-plume.png', frames: 23, w: 328, h: 240, frameMs: 1000 / 40,
++    pivot: [0.42988, 0.47083], scale: 4 / 9, at: 'target', on: 'impact', perHit: 1, dy: -14, attach: false, bakedBloom: true },
++  'sw5-s1-nock': { file: 'fx-sylvara-s1-nock.png', frames: 21, w: 314, h: 267, frameMs: 1000 / 40,
++    pivot: [0.50318, 0.53184], scale: 4 / 9, at: 'self', event: 'CHARGE_START', anchor: 'arrowTip', attach: true, bakedBloom: true },
++  'sw5-s1-thorn': { file: 'fx-sylvara-s1-thorn.png', frames: 8, w: 650, h: 142, frameMs: 1000 / 20,
++    scale: 0.5128, at: 'target', angle0: 0, muzzle: [35, -39.75], bakedBloom: true },
++  'sw5-s1-tree': { file: 'fx-sylvara-s1-tree.png', frames: 26, w: 495, h: 424, frameMs: 1000 / 30,
++    pivot: [0.32727, 0.50472], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, dy: -14, attach: false, bakedBloom: true },
++  'sy5-s1-eclipse': { file: 'fx-sylas-s1-eclipse.png', frames: 20, w: 288, h: 225, frameMs: 1000 / 40,
++    pivot: [0.44792, 0.49778], scale: 4 / 9, at: 'self', event: 'CHARGE_START', anchor: 'tipS1', attach: true, bakedBloom: true },
++  'sy5-s1-moonbolt': { file: 'fx-sylas-s1-moonbolt.png', frames: 8, w: 716, h: 144, frameMs: 480 / 8,
++    scale: 0.5128, at: 'target', angle0: 0, muzzle: [54, -42.9], bakedBloom: true },
++  'sy5-s1-brand': { file: 'fx-sylas-s1-brand.png', frames: 23, w: 417, h: 396, frameMs: 1000 / 30,
++    pivot: [0.5, 0.52652], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, dy: -14, attach: true, bakedBloom: true },
++  'sy5-s1-mark-in': { file: 'fx-sylas-s1-mark-in-hd.png', frames: 14, w: 151, h: 152, frameMs: 1000 / 40,
++    pivot: [0.5, 0.50329], scale: 4 / 9, at: 'target', dy: -14, attach: true, bakedBloom: true },
++  'sy5-s1-mark': { file: 'fx-sylas-s1-mark-hd.png', frames: 22, w: 114, h: 114, frameMs: 1000 / 10,
++    pivot: [0.5, 0.5], scale: 1 / 3, at: 'target', delayMs: 350, dy: -14, attach: true, bakedBloom: true },
++  'mo5-s1-gather': { file: 'fx-mordrienne-s1-gather.png', frames: 14, w: 269, h: 243, frameMs: 1000 / 30,
++    pivot: [0.47584, 0.50206], scale: 4 / 9, at: 'self', on: 'cast', delayMs: 50, dx: 91.25, dy: -46.5, attach: true, bakedBloom: true },
++  'mo5-s1-skull': { file: 'fx-mordrienne-s1-skull.png', frames: 8, w: 654, h: 182, frameMs: 480 / 8,
++    scale: 0.5128, at: 'target', angle0: 0, muzzle: [91.25, -38.5], bakedBloom: true },
++  'mo5-s1-brand': { file: 'fx-mordrienne-s1-brand.png', frames: 25, w: 419, h: 378, frameMs: 1000 / 30,
++    pivot: [0.48329, 0.62831], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, dy: -14, attach: true, bakedBloom: true },
++  'mo5-s1-mark-in': { file: 'fx-mordrienne-s1-mark-in-hd.png', frames: 12, w: 177, h: 176, frameMs: 1000 / 30,
++    pivot: [0.5, 0.50284], scale: 4 / 9, at: 'target', dy: -10.25, attach: true, bakedBloom: true },
++  'mo5-s1-mark': { file: 'fx-mordrienne-s1-mark-hd.png', frames: 30, w: 122, h: 127, frameMs: 1000 / 15,
++    pivot: [0.5, 0.53543], scale: 1 / 3, at: 'target', delayMs: 400, dy: -10.25, attach: true, bakedBloom: true },
++  'ly5-s2-spark': { file: 'fx-lysa-s2-spark.png', frames: 16, w: 188, h: 136, frameMs: 1000 / 30,
++    pivot: [0.50266, 0.50368], scale: 4 / 9, at: 'self', on: 'vfx', dx: 27.5, dy: -41, attach: true, bakedBloom: true },
++  'ly5-s2-rose-back': { file: 'fx-lysa-s2-rose-back.png', frames: 36, w: 352, h: 369, frameMs: 1000 / 30,
++    pivot: [0.50142, 0.70461], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, dy: 27.5, attach: true, layer: 'under', bakedBloom: true },
++  'ly5-s2-rose-front': { file: 'fx-lysa-s2-rose-front.png', frames: 36, w: 349, h: 303, frameMs: 1000 / 30,
++    pivot: [0.5, 0.70627], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 1, dy: 27.5, attach: true, bakedBloom: true },
++  'ly5-s2-halo': { file: 'fx-lysa-s2-halo.png', frames: 40, w: 207, h: 205, frameMs: 1000 / 10,
++    pivot: [0.50242, 0.81951], scale: 1 / 3, at: 'self', delayMs: 1100, dy: 27.5, attach: true, layer: 'under', bakedBloom: true },
++  'hn5-s2-bell-back': { file: 'fx-han-s2-bell-back.png', frames: 33, w: 438, h: 480, frameMs: 1000 / 30,
++    pivot: [0.50228, 0.81875], scale: 4 / 9, at: 'self', event: 'CHARGE_START', dy: 27.5, attach: true, layer: 'under', bakedBloom: true },
++  'hn5-s2-bell-front': { file: 'fx-han-s2-bell-front.png', frames: 33, w: 459, h: 483, frameMs: 1000 / 30,
++    pivot: [0.5098, 0.81366], scale: 4 / 9, at: 'self', event: 'CHARGE_START', dy: 27.5, attach: true, bakedBloom: true },
++  'ar5-s2-swords': { file: 'fx-aren-s2-swords.png', frames: 33, w: 422, h: 420, frameMs: 1000 / 30,
++    pivot: [0.49289, 0.65595], scale: 4 / 9, at: 'self', event: 'SKILL_ACTIVATE', dx: -18.75, dy: -22.5, attach: true, layer: 'under', bakedBloom: true },
++  'ar5-s2-flash': { file: 'fx-aren-s2-flash.png', frames: 27, w: 329, h: 324, frameMs: 1000 / 30,
++    pivot: [0.5, 0.75154], scale: 4 / 9, at: 'self', event: 'SKILL_ACTIVATE', dx: -18.75, dy: -22.5, attach: true, bakedBloom: true },
++  'ar5-s2-crown': { file: 'fx-aren-s2-crown.png', frames: 36, w: 230, h: 189, frameMs: 1000 / 15,
++    pivot: [0.5, 0.98413], scale: 4 / 9, at: 'self', delayMs: 1000, dx: -18.75, dy: -22.5, attach: true, layer: 'under', bakedBloom: true },
++  'ar5-s2-embers': { file: 'fx-aren-s2-embers.png', frames: 36, w: 106, h: 205, frameMs: 1000 / 15,
++    pivot: [0.48585, 0.63415], scale: 4 / 9, at: 'self', delayMs: 700, dx: -18.75, dy: -22.5, attach: true, opacity: 0.85, bakedBloom: true, pair: 'ar5-s2-crown' },
++  'bl5-s1-dragon': { file: 'fx-bailong-s1-dragon.png', frames: 24, w: 556, h: 263, frameMs: 1000 / 40,
++    pivot: [0.19964, 0.48669], scale: 4 / 9, at: 'self', orient: 'flip', on: 'vfx', anchor: 'spearTip', attach: false, bakedBloom: true },
++  'bl5-s1-splash': { file: 'fx-bailong-s1-splash.png', frames: 14, w: 272, h: 202, frameMs: 1000 / 40,
++    pivot: [0.47059, 0.4703], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', perHit: 4, dy: -14, attach: false, bakedBloom: true },
+   // Nyra (user 2026-12-09, tools/sprites/nyra_vfx.py): the crystal companion + amethyst VFX, drawn at 1.5 × atlas px
+   // (scale 4/9, projectiles 0.5128), normal blending with obsidian rims. Crystal layers sit on the crystal (anchor
+   // [50, −42.5] — mirrored with her facing).

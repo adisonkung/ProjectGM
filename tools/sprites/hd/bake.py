@@ -21,11 +21,14 @@ import numpy as np
 from PIL import Image
 
 MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'sylas', 'linxue', 'sylvara', 'forge',
-           'sylas2', 'garrick2', 'mirelle1', 'nyra1', 'raven1', 'han1', 'fei2', 'lysa3')
+           'sylas2', 'garrick2', 'mirelle1', 'nyra1', 'raven1', 'han1', 'fei2', 'lysa3',
+           # drafts, code only (user 2026-12-22: draw with code first, Blender once approved)
+           'fei1', 'sylvara1', 'sylas1', 'mordrienne1', 'lysa2', 'han2', 'aren2', 'bailong1')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
-                       'tangxun-s2-bind-a', 'tangxun-s2-bind-b', 'sylas-ult-lance'), 2),
+                       'tangxun-s2-bind-a', 'tangxun-s2-bind-b', 'sylas-ult-lance',
+                       'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo'), 2),
       **dict.fromkeys(('raven-ult-axe', 'raven-ult-quake', 'kael-s2-cross', 'linxue-s2-heal', 'sylas-ult-break', 'sylvara-s2-whip'), 1.25)}
 # slow ground light needs fewer frames: seconds per frame, over the same length
 STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24}

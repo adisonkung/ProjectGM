@@ -30,6 +30,15 @@ const SETS = { hd: [
   ['han-s1', 'hero=han&enemy=alpha_wolf&bg=forest-1', 'skill', 1, 2.0, 'ฮั่น · S1', [600, 780, 840, 950, 1150, 1350], [0, 40]],
   ['fei-s2', 'hero=fei&enemy=alpha_wolf&bg=misty-1', 'skill2', 4, 1.9, 'เฟย · S2', [420, 620, 720, 850, 930, 1100], [70, 40]],
   ['lysa-ult', 'hero=lysa&bg=forest-1', 'ult', 3, 2.7, 'ไลซา · อัลติ', [500, 750, 1150, 1330, 1450, 1800], [30, 40]],
+], round4: [ // SET=round4: eight code drafts
+  ['fei-s1', 'hero=fei&enemy=alpha_wolf&bg=forest-1', 'skill', 4, 1.7, 'เฟย · S1', [230, 350, 480, 620, 780, 950], [60, 40]],
+  ['sylvara-s1', 'hero=sylvara&enemy=alpha_wolf&bg=misty-1', 'skill', 4, 2.2, 'ซิลวารา · S1', [400, 580, 720, 900, 1050, 1350], [60, 40]],
+  ['sylas-s1', 'hero=sylas&enemy=alpha_wolf&bg=twilight-1', 'skill', 4, 2.4, 'ไซลัส · S1', [420, 560, 760, 950, 1100, 1400], [60, 40]],
+  ['mordrienne-s1', 'hero=mordrienne&enemy=alpha_wolf&bg=misty-1', 'skill', 4, 2.4, 'มอร์เดรียนน์ · S1', [220, 420, 600, 760, 900, 1200], [60, 40]],
+  ['lysa-s2', 'hero=lysa&bg=forest-1', 'skill2', 3, 2.8, 'ไลซา · S2', [450, 700, 900, 1150, 1350, 2100], [30, 40]],
+  ['han-s2', 'hero=han&enemy=alpha_wolf&bg=forest-1', 'skill2', 2, 2.0, 'ฮั่น · S2', [260, 340, 450, 700, 950, 1300], [0, 40]],
+  ['aren-s2', 'hero=aren&enemy=alpha_wolf&bg=twilight-1', 'skill2', 2, 2.8, 'อาเรน · S2', [480, 650, 850, 1200, 1600, 2300], [0, 40]],
+  ['bailong-s1', 'hero=bailong&enemy=alpha_wolf&bg=misty-1', 'skill', 1, 1.8, 'ไป๋หลง · S1', [560, 640, 720, 800, 900, 1050], [40, 40]],
 ] };
 const CASES = SETS[process.env.SET || 'hd'];
 const FONT = process.env.VFX_FONT || '/usr/share/fonts/opentype/tlwg/Loma-Bold.otf';

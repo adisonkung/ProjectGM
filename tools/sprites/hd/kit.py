@@ -89,6 +89,7 @@ def heat(i, stops):
 class HD:
     burn = (.14, .14, .14)                                                  # what an over-bright colour leaks into the other channels
     open_x = False                                                          # a tether runs into both ends of its frame
+    void = None                                                             # mask of matter that swallows light: bloom does not wash over it
 
     def __init__(self, w, h, ox, oy, px=2.0, ss=1):
         self.w, self.h, self.ox, self.oy, self.px, self.ss = w, h, ox, oy, px, ss
@@ -186,6 +187,8 @@ class HD:
                 f = max(1, int(s * self.px / 3))
                 sm = cv2.resize(hot, (max(1, w // f), max(1, h // f)), interpolation=cv2.INTER_AREA)
                 acc += g * cv2.resize(cv2.GaussianBlur(sm, (0, 0), s * self.px / f, borderType=cv2.BORDER_CONSTANT), (w, h), interpolation=cv2.INTER_LINEAR)
+            if self.void is not None:
+                acc = acc * (1 - cv2.resize(self.void, (w, h), interpolation=cv2.INTER_AREA))[..., None]
             L = L + bloom * np.maximum(acc, 0)
         x = (C + L) * exposure
         over = np.maximum(x.max(-1, keepdims=True) - 1.1, 0)

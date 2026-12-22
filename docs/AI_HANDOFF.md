@@ -1,4 +1,10 @@
 # Current Development State
+## Eight skill effects, round 4 drafts — Claude, 2026-12-22
+
+Branch `wip/claude-vfx-drafts-round4`, on top of the unmerged `wip/claude-vfx-blender-round3`. [Clips, wiring patch and rebuild steps](reviews/vfx-round4-drafts/README.md). **Drafts, not in the game**: waiting for the user's choice.
+
+User asked again for more skills "วาดด้วยโค้ดก่อน ถ้า ok ค่อยใช้ blender". Drafted in `tools/sprites/hd/` (`fei1`, `sylvara1`, `sylas1`, `mordrienne1`, `lysa2`, `han2`, `aren2`, `bailong1`; `sculpt.py` = skull and dragon head, `sketch.py` = code-drawn crystals, spikes and feathers): Fei S1, Sylvara S1, Sylas S1, Mordrienne S1, Lysa S2, Han S2, Aren S2, Bai Long S1. `kit.HD.void` masks matter that swallows light; existing strips bake byte for byte as before. Next step for each approved draft: Blender solids, bake, wiring, specs, optimizer, the usual checks. `src/` and `public/` are unchanged on this branch.
+
 ## Eight skill effects with Blender models — Claude, 2026-12-22
 
 Branch `wip/claude-vfx-blender-round3`, on top of the unmerged `wip/claude-vfx-six-skills` (it contains the code drafts of `wip/claude-vfx-drafts-round3`). [Before / after clips, captures and rebuild steps](reviews/vfx-blender-round3/README.md). Pending visual review; not merged.
