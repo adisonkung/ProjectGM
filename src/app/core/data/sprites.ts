@@ -428,8 +428,9 @@ export const SHEETS: Record<string, SheetDef> = {
         // recoil (user 2026-10-27): the release kicks him back 0.7 cell (56 atlas px, ease-out over ~0.2 s), he holds
         // there, then eases back while standing up (visual root motion — his board cell does not change)
         root: [[0, 0, 0], [11, 0, 0], [11.25, -15.2, 0], [11.5, -27.3, 0], [11.75, -36.8, 0], [12, -43.9, 0], [12.25, -49, 0], [12.5, -52.4, 0], [12.75, -54.5, 0], [13, -55.6, 0], [13.25, -55.9, 0], [13.5, -56, 0], [15.5, -56, 0], [16.2, -54.4, 0], [16.9, -50.2, 0], [17.6, -43.9, 0], [18.3, -36.3, 0], [19, -28, 0], [19.7, -19.7, 0], [20.4, -12.1, 0], [21.1, -5.8, 0], [21.8, -1.6, 0], [22.5, 0, 0]],
-        // the release itself shakes the screen; the hit lands harder and longer
-        eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 240 }, DAMAGE: { shakePx: 7, shakeMs: 220, flashMs: 70 } },
+        // the release itself shakes the screen (PROJECTILE_SPAWN: a projectile skill never sends a DAMAGE clip event);
+        // the hit lands harder and longer
+        eventFeel: { CHARGE_PEAK: { zoomPct: 2, shakeMs: 240 }, PROJECTILE_SPAWN: { shakePx: 7, shakeMs: 220, flashMs: 70 } },
         impact: { hitStopMs: 130, shakePx: 12, shakeMs: 420, flashMs: 180, zoomPct: 6 } },
     },
   },

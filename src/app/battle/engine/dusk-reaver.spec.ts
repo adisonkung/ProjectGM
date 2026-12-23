@@ -3,7 +3,7 @@ import { HERO_BY_ID } from '../../core/data/heroes';
 import { HERO_ART } from '../../core/data/hero-art';
 import { CLASS_KITS, kitOf } from '../../core/data/hero-skills';
 import { STATUS_EFFECTS } from '../../core/data/status-effects';
-import { animEvents, FX, fxFor, fxNames, projectileOf, projectileOrigin, SHEETS } from '../../core/data/sprites';
+import { animEvents, eventFeelOf, FX, fxFor, fxNames, projectileOf, projectileOrigin, SHEETS } from '../../core/data/sprites';
 import { OwnedHero } from '../../core/models/hero';
 import { EnemyPlacement, StageDef } from '../../core/models/stage';
 import { UnitSpec } from '../../core/models/unit';
@@ -74,7 +74,8 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
     expect(fxFor(SPRITE, 'skill2', { on: 'impact', hit: 2 })).toEqual(['sy4-s2-burst', 'sy-s2-burst']);
     expect(FX['sy-ult-aura'].layer).toBeUndefined(); // the charge aura is drawn in front of him
     const ult = SHEETS[SPRITE].anims.ult!;
-    expect(ult.eventFeel!.DAMAGE!.shakePx).toBeGreaterThan(0); // the release shakes the screen
+    expect(ult.eventFeel!.PROJECTILE_SPAWN!.shakePx).toBeGreaterThan(0); // the release shakes the screen
+    expect(ms('ult', 'PROJECTILE_SPAWN')).toEqual(ms('ult', 'DAMAGE')); // the bolt still leaves on the hit frame
     const root = ult.root!;
     expect(Math.min(...root.map(k => k[1]))).toBe(-56); // 0.7 cell back (80 atlas px a cell)
     expect(root[root.length - 1]).toEqual([22.5, 0, 0]); // back home before the clip ends (23 steps)
@@ -204,6 +205,23 @@ describe('Sylas Veyrn (3★ Archer) — engine', () => {
     }
     expect(shot).toBeDefined();
     expect(shot!.flight).toBeCloseTo((0.1 + 0.06 * distanceAtRelease) / 1.8, 3);
+  });
+
+  it('Nightfall Execution in battle: the release shake is sent once, in the step the bolt leaves the crossbow', () => {
+    const b = battle();
+    const [f] = b.foes();
+    b.place(f, { r: 1, c: 7 });
+    b.sy.mana = b.sy.maxMana;
+    expect(b.e.requestUlt(b.sy.id)).toBeTrue();
+    const ev = run(b.e, 3);
+    // the battle page plays a clip feel only for events that carry the skill `kind`
+    const felt = ev.filter(x => x.type === 'animEvent' && x.src === b.sy.id && !!x.kind && !!eventFeelOf(SPRITE, x.kind, x.event)) as Extract<BattleEvent, { type: 'animEvent' }>[];
+    expect(felt.map(x => x.event)).toEqual(['CHARGE_PEAK', 'PROJECTILE_SPAWN']);
+    const bolt = ev.findIndex(x => x.type === 'projectile' && x.src === b.sy.id && x.kind === 'ult');
+    const hit = ev.findIndex(x => x.type === 'impact' && x.src === b.sy.id && x.kind === 'ult');
+    expect(bolt).toBeGreaterThan(-1);
+    expect(Math.abs(ev.indexOf(felt[1]) - bolt)).toBeLessThanOrEqual(2);
+    expect(ev.indexOf(felt[1])).toBeLessThan(hit);
   });
 
   it('Nightfall Execution in battle: the impact on a Dusk-Marked target lists it as bonus (→ Marked Execution plays)', () => {

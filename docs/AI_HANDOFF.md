@@ -93,6 +93,16 @@ User shared a reel, saw five samples and asked for all of them in the game: Rave
 
 Generic additions: `FxDef.pair` (second depth layer for status / monster ground effects), `statusFx.end` (one-shot when a status ends), `FxDef.aim` and anchored `span`. No combat values or timings changed. The old effects stay defined but unbound. Typechecks, all specs and the production build pass; checked in Pixi and DOM, in the sprite lab and in real fights.
 
+## Sylas Ultimate release shake · Claude · 2026-12-23
+
+Branch `claude/charming-dijkstra-n2ow2c` from `origin/master` 38128710. Sylas's Ultimate now shakes the screen when the bolt leaves the crossbow. Its feel was bound to `DAMAGE`, which a projectile skill never sends as a clip event. The clip now authors `PROJECTILE_SPAWN` on the same step and the feel hangs on it. The sprite lab plays clip feel only for events that carry the skill `kind`, as the battle page does, so the shake is not played twice there. No timing, damage or art changes. In 120 seeded fights the event log and unit state match the base apart from the new presentation event.
+
+`battle/engine/event-feel.spec.ts` casts every shipped S1, S2 and Ultimate that has an `eventFeel` and fails when a bound event does not fire. Sylas's Ultimate was the only dead one.
+
+Not changed here:
+- On master the release FX of Tang Xun S1 / S2 (`tx-s1-release`, `tx-s2-release0..2`) and Sylas S2 (`sy-s2-muzzle1..3`) are also bound to `DAMAGE` and never show in fights. `wip/claude-vfx-blender-round4` rebinds them to `PROJECTILE_SPAWN`.
+- Fixed on that branch in 0f6f97fe: its three-shot clips (Sylas S2, Tang Xun S2, Fei S1) also authored `PROJECTILE_SPAWN`. The engine already sends one per shot with `kind` when the clip has a `DAMAGE` marker per shot, so each release FX played twice in fights. Single-shot clips still need the authored event.
+
 ## Constellation and boss icons · Codex · 2026-12-21
 
 Branch `feature/boss-constellation-icons` continues the confirmed `wip/codex-constellation` base at `f27f3a28bdccb34a042f4ac4facd0bf6c705ec65`. [Desktop review with 15 before and after pairs](reviews/boss-constellation-icons/index.html) and [19 new icons](reviews/boss-constellation-icons/icons.png). Pending visual approval.
@@ -1250,7 +1260,7 @@ Branch `wip/claude-hero-sylas` from origin/master ecf539b (after the Mordrienne 
 - Generic engine / view additions: projectile event `index` + per-shot projectile arrays (`projectileOf`), impact event `bonus` + `FxDef.bonusOnly`.
 - VFX sync (provisional): S1 release 0.51 s, S2 shots 0.27 / 0.495 / 0.735 s, Ult charge hold 0.56–1.76 s. Preview: `python3 tools/sprites/sylas_sync.py <out> [marked]`.
 - Validation: app/spec typecheck, Karma 856/856.
-- Revision (user 2026-10-27): S1/Ult charge orbs ahead of the crossbow tip. Then: S2 muzzle flashes ahead of the tip (dx), small target sparks on shots 1–2 (`sy-s2-hit1/2`), 3rd shot 0.1 s later (0.835 s, clip 1.28 s); Ult: new user ChargeAuraLoop sheet (replaces the tracked source; 16 × 75 ms = the 1.2 s hold, once), bigger Execution Bolt flying 1.8 × faster (new generic `SkillDefinition.projectileSpeed` → `SkillHost.shoot(..., index, speed)` divides the flight), screen shake on the release (`eventFeel.DAMAGE`), visual recoil 0.7 cell back (`AnimDef.root`, eased home while standing), bigger/longer impact vortex (burst open → spin via rotated frames in the bake → slow collapse, 1.32 s) + additive flash + more particles, stronger impact feel. Karma 858/858.
+- Revision (user 2026-10-27): S1/Ult charge orbs ahead of the crossbow tip. Then: S2 muzzle flashes ahead of the tip (dx), small target sparks on shots 1–2 (`sy-s2-hit1/2`), 3rd shot 0.1 s later (0.835 s, clip 1.28 s); Ult: new user ChargeAuraLoop sheet (replaces the tracked source; 16 × 75 ms = the 1.2 s hold, once), bigger Execution Bolt flying 1.8 × faster (new generic `SkillDefinition.projectileSpeed` → `SkillHost.shoot(..., index, speed)` divides the flight), screen shake on the release (`eventFeel.PROJECTILE_SPAWN`; bound to `DAMAGE` and silent in fights until 2026-12-23), visual recoil 0.7 cell back (`AnimDef.root`, eased home while standing), bigger/longer impact vortex (burst open → spin via rotated frames in the bake → slow collapse, 1.32 s) + additive flash + more particles, stronger impact feel. Karma 858/858.
 - Revision #2 (user 2026-10-27): S2 shot 3 = light spark on an unmarked target (new generic `FxDef.noBonusOnly`) / heavy blast + Marked Burst on a marked one; Ult charge aura drawn in front of him; impact vortex shown a bit smaller (150 atlas px); Marked Execution rebaked bigger (130 px), delayed 200 ms so it bursts over the open vortex, normal blend. Karma 859/859.
 - UI art (user 2026-10-27): `assets/heroes/Sylas/art/{portrait,s1,s2,ult,banner}.png` → `tools/sprites/sylas_art.py` → portrait 288 / icons 160 / banner 1400 × 700 (source is 2:1, not cropped); `HERO_ART.sylas` now has all 5. Karma 859/859.
 - Not merged; awaiting review (and the user's Timeline Sync Sheet if the timing needs changes). Note: `wip/claude-bailong-ult-charge` (Bai Long charge aura) is a separate pending branch.

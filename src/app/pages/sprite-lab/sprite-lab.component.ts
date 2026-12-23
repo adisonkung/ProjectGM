@@ -1413,7 +1413,9 @@ export class SpriteLabComponent implements OnDestroy {
             this.motionVisuals.handle(id(e.src), this.hero().sprite, e.kind, e.event);
             if (id(e.src) === HERO_ID && kind !== 'attack') {
               this.companion(kind, e.event);
-              this.feel(eventFeelOf(this.hero().sprite, kind, e.event));
+              // same rule as the battle page: only events that carry the skill `kind` (not the bare engine launch marker,
+              // which would play an authored PROJECTILE_SPAWN feel twice)
+              if (e.kind) this.feel(eventFeelOf(this.hero().sprite, e.kind, e.event));
             }
             // Engine launch + authored clip may describe the same marker in one step; present it only once.
             const marker = `${e.event}:${e.kind ?? kind}:${e.index ?? 0}`;
