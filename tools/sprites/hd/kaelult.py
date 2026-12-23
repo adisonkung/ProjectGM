@@ -7,7 +7,7 @@ import random
 import numpy as np
 
 import kit
-from blend import lay as render
+from blend import lay as render, put
 from kael import BLOOD, BURN, COAL, EMBER
 from kit import (TAU, Debris, Fluid, Sim, Spray, arc, clamp, cracks, curve, fire, flare, heat, out3, prog, rays, sample, shock, smoke, smooth,
                  sparks, sstep)
@@ -43,8 +43,8 @@ def oath(ts, px=1.5):
         u = (f.X - HAND[0]) * d[0] + (f.Y - HAND[1]) * d[1]
         v = -(f.X - HAND[0]) * d[1] + (f.Y - HAND[1]) * d[0]
         top = 40 + 120 * smooth(clamp(t / .36))
-        bl = np.exp(-(v / (9 * np.clip(1.05 - u / top, .1, 1))) ** 2) * (u > 4) * (u < top * .8) * sstep(.40, .8, sample('fine', u / 70 - t * 3, v / 40, 5))
-        f.splat(bl * on * .8, .01, 1.25, d[0] * 210, d[1] * 210)
+        bl = np.exp(-(v / (15 * np.clip(1.10 - u / top, .15, 1))) ** 2) * (u > 4) * (u < top * .62) * sstep(.36, .74, sample('fine', u / 70 - t * 3, v / 40, 5))
+        f.splat(bl * on * 1.1, .02, 1.3, d[0] * 170, d[1] * 170)
     sm = Sim(Fluid(w, h, ox, oy, res=1.6, rise=760, cool=4.2, fade=2.0, churn=1300, swirl=15), feed)
     for t in ts:
         B, L = HD(w, h, ox, oy, px), HD(w, h, ox, oy, px)
@@ -59,17 +59,15 @@ def oath(ts, px=1.5):
             render(B, 'kael-ring-far', t)
         smoke(B, fl, COAL, BLOOD * .55, .80 * (.3 + .7 * out))
         fire(B, fl, BURN, 1.05 * (.25 + .75 * out), t, 1.55, body=COAL)
-        top = HAND + d * (44 + 118 * k)                                        # the blade inside the fire
-        ln = float(np.hypot(*(top - HAND)))
+        ln = 44 + 118 * k                                                      # the blade grows out of his sword
         X, Y = B.X - HAND[0], B.Y - HAND[1]
         u, v = (X * d[0] + Y * d[1]) / ln, -X * d[1] + Y * d[0]
-        v = v + (sample('cloud', u * ln / 300 - t * 1.3, np.float32(.2), 6) - .5) * 16 * np.clip(u, 0, 1)
         n = sample('ridge', u * ln / 170 - t * 3.2, v / 50 + .2, 3)
-        wd = 17 * np.clip(u * 5, 0, 1) ** .5 * np.clip(1 - u, 0, 1) ** .8 * (.55 + .9 * sample('cloud', u * ln / 90 - t * 2.4, np.sign(v) * .3, 4)) + .3
-        q = np.abs(v) / wd
-        on = (u > 0) & (u < 1)
-        for A, g in ((B, 1.0), (L, .55)):
-            A.add(heat((np.exp(-(q * 1.0) ** 2.2) * (.30 + 1.9 * n ** 1.4) + np.exp(-(np.abs(v) / (2.4 * np.clip(1.1 - u, 0, 1) + .3)) ** 1.6) * 1.6 + np.exp(-(q / 2.4) ** 2) * .30) * on * k * out * g, BURN))
+        wd = 22 * np.clip(u * 5, 0, 1) ** .5 * np.clip(1.08 - u, 0, 1) ** .7 * (.35 + 1.3 * sample('cloud', u * ln / 60 - t * 2.4, np.sign(v) * .3, 4)) + .3
+        lick = np.exp(-(v / wd) ** 2) * (u > 0) * (u < 1.08) * k * out          # flame along its edges
+        B.cover(np.clip(lick * 1.6, 0, .8), COAL * .7 + BLOOD * .55)
+        B.add(heat(lick * (.10 + 3.0 * n ** 2.2), BURN))
+        put(B, 'kael-brand', (t * 4.4) % 2.2, *HAND, ln / 172, math.atan2(d[0], -d[1]), clamp(k * 4) * out, .66)
         flare(L, *(HAND + d * 34), 120, (.3 * k + 1.5 * peak) * out, BURN, (0, math.pi / 2))
         if t < CUT + .15:
             render(L, 'kael-ring-near', t)
@@ -150,7 +148,7 @@ def cross(ts, px=1.25):
                 m = np.zeros_like(f.X)
                 for a, b in q:
                     m = np.maximum(m, np.exp(-(((f.X - a + 6) / 10) ** 2 + ((f.Y - b) / 9) ** 2)))
-                f.splat(m * sstep(.52, .86, sample('fine', f.X / 70 + t * 2, f.Y / 70, 7)) * .55, .010, 1.05, 420, None)
+                f.splat(m * sstep(.52, .86, sample('fine', f.X / 70 + t * 2, f.Y / 70, 7)) * .40, .010, 1.05, 420, None)
         x1 = min(372, START + SPEED * t)
         m = (f.X > 26) * (f.X < x1) * np.exp(-((f.Y - 1) / 5) ** 2) * sstep(.62, .85, sample('fine', f.X / 80 + t * .8, np.float32(t * .7), 9)) * (1 - prog(t, .45, .8))
         f.splat(m * .6, .02, 1.0, None, -110)
@@ -161,28 +159,26 @@ def cross(ts, px=1.25):
         x = START + SPEED * min(t, END)
         fly = 1 - smooth(prog(t, END - .03, END + .06))
         cool = 1 - smooth(prog(t, .50, 1.0))
-        render(B, 'kael-furrow', t, 1, 1 + .5 * math.exp(-t * 5))
-        B.add(heat(np.exp(-((B.Y - 3) / 16) ** 2) * sstep(10, 60, B.X) * sstep(min(REACH, x + 40), min(REACH, x + 40) - 60, B.X) * .30 * cool * (.4 + sample('ridge', B.X / 90 - t * .5, B.Y / 34 + t * .2, 6)), BURN))
+        render(B, 'kael-furrow', t, 1, .72 + .5 * math.exp(-t * 5), deep=.25)
+        B.add(heat(np.exp(-((B.Y - 3) / 16) ** 2) * sstep(10, 60, B.X) * sstep(min(REACH, x + 40), min(REACH, x + 40) - 60, B.X) * .14 * cool * (.4 + sample('ridge', B.X / 90 - t * .5, B.Y / 34 + t * .2, 6)), BURN))
         smoke(L, fl, COAL, BLOOD * .5, .72)
         fire(L, fl, BURN, .95, t, 1.55, body=COAL)
         B.add(heat(np.exp(-(((B.X - x) / 90) ** 2 + ((B.Y - 4) / 12) ** 2)) * .8 * fly, BURN))
         if fly > .02:
             s = .55 + .45 * out3(clamp(t / .09)) + .25 * (1 - fly)
-            L.add((np.exp(-(((L.X - x + 26) / 74) ** 2 + ((L.Y + 90) / 96) ** 2)) * .34 * fly)[..., None] * EMBER)
+            L.add((np.exp(-(((L.X - x + 26) / 74) ** 2 + ((L.Y + 90) / 96) ** 2)) * .16 * fly)[..., None] * EMBER)
             A = arms(x, s, t)
             for i, p in enumerate(A):
-                crescent(L, p, 25, .95 * fly, t, 3 + 5 * i)
-            render(L, 'kael-cuts', (t * 5.2) % 2.2, fly, 1.1, dx=x, dy=-92, scale=s)
-            for i, p in enumerate(A):                                         # flame licks over the glass
-                crescent(L, p, 16, .42 * fly, t * 1.4 + .3, 5 + 5 * i)
-            flare(L, x + 16, -92, 130, 1.25 * fly, BURN, (0, math.pi / 2))
+                crescent(L, p, 25, .62 * fly, t, 3 + 5 * i)
+            render(L, 'kael-cuts', (t * 5.2) % 2.2, fly, .62, dx=x, dy=-92, scale=s * 1.06, deep=.35)
+            flare(L, x + 16, -92, 130, .8 * fly, BURN, (0, math.pi / 2))
         e = math.exp(-((t - END - .01) / .05) ** 2)
         rays(L, x + 10, -70, 170, 1.2 * e, t, BURN, 5, inner=.15)
         flare(L, x + 10, -70, 150, 1.4 * e, BURN, (0, math.pi / 2))
         for x0, d in db:
             q = t - (x0 - START) / SPEED
             if 0 < q < .75:
-                kit.rocks(L, d.at(q, x0, 2, 6, fade=(.42, .68), glow=.5), .45, EMBER * 1.8, (x0, 0, 30), albedo=(.13, .08, .06))
+                kit.rocks(L, d.at(q, x0, 2, 6, fade=(.42, .68), glow=.5), .45, EMBER * .7, (x0, 0, 30), albedo=(.09, .06, .05))
         for x0, d in sp:
             q = t - (x0 - START) / SPEED
             if q > 0:

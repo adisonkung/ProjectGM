@@ -1,9 +1,19 @@
-// The Blender effects of 2026-12-22 (round 3, or SET=round4 / round5 / round6 / round7) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
-// VFX_URL=http://127.0.0.1:4210 [SET=round4|round5|round6|round7] node tools/dev/vfx-round3-battle.cjs <out dir>
+// The Blender effects of 2026-12-22 (round 3, or SET=round4 / round5 / round6 / round7 / round8) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
+// VFX_URL=http://127.0.0.1:4210 [SET=round4|round5|round6|round7|round8] node tools/dev/vfx-round3-battle.cjs <out dir>
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4200';
-const TEAMS = process.env.SET === 'round7' ? {
+const TEAMS = process.env.SET === 'round8' ? {
+  a: { ids: ['yuezheng', 'aren', 'tangxun', 'fei', 'linxue'], want: ['yz8-s1-call-back', 'yz8-s1-call-front', 'yz8-s1-guard-back', 'yz8-s1-guard-front', 'ar8-ult-oath-back', 'ar8-ult-oath-front', 'ar8-ult-vanish', 'ar8-ult-arrive',
+    'ar8-ult-cut1', 'ar8-ult-cut5', 'ar8-ult-judgement-back', 'ar8-ult-judgement-front', 'ar8-ult-return', 'tx8-ult-halo-back', 'tx8-ult-halo-front', 'tx8-ult-tempest-back', 'tx8-ult-tempest-front', 'tx8-ult-cut1',
+    'tx8-ult-snare-back', 'tx8-ult-snare-front', 'fe8-ult-phoenix-back', 'fe8-ult-phoenix-front', 'bolt:fe8-ult-arrow-c', 'fe8-ult-bloom', 'lx8-s1-lamp', 'lx8-s1-school-back', 'lx8-s1-school-front', 'lx8-s1-ripple-back', 'lx8-s1-ripple-front'],
+    shot: ['yz8-s1-call-front', 'yz8-s1-guard-front', 'ar8-ult-judgement-front', 'tx8-ult-halo-front', 'tx8-ult-tempest-front', 'fe8-ult-phoenix-front', 'lx8-s1-school-front'],
+    order: [['yuezheng', 'skill', 'yz8-s1-guard-front'], ['aren', 'ult', 'ar8-ult-judgement-front'], ['tangxun', 'ult', 'tx8-ult-snare-front'], ['fei', 'ult', 'fe8-ult-bloom'], ['linxue', 'skill', 'lx8-s1-ripple-front']] },
+  b: { ids: ['han', 'kael', 'garrick', 'mirelle', 'elira'], want: ['hn8-ult-gather', 'hn8-ult-peaks-back', 'hn8-ult-peaks-front', 'hn8-ult-ward-back', 'hn8-ult-ward-front', 'kl8-ult-oath-back', 'kl8-ult-oath-front', 'kl8-ult-sweep',
+    'kl8-ult-cross-back', 'kl8-ult-cross-front', 'kl8-ult-crush', 'mf8-ult-gather', 'mf8-ult-rise-back', 'mf8-ult-rise-front', 'mf8-ult-hold-back', 'mf8-ult-hold-front', 'mf8-ult-shatter-back', 'mf8-ult-shatter-front'],
+    shot: ['hn8-ult-peaks-front', 'hn8-ult-ward-front', 'kl8-ult-oath-front', 'kl8-ult-cross-front', 'mf8-ult-hold-front', 'mf8-ult-shatter-front'],
+    order: [['han', 'ult', 'hn8-ult-ward-front'], ['kael', 'ult', 'kl8-ult-crush'], ['mirelle', 'ult', 'mf8-ult-rise-front']] },
+} : process.env.SET === 'round7' ? {
   a: { ids: ['draeven', 'moye', 'vaelric', 'sylvara', 'lucien'], want: ['dr7-s1-lead-back', 'dr7-s1-lead-front', 'dr7-s1-debt-back', 'dr7-s1-debt-front', 'dr7-s1-reprisal-back', 'dr7-s1-reprisal-front',
     'my7-s2-flight', 'my7-s2-wings', 'my7-s2-wound', 'vn7-s2-requiem-back', 'vn7-s2-requiem-front', 'lu7-s2-veil-back', 'lu7-s2-veil-front', 'lu7-s2-thread', 'lu7-s2-heart', 'lu7-ult-wings', 'lu7-ult-dawn', 'lu7-ult-tide', 'lu7-ult-feather'],
     shot: ['dr7-s1-debt-front', 'dr7-s1-reprisal-front', 'my7-s2-wings', 'vn7-s2-requiem-front', 'lu7-s2-heart', 'lu7-ult-wings', 'lu7-ult-tide'],

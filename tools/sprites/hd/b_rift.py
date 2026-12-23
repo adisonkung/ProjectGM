@@ -169,14 +169,11 @@ def furrow(quick):
     return ts, px, im
 
 
-def crescents(quick):
-    """the two cuts, their crossing at the origin, flying to +x. eight moments of the fire that runs through them; loops"""
-    import kaelult as V
-    px = S.scene(*V.BLADES, quick, samples=28, bounces=3, px=1.25)
-    embers(1.1)
+def burning(torn=True):
+    """black glass with fire in its veins. vertex colour k: along the cut, away from its edge; object colour red = time"""
     m = B.Mat('cut')
     a = m.n('ShaderNodeSeparateColor', {0: m.n('ShaderNodeVertexColor', layer_name='k').outputs[0]})
-    U, V_, env = a.outputs[0], a.outputs[1], a.outputs[2]
+    U, V_ = a.outputs[0], a.outputs[1]
     ph = m.n('ShaderNodeSeparateColor', {0: m.n('ShaderNodeObjectInfo').outputs['Color']}).outputs[0]
     p = m.n('ShaderNodeCombineXYZ', {0: m.math('MULTIPLY', U, 5.0), 1: m.math('SUBTRACT', m.math('MULTIPLY', V_, 1.1), ph), 2: 0.0}).outputs[0]
     n = m.n('ShaderNodeTexNoise', {'Vector': p, 'Scale': 2.2, 'Detail': 6.0, 'Roughness': .62, 'Distortion': 1.2}).outputs[0]
@@ -186,11 +183,46 @@ def crescents(quick):
     e = m.math('ADD', m.math('MULTIPLY', edge, 9.0), m.math('MULTIPLY', m.math('ADD', vein, m.math('MULTIPLY', m.math('POWER', n, 3.0), 1.6)), m.math('SUBTRACT', 2.6, m.math('MULTIPLY', V_, 1.4))))
     ec = m.ramp(m.math('MULTIPLY', e, .12), [(.0, hexc('a00c02')), (.18, hexc('ff3406')), (.45, hexc('ff8a1c')), (1.0, hexc('fff0b0'))])
     b = m.n('ShaderNodeBsdfPrincipled', {'Base Color': hexc('0c0605'), 'Roughness': .45, 'Specular IOR Level': .3, 'Emission Color': ec, 'Emission Strength': e, 'Normal': m.n('ShaderNodeBump', {'Height': n, 'Strength': .8, 'Distance': 3.0}).outputs[0]})
+    if not torn:
+        return m.surface(b.outputs[0])
     left = m.math('GREATER_THAN', m.math('ADD', m.math('SUBTRACT', 1.0, V_), m.math('MULTIPLY', m.math('SUBTRACT', n, .5), 1.7)), .10)       # its back is torn
     fin = m.n('ShaderNodeMixShader', {0: left})
     m.t.links.new(m.n('ShaderNodeBsdfTransparent').outputs[0], fin.inputs[1])
     m.t.links.new(b.outputs[0], fin.inputs[2])
-    mat = m.surface(fin.outputs[0])
+    return m.surface(fin.outputs[0])
+
+
+def brand(quick):
+    """his sword as fire makes it: a straight blade, its foot at the origin, upright. loops like the cuts"""
+    px = S.scene(80, 200, 40, 186, quick, samples=28, bounces=3, px=1.5)
+    embers(1.1)
+    mat = burning(False)
+    nu, nv = 90, 13
+    u = np.linspace(0, 1, nu)
+    half = 11.5 * np.clip((1 - u) / .30, 0, 1) ** .8 * (1.08 - .30 * u) * np.clip(u / .03, .5, 1) + .05
+    verts, K = [], []
+    for side in (1, -1):
+        for v in np.linspace(-1, 1, nv):
+            jag = 1 + .05 * np.sin(u * 57 + side) * np.sin(u * 23 + 2 * np.sign(v)) * (abs(v) > .9)
+            verts.append(np.stack([v * half * jag, -side * 5.5 * (1 - abs(v)) * np.clip((1 - u) / .2, 0, 1), 172 * u], 1))
+            K.append(np.stack([u * 1.3 + .16 * v, u * 0 + .72 * (1 - abs(v)), u * 0 + 1, u * 0 + 1], 1))
+    F = [(a0 * 2 * nv + q, a0 * 2 * nv + q + 1, (a0 + 1) * 2 * nv + q + 1, (a0 + 1) * 2 * nv + q) for a0 in range(nu - 1) for q in list(range(nv - 1)) + list(range(nv, 2 * nv - 1))]
+    o = B.mesh('brand', np.stack(verts, 1).reshape(-1, 3), F, mat, True)
+    c = o.data.color_attributes.new('k', 'FLOAT_COLOR', 'POINT')
+    c.data.foreach_set('color', np.stack(K, 1).reshape(-1, 4).astype(np.float32).ravel())
+
+    def update(t):
+        o.color = (t, 1, 1, 1)
+    ts, im = S.run(np.arange(12) / 12 * 2.4, update, quick)
+    return ts, px, im
+
+
+def crescents(quick):
+    """the two cuts, their crossing at the origin, flying to +x. eight moments of the fire that runs through them; loops"""
+    import kaelult as V
+    px = S.scene(*V.BLADES, quick, samples=28, bounces=3, px=1.25)
+    embers(1.1)
+    mat = burning()
     O = []
     nu, nv = 120, 15
     for i, p in enumerate(V.arms(0, 1, 0)):
@@ -222,4 +254,4 @@ def crescents(quick):
     return ts, px, im
 
 
-SCENES = {'kael-ring-far': ring(False), 'kael-ring-near': ring(True), 'kael-furrow': furrow, 'kael-cuts': crescents}
+SCENES = {'kael-ring-far': ring(False), 'kael-ring-near': ring(True), 'kael-furrow': furrow, 'kael-cuts': crescents, 'kael-brand': brand}

@@ -43,7 +43,10 @@ SIZE = dict.fromkeys(('sylas-s1-moonbolt', 'sylas-s2-bolt3', 'sylas-s2-final3', 
                       'fei-s1-swallow', 'fei-s2-shot', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'bailong-s1-dragon',
                       'lysa-s1-staff', 'sylas-s1-eclipse', 'mordrienne-s1-gather', 'sylvara-s1-nock', 'mirelle-s1-gather', 'tangxun-s1-coil', 'fei-ult-plume'), .8)
 # slow ground light needs fewer frames: seconds per frame, over the same length
-STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24}
+STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24,
+        # big solids that mostly stand still
+        **dict.fromkeys(('han-ult-peaks', 'han-ult-gather', 'fei-ult-phoenix', 'yuezheng-s1-call', 'aren-ult-oath', 'aren-ult-judgement', 'tangxun-ult-snare',
+                         'mirelle-ult-gather', 'mirelle-ult-rise', 'mirelle-ult-shatter'), 1 / 24)}
 
 
 def jobs():
