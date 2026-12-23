@@ -1,5 +1,5 @@
 @if (ultimate()) { <div class="ultimate-outside-shade" aria-hidden="true"></div> }
-<div class="board" [class.royal]="background()?.file === 'regulus/hall.webp'" [class.ultimate-scene]="!!ultimate()" [class.pixi-live]="pixiLive()" [style.--ground-extra-rows]="groundExtraRows()" [class.expanded-scenery]="sceneryExtraRows() > 0" [style.--scenery-extra-rows]="sceneryExtraRows()" [style.--spd]="speed()" [style.--tick]="tickMs() + 'ms'" [style.--cols]="cols" [style.--rows]="rows" role="img" aria-label="สนามรบแนวนอน 3 เลน 16 คอลัมน์ ฝั่งเราซ้าย โซนกลาง 4 คอลัมน์ ศัตรูขวา">
+<div class="board" [class.bleeds]="sideBleed() > 0" [class.royal]="background()?.file === 'regulus/hall.webp'" [class.ultimate-scene]="!!ultimate()" [class.pixi-live]="pixiLive()" [style.--ground-extra-rows]="groundExtraRows()" [class.expanded-scenery]="sceneryExtraRows() > 0" [style.--scenery-extra-rows]="sceneryExtraRows()" [style.--spd]="speed()" [style.--tick]="tickMs() + 'ms'" [style.--cols]="cols" [style.--rows]="rows" role="img" aria-label="สนามรบแนวนอน 3 เลน 16 คอลัมน์ ฝั่งเราซ้าย โซนกลาง 4 คอลัมน์ ศัตรูขวา">
   <div class="cam">
   @if (ultimate() && !pixiLive()) { <div class="ultimate-backdrop" aria-hidden="true"></div> }
   <app-field [groundExtraRows]="groundExtraRows()" [sceneryExtraRows]="sceneryExtraRows()" [scroll]="scroll()" [duration]="tickMs()" [bg]="background()" [live]="!!alpha()" />
@@ -28,7 +28,7 @@
     <div class="unit" [class.ultimate-actor]="ultimate()?.actor === u.id" [class.echo]="!!u.echo" [class.dead]="!u.alive && !u.reviving" [class.reviving]="!!u.reviving" [class.enemy]="u.side === 'enemy'" [class.has-sprite]="!!u.sprite"
          [class.taunt]="u.taunt" [class.blink]="!!u.blink && u.blinkFade !== false" [class.elite]="!!u.elite" [class.buffed]="!!u.buffed && u.alive" [class.untargetable]="!!u.untargetable && u.alive" [class.broken]="!!u.broken && u.alive" [class.enraged]="!!u.enraged && u.alive" [class.aura5]="u.alive && u.side !== 'enemy' && u.star === 5" [class.aura6]="u.alive && u.side !== 'enemy' && (u.star ?? 0) >= 6"
          [style.--step]="(u.moveSec ?? 0.6) + 's'" [style.--stack]="spread().get(u.id)?.[3] ?? 0" [attr.data-uid]="u.id" [style.transform]="spawnPos(u)" [style.z-index]="unitZ(u)"
-         [class.pickable]="u.side === 'enemy' && u.alive" [attr.title]="u.side === 'enemy' ? u.name + ' — แตะเพื่อเลือก, แตะซ้ำเพื่อโฟกัส' : u.name" [attr.data-name]="u.name" (click)="u.side === 'enemy' && u.alive && pick.emit(u.id)">
+         [class.pickable]="pickable(u)" [attr.title]="u.side === 'enemy' ? u.name + ' — แตะเพื่อเลือก, แตะซ้ำเพื่อโฟกัส' : u.name" [attr.data-name]="u.name" (click)="pickable(u) && pick.emit(u.id)">
       @if (u.seal; as seal) {
         <span class="royal-stone" [class.energy]="seal.energy" [class.shattered]="!seal.remaining">
           @if (seal.remaining) {

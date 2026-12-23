@@ -104,6 +104,70 @@ describe('BoardComponent', () => {
     expect(component.unitZ(units[0])).toBe(normalZ);
   });
 
+  describe('side margins (full-screen fights)', () => {
+    const box = (sel: string) => (fixture.nativeElement as HTMLElement).querySelector(sel)!.getBoundingClientRect();
+    const until = async (ok: () => boolean) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise(r => setTimeout(r, 20)); };
+    // the box shared/_battle-fullscreen.scss gives the board: exactly 16 cells wide, no frame
+    beforeEach(() => {
+      const host = fixture.nativeElement as HTMLElement;
+      host.style.cssText = '--cell:20px;width:320px';
+      host.querySelector<HTMLElement>('.board')!.style.border = '0';
+    });
+
+    it('widens the Pixi canvas past both sides and follows a margin that changes while the board does not', async () => {
+      const grid = box('.board'), first = component.pos(2, 0);
+      fixture.componentRef.setInput('sideBleed', 60);
+      fixture.componentRef.setInput('renderer', 'pixi');
+      fixture.detectChanges();
+      await until(() => component.pixiLive());
+      if (!component.pixiLive()) return pending('no WebGL in this browser');
+      const stage = () => (component as unknown as { pixi: { stage: { x: number } } }).pixi.stage.x;
+      await until(() => stage() === 60);
+      expect(stage()).toBe(60);                                   // column 0 stays where the DOM draws it
+      expect(box('canvas').left).toBeCloseTo(grid.left - 60, 0);
+      expect(box('canvas').right).toBeCloseTo(grid.right + 60, 0);
+      expect(box('.board').width).toBe(grid.width);
+      expect(component.pos(2, 0)).toBe(first);
+      fixture.componentRef.setInput('sideBleed', 25);
+      fixture.detectChanges();
+      await until(() => stage() === 25 && Math.abs(box('canvas').width - grid.width - 50) < 1);
+      expect(box('canvas').left).toBeCloseTo(grid.left - 25, 0);
+      expect(box('canvas').right).toBeCloseTo(grid.right + 25, 0);
+    });
+
+    it('shows overflowing DOM effects at the sides but still cuts them at the top of the board', () => {
+      const board = (fixture.nativeElement as HTMLElement).querySelector('.board')!;
+      expect(getComputedStyle(board).overflow).toBe('hidden');    // the lab and placement keep their frame
+      fixture.componentRef.setInput('sideBleed', 60);
+      fixture.detectChanges();
+      expect(getComputedStyle(board).overflowX).toBe('visible');
+      expect(getComputedStyle(board).overflowY).toBe('clip');
+      expect(getComputedStyle(board).isolation).toBe('isolate');  // unit z-indexes must not climb over the HUD
+    });
+
+    it('dims the margins once during an Ultimate: the outer shade starts where the inner one ends', () => {
+      fixture.componentRef.setInput('sideBleed', 60);
+      fixture.componentRef.setInput('ultimate', { actor: 7, afterId: 10 });
+      fixture.detectChanges();
+      const grid = box('.board'), inner = box('.ultimate-backdrop'), outer = box('.ultimate-outside-shade');
+      expect(inner.left).toBeCloseTo(grid.left - 60, 1);
+      expect(inner.right).toBeCloseTo(grid.right + 60, 1);
+      expect(outer.left).toBeCloseTo(inner.left, 1);
+      expect(outer.right).toBeCloseTo(inner.right, 1);
+    });
+
+    it('keeps the tappable area on the 16 columns: a foe still walking in over the margin is not selected', () => {
+      const foe = (id: number, c: number) => ({ id, side: 'enemy', name: 'foe', r: 1, c, alive: true, cls: 'fighter', hpPct: 100, manaPct: 0, shieldPct: 0 } as UnitView);
+      const picked: number[] = [];
+      component.pick.subscribe(id => picked.push(id));
+      fixture.componentRef.setInput('sideBleed', 60);
+      fixture.componentRef.setInput('units', [foe(1, 15), foe(2, 17)]);
+      fixture.detectChanges();
+      for (const id of [1, 2]) (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-uid="${id}"]`)!.click();
+      expect(picked).toEqual([1]);
+    });
+  });
+
   it('extends the render floor without shifting unit or logical grid coordinates', () => {
     const host=fixture.nativeElement as HTMLElement;
     host.style.setProperty('--cell','40px');

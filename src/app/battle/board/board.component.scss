@@ -5,9 +5,9 @@
 }
 
 // The canvas composites world < dimmer < Ultimate. DOM fallback uses the same order.
-.ultimate-backdrop { position: absolute; inset: calc(-1 * var(--scenery-extra, 0px)) 0 0; z-index: 300; background: rgba(8,5,5,.65); pointer-events: none; }
-// Covers only the area outside a height-fitted board; the inner dimmer must not be applied twice.
-.ultimate-outside-shade { position: absolute; inset: 0; z-index: 1; box-shadow: 0 0 0 100vmax rgba(8,5,5,.65); pointer-events: none; }
+.ultimate-backdrop { position: absolute; inset: calc(-1 * var(--scenery-extra, 0px)) calc(-1 * var(--side-bleed, 0px)) 0; z-index: 300; background: rgba(8,5,5,.65); pointer-events: none; }
+// Covers only the area the inner dimmer does not reach (it already covers the side bleed); never dim twice.
+.ultimate-outside-shade { position: absolute; inset: 0 calc(-1 * var(--side-bleed, 0px)); z-index: 1; box-shadow: 0 0 0 100vmax rgba(8,5,5,.65); pointer-events: none; }
 .pixi-live.ultimate-scene {
   // Everyone else's bars, status icons, DOM fallback art and numbers go under the canvas (host z 6), so its dimmer
   // darkens them and the Ultimate draws over them. Kept above the canvas (dimmed by a filter) they lay dark patches on
@@ -27,6 +27,8 @@
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--board);
+  // full-screen fights: the drawing runs on to the window's sides (`sideBleed`); isolated so units stay under the HUD
+  &.bleeds { overflow: visible clip; isolation: isolate; }
 }
 
 // everything on the board sits in the camera layer (same box as .board) — impact feel zooms it (ImpactFeel.zoomPct)

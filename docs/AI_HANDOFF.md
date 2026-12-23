@@ -1,4 +1,12 @@
 # Current Development State
+## Battle side margins · Claude · 2026-12-23
+
+Branch `claude/loving-cori-j60g9b` from `origin/master` at `3812871077ceb462b58e75b4ac9dcccd561585ea`. [Before and after at three sizes](reviews/battle-side-margins/README.md). Pending visual review.
+
+In full-screen fights the board is often narrower than the window (90 px per side at 1440 × 860, 150 at 1920 × 1080, 40 at 844 × 390), and wide effects on the outer columns were cut there. Three things cut them: the canvas had the board's size, `.board` hides overflow, and the older framed style adds a corner `clip-path`. `fieldLayout().sideBleed` (whole px, from `battle-viewport.ts`) now goes to `BoardComponent.sideBleed`. It widens the Pixi host and the DOM backdrop, moves the outside shade out by the same amount, and adds `.board.bleeds` (sides open, top still clipped, isolated so units stay under the HUD). `PixiUnitLayer.setOrigin(x, y)` replaces `setOriginY`. The canvas follows its own host, because a wider window can change the margin while the board keeps its size. The margin is 0 in placement, the lab and the sprite lab. Columns, positions, camera and tap areas are unchanged; `pickable()` ignores a foe still walking in over the margin.
+
+The Regulus scene paints on its own board-sized canvases, so its portals still end at the board edge when there is a margin (phones, ultrawide). No combat, timing or save changes. Both TypeScript checks, 1,466 Karma tests and the production build passed with the existing warnings. Checked Pixi and DOM at 1440 × 860, 1920 × 1080 and 844 × 390.
+
 ## Constellation and boss icons · Codex · 2026-12-21
 
 Branch `feature/boss-constellation-icons` continues the confirmed `wip/codex-constellation` base at `f27f3a28bdccb34a042f4ac4facd0bf6c705ec65`. [Desktop review with 15 before and after pairs](reviews/boss-constellation-icons/index.html) and [19 new icons](reviews/boss-constellation-icons/icons.png). Pending visual approval.

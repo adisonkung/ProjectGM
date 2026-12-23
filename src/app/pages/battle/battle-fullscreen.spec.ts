@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BattleComponent } from './battle.component';
 import { artworkViewport, fullscreenViewport } from './battle-viewport';
@@ -49,8 +50,39 @@ describe('full-screen battle viewport', () => {
     expect(wide.height).toBeCloseTo(900, 4);
     expect(wide.dock).toBeLessThanOrEqual(wide.foot + wide.cell * wide.groundRows + 1e-6);
   });
+  it('lets the drawing reach both window edges beside a board narrower than the window', () => {
+    const boards = [
+      ...[[1440, 860], [1920, 1080], [844, 390]].map(([w, h]) => ({ w, v: artworkViewport(w, h, BACKGROUNDS['misty-1']) })),
+      { w: 2560, v: fullscreenViewport(2560, 900) },
+    ];
+    for (const { w, v } of boards) {
+      expect(v.width).withContext(`${w}`).toBeLessThan(w - 2);
+      // the canvas is a whole number of px wide: even rounded down, neither window edge may show an undimmed hairline
+      const left = (w - v.width) / 2 - v.sideBleed, right = left + Math.floor(v.width + 2 * v.sideBleed + .5);
+      expect(left).withContext(`${w}`).toBeLessThanOrEqual(0);
+      expect(right).withContext(`${w}`).toBeGreaterThanOrEqual(w);
+      expect(right - left).withContext(`${w}`).toBeLessThan(w + 4);
+      expect(Number.isInteger(v.sideBleed)).toBeTrue();   // whole px: the canvas origin stays on the pixel grid
+    }
+    expect(fullscreenViewport(1440, 860, .8, 0, .95).sideBleed).toBe(0);   // the 16 columns already fill the window
+  });
   it('keeps a background\'s required sky rows', () => {
     expect(fullscreenViewport(1440, 860, .8, 1.4, 2).extraRows).toBeGreaterThanOrEqual(1.4);
+  });
+});
+
+describe('full-screen board clipping', () => {
+  const board = (cls: string) => {
+    const app = document.createElement('div');
+    app.className = 'app';
+    app.innerHTML = `<app-battle><section class="lab reference-battle fighting battle-full"><div class="arena"><div class="screen">
+      <app-board><div class="${cls}"></div></app-board></div></div></section></app-battle>`;
+    document.body.appendChild(app);
+    try { return getComputedStyle(app.querySelector('app-board > div')!).clipPath; } finally { app.remove(); }
+  };
+  it('drops the framed corner cut only where the drawing continues past the board', () => {
+    expect(board('board')).toContain('polygon');
+    expect(board('board bleeds')).toBe('none');
   });
 });
 
@@ -231,6 +263,20 @@ describe('BattleComponent full screen / loading / ultimate cut-in', () => {
     component.exitStage();
     fixture.detectChanges();
     expect(document.documentElement.classList.contains('battle-full')).toBeFalse();
+  });
+
+  it('hands the side margins to the board in tower fights only', () => {
+    const bleed = () => (fixture.debugElement.query(By.directive(BoardComponent)).componentInstance as BoardComponent).sideBleed();
+    component.viewport.set({ width: 1440, height: 860 });
+    component.mode.set('tower');
+    component.floor.set(10);
+    component.start();
+    fixture.detectChanges();
+    expect(bleed()).toBe(component.fieldLayout().sideBleed);
+    expect(bleed()).toBeGreaterThan(40);
+    component.mode.set('lab');
+    fixture.detectChanges();
+    expect(bleed()).toBe(0);
   });
 
   it('a player ultimate shows the hero cut-in and holds the field still without moving game time', () => {

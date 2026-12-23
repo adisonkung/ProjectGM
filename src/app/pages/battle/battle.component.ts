@@ -166,7 +166,7 @@ export class BattleComponent implements OnDestroy {
   readonly fieldLayout = computed(() => {
     const lab=this.mode()==='lab',bg=this.background(),{width,height}=this.viewport();
     const ground=lab ? 0 : (bg?.groundRows ?? .8),sky=lab ? 0 : (bg?.skyRows ?? 0);
-    if (!this.fullscreen()) return { ...battleViewport(width,height,ground,sky), dock: 0, partyCell: 0 };
+    if (!this.fullscreen()) return { ...battleViewport(width,height,ground,sky), dock: 0, partyCell: 0, sideBleed: 0 };
     if (bg?.battlefieldCut != null) return artworkViewport(width, height, bg);
     // full-screen fight: extra sky only as far as the art reaches (arena images cover the whole field)
     const maxExtra=lab ? 0 : bg?.arena ? 2 : Math.max(0,((bg?.zoom ?? 1)-1)*5);
