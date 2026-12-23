@@ -1,7 +1,7 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { SpriteLabComponent } from './sprite-lab.component';
-import { animTiming } from '../../core/data/sprites';
+import { animTiming, SHEETS } from '../../core/data/sprites';
 
 describe('Sprite lab single-target projectile review', () => {
   let fixture: ComponentFixture<SpriteLabComponent>;
@@ -48,6 +48,24 @@ describe('Sprite lab single-target projectile review', () => {
     tick(3000);
     expect(lab.fx()).toEqual([]);
     expect(lab.floats()).toEqual([]);
+  }));
+});
+
+describe('Sprite lab release feel of a projectile Ultimate', () => {
+  it('plays each clip feel of Nightfall Execution once: charge zoom, release shake, impact', fakeAsync(() => {
+    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ hero: 'sylas', render: 'dom', distance: '4' }) } } },
+    ] });
+    const fixture = TestBed.createComponent(SpriteLabComponent);
+    const lab = fixture.componentInstance;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const feel = spyOn<any>(lab, 'feel').and.callThrough();
+    lab.play('ult');
+    tick(4000);
+    const ult = SHEETS['hero-sylas.png'].anims.ult!;
+    expect(feel.calls.allArgs().map(a => a[0]).filter(f => !!f)).toEqual([ult.eventFeel!.CHARGE_PEAK, ult.eventFeel!.PROJECTILE_SPAWN, ult.impact]);
+    lab.reset();
+    fixture.destroy();
   }));
 });
 
