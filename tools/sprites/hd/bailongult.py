@@ -1,6 +1,6 @@
-"""Bai Long Ultimate Nine Dragon Sequence — the white dragon he already rides with, now with a body: pearl scales, a gold belly, antlers, claws
-and a mane (b_wyrm.py). It keeps its way (out of the ground, three times round him, a breath, up over the sky, down on the spear), and where it goes
-into the ground all of it comes back out: two blasts, a dome of pressed air, a pillar, the ground thrown up in splinters."""
+"""Bai Long Ultimate Nine Dragon Sequence — a white dragon with a small thorned head and a long thin body (b_wyrm.py). It comes out of the ground,
+goes three times round him, breathes, climbs over the sky and comes down on the spear, and where it goes into the ground all of it comes back
+out: two blasts, a dome of pressed air, a pillar, the ground thrown up in splinters."""
 import math
 import random
 
@@ -19,7 +19,8 @@ WATER = (NAVY * .5 + BLUE * .35, BLUE * .55 + SKY * .35, PEARL * .95, [(0, BLUE 
 HIT = [1.13, 1.37, 1.81, 2.03, 2.855]                                         # twirl, twirl, breath, breath, the spear in the ground
 SLAM = np.array([88.0, -2.0])
 PREY = np.array([104.0, -14.0])                                               # what it breathes on
-LEN, NECK, TAIL = 420.0, 17.5, 1.2
+LEN, NECK, TAIL = 640.0, 11.5, .9                                             # a small head on a long thin body (user 2026-12-23): six heads and more
+K = NECK / 17.5                                                               # what lies on the body is drawn for a neck of 17.5
 FLAT = .34
 BOX = (560, 440, 230, 356)
 CRATER = (440, 250, 220, 180)                                                 # frame of the ground round the spear in b_wyrm.py
@@ -48,8 +49,8 @@ def nose(t):
         r = 100 - 21 * g
         return r * math.cos(a) - 40 * g, -41 - 96 * g + math.sin(a) * (28 + 5 * g), math.sin(a)
     if t < 2.10:
-        k = ss(1.77, 1.86) - .55 * ss(1.95, 2.25)
-        return -40 + 22 * k, -170 + 12 * k, -1.0
+        k = .7 * ss(1.77, 1.88) + .3 * clamp((t - 1.84) / .26)                # never back on its own way: the body behind it would fold
+        return -40 + 18 * k, -170 + 10 * k, -1.0
     if t < 2.71:
         knots = [2.10, 2.22, 2.33, 2.43, 2.53, 2.63, 2.71]
         pts = np.array([(-20, -168, -1), (-22, -160, -1), (74, -80, .85), (34, -37, 1), (-58, -45, -.85), (-115, -132, -1), (-80, -234, -.85), (16, -279, 1), (122, -262, 1)], float)
@@ -59,37 +60,63 @@ def nose(t):
     if t < HIT[-1]:
         u = (t - 2.71) / (HIT[-1] - 2.71)
         return 16 + 72 * (1 - (1 - u) ** 2.25), -279 + 277 * (.10 * u + .90 * u ** 2.1), 1.0
-    q = SLAM + np.array([20, 1170]) * (t - HIT[-1])
+    q = SLAM + np.array([40, 2420]) * (t - HIT[-1])                           # all of it is under within UNDER
     return float(q[0]), float(q[1]), 1.0
 
 
+def _smooth(A, sd):
+    """a Gaussian along the rows of A; sd in rows"""
+    n = int(sd * 3)
+    k = np.exp(-.5 * (np.arange(-n, n + 1) / sd) ** 2)
+    return np.stack([np.convolve(np.r_[2 * q[0] - q[n:0:-1], q, 2 * q[-1] - q[-2:-n - 2:-1]], k / k.sum(), 'valid') for q in A.T], 1)
+
+
+def _length(A):
+    return np.r_[0, np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))]
+
+
+DEEP = 92.0                                                                   # how far before and behind him it passes: the ring round him is a true circle
 _T = np.arange(.12, 3.45, .0025)
-_P = np.array([nose(t) for t in _T])
-_K = np.exp(-.5 * (np.arange(-12, 13) / 4.5) ** 2)
-_P = np.stack([np.convolve(np.r_[np.full(12, _P[0, j]), _P[:, j], np.full(12, _P[-1, j])], _K / _K.sum(), 'valid') for j in range(3)], 1)
-DEEP = 46.0                                                                   # how far before and behind him it passes
-_W = np.stack([_P[:, 0], -_P[:, 2] * DEEP, -_P[:, 1]], 1)                     # the way in the world of the Blender scene: x, away from us, up
+_P = _smooth(np.array([nose(t) for t in _T]), 4.5)
+_z = DEEP - 34 * np.array([smooth(clamp((t - 2.12) / .16)) for t in _T])      # nearer to him in the great loop
+_W = np.stack([_P[:, 0], -_P[:, 2] * _z, -_P[:, 1]], 1)                       # the way in the world of the Blender scene: x, away from us, up
 _g = (_W[40] - _W[0]) / np.linalg.norm(_W[40] - _W[0])
 _u = np.linspace(0, 1, 60, endpoint=False)[:, None]                           # before that: straight up out of the water behind him, and over
-_A = _W[0] + np.array([-62, 26, -128])
-_W = np.vstack([_A + np.array([0, 0, 1]) * np.linspace(-560, -4, 140)[:, None], (1 - _u) ** 3 * _A + 3 * (1 - _u) ** 2 * _u * (_A + np.array([0, 0, 92])) + 3 * (1 - _u) * _u ** 2 * (_W[0] - _g * 52) + _u ** 3 * _W[0], _W])
-_S = np.r_[0, np.cumsum(np.linalg.norm(np.diff(_W, axis=0), axis=1))]
-_G = np.stack([np.interp(_S + 5, _S, _W[:, i]) - np.interp(_S - 5, _S, _W[:, i]) for i in range(3)], 1)
+_A = _W[0] + np.array([-70, 26, -132])
+_W = np.vstack([_A + np.array([0, 0, 1]) * np.linspace(-860, -4, 140)[:, None], (1 - _u) ** 3 * _A + 3 * (1 - _u) ** 2 * _u * (_A + np.array([0, 0, 104])) + 3 * (1 - _u) * _u ** 2 * (_W[0] - _g * 70) + _u ** 3 * _W[0], _W])
+_L = _length(_W)                                                              # even steps of 1 px, and no bend tighter than the body can take
+_S = np.arange(0, _L[-1], 1.0)
+_W = _smooth(np.stack([np.interp(_S, _L, _W[:, i]) for i in range(3)], 1), 17)
+_W[:, 2] += 4.5 * np.sin(_S / 36) * np.clip((_S - _L[200]) / 160, 0, 1) * np.clip((np.interp(2.70, _T, _L[200:]) - _S) / 160, 0, 1)      # it swims: long low waves
+_F = _length(_W)
+_N = np.interp(_L[200:], _S, _F)                                              # where its nose is at the times _T
+_S = _F
+_G = np.gradient(_W, axis=0)
 _G /= np.linalg.norm(_G, axis=1, keepdims=True)
-_U = np.array([0, -.42, .91]) - _G * (_G @ np.array([0, -.42, .91]))[:, None]  # its back looks up and a little toward us
-_U /= np.linalg.norm(_U, axis=1, keepdims=True)
-HEAD = 48.0                                                                   # px per unit of the head sculpture
+_U = np.zeros_like(_G)                                                        # its back looks up and a little toward us, and turns over slowly where the way stands on end
+_o = np.array([0, -.42, .91])
+_q = _o - _G[0] * (_G[0] @ _o)
+for _i, _g in enumerate(_G):
+    _q = _q - _g * (_g @ _q)
+    _q /= np.linalg.norm(_q)
+    _r = _o - _g * (_g @ _o)
+    _a = math.atan2(float(np.cross(_q, _r) @ _g), float(_q @ _r))
+    _a = max(-.011, min(.011, _a * .05)) * min(1, float(np.linalg.norm(_r)) * 1.6)
+    _q = _q * math.cos(_a) + np.cross(_g, _q) * math.sin(_a)
+    _U[_i] = _q
+HEAD = 26.0                                                                   # px per unit of the head sculpture
 UNDER = HIT[-1] + .30                                                         # the last of it is in the ground
 
 
 def tip(t):
     """how far along the way its nose is; it breaks out of the water in the first third of a second"""
-    return float(np.interp(t, _T, _S[200:])) - 175 * (1 - out3(clamp((t - .03) / .42)))
+    kick = 6 * (smooth(prog(t, 1.79, 1.84)) - smooth(prog(t, 1.96, 2.12)))    # its breath throws it back
+    return float(np.interp(t, _T, _N)) - 175 * (1 - out3(clamp((t - .03) / .42))) - kick
 
 
 def gone(t):
     """... and its neck"""
-    return tip(t) - 62
+    return tip(t) - 1.29 * HEAD
 
 
 def way(s):
@@ -115,7 +142,7 @@ def heading(t):
 def head(t):
     """centre of the head, where it looks and its up (world). It bows to the one it breathes on"""
     (c,), (f,), (u,), _ = way(np.array([gone(t)]))
-    o = c + f * 20
+    o = c + f * .42 * HEAD
     k = .55 * smooth(prog(t, 1.75, 1.83)) * (1 - smooth(prog(t, 2.05, 2.15)))
     a = np.array([PREY[0], 0, -PREY[1]]) - o
     f = f * (1 - k) + a / np.linalg.norm(a) * k
@@ -172,11 +199,11 @@ def dragon(B, L, t, job):
     ground = lambda C: np.clip(((-11 if wet and C is B else line) - C.Y) * .8, 0, 1)
     for i in range(3):                                                        # ropes of river water wound round the body
         k = np.linspace(0, 1, len(p))
-        a = k * 13 - t * 19 + i * 2.1
+        a = k * 21 - t * 19 + i * 2.1
         n = np.gradient(p[:, :2], axis=0)
         n = np.stack([-n[:, 1], n[:, 0]], 1) / (np.hypot(n[:, 0], n[:, 1])[:, None] + 1e-6)
-        q = p[:, :2] + n * (np.sin(a) * (23 + 4 * i) * np.sin(np.pi * np.clip(k * .92 + .06, 0, 1)) ** .6)[:, None]
-        w = 3.4 * np.sin(np.pi * np.clip(k * .94 + .04, 0, 1)) ** .8 * np.clip(((-8 if wet else line) - q[:, 1]) * .3 + (p[:, 2] > 0) * 9 * wet, 0, 1)
+        q = p[:, :2] + n * (np.sin(a) * (25 + 4 * i) * K * np.sin(np.pi * np.clip(k * .92 + .06, 0, 1)) ** .6)[:, None]
+        w = 2.7 * np.sin(np.pi * np.clip(k * .94 + .04, 0, 1)) ** .8 * np.clip(((-8 if wet else line) - q[:, 1]) * .3 + (p[:, 2] > 0) * 9 * wet, 0, 1)
         far = np.cos(a) < 0
         for C, on in ((B, p[:, 2] <= 0), (L, p[:, 2] > 0)):
             if (on & far).sum() > 3:
@@ -202,7 +229,7 @@ CLOUD = [(_r.uniform(.05, .98), _r.uniform(-26, 26), _r.uniform(-14, 18), _r.uni
 def clouds(B, L, t, e):
     p, u = spine(t)
     for k, dx, dy, r, i in CLOUD:
-        j = int(k * 76)
+        j = int(k * len(p) * .9)
         if j < len(p) - 1 and p[j, 1] < (-4 if t > 1 or p[j, 2] > 0 else -30):
             C = L if p[j, 2] > .1 else B
             puff(C, p[j, 0] + dx, p[j, 1] + dy, r, .62 * e, i, t)
@@ -270,14 +297,14 @@ def breath(ts, px=1.25):
             reach = clamp((t - 1.755) / .055) * 1.04
             for C, g, wd in ((B, .8, 1.25), (L, 1.0, 1.0)):
                 u = ((C.X - m[0]) * d[0] + (C.Y - m[1]) * d[1]) / ln
-                w = (4 + 30 * np.clip(u, 0, 1.1) ** .8) * wd
+                w = (3 + 30 * np.clip(u, 0, 1.1) ** .8) * wd
                 q = (-(C.X - m[0]) * d[1] + (C.Y - m[1]) * d[0]) / w + .35 * (sample('cloud', u * .9 - t * 3.2, np.float32(.4) + 0 * u, 3) - .5)
                 n = sample('ridge', u * 1.1 - t * 3.4, q * .32 + .3, 6)
                 f = sample('fine', u * 1.6 - t * 4.2, q * .5, 4)
                 a = np.exp(-(np.abs(q) * 1.05) ** 3) * (u > 0) * sstep(reach + .02, reach - .08, u) * on
                 C.cover(a * .75 * g, NAVY * .8 + BLUE * .25)
                 C.add(heat(a * (.25 + 1.6 * n ** 1.5 + .7 * f ** 2 + np.exp(-(q / .22) ** 2) * 1.7 * np.clip(1.2 - u, 0, 1)) * g * 1.15, RIVER))
-            p = np.exp(-(((L.X - m[0]) / 11) ** 2 + ((L.Y - m[1]) / 11) ** 2))
+            p = np.exp(-(((L.X - m[0]) / 7.5) ** 2 + ((L.Y - m[1]) / 7.5) ** 2))
             L.add(heat(p * 2.4 * on, RIVER))
         for i, h in enumerate(HIT[2:4]):
             z = clamp((t - h) / .30)

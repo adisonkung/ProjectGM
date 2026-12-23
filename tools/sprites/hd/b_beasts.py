@@ -322,6 +322,7 @@ def pearl_scale(name='pearlscale'):
 class Serpent:
     """a tube clad in real overlapping scales, wide plates under the belly, a row of flame fins along the back. Rebuilt along a new path every frame"""
     STEP, AROUND = 4.9, 15
+    SPAN = 1.0                                                               # how long the spikes are along the body
     THORNS = False                                                           # spikes in three rows instead of the fins, and dark grooves round every scale
 
     def __init__(self, length, mat):
@@ -363,9 +364,10 @@ class Serpent:
                 a, c = b + 2 * q, b + 2 * ((q + 1) % n_)
                 Fc.append((a, c, c + 1, a + 1))
         if self.THORNS:
-            for i in range(int(length / 11)):                                # along the back, and smaller ones down both sides
+            q = self.SPAN
+            for i in range(int(length / 11 / q)):                            # along the back, and smaller ones down both sides
                 for th, h, off in ((math.pi / 2, rnd.uniform(.85, 1.25), 0), (.12, rnd.uniform(.34, .50), 4), (math.pi - .12, rnd.uniform(.34, .50), 7)):
-                    blade(i * 11 + 3 + off, th, h, .15, ((0, 0), (10, 0), (12, .30), (16, .62), (22, 1), (13, .72), (6, .38)))
+                    blade((i * 11 + 3 + off) * q, th, h, .15, [(x * q, z) for x, z in ((0, 0), (10, 0), (12, .30), (16, .62), (22, 1), (13, .72), (6, .38))])
         else:
             for i in range(int(length / 8.5)):                               # fins: thin blades swept back
                 h = rnd.uniform(.9, 1.3)

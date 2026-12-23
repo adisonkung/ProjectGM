@@ -210,7 +210,7 @@ def bend(pts, n):
 
 class Loong(Wyrm):
     """its body: white scales in dark grooves, a row of spikes along the back and one down either side"""
-    STEP, AROUND, THORNS = 5.6, 12, True
+    STEP, AROUND, THORNS, SPAN = 4.4, 11, True, .74
 
 
 class Face(Head):
@@ -249,7 +249,7 @@ class Dragon:
         claw = S.steel('claw', hexc('dbe6ec'), .30, .3, 0.0, bump=.2)
         self.plume = [(Lock(f'p{i}', lk), (i - 5) / 5, g(-1, 1), g(.8, 1.1), g(0, 6)) for i in range(11)]
         self.legs = []
-        for k in (.17, .20, .57, .60):
+        for k in (.145, .17, .56, .585):
             sd = 1 if len(self.legs) % 2 else -1
             self.legs.append((k, sd, tube(f'l{k}', hide, 18, 5), [tube(f'c{k}{j}', claw, 8, 4) for j in range(4)], [Lock(f'f{k}{j}', lk, 14) for j in range(4)]))
 
@@ -266,8 +266,8 @@ class Dragon:
         g = .25 + .30 * glow
         for q, a, b, ln, ph in self.plume:                                    # the tail
             k = np.linspace(0, 1, 22)
-            c, _, uu, ss = way(D.LEN - 14 + k * ln * 60)
-            q.lay(c + uu * (np.sin(k * 2.2) * a * 25 * ln + np.sin(k * 5 - t * 18 + ph) * 5 * k)[:, None] + ss * (b * 14 * k)[:, None], uu, 4.6 * np.sin(np.pi * np.clip(k * .84 + .12, 0, 1)) ** .8 + .05, g)
+            c, _, uu, ss = way(D.LEN - 14 + k * ln * 60 * D.K)
+            q.lay(c + D.K * (uu * (np.sin(k * 2.2) * a * 25 * ln + np.sin(k * 5 - t * 18 + ph) * 5 * k)[:, None] + ss * (b * 14 * k)[:, None]), uu, 4.6 * D.K * np.sin(np.pi * np.clip(k * .84 + .12, 0, 1)) ** .8 + .05, g)
         for k0, sd, (q, put), claws, fur in self.legs:                        # laid back against the stream, paddling a little
             (c,), (tt,), (uu,), (ss,) = way(k0 * D.LEN)
             r = float(D.width(np.float64(k0)))
@@ -288,7 +288,7 @@ class Dragon:
                 zp(canvas(e + di * y * ln - uu * (y ** 2) * ln * .55), r * .16 * (1 - y[:, 0]) ** .7 + .10)
             for j, z in enumerate(fur):
                 y = np.linspace(0, 1, 14)
-                z.lay(b + np.outer(-y * (24 + 5 * j), tt) + np.outer((j - 1.5) * 4.5 * y + np.sin(y * 5 - t * 20 + j) * 2.5 * y, uu) + np.outer(sd * 4 * y, ss), uu, 3.0 * (1 - y) ** .8 * np.minimum(1, y * 5 + .3) + .05, g)
+                z.lay(b + D.K * (np.outer(-y * (24 + 5 * j), tt) + np.outer((j - 1.5) * 4.5 * y + np.sin(y * 5 - t * 20 + j) * 2.5 * y, uu) + np.outer(sd * 4 * y, ss)), uu, 3.0 * D.K * (1 - y) ** .8 * np.minimum(1, y * 5 + .3) + .05, g)
 
     def head(self, o, f0, u0, size, jaw, glow, t, way, turn=.30):
         """o = centre, way(s) = the line it has come along"""
@@ -338,11 +338,11 @@ def thrust(quick):
     px = S.scene(*D.BOX, quick, samples=24, bounces=4)
     river_light()
     o = Dragon(quick, False)
-    body = Loong(280, pearl_scale())
+    body = Loong(350, pearl_scale())
 
     def update(t):
         q = D.pose(t)
-        size = 40 * q['grow']
+        size = D.HEAD * q['grow']
         c0 = np.array([q['head'][0], 0, -q['head'][1]])
         f0 = np.array([math.cos(q['roll']), 0, -math.sin(q['roll'])])
         p, w = q['body']
@@ -351,7 +351,7 @@ def thrust(quick):
             line = np.stack([c0, c0 - f0 * 300])
         else:
             n = np.linspace(0, 1, len(p))
-            dep = np.cos(n * 8.2 - t * 17) * 13 * np.sin(np.pi * n) * q['amp'] / 15
+            dep = np.cos(n * D.WAVE - t * 17) * 13 * np.sin(np.pi * n) * q['amp'] / D.SWING
             body.lay(np.column_stack([p, dep]), w, q['glow'])
             line = np.vstack([c0, np.stack([p[:, 0], -dep, -p[:, 1]], 1)])
         d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]

@@ -1,5 +1,5 @@
-"""Vaelric's Ultimate: his swords, by the dozen. They stand round the black sun like its rays, run with its disc in a swarm, and come down as
-gravestones; the broken ground that the sun draws up; and the splinters of black glass that are drawn to him before he steps through."""
+"""Vaelric's Ultimate: his swords, by the dozen, that come down as gravestones; the broken ground that rises toward the black sun; and the
+splinters of black glass that are drawn to him before he steps through."""
 import math
 import random
 
@@ -101,54 +101,7 @@ def forge_light(k=1.0):
     B.light('SUN', (80, -30, -30), hexc('ff2c48'), .55 * k)
 
 
-def wheel(quick):
-    """the great blades, points out"""
-    import vaelricult as V
-    px = S.scene(*V.BOX9, quick, samples=22, bounces=3, px=1.25)
-    forge_light()
-    lamp = B.light('POINT', (0, -30, -V.SUN[1]), hexc('ff3048'), 0, 20)
-    K = Swords(V.WHEEL)
-
-    def update(t):
-        S_, size, e, sh = V.grown(t)
-        lamp.data.energy = 7e5 * e * size
-        for i, q in enumerate(V.rays_of_steel(t)):
-            if q is None:
-                K.pose(i, None, 0, False)
-                continue
-            a, r, ln, g, ro = q
-            d = Vector((math.cos(a), 0, math.sin(a)))
-            K.pose(i, frame(Vector((V.SUN[0], 26, -V.SUN[1])) + d * r, d + Vector((0, .10, 0)), ro, ln * (.4 + .6 * g)), .012 + .5 * (1 - g) + .02 * e, thick=2.0)
-    ts, im = S.run(held(V), update, quick)
-    return ts, px, im
-
-
 held = lambda V: [V.BREAK * (i + .5) / 48 for i in range(48)]                 # this part plays at 24 a second (STEP in bake.py)
-
-
-def swarm(near):
-    """the small ones, in the plane of the disc"""
-    def f(quick):
-        import vaelricult as V
-        px = S.scene(*V.BOX9, quick, samples=18, bounces=3, px=1.25)
-        forge_light(1.15)
-        B.light('POINT', (0, 0, -V.SUN[1]), hexc('ff4a58'), 9e5, 16)
-        K = Swords(len(V.SWARM))
-        ct, st, cr, sr = math.cos(V.TILT), math.sin(V.TILT), math.cos(V.ROLL), math.sin(V.ROLL)      # the axes of eclipse.trace, in world directions
-        n = Vector((-sr * ct, -st, cr * ct))
-        a1 = Vector((cr, 0, sr))
-        b1 = Vector(a1.cross(n))
-        c0 = Vector((V.SUN[0], 0, -V.SUN[1]))
-
-        def update(t):
-            S_ = V.grown(t)[0]
-            for i, (r, a, h, ln, g, ro) in enumerate(V.swarm(t)):
-                p = (a1 * math.cos(a) + b1 * math.sin(a)) * r * S_ + n * h * S_
-                d = a1 * math.sin(a) - b1 * math.cos(a)                       # it flies point first
-                K.pose(i, frame(c0 + p - d * ln * .5, d - p.normalized() * .18, ro, ln), .03, g > .05 and S_ > 2 and (p.y < 0) == near, 1.9)
-        ts, im = S.run(held(V), update, quick)
-        return ts, px, im
-    return f
 
 
 def lifted(near):
@@ -238,5 +191,5 @@ def drift(near):
     return f
 
 
-SCENES = {'vaelric-wheel': wheel, 'vaelric-swarm-far': swarm(False), 'vaelric-swarm-near': swarm(True), 'vaelric-lifted-far': lifted(False), 'vaelric-lifted-near': lifted(True),
+SCENES = {'vaelric-lifted-far': lifted(False), 'vaelric-lifted-near': lifted(True),
           'vaelric-graves-far': graves(False), 'vaelric-graves-near': graves(True), 'vaelric-drift-far': drift(False), 'vaelric-drift-near': drift(True)}
