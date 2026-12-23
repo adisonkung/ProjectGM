@@ -8,6 +8,30 @@ from extra import cover, window
 from kit import TAU, clamp, from_height, heat, relit, sample, sstep
 
 
+class part:
+    """a window of the canvas as a canvas of its own: `with part(L, points, pad) as q:` (None if it lies outside)"""
+
+    def __init__(self, L, pts, pad):
+        p = np.asarray(pts, np.float32)
+        self.L, self.sl = L, window(L, p.min(0) - pad, p.max(0) + pad)
+
+    def __enter__(self):
+        if self.sl is None:
+            return None
+        import copy
+        L, sl = self.L, self.sl
+        q = self.q = copy.copy(L)
+        q.X, q.Y, q.c, q.a, q.light = L.X[sl], L.Y[sl], L.c[sl], L.a[sl], L.light[sl]
+        q.H, q.W = q.a.shape
+        q.ox, q.oy = L.ox - sl[1].start / L.k, L.oy - sl[0].start / L.k
+        return q
+
+    def __exit__(self, *_):
+        if self.sl is not None:
+            L, q = self.L, self.q
+            L.c[self.sl], L.a[self.sl], L.light[self.sl] = q.c, q.a, q.light
+
+
 def crystal(L, base, tip, w, pal, stops, t=0.0, seed=1, gain=1.0, alpha=1.0, cut=.70, sun=(-.42, -.74, .52), gone=0.0, body=.96, rough=0.0):
     """a six-sided crystal seen from the side: three flat faces, a slanted point, light caught on its edges. pal = (dark, mid, light)"""
     b, p = np.asarray(base, np.float32), np.asarray(tip, np.float32)
@@ -150,15 +174,16 @@ def lathe(profile, size, scale):
     return n, A
 
 
-def candle(L, x, y, h, e, t, stops, seed=0, body=None):
-    """a small flame standing at (x, y)"""
+def candle(L, x, y, h, e, t, stops, seed=0, body=None, per=None):
+    """a small flame standing at (x, y); per = it repeats after that many seconds"""
     w = h * .27
     sl = window(L, (x - h * 1.3, y - h * 1.9), (x + h * 1.3, y + h * .9))
     if sl is None or e <= .01:
         return
     X, Y = L.X[sl] - x, y - L.Y[sl]
     u = Y / h
-    sway = (sample('cloud', np.float32(seed * .37 + t * .5), u * .06 - t * .8, 2) - .5) * w * 2.4 * np.clip(u, 0, 1.3) ** 1.4
+    s0, s1 = (seed * .37 + t * .5, t * .8) if per is None else (seed * .37 + .3 * math.sin(TAU * t / per), max(1, round(.8 * per)) * t / per)
+    sway = (sample('cloud', np.float32(s0), u * .06 - s1, 2) - .5) * w * 2.4 * np.clip(u, 0, 1.3) ** 1.4
     prof = w * np.sqrt(np.clip((u + .16) * 1.9, 0, 1)) * np.clip(1 - u, 0, 1) ** .95 + 1e-3
     q = np.abs(X - sway) / prof
     m = np.exp(-(q * 1.05) ** 2.4) * (u > -.16) * (u < 1)

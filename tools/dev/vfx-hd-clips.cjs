@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const [mode, ...args] = process.argv.slice(2);
 const out = args.pop();
 const render = process.env.VFX_RENDER || 'pixi';
-// name, lab query, action, target distance, clip length (s), title, still times (ms), crop offset
+// name, lab query, action, target distance, clip length (s), title, still times (ms), crop offset and how much wider the frame is
 const SETS = { hd: [
   ['raven-s2', 'hero=raven&enemy=alpha_wolf&bg=forest-1', 'skill2', 1, 1.9, 'เรเวน · S2', [300, 470, 540, 600, 700, 850]],
   ['raven-ult', 'hero=raven&enemy=alpha_wolf&bg=forest-1', 'ult', 1, 3.1, 'เรเวน · อัลติ', [1200, 1400, 1520, 1600, 1750, 2100]],
@@ -75,6 +75,15 @@ const SETS = { hd: [
   ['han-ult', 'hero=han&enemy=alpha_wolf&bg=forest-1', 'ult', 2, 4.0, 'ฮั่น · อัลติ', [500, 750, 900, 1100, 1500, 2700], [-10, -10]],
   ['fei-ult', 'hero=fei&enemy=alpha_wolf&bg=misty-1', 'ult', 3, 2.9, 'เฟย · อัลติ', [600, 1200, 1500, 1640, 1740, 1900], [-60, 0]],
   ['aren-ult', 'hero=aren&enemy=alpha_wolf&bg=forest-1', 'ult', 2, 4.6, 'อาเรน · อัลติ', [500, 800, 1050, 1500, 2300, 3300], [10, -10]],
+], round9: [ // SET=round9: the last five Ultimates
+  ['linxue-ult', 'hero=linxue&bg=forest-1', 'ult', 3, 3.3, 'หลินเสวี่ย · อัลติ', [500, 900, 1250, 1600, 1950, 2400], [-18, 0, 1.1]],
+  ['mordrienne-ult', 'hero=mordrienne&enemy=alpha_wolf&bg=twilight-1', 'ult', 3, 9.6, 'มอร์เดรียนน์ · อัลติ', [700, 1700, 2380, 2580, 3400, 8500], [40, -4, 1.08]],
+  ['bailong-ult', 'hero=bailong&enemy=alpha_wolf&bg=misty-1', 'ult', 1, 4.2, 'ไป๋หลง · อัลติ', [600, 1180, 1850, 2600, 2900, 3150], [-14, -24, 1.15]],
+  ['vaelric-ult', 'hero=vaelric&enemy=alpha_wolf&bg=twilight-1', 'ult', 3, 5.2, 'เวลริค · อัลติ', [600, 1200, 2300, 3300, 3960, 4100], [45, 0, 1.25]],
+  ['elira-ult', 'hero=elira&bg=forest-1', 'ult', 3, 8.2, 'เอลิรา · อัลติ', [300, 700, 1000, 1500, 4000, 6900], [94, 4, 1.06]],
+  ['basic-han', 'hero=han&enemy=alpha_wolf&bg=forest-1', 'attack', 1, 1.2, 'ฮั่น · โจมตีปกติ', [260, 330, 380, 450, 540, 650], [-30, 40, .62]],
+  ['basic-mirelle', 'hero=mirelle&enemy=alpha_wolf&bg=misty-1', 'attack', 3, 1.3, 'มิเรลล์ · โจมตีปกติ', [240, 360, 460, 580, 660, 760], [50, 40, .84]],
+  ['basic-sylvara', 'hero=sylvara&enemy=alpha_wolf&bg=forest-1', 'attack', 3, 1.3, 'ซิลวารา · โจมตีปกติ', [340, 400, 480, 580, 660, 760], [50, 40, .84]],
 ] };
 // the lab's dummies never hit back: the burst of a paid Blood Debt is started by hand at this time (ms)
 const BURST = { 'draeven-s1': [2300, /^dr7?-s1-(loop|debt)/, [['dr7-s1-reprisal-back', 'dr7-s1-reprisal-front'], ['dr-s1-eruption']]] };
@@ -115,9 +124,9 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
       await page.evaluate(() => { const c = ng.getComponent(document.querySelector('app-sprite-lab')), me = c.units()[0], at = c.reviewPositions, set = at.set.bind(at); at.set = v => set(v[199] ? { ...v, 199: { ...v[199], r: me.r, c: me.c - 1 } } : v); });
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3000));
     // Pixi plays the last layers of the warm-up to their end on its own clock: give it that time before the first frame
-    for (let i = 0; i < 28; i++) await page.clock.runFor(100);
+    for (let i = 0; i < 60; i++) await page.clock.runFor(100);
     const box = await page.locator('.stage').boundingBox();
-    const clip = { x: box.x + 215 + off[0], y: box.y + 170 + off[1], width: 360, height: 260 };
+    const wide = off[2] ?? 1, clip = { x: box.x + 395 + off[0] - 180 * wide, y: box.y + 300 + off[1] - 130 * wide, width: 360 * wide, height: 260 * wide };
     const dir = fs.mkdtempSync('/tmp/vfx-hd-');
     const burst = () => page.evaluate(([name, gone, sets]) => { const c = ng.getComponent(document.querySelector('app-sprite-lab')), me = c.units()[0], re = new RegExp(gone);
       const own = JSON.stringify(c.fx()).includes('dr7-') ? sets[0] : sets[1];

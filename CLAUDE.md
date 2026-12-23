@@ -1,4 +1,10 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Code drafts for the last five Ultimates and three basic attacks, round 9 — Claude, 2026-12-23
+
+Branch `wip/claude-vfx-drafts-round9`, on top of the unmerged `wip/claude-vfx-blender-round8`. [Old / draft clips and wiring patch](docs/reviews/vfx-round9-drafts/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.
+
+User: "มีตัวไหนปรับได้อีกไหม ... วาดด้วยโค๊ดก่อน ถ้า ok ค่อยใช้ blender". Lin Xue Ultimate (lotus as high as a house that opens in three rings: heal, cleanse, revival), Mordrienne Ultimate (black burning manor with a serpent), Bai Long Ultimate (the same white dragon with scales, antlers and mane, eight water dragons at the slam), Vaelric Ultimate (six mirrors, glass coffin that keeps every cut), Elira Ultimate (a chapel of stained glass under a star). Samples for the 21 basic attacks: Han (his old arc sits above his head), Mirelle, Sylvara. New modules in `tools/sprites/hd/`: `linxueult`, `mordult`, `bailongult`, `vaelricult`, `elirault`, `basics`, and `busts` (snake and dragon heads as signed distance sculptures, scaled bodies). With these five every S1, S2 and Ultimate of the roster has been redrawn.
+
 ## Eight more skill effects with Blender models, round 8 — Claude, 2026-12-23
 
 Branch `wip/claude-vfx-blender-round8`, on top of the unmerged `wip/claude-vfx-blender-round7` (it contains the code drafts of `wip/claude-vfx-drafts-round8`). [Before / after clips, captures and rebuild steps](docs/reviews/vfx-blender-round8/README.md). Pending visual review; not merged.
