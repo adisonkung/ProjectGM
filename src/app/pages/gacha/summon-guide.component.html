@@ -1,0 +1,148 @@
+<header class="masthead">
+  <div class="brand">
+    <img [src]="page.icon" alt="" />
+    <div><b>อัญเชิญปกติ</b><small>STANDARD SUMMON</small></div>
+  </div>
+  <nav #navigation aria-label="ข้อมูลตู้อัญเชิญ">
+    @for (tab of chapters; track tab.id) {
+      <button type="button" [attr.data-section]="tab.id" [attr.aria-current]="section() === tab.id ? 'page' : null"
+              (click)="navigate.emit(tab.id)">
+        <i aria-hidden="true"></i>{{ tab.name }}
+      </button>
+    }
+  </nav>
+  <button class="close" type="button" (click)="dismiss.emit()" aria-label="ปิดข้อมูล" autofocus><app-icon name="close" [size]="25" /></button>
+</header>
+@switch (section()) {
+  @case ('rates') {
+    <section class="chapter rates">
+      <aside>
+        <img class="art" src="/ui/summon-pages/grimoire.webp" alt="" />
+        <div class="caption">
+          <span class="kicker">การันตีฮีโร่ {{ highest }} ดาว</span>
+          <strong>อีก <b>{{ rules.pity - pity() }}</b> ครั้ง</strong>
+          <div class="meter" role="progressbar" aria-label="ความคืบหน้าการันตี" aria-valuemin="0"
+               [attr.aria-valuenow]="pity()" [attr.aria-valuemax]="rules.pity">
+            <i [style.width.%]="pity() * 100 / rules.pity"></i>
+          </div>
+          <p>สะสมแล้ว {{ pity() }} / {{ rules.pity }} ครั้ง</p>
+        </div>
+      </aside>
+      <div class="content">
+        <div class="heading"><small>SUMMON RATES</small><h2 id="summon-info-title">โอกาสได้รับฮีโร่</h2></div>
+        <p>แตะระดับดาวเพื่อดูรายชื่อฮีโร่ในระดับนั้น</p>
+        <div class="tiers">
+          @for (r of rates; track r.star) {
+            <button type="button" [attr.data-tier]="r.star" (click)="showTier(r.star)"
+                    [attr.aria-label]="'ดูฮีโร่ ' + r.star + ' ดาว ' + r.count + ' คน อัตรา ' + r.pct + '%'">
+              <app-hero-stars [count]="r.star" />
+              <span>{{ r.count }} คน</span>
+              <span class="bar"><i [style.width.%]="r.pct"></i></span>
+              <b>{{ r.pct }}<em>%</em></b><app-icon name="arrow" [size]="18" />
+            </button>
+          }
+        </div>
+        <div class="terms">
+          <p>อัญเชิญ 10 ครั้ง รับฮีโร่ <b>{{ rules.multiFloor }} ดาวขึ้นไป</b> อย่างน้อย 1 คน</p>
+          <p>การันตีภายใน {{ rules.pity }} ครั้ง เริ่มนับใหม่เมื่อได้รับฮีโร่ {{ highest }} ดาว</p>
+          <p>ไม่มีการเพิ่มโอกาสหรือการันตีรายตัว ฮีโร่ซ้ำจะเปลี่ยนเป็นความทรงจำ</p>
+        </div>
+        <footer>
+          <div class="prices">
+            <span>อัญเชิญ 1 ครั้ง <img [src]="page.icon" [alt]="page.name" /><b>×{{ costs.single }}</b></span>
+            <span>อัญเชิญ 10 ครั้ง <img [src]="page.icon" [alt]="page.name" /><b>×{{ costs.multi }}</b></span>
+          </div>
+          @if (free()) { <p class="free">ช่วงทดสอบอัญเชิญฟรี ไม่หัก{{ page.name }}</p> }
+        </footer>
+      </div>
+    </section>
+  }
+  @case ('pool') {
+    <section class="chapter roster">
+      <aside aria-live="polite">
+        @if (hero(); as h) {
+          <img class="art portrait" [src]="h.portrait || '/ui/summon-pages/grimoire.webp'" alt="" />
+          <div class="caption">
+            <app-hero-stars [count]="h.star" />
+            <h3>{{ h.name }}</h3>
+            <p><app-citadel-icon [name]="'class-' + h.cls" [size]="26" />{{ h.className }}<span>{{ owned() ? 'มีแล้ว' : 'ยังไม่ได้รับ' }}</span></p>
+          </div>
+        } @else {
+          <img class="art" src="/ui/summon-pages/grimoire.webp" alt="" />
+        }
+      </aside>
+      <div class="content">
+        <div class="heading">
+          <small>HERO INDEX</small>
+          <h2 id="summon-info-title">รายชื่อฮีโร่ <span aria-live="polite">{{ visible().length }} / {{ total }}</span></h2>
+        </div>
+        <div class="filters">
+          <div class="ranks" role="group" aria-label="กรองตามระดับดาว">
+            <button type="button" [attr.aria-pressed]="!rarity()" (click)="filter(0)">ทั้งหมด</button>
+            @for (r of rates; track r.star) {
+              <button type="button" [attr.aria-label]="r.star + ' ดาว'" [attr.aria-pressed]="rarity() === r.star"
+                      (click)="filter(r.star)">{{ r.star }}<app-hero-stars [count]="1" /></button>
+            }
+          </div>
+          <select #classFilter aria-label="กรองตามอาชีพ" (change)="filter(rarity(), classFilter.value)">
+            <option value="" [selected]="!role()">ทุกอาชีพ</option>
+            @for (c of classes; track c[0]) { <option [value]="c[0]" [selected]="role() === c[0]">{{ c[1] }}</option> }
+          </select>
+          <label>
+            <app-icon name="search" [size]="19" />
+            <input #search type="search" placeholder="ค้นหาฮีโร่" aria-label="ค้นหาฮีโร่" [value]="query()"
+                   (input)="filter(rarity(), role(), search.value)" />
+          </label>
+        </div>
+        <div #gallery class="pool-grid">
+          @for (h of visible(); track h.id) {
+            <button type="button" [attr.aria-pressed]="hero()?.id === h.id" (click)="selected.set(h.id)"
+                    [attr.aria-label]="h.name + ' ' + h.star + ' ดาว ' + h.className">
+              <img [src]="h.portrait" alt="" />
+              <app-citadel-icon [name]="'class-' + h.cls" [size]="18" />
+              <app-hero-stars [count]="h.star" />
+              <b>{{ h.name.split(' ')[0] }}</b>
+            </button>
+          } @empty {
+            <div class="empty"><p>ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p><button type="button" (click)="filter(0, '', '')">ล้างตัวกรอง</button></div>
+          }
+        </div>
+        <p class="footnote">ฮีโร่ในระดับเดียวกันมีโอกาสออกเท่ากัน ไม่มีการันตีรายตัว</p>
+      </div>
+    </section>
+  }
+  @case ('memory') {
+    <section class="chapter memory">
+      <aside>
+        <img class="art" src="/ui/summon-pages/memory.webp" alt="" />
+        <div class="caption">
+          <span class="kicker">ความทรงจำสากลที่มี</span>
+          <strong><img src="/ui/generated/items/materials/universal_memory.webp" alt="Universal Memory" /><b>{{ universal() }}</b></strong>
+          <p>ใช้แทนความทรงจำของฮีโร่คนใดก็ได้</p>
+        </div>
+      </aside>
+      <div class="content">
+        <div class="heading"><small>HERO MEMORY</small><h2 id="summon-info-title">ความทรงจำฮีโร่</h2></div>
+        <p>ฮีโร่ซ้ำจะเปลี่ยนเป็นความทรงจำของฮีโร่คนนั้นตามระดับดาวเริ่มต้น</p>
+        <div class="yields" role="group" aria-label="เลือกระดับดาวเริ่มต้นเพื่อดูจำนวนที่ต้องใช้">
+          @for (r of rates; track r.star) {
+            <button type="button" [attr.aria-pressed]="base() === r.star" (click)="base.set(r.star)">
+              <app-hero-stars [count]="r.star" />
+              <b><img src="/ui/gilded/hero_memory.webp" alt="ความทรงจำ" />+{{ duplicates[r.star] }}</b>
+            </button>
+          }
+        </div>
+        <div class="growth" aria-live="polite">
+          <h3>อัปจาก {{ base() }} เป็น {{ maxStar }} ดาว <span>ใช้ทั้งหมด <b>{{ required() }}</b> หน่วย</span></h3>
+          <ol>
+            @for (step of upgrades(); track step.to) {
+              <li><span>{{ step.to }} ดาว</span><b>{{ step.cost }}</b></li>
+            }
+          </ol>
+          <p>เมื่อถึง {{ maxStar }} ดาวแล้ว ฮีโร่ซ้ำแต่ละครั้งจะได้รับ <b>ความทรงจำสากล {{ converted() }} หน่วย</b> แทน</p>
+        </div>
+        <a routerLink="/heroes" (click)="dismiss.emit()">ไปพัฒนาฮีโร่ <app-icon name="arrow" [size]="21" /></a>
+      </div>
+    </section>
+  }
+}

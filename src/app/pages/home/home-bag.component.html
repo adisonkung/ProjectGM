@@ -1,12 +1,13 @@
-<div class="veil" (click)="closed.emit()" aria-hidden="true"></div>
-<section class="bag" role="dialog" aria-modal="true" aria-labelledby="bag-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+<dialog #dialog class="veil" aria-labelledby="bag-title" (keydown.escape)="$event.stopPropagation()" (cancel)="close()"
+        (click)="$event.target === dialog && close()">
+<section class="inventory-window">
   <header>
     <app-home-glyph name="spark" [size]="20" />
     <small>INVENTORY</small><h2 id="bag-title">กระเป๋า</h2><i aria-hidden="true"></i>
     @if (devSeed) {
       <button type="button" class="dev" (click)="seed()" title="DEV_FLAGS.bagTestSeed — ปิดได้ใน core/data/dev-flags.ts">DEV · เติมของทดสอบ</button>
     }
-    <button type="button" class="x" aria-label="ปิด" (click)="closed.emit()"><app-home-glyph name="close" [size]="20" /></button>
+    <button type="button" class="x" autofocus aria-label="ปิด" (click)="close()"><app-home-glyph name="close" [size]="20" /></button>
   </header>
 
   <div class="tabs" role="tablist" aria-label="หมวดกระเป๋า" (keydown)="tabKey($event)">
@@ -62,3 +63,4 @@
     </aside>
   </div>
 </section>
+</dialog>

@@ -52,33 +52,26 @@
 </section>
 <app-summon-book [canRepeat]="canAfford(lastCount())" [active]="playing() && results().length > 0" [results]="results()" (done)="finishSummon()" (again)="summonAgain()" />
 
-<dialog #infoDialog class="summon-dialog citadel-surface" [class.reference-summon-info]="info() !== 'banner'" aria-labelledby="summon-info-title" (close)="info.set(null)" (click)="$event.target === infoDialog && closeInfo()"><app-tower-ornament [grooved]="true" [ornate]="true" [crimson]="false" />
-  <header class="dialog-heading">@if (info() !== 'banner') { <app-citadel-icon class="information-emblem" [name]="info() === 'memory' ? 'compass' : 'tower'" [size]="57" /> }<div class="information-title"><h2 id="summon-info-title">{{ info() === 'banner' ? 'รายละเอียดตู้อัญเชิญ' : info() === 'pool' ? 'รายชื่อฮีโร่ในตู้' : info() === 'memory' ? 'ความทรงจำฮีโร่' : 'อัตราและเงื่อนไขอัญเชิญ' }}</h2>@if (info() !== 'banner') { <p>{{ info() === 'pool' ? 'ฮีโร่ทั้งหมดที่สามารถอัญเชิญได้' : info() === 'memory' ? 'รายละเอียดการได้รับและการใช้งานความทรงจำฮีโร่' : info() === 'rates' ? 'รายละเอียดอัตราการได้รับ และเงื่อนไขการอัญเชิญ' : 'ตู้อัญเชิญปกติ' }}</p> }</div>@if (info() === 'pool') { <span class="information-count">{{ pool.length }} / {{ pool.length }}</span> }<button type="button" class="close citadel-surface citadel-control" aria-label="ปิดข้อมูล" (click)="closeInfo()" autofocus><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="false" /><app-icon name="close" [size]="24" /></button></header>
-  <div class="modal-body">
-  @if (info() === 'banner') {
-    <div class="banner-details-art">@if (showcase) { <img [src]="showcase" [alt]="featured?.name ?? ''" /> }<div><span class="eyebrow">STANDARD SUMMON</span><h3>{{ campaign.title }}</h3><p>{{ campaign.subtitle }}</p></div></div>
-    <p class="dialog-intro">อัญเชิญปกติ · ฮีโร่ในตู้ {{ pool.length }} ตัว · ไม่มี Rate Up หรือการันตีฮีโร่เฉพาะตัว</p>
-    <div class="hero-lineup">@for (h of preview; track h.id) { <button type="button" class="pool-card" (click)="openInfo('pool')" [attr.aria-label]="'ดูรายชื่อในตู้ ' + h.name"><app-citadel-frame [cut]="8" />@if (h.portrait) { <img [src]="h.portrait" alt="" /> }<span><small><app-hero-stars [count]="h.star" /></small><b>{{ h.name }}</b></span></button> }</div>
-    <p class="pool-notice">ภาพ{{ featured?.name }}เป็นภาพประกอบตู้ปกติ ไม่ได้เพิ่มโอกาสได้รับฮีโร่ตัวนี้ @if (freeSummons) { เปิดทดสอบฟรีชั่วคราว ไม่หักหน้าตำราดารา }</p>
-    <nav class="pool-tools" aria-label="รายละเอียดตู้"><button type="button" (click)="openInfo('rates')"><app-tower-ornament [grooved]="true" [arrow]="true" />อัตราและราคา</button><button type="button" (click)="openInfo('pool')"><app-tower-ornament [grooved]="true" [arrow]="true" />ฮีโร่ทั้งหมด</button><button type="button" (click)="openInfo('memory')"><app-tower-ornament [grooved]="true" [arrow]="true" />Hero Memory</button></nav>
-  } @else if (info() === 'pool') {
-    <p class="dialog-intro pool-intro">ตู้อัญเชิญปกติ · ไม่มี Rate Up หรือการันตีฮีโร่เฉพาะตัว</p>
-    <div class="pool-grid">@for (h of pool; track h.id) { <article [attr.aria-label]="h.name + ' ' + h.star + ' ดาว ' + h.className"><app-citadel-frame shape="panel" [cut]="10" /><div class="pool-portrait">@if (h.portrait) { <img [src]="h.portrait" alt="" loading="lazy" /> } @else { <app-hero-portrait [heroId]="h.id" [size]="72" /> }<span class="pool-card-rating"><app-citadel-icon [name]="classIcon(h.cls)" [size]="23" /><span><app-hero-stars [count]="h.star" /></span></span></div><b>{{ h.name }}</b><small>{{ h.className }}</small></article> }</div>
-  } @else if (info() === 'memory') {<div class="memory-layout"><div class="memory-key-art" aria-hidden="true"><app-tower-ornament [grooved]="true" /><img class="memory-illustration" src="/ui/eldervane/hero-memory-bailong.webp" alt="" /></div><div class="memory-copy">
-    <div class="memory-step"><app-tower-ornament [grooved]="true" /><app-citadel-icon name="people" [size]="39" /><div><h3>ฮีโร่ที่ได้รับซ้ำ</h3><p>จะถูกเปลี่ยนเป็นความทรงจำของฮีโร่ตัวนั้น</p><ul class="memory-rules">@for (r of dupMemory; track r.star) { <li><app-hero-stars [count]="r.star" /> <span>Memory <b>+{{ r.m }}</b></span></li> }</ul></div></div>
-    <div class="memory-step"><app-tower-ornament [grooved]="true" /><app-citadel-icon name="summon" [size]="39" /><div><h3>ใช้ความทรงจำฮีโร่</h3><p>เพื่อพัฒนาฮีโร่ได้สูงสุดถึง {{ MAX_STAR }}★</p><small>3★ → 6★ ใช้ Memory {{ toSix }} หน่วย</small></div></div>
-    <div class="memory-step"><app-tower-ornament [grooved]="true" /><app-citadel-icon name="heroes" [size]="39" /><div><h3>หลังจากพัฒนาถึง {{ MAX_STAR }}★</h3><p>ตัวซ้ำจะได้รับ Universal Memory แทน<br>ใช้แทน Memory ของฮีโร่ตัวใดก็ได้</p></div></div>
-    <a class="gm-btn primary citadel-surface citadel-control" routerLink="/heroes" (click)="closeInfo()"><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="true" [challenge]="true" />ไปพัฒนาฮีโร่ <app-icon name="arrow" [size]="23" /></a>
-</div></div>
-  } @else {
-
-    @if (freeSummons) { <p class="pool-notice">เปิดอัญเชิญฟรีชั่วคราวสำหรับทดสอบ ราคาที่แสดงเป็นราคาเดิม และจะไม่หักหน้าตำราดารา</p> }
-    <div class="rates-layout"><table><caption>อัตราระดับการสุ่ม</caption><thead><tr><th>ระดับ</th><th>อัตรา</th><th>ฮีโร่ในระดับ</th></tr></thead><tbody>@for (r of rates; track r.star) { <tr><th><app-hero-stars [count]="r.star" /></th><td>{{ r.pct }}%</td><td>{{ r.count }} ตัว</td></tr> }</tbody></table><dl class="rates-prices"><div><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="true" [challenge]="true" /><dt>อัญเชิญ 1 ครั้ง</dt><dd><img class="seal-inline" [src]="seals.standard.icon" alt="" aria-hidden="true" />{{ costs.single }}</dd></div><div><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="true" [challenge]="true" /><dt>อัญเชิญ 10 ครั้ง</dt><dd><img class="seal-inline" [src]="seals.standard.icon" alt="" aria-hidden="true" />{{ costs.multi }}</dd></div><small>{{ freeSummons ? 'ทดสอบฟรีชั่วคราว · ไม่หักหน้าตำราดารา' : 'ค่าใช้จ่ายเป็นหน้าตำราดาราต่อครั้ง' }}</small></dl></div>
-    <p>การันตีสุ่มระดับ 3★ ภายใน {{ G.pity }} ครั้ง และอัญเชิญ ×10 ได้ระดับ 2★ ขึ้นไปอย่างน้อย 1 ครั้ง เกจเริ่มใหม่เมื่อสุ่มได้ระดับ 3★</p>
-    <p class="pool-notice">รายชื่อปัจจุบันมีเฉพาะฮีโร่ 3★ หากระดับที่สุ่มได้ไม่มีฮีโร่ ระบบจะเลือกจากรายชื่อรวม ดาวของฮีโร่ที่ได้รับจึงเป็น 3★ ทั้งหมด ส่วนเกจการันตีนับจากระดับที่สุ่มได้</p>
-    <p>ตัวซ้ำเปลี่ยนเป็น Hero Memory · ไม่มี Rate Up หรือการันตีฮีโร่เฉพาะตัวในตู้นี้</p>
+<dialog #infoDialog [class]="guideSection() ? 'guide-dialog' : 'summon-dialog citadel-surface'"
+        aria-labelledby="summon-info-title" (close)="info.set(null)" (click)="$event.target === infoDialog && closeInfo()">
+  @if (guideSection(); as page) {
+    <app-summon-guide [section]="page" [pity]="pity()" [free]="freeSummons" (navigate)="openInfo($event)" (dismiss)="closeInfo()" />
+  } @else if (info() === 'banner') {
+    <app-tower-ornament [grooved]="true" [ornate]="true" [crimson]="false" />
+    <header class="dialog-heading">
+      <h2 id="summon-info-title">รายละเอียดตู้อัญเชิญ</h2>
+      <button type="button" class="close citadel-surface citadel-control" aria-label="ปิดข้อมูล" (click)="closeInfo()" autofocus>
+        <app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="false" /><app-icon name="close" [size]="24" />
+      </button>
+    </header>
+    <div class="modal-body">
+      <div class="banner-details-art">@if (showcase) { <img [src]="showcase" [alt]="featured?.name ?? ''" /> }<div><span class="eyebrow">STANDARD SUMMON</span><h3>{{ campaign.title }}</h3><p>{{ campaign.subtitle }}</p></div></div>
+      <p class="dialog-intro">อัญเชิญปกติ · ฮีโร่ในตู้ {{ pool.length }} ตัว · ไม่มี Rate Up หรือการันตีฮีโร่เฉพาะตัว</p>
+      <div class="hero-lineup">@for (h of preview; track h.id) { <button type="button" class="pool-card" (click)="openInfo('pool')" [attr.aria-label]="'ดูรายชื่อในตู้ ' + h.name"><app-citadel-frame [cut]="8" />@if (h.portrait) { <img [src]="h.portrait" alt="" /> }<span><small><app-hero-stars [count]="h.star" /></small><b>{{ h.name }}</b></span></button> }</div>
+      <p class="pool-notice">ภาพ{{ featured?.name }}เป็นภาพประกอบตู้ปกติ ไม่ได้เพิ่มโอกาสได้รับฮีโร่ตัวนี้ @if (freeSummons) { เปิดทดสอบฟรีชั่วคราว ไม่หักหน้าตำราดารา }</p>
+      <nav class="pool-tools" aria-label="รายละเอียดตู้"><button type="button" (click)="openInfo('rates')"><app-tower-ornament [grooved]="true" [arrow]="true" />อัตราและราคา</button><button type="button" (click)="openInfo('pool')"><app-tower-ornament [grooved]="true" [arrow]="true" />ฮีโร่ทั้งหมด</button><button type="button" (click)="openInfo('memory')"><app-tower-ornament [grooved]="true" [arrow]="true" />Hero Memory</button></nav>
+    </div>
   }
-  </div>
 </dialog>
 <dialog #resultsDialog class="summon-dialog results-dialog" aria-labelledby="summon-results-title" (close)="showResults.set(false)" (click)="$event.target === resultsDialog && resultsDialog.close()">
   <header class="dialog-heading"><div><span class="eyebrow">THE CELESTIAL SANCTUM</span><h2 id="summon-results-title">ผลการอัญเชิญ</h2><p>วีรชนที่ตอบรับเสียงเรียกของคุณ</p></div><button type="button" class="close citadel-surface citadel-control" aria-label="ปิดผลอัญเชิญ" (click)="resultsDialog.close()" autofocus><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="false" /><app-icon name="close" [size]="24" /></button></header>

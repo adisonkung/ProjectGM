@@ -10,7 +10,13 @@ import { SUMMON_SEALS, SUMMON_SEAL_COST } from '../../core/data/summon-seals';
       [class.repeat]="tone() === 'repeat'" [class.gold-seal]="seal() === 'special'" [class.aurora-seal]="seal() === 'aurora'"
       [disabled]="disabled()" [attr.aria-label]="label() + ' ' + count() + ' ครั้ง ใช้' + currency().name + ' ' + cost() + ' แผ่น'"
       (click)="activate.emit()">
-      <span class="price"><img [src]="currency().icon" alt="" aria-hidden="true" /><span class="amount">×{{ cost() }}</span></span>
+      <span class="price">
+        <span class="pages" aria-hidden="true">
+          @if (count() === 10) { <img [src]="currency().icon" alt="" /><img [src]="currency().icon" alt="" /> }
+          <img [src]="currency().icon" alt="" />
+        </span>
+        <span class="amount">×{{ cost() }}</span>
+      </span>
       <span class="price-divider" aria-hidden="true"></span>
       <span class="summon-label">{{ label() }}<small>{{ count() }} ครั้ง</small></span>
     </button>`,

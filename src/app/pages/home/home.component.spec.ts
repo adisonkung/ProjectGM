@@ -202,7 +202,7 @@ describe('HomeComponent (K7)', () => {
     const f = TestBed.createComponent(HomeComponent); f.detectChanges();
     const el = f.nativeElement as HTMLElement;
     (el.querySelector('.top-right button[aria-label="กระเป๋า"]') as HTMLButtonElement).click(); f.detectChanges();
-    expect(el.querySelector('app-home-bag .bag')).not.toBeNull();
+    expect(el.querySelector('app-home-bag dialog:modal')).not.toBeNull();
     expect(el.querySelectorAll('app-home-bag [role="tab"]').length).toBe(3);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); f.detectChanges();
     expect(el.querySelector('app-home-bag')).toBeNull();

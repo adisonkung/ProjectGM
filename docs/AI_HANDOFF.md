@@ -1,4 +1,10 @@
 # Current Development State
+## Release integration · Codex · 2026-12-24
+
+The last confirmed shared master before integration was `3812871077ceb462b58e75b4ac9dcccd561585ea`. The requested release joins the summon archive, inventory positioning, battle anchors and Regulus changes with the round 9 art, side margins, volley and Sylas release fixes. The individual branch notes below describe their original state.
+
+Both layers of each of Bai Long's four `bl9-ult` phases follow his drawn feet on the same battle clock. The anchor tests use the active Mo Ye, Fei, Kael and Mordrienne effects. TypeScript checks and the production build passed locally.
+
 ## Last five Ultimates and three basic attacks with Blender models, round 9 — Claude, 2026-12-23
 
 Branch `wip/claude-vfx-blender-round9`, on top of the unmerged `wip/claude-vfx-blender-round8` (it contains the code drafts of `wip/claude-vfx-drafts-round9`). [Before / after clips, captures and rebuild steps](reviews/vfx-blender-round9/README.md). Pending visual review; not merged.
@@ -118,6 +124,20 @@ Branch `fix/battle-layout-ultimate-regulus` started from verified `origin/master
 Inspect `BoardComponent.spread`, `drawnCell`, `BattleComponent.handleEvents`, `FxSpriteComponent`, `sprites.ts` and the two Regulus canvas files. Formation offsets, HP bars and depth are visual only. Both renderers sample body strikes at contact, keep floor footprints on grid and share the same anchor and battle clock for all five Bai Long phases. Projectiles use the rendered actors. Cached halo, lights and weapon shadows reduce repeated draws. Combat timing, targeting, hitboxes and damage are unchanged.
 
 Both TypeScript checks, 1,463 Karma tests and the production build passed. Existing Angular, Sass, CommonJS and size warnings remain, including board styles at 13.06 kB against an 8 kB warning budget. Checked Mo Ye’s four contacts, Fei’s five arrow endpoints, Pixi dragon layering and the second Regulus phase including resize to 1280 × 720. Single 8 s opening samples on headless Chromium with GPU disabled at 1440 × 810 measured 33.6 → 43.0 FPS and 51.3 → 47.1 ms p95. Occasional slow frames and overlapping damage numbers remain possible.
+
+## Inventory positioning · Codex · 2026-12-22
+
+Local branch `fix/bag-viewport` includes the local summon archive changes. The last confirmed shared base on `origin/master` is `3812871077ceb462b58e75b4ac9dcccd561585ea`. [Desktop comparison with offsets for 14 routes](reviews/bag-viewport.html). Visual review pending. No merge or deployment.
+
+`HomeBagComponent` opens a native modal so the viewport positions the panel independently of the invoking toolbar. The inventory panel has its own class to avoid Armory's height limit. Home, Island and Account retain their scene zoom. Inventory, equipment rules and saves are unchanged.
+
+## Summon pages and guide · Codex · 2026-12-22
+
+Branch `feature/summon-archive` starts from confirmed `origin/master` at `3812871077ceb462b58e75b4ac9dcccd561585ea`. [Desktop comparison and icon originals](reviews/summon-archive/index.html) includes the first book layout and its reframed replacement. Visual approval is pending. No merge or deployment.
+
+The standard gate, wallet, confirmation and repeat action share the new page artwork. The guide links live rates to a searchable roster, keeps filters visible while the cards scroll and previews duplicate Memory and upgrade costs by starting rarity. The first book nearly touched the sides. Its replacement has an open cover spanning about 70% of the art panel. Run `bash assets/ui/summon-archive/export.sh` with ImageMagick 7 to rebuild the WebPs. Inventory IDs, costs, save data, draw rules, pity and the summon scene are unchanged.
+
+Both TypeScript checks, 1,462 Karma tests and the production build passed. Angular, Sass, CommonJS and component size warnings remain. The guide passed desktop checks at 1024×640, 1280×720, 1440×900 and 1920×1080, including tier links, class filter persistence, Thai search, clearing empty results, scrolling to the last card, all Memory paths and dismissal. The guide does not change hero, wallet or pity state. For paid-mode checks run `node tools/dev/summon-pages-browser.cjs` against a development server with Playwright and Chromium. Set `SUMMON_URL` and optionally `SUMMON_REPORT_DIR` for a new capture directory.
 
 ## Constellation and boss icons · Codex · 2026-12-21
 
