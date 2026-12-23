@@ -42,7 +42,7 @@
                        [planes]="mapPlanes()" [cut]="background()!.battlefieldCut!" [anchorY]="1" />
         }
         @if (mode() !== 'lab') { <app-tower-ornament class="battle-field-frame" [grooved]="true" [ornate]="true" /> } @else { <app-tower-ornament class="lab-field-frame" [grooved]="true" [ornate]="true" /> }
-        <app-board #arenaBoard [featuredCast]="ringHud() ? bossBar()?.cast : undefined" [groundExtraRows]="mode() === 'lab' ? 0 : fieldLayout().groundRows" [sceneryExtraRows]="sceneryExtraRows()" (finishedFx)="onFxFinished($event)" [units]="views()" [floats]="floats()" [fx]="fx()" [zones]="zones()" [projectiles]="projectiles()" [anims]="anims()" [speed]="speed()"
+        <app-board #arenaBoard [featuredCast]="ringHud() ? bossBar()?.cast : undefined" [groundExtraRows]="mode() === 'lab' ? 0 : fieldLayout().groundRows" [sceneryExtraRows]="sceneryExtraRows()" [sideBleed]="fieldLayout().sideBleed" (finishedFx)="onFxFinished($event)" [units]="views()" [floats]="floats()" [fx]="fx()" [zones]="zones()" [projectiles]="projectiles()" [anims]="anims()" [speed]="speed()"
                    [scroll]="scroll()" [tickMs]="tickMs" [tick]="simTick()" [alpha]="alpha" [renderer]="renderer()" [frozen]="boardFrozen" [ultimate]="ultimate()" [gameTime]="result() || ending() ? undefined : gameClock()" [background]="background()" [debug]="debug()" [world]="worldDebug()" (pick)="pickEnemy($event)">
           @if (raid) {
             <app-regulus-scene [showCast]="!ringHud()" [board]="arenaBoard" [time]="time()" [volley]="volley()" [sky]="sceneryExtraRows()"

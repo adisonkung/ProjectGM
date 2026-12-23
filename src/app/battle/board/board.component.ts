@@ -241,6 +241,7 @@ export interface AnimState {
   imports: [StatusIconComponent, UnitSpriteComponent, FxSpriteComponent, FieldComponent, ProjectileComponent, CastBarComponent, FocusMarkComponent],
   templateUrl: './board.component.html',
   styleUrl: './board.component.scss',
+  host: { '[style.--side-bleed]': "sideBleed() + 'px'" },
 })
 export class BoardComponent {
   readonly units = input<UnitView[]>([]);
@@ -323,6 +324,11 @@ export class BoardComponent {
   readonly sceneryExtraRows = input(0);
   /** Display-only room below the last lane for ground VFX. */
   readonly groundExtraRows = input(0);
+  /**
+   * Full-screen fights: px the drawing continues past each side of the 16 columns (the map does too), so a wide effect
+   * on an outer column is not cut at the board edge. Display only — columns, positions and tap areas stay the same.
+   */
+  readonly sideBleed = input(0);
   /** battle: the game clock is frozen (paused / hit-stop) — the Pixi units hold their frame */
   readonly frozen = input<(() => boolean) | undefined>(undefined);
   readonly ultimate = input<UltimatePlayback | null>(null);
@@ -506,11 +512,12 @@ export class BoardComponent {
     host.className = 'pixi-host';
     // created at runtime (no encapsulation attribute): inline styles · above the 'under' FX (z 5), below DOM FX / bars
     // expanded scenery: reach up to the board top so tall FX above the lanes are not cut at the camera layer's edge
-    host.style.cssText = 'position:absolute;inset:0;top:calc(-1 * var(--scenery-extra, 0px));z-index:6;pointer-events:none;';
+    // side bleed: reach the window's sides so wide FX on the outer columns are not cut at the board's edge
+    host.style.cssText = 'position:absolute;inset:calc(-1 * var(--scenery-extra, 0px)) calc(-1 * var(--side-bleed, 0px)) 0;z-index:6;pointer-events:none;';
     (board.querySelector<HTMLElement>(':scope > .cam') ?? board).appendChild(host);
     this.pixiHost = host;
     // chunk load failure (offline / stale deploy) = stay DOM, like a device without WebGL
-    this.pixiInit = import('../render/pixi-units').then(m => m.PixiUnitLayer.create(host, board.clientWidth, board.clientHeight)).catch(() => null).then(layer => {
+    this.pixiInit = import('../render/pixi-units').then(m => m.PixiUnitLayer.create(host, host.clientWidth, host.clientHeight)).catch(() => null).then(layer => {
       if (generation === this.pixiGeneration) this.pixiPending = false;
       if (!layer || this.destroyed || generation !== this.pixiGeneration || this.renderer() !== 'pixi') {
         layer?.destroy();
@@ -519,8 +526,9 @@ export class BoardComponent {
       }
       this.pixi = layer;
       this.pixiLive.set(true);
-      this.resizeObs = new ResizeObserver(() => this.pixi?.resize(board.clientWidth, board.clientHeight));
-      this.resizeObs.observe(board);
+      // the host, not the board: a wider window can grow the side margins while the board keeps its size
+      this.resizeObs = new ResizeObserver(() => this.pixi?.resize(host.clientWidth, host.clientHeight));
+      this.resizeObs.observe(host);
       return layer;
     });
   }
@@ -637,8 +645,8 @@ export class BoardComponent {
       for (const id of this.lagged.keys()) if (!ids.has(id)) this.lagged.delete(id);
     }
     const bolts: PixiBolt[] = this.projectiles().map(p => ({ id: p.id, name: p.name, from: p.from, to: p.to, flight: p.flight }));
-    // expanded scenery (sprite lab): the canvas starts at the board top, the camera layer `--scenery-extra` lower
-    this.pixi.setOriginY(this.sceneryExtraRows() * cell);
+    // the canvas starts `--scenery-extra` above and `--side-bleed` left of the camera layer
+    this.pixi.setOrigin(this.sideBleed(), this.sceneryExtraRows() * cell);
     const out = this.pixi.draw(list, cell, this.vclock, this.idleClock, fx, bolts, this.ultimate());
     const drawn = out.units;
     this.hideDrawn(out.fx, this.fxPxOn, id => `.fx-wrap[data-fx="${id}"]`);
@@ -835,6 +843,11 @@ export class BoardComponent {
     const aboveHead = castBarBottom(u.sprite, SHEETS[u.sprite ?? ''], this.anims()[u.id]?.castClip, tokenTop);
     const floor = u.r + SCENERY_ROWS + this.sceneryExtraRows() + 1;
     return `min(${aboveHead}%, calc(${floor} * var(--cell) - 52px))`;
+  }
+
+  /** a living foe on the 16 columns can be tapped; one still walking in over the side margin is only drawn */
+  pickable(u: UnitView): boolean {
+    return u.side === 'enemy' && u.alive && u.c > -1 && u.c < this.cols;
   }
 
   /** caster standing in the outer columns: its cast bar hugs the inside of the field */

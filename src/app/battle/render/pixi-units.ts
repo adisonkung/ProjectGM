@@ -231,9 +231,13 @@ export class PixiUnitLayer {
     }
   }
 
-  /** board px between the canvas top and the camera layer's top (expanded scenery) — every layer shifts with it */
-  setOriginY(px: number): void {
-    if (this.stage.y !== px) this.stage.y = px;
+  /**
+   * Board px between the canvas's top-left and the camera layer's: `x` = side margin (full-screen fights),
+   * `y` = expanded scenery. Every layer shifts with it.
+   */
+  setOrigin(x: number, y: number): void {
+    if (this.stage.x !== x) this.stage.x = x;
+    if (this.stage.y !== y) this.stage.y = y;
   }
 
   resize(width: number, height: number): void {
@@ -569,9 +573,9 @@ export class PixiUnitLayer {
     this.ultimateShade.visible = !!focus;
     if (focus) {
       const { width, height } = this.app.screen;
-      const bounds = `${width}|${height}|${this.stage.y}`;
+      const bounds = `${width}|${height}|${this.stage.x}|${this.stage.y}`;
       if (this.shadeBounds !== bounds) {
-        this.ultimateShade.clear().rect(0, -this.stage.y, width, height).fill({ color: 0x080505, alpha: .65 });
+        this.ultimateShade.clear().rect(-this.stage.x, -this.stage.y, width, height).fill({ color: 0x080505, alpha: .65 });
         this.shadeBounds = bounds;
       }
     }

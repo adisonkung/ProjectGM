@@ -41,6 +41,8 @@ html body .app app-battle .lab.fighting.battle-full {
   .battle-field-frame, .lab-field-frame, .battle-party-frame { display: none; }
   .arena app-board { flex: none; --cell: var(--battle-cell); width: calc(var(--battle-cell) * 16); }
   .arena app-board .board { border: 0; border-radius: 0; box-shadow: none; }
+  // effects on the outer columns continue over the side margins: no framed corner cut there
+  .arena app-board .board.bleeds { clip-path: none; }
   // board narrower than the window (very wide screens): soften its side edges into the backdrop
   .arena app-board::before, .arena app-board::after { content: none; }
   .battle-map-art { position: absolute; inset: 0; pointer-events: none; --pan-cell: var(--battle-cell); }

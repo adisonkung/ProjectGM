@@ -15,6 +15,25 @@ describe('PixiUnitLayer canvas', () => {
     expect(frame.destroy).toHaveBeenCalledTimes(1); expect(frame.destroy).toHaveBeenCalledWith();
     expect(shared.destroy).not.toHaveBeenCalled();
   });
+  it('dims the whole canvas during an Ultimate when it starts left of and above the board', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    try {
+      const layer = await PixiUnitLayer.create(host, 320, 180);
+      if (!layer) return pending('no WebGL in this browser');
+      const { ultimateShade } = layer as unknown as { ultimateShade: { getBounds(): { minX: number; minY: number; maxX: number; maxY: number } } };
+      for (const x of [40, 24]) {   // the margin can change on its own
+        layer.setOrigin(x, 10);
+        layer.draw([], 56, 0, 0, [], [], { actor: 7, afterId: 10 });
+        const { minX, minY, maxX, maxY } = ultimateShade.getBounds();
+        expect([minX, minY, maxX, maxY]).toEqual([0, 0, 320, 180]);
+        expect((layer as unknown as { stage: { x: number } }).stage.x).toBe(x);
+      }
+      layer.destroy();
+    } finally {
+      host.remove();
+    }
+  });
   it('on a 2× screen the canvas renders at 2× pixels but stays the board size in CSS', async () => {
     const dpr = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
     Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 2 });

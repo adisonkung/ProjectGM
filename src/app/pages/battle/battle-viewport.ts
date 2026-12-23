@@ -1,6 +1,16 @@
 import { BOARD_COLS, BOARD_ROWS, SCENERY_ROWS } from '../../battle/engine/grid';
 import { BackgroundDef } from '../../core/data/backgrounds';
 
+/**
+ * Px the board draws past each side of its 16 columns so wide effects on an outer column reach the window edge.
+ * Whole px (the canvas origin stays on the pixel grid) with at least half a px to spare, because the browser rounds the
+ * canvas width; 0 when the columns already fill the window.
+ */
+function sideBleedOf(windowWidth: number, boardWidth: number): number {
+  const margin = (windowWidth - boardWidth) / 2;
+  return margin < .5 ? 0 : Math.ceil(margin + .5);
+}
+
 /** One unbroken cover image, bottom aligned. Keep the square-cell board on its authored clearing. */
 export function artworkViewport(width: number, height: number, art: BackgroundDef) {
   const W = Math.max(1, width), H = Math.max(1, height);
@@ -12,7 +22,7 @@ export function artworkViewport(width: number, height: number, art: BackgroundDe
     (H - dock - 8) / (SCENERY_ROWS + BOARD_ROWS)));
   const extraRows = Math.max(0, horizon / cell - SCENERY_ROWS);
   const foot = Math.max(0, H - cell * (SCENERY_ROWS + extraRows + BOARD_ROWS));
-  return { cell, extraRows, groundRows: 0, foot, dock, partyCell, width: cell * BOARD_COLS, height: H };
+  return { cell, extraRows, groundRows: 0, foot, dock, partyCell, sideBleed: sideBleedOf(W, cell * BOARD_COLS), width: cell * BOARD_COLS, height: H };
 }
 /** Reference proportions, with square combat cells and a bounded, unstretched upper crop. */
 export function battleViewport(width: number, height: number, groundRows = .8, skyRows = 0) {
@@ -53,5 +63,5 @@ export function fullscreenViewport(width: number, height: number, groundRows = .
   const spare = (H - dock - cell * (rows + skyRows + groundRows)) / cell;
   const extraRows = skyRows + Math.max(0, Math.min(maxExtra, spare));
   const foot = Math.max(0, H - cell * (rows + extraRows + groundRows));
-  return { cell, extraRows, groundRows, foot, dock, partyCell, width: cell * BOARD_COLS, height: cell * (rows + extraRows + groundRows) + foot };
+  return { cell, extraRows, groundRows, foot, dock, partyCell, sideBleed: sideBleedOf(W, cell * BOARD_COLS), width: cell * BOARD_COLS, height: cell * (rows + extraRows + groundRows) + foot };
 }
