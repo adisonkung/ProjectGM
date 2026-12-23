@@ -111,6 +111,14 @@ In full-screen fights the board is often narrower than the window (90 px per sid
 
 The Regulus scene paints on its own board-sized canvases, so its portals still end at the board edge when there is a margin (phones, ultrawide). No combat, timing or save changes. Both TypeScript checks, 1,466 Karma tests and the production build passed with the existing warnings. Checked Pixi and DOM at 1440 × 860, 1920 × 1080 and 844 × 390.
 
+## Battle positions, Bai Long and Regulus · Codex · 2026-12-21
+
+Branch `fix/battle-layout-ultimate-regulus` started from verified `origin/master` at `3812871077ceb462b58e75b4ac9dcccd561585ea`. [Nine desktop comparisons](reviews/battle-anchors/index.html) cover Regulus Normal, tower 10 and Training III at 1440 × 810. Pending visual approval.
+
+Inspect `BoardComponent.spread`, `drawnCell`, `BattleComponent.handleEvents`, `FxSpriteComponent`, `sprites.ts` and the two Regulus canvas files. Formation offsets, HP bars and depth are visual only. Both renderers sample body strikes at contact, keep floor footprints on grid and share the same anchor and battle clock for all five Bai Long phases. Projectiles use the rendered actors. Cached halo, lights and weapon shadows reduce repeated draws. Combat timing, targeting, hitboxes and damage are unchanged.
+
+Both TypeScript checks, 1,463 Karma tests and the production build passed. Existing Angular, Sass, CommonJS and size warnings remain, including board styles at 13.06 kB against an 8 kB warning budget. Checked Mo Ye’s four contacts, Fei’s five arrow endpoints, Pixi dragon layering and the second Regulus phase including resize to 1280 × 720. Single 8 s opening samples on headless Chromium with GPU disabled at 1440 × 810 measured 33.6 → 43.0 FPS and 51.3 → 47.1 ms p95. Occasional slow frames and overlapping damage numbers remain possible.
+
 ## Constellation and boss icons · Codex · 2026-12-21
 
 Branch `feature/boss-constellation-icons` continues the confirmed `wip/codex-constellation` base at `f27f3a28bdccb34a042f4ac4facd0bf6c705ec65`. [Desktop review with 15 before and after pairs](reviews/boss-constellation-icons/index.html) and [19 new icons](reviews/boss-constellation-icons/icons.png). Pending visual approval.

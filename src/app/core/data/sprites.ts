@@ -309,6 +309,8 @@ export interface FxDef {
   blend?: 'add';
   /** The strip contains its own bloom. Keep painted details out of Pixi’s second glow pass. */
   bakedBloom?: boolean;
+  /** Sample paired strips together on the battle clock, including cut-ins and hit-stop. */
+  syncFrames?: boolean;
   /** กระสุน: ทิศที่ภาพวาดชี้อยู่ (องศา, 0 = ขวา, 90 = ลง) — เฟรมสุดท้ายคือตอนกระทบ */
   angle0?: number;
   /** กระสุน: ไม่หมุนตามทิศที่บิน (ดอกบัวลอยตั้งตรงเสมอ) */
@@ -2056,10 +2058,10 @@ export const FX: Record<string, FxDef> = {
     pivot: [0.5, 208 / 240], dy: 27.5, scale: 0.5, attach: true, opacity: 0.95 },
   'hn-ult-charge': { file: 'fx-han-ult-charge.png', frames: 20, w: 200, h: 210, frameMs: 40, at: 'self', event: 'CHARGE_START',
     layer: 'under', pivot: [0.5, 190 / 210], dy: 27.5, scale: 4 / 9, attach: true, particles: ['ember-rise'] },
-  'hn-ult-mountain': { file: 'fx-han-ult-stone-rise.png', frames: 20, w: 384, h: 384, frameMs: 50, at: 'self', event: 'SKILL_ACTIVATE',
+  'hn-ult-mountain': { onLane: false, file: 'fx-han-ult-stone-rise.png', frames: 20, w: 384, h: 384, frameMs: 50, at: 'self', event: 'SKILL_ACTIVATE',
     layer: 'under', pivot: [0.5, 300 / 384], dy: 27.5, fitCells: 3.2, attach: false },
   // the outward pulse = the taunt going out (no damage), from the staff foot
-  'hn-ult-pulse': { file: 'fx-han-ult-pulse.png', frames: 18, w: 420, h: 170, frameMs: 40, at: 'self', event: 'SKILL_ACTIVATE',
+  'hn-ult-pulse': { onLane: false, file: 'fx-han-ult-pulse.png', frames: 18, w: 420, h: 170, frameMs: 40, at: 'self', event: 'SKILL_ACTIVATE',
     layer: 'under', pivot: [0.5, 140 / 170], dx: 35, dy: 27.5, scale: 4 / 9,
     particles: [{ name: 'debris', colors: [0x96805f, 0x6e4b2d], count: 12 }, { name: 'dust', colors: [0xb48c5a], count: 8 }] },
   'hn-ult-taunt': { file: 'fx-han-ult-taunt.png', frames: 14, w: 90, h: 90, frameMs: 40, at: 'target',
@@ -2113,7 +2115,7 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-aren-ult-final.png', frames: 20, w: 261, h: 417, frameMs: 35, at: 'target', on: 'impact', hitIndex: 4,
     perHit: 1, pivot: [0.5, 286.5 / 417], dy: -22, scale: 0.8, orient: 'flip',
   },
-  'ar-ult-return': {
+  'ar-ult-return': { onLane: false,
     file: 'fx-aren-ult-return.png', frames: 14, w: 180, h: 220, frameMs: 35, at: 'self', event: 'RECOVERY_START',
     pivot: [0.5, 170 / 220], dx: -18.75, dy: 27.5, scale: 2 / 3, layer: 'under',
   },
@@ -2123,7 +2125,7 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-aren-ult-vanish.png', frames: 12, w: 160, h: 240, frameMs: 30, at: 'self', event: 'VANISH_START',
     pivot: [0.5, 200 / 240], dx: -18.75, dy: 27.5, scale: 2 / 3, attach: false,
   },
-  'ar-ult-arrive': {
+  'ar-ult-arrive': { onLane: false,
     file: 'fx-aren-ult-return.png', frames: 14, w: 180, h: 220, frameMs: 22, at: 'self', event: 'REAPPEAR_START',
     pivot: [0.5, 170 / 220], dx: -18.75, dy: 27.5, scale: 0.55, layer: 'under', attach: false,
   },
@@ -2225,7 +2227,7 @@ export const FX: Record<string, FxDef> = {
     at: 'target', on: 'impact', hitIndex: 0, perHit: 'all', hitsOnly: true, dy: -22.125,
     fitCells: 1.68, attach: true, orient: 'flip' },
   // Hearthlight Sanctuary (tools/sprites/hearth_miracle.py): 800 ms formation + four 1300 ms loops.
-  'el-ult-charge': { file: 'fx-elira-ult-charge.png', frames: 18, w: 208, h: 234, frameMs: 30,
+  'el-ult-charge': { attach: true, file: 'fx-elira-ult-charge.png', frames: 18, w: 208, h: 234, frameMs: 30,
     at: 'self', event: 'CHARGE_START', pivot: [0.5, 202 / 234], dy: 27.25, fitCells: 2.06, orient: 'flip', layer: 'under' },
   'el-ult-main': { file: 'fx-elira-ult-main.png', frames: 20, w: 432, h: 360, frameMs: 40,
     at: 'target', pivot: [0.5, 270 / 360], dy: 27.25, fitCells: 6, orient: 'flip', layer: 'under' },
@@ -2311,7 +2313,7 @@ export const FX: Record<string, FxDef> = {
     file: 'fx-sylvara-basic-arrow.png', frames: 1, w: 18, h: 5, frameMs: 100,
     at: 'self', pixelated: true, muzzle: [35, -39.75],
   },
-  'mf-ult-charge': {
+  'mf-ult-charge': { attach: true,
     file: 'fx-mirelle-ult-charge.png', frames: 8, w: 166, h: 214, frameMs: 125,
     at: 'self', event: 'CHARGE_START', pivot: [0.5, 174 / 214], dy: 27.25, fitCells: 1.3, layer: 'under',
   },
@@ -2431,7 +2433,7 @@ export const FX: Record<string, FxDef> = {
   // Tang Xun Ult Heaven-Snaring Blade Array (painted VFX, 30 FPS strips in timeline order — not pixelated):
   // Charge stays with Tang Xun. The wind and knives start together at T064. The knives spiral down while the wind holds its size.
   // The separate ground-level burst and shockwave fire only on the fifth hit (T154).
-  'tx-ult-charge': {
+  'tx-ult-charge': { attach: true,
     file: 'fx-tangxun-ult-charge.png', frames: 26, w: 155, h: 152, frameMs: 38.33, at: 'self', orient: 'flip', event: 'CHARGE_START', layer: 'under',
     pivot: [0.4981, 0.7945], dy: 27.25, scale: 1.35 / 1.5,
     blend: 'add',
@@ -2940,14 +2942,14 @@ export const FX: Record<string, FxDef> = {
   'lx9-ult-spring-front': { file: 'fx-linxue-ult-spring-front.png', frames: 50, w: 554, h: 458, frameMs: 41.333, pivot: [0.50045, 0.80131], scale: 8 / 15, at: 'allies', orient: 'flip', on: 'vfx', dy: 27.25, bakedBloom: true },
   'lx9-ult-wake-back': { file: 'fx-linxue-ult-wake-back.png', frames: 23, w: 257, h: 394, frameMs: 42.029, pivot: [0.5, 0.83503], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', hitIndex: 2, perHit: 1, exceptPrimary: true, onLane: false, dy: 27.25, bakedBloom: true, layer: 'under' },
   'lx9-ult-wake-front': { file: 'fx-linxue-ult-wake-front.png', frames: 23, w: 253, h: 321, frameMs: 42.029, pivot: [0.5, 0.86293], scale: 4 / 9, at: 'target', orient: 'flip', on: 'impact', hitIndex: 2, perHit: 1, exceptPrimary: true, onLane: false, dy: 27.25, bakedBloom: true },
-  'bl9-ult-charge-back': { file: 'fx-bailong-ult-charge9-back.png', frames: 60, w: 398, h: 336, frameMs: 1750 / 60, pivot: [0.50126, 0.85417], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 0, anchor: 'feet', attach: false, bakedBloom: true, layer: 'under' },
-  'bl9-ult-charge-front': { file: 'fx-bailong-ult-charge9-front.png', frames: 60, w: 505, h: 339, frameMs: 1750 / 60, pivot: [0.42079, 0.74926], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 0, anchor: 'feet', attach: false, bakedBloom: true },
-  'bl9-ult-breath-back': { file: 'fx-bailong-ult-breath9-back.png', frames: 16, w: 404, h: 326, frameMs: 1000 / 40, pivot: [0.53589, 0.8681], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 1750, anchor: 'feet', attach: false, bakedBloom: true, layer: 'under' },
-  'bl9-ult-breath-front': { file: 'fx-bailong-ult-breath9-front.png', frames: 16, w: 559, h: 309, frameMs: 1000 / 40, pivot: [0.38551, 0.72168], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 1750, anchor: 'feet', attach: false, bakedBloom: true },
-  'bl9-ult-climb-back': { file: 'fx-bailong-ult-climb9-back.png', frames: 28, w: 365, h: 373, frameMs: 1000 / 40, pivot: [0.58219, 0.97587], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2150, anchor: 'feet', attach: false, bakedBloom: true, layer: 'under' },
-  'bl9-ult-climb-front': { file: 'fx-bailong-ult-climb9-front.png', frames: 28, w: 361, h: 435, frameMs: 1000 / 40, pivot: [0.5554, 0.97241], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2150, anchor: 'feet', attach: false, bakedBloom: true },
-  'bl9-ult-slam-back': { file: 'fx-bailong-ult-slam9-back.png', frames: 30, w: 653, h: 520, frameMs: 1000 / 30, pivot: [0.39127, 0.81731], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2850, anchor: 'feet', attach: false, bakedBloom: true, layer: 'under' },
-  'bl9-ult-slam-front': { file: 'fx-bailong-ult-slam9-front.png', frames: 30, w: 700, h: 494, frameMs: 1000 / 30, pivot: [0.41071, 0.79555], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2850, anchor: 'feet', attach: false, bakedBloom: true },
+  'bl9-ult-charge-back': { file: 'fx-bailong-ult-charge9-back.png', frames: 60, w: 398, h: 336, frameMs: 1750 / 60, pivot: [0.50126, 0.85417], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 0, anchor: 'feet', attach: true, syncFrames: true, bakedBloom: true, layer: 'under' },
+  'bl9-ult-charge-front': { file: 'fx-bailong-ult-charge9-front.png', frames: 60, w: 505, h: 339, frameMs: 1750 / 60, pivot: [0.42079, 0.74926], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 0, anchor: 'feet', attach: true, syncFrames: true, bakedBloom: true },
+  'bl9-ult-breath-back': { file: 'fx-bailong-ult-breath9-back.png', frames: 16, w: 404, h: 326, frameMs: 1000 / 40, pivot: [0.53589, 0.8681], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 1750, anchor: 'feet', attach: true, syncFrames: true, bakedBloom: true, layer: 'under' },
+  'bl9-ult-breath-front': { file: 'fx-bailong-ult-breath9-front.png', frames: 16, w: 559, h: 309, frameMs: 1000 / 40, pivot: [0.38551, 0.72168], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 1750, anchor: 'feet', attach: true, syncFrames: true, bakedBloom: true },
+  'bl9-ult-climb-back': { file: 'fx-bailong-ult-climb9-back.png', frames: 28, w: 365, h: 373, frameMs: 1000 / 40, pivot: [0.58219, 0.97587], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2150, anchor: 'feet', attach: true, syncFrames: true, bakedBloom: true, layer: 'under' },
+  'bl9-ult-climb-front': { file: 'fx-bailong-ult-climb9-front.png', frames: 28, w: 361, h: 435, frameMs: 1000 / 40, pivot: [0.5554, 0.97241], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2150, anchor: 'feet', attach: true, syncFrames: true, bakedBloom: true },
+  'bl9-ult-slam-back': { file: 'fx-bailong-ult-slam9-back.png', frames: 30, w: 653, h: 520, frameMs: 1000 / 30, pivot: [0.39127, 0.81731], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2850, anchor: 'feet', attach: true, syncFrames: true, bakedBloom: true, layer: 'under' },
+  'bl9-ult-slam-front': { file: 'fx-bailong-ult-slam9-front.png', frames: 30, w: 700, h: 494, frameMs: 1000 / 30, pivot: [0.41071, 0.79555], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2850, anchor: 'feet', attach: true, syncFrames: true, bakedBloom: true },
   'hn9-atk-sweep-back': { file: 'fx-han-atk-sweep-back.png', frames: 22, w: 303, h: 151, frameMs: 1000 / 40, pivot: [0.52475, 0.92053], scale: 4 / 9, at: 'self', orient: 'flip', delayMs: 200, dy: 27.5, attach: true, bakedBloom: true, layer: 'under' },
   'hn9-atk-sweep-front': { file: 'fx-han-atk-sweep-front.png', frames: 22, w: 376, h: 200, frameMs: 1000 / 40, pivot: [0.41223, 0.77], scale: 4 / 9, at: 'self', orient: 'flip', delayMs: 200, dy: 27.5, attach: true, bakedBloom: true },
   'mf9-atk-flick': { file: 'fx-mirelle-atk-flick.png', frames: 16, w: 122, h: 92, frameMs: 1000 / 40, pivot: [0.4918, 0.5], scale: 4 / 9, at: 'self', orient: 'flip', delayMs: 140, dx: 35, dy: -44.75, attach: true, bakedBloom: true },
@@ -3043,7 +3045,7 @@ export const FX: Record<string, FxDef> = {
   },
   // ONE team-heal wave from his feet over the allied side (user 2026-10-28): starts once BurdenRelease reaches its
   // peak (frame 10 = +300 ms). The crest grows from .54 to 3 cells over 10 × 42 ms, then fades in place.
-  'lu-ult-wave': {
+  'lu-ult-wave': { onLane: false,
     file: 'fx-lucien-ult-wave.png', frames: 21, w: 540, h: 360, frameMs: 42, delayMs: 300, at: 'self',
     pivot: [0.5, 215 / 360], dy: 27.25, fitCells: 540 / 81, layer: 'under', attach: false,
   },
@@ -3093,43 +3095,43 @@ export const FX: Record<string, FxDef> = {
   // one 60 fps clock for the two depth layers. The dragon uses 80 atlas pixels per cell.
   'bl-ult4-charge-back': {
     file: 'fx-bailong-ult-v4-charge-back.png', frames: 59, w: 314, h: 210, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 0, anchor: 'feet', pivot: [0.4904, 0.7857], scale: 1 / 1.5, attach: false, layer: 'under',
+    delayMs: 0, anchor: 'feet', pivot: [0.4904, 0.7857], scale: 1 / 1.5, attach: true, syncFrames: true, layer: 'under',
   },
   'bl-ult4-charge-front': {
     file: 'fx-bailong-ult-v4-charge-front.png', frames: 59, w: 308, h: 177, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 0, anchor: 'feet', pivot: [0.3961, 0.8475], scale: 1 / 1.5, attach: false, bakedBloom: true,
+    delayMs: 0, anchor: 'feet', pivot: [0.3961, 0.8475], scale: 1 / 1.5, attach: true, syncFrames: true, bakedBloom: true,
   },
   'bl-ult4-twirl-back': {
     file: 'fx-bailong-ult-v4-twirl-back.png', frames: 46, w: 322, h: 231, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 59 * 1000 / 60, anchor: 'feet', pivot: [0.5963, 0.8745], scale: 1 / 1.5, attach: false, layer: 'under',
+    delayMs: 59 * 1000 / 60, anchor: 'feet', pivot: [0.5963, 0.8745], scale: 1 / 1.5, attach: true, syncFrames: true, layer: 'under',
   },
   'bl-ult4-twirl-front': {
     file: 'fx-bailong-ult-v4-twirl-front.png', frames: 46, w: 336, h: 236, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 59 * 1000 / 60, anchor: 'feet', pivot: [0.4435, 0.7458], scale: 1 / 1.5, attach: false, bakedBloom: true,
+    delayMs: 59 * 1000 / 60, anchor: 'feet', pivot: [0.4435, 0.7458], scale: 1 / 1.5, attach: true, syncFrames: true, bakedBloom: true,
   },
   'bl-ult4-breath-back': {
     file: 'fx-bailong-ult-v4-breath-back.png', frames: 23, w: 262, h: 175, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 105 * 1000 / 60, anchor: 'feet', pivot: [0.6183, 1.3029], scale: 1 / 1.5, attach: false, layer: 'under',
+    delayMs: 105 * 1000 / 60, anchor: 'feet', pivot: [0.6183, 1.3029], scale: 1 / 1.5, attach: true, syncFrames: true, layer: 'under',
   },
   'bl-ult4-breath-front': {
     file: 'fx-bailong-ult-v4-breath-front.png', frames: 23, w: 370, h: 267, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 105 * 1000 / 60, anchor: 'feet', pivot: [0.3757, 0.7378], scale: 1 / 1.5, attach: false, bakedBloom: true,
+    delayMs: 105 * 1000 / 60, anchor: 'feet', pivot: [0.3757, 0.7378], scale: 1 / 1.5, attach: true, syncFrames: true, bakedBloom: true,
   },
   'bl-ult4-dive-back': {
     file: 'fx-bailong-ult-v4-dive-back.png', frames: 44, w: 312, h: 365, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 128 * 1000 / 60, anchor: 'feet', pivot: [0.625, 0.9205], scale: 1 / 1.5, attach: false, layer: 'under',
+    delayMs: 128 * 1000 / 60, anchor: 'feet', pivot: [0.625, 0.9205], scale: 1 / 1.5, attach: true, syncFrames: true, layer: 'under',
   },
   'bl-ult4-dive-front': {
     file: 'fx-bailong-ult-v4-dive-front.png', frames: 44, w: 390, h: 410, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 128 * 1000 / 60, anchor: 'feet', pivot: [0.3897, 0.8268], scale: 1 / 1.5, attach: false, bakedBloom: true,
+    delayMs: 128 * 1000 / 60, anchor: 'feet', pivot: [0.3897, 0.8268], scale: 1 / 1.5, attach: true, syncFrames: true, bakedBloom: true,
   },
   'bl-ult4-slam-back': {
     file: 'fx-bailong-ult-v4-slam-back.png', frames: 41, w: 425, h: 335, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 172 * 1000 / 60, anchor: 'feet', pivot: [0.2753, 0.9552], scale: 1 / 1.5, attach: false, layer: 'under',
+    delayMs: 172 * 1000 / 60, anchor: 'feet', pivot: [0.2753, 0.9552], scale: 1 / 1.5, attach: true, syncFrames: true, layer: 'under',
   },
   'bl-ult4-slam-front': {
     file: 'fx-bailong-ult-v4-slam-front.png', frames: 41, w: 489, h: 416, frameMs: 1000 / 60, at: 'self', orient: 'flip', on: 'cast',
-    delayMs: 172 * 1000 / 60, anchor: 'feet', pivot: [0.3231, 0.8293], scale: 1 / 1.5, attach: false, bakedBloom: true,
+    delayMs: 172 * 1000 / 60, anchor: 'feet', pivot: [0.3231, 0.8293], scale: 1 / 1.5, attach: true, syncFrames: true, bakedBloom: true,
   },
   // ---- Bai Long S1 Dragon Thrust (user 2026-12-05, tools/sprites/bailong_s1_vfx.py from assets/heroes/BaiLong/v4/vfx,
   //      black background unmixed; baked at 2 × board size = 160 px per cell → scale 1/3) ----

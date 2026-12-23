@@ -1,4 +1,4 @@
-import { FX, FX_SCALE, FxDef, PX_TO_CELL } from '../../core/data/sprites';
+import { FX, FX_SCALE, FxDef, PX_TO_CELL, fxAttached, fxGround } from '../../core/data/sprites';
 import { fxDuration } from '../fx-sprite/fx-sprite.component';
 import { projectileLife } from '../projectile/projectile.component';
 import { easeIn, fxLength, fxPivot, fxPlacement, fxPoseAt, PROJECTILE_HOLD, projectilePlacement, projectilePoseAt } from './fx-clip';
@@ -150,12 +150,19 @@ describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
   it('keeps both Bai Long dragon layers continuous across the four phases of the cast', () => {
     let start = 0;
     for (const phase of ['charge', 'breath', 'climb', 'slam']) {
+      for (const side of ['back', 'front']) {
+        const name = `bl9-ult-${phase}-${side}`;
+        expect(fxAttached(name)).withContext(name).toBeTrue();
+        expect(fxGround(name)).withContext(name).toBeFalse();
+        expect(FX[name].syncFrames).withContext(name).toBeTrue();
+      }
       const back = FX[`bl9-ult-${phase}-back`], front = FX[`bl9-ult-${phase}-front`];
       expect(back.layer).toBe('under');
       expect(front.layer).not.toBe('under');
       for (const d of [back, front]) {
         expect([d.anchor, d.on, d.orient, d.bakedBloom, d.frames]).toEqual(['feet', 'cast', 'flip', true, back.frames]);
         expect(d.frameMs).toBeLessThanOrEqual(1000 / 30 + .001);
+        expect(d.frameMs).toBe(back.frameMs);
         expect(d.delayMs! / 1000).toBeCloseTo(start, 6);
         expect(fxPlacement(d, 80, 0, 0, false, 0).width).toBeCloseTo(d.w * 1.5 * d.scale!, 6);
         expect(fxPoseAt(d, start + .001).frame).toBe(0);

@@ -64,17 +64,20 @@ export class FxSpriteComponent {
   /** Same pure sampler as Pixi. Board game time already includes pause, hit-stop and speed. */
   drawTrack(elapsedMs: number, outward?: OutwardPose): void {
     const track = this.track();
-    if (!track) return;
+    if (!track && !this.def().syncFrames) return;
     const d = this.def(), el = this.el().nativeElement;
     const pose = fxPoseAt(d, (elapsedMs - this.delayMs()) / 1000, this.loop(), track);
-    const position = gridPosition(pose.frame, this.grid());
+    if (this.trackFrame !== pose.frame) {
+      el.style.backgroundPosition = gridPosition(pose.frame, this.grid());
+      this.trackFrame = pose.frame;
+    }
     const alpha = String(Math.round(pose.alpha * 1e5) / 1e5);
+    if (el.style.opacity !== alpha) el.style.opacity = alpha;
+    if (!track) return; // Paired atlas layers only need frame and alpha. The template owns their pivot.
     const flip = outward && this.role() !== 'trail' ? outward.flip : this.flip();
     const left = `${Math.round((50 + ((this.offset()?.[0] ?? d.dx ?? 0) + (pose.dx ?? 0)) * (flip ? -1 : 1)) * 1e5) / 1e5}%`;
     const top = `${Math.round((50 + (this.offset()?.[1] ?? d.dy ?? 0) + (pose.dy ?? 0) * (outward?.dySign ?? 1)) * 1e5) / 1e5}%`;
     const scale = String(Math.round((pose.scale ?? 1) * 1e5) / 1e5);
-    if (this.trackFrame !== pose.frame) { el.style.backgroundPosition = position; this.trackFrame = pose.frame; }
-    if (el.style.opacity !== alpha) el.style.opacity = alpha;
     if (el.style.left !== left) el.style.left = left;
     if (el.style.top !== top) el.style.top = top;
     if (el.style.scale !== scale) el.style.scale = scale;
@@ -103,7 +106,7 @@ export class FxSpriteComponent {
         return pose;
       };
       // Scripted layers are sampled by the existing board clock, not independent wall-clock animations.
-      if (this.track()) return;
+      if (this.track() || d.syncFrames) return;
       // one keyframe per frame held for frameMs (steps(1, end)) — a strip or a re-packed grid alike
       // delayMs: hidden (base opacity 0) until it starts
       // repeat > 1 = a looping field: the strip plays `repeat` times back to back (then the optional fade-out)

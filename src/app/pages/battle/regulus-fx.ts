@@ -25,17 +25,30 @@ export function tipAngle(k: number, dx: number, dy: number) {
 export function mix(a: number, b: number, f: number) {
   return a + (b - a) * f;
 }
-export function glow(g: Context, x: number, y: number, r: number, color: string, alpha = 1) {
-  if (r <= 0 || alpha <= 0) return;
-  const radial = g.createRadialGradient(x, y, 0, x, y, r);
+// One soft stamp per palette colour. The scene can have hundreds of motes in phase II.
+const lights = new Map<string, HTMLCanvasElement>();
+function lightStamp(color: string): HTMLCanvasElement {
+  const cached = lights.get(color);
+  if (cached) return cached;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const g = canvas.getContext('2d')!;
+  const radial = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   radial.addColorStop(0, color);
   radial.addColorStop(0.32, color + '77');
   radial.addColorStop(1, color + '00');
+  g.fillStyle = radial;
+  g.fillRect(0, 0, 128, 128);
+  lights.set(color, canvas);
+  return canvas;
+}
+
+export function glow(g: Context, x: number, y: number, r: number, color: string, alpha = 1) {
+  if (r <= 0 || alpha <= 0) return;
   g.save();
   g.globalCompositeOperation = 'lighter';
   g.globalAlpha *= clamp(alpha);
-  g.fillStyle = radial;
-  g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  g.drawImage(lightStamp(color), x - r, y - r, 2 * r, 2 * r);
   g.restore();
 }
 export function star(g: Context, x: number, y: number, w: number, h: number) {
@@ -113,6 +126,27 @@ export function portal(
 }
 
 // Anchor at the business end so that contact, rather than the handle or pivot, lands on the actor.
+// Bake the expensive silhouette blur for the four atlas columns at rest and when charged.
+// Padding is outside the original bounds so the tip still lands exactly on its contact point.
+const armStamps = new WeakMap<HTMLImageElement, HTMLCanvasElement[]>();
+const ARM_HEIGHT = 224, PAD = 40;
+function armStamp(image: HTMLImageElement, k: number, charged: boolean): HTMLCanvasElement {
+  let stamps = armStamps.get(image);
+  if (!stamps) armStamps.set(image, stamps = []);
+  const key = k * 2 + Number(charged);
+  if (stamps[key]) return stamps[key];
+  const sw = edges[k + 1] - edges[k];
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(ARM_HEIGHT * sw / image.height) + PAD * 2;
+  canvas.height = ARM_HEIGHT + PAD * 2;
+  const g = canvas.getContext('2d')!;
+  g.shadowBlur = charged ? 24 : 14;
+  g.shadowColor = charged ? '#fff099' : '#fff8b9';
+  g.drawImage(image, edges[k], 0, sw, image.height, PAD, PAD, canvas.width - PAD * 2, ARM_HEIGHT);
+  stamps[key] = canvas;
+  return canvas;
+}
+
 export function weapon(
   g: Context,
   image: HTMLImageElement,
@@ -126,12 +160,11 @@ export function weapon(
   g.save();
   g.translate(tip.x, tip.y);
   g.rotate(tipAngle(k, dx, dy));
-  const w = (length * (edges[k + 1] - edges[k])) / image.height;
+  const stamp = armStamp(image, k, shine > .4);
+  const scale = length / ARM_HEIGHT;
+  const w = stamp.width * scale;
   const y = tipDirection[k] > 0 ? -length : 0;
-  g.shadowBlur = 7 + shine * 8;
-  g.shadowColor = shine > 0.4 ? '#fff099' : '#fff8b9';
-  g.drawImage(image, edges[k], 0, edges[k + 1] - edges[k], image.height, -w / 2, y, w, length);
-  g.shadowBlur = 0;
+  g.drawImage(stamp, -w / 2, y - PAD * scale, w, stamp.height * scale);
   glow(g, 0, 0, 32, '#ffda79', shine);
   g.fillStyle = '#fffde1';
   star(g, 0, 0, 17 * shine, 5 * shine);

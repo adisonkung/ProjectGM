@@ -111,8 +111,12 @@
   display: grid;
   gap: 2px;
   z-index: 2;
-  // units sharing a cell: each one's bars sit one step higher so they never cover each other
-  transform: translateY(calc(var(--stack, 0) * -10px));
+  // The bodies already stagger vertically. Keep each bar with its feet, even for five units.
+  &.compact {
+    left: 23%;
+    right: 23%;
+    transform: translateY(calc(var(--stack, 0) * -2px));
+  }
 }
 
 .bar {

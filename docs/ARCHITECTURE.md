@@ -166,10 +166,11 @@ art/incoming/    user source art (gitignored)    assets/heroes/Kael/  canonical 
 
 - **`BoardComponent`:**
   - one rAF loop with interpolation;
+  - `drawnCell(id)` supplies rendered positions for projectile endpoints, contact snapshots and the Regulus scene. Stationary units stagger by role and depth. Walking units and Regulus seals skip formation offsets.
   - `vclock` (game seconds) and `idleClock`;
   - `.cam` wrapper for impact zoom;
   - hosts the Pixi canvas (`PixiUnitLayer`), lazy-loaded with `pixi.js` and `pixi-filters`.
-- **Renderer choice:** Pixi is the default. DOM is the fallback. See `render/renderer-pref.ts`.
+- **Renderer choice:** Pixi is the default. DOM is the fallback. See `render/renderer-pref.ts`. Regulus uses DOM with two canvas layers. Their backing sizes follow the board up to the authored resolution. The halo, glow palette and weapon silhouettes are cached.
 - **Kept in DOM:** HP bars, cast bars, damage numbers, focus marks and zones.
 - **Impact feel:** `battle/impact-feel/impact-feel.ts` (hit-stop, shake, flash, zoom).
 

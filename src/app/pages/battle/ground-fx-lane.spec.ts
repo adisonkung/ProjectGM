@@ -50,9 +50,46 @@ describe('ground-placed skill FX stay on the logical lane', () => {
     hero.sprite = 'hero-mordrienne.png';
     host().handleEvents([{ type: 'animEvent', src: hero.id, dst: foe.id, kind: 'ult', event: 'VFX_SPAWN', name: 'X' }]);
     expect(placed('mo9-ult-rise-front').map(f => f.r)).toEqual([1]);
+    expect(placed('mo9-ult-rise-front')[0].follow).toBeUndefined();
     hero.sprite = 'hero-kael.png';
     host().handleEvents([{ type: 'impact', src: hero.id, dst: foe.id, kind: 'skill', index: 0, hits: [foe.id] }]);
     expect(placed('kl3-s1-sunder').map(f => f.r)).toEqual([0.5]);
+    expect(placed('kl3-s1-sunder')[0]).toEqual(jasmine.objectContaining({ follow: foe.id, lockAfterMs: 0 }));
+  });
+
+  it('anchors an unaddressed Mo Ye strike to the cast target and prioritizes actual hits at impact', () => {
+    const { hero, foe } = leaning();
+    hero.sprite = 'hero-moye.png';
+    const other = host().engine.units.find(u => !isPlayerUnit(u) && u.id !== foe.id)!;
+    host().handleEvents([
+      { type: 'cast', src: hero.id, dst: foe.id, kind: 'ult', skill: 'ult' },
+      { type: 'animEvent', src: hero.id, kind: 'ult', event: 'STRIKE_START', index: 0, name: 'CUT' },
+      { type: 'impact', src: hero.id, kind: 'ult', index: 3, hits: [other.id] },
+    ]);
+    expect(placed('my6-ult-cut1')[0]).toEqual(jasmine.objectContaining({ follow: foe.id, lockAfterMs: 0 }));
+    expect(placed('my6-ult-pierce')[0]).toEqual(jasmine.objectContaining({ follow: other.id, lockAfterMs: 0 }));
+  });
+
+  it('keeps Fei’s five arrows on the drawn bow and targets the actual victim of a split shot', () => {
+    const { hero, foe } = leaning();
+    hero.sprite = 'hero-fei.png';
+    const other = host().engine.units.find(u => !isPlayerUnit(u) && u.id !== foe.id)!;
+    fixture.detectChanges();
+    const source = { x: 4.24, y: 2.17 }, destination = { x: 9.76, y: 2.83 };
+    spyOn(BoardComponent.prototype, 'drawnCell').and.callFake(id => id === hero.id ? source : destination);
+    host().handleEvents([{ type: 'cast', src: hero.id, dst: foe.id, kind: 'ult', skill: 'ult' }]);
+    for (let index = 0; index < 5; index++) {
+      host().handleEvents([{ type: 'projectile', src: hero.id, dst: other.id, kind: 'ult', index, flight: .3 }]);
+    }
+    const arrows = component.projectiles().filter(p => p.name.startsWith('fe8-ult-arrow-'));
+    expect(arrows.length).toBe(5);
+    for (const arrow of arrows) {
+      expect(Math.abs(arrow.from.x - source.x)).toBeCloseTo(.35);
+      expect(arrow.from.y).toBeCloseTo(source.y - .2075);
+      expect(arrow.to).toEqual(destination);
+    }
+    host().handleEvents([{ type: 'impact', src: hero.id, kind: 'ult', index: 0, hits: [other.id] }]);
+    expect(placed('fe8-ult-bloom').map(f => f.follow)).toEqual([other.id]);
   });
 
   it('an area FX on impact uses the cell the hit resolved on, even when the target died or moved', () => {

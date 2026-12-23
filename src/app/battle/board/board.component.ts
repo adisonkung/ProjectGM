@@ -152,9 +152,9 @@ export function damageFloat(anchor: Pick<FloatText, 'id' | 'r' | 'c' | 'unit'>, 
 /** who stands in front when bodies share a cell: the front line toward the foe, the back line behind it */
 const FRONT_RANK: Record<HeroClass, number> = { tank: 0, fighter: 1, assassin: 2, archer: 3, mage: 4, healer: 5 };
 /** a mixed cell (both teams): each team is shifted this far (% of a cell) toward its own side */
-const STACK_HALF = 14;
+const STACK_HALF = 34;
 /** teammates on neighbouring cells closer than this (cells, x and y) are eased apart sideways */
-const NEAR_X = 0.35;
+const NEAR_X = 0.56;
 const NEAR_Y = 0.6;
 
 /**
@@ -163,13 +163,11 @@ const NEAR_Y = 0.6;
  */
 export function stackSlot(i: number, n: number): [number, number] {
   if (n <= 1) return [0, 0];
-  if (n <= 3) {
-    const t = (n - 1) / 2 - i; // +front … −back
-    const [kx, ky] = n === 2 ? [24, 26] : [18, 20];
-    return [t * kx, t * ky];
-  }
-  const row = i % 2, col = Math.floor(i / 2), cols = Math.ceil(n / 2);
-  return [((cols - 1) / 2 - col) * (40 / Math.max(1, cols - 1)) + (row ? -6 : 6), row ? -14 : 12];
+  if (n === 2) return i === 0 ? [24, 17] : [-24, -17];
+  if (n === 3) return i === 0 ? [22, 31] : i === 1 ? [-28, 0] : [11, -31];
+  // Keep the foremost body within a quarter cell of its attack point. Extra columns fan backwards.
+  const row = i % 2, col = Math.floor(i / 2);
+  return [24 - col * 54 - row * 12, row ? -25 : 25];
 }
 
 export interface FxView {
@@ -367,17 +365,20 @@ export class BoardComponent {
    * คืน [dx%, dy%, ลำดับชั้น, ลำดับในกอง (ยกหลอดเลือดขึ้นทีละชั้นไม่ให้ทับกัน)] ตาม id
    */
   readonly spread = computed(() => {
+    // Group in world coordinates so a camera pan cannot reshuffle a stationary formation.
+    const scroll = this.scroll();
+    const groupOf = (u: UnitView) => Math.round(u.r * 2) * 1000 + Math.round((u.c + scroll) * 2);
     const groups = new Map<number, UnitView[]>();
     const out = new Map<number, [number, number, number, number]>();
     for (const u of this.units()) {
       if (!u.alive) continue;
       // a unit walking through (the party run between waves, a step in combat) is not shoved aside: grouping it with
       // whoever stands on the cell it crosses made both lurch sideways mid-run (user 2026-12-10). It stacks once it stops.
-      if (u.moving) {
+      if (u.moving || u.seal) {
         out.set(u.id, [0, 0, 0, 0]);
         continue;
       }
-      const k = Math.round(u.r) * 1000 + Math.round(u.c);
+      const k = groupOf(u);
       groups.set(k, [...(groups.get(k) ?? []), u]);
     }
     for (const list of groups.values()) {
@@ -392,26 +393,46 @@ export class BoardComponent {
         const toward = side === 'ally' ? 1 : -1;
         team.forEach((u, i) => {
           const [dx, dy] = stackSlot(i, team.length);
-          out.set(u.id, [toward * (dx - (mixed ? STACK_HALF : 0)), dy, dy > 0 ? 2 : 1, i]);
+          out.set(u.id, [toward * (mixed ? dx - STACK_HALF - (team.length > 1 ? 24 : 0) : dx), dy, dy > 0 ? 2 : 1, i]);
         });
       }
     }
     // teammates on neighbouring cells drawn almost on top of each other (a melee half-lane lean onto the next lane):
     // ease them apart sideways, the front line forward
-    const still = this.units().filter(u => u.alive && !u.moving);
+    const still = this.units().filter(u => u.alive && !u.moving && !u.seal);
     for (let i = 0; i < still.length; i++) {
       for (let j = i + 1; j < still.length; j++) {
         const a = still[i], b = still[j];
-        if (a.side !== b.side || (Math.round(a.r) === Math.round(b.r) && Math.round(a.c) === Math.round(b.c))) continue;
+        if (a.side !== b.side || groupOf(a) === groupOf(b)) continue;
         const oa = out.get(a.id)!, ob = out.get(b.id)!, toward = a.side === 'ally' ? 1 : -1;
         const ahead = (a.c + oa[0] / 100 - (b.c + ob[0] / 100)) * toward;
-        if (Math.abs(ahead) >= NEAR_X || Math.abs(a.r + oa[1] / 100 - (b.r + ob[1] / 100)) >= NEAR_Y) continue;
+        const dy = Math.abs(a.r + oa[1] / 100 - (b.r + ob[1] / 100));
+        const gap = Math.max(0.35, NEAR_X - dy * 0.5);
+        if (Math.abs(ahead) >= gap || dy >= NEAR_Y) continue;
         // keep their order (the one already ahead stays ahead); a tie goes to the front line
         const aFront = Math.abs(ahead) > 0.02 ? ahead > 0 : (FRONT_RANK[a.cls] - FRONT_RANK[b.cls] || a.id - b.id) <= 0;
         const [front, back] = aFront ? [oa, ob] : [ob, oa];
-        const push = ((NEAR_X - Math.abs(ahead)) / 2) * 100 * toward;
+        const push = ((gap - Math.abs(ahead)) / 2) * 100 * toward;
         front[0] += push;
         back[0] -= push;
+      }
+    }
+    // Adjacent melee columns can be just half a cell apart. Keep a small readable gap
+    // through the front line, respecting assassins already standing behind their target.
+    for (const ally of still) {
+      if (ally.side !== 'ally') continue;
+      const a = out.get(ally.id)!;
+      for (const enemy of still) {
+        if (enemy.side === 'ally' || groupOf(ally) === groupOf(enemy)) continue;
+        const b = out.get(enemy.id)!;
+        const dy = Math.abs(ally.r - enemy.r + (a[1] - b[1]) / 100);
+        if (dy >= .45 - 1e-6) continue;
+        const direction = enemy.c < ally.c ? -1 : 1;
+        const gap = (enemy.c - ally.c + (b[0] - a[0]) / 100) * direction;
+        const push = Math.min(.24, (.78 - dy * .6 - gap) / 2);
+        if (push <= 0) continue;
+        a[0] -= direction * push * 100;
+        b[0] += direction * push * 100;
       }
     }
     return out;
@@ -432,11 +453,16 @@ export class BoardComponent {
    */
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  /** Centre of the rendered actor in board cells, including lane interpolation and stack offsets. */
-  actorCenter(id: number) {
+  /** Top-left of the rendered cell, including scenery rows, interpolation and formation offsets. */
+  drawnCell(id: number) {
     const pos = this.st.get(id)?.draw;
     const offset = this.off.get(id)?.cur;
-    return pos && { x: (pos[0] + (offset?.[0] ?? 0)) / 100 + .5, y: (pos[1] + (offset?.[1] ?? 0)) / 100 + .48 };
+    return pos && { x: (pos[0] + (offset?.[0] ?? 0)) / 100, y: (pos[1] + (offset?.[1] ?? 0)) / 100 };
+  }
+
+  actorCenter(id: number) {
+    const p = this.drawnCell(id);
+    return p && { x: p.x + .5, y: p.y + .48 };
   }
 
   /** per unit: last two snapshot positions (prev → cur), the drawn position, and the tween start (no-alpha mode) */
@@ -475,8 +501,8 @@ export class BoardComponent {
       const us = this.units();
       const sp = this.spread();
       const tk = this.tick();
-      const sc = this.scroll();
-      untracked(() => this.retarget(us, sp, tk, sc));
+      const sc = this.scroll(), actor = this.ultimate()?.actor;
+      untracked(() => this.retarget(us, sp, tk, sc, actor));
     });
     const zone = inject(NgZone);
     afterNextRender(() => zone.runOutsideAngular(() => (this.raf = requestAnimationFrame(this.frame))));
@@ -612,11 +638,10 @@ export class BoardComponent {
     const now = performance.now();
     const fx: PixiFx[] = this.visibleFx().map(f => {
       const anchor = this.fxAnchors.at(f.id);
-      const s = f.follow != null ? this.st.get(f.follow) : undefined;
-      const o = f.follow != null ? this.off.get(f.follow) : undefined;
-      let x = anchor && (f.lockAfterMs != null || f.followY != null) ? anchor.x / 100 * cell : s ? ((s.draw[0] + (o?.cur[0] ?? 0)) / 100) * cell : f.c * cell;
-      let y = anchor && (f.lockAfterMs != null || f.followY != null) ? anchor.y / 100 * cell : s ? ((s.draw[1] + (o?.cur[1] ?? 0)) / 100) * cell : (f.r + SCENERY_ROWS) * cell;
-      const lag = s ? FX[f.name]?.followLag : undefined;
+      const anchored = anchor && (anchor.follow != null || anchor.axis || anchor.freezes);
+      let x = (anchored ? anchor.x / 100 : f.c) * cell;
+      let y = (anchored ? anchor.y / 100 : f.r + SCENERY_ROWS) * cell;
+      const lag = f.follow != null ? FX[f.name]?.followLag : undefined;
       if (lag) {   // a floating companion trails its owner a little (exponential follow, snaps back after a teleport)
         const p = this.lagged.get(f.id);
         if (p && Math.hypot(x - p.x, y - p.y) < cell * 2.5) {
@@ -677,7 +702,7 @@ export class BoardComponent {
     return [u.c * 100, (u.r + SCENERY_ROWS) * 100];
   }
 
-  private retarget(us: UnitView[], sp: Map<number, [number, number, number, number]>, tk: number | undefined, scroll: number): void {
+  private retarget(us: UnitView[], sp: Map<number, [number, number, number, number]>, tk: number | undefined, scroll: number, actor?: number): void {
     const now = performance.now();
     const dt = now - this.lastSnap;
     if (dt > 25 && dt < 200) this.gap = Math.min(110, Math.max(this.tickMs(), this.gap * 0.8 + dt * 0.2));
@@ -695,6 +720,8 @@ export class BoardComponent {
     const live = new Set<number>();
     for (const u of us) {
       live.add(u.id);
+      // A frozen body and its contact point must retain the same drawn pose throughout the cut-in.
+      if (actor != null && u.id !== actor && this.drawn.has(u.id)) continue;
       const t = this.base(u);
       const [ox, oy] = sp.get(u.id) ?? [0, 0];
       const o = this.off.get(u.id);
@@ -703,9 +730,10 @@ export class BoardComponent {
       if (!this.spawnAt.has(u.id)) this.spawnAt.set(u.id, `translate(${t[0] + ox}%, ${t[1] + oy}%)`);
       const s = this.st.get(u.id);
       // blink / teleport / first sight: jump
-      if (!s || u.blink || u.planted || Math.abs(t[0] - s.draw[0]) > 250 || Math.abs(t[1] - s.draw[1]) > 250) {
+      const snap = !s || u.blink || Math.abs(t[0] - s.draw[0]) > 250 || Math.abs(t[1] - s.draw[1]) > 250;
+      if (snap || u.planted) {
         this.st.set(u.id, { prev: t, cur: t, draw: t, t0: now, from: t });
-        this.off.get(u.id)!.cur = [ox, oy];
+        if (snap) this.off.get(u.id)!.cur = [ox, oy];
         continue;
       }
       if (s.cur[0] !== t[0] || s.cur[1] !== t[1]) {
@@ -742,7 +770,7 @@ export class BoardComponent {
       const id = Number(el.dataset['uid']);
       const s = this.st.get(id);
       if (!s) continue;
-      if (this.ultimate() && id !== this.ultimate()!.actor) continue;
+      if (this.ultimate() && id !== this.ultimate()!.actor && this.drawn.has(id)) continue;
       if (alphaFn) {
         const tx = s.prev[0] + (s.cur[0] - s.prev[0]) * a;
         const ty = s.prev[1] + (s.cur[1] - s.prev[1]) * a;
@@ -760,18 +788,19 @@ export class BoardComponent {
       }
     }
     this.fxAnchors.sync(this.fx(), id => this.effectTime(id), this.cam.draw * 100, id => {
-      const s = this.st.get(id), o = this.off.get(id);
-      return s ? { x: s.draw[0] + (o?.cur[0] ?? 0), y: s.draw[1] + (o?.cur[1] ?? 0) } : undefined;
+      const p = this.drawnCell(id);
+      return p && { x: p.x * 100, y: p.y * 100 };
     });
     if (this.pixi) this.drawPixi(Array.from(els));
     let completed: number[] | undefined;
     for (const sprite of this.fxSprites()) {
-      if (!sprite.track()) continue;
+      const track = sprite.track();
+      if (!track && !sprite.def().syncFrames) continue;
       const anchor = this.fxAnchors.at(sprite.instanceId());
       if (anchor) {
         const elapsed = (this.effectTime(sprite.instanceId()) - anchor.born) * 1000;
         sprite.drawTrack(elapsed, anchor.outward);
-        if (elapsed >= sprite.delayMs() + sprite.track()!.durationMs && this.fxAnchors.complete(sprite.instanceId())) {
+        if (track && elapsed >= sprite.delayMs() + track.durationMs && this.fxAnchors.complete(sprite.instanceId())) {
           (completed ??= []).push(sprite.instanceId());
         }
       }
@@ -857,7 +886,8 @@ export class BoardComponent {
 
   /** ตัวที่อยู่ต่ำกว่า (ใกล้จอ) วาดทับตัวที่อยู่สูงกว่า */
   unitZ(u: UnitView): number {
-    const z = (u.r + SCENERY_ROWS) * 10 + (this.spread().get(u.id)?.[2] ?? 0) + (u.alive ? 3 : 0);
+    const dy = this.spread().get(u.id)?.[1] ?? 0;
+    const z = Math.round((u.r + SCENERY_ROWS + dy / 100) * 10) + (u.alive ? 3 : 0);
     return this.ultimate()?.actor === u.id ? 400 + z : z;
   }
 }

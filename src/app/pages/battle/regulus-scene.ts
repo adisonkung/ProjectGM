@@ -190,6 +190,9 @@ export class RegulusScene implements OnDestroy {
   private contact?: { volley: Volley; points: Point[] };
   readonly fade = (elapsed: number) => clamp(Math.min(elapsed, 1.5 - elapsed) * 5);
   private frame = 0;
+  private resize?: ResizeObserver;
+  private strikesDirty = false;
+  private readonly halos = new Map<string, HTMLCanvasElement>();
   constructor() {
     const zone = inject(NgZone);
     afterNextRender(() =>
@@ -197,37 +200,45 @@ export class RegulusScene implements OnDestroy {
         const canvas = this.art().nativeElement;
         const g = canvas.getContext('2d')!;
         const fg = this.strikes().nativeElement.getContext('2d')!;
-        let last = -1,
-          oldWidth = 0,
-          oldHeight = 0;
+        // Avoid forcing layout after the board writes transforms. Both layers share the
+        // same design space and never rasterize more than the original authored resolution.
+        let last = -1, height = 0, resized = false;
+        this.resize = new ResizeObserver(([entry]) => {
+          const { width: w, height: h } = entry.contentRect;
+          if (!w || !h) return;
+          height = 1672 * h / w;
+          const dpr = window.devicePixelRatio || 1;
+          for (const ctx of [g, fg]) {
+            ctx.canvas.width = Math.min(1672, Math.ceil(w * dpr));
+            ctx.canvas.height = Math.min(941, Math.ceil(h * dpr));
+            ctx.setTransform(ctx.canvas.width / 1672, 0, 0, ctx.canvas.height / height, 0, 0);
+          }
+          resized = true;
+        });
+        this.resize.observe(canvas);
         const draw = (now: number) => {
           this.frame = requestAnimationFrame(draw);
           if (!this.king.naturalWidth || !this.arms.naturalWidth || !this.gate.naturalWidth || !this.dais.naturalWidth || !this.eclipse.naturalWidth) return;
           if (this.defeated()) this.deathAt ??= now;
           else this.deathAt = undefined;
-          const w = canvas.clientWidth,
-            h = canvas.clientHeight,
-            b = this.board();
-          if (!w || !h) return;
+          if (!height) return;
+          const b = this.board();
           const t =
             b.ultimate() && last >= 0
               ? last
               : visualGameClock(this.time(), b.alpha()?.() ?? 1, b.gameStep() * b.speed());
           if (
             last === t &&
-            oldWidth === w &&
-            oldHeight === h &&
+            !resized &&
             (this.deathAt === undefined || now - this.deathAt > 1200)
           )
             return;
           last = t;
-          oldWidth = w;
-          oldHeight = h;
-          const height = (1672 * h) / w;
-          for (const ctx of [g, fg]) {
-            ctx.setTransform(1, 0, 0, 941 / height, 0, 0);
-            ctx.clearRect(0, 0, 1672, height);
-          }
+          resized = false;
+          g.clearRect(0, 0, 1672, height);
+          // Leave a transparent foreground untouched between attacks. Clear once after the last hit.
+          if (this.strikesDirty) fg.clearRect(0, 0, 1672, height);
+          this.strikesDirty = false;
           this.paint(g, fg, t, height, this.deathAt === undefined ? -1 : now - this.deathAt);
         };
         this.frame = requestAnimationFrame(draw);
@@ -235,6 +246,7 @@ export class RegulusScene implements OnDestroy {
     );
   }
   ngOnDestroy() {
+    this.resize?.disconnect();
     cancelAnimationFrame(this.frame);
   }
 
@@ -283,6 +295,7 @@ export class RegulusScene implements OnDestroy {
       for (const stone of this.board().units()) {
         if (!stone.seal || this.shattered.has(stone.id)) continue;
         const p = this.point(stone);
+        this.strikesDirty = true;
         burst(fg, p.x, p.y - 31, death / 730, 168, '#ffd247');
       }
       return;
@@ -312,6 +325,7 @@ export class RegulusScene implements OnDestroy {
       const release = (elapsed - 1.5) / 1.12;
       burst(g, kingX, base - size * 0.43, release, 540, '#ff4922');
       if (release >= 0 && release < 1) {
+        this.strikesDirty = true;
         burst(fg, kingX, base - size * 0.43, release, 330, '#ff9b2f');
         g.save();
         g.translate(kingX, base);
@@ -336,8 +350,9 @@ export class RegulusScene implements OnDestroy {
       if (!stone.seal.remaining || (stone.seal.energy && elapsed < 1.25)) {
         if (!this.shattered.has(stone.id)) this.shattered.set(stone.id, t);
         const progress = (t - this.shattered.get(stone.id)!) / .72;
-        burst(fg, p.x, p.y - 31, progress, 155, ring);
         if (progress < 1) {
+          this.strikesDirty = true;
+          burst(fg, p.x, p.y - 31, progress, 155, ring);
           fg.save();
           fg.globalAlpha = 1 - progress * progress;
           for (let i = 0; i < 22; i++) {
@@ -360,6 +375,7 @@ export class RegulusScene implements OnDestroy {
       }
       this.shattered.delete(stone.id);
       if (stone.seal.energy) {
+        this.strikesDirty = true;
         burst(fg, p.x, p.y - 31, (elapsed - 1.5) / .72, 115, '#ffc333');
         for (let i = 0; i < 20; i++) {
           const q = (i * .618 + t * .43) % 1;
@@ -386,7 +402,10 @@ export class RegulusScene implements OnDestroy {
       }
       g.restore();
       const age = t - this.hurtAt();
-      if (stone.id === this.struckSeal() && age >= 0 && age < 0.32) burst(fg, p.x, p.y - 28, age / 0.32, 65, ring);
+      if (stone.id === this.struckSeal() && age >= 0 && age < 0.32) {
+        this.strikesDirty = true;
+        burst(fg, p.x, p.y - 28, age / 0.32, 65, ring);
+      }
     }
     const v = this.volley();
     // Cast speed can change during the warning. Use the live cast gauge until
@@ -397,6 +416,7 @@ export class RegulusScene implements OnDestroy {
       const elapsedSinceHit = delta - v.duration;
       const end = (v.barrage.weapons.length - 1) * v.barrage.interval + .96;
       if (elapsedSinceHit < end) {
+        this.strikesDirty = true;
         skyBarrage(g, fg, this.eclipse, this.gate, this.arms, gates.slice(0, phase ? 8 : 4),
           v.barrage, delta, v.duration, t, height, this.sky(), !!phase);
         return;
@@ -408,6 +428,7 @@ export class RegulusScene implements OnDestroy {
     // Resolve contacts once. A fallen target shouldn't redirect a projectile to the next living ally.
     let targets: Point[] = [];
     if (active) {
+      this.strikesDirty = true;
       if (this.contact?.volley === active) targets = this.contact.points;
       else {
         targets = units
@@ -494,13 +515,14 @@ export class RegulusScene implements OnDestroy {
     g.restore();
   }
 
-  private court(g: Context, t: number, base: number, x: number, phase: boolean) {
-    const hue = phase ? '#ff204d' : '#ffc65d';
-    const haloY = base - 145;
-    glow(g, x, haloY, 290, hue, .5);
-    g.save();
-    g.translate(x, haloY);
-    g.rotate(t * .075);
+  // The rings and 48 shadowed ornaments rotate as one rigid piece.
+  private halo(hue: string): HTMLCanvasElement {
+    const cached = this.halos.get(hue);
+    if (cached) return cached;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 400;
+    const g = canvas.getContext('2d')!;
+    g.translate(200, 200);
     g.strokeStyle = hue;
     g.shadowColor = hue;
     g.shadowBlur = 10;
@@ -519,6 +541,18 @@ export class RegulusScene implements OnDestroy {
       g.lineTo(140, 3);
       g.fill();
     }
+    this.halos.set(hue, canvas);
+    return canvas;
+  }
+
+  private court(g: Context, t: number, base: number, x: number, phase: boolean) {
+    const hue = phase ? '#ff204d' : '#ffc65d';
+    const haloY = base - 145;
+    glow(g, x, haloY, 290, hue, .5);
+    g.save();
+    g.translate(x, haloY);
+    g.rotate(t * .075);
+    g.drawImage(this.halo(hue), -200, -200);
     g.restore();
     g.drawImage(this.dais, x - 239, base - 51, 478, 207);
     glow(g, x, base + 58, 33 + 5 * Math.sin(t * 3), '#ff1439', .82);

@@ -264,8 +264,8 @@ export class BattleComponent implements OnDestroy {
   private castFx = new Map<number, number>();
   private guardHitAt = new Map<number, number>();
   private beamReleases = new Map<number, {at:number;left:boolean}>();
-  /** Target cell at cast start, for ground visuals when an aimed unit dies before activation. */
-  private castAim = new Map<number, { id: number; at: { r: number; c: number } }>();
+  /** Original target for clip events without dst and floor marks placed after a target dies. */
+  private castAim = new Map<number, { kind: SkillKind; id: number; at: { r: number; c: number } }>();
   /** ground footprint of the current cast per caster: every ground FX layer of one cast (spawn → loop → burst) lands
    *  on the cell the first one used, even if the target steps away meanwhile (cleared on the next cast) */
   private groundLock = new Map<number, { r: number; c: number }>();
@@ -1330,8 +1330,10 @@ export class BattleComponent implements OnDestroy {
         const def = FX[name];
         // a blink-out event carries where the unit stood: its FX stays there, not on the landing cell
         const p = from ? { r: from.y, c: from.x - this.engine.cameraX } : posOf(src);
-        const aim = def.groundArea && dst == null ? this.castAim.get(src) : undefined;
-        const target = dst ?? aim?.id;
+        // Some clip events omit dst. A contact belongs to the victim, even if the caster has dashed away.
+        const cast = dst == null ? this.castAim.get(src) : undefined;
+        const aim = cast?.kind === kind ? cast : undefined;
+        const target = dst ?? (def.groundArea || def.exceptPrimary ? aim?.id : hits?.[0] ?? aim?.id);
         // contact FX on every unit the hit damaged (capped, primary first) — or the primary only
         const at = def.at === 'target'
           ? (def.perHit ? [...new Set([...(def.hitsOnly ? [] : [target]), ...(hits ?? [])].filter((x): x is number => x != null && !(def.exceptPrimary && x === target) && !!this.engine.units.find(u => u.id === x)))].slice(0, def.perHit === 'all' ? undefined : def.perHit) : target != null ? [target] : [src])
@@ -1349,7 +1351,9 @@ export class BattleComponent implements OnDestroy {
           continue;
         }
         for (const id of at) {
-          const q = id === src ? p : posOf(id);
+          const body = this.engine.units.find(u => u.id === id);
+          if (!body && !(def.groundArea && aim)) continue;
+          const q = id === src || !body ? p : this.actorScreenOf(body);
           if (def.span && q === p) continue; // a tether to himself (no ally to link) draws nothing
           const casterCell = def.groundFromBodyFront ? bodyFrontCell(unitOf(src), unitOf(src).actionFacing?.left ?? !!this.facing.get(src)) : unitOf(src).pos;
           const casterLeft = unitOf(src).actionFacing?.left ?? this.facing.get(src);
@@ -1358,7 +1362,6 @@ export class BattleComponent implements OnDestroy {
           const areaCell = landed ?? ((def.groundArea && this.groundLock.get(src)) || groundFxCell(def, casterCell, aim?.at ?? unitOf(id).pos, casterLeft));
           if (def.groundArea && (landed || !this.groundLock.has(src))) this.groundLock.set(src, areaCell);
           // a floor mark sits on the unit's logical lane (where the area is resolved), not on its leaning / stacked body
-          const body = this.engine.units.find(u => u.id === id);
           const onLane = !def.groundArea && fxGround(name) && !!body && !body.footprint && !(id === src && from);
           const cell = def.groundArea
             ? { r: areaCell.r, c: areaCell.c + this.engine.formation.originPosition - this.engine.cameraX }
@@ -1366,7 +1369,7 @@ export class BattleComponent implements OnDestroy {
           const rotate = q !== p && def.orient !== 'flip';
           let angle = rotate ? (Math.atan2(q.r - p.r, q.c - p.c) * 180) / Math.PI : 0;
           // หันตามผู้ใช้ (หรือตามทิศไปหาเป้าหมาย ถ้าเป้าไม่ได้อยู่คอลัมน์เดียวกัน)
-          let flip = rotate ? false : q.c !== p.c ? q.c < p.c : !!this.facing.get(src);
+          let flip = rotate ? false : q.c !== p.c ? q.c < p.c : !!casterLeft;
           // tether (FxDef.span): from the target back to the caster, stretched to their distance
           let stretch: number | undefined;
           if (def.span && def.at === 'target' && q !== p) {
@@ -1382,8 +1385,12 @@ export class BattleComponent implements OnDestroy {
           // wave arrival (FxDef.arrival): the copy on this unit waits until a wave from the caster reaches it
           const delayMs = def.arrival && q !== p
             ? Math.max(0, Math.hypot(q.c - p.c, q.r - p.r) - def.arrival.from) / def.arrival.speed * 1000 : undefined;
+          // Impact strips take one sample of the interpolated, staggered body and stay in world space.
+          // Floor effects, stretched beams and explicit departure points already have their own coordinates.
+          const attached = fxAttached(name);
+          const contact = !attached && !def.groundArea && !fxGround(name) && !def.span && !(id === src && from);
           fx.push({ id: ++this.floatId, r: cell.r, c: cell.c, name, angle, flip, stretch, delayMs, offset: fxOffset(name, def.at === 'self' ? sprite : undefined), under: def.layer === 'under',
-            follow: fxAttached(name) ? id : undefined });
+            follow: attached || contact ? id : undefined, lockAfterMs: contact ? 0 : undefined });
         }
       }
     };
@@ -1488,7 +1495,7 @@ export class BattleComponent implements OnDestroy {
           break;
         case 'cast': {
           this.groundLock.delete(e.src);
-          if (e.dst != null) this.castAim.set(e.src, { id: e.dst, at: { ...unitOf(e.dst).pos } });
+          if (e.dst != null) this.castAim.set(e.src, { kind: e.kind, id: e.dst, at: { ...unitOf(e.dst).pos } });
           else this.castAim.delete(e.src);
           set(e.src, e.kind);
           const p = posOf(e.src);
@@ -1587,11 +1594,13 @@ export class BattleComponent implements OnDestroy {
           if (name === 'so-bolt') this.sound.play('solar-bolt', this.solarAudio.signal);
           if (!name || !FX[name]) break;
           const p = posOf(e.src), q = posOf(e.dst);
-          const to = { x: q.c, y: q.r + SCENERY_ROWS };
+          const board = this.battleBoard();
+          const origin = board?.drawnCell(e.src) ?? { x: p.c, y: p.r + SCENERY_ROWS };
+          const to = board?.drawnCell(e.dst) ?? { x: q.c, y: q.r + SCENERY_ROWS };
           // ตกจากฟ้า: เริ่มเหนือเป้า 3 ช่อง เยื้องมาทางฝั่งผู้ยิง
           const dir = isPlayerUnit(src) ? -1 : 1;
           const from = e.sky ? { x: to.x + dir * 1.2, y: to.y - 3.2 }
-            : projectileOrigin(name, { x: p.c, y: p.r + SCENERY_ROWS }, to.x, (src.actionFacing?.left ?? this.facing.get(src.id) ?? dir > 0) ? -1 : 1);
+            : projectileOrigin(name, origin, to.x, (src.actionFacing?.left ?? this.facing.get(src.id) ?? dir > 0) ? -1 : 1);
           // piercing blade: keeps flying past the target at the same speed (visual only — damage already timed)
           let end = to, flight = e.flight * 1000;
           const over = FX[name].overshoot;
@@ -1606,7 +1615,7 @@ export class BattleComponent implements OnDestroy {
           const hit = FX[name].hitFx;
           if (hit && FX[hit]) {
             this.laterVisual(pv.flight, pv.id, () => {
-              const f: FxView = { id: ++this.floatId, r: q.r, c: q.c, name: hit, angle: 0 };
+              const f: FxView = { id: ++this.floatId, r: to.y - SCENERY_ROWS, c: to.x, name: hit, angle: 0 };
               this.fx.update(l => [...l, f]);
               this.laterVisual(fxDuration(hit, 1) + 50, f.id, () => this.fx.update(l => l.filter(x => x.id !== f.id)));
             });
