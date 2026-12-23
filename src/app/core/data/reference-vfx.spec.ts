@@ -83,7 +83,9 @@ describe('reference-inspired skill effects (user 2026-12-22)', () => {
     });
 
     it('Tang Xun: each chain holds until the third blade lands, thrown at the three release beats', () => {
-      for (const i of [0, 1, 2]) expect(t('tangxun', 'skill2', 'PROJECTILE_SPAWN', i)).toBe(t('tangxun', 'skill2', 'DAMAGE', i));
+      expect(animEvents('hero-tangxun.png', 'skill2').filter(e => e.event === 'DAMAGE').length).toBe(3);
+      // the engine sends the three PROJECTILE_SPAWN itself, on those markers (release-fx.spec.ts)
+      expect(animEvents('hero-tangxun.png', 'skill2').some(e => e.event === 'PROJECTILE_SPAWN')).toBeFalse();
       const last = t('tangxun', 'skill2', 'DAMAGE', 2);
       for (const [n, i] of [['tx3-s2-chain-a', 0], ['tx3-s2-bind-a-front', 0], ['tx3-s2-chain-b', 1], ['tx3-s2-bind-b-front', 1]] as const) {
         expect(Math.abs(t('tangxun', 'skill2', 'DAMAGE', i) + len(n) - last)).withContext(n).toBeLessThan(10);

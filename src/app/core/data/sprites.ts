@@ -54,6 +54,8 @@ export interface AnimDef {
    * Semantic events of a hero clip, as 0-based frames of THIS row (data only — gameplay listens to the events,
    * never to frame numbers): CAST_START, SKILL_ACTIVATE, VFX_SPAWN, PROJECTILE_SPAWN, DAMAGE (= `hit`), IMPACT,
    * RECOVERY_START, ANIMATION_END (default = the clip length). The engine turns them into seconds with `animEvents()`.
+   * Projectile skills: a single shot authors PROJECTILE_SPAWN beside DAMAGE. A volley with one DAMAGE marker per shot must
+   * not: the engine sends PROJECTILE_SPAWN on each marker, and a second one shows every release FX twice.
    */
   /** one frame (or step; fractions = inside a held step) per event, or a list for repeated events (multi-hit) */
   events?: Partial<Record<SemanticEvent, number | number[]>>;
@@ -411,7 +413,7 @@ export const SHEETS: Record<string, SheetDef> = {
       // carries Dusk Mark
       skill2: { row: 6, frames: 21, ms: 55, seq: Array.from({ length: 21 }, (_, i) => i),
         steps: [40, 40, 40, 45, 50, 55, 60, 55, 55, 55, 70, 75, 85, 110, 90, 60, 60, 60, 55, 55, 60],
-        events: { CAST_START: 0, ANTICIPATION_PEAK: 5, PROJECTILE_SPAWN: [6, 10, 14], DAMAGE: [6, 10, 14], RECOVERY_START: 17 },
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 5, DAMAGE: [6, 10, 14], RECOVERY_START: 17 },
         impact: [
           { hitStopMs: 0, shakePx: 1, shakeMs: 70 },
           { hitStopMs: 0, shakePx: 1, shakeMs: 70 },
@@ -853,7 +855,7 @@ export const SHEETS: Record<string, SheetDef> = {
       // projectile per throw: two chained blades, then the cutter) → arm down · 1.02 s
       skill2: {
         row: 6, frames: 31, ms: 33,
-        events: { CAST_START: 0, ANTICIPATION_PEAK: 4, STRIKE_START: [5, 12, 20], PROJECTILE_SPAWN: [7, 14, 22], DAMAGE: [7, 14, 22], RECOVERY_START: 24 },
+        events: { CAST_START: 0, ANTICIPATION_PEAK: 4, STRIKE_START: [5, 12, 20], DAMAGE: [7, 14, 22], RECOVERY_START: 24 },
         // hit-stop 1 / 1 / 3 frames · shake 1 / 1 / 4 px (throw 3 = interrupt + Open Wound)
         impact: [{ hitStopMs: 17, shakePx: 1, shakeMs: 40 }, { hitStopMs: 17, shakePx: 1, shakeMs: 50 }, { hitStopMs: 50, shakePx: 4, shakeMs: 90 }],
       },
@@ -1151,7 +1153,7 @@ export const SHEETS: Record<string, SheetDef> = {
       die: { row: 4, frames: 19, ms: 65 },
       // S1 Swift Volley: the same draw / release three times, fast — shots 0.20 / 0.44 / 0.68 s, each arrow at its own
       // random enemy · 0.92 s
-      skill: { row: 5, frames: 23, ms: 40, events: { CAST_START: 0, PROJECTILE_SPAWN: [5, 11, 17], DAMAGE: [5, 11, 17], RECOVERY_START: 19 },
+      skill: { row: 5, frames: 23, ms: 40, events: { CAST_START: 0, DAMAGE: [5, 11, 17], RECOVERY_START: 19 },
         impact: { hitStopMs: 0, shakePx: 1, shakeMs: 60 } },
       // S2 Piercing Shot: deep draw → concentration hold (charge at the arrowhead) → release 0.66 s → recoil → lower · 1.24 s
       skill2: { row: 6, frames: 19, ms: 60, seq: Array.from({ length: 19 }, (_, i) => i),

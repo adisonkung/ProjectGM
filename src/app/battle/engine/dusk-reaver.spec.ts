@@ -49,7 +49,8 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
     expect(fxFor(SPRITE, 'skill', { on: 'event', event: 'CHARGE_START' })).toEqual(['sy5-s1-eclipse']);
     expect(fxFor(SPRITE, 'skill', { on: 'impact', hit: 0 })).toEqual(['sy5-s1-brand']);
     for (const i of [0, 1, 2]) expect(fxFor(SPRITE, 'skill2', { on: 'event', event: 'PROJECTILE_SPAWN', index: i })).toEqual([`sy4-s2-muzzle${i + 1}`]);
-    expect(ms('skill2', 'PROJECTILE_SPAWN')).toEqual(ms('skill2', 'DAMAGE')); // projectile skills send no DAMAGE clip event
+    // the engine sends PROJECTILE_SPAWN on each DAMAGE marker of a volley: authored as well, every flash would show twice
+    expect(ms('skill2', 'PROJECTILE_SPAWN')).toEqual([]);
     const hold = ms('ult', 'DAMAGE')[0] - ms('ult', 'CHARGE_START')[0];
     for (const n of ['sy-ult-rings-back', 'sy-ult-rings-front', 'sy-ult-aura']) expect(FX[n].frames * FX[n].frameMs * (FX[n].repeat ?? 1)).withContext(n).toBeCloseTo(hold, 6);
     // three rune rings open along the shot during the hold; the release breaks them (user 2026-12-22)
