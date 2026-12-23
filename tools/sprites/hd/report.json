@@ -65,6 +65,72 @@
   ],
   "px": 1.5
  },
+ "aren-ult-blink": {
+  "frames": 10,
+  "w": 119,
+  "h": 247,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.84211
+  ],
+  "px": 1.5
+ },
+ "aren-ult-cuts": {
+  "frames": 70,
+  "w": 343,
+  "h": 332,
+  "frameMs": 32.857,
+  "pivot": [
+   0.5,
+   0.50452
+  ],
+  "px": 1.5
+ },
+ "aren-ult-judgement-back": {
+  "frames": 29,
+  "w": 402,
+  "h": 427,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49627,
+   0.83372
+  ],
+  "px": 1.25
+ },
+ "aren-ult-judgement-front": {
+  "frames": 29,
+  "w": 420,
+  "h": 427,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50119,
+   0.83372
+  ],
+  "px": 1.25
+ },
+ "aren-ult-oath-back": {
+  "frames": 25,
+  "w": 400,
+  "h": 464,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.86853
+  ],
+  "px": 1.5
+ },
+ "aren-ult-oath-front": {
+  "frames": 25,
+  "w": 329,
+  "h": 458,
+  "frameMs": 33.333,
+  "pivot": [
+   0.51976,
+   0.85153
+  ],
+  "px": 1.5
+ },
  "bailong-s1-dragon": {
   "frames": 24,
   "w": 505,
@@ -384,6 +450,50 @@
   ],
   "px": 1.5
  },
+ "fei-ult-bloom": {
+  "frames": 14,
+  "w": 306,
+  "h": 281,
+  "frameMs": 33.333,
+  "pivot": [
+   0.40523,
+   0.49822
+  ],
+  "px": 1.5
+ },
+ "fei-ult-phoenix-back": {
+  "frames": 45,
+  "w": 451,
+  "h": 379,
+  "frameMs": 33.333,
+  "pivot": [
+   0.54767,
+   0.88918
+  ],
+  "px": 1.25
+ },
+ "fei-ult-phoenix-front": {
+  "frames": 45,
+  "w": 415,
+  "h": 358,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49639,
+   0.85754
+  ],
+  "px": 1.25
+ },
+ "fei-ult-plume": {
+  "frames": 8,
+  "w": 253,
+  "h": 76,
+  "frameMs": 50,
+  "pivot": [
+   0.8664,
+   0.48947
+  ],
+  "px": 1.5
+ },
  "forge-core-blast": {
   "frames": 31,
   "w": 630,
@@ -560,6 +670,61 @@
   ],
   "px": 1.5
  },
+ "han-ult-gather": {
+  "frames": 24,
+  "w": 425,
+  "h": 364,
+  "frameMs": 33.333,
+  "pivot": [
+   0.50353,
+   0.8489
+  ],
+  "px": 1.5
+ },
+ "han-ult-peaks-back": {
+  "frames": 48,
+  "w": 505,
+  "h": 338,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49604,
+   0.88018
+  ],
+  "px": 1.25
+ },
+ "han-ult-peaks-front": {
+  "frames": 48,
+  "w": 525,
+  "h": 237,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.71519
+  ],
+  "px": 1.25
+ },
+ "han-ult-ward-back": {
+  "frames": 32,
+  "w": 304,
+  "h": 234,
+  "frameMs": 75,
+  "pivot": [
+   0.51316,
+   0.97863
+  ],
+  "px": 1.5
+ },
+ "han-ult-ward-front": {
+  "frames": 32,
+  "w": 282,
+  "h": 65,
+  "frameMs": 75,
+  "pivot": [
+   0.5,
+   0.24615
+  ],
+  "px": 1.5
+ },
  "kael-s1-sunder": {
   "frames": 24,
   "w": 465,
@@ -590,6 +755,127 @@
   "pivot": [
    0.49847,
    0.47566
+  ],
+  "px": 1.5
+ },
+ "kael-ult-cross-back": {
+  "frames": 40,
+  "w": 611,
+  "h": 73,
+  "frameMs": 25,
+  "pivot": [
+   0.10065,
+   0.46575
+  ],
+  "px": 1.25
+ },
+ "kael-ult-cross-front": {
+  "frames": 40,
+  "w": 612,
+  "h": 343,
+  "frameMs": 25,
+  "pivot": [
+   0.09886,
+   0.79883
+  ],
+  "px": 1.25
+ },
+ "kael-ult-crush": {
+  "frames": 15,
+  "w": 325,
+  "h": 297,
+  "frameMs": 33.333,
+  "pivot": [
+   0.44923,
+   0.52189
+  ],
+  "px": 1.5
+ },
+ "kael-ult-oath-back": {
+  "frames": 21,
+  "w": 414,
+  "h": 473,
+  "frameMs": 33.333,
+  "pivot": [
+   0.51208,
+   0.89429
+  ],
+  "px": 1.5
+ },
+ "kael-ult-oath-front": {
+  "frames": 21,
+  "w": 374,
+  "h": 512,
+  "frameMs": 33.333,
+  "pivot": [
+   0.51337,
+   0.89062
+  ],
+  "px": 1.5
+ },
+ "kael-ult-sweep": {
+  "frames": 14,
+  "w": 454,
+  "h": 328,
+  "frameMs": 25,
+  "pivot": [
+   0.37665,
+   0.75305
+  ],
+  "px": 1.5
+ },
+ "linxue-s1-lamp": {
+  "frames": 20,
+  "w": 251,
+  "h": 251,
+  "frameMs": 33.333,
+  "pivot": [
+   0.40637,
+   0.91235
+  ],
+  "px": 1.5
+ },
+ "linxue-s1-ripple-back": {
+  "frames": 23,
+  "w": 143,
+  "h": 179,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5035,
+   0.84916
+  ],
+  "px": 1.5
+ },
+ "linxue-s1-ripple-front": {
+  "frames": 23,
+  "w": 185,
+  "h": 219,
+  "frameMs": 33.333,
+  "pivot": [
+   0.51351,
+   0.76712
+  ],
+  "px": 1.5
+ },
+ "linxue-s1-school-back": {
+  "frames": 36,
+  "w": 278,
+  "h": 308,
+  "frameMs": 33.333,
+  "pivot": [
+   0.56295,
+   0.81656
+  ],
+  "px": 1.5
+ },
+ "linxue-s1-school-front": {
+  "frames": 36,
+  "w": 305,
+  "h": 330,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5,
+   0.89545
   ],
   "px": 1.5
  },
@@ -955,6 +1241,83 @@
    0.59172
   ],
   "px": 1.5
+ },
+ "mirelle-ult-gather": {
+  "frames": 38,
+  "w": 297,
+  "h": 337,
+  "frameMs": 33.333,
+  "pivot": [
+   0.45455,
+   0.90504
+  ],
+  "px": 1.5
+ },
+ "mirelle-ult-hold-back": {
+  "frames": 40,
+  "w": 417,
+  "h": 351,
+  "frameMs": 60,
+  "pivot": [
+   0.5006,
+   0.83333
+  ],
+  "px": 1.25
+ },
+ "mirelle-ult-hold-front": {
+  "frames": 40,
+  "w": 416,
+  "h": 364,
+  "frameMs": 60,
+  "pivot": [
+   0.4994,
+   0.80082
+  ],
+  "px": 1.25
+ },
+ "mirelle-ult-rise-back": {
+  "frames": 24,
+  "w": 418,
+  "h": 377,
+  "frameMs": 33.333,
+  "pivot": [
+   0.4994,
+   0.80239
+  ],
+  "px": 1.25
+ },
+ "mirelle-ult-rise-front": {
+  "frames": 24,
+  "w": 416,
+  "h": 368,
+  "frameMs": 33.333,
+  "pivot": [
+   0.4994,
+   0.79212
+  ],
+  "px": 1.25
+ },
+ "mirelle-ult-shatter-back": {
+  "frames": 26,
+  "w": 412,
+  "h": 377,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49939,
+   0.80239
+  ],
+  "px": 1.25
+ },
+ "mirelle-ult-shatter-front": {
+  "frames": 26,
+  "w": 417,
+  "h": 360,
+  "frameMs": 33.333,
+  "pivot": [
+   0.5006,
+   0.78194
+  ],
+  "px": 1.25
  },
  "mordrienne-s1-brand": {
   "frames": 25,
@@ -1913,6 +2276,83 @@
   ],
   "px": 1.5
  },
+ "tangxun-ult-cuts": {
+  "frames": 28,
+  "w": 207,
+  "h": 208,
+  "frameMs": 28.571,
+  "pivot": [
+   0.50483,
+   0.48798
+  ],
+  "px": 1.5
+ },
+ "tangxun-ult-halo-back": {
+  "frames": 31,
+  "w": 406,
+  "h": 351,
+  "frameMs": 33.333,
+  "pivot": [
+   0.46429,
+   0.80057
+  ],
+  "px": 1.5
+ },
+ "tangxun-ult-halo-front": {
+  "frames": 31,
+  "w": 398,
+  "h": 299,
+  "frameMs": 33.333,
+  "pivot": [
+   0.47864,
+   0.89298
+  ],
+  "px": 1.5
+ },
+ "tangxun-ult-snare-back": {
+  "frames": 27,
+  "w": 489,
+  "h": 400,
+  "frameMs": 33.333,
+  "pivot": [
+   0.52198,
+   0.715
+  ],
+  "px": 1.25
+ },
+ "tangxun-ult-snare-front": {
+  "frames": 27,
+  "w": 492,
+  "h": 383,
+  "frameMs": 33.333,
+  "pivot": [
+   0.52083,
+   0.71279
+  ],
+  "px": 1.25
+ },
+ "tangxun-ult-tempest-back": {
+  "frames": 54,
+  "w": 398,
+  "h": 358,
+  "frameMs": 33.333,
+  "pivot": [
+   0.54962,
+   0.85475
+  ],
+  "px": 1.25
+ },
+ "tangxun-ult-tempest-front": {
+  "frames": 54,
+  "w": 389,
+  "h": 337,
+  "frameMs": 33.333,
+  "pivot": [
+   0.56234,
+   0.81009
+  ],
+  "px": 1.25
+ },
  "vaelric-s1-mirror": {
   "frames": 28,
   "w": 405,
@@ -1945,6 +2385,50 @@
    0.47613
   ],
   "px": 1.25
+ },
+ "yuezheng-s1-call-back": {
+  "frames": 35,
+  "w": 509,
+  "h": 310,
+  "frameMs": 33.333,
+  "pivot": [
+   0.49853,
+   0.78065
+  ],
+  "px": 1.25
+ },
+ "yuezheng-s1-call-front": {
+  "frames": 35,
+  "w": 376,
+  "h": 271,
+  "frameMs": 33.333,
+  "pivot": [
+   0.51263,
+   0.89299
+  ],
+  "px": 1.25
+ },
+ "yuezheng-s1-guard-back": {
+  "frames": 32,
+  "w": 383,
+  "h": 243,
+  "frameMs": 50,
+  "pivot": [
+   0.53525,
+   0.95062
+  ],
+  "px": 1.5
+ },
+ "yuezheng-s1-guard-front": {
+  "frames": 32,
+  "w": 212,
+  "h": 111,
+  "frameMs": 50,
+  "pivot": [
+   0.49528,
+   0.7027
+  ],
+  "px": 1.5
  },
  "yuezheng-s2-burst": {
   "frames": 22,

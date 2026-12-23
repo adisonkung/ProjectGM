@@ -66,6 +66,15 @@ const SETS = { hd: [
   ['yuezheng-ult', 'hero=yuezheng&enemy=alpha_wolf&bg=twilight-1', 'ult', 1, 3.1, 'เยว่เจิ้ง · อัลติ', [700, 1150, 1400, 1470, 1650, 2150], [-60, -20]],
   ['lucien-s2', 'hero=lucien&bg=forest-1', 'skill2', 3, 2.2, 'ลูเซียน · S2', [300, 460, 600, 800, 1150, 1500], [30, 10]],
   ['lucien-ult', 'hero=lucien&bg=misty-1', 'ult', 3, 3.9, 'ลูเซียน · อัลติ', [800, 1400, 2200, 2330, 2650, 2950], [-50, -10]],
+], round8: [ // SET=round8: the skills redrawn in the eighth round
+  ['tangxun-ult', 'hero=tangxun&enemy=alpha_wolf&bg=misty-1', 'ult', 3, 4.0, 'ถังซวิ่น · อัลติ', [900, 1550, 1900, 2500, 2850, 3150], [10, -10]],
+  ['kael-ult', 'hero=kael&enemy=alpha_wolf&bg=forest-1', 'ult', 2, 2.6, 'เคล · อัลติ', [450, 780, 900, 1430, 1550, 1700], [10, 0]],
+  ['yuezheng-s1', 'hero=yuezheng&enemy=alpha_wolf&bg=forest-1', 'skill', 1, 2.2, 'เยว่เจิ้ง · S1', [200, 280, 350, 480, 700, 1100], [-10, 0]],
+  ['linxue-s1', 'hero=linxue&bg=forest-1', 'skill', 3, 1.7, 'หลินเสวี่ย · S1', [250, 420, 480, 580, 700, 900], [30, 10]],
+  ['mirelle-ult', 'hero=mirelle&enemy=alpha_wolf&bg=misty-1', 'ult', 3, 9.0, 'มิเรลล์ · อัลติ', [500, 1100, 1350, 1700, 2100, 7350], [50, 0]],
+  ['han-ult', 'hero=han&enemy=alpha_wolf&bg=forest-1', 'ult', 2, 4.0, 'ฮั่น · อัลติ', [500, 750, 900, 1100, 1500, 2700], [-10, -10]],
+  ['fei-ult', 'hero=fei&enemy=alpha_wolf&bg=misty-1', 'ult', 3, 2.9, 'เฟย · อัลติ', [600, 1200, 1500, 1640, 1740, 1900], [-60, 0]],
+  ['aren-ult', 'hero=aren&enemy=alpha_wolf&bg=forest-1', 'ult', 2, 4.6, 'อาเรน · อัลติ', [500, 800, 1050, 1500, 2300, 3300], [10, -10]],
 ] };
 // the lab's dummies never hit back: the burst of a paid Blood Debt is started by hand at this time (ms)
 const BURST = { 'draeven-s1': [2300, /^dr7?-s1-(loop|debt)/, [['dr7-s1-reprisal-back', 'dr7-s1-reprisal-front'], ['dr-s1-eruption']]] };

@@ -25,7 +25,8 @@ MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'syl
            'fei1', 'sylvara1', 'sylas1', 'mordrienne1', 'lysa2', 'han2', 'aren2', 'bailong1',
            'bailong2', 'moye1', 'vaelric1', 'lysa1', 'mirelle2', 'aren1', 'nyrault', 'sylvarault',
            'elira1', 'elira2', 'lucien1', 'draeven2', 'draevenult', 'mordrienne2', 'nyra2', 'moyeult',
-           'moye2', 'vaelric2', 'draeven1', 'garrick1', 'garrickult', 'yuezhengult', 'lucien2', 'lucienult')
+           'moye2', 'vaelric2', 'draeven1', 'garrick1', 'garrickult', 'yuezhengult', 'lucien2', 'lucienult',
+           'arenult', 'yuezheng1', 'linxue1', 'mirelleult', 'hanult', 'feiult', 'kaelult', 'tangxunult')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
@@ -34,11 +35,13 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
       **dict.fromkeys(('raven-ult-axe', 'raven-ult-quake', 'kael-s2-cross', 'linxue-s2-heal', 'sylas-ult-break', 'sylvara-s2-whip',
                        'nyra-ult-crash', 'nyra-ult-fall', 'nyra-ult-gate', 'sylvara-ult-skyfall', 'sylvara-ult-open', 'sylvara-ult-close', 'sylvara-ult-loose', 'mirelle-s2-cage',
                        'draeven-s2-claw', 'draeven-ult-crown', 'nyra-s2-crystals', 'mordrienne-s2-gaze', 'moye-ult-lance', 'moye-ult-pierce',
-                       'vaelric-s2-requiem', 'garrick-ult-gate', 'yuezheng-ult-gather', 'yuezheng-ult-bastion', 'lucien-ult-wings', 'lucien-ult-tide'), 1.25)}
+                       'vaelric-s2-requiem', 'garrick-ult-gate', 'yuezheng-ult-gather', 'yuezheng-ult-bastion', 'lucien-ult-wings', 'lucien-ult-tide',
+                       'aren-ult-judgement', 'yuezheng-s1-call', 'mirelle-ult-rise', 'mirelle-ult-hold', 'mirelle-ult-shatter', 'han-ult-peaks', 'fei-ult-phoenix',
+                       'kael-ult-cross', 'tangxun-ult-tempest', 'tangxun-ult-snare'), 1.25)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = dict.fromkeys(('sylas-s1-moonbolt', 'sylas-s2-bolt3', 'sylas-s2-final3', 'sylas-ult-lance', 'mordrienne-s1-skull', 'sylvara-s1-thorn', 'mirelle-s1-spear', 'nyra-s1-comet',
                       'fei-s1-swallow', 'fei-s2-shot', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'bailong-s1-dragon',
-                      'lysa-s1-staff', 'sylas-s1-eclipse', 'mordrienne-s1-gather', 'sylvara-s1-nock', 'mirelle-s1-gather', 'tangxun-s1-coil'), .8)
+                      'lysa-s1-staff', 'sylas-s1-eclipse', 'mordrienne-s1-gather', 'sylvara-s1-nock', 'mirelle-s1-gather', 'tangxun-s1-coil', 'fei-ult-plume'), .8)
 # slow ground light needs fewer frames: seconds per frame, over the same length
 STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24}
 

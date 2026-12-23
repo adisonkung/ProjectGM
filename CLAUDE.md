@@ -1,4 +1,10 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Code drafts for eight more skill effects, round 8 — Claude, 2026-12-23
+
+Branch `wip/claude-vfx-drafts-round8`, on top of the unmerged `wip/claude-vfx-blender-round7`. [Old / draft clips and wiring patch](docs/reviews/vfx-round8-drafts/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.
+
+User: "มีตัวไหนปรับได้อีกไหม ... วาดด้วยโค๊ดก่อน ถ้า ok ค่อยใช้ blender". Aren Ultimate (greatsword of the sun), Yue Zheng S1 (war drum with a tiger's face, two banners), Lin Xue S1 (pond with two koi), Mirelle Ultimate (one giant snowflake over the field), Han Ultimate (five peaks, brushed in gold and then stone), Fei Ultimate (phoenix whose five plumes are the arrows), Kael Ultimate (pillar of fire, X of fire, molten furrow), Tang Xun Ultimate (halo of 13 knives, tempest with a net of light). New modules in `tools/sprites/hd/`: `arenult`, `yuezheng1`, `linxue1`, `mirelleult`, `hanult`, `feiult`, `kaelult`, `tangxunult`. Left as they are because they hold up next to the redrawn ones: Lin Xue Ult, Mordrienne Ult, Bai Long Ult, Vaelric Ult, Elira Ult.
+
 ## Eight more skill effects with Blender models, round 7 — Claude, 2026-12-22
 
 Branch `wip/claude-vfx-blender-round7`, on top of the unmerged `wip/claude-vfx-blender-round6` (it contains the code drafts of `wip/claude-vfx-drafts-round7`). [Before / after clips, captures and rebuild steps](docs/reviews/vfx-blender-round7/README.md). Pending visual review; not merged.
