@@ -5,9 +5,9 @@ Branch `claude/charming-dijkstra-n2ow2c` from `origin/master` 38128710. Sylas's 
 
 `battle/engine/event-feel.spec.ts` casts every shipped S1, S2 and Ultimate that has an `eventFeel` and fails when a bound event does not fire. Sylas's Ultimate was the only dead one.
 
-Open, not changed here:
+Not changed here:
 - On master the release FX of Tang Xun S1 / S2 (`tx-s1-release`, `tx-s2-release0..2`) and Sylas S2 (`sy-s2-muzzle1..3`) are also bound to `DAMAGE` and never show in fights. `wip/claude-vfx-blender-round4` rebinds them to `PROJECTILE_SPAWN`.
-- On that branch the three-shot clips (Sylas S2, Tang Xun S2, Fei S1) also author `PROJECTILE_SPAWN` in `events`. The engine already sends one per shot with `kind` when the clip has a `DAMAGE` marker per shot, so each release FX plays twice in fights. Removing the authored event from those three clips fixes it; single-shot clips need it.
+- Fixed on that branch in 0f6f97fe: its three-shot clips (Sylas S2, Tang Xun S2, Fei S1) also authored `PROJECTILE_SPAWN`. The engine already sends one per shot with `kind` when the clip has a `DAMAGE` marker per shot, so each release FX played twice in fights. Single-shot clips still need the authored event.
 
 ## Constellation and boss icons · Codex · 2026-12-21
 
