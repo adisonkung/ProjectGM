@@ -15,9 +15,9 @@ Each clip shows the current game at the left and the new effect at the right, bo
 | [kael-ult.mp4](kael-ult.mp4) | Kael Ultimate | his sword as a giant blade of black glass and fire over his head, the floor that stands up in slabs round his feet, the furrow the wave tears open with melt at its bottom, and the two crossed cuts of the same burning glass |
 | [tangxun-ult.mp4](tangxun-ult.mp4) | Tang Xun Ultimate | thirteen jade knives with gold rings: a halo behind him, the crown of the tempest, and at last stuck in the ground round the target |
 
-The eight skills now download 24.7 MB instead of 14.5 MB.
+The eight skills now download 24.6 MB instead of 14.5 MB.
 
-Follow-up the same day, "ฮั่น อัลติ หลังจากเสาหินขึ้น และหายไปเอาเส้นร่างออกด้วยได้ไหม": the golden outline of the mountain no longer stays behind Han after the pillars are gone (`ward()` in `hanult.py`). It is still brushed into the air while he lifts the staff.
+Follow-up the same day, "ฮั่น อัลติ หลังจากเสาหินขึ้น และหายไปเอาเส้นร่างออกด้วยได้ไหม": the golden outline of the mountain no longer stays behind Han after the pillars are gone (`ward()` in `hanult.py`). Then "เส้นทองตอนฮั่นยกพลองก่อนเสาหินขึ้นยังอยู่. เอาออกด้วย": the outline and the glowing cracks are gone from the charge as well (`gather()`). Dust is drawn in to him, the ground warms and stones rise instead.
 
 Damage, cooldowns, targets, cast times and the times of every hit are unchanged. The old effects stay defined but unbound. No changes outside the art and its bindings.
 

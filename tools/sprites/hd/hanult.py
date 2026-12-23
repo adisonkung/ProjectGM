@@ -1,10 +1,9 @@
-"""Han Ultimate Unshakable Mountain — as he lifts the staff its outline is brushed into the air in gold; as he plants it the mountain is
+"""Han Ultimate Unshakable Mountain — as he lifts the staff the ground warms, dust is drawn in and stones rise; as he plants it the mountain is
 there: five pillars of rock with pines on their ledges, a sea of cloud between them and the sun coming up behind. While he
-stands firm a ring of its teeth stays round his feet; the outline goes with the mountain."""
+stands firm a ring of its teeth stays round his feet. No outline of the mountain is drawn, before it or after it."""
 import math
 import random
 
-import cv2
 import numpy as np
 
 import kit
@@ -55,52 +54,20 @@ def clouds(L, y, thick, wide, u, seed, alpha, n=1):
     L.cover(d * alpha, (hexc('b7a894') * .62 + (CLOUD * .80 + WARM * .12) * (lit * .72)[..., None]), .94)
 
 
-_O = None
-
-
-def outline():
-    """the edge of the whole range as one drawing: (400 x 260 atlas px at 2 px), foot at (200, 236)"""
-    global _O
-    if _O is None:
-        L = HD(400, 260, 200, 236, 2.0)
-        for i in range(5):
-            M = HD(400, 260, 200, 236, 2.0)
-            render(M, 'han-peaks', i)
-            a = ((M.a > .5) & (M.c[..., 0] > M.c[..., 1] * 1.04)).astype(np.uint8)            # the rock, not its pines
-            el = lambda k: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
-            a = cv2.morphologyEx(cv2.morphologyEx(a, cv2.MORPH_CLOSE, el(19)), cv2.MORPH_OPEN, el(21))
-            a = sstep(.42, .58, cv2.GaussianBlur(a.astype(np.float32), (0, 0), 5))
-            L.a = np.where(a > .5, 0, L.a)
-            e = np.abs(cv2.GaussianBlur(a, (0, 0), 1.3) - cv2.GaussianBlur(a, (0, 0), 3.6)) * 3.0
-            L.a = np.maximum(L.a, np.clip(e, 0, 1) * sstep(-8, -26, L.Y))
-        _O = L.a.copy()
-    return _O
-
-
-def brush(L, u, e, t):
-    """the outline in gold light, painted from the ground up; u = how much of it"""
-    o = outline()
-    mx, my = ((L.X + 200) * 2).astype(np.float32), ((L.Y + 236) * 2).astype(np.float32)
-    a = cv2.remap(o, mx, my, cv2.INTER_LINEAR)
-    h = -L.Y / 215
-    n = sample('ridge', L.X / 90, L.Y / 90 + .3, 6)
-    on = sstep(u + .02, u - .06, h + .10 * (n - .5))
-    head = np.exp(-((h + .10 * (n - .5) - u) / .05) ** 2) * (u < 1.05)
-    L.add(heat(a * (on * (.55 + .7 * n) + head * 2.2) * e, SUN))
-
-
 def gather(ts, px=1.5):
     """origin = his feet, t = 0 at CHARGE_START; the staff comes down at .68"""
     r = random.Random(4)
-    st = [(r.uniform(-120, 120), r.uniform(-10, 16), r.uniform(24, 90), r.uniform(.08, .40), r.uniform(1.4, 4.6), r.randrange(6), r.random(), r.uniform(-.6, .6)) for _ in range(34)]
+    st = [(r.uniform(-120, 120), r.uniform(-10, 16), r.uniform(40, 150), r.uniform(.04, .36), r.uniform(1.8, 5.4), r.randrange(6), r.random(), r.uniform(-.6, .6)) for _ in range(34)]
     mot = [(r.uniform(-120, 120), r.uniform(-20, 10), r.uniform(60, 190), r.uniform(.0, .5), r.uniform(.25, .45), r.uniform(.7, 1.7)) for _ in range(90)]
     for t in ts:
-        L = HD(360, 270, 180, 232, px)
+        L = HD(380, 300, 190, 232, px)
         k = smooth(clamp(t / .62))
         out = 1 - smooth(prog(t, .68, .78))
         L.add((np.exp(-((L.X / 120) ** 2 + ((L.Y + 60) / 90) ** 2)) * .16 * k * out)[..., None] * AMBER)
-        cracks(L, 0, 2, 120, k * .8, .8 * k * out, SUN, 9, 11, dark=k * out)
-        brush(L, 1.12 * k, (.35 + .75 * k) * out, t)
+        q, th = np.hypot(L.X, L.Y / FLAT), np.arctan2(L.Y / FLAT, L.X) / TAU
+        L.add(heat(np.exp(-(q / 95) ** 2) * .25 * k * out * (.6 + .8 * sample('cloud', L.X / 80, L.Y / 40 - t * .5, 3)), SUN))      # the ground warms
+        n = sample('cloud', th * 3 + t * .25, q / 130 + t * .9, 4) * .6 + sample('fine', th * 4 - t * .2, q / 80 + t * 1.2, 6) * .4      # dust is drawn in to him
+        L.cover(np.exp(-((q - 132 + 52 * k) / 30) ** 2) * L.blur(sstep(.34, .84, n), 1.6) * .66 * k * out, hexc('cbb08a') * .62 + GOLD * .10 * k)
         kit.rocks(L, [(x, y - v * max(0, t - b) ** 1.2 * (1 + .4 * k), s, kd, (po + sp * t) % 1, clamp((t - b) / .08) * out, .25 * k) for x, y, v, b, s, kd, po, sp in st if t > b], .55, GOLD * 1.3, (0, 0, 40), albedo=(.17, .13, .10))
         for x, y, v, b, lf, s in mot:
             z = (t - b) / lf
