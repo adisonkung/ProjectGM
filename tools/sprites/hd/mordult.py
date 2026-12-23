@@ -1,5 +1,5 @@
-"""Mordrienne Ultimate House of Ashes — she blows a little house out of ash over her wand and throws it down. Out of the ground comes the
-same house as a black manor that never stops burning: the round window over its door is the serpent's eye (her S2), and the serpent itself
+"""Mordrienne Ultimate House of Ashes — green and black magic goes up round her in waves and turns into a whirl over her wand; she throws it
+down and it runs off over the ground. Out of it comes a black manor that never stops burning: the round window over its door is the serpent's eye (her S2), and the serpent itself
 slides round the walls. When the time is over the house is ash again. (draft)"""
 import math
 import random
@@ -8,7 +8,7 @@ import numpy as np
 
 import kit
 from busts import bust, serpent
-from kit import TAU, Debris, Spray, clamp, cracks, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep
+from kit import TAU, Debris, Spray, arc, clamp, cracks, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep, vortex
 from sketch import box, candle, drum, part, solids, wall
 
 F = 1 / 30
@@ -89,14 +89,12 @@ def eye(L, x, y, r, t, e, op, look=0.0):
         X, Y = q.X - x, (q.Y - y) / 1.0
         rho, th = np.hypot(X, Y) / r, np.arctan2(Y, X) / TAU
         lid = np.clip((op * np.sqrt(np.clip(1 - (X / r) ** 2, 0, 1)) * r - np.abs(Y)) * q.k * .8 + .5, 0, 1) * (rho < 1)
-        n = sample('ridge', th * 3, rho * .3, 5)
-        pup = np.exp(-(np.abs(X - look * 4) / (r * .16 * np.sqrt(np.clip(1 - (Y / (r * .86)) ** 2, 1e-3, 1)))) ** 4) * (np.abs(Y) < r * .86)
-        q.add(heat(lid * (1 - pup) * (.35 + 1.5 * n + .8 * np.exp(-((rho - .42) / .16) ** 2)) * e, HEX))
-        q.cover(lid * pup, INK * .3)
-        q.add(heat((np.exp(-((rho - 1.02) / .07) ** 2) * .9 + np.exp(-np.maximum(rho - 1, 0) / .5) * (rho > 1) * .24 * op) * e, HEX))
-        for i in range(8):                                                    # the bars of the window
-            a = TAU * i / 8
-            q.cover(np.exp(-((-X * math.sin(a) + Y * math.cos(a)) / .9) ** 2) * (X * math.cos(a) + Y * math.sin(a) > r * .62) * (rho < 1.04), INK * .6)
+        n = sample('ridge', th * 5, rho * .22, 5)
+        pup = np.exp(-(np.abs(X - look * 4) / (r * .15 * np.sqrt(np.clip(1 - (Y / (r * .92)) ** 2, 1e-3, 1)))) ** 4) * (np.abs(Y) < r * .92)
+        q.cover(lid, DEEP * .5)
+        q.add(heat(lid * (1 - pup) * (.16 + 1.5 * n ** 1.5 * np.clip(1.25 - rho, 0, 1) + .75 * np.exp(-(np.maximum(np.abs(X - look * 4) - r * .15, 0) / (r * .16)) ** 2)) * e, HEX))
+        q.cover(lid * pup, INK * .2)
+        q.add(heat((np.exp(-((rho - 1.02) / .06) ** 2) * .8 + np.exp(-np.maximum(rho - 1, 0) / .5) * (rho > 1) * .24 * op) * e, HEX))
 
 
 def ring(u):
@@ -315,55 +313,152 @@ def wand(t):
 DOWN = 2.27
 
 
+SHADE = [(0, DEEP * 0), (.6, DEEP * .25), (1.4, DEEP * .9), (3, EMER * .8)]   # hardly any light: the black side of a wave
+TIDE = [(i / 9, 5.2 + .9 * math.sin(i * 2.3), i * 2.4, 2.1 + .6 * math.sin(i * 1.7) ** 2) for i in range(9)]   # when it starts in its round, how fast it turns, where, how long
+
+
+def tide(B, L, t, e, r0=66, top=118, turn=1.15):
+    """waves of green and black that go up round her one after another, each a crescent with a burning edge"""
+    for b, w, a0, span in TIDE:
+        z = (t / turn + b) % 1
+        born = t - z * turn
+        if born < -.02:
+            continue
+        g = math.sin(math.pi * min(1, z * 1.04)) ** .7 * e
+        if g <= .03:
+            continue
+        y, r = 2 - top * z ** 1.15, r0 * (.62 + .50 * math.sin(math.pi * min(1, z * .9 + .15)))
+        for C, s in ((B, -1), (L, 1)):
+            side = sstep(-1.5, 1.5, (C.Y - y) * s)
+            arc(C, 0, y + 5, r * 1.02, a0 + w * t - .10, span * 1.12, 62, 1.0, t, SHADE, (INK * .5, PIT * .5), int(a0) + 4, FLAT, 1, .60 + .40 * g, .5, .95 * g, side=side)
+            arc(C, 0, y, r, a0 + w * t, span, 24, 1.45 * g, t, HEX, (INK * .7, DEEP * .30), int(a0) + 3, FLAT, 1, .55 + .45 * g, 2.4, .92 * g, side=side)
+
+
+def halo(L, x, y, r, t, e, grow):
+    """the mark behind her head: a thin ring with thorns and one long point"""
+    if e <= .02:
+        return
+    it = []
+    n = 54
+    for i in range(n):
+        a, b = -math.pi / 2 + TAU * (i / n - .5) * grow, -math.pi / 2 + TAU * ((i + 1) / n - .5) * grow
+        for k, w in ((1, 1.1), (.86, .6)):
+            it.append((x + math.cos(a) * r * k, y + math.sin(a) * r * k, x + math.cos(b) * r * k, y + math.sin(b) * r * k, w, .9))
+    for i in range(16):
+        a = TAU * i / 16 + t * .5
+        if abs((a + math.pi / 2 + math.pi) % TAU - math.pi) < math.pi * grow:
+            q = 1.24 if i % 4 == 0 else 1.09
+            it.append((x + math.cos(a) * r * .87, y + math.sin(a) * r * .87, x + math.cos(a) * r * q, y + math.sin(a) * r * q, .9, 1))
+    m = L.streaks(it)
+    L.cover(L.blur(m, 1.6) * .8 * e, INK)
+    L.add(heat((m * 1.25 + L.blur(m, 2) * .6) * e, HEX))
+    for s in (-1, 1):                                                         # the point
+        L.cover(L.poly([(x, y - r * 1.62 * grow), (x + s * r * .13, y - r * 1.12), (x, y - r * .70)]), EMER * (.9 if s < 0 else .35) + VENOM * (.25 if s < 0 else 0), min(1, e))
+
+
+def whirl(L, x, y, r, t, e, op):
+    """what she holds over the wand: a hole of black ash with green running into it, and the serpent's eye in the middle"""
+    if e <= .02 or r < 2:
+        return
+    with part(L, [(x, y)], r * 2.3) as C:
+        if not C:
+            return
+        rho, th = np.hypot(C.X - x, C.Y - y) / r, np.arctan2(C.Y - y, C.X - x) / TAU
+        ph = th + .55 * np.log(rho + .05) - t * 1.1
+        n = sample('ridge', ph * 2, rho * .25 - t * .5, 4)
+        c = sample('cloud', ph * 3, rho * .5 - t * .3, 6)
+        rag = np.clip((1.80 - rho - 1.15 * (c - .3) - .35 * n) * 3.2, 0, 1)
+        C.cover(rag * .95 * min(1, e), INK * .45 + ASH[0] * (.12 * n)[..., None])
+        C.add(heat((rag * n ** 1.8 * 1.7 * np.exp(-((rho - .80) / .30) ** 2) + np.exp(-((rho - .60) / .045) ** 2) * .8) * e, HEX))
+    vortex(L, x, y, r * 2.1, .85 * e, t, HEX, 5, 4, -3.0, 1.0, .30, -.9)
+    eye(L, x, y, r * .52, t, .95 * e, op, math.sin(t * 5))
+
+
+def surge(B, L, q, e):
+    """thrown down it runs on over the ground toward them: three waves that curl over, black with a green lip, and what they leave smokes"""
+    if e <= .02:
+        return
+    for i in range(16):                                                       # black smoke behind them
+        z = clamp((q - .012 * i) / .34)
+        if z > 0:
+            x = 46 + 11.5 * i
+            C = L if i % 2 else B
+            r = (7 + 9 * ((i * 7) % 5) / 5) * (.6 + z)
+            y = (4 if i % 2 else -9) - 5 - 16 * z
+            m = sstep(1.2, .3, np.hypot((C.X - x) / r, (C.Y - y) / (r * .72)) + 1.3 * (sample('cloud', C.X / 60 + i, C.Y / 50 + q * 2, 5) - .5))
+            C.cover(m * .80 * e * (1 - z) ** .6, INK * .7 + DEEP * .10)
+    for j, (lag, h) in enumerate(((.07, .62), (.035, .80), (0, 1.0))):
+        z = out3(clamp((q - lag) / .32))
+        if q <= lag:
+            continue
+        x, R = 52 + 130 * z - 20 * (2 - j), 44 * h * (.55 + .45 * min(1, z * 3))
+        for C, dy, g in ((B, -7, .8), (L, 6, 1.0)):
+            up = np.clip((dy + 3 - C.Y) * .5, 0, 1)
+            arc(C, x, dy - R * .42, R, -1.75, 2.9, R * 1.1, 1.0, q, SHADE, (INK * .5, PIT * .5), 4 + j, 1.0, -1, .75 + .25 * e, .4, .95 * e, side=up)
+            arc(C, x, dy - R * .42, R, -1.75, 2.7, R * .42, 1.5 * e * g, q, HEX, (INK * .7, DEEP * .4), 7 + j, 1.0, -1, .6 + .4 * e, 2.4, .9 * e, side=up)
+
+
 def conjure(ts, px=1.5):
-    """origin = her feet, t = 0 at CAST_START: ash winds up out of the ground into a small house over the wand; at 2.27 it is thrown down"""
+    """origin = her feet, t = 0 at CAST_START: green and black goes up round her in waves, over the wand it turns into a whirl; at 2.27 she throws it down"""
     r = random.Random(3)
-    fl = [(r.uniform(0, TAU), r.uniform(44, 96), r.uniform(0, 1.8), r.uniform(.35, .6), r.uniform(.9, 2.3), r.uniform(0, TAU)) for _ in range(150)]
-    small = [(np.asarray(p, np.float32) * .235, c, em) for p, c, em in HOUSE]
-    sp = Spray(90, 5, (60, 330), (.2, .5), a=(-2.6, .5), born=(DOWN, DOWN + .04), grav=300, flat=.9)
+    fl = [(r.uniform(0, TAU), r.uniform(44, 100), r.uniform(0, 1.85), r.uniform(.35, .6), r.uniform(.9, 2.3), r.uniform(0, TAU)) for _ in range(130)]
+    sp = Spray(130, 5, (60, 420), (.2, .5), a=(-2.6, .5), born=(DOWN, DOWN + .05), grav=300, flat=.9)
     for t in ts:
-        B, L = HD(250, 260, 110, 212, px), HD(250, 260, 110, 212, px)
-        x, y = (float(v) for v in wand(t))
-        k = smooth(clamp((t - .25) / 1.2))
-        out = 1 - smooth(prog(t, DOWN, DOWN + .25))
-        rho, th = np.hypot(L.X, L.Y / FLAT), np.arctan2(L.Y, L.X) / TAU
-        n = sample('ridge', th * 3 + t * .25, rho / 140 - t * .1, 5)
-        rr = 58 * out3(clamp(t / .5))
-        lim = rr * (1 + .10 * (sample('cloud', th * 3, np.float32(.2), 5) - .5))
-        B.cover(np.clip((lim - rho) / 14, 0, 1) * .66 * out, INK + ASH[0] * .22)
-        B.add(heat((np.exp(-((rho - lim + 5) / 3.0) ** 2) * (.1 + n * .7) + (rho < lim) * n ** 3 * 1.1) * out * .9, HEX))
-        for a, R2, b, lf, s, q in fl:                                         # ash drawn to the wand
+        B, L = HD(350, 270, 116, 220, px), HD(350, 270, 116, 220, px)
+        wx, wy = (float(v) for v in wand(t))
+        k = smooth(clamp((t - .15) / 1.3))
+        out = 1 - smooth(prog(t, DOWN - .05, DOWN + .22))
+        beat = math.exp(-((t - 1.91) / .08) ** 2)
+        rho, th = np.hypot(B.X, B.Y / FLAT), np.arctan2(B.Y, B.X) / TAU
+        n = sample('ridge', th * 3 + t * .35, rho / 140 - t * .5, 5)
+        rr = 74 * out3(clamp(t / .4)) * (1 + .10 * k)
+        lim = rr * (1 + .20 * (sample('cloud', th * 4 + t * .1, np.float32(.2), 5) - .5))
+        g0 = np.clip((lim - rho) / 14, 0, 1)
+        B.cover(g0 * .80 * out, INK * .8 + DEEP * (.12 * n)[..., None])
+        B.add(heat((np.exp(-((rho - lim + 5) / 3.4) ** 2) * (.2 + n * .9) + g0 * n ** 2.2 * 1.3 + np.exp(-(rho / 30) ** 2) * (.35 + .5 * k)) * out, HEX))
+        for i in range(6):                                                    # it beats out over the ground
+            z = (t - .10 - .36 * i) / .55
+            if 0 < z < 1:
+                shock(B, 0, 0, 22 + 88 * out3(z), 17 * (1 - z) + 2, (.8 + .5 * k) * (1 - z) ** 1.2 * out, t, HEX, FLAT, 3 + i)
+        L_ = clamp((t - .30) / .35)
+        halo(B, 0, -82, 35, t, (.55 + .5 * k + .6 * beat) * out * clamp(t * 3 - .8), out3(L_))
+        tide(B, L, t, (.45 + .75 * k + .3 * beat) * out * clamp(t / .15))
+        u = smooth(prog(t, .98, 1.26))                                        # the whirl opens before her, rises with the wand, grows
+        fall = clamp((t - 2.10) / .17) ** 1.8
+        x, y = 44 + (4 - 44) * u, -52 + (-140 + 52) * u + 3 * math.sin(t * 5)
+        x, y = x + (46 - x) * fall, y + (-6 - y) * fall
+        R = (17 * out3(clamp((t - .06) / .35)) + 9 * u * smooth(prog(t, 1.2, 1.95))) * (1 - .45 * fall)
+        e = (.75 + .45 * k + .9 * beat) * (1 - smooth(prog(t, DOWN - .01, DOWN + .05)))
+        rays(L, x, y, 70 + 34 * k, .38 * e * k, t * .5, HEX, 4, inner=.34)
+        for a, R2, b, lf, s, q in fl:                                         # ash drawn into it
             z = (t - b) / lf
-            if 0 < z < 1 and t < DOWN:
+            if 0 < z < 1 and t < DOWN - .1:
                 X0, Y0 = math.cos(a) * R2, math.sin(a) * R2 * FLAT
                 g = z ** 1.6
-                sw = (1 - z) * 26 * math.sin(math.pi * z)
-                X, Y = X0 + (x - X0) * g + sw * math.cos(a + z * 6), Y0 + (y - Y0) * g + sw * .6 * math.sin(a + z * 6)
-                flake(L if math.sin(a) > 0 else B, X, Y, s * 1.2, q + z * 8, .4 + z, math.sin(math.pi * z) ** .5)
-        e = (.5 + .8 * k + 1.0 * math.exp(-((t - 1.91) / .07) ** 2)) * out
-        hy = y - 4 - 10 * k
-        kk = out3(clamp((t - .55) / .75)) * (t < DOWN)
-        rays(L, x, hy - 22, 60 + 26 * k, .34 * e, t * .5, HEX, 4, inner=.3)
-        L.add(heat(np.exp(-(((L.X - x) / 24) ** 2 + ((L.Y - hy + 14) / 24) ** 2)) * .42 * e, HEX))
-        if kk > .02:
-            lim = lambda X, Y: sstep(-.03, .03, kk * 1.25 - .12 - (hy - Y) / 54 + .3 * (sample('fine', X / 60, Y / 60 + t * .1, 7) - .5))
-            solids(L, small, key=(-.5, -.6, .62), kcol=(1.0, 1.1, 1.1), amb=(.34, .46, .42), rim=(.6, 1.4, 1.0), mask=lim, grain=.4, shift=(x, hy), lit=[(0, -12, 18, EMER * 2, 14)])
-            for i, (a, b, c) in enumerate(TIPS):
-                if kk > .9:
-                    candle(L, x + a * .235, hy - (c * .94 + b * .34) * .235 + 1, 8, .7 * e, t, HEX, i, INK)
-        flare(L, x, hy - 18, 70, .5 * e * (t < DOWN) + 0, HEX, (0, math.pi / 2))
-        z = clamp((t - DOWN) / .3)
-        if z > 0:
-            hx, hy2 = 46, -2
-            shock(L, hx, hy2, 6 + 60 * out3(z), 9 * (1 - z) + 1.5, 1.8 * (1 - z) ** 1.3, t, HEX, FLAT, 3)
-            flare(L, hx, hy2 - 6, 110, 1.6 * (1 - z) ** 3, HEX, (0, math.pi / 2))
-            sparks(L, sp.at(t, hx, hy2 - 4), HEX, 2.0)
+                sw = (1 - z) * 30 * math.sin(math.pi * z)
+                flake(L if math.sin(a) > 0 else B, X0 + (x - X0) * g + sw * math.cos(a + z * 6), Y0 + (y - Y0) * g + sw * .6 * math.sin(a + z * 6), s * 1.2, q + z * 8, .4 + z, math.sin(math.pi * z) ** .5)
+        if 0 < t - .06 and u < .5:                                            # a thread from the wand draws its rim
+            sparks(L, [(wx, wy, wx - 5 * math.cos(t * 7.5 + 1.6), wy - 7 * math.sin(t * 7.5 + 1.6), 1.6, 1)], HEX, 2.2)
+        whirl(L, x, y, R, t, e, smooth(prog(t, .28, .50)) * (1 - fall))
+        if 0 < t - 2.10 < .34:                                                # the way it comes down: one great crescent
+            h, g = clamp((t - 2.10) / .17), 1 - smooth(prog(t, DOWN, DOWN + .15))
+            arc(L, 2, -72, 80, -1.75 + 2.75 * h, 1.1 + 1.0 * h, 70, 1.0, t, SHADE, (INK * .5, PIT * .5), 5, 1.0, 1, .5 + .5 * g, .4, .95 * g)
+            arc(L, 2, -72, 78, -1.70 + 2.75 * h, 1.1 + 1.0 * h, 34, 1.9 * g, t, HEX, (INK * .7, DEEP * .4), 6, 1.0, 1, .5 + .5 * g, 2.8, .9 * g)
+        q = t - DOWN
+        if q > -.02:
+            z = clamp(q / .32)
+            hx = 46
+            surge(B, L, max(q, 0), 1 - smooth(prog(q, .20, .42)))
+            shock(L, hx, -2, 8 + 84 * out3(z), 12 * (1 - z) + 1.5, 2.0 * (1 - z) ** 1.3, t, HEX, FLAT, 3)
+            rays(L, hx, -10, 110, 1.7 * (1 - z) ** 2, t, HEX, 6, inner=.08)
+            flare(L, hx, -10, 150, 2.0 * (1 - z) ** 3, HEX, (0, math.pi / 2))
+            sparks(L, sp.at(t, hx, -6), HEX, 2.0)
         yield B, L
 
 
 S = lambda a, b, d=F: [a + (i + .5) * d for i in range(round((b - a) / d))]
 JOBS = {
-    'mordrienne-ult-conjure': dict(fn=conjure, ts=S(0, 76 * F), ms=1000 / 30, split=True),
+    'mordrienne-ult-conjure': dict(fn=conjure, ts=S(0, 81 * F), ms=1000 / 30, split=True),
     'mordrienne-ult-rise': dict(fn=rise, ts=S(0, .85, .85 / 26), ms=850 / 26, split=True),
     'mordrienne-ult-hold': dict(fn=hold, ts=[LOOP * i / 45 for i in range(45)], ms=60, split=True),
     'mordrienne-ult-fall': dict(fn=fall, ts=S(0, 26 * F), ms=1000 / 30, split=True),

@@ -1,6 +1,6 @@
 """Bai Long Ultimate Nine Dragon Sequence — the white dragon he already rides with, now with a body: pearl scales, a gold belly, antlers, claws
 and a mane. It keeps its way (out of the ground, three times round him, a breath, up over the sky, down on the spear), and where it goes
-into the ground eight dragons of water stand up round the place: nine. (draft)"""
+into the ground all of it comes back out: two blasts, a dome of pressed air, a pillar, the ground thrown up in splinters. (draft)"""
 import math
 import random
 
@@ -8,16 +8,14 @@ import numpy as np
 
 import kit
 from busts import bust, serpent
-from kit import (TAU, Debris, Spray, clamp, cracks, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smooth, sparks, sstep, tube)
-from sketch import part
+from kit import (TAU, Debris, Fluid, Sim, Spray, clamp, cracks, fire, flare, heat, hexc, lightning, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep, tube)
+from sketch import crystal, part
 
 INK, NAVY, BLUE, SKY, PEARL = hexc('04101f'), hexc('0b3f86'), hexc('1f9dff'), hexc('9fe4ff'), hexc('f6fdff')
 GOLD = hexc('ffdc8c')
 RIVER = [(0, NAVY * 0), (.12, NAVY * .8), (.4, BLUE * .7), (.8, BLUE * 1.2 + SKY * .4), (1.4, SKY * 2.4), (2.6, PEARL * 5), (4, PEARL * 9)]
 MANE = (NAVY * .55, BLUE * .50 + SKY * .10, SKY * .9, [(0, BLUE * 0), (.5, BLUE * 1.0), (1, SKY * 1.6)])
 SKIN = (NAVY * .5 + SKY * .16, PEARL * 1.18, SKY, GOLD * 1.35, hexc('b01030'))
-WET = (NAVY * .7, BLUE * .75 + SKY * .30, SKY, SKY * 1.3, NAVY)
-STREAM = (NAVY * .75, BLUE * 1.0 + SKY * .55, BLUE * .30 + SKY * .18, SKY * .25)
 BODY = (NAVY * .45 + BLUE * .10 + SKY * .10, PEARL * 1.75, SKY * .30 + GOLD * .28, GOLD * .50)
 HIT = [1.13, 1.37, 1.81, 2.03, 2.855]                                         # twirl, twirl, breath, breath, the spear in the ground
 SLAM = np.array([88.0, -2.0])
@@ -324,108 +322,131 @@ def climb(ts, px=1.25):
 
 
 _r = random.Random(12)
-EIGHT = []
-for _i in range(8):
-    _a = TAU * (_i + .5) / 8 + _r.uniform(-.12, .12)
-    EIGHT.append((_a, _r.uniform(78, 104), (_r.uniform(108, 146) if math.sin(_a) < 0 else _r.uniform(66, 88)), _r.uniform(0, TAU), .012 * ((_i * 3) % 8)))
+SLABS = []                                                                    # the ground stands up in splinters: angle, distance, height, half width, lean, kind
+for _i in range(26):
+    _a = TAU * _i / 26 + _r.uniform(-.10, .10)
+    SLABS.append((_a, _r.uniform(48, 104), _r.uniform(26, 74) * (1.15 if math.sin(_a) < 0 else .62), _r.uniform(6, 13), _r.uniform(.30, .75), _i))
+ROCK = (hexc('0a1220'), hexc('33445c'), hexc('9fc4e6'))
+SECOND = .17                                                                  # the rest of the dragon goes off under the first blast
 
 
-def rise8(B, L, t):
-    """eight dragons of water stand up out of the wave"""
-    for a, R, h, ph, b in sorted(EIGHT, key=lambda q: math.sin(q[0])):
-        q = t - HIT[-1] - .05 - b
-        if q <= 0:
+def slabs(B, L, q, out):
+    """what the blast lifts out of the ground, lit blue from the middle"""
+    for a, d, h, w, lean, i in sorted(SLABS, key=lambda s: math.sin(s[0])):
+        z = clamp((q - .015 - .0011 * d) / .085)
+        if z <= 0:
             continue
-        up = out3(clamp(q / .24))
-        gone = smooth(prog(q, .46, .84))
-        if gone >= 1:
-            continue
-        C = L if math.sin(a) > 0 else B
-        x0, y0 = SLAM[0] + math.cos(a) * R, math.sin(a) * R * FLAT
-        out = 1 if math.cos(a) > 0 else -1
-        k = np.linspace(0, 1, 40)
-        hh = h * up * (1 + .04 * math.sin(q * 9 + ph))
-        x = x0 + out * (16 * np.sin(k * 3.6 + ph * .1) * k + 30 * k ** 3) + 5 * np.sin(k * 7 - q * 9 + ph) * k
-        y = y0 - hh * np.sin(k * math.pi * .60) / math.sin(math.pi * .60) * (1 - .06 * k)
-        p = np.stack([x, y], 1)
-        q_ = p[::-1]
-        w = np.interp(k, [0, .25, .8, 1], [8.4, 9.0, 11.5, 17]) * (.5 + .5 * up)
-        with part(C, p, 30) as D:
-            if D:
-                serpent(D, q_, w, t, STREAM, RIVER, 1.0, .95 * gone, int(ph * 3), row=5.2, fin=1.0, side=-out, ends=lambda u: sstep(1.0, .90, u), caps=False)
-        for i in range(5):                                                    # its mane
-            z = np.linspace(0, 1, 14)
-            f = (i - 2) * .34
-            d = p[-1] - p[-5]
-            d = d / (np.hypot(*d) + 1e-6)
-            m = np.array([d[1], -d[0]]) * out
-            o = p[-1] + np.outer(-z * 24 * up, d * math.cos(f)) + np.outer(z * 24 * up * math.sin(f + .5), m)
-            with part(C, o, 8) as D:
-                if D:
-                    silk(D, o, 3.6 * np.sin(np.pi * np.clip(z * .86 + .12, 0, 1)) ** .8 * (1 - gone), t, MANE, i, .1 + .8 * gone, 1.2, .9)
-        v = p[-1] - p[-5]
-        fl = v[0] < 0
-        ang = math.atan2(v[1], abs(v[0])) * (1 if not fl else -1)
-        e = p[-1] + v / (np.hypot(*v) + 1e-6) * 5
-        bust(C, 'dragon', .45 + .5 * math.sin(q * 6 + ph) ** 2, e[0], e[1], .165 * (.4 + .6 * up), ang, WET, RIVER, (e[0], e[1] + 40), 1.1, 1 - gone, fl)
-        for i in range(12):                                                   # foam at its foot
-            z = (q * 2.2 + i / 12) % 1
-            C.add(heat(np.exp(-(((C.X - x0 - (i - 5.5) * 4.2 * (1 + z)) / 3) ** 2 + ((C.Y - y0 + 16 * math.sin(math.pi * z)) / 3) ** 2)) * 1.3 * (1 - z) * (1 - gone), RIVER))
+        g = out3(z) * (1 + .35 * out3(clamp((q - SECOND) / .1))) * (1 - .75 * smooth(prog(q, .60, .95)))
+        c, s = math.cos(a), math.sin(a)
+        x, y = SLAM[0] + c * d, s * d * FLAT
+        C = L if s > 0 else B
+        crystal(C, (x, y + 4), (x + c * h * lean * g, y - h * g), w, ROCK, RIVER, q, i, .9 * out, min(1, out * 1.6), cut=.55 + .2 * math.sin(i * 2.2) ** 2, sun=(-c * .5, .15, .80), body=1.0, rough=.75)
+
+
+def dome(B, L, q, r, e, seed):
+    """the front of the blast: a shell of pressed air standing on the ground"""
+    if e <= .01:
+        return
+    sx = float(SLAM[0])
+    X, Y = (L.X - sx) / r, L.Y / (r * .86)
+    rho = np.hypot(X, Y)
+    th = np.arctan2(Y, X) / TAU
+    up = (L.Y < np.sqrt(np.clip(1 - X ** 2, 0, 1)) * r * FLAT)
+    n = sample('ridge', th * 4, rho * .7 - q * 2, seed)
+    shell = np.where(rho < 1, np.exp(-(1 - rho) / .10), np.exp(-(rho - 1) / .008)) * up
+    L.cover(shell * min(1, e) * .30, BLUE * .4 + SKY * .2)
+    L.add(heat(shell * (.35 + 1.5 * n ** 1.5) * e + np.exp(-((rho - .985) / .012) ** 2) * up * 1.0 * e, RIVER))
 
 
 def slam(ts, px=1.25):
-    """the spear is in the ground at 2.855 and the dragon goes in after it"""
-    H0 = HIT[-1]
-    sp = Spray(230, 5, (140, 640), (.25, .75), a=(-math.pi, 0), born=(H0, H0 + .10), grav=640, flat=1.2, spread=(24, 6))
-    db = Debris(30, 6, (150, 460), (2, 6.5), a=(-math.pi * .95, -math.pi * .05), born=(H0, H0 + .05), spread=70)
+    """the spear is in the ground at 2.855, the dragon goes in after it, and all of it comes back out as one blast"""
+    H0, sx = HIT[-1], float(SLAM[0])
+    sp = Spray(300, 5, (160, 860), (.25, .80), a=(-math.pi * 1.02, .02 * math.pi), born=(H0, H0 + .05), grav=560, flat=1.05, spread=(26, 6))
+    sp2 = Spray(260, 6, (120, 720), (.30, .75), a=(-math.pi * 1.02, .02 * math.pi), born=(H0 + SECOND, H0 + SECOND + .06), grav=420, flat=1.15, spread=(60, 14))
+    db = [Debris(34, 6, (200, 560), (2.4, 9), a=(-math.pi * .97, -math.pi * .03), born=(H0, H0 + .04), spread=80, grav=420), Debris(26, 7, (260, 640), (2, 7), a=(-math.pi * .85, -math.pi * .15), born=(H0 + SECOND, H0 + SECOND + .04), spread=90, grav=420)]
     r = random.Random(7)
-    rain = [(r.uniform(-150, 190), r.uniform(.12, .7), r.uniform(.25, .45), r.uniform(150, 260), r.uniform(.8, 1.6)) for _ in range(130)]
+    ember = [(r.uniform(-190, 170), r.uniform(-250, -70), r.uniform(.34, .72), r.uniform(.28, .5), r.uniform(20, 80), r.uniform(.8, 2.0), r.uniform(0, TAU)) for _ in range(140)]
+
+    def feed(f, t):
+        q = t - H0
+        for b, lf, rx, ry, vy, k in ((0, .07, 52, 30, 420, 11), (SECOND, .10, 84, 46, 520, 8)):
+            if b <= q < b + lf:
+                w = .55 + .9 * sample('cloud', f.X / 90 + q * 6, f.Y / 70, 6)      # it comes out in lumps
+                m = np.clip(np.exp(-(((f.X - sx) / rx) ** 2 + ((f.Y + ry * .6) / ry) ** 2)) * w, 0, 1)
+                f.splat(m, .50, 2.3, (f.X - sx) * k, -vy * (.35 + .8 * w) * (1 - .4 * np.clip(np.abs(f.X - sx) / rx, 0, 1)))
+    sm = Sim(Fluid(*BOX, res=1.0, swirl=13, rise=300, cool=1.9, fade=1.3, churn=1500, seed=4), feed, t0=H0 - 1 / 90)
+    roll = [(r.uniform(0, TAU), r.uniform(.75, 1.15), r.uniform(20, 38), r.uniform(-5, 7), r.uniform(0, .09), i) for i in range(34)]
     for t in ts:
         B, L = HD(*BOX, px), HD(*BOX, px)
         q = t - H0
-        out = 1 - smooth(prog(q, .62, 1.0))
-        hit = math.exp(-(q / .06) ** 2)
-        sx = float(SLAM[0])
-        for C, front in ((B, False), (L, True)):                              # the wave runs out over the ground
-            X, Y = C.X - sx, C.Y / FLAT
-            rho, th = np.hypot(X, Y), np.arctan2(Y, X) / TAU
-            R = 30 + 126 * out3(clamp(q / .30))
-            if not front:
-                lim = R * (1 + .10 * (sample('cloud', th * 3, np.float32(t * .3), 5) - .5))
-                m = np.clip((lim - rho) / 8, 0, 1) * out
-                n = sample('ridge', th * 3 - t * .4, rho / 150 - t * .8, 5)
-                C.cover(m * .82, INK * .7 + NAVY * (.4 + .9 * n)[..., None])
-                C.add(heat(m * n ** 2.4 * 1.2 + np.exp(-((rho - lim + 4) / 4) ** 2) * out * (.3 + .8 * n), RIVER))
-            h = 30 * math.exp(-q / .16) + 4                                   # its crest, standing up
-            n = sample('ridge', th * 5, rho / 90 - t * 2, 6)
-            y0 = np.sin(np.arccos(np.clip(X / R, -1, 1))) * R * FLAT * (1 if front else -1)
-            k = (y0 - C.Y) / (h * (.5 + 1.0 * n))
-            w = (np.abs(X) < R) * (k > 0) * np.clip(1 - k, 0, 1) * (1 - smooth(prog(q, .20, .42)))
-            C.cover(w ** .6 * .8, NAVY * .9 + BLUE * .25)
-            C.add(heat(w * (.3 + 1.5 * n ** 1.5) + np.exp(-((k - .85) / .2) ** 2) * (w > 0) * .8, RIVER))
-        cracks(B, sx, 0, 96, clamp(q / .10), 1.2 * out, RIVER, 5, 10, dark=out)
-        col = (1 - smooth(prog(q, .12, .46)))                                 # the pillar where it went in
-        if col > 0:
-            w = (16 + 30 * out3(clamp(q / .12))) * (1 + .6 * np.exp((B.Y + 6) / 26) * (B.Y < 4))
-            n = sample('ridge', (B.X - sx) / 70, B.Y / 200 + t * 2.6, 4)
-            c = sample('fine', (B.X - sx) / 60 + 3, B.Y / 160 + t * 3.0, 6)
-            hgt = 270 * out3(clamp((q + .02) / .12))
-            a = np.exp(-(np.abs(B.X - sx) / w) ** 3) * (B.Y < 5) * sstep(hgt + 10, hgt - 70, -B.Y + 60 * (c - .5)) * col
-            B.cover(a * .78, NAVY * .9 + BLUE * .2)
-            B.add(heat(a * (.25 + 1.5 * n ** 1.4 + .8 * c ** 2), RIVER))
-        rays(B, sx, -30, 230, 1.7 * hit, t, RIVER, 6, inner=.08)
-        rise8(B, L, t)
-        dragon(B, L, t, 1 + hit, .9)
-        flare(L, sx, -14, 280, 2.2 * hit, RIVER, (0, math.pi / 2))
-        z = clamp(q / .34)
-        shock(L, sx, 0, 24 + 150 * out3(z), 20 * (1 - z) + 2, 1.9 * (1 - z) ** 1.3, t, RIVER, FLAT, 3)
-        kit.rocks(L, db.at(t, sx, 0, 12, (H0 + .45, H0 + .8), .2), .55, SKY * 1.4, albedo=(.10, .13, .18))
-        sparks(L, sp.at(t, sx, -4), RIVER, 1.9)
-        for x, b, lf, v, s in rain:                                           # what went up comes down as rain
+        out, air = 1 - smooth(prog(q, .60, 1.0)), (1 - smooth(prog(q, .32, .68))) ** 1.4
+        hit, hit2 = math.exp(-(q / .055) ** 2), math.exp(-((q - SECOND) / .055) ** 2)
+        fl = sm.to(t)
+        X, Y = B.X - sx, B.Y / FLAT                                           # the ground: a crater full of light
+        rho, th = np.hypot(X, Y), np.arctan2(Y, X) / TAU
+        R = 24 + 96 * out3(clamp(q / .12)) + 34 * out3(clamp((q - SECOND) / .14))
+        lim = R * (1 + .22 * (sample('cloud', th * 3, np.float32(.4), 5) - .5))
+        n = sample('ridge', th * 3 - q * .3, rho / 150 - q * 1.1, 5)
+        m = np.clip((lim - rho) / 10, 0, 1) * out
+        B.cover(m * .88, INK * .8 + NAVY * (.25 + .7 * n)[..., None])
+        B.add(heat(m * (n ** 2.0 * 1.1 + np.exp(-(rho / 46) ** 2) * (1.0 + 1.4 * hit2)) + np.exp(-((rho - lim + 3) / 3.4) ** 2) * out * (.3 + .8 * n), RIVER))
+        cracks(B, sx, 0, 178, clamp(q / .16), 1.7 * out, RIVER, 5, 14, dark=out)
+        slabs(B, L, q, out)
+        big = 1 - smooth(prog(q, .30, .62))                                   # the pillar
+        if big > 0:
+            wd = (13 + 26 * out3(clamp(q / .10)) + 20 * out3(clamp((q - SECOND) / .10))) * (1 + .9 * np.exp((B.Y + 4) / 22) * (B.Y < 4)) * (.35 + .65 * big)
+            c = sample('fine', (B.X - sx) / 70 + 3, B.Y / 170 + t * 3.2, 6)
+            nn = sample('ridge', (B.X - sx) / 80, B.Y / 220 + t * 3.0, 4)
+            hgt = 400 * out3(clamp((q + .02) / .09))
+            sky = sstep(-350, -215, B.Y)
+            a = np.exp(-(np.abs(B.X - sx) / wd) ** 2.6) * (B.Y < 5) * sstep(hgt + 10, hgt - 90, -B.Y + 70 * (c - .5)) * big * sky
+            B.cover(a * .80, NAVY * .8 + BLUE * .35)
+            B.add(heat(a * (.55 + 1.5 * nn ** 1.4 + .9 * c ** 2 + 1.3 * np.exp(-((B.X - sx) / (wd * .32)) ** 2)), RIVER))
+            for i in range(5):                                                # rings of pressed air run up it
+                z = clamp((q - .03 - .055 * i) / .30)
+                if 0 < z < 1:
+                    y, rr = -34 - 62 * i - 20 * z, (30 + 9 * i) + (78 - 7 * i) * out3(z)
+                    for C, sgn in ((B, -1), (L, 1)):
+                        D = HD(*BOX, px)
+                        shock(D, sx, y, rr, 15 * (1 - z) + 2.5, 2.3 * (1 - z) ** 1.2, t, RIVER, FLAT * .8, 5 + i)
+                        half = ((C.Y - y) * sgn > 0)[..., None]
+                        C.light += D.light * half
+        for a, d, rr, dy, b, i in sorted(roll, key=lambda q_: math.sin(q_[0])):   # dust rolls out along the ground
+            z = clamp((q - .02 - b) / .62)
+            if 0 < z < 1:
+                D = 26 + 150 * d * out3(z)
+                puff(L if math.sin(a) > .05 else B, sx + math.cos(a) * D, math.sin(a) * D * FLAT - 8 - 22 * z + dy, rr * (.45 + .85 * out3(z)), .85 * (1 - z) ** 1.1 * min(1, z * 9), i, t)
+        smoke(B, fl, NAVY * .55, BLUE * .42 + SKY * .34, .86 * air, 1 + 1.4 * hit + 1.6 * hit2, 1.0)
+        fire(B, fl, RIVER, 1.9 * air, t, 1.15, NAVY * .8 + BLUE * .15) if air > .02 else None
+        rays(B, sx, -30, 270, 2.0 * (1 - prog(q, 0, .16)) ** 2 * (q > -.01), t, RIVER, 6, inner=.06)
+        rays(B, sx, -64, 290, 2.0 * (1 - prog(q, SECOND, SECOND + .26)) ** 2 * (q > SECOND - .01), t + 2, RIVER, 9, inner=.08)
+        if q < .30:
+            dragon(B, L, t, 1 + hit, .9)
+        for b, s_, e in ((0, 1.0, 1.35), (SECOND, 1.22, 1.6)):
+            z = clamp((q - b) / .26)
+            if 0 < z < 1:
+                dome(B, L, q, 34 + 188 * s_ * out3(z), e * (1 - z) ** 1.4, 4)
+        for i in range(4):                                                    # rings over the ground
+            z = clamp((q - .085 * i) / .40)
+            if 0 < z < 1:
+                shock(L, sx, 0, 24 + 200 * out3(z), 24 * (1 - z) + 2, 2.1 * (1 - z) ** 1.3, t, RIVER, FLAT, 3 + i)
+        if .02 < q < .50:                                                     # lightning walks out of the crater
+            rr = random.Random(int(q * 24))
+            for i in range(4):
+                a = rr.uniform(0, TAU)
+                d = rr.uniform(90, 178)
+                lightning(L if math.sin(a) > 0 else B, (sx + math.cos(a) * 26, math.sin(a) * 26 * FLAT - 10), (sx + math.cos(a) * d, math.sin(a) * d * FLAT), rr, 26, .85 * (1 - prog(q, .3, .5)), RIVER, 1.0, 2)
+        flare(L, sx, -16, 330, 2.7 * hit, RIVER, (0, math.pi / 2))
+        flare(L, sx, -58, 380, 2.6 * hit2, RIVER, (0, math.pi / 2, math.pi / 4, -math.pi / 4))
+        for d in db:
+            kit.rocks(L, d.at(t, sx, 0, 12, (H0 + .55, H0 + .95), .3), .55, SKY * 1.7, key_from=(sx, -30, 40), albedo=(.12, .15, .20))
+        sparks(L, sp.at(t, sx, -6), RIVER, 2.1)
+        sparks(L, sp2.at(t, sx, -30), RIVER, 2.1)
+        for x, y, b, lf, v, s, ph in ember:                                   # light comes down like snow
             u = (q - b) / lf
             if 0 < u < 1:
-                y = -190 + v * u
-                sparks(L if s > 1.2 else B, [(x, y - 13, x + 1, y, s, .55 * math.sin(math.pi * u))], RIVER, 1.4)
+                C = L if s > 1.3 else B
+                C.add(heat(np.exp(-(((C.X - sx - x - 8 * math.sin(ph + u * 5)) ** 2 + (C.Y - y - v * u) ** 2) / s ** 2)) * 1.8 * math.sin(math.pi * u) ** .7, RIVER))
         yield B, L
 
 

@@ -243,23 +243,23 @@
  },
  "bailong-ult-slam9-back": {
   "frames": 30,
-  "w": 574,
-  "h": 471,
+  "w": 653,
+  "h": 520,
   "frameMs": 33.333,
   "pivot": [
-   0.33362,
-   0.80467
+   0.39127,
+   0.81731
   ],
   "px": 1.25
  },
  "bailong-ult-slam9-front": {
   "frames": 30,
-  "w": 658,
-  "h": 472,
+  "w": 700,
+  "h": 494,
   "frameMs": 33.333,
   "pivot": [
-   0.3731,
-   0.80508
+   0.41071,
+   0.79555
   ],
   "px": 1.25
  },
@@ -1694,24 +1694,24 @@
   "px": 1.25
  },
  "mordrienne-ult-conjure-back": {
-  "frames": 61,
-  "w": 234,
-  "h": 173,
-  "frameMs": 41.53,
+  "frames": 65,
+  "w": 417,
+  "h": 228,
+  "frameMs": 41.538,
   "pivot": [
-   0.51068,
-   0.83815
+   0.31415,
+   0.78509
   ],
   "px": 1.25
  },
  "mordrienne-ult-conjure-front": {
-  "frames": 61,
-  "w": 262,
-  "h": 301,
-  "frameMs": 41.53,
+  "frames": 65,
+  "w": 408,
+  "h": 320,
+  "frameMs": 41.538,
   "pivot": [
-   0.42939,
-   0.84718
+   0.29167,
+   0.825
   ],
   "px": 1.25
  },
@@ -2794,68 +2794,68 @@
   "px": 1.25
  },
  "vaelric-ult-burst-back": {
-  "frames": 26,
-  "w": 660,
-  "h": 492,
+  "frames": 30,
+  "w": 625,
+  "h": 463,
   "frameMs": 33.333,
   "pivot": [
    0.5,
-   0.73171
+   0.66523
   ],
-  "px": 1.5
+  "px": 1.25
  },
  "vaelric-ult-burst-front": {
-  "frames": 26,
-  "w": 619,
-  "h": 494,
+  "frames": 30,
+  "w": 625,
+  "h": 475,
   "frameMs": 33.333,
   "pivot": [
-   0.50081,
-   0.7247
-  ],
-  "px": 1.5
- },
- "vaelric-ult-coffin-back": {
-  "frames": 48,
-  "w": 381,
-  "h": 358,
-  "frameMs": 41.875,
-  "pivot": [
    0.5,
-   0.82961
+   0.67368
   ],
-  "px": 1.5
+  "px": 1.25
  },
- "vaelric-ult-coffin-front": {
+ "vaelric-ult-rifts-back": {
   "frames": 48,
-  "w": 435,
-  "h": 339,
+  "w": 570,
+  "h": 406,
   "frameMs": 41.875,
   "pivot": [
-   0.51379,
-   0.86431
+   0.48684,
+   0.68966
+  ],
+  "px": 1.25
+ },
+ "vaelric-ult-rifts-front": {
+  "frames": 48,
+  "w": 565,
+  "h": 384,
+  "frameMs": 41.875,
+  "pivot": [
+   0.49115,
+   0.70573
+  ],
+  "px": 1.25
+ },
+ "vaelric-ult-surge-back": {
+  "frames": 34,
+  "w": 425,
+  "h": 274,
+  "frameMs": 32.941,
+  "pivot": [
+   0.49882,
+   0.80657
   ],
   "px": 1.5
  },
- "vaelric-ult-mirrors-back": {
-  "frames": 27,
-  "w": 242,
-  "h": 236,
-  "frameMs": 41.481,
+ "vaelric-ult-surge-front": {
+  "frames": 34,
+  "w": 422,
+  "h": 391,
+  "frameMs": 32.941,
   "pivot": [
-   0.48554,
-   0.8178
-  ],
-  "px": 1.5
- },
- "vaelric-ult-mirrors-front": {
-  "frames": 27,
-  "w": 279,
-  "h": 323,
-  "frameMs": 41.481,
-  "pivot": [
-   0.50358,
-   0.80805
+   0.49763,
+   0.8133
   ],
   "px": 1.5
  },

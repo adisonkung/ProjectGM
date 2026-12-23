@@ -40,7 +40,8 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'aren-ult-judgement', 'yuezheng-s1-call', 'mirelle-ult-rise', 'mirelle-ult-hold', 'mirelle-ult-shatter', 'han-ult-peaks', 'fei-ult-phoenix',
                        'kael-ult-cross', 'tangxun-ult-tempest', 'tangxun-ult-snare',
                        'elira-ult-rise', 'elira-ult-hold', 'elira-ult-leave', 'mordrienne-ult-conjure', 'mordrienne-ult-rise', 'mordrienne-ult-hold', 'mordrienne-ult-fall',
-                       'linxue-ult-spring', 'bailong-ult-charge9', 'bailong-ult-breath9', 'bailong-ult-climb9', 'bailong-ult-slam9'), 1.25)}
+                       'linxue-ult-spring', 'bailong-ult-charge9', 'bailong-ult-breath9', 'bailong-ult-climb9', 'bailong-ult-slam9',
+                       'vaelric-ult-rifts', 'vaelric-ult-burst'), 1.25)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = dict.fromkeys(('sylas-s1-moonbolt', 'sylas-s2-bolt3', 'sylas-s2-final3', 'sylas-ult-lance', 'mordrienne-s1-skull', 'sylvara-s1-thorn', 'mirelle-s1-spear', 'nyra-s1-comet',
                       'fei-s1-swallow', 'fei-s2-shot', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'bailong-s1-dragon',
@@ -52,7 +53,7 @@ STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-cor
         **dict.fromkeys(('han-ult-peaks', 'han-ult-gather', 'fei-ult-phoenix', 'yuezheng-s1-call', 'aren-ult-oath', 'aren-ult-judgement', 'tangxun-ult-snare',
                          'mirelle-ult-gather', 'mirelle-ult-rise', 'mirelle-ult-shatter',
                          'elira-ult-gather', 'elira-ult-rise', 'elira-ult-leave', 'mordrienne-ult-conjure', 'mordrienne-ult-rise', 'mordrienne-ult-fall',
-                         'vaelric-ult-mirrors', 'vaelric-ult-coffin', 'linxue-ult-gather', 'linxue-ult-spring', 'linxue-ult-wake'), 1 / 24)}
+                         'vaelric-ult-rifts', 'linxue-ult-gather', 'linxue-ult-spring', 'linxue-ult-wake'), 1 / 24)}
 
 
 def jobs():

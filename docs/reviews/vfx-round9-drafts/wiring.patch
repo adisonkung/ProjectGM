@@ -1,5 +1,5 @@
 diff --git a/src/app/core/data/sprites.ts b/src/app/core/data/sprites.ts
-index 6a421266..3dea8ee9 100644
+index 6a421266..2fa3b3eb 100644
 --- a/src/app/core/data/sprites.ts
 +++ b/src/app/core/data/sprites.ts
 @@ -436,9 +436,9 @@ export const SHEETS: Record<string, SheetDef> = {
@@ -14,7 +14,7 @@ index 6a421266..3dea8ee9 100644
      // Hex Mark: appears on the hit and lives exactly as long as the status
      statusFx: { hex_mark: { start: 'mo5-s1-mark-in', loop: 'mo5-s1-mark' } },
      anims: {
-@@ -584,35 +584,17 @@ export const SHEETS: Record<string, SheetDef> = {
+@@ -584,35 +584,20 @@ export const SHEETS: Record<string, SheetDef> = {
          track: { durationMs: 400, alpha: [[0,1],[400,1]] } },
        { at: .4, names: ['vn-ult-retreat'], role: 'retreat', freezeAtStart: true,
          track: { durationMs: 400, frames: Array.from({ length: 10 }, (_, i): [number, number] => [40*i, 9-i]), alpha: [[0,1],[400,1]] } },
@@ -28,8 +28,10 @@ index 6a421266..3dea8ee9 100644
 -        scale: [[0,.97],[360,1],[650,1.02],[900,.99],[1220,1.03],[1400,1],
 -          [1550,.99],[1680,1.02],[1850,1],[2010,1.04],[2410,1.08]],
 -      } },
-+      { at: .8, names: ['vn9-ult-mirrors-back', 'vn9-ult-mirrors-front'], role: 'charge', track: { durationMs: 1120, alpha: [[0,1],[1120,1]] } },
-+      { at: 1.92, names: ['vn9-ult-coffin-back', 'vn9-ult-coffin-front'], role: 'aura', track: { durationMs: 2010, alpha: [[0,1],[2010,1]] } },
++      { at: .8, names: ['vn9-ult-surge-back'], role: 'charge', track: { durationMs: 1120, alpha: [[0,1],[1120,1]] } },
++      { at: .8, names: ['vn9-ult-surge-front'], role: 'charge', track: { durationMs: 1120, alpha: [[0,1],[1120,1]] } },
++      { at: 1.92, names: ['vn9-ult-rifts-back'], role: 'aura', track: { durationMs: 2010, alpha: [[0,1],[2010,1]] } },
++      { at: 1.92, names: ['vn9-ult-rifts-front'], role: 'aura', track: { durationMs: 2010, alpha: [[0,1],[2010,1]] } },
        ...[0,.18,.36,.58,.82,1.05].map(beat => ({ at: 1.92+beat,
          names: Array.from({ length: 6 }, (_, n) => `vn-ult-phantom-${n+1}`),
          scale: [.9,1] as [number,number],
@@ -49,11 +51,12 @@ index 6a421266..3dea8ee9 100644
 -        track: { durationMs: 380-i*20, alpha: [[0,.2],[120,.13],[380-i*20,0]] as [number,number][],
 -          motion: [[0,0,0],[380-i*20,(i-1)*9,-12]] as [number,number,number][] },
 -      })),
-+      { at: 3.93, names: ['vn9-ult-burst-back', 'vn9-ult-burst-front'], role: 'impact', track: { durationMs: 867, alpha: [[0,1],[867,1]] } },
++      { at: 3.93, names: ['vn9-ult-burst-back'], role: 'impact', track: { durationMs: 1000, alpha: [[0,1],[1000,1]] } },
++      { at: 3.93, names: ['vn9-ult-burst-front'], role: 'impact', track: { durationMs: 1000, alpha: [[0,1],[1000,1]] } },
      ] },
      motionFx: { skill: { start: 'vn-s1-main', loop: 'vn-s1-loop' } },
      fx: { skill: ['vn5-s1-mirror'], skill2: ['vn7-s2-requiem-back', 'vn7-s2-requiem-front'] },
-@@ -642,8 +624,8 @@ export const SHEETS: Record<string, SheetDef> = {
+@@ -642,8 +627,8 @@ export const SHEETS: Record<string, SheetDef> = {
          events: { CAST_START: 0, CHARGE_START: 2, SKILL_ACTIVATE: 10, DAMAGE: 10, RECOVERY_START: 12 } },
      },
      projectile: { attack: 'el-basic-light' },
@@ -64,7 +67,7 @@ index 6a421266..3dea8ee9 100644
    },
    // Sylvara painted rework (user 2026-12-10, assets/heroes/SylvaraV2): tools/sprites/sylvara_v2.py. Old event times kept.
    // S1 uses the basic-attack sheet with a longer held draw + its own emerald charge VFX; S2 kneels (own sheet) + leaf aura.
-@@ -672,7 +654,8 @@ export const SHEETS: Record<string, SheetDef> = {
+@@ -672,7 +657,8 @@ export const SHEETS: Record<string, SheetDef> = {
          steps: [80, 41, 42, 41, 41, 42, 41, 41, 42, 41, 41, 42, 41, 41, 42, 41, 17, 16, 17, 17, 16, 17, 50, 50, 50, 50, 50, 50, 50, 50, 40, 40, 40, 40, 40],
          events: { CAST_START: 0, CHARGE_START: 1.0, PROJECTILE_SPAWN: 16.0, SKILL_ACTIVATE: 30.0, DAMAGE: 30.0, RECOVERY_START: 30.0 } },
      },
@@ -74,7 +77,7 @@ index 6a421266..3dea8ee9 100644
      fx: { skill: ['sw5-s1-nock', 'sw5-s1-tree-back', 'sw5-s1-tree-front'], skill2: ['sy2-s2-aura', 'sy2-s2-release', 'sy3-s2-whip'],
        ult: ['sw-ult-charge', 'sw6-ult-loose'] },
      fieldFx: { start: 'sw6-ult-meadow-in', loop: 'sw6-ult-meadow', residual: 'sw6-ult-meadow-out',
-@@ -710,7 +693,8 @@ export const SHEETS: Record<string, SheetDef> = {
+@@ -710,7 +696,8 @@ export const SHEETS: Record<string, SheetDef> = {
          steps: [53, 54, 53, 61, 61, 62, 61, 61, 61, 61, 61, 62, 61, 61, 61, 61, 61, 62, 61, 61, 48, 49, 48, 48, 49, 48, 44, 45, 44, 44, 44, 45, 44],
          events: { CAST_START: 0, CHARGE_START: 3, SKILL_ACTIVATE: 20, VFX_SPAWN: 20, DAMAGE: 20, RECOVERY_START: 26 } },
      },
@@ -84,7 +87,7 @@ index 6a421266..3dea8ee9 100644
      fx: { skill: ['mf4-s1-gather', 'mf4-s1-bloom'], skill2: ['mf5-s2-seal', 'mf5-s2-cage-back', 'mf5-s2-cage-front'], ult: 'mf8-ult-gather' },
      appliedStatusFx: { root: 'mf5-s2-cuff' },
      fieldFx: { start: 'mf8-ult-rise-front', loop: 'mf8-ult-hold-front', end: 'mf8-ult-shatter-front', loopAfterStart: true },
-@@ -1053,7 +1037,7 @@ export const SHEETS: Record<string, SheetDef> = {
+@@ -1053,7 +1040,7 @@ export const SHEETS: Record<string, SheetDef> = {
        },
      },
      projectile: { attack: 'linxue-lotus' },
@@ -93,7 +96,7 @@ index 6a421266..3dea8ee9 100644
    },
    'hero-aren.png': {
      // Aren (user 2026-12-05, assets/heroes/Aren → tools/sprites/aren.py): painted, 240 × 200 cells, feet 15 px above the
-@@ -1174,7 +1158,7 @@ export const SHEETS: Record<string, SheetDef> = {
+@@ -1174,7 +1161,7 @@ export const SHEETS: Record<string, SheetDef> = {
      // (tools/sprites/han_vfx.py, amber / gold / bronze). Staff foot at the Ult plant: +28 atlas px ahead of the root.
      cols: 29, rows: 8, cellW: 260, cellH: 200,
      anchors: { feet: [0, 27.5], bodyCenter: [0, -25], staffFoot: [35, 27.5] },
@@ -102,7 +105,7 @@ index 6a421266..3dea8ee9 100644
      fx: { skill: ['hn4-s1-staff', 'hn4-s1-mountain'], skill2: ['hn5-s2-bell-back', 'hn5-s2-bell-front'], ult: ['hn8-ult-gather', 'hn8-ult-peaks-back', 'hn8-ult-peaks-front'] },
      statusFx: { iron_body: { loop: 'hn-s2-aura' }, unshakable_mountain: { loop: 'hn8-ult-ward-front' } },
      // the taunt pulse shows only on enemies that really received the taunt (immune foes never get a buff event)
-@@ -1372,9 +1356,8 @@ export const SHEETS: Record<string, SheetDef> = {
+@@ -1372,9 +1359,8 @@ export const SHEETS: Record<string, SheetDef> = {
        skill: ['bl5-s1-dragon', 'bl5-s1-splash'],
        skill2: ['bl6-s2-moon', 'bl6-s2-cut'],
        ult: [
@@ -114,7 +117,7 @@ index 6a421266..3dea8ee9 100644
        ],
      },
    },
-@@ -2923,6 +2906,50 @@ export const FX: Record<string, FxDef> = {
+@@ -2923,6 +2909,50 @@ export const FX: Record<string, FxDef> = {
      pivot: [0.4953, 0.71679], scale: 8 / 15, at: 'target', orient: 'flip', on: 'impact', hitIndex: 4, onLane: true, dy: 27.25, attach: false, bakedBloom: true, layer: 'under' },
    'tx8-ult-snare-front': { file: 'fx-tangxun-ult-snare-front.png', frames: 22, w: 483, h: 381, frameMs: 900 / 22,
      pivot: [0.49948, 0.70866], scale: 8 / 15, at: 'target', orient: 'flip', on: 'impact', hitIndex: 4, onLane: true, dy: 27.25, attach: false, bakedBloom: true },
@@ -126,20 +129,20 @@ index 6a421266..3dea8ee9 100644
 +  'el9-ult-hold-front': { file: 'fx-elira-ult-hold-front.png', frames: 36, w: 595, h: 471, frameMs: 2600 / 36, pivot: [0.49916, 0.74522], scale: 8 / 15, at: 'target', dy: 27.25, attach: false, bakedBloom: true, pair: 'el9-ult-hold-back' },
 +  'el9-ult-leave-back': { file: 'fx-elira-ult-leave-back.png', frames: 19, w: 620, h: 456, frameMs: 800 / 19, pivot: [0.5, 0.76974], scale: 8 / 15, at: 'target', dy: 27.25, attach: false, bakedBloom: true, layer: 'under' },
 +  'el9-ult-leave-front': { file: 'fx-elira-ult-leave-front.png', frames: 19, w: 620, h: 490, frameMs: 800 / 19, pivot: [0.5, 0.7449], scale: 8 / 15, at: 'target', dy: 27.25, attach: false, bakedBloom: true, pair: 'el9-ult-leave-back' },
-+  'mo9-ult-conjure-back': { file: 'fx-mordrienne-ult-conjure-back.png', frames: 61, w: 234, h: 173, frameMs: 41.53, pivot: [0.51068, 0.83815], scale: 8 / 15, at: 'self', orient: 'flip', event: 'CAST_START', dy: 27.25, attach: true, bakedBloom: true, layer: 'under' },
-+  'mo9-ult-conjure-front': { file: 'fx-mordrienne-ult-conjure-front.png', frames: 61, w: 262, h: 301, frameMs: 41.53, pivot: [0.42939, 0.84718], scale: 8 / 15, at: 'self', orient: 'flip', event: 'CAST_START', dy: 27.25, attach: true, bakedBloom: true },
++  'mo9-ult-conjure-back': { file: 'fx-mordrienne-ult-conjure-back.png', frames: 65, w: 417, h: 228, frameMs: 2700 / 65, pivot: [0.31415, 0.78509], scale: 8 / 15, at: 'self', orient: 'flip', event: 'CAST_START', dy: 27.25, attach: true, bakedBloom: true, layer: 'under' },
++  'mo9-ult-conjure-front': { file: 'fx-mordrienne-ult-conjure-front.png', frames: 65, w: 408, h: 320, frameMs: 2700 / 65, pivot: [0.29167, 0.825], scale: 8 / 15, at: 'self', orient: 'flip', event: 'CAST_START', dy: 27.25, attach: true, bakedBloom: true },
 +  'mo9-ult-rise-back': { file: 'fx-mordrienne-ult-rise-back.png', frames: 20, w: 410, h: 404, frameMs: 850 / 20, pivot: [0.50061, 0.86015], scale: 8 / 15, at: 'target', event: 'VFX_SPAWN', orient: 'flip', onLane: true, dy: 27.25, attach: false, bakedBloom: true, layer: 'under' },
 +  'mo9-ult-rise-front': { file: 'fx-mordrienne-ult-rise-front.png', frames: 20, w: 412, h: 427, frameMs: 850 / 20, pivot: [0.50061, 0.80913], scale: 8 / 15, at: 'target', event: 'VFX_SPAWN', orient: 'flip', onLane: true, dy: 27.25, attach: false, bakedBloom: true },
 +  'mo9-ult-hold-back': { file: 'fx-mordrienne-ult-hold-back.png', frames: 45, w: 402, h: 403, frameMs: 2700 / 45, pivot: [0.51306, 0.86228], scale: 8 / 15, delayMs: 600, at: 'target', dy: 27.25, attach: false, bakedBloom: true, layer: 'under' },
 +  'mo9-ult-hold-front': { file: 'fx-mordrienne-ult-hold-front.png', frames: 45, w: 313, h: 417, frameMs: 2700 / 45, pivot: [0.50879, 0.83333], scale: 8 / 15, delayMs: 600, at: 'target', dy: 27.25, attach: false, bakedBloom: true, pair: 'mo9-ult-hold-back' },
 +  'mo9-ult-fall-back': { file: 'fx-mordrienne-ult-fall-back.png', frames: 21, w: 368, h: 438, frameMs: 41.27, pivot: [0.47622, 0.79338], scale: 8 / 15, at: 'target', dy: 27.25, attach: false, bakedBloom: true, layer: 'under' },
 +  'mo9-ult-fall-front': { file: 'fx-mordrienne-ult-fall-front.png', frames: 21, w: 307, h: 438, frameMs: 41.27, pivot: [0.49919, 0.79338], scale: 8 / 15, at: 'target', dy: 27.25, attach: false, bakedBloom: true, pair: 'mo9-ult-fall-back' },
-+  'vn9-ult-mirrors-back': { file: 'fx-vaelric-ult-mirrors-back.png', frames: 27, w: 242, h: 236, frameMs: 1120 / 27, pivot: [0.48554, 0.8178], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, attach: true, bakedBloom: true, layer: 'under' },
-+  'vn9-ult-mirrors-front': { file: 'fx-vaelric-ult-mirrors-front.png', frames: 27, w: 279, h: 323, frameMs: 1120 / 27, pivot: [0.50358, 0.80805], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, attach: true, bakedBloom: true },
-+  'vn9-ult-coffin-back': { file: 'fx-vaelric-ult-coffin-back.png', frames: 48, w: 381, h: 358, frameMs: 2010 / 48, pivot: [0.5, 0.82961], scale: 4 / 9, at: 'target', dy: 27.25, attach: true, bakedBloom: true, layer: 'under' },
-+  'vn9-ult-coffin-front': { file: 'fx-vaelric-ult-coffin-front.png', frames: 48, w: 435, h: 339, frameMs: 2010 / 48, pivot: [0.51379, 0.86431], scale: 4 / 9, at: 'target', dy: 27.25, attach: true, bakedBloom: true },
-+  'vn9-ult-burst-back': { file: 'fx-vaelric-ult-burst-back.png', frames: 26, w: 660, h: 492, frameMs: 1000 / 30, pivot: [0.5, 0.73171], scale: 4 / 9, at: 'target', dy: 27.25, attach: true, bakedBloom: true, layer: 'under' },
-+  'vn9-ult-burst-front': { file: 'fx-vaelric-ult-burst-front.png', frames: 26, w: 619, h: 494, frameMs: 1000 / 30, pivot: [0.50081, 0.7247], scale: 4 / 9, at: 'target', dy: 27.25, attach: true, bakedBloom: true },
++  'vn9-ult-surge-back': { file: 'fx-vaelric-ult-surge-back.png', frames: 34, w: 425, h: 274, frameMs: 1120 / 34, pivot: [0.49882, 0.80657], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, attach: true, bakedBloom: true, layer: 'under' },
++  'vn9-ult-surge-front': { file: 'fx-vaelric-ult-surge-front.png', frames: 34, w: 422, h: 391, frameMs: 1120 / 34, pivot: [0.49763, 0.8133], scale: 4 / 9, at: 'self', orient: 'flip', dy: 27.25, attach: true, bakedBloom: true },
++  'vn9-ult-rifts-back': { file: 'fx-vaelric-ult-rifts-back.png', frames: 48, w: 570, h: 406, frameMs: 2010 / 48, pivot: [0.48684, 0.68966], scale: 8 / 15, at: 'target', dy: 27.25, attach: true, bakedBloom: true, layer: 'under' },
++  'vn9-ult-rifts-front': { file: 'fx-vaelric-ult-rifts-front.png', frames: 48, w: 565, h: 384, frameMs: 2010 / 48, pivot: [0.49115, 0.70573], scale: 8 / 15, at: 'target', dy: 27.25, attach: true, bakedBloom: true },
++  'vn9-ult-burst-back': { file: 'fx-vaelric-ult-burst-back.png', frames: 30, w: 625, h: 463, frameMs: 1000 / 30, pivot: [0.5, 0.66523], scale: 8 / 15, at: 'target', dy: 27.25, attach: true, bakedBloom: true, layer: 'under' },
++  'vn9-ult-burst-front': { file: 'fx-vaelric-ult-burst-front.png', frames: 30, w: 625, h: 475, frameMs: 1000 / 30, pivot: [0.5, 0.67368], scale: 8 / 15, at: 'target', dy: 27.25, attach: true, bakedBloom: true },
 +  'lx9-ult-gather-back': { file: 'fx-linxue-ult-gather-back.png', frames: 29, w: 297, h: 246, frameMs: 1200 / 29, pivot: [0.50842, 0.78455], scale: 4 / 9, at: 'self', orient: 'flip', event: 'CHARGE_START', dy: 27.25, attach: true, bakedBloom: true, layer: 'under' },
 +  'lx9-ult-gather-front': { file: 'fx-linxue-ult-gather-front.png', frames: 29, w: 283, h: 391, frameMs: 1200 / 29, pivot: [0.49117, 0.84143], scale: 4 / 9, at: 'self', orient: 'flip', event: 'CHARGE_START', dy: 27.25, attach: true, bakedBloom: true },
 +  'lx9-ult-spring-back': { file: 'fx-linxue-ult-spring-back.png', frames: 50, w: 559, h: 464, frameMs: 41.333, pivot: [0.50134, 0.78448], scale: 8 / 15, at: 'allies', orient: 'flip', on: 'vfx', dy: 27.25, bakedBloom: true, layer: 'under' },
@@ -152,8 +155,8 @@ index 6a421266..3dea8ee9 100644
 +  'bl9-ult-breath-front': { file: 'fx-bailong-ult-breath9-front.png', frames: 16, w: 560, h: 323, frameMs: 1000 / 40, pivot: [0.38661, 0.73375], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 1750, anchor: 'feet', attach: false, bakedBloom: true },
 +  'bl9-ult-climb-back': { file: 'fx-bailong-ult-climb9-back.png', frames: 28, w: 327, h: 401, frameMs: 1000 / 40, pivot: [0.65902, 0.94015], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2150, anchor: 'feet', attach: false, bakedBloom: true, layer: 'under' },
 +  'bl9-ult-climb-front': { file: 'fx-bailong-ult-climb9-front.png', frames: 28, w: 372, h: 452, frameMs: 1000 / 40, pivot: [0.52823, 0.93584], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2150, anchor: 'feet', attach: false, bakedBloom: true },
-+  'bl9-ult-slam-back': { file: 'fx-bailong-ult-slam9-back.png', frames: 30, w: 574, h: 471, frameMs: 1000 / 30, pivot: [0.33362, 0.80467], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2850, anchor: 'feet', attach: false, bakedBloom: true, layer: 'under' },
-+  'bl9-ult-slam-front': { file: 'fx-bailong-ult-slam9-front.png', frames: 30, w: 658, h: 472, frameMs: 1000 / 30, pivot: [0.3731, 0.80508], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2850, anchor: 'feet', attach: false, bakedBloom: true },
++  'bl9-ult-slam-back': { file: 'fx-bailong-ult-slam9-back.png', frames: 30, w: 653, h: 520, frameMs: 1000 / 30, pivot: [0.39127, 0.81731], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2850, anchor: 'feet', attach: false, bakedBloom: true, layer: 'under' },
++  'bl9-ult-slam-front': { file: 'fx-bailong-ult-slam9-front.png', frames: 30, w: 700, h: 494, frameMs: 1000 / 30, pivot: [0.41071, 0.79555], scale: 8 / 15, at: 'self', orient: 'flip', on: 'cast', delayMs: 2850, anchor: 'feet', attach: false, bakedBloom: true },
 +  'hn9-atk-sweep-back': { file: 'fx-han-atk-sweep-back.png', frames: 22, w: 303, h: 151, frameMs: 1000 / 40, pivot: [0.52475, 0.92053], scale: 4 / 9, at: 'self', orient: 'flip', delayMs: 200, dy: 27.5, attach: true, bakedBloom: true, layer: 'under' },
 +  'hn9-atk-sweep-front': { file: 'fx-han-atk-sweep-front.png', frames: 22, w: 376, h: 200, frameMs: 1000 / 40, pivot: [0.41223, 0.77], scale: 4 / 9, at: 'self', orient: 'flip', delayMs: 200, dy: 27.5, attach: true, bakedBloom: true },
 +  'mf9-atk-flick': { file: 'fx-mirelle-atk-flick.png', frames: 16, w: 122, h: 94, frameMs: 1000 / 40, pivot: [0.4918, 0.5], scale: 4 / 9, at: 'self', orient: 'flip', delayMs: 140, dx: 35, dy: -44.75, attach: true, bakedBloom: true },
