@@ -70,9 +70,9 @@ describe('Fei — Arrow Shot · Swift Volley · Piercing Shot · Fivefold Spirit
 
   it('2–4. Swift Volley: three arrows, each at its own random living enemy, repeats allowed, every enemy eligible', () => {
     expect(animTiming('hero-fei.png', 'skill').hits.length).toBe(3);
-    // projectile skills send no DAMAGE clip event: the flash at the bow hangs on the spawn, once per shot (user 2026-12-22)
-    const at = (k: string) => animEvents('hero-fei.png', 'skill').filter(e => e.event === k).map(e => e.t);
-    expect(at('PROJECTILE_SPAWN')).toEqual(at('DAMAGE'));
+    // the flash at the bow hangs on PROJECTILE_SPAWN, which the engine sends on each DAMAGE marker of a volley: the clip must
+    // not author it as well (release-fx.spec.ts)
+    expect(animEvents('hero-fei.png', 'skill').some(e => e.event === 'PROJECTILE_SPAWN')).toBeFalse();
     const seen = new Set<number>();
     let repeated = false;
     for (let seed = 1; seed <= 12; seed++) {

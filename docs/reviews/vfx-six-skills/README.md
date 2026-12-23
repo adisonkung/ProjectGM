@@ -20,7 +20,7 @@ The clips play the previous effect on the left and the new one on the right. Bot
 ## In the game
 
 - Drawing and rebuild steps: [vfx-hdr](../vfx-hdr/README.md).
-- Tang Xun's clips now name `PROJECTILE_SPAWN` on the frames of `DAMAGE`. A projectile skill never sends a `DAMAGE` clip event, so his hand flashes (`tx-s2-release0/1/2`, and the old S1 one) had never appeared.
+- Tang Xun's hand flashes (`tx-s2-release0/1/2`, and the old S1 one) had never appeared, because a projectile skill never sends a `DAMAGE` clip event. They now hang on `PROJECTILE_SPAWN`. His S1 clip names it on the frame of `DAMAGE`; for the three throws of S2 the engine sends it.
 - The sprite lab chose the recipients of an impact effect differently from the battle page. Lysa's resurrection light and guard crest were missing there; both now show. The battle page always drew them.
 - The previous effects stay defined but unbound: `tx-s1-fang`, `tx-s1-charge`, `tx-s1-release`, `tx-s1-impact1/2/3`, `tx-s2-blade`, `tx-s2-impact1/2/3`, `rv-ult-slam`, `rv-ult-impact`, `yz-s2-main`, `yz-s2-impact`, `kl-s1-impact`, `kl-s2-impact1/2`.
 
