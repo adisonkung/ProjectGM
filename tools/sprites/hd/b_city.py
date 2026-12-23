@@ -47,9 +47,9 @@ def masonry(name, dark, mid, light, w=11.0, h=7.0, glow=None):
     return m.surface(b.outputs[0])
 
 
-def slates():
+def slates(name='slates', dark=hexc('0c1a3c'), mid=hexc('27488c'), light=hexc('6f9ae0'), joint=hexc('050a18')):
     """roof slates in rounded rows"""
-    m = B.Mat('slates')
+    m = B.Mat(name)
     sp = m.n('ShaderNodeSeparateXYZ', {0: m.n('ShaderNodeUVMap', uv_map='u').outputs[0]})
     v = m.math('DIVIDE', sp.outputs[1], 5.0)
     row = m.math('FLOOR', v)
@@ -60,7 +60,7 @@ def slates():
     n = m.n('ShaderNodeTexNoise', {'Vector': m.n('ShaderNodeTexCoord').outputs['Object'], 'Scale': .10, 'Detail': 6.0}).outputs[0]
     k = m.math('ADD', m.math('MULTIPLY', rnd, .55), m.math('MULTIPLY', n, .45))
     gap = m.math('MAXIMUM', m.math('GREATER_THAN', a, .90), m.math('LESS_THAN', fv, .10))
-    col = mix(m, gap, m.ramp(k, [(.22, hexc('0c1a3c')), (.52, hexc('27488c')), (.84, hexc('6f9ae0'))]), hexc('050a18'))
+    col = mix(m, gap, m.ramp(k, [(.22, dark), (.52, mid), (.84, light)]), joint)
     bp = m.n('ShaderNodeBump', {'Height': m.math('SUBTRACT', m.math('SUBTRACT', 1.2, fv), m.math('MULTIPLY', gap, .5)), 'Strength': .9, 'Distance': 1.8})
     b = m.n('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Roughness': .34, 'Specular IOR Level': .7, 'Normal': bp.outputs[0]})
     return m.surface(b.outputs[0])

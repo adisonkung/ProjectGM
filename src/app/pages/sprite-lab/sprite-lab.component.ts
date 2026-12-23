@@ -1462,6 +1462,8 @@ export class SpriteLabComponent implements OnDestroy {
               this.at(projectileLife(p.flight) / 1000, () =>
                 this.projectiles.update((l) => l.filter((x) => x.id !== p.id)),
               );
+              const hit = FX[name].hitFx;                // as on the battle page
+              if (hit) this.at(e.flight, () => this.monsterEffect(hit, to, undefined, undefined, { flip: false }));
             }
           } else if (e.type === 'impact') {
             if (e.hits?.length !== 0) this.feel(impactFeelOf(this.hero().sprite, e.kind, e.index ?? 0));

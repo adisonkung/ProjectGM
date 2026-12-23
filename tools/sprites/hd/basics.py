@@ -1,18 +1,18 @@
 """Three basic attacks, a taste of what the others could get. They come every second, so they are small and over at once: Han's staff goes round him
-with dust and chips of stone, Mirelle flicks a splinter of ice that breaks into a flower of frost, Sylvara's arrow takes leaves along. (draft)"""
+with dust and chips of stone, Mirelle flicks a splinter of ice that breaks into a flower of frost, Sylvara's arrow takes leaves along. The solids are ray-traced in b_basics.py."""
 import math
 import random
 
 import numpy as np
 
 import kit
+from blend import lay as render, put
 from extra import hoop, mach
-from han1 import BROWN, GOLD, SUN
-from kit import TAU, Debris, Spray, arc, blade, clamp, flare, heat, hexc, out3, prog, rays, rocks, sample, smooth, sparks, sstep
-from mirelle1 import BLUE, FROST, GLASS, ICE, crest, snow
-from sketch import crystal, needle
+from han1 import BROWN, SUN
+from kit import TAU, Spray, arc, blade, clamp, flare, heat, hexc, out3, prog, rays, sample, smooth, sparks, sstep
+from mirelle1 import BLUE, FROST, ICE, snow
 from sylvara import GLOW, LIT
-from sylvara1 import AMBER, leaf
+from sylvara1 import AMBER
 
 F = 1 / 40
 INK = hexc('140903')
@@ -22,13 +22,13 @@ class HD(kit.HD):
     burn = (.10, .09, .06)
 
 
+SWEEP, DARTBOX, CHIPBOX = (270, 170, 116, 128), (110, 60, 66, 30), (150, 130, 68, 62)
 HIT = .16                                                                    # after .20 of the clip: the staff is at the enemy
 REACH = (66, -44)
 
 
 def sweep(ts, px=1.5):
     """origin = his feet, t = 0 at .20 of the clip: once round him at the height of his hands"""
-    db = Debris(12, 5, (90, 260), (1.6, 4.2), a=(-1.3, .1), born=(HIT, HIT + .02), spread=8)
     sp = Spray(46, 4, (120, 430), (.10, .28), a=(-1.2, .8), born=(HIT, HIT + .02), grav=200, flat=1)
     ds = Spray(36, 8, (30, 150), (.2, .4), a=(-math.pi, 0), born=(.04, .2), grav=-30, flat=.5, spread=(50, 5))
     for t in ts:
@@ -57,7 +57,7 @@ def sweep(ts, px=1.5):
             rays(L, x, y, 56, 1.3 * (1 - z) ** 2, t, SUN, 5, .9, inner=.12)
             hoop(L, x + 14 * out3(z), y, 8 + 28 * out3(z), 7 * (1 - z) + 1.5, 1.6 * (1 - z) ** 1.4, t, SUN, 3, .42, dark=INK * 1.4)
             sparks(L, sp.at(t, x, y), SUN, 2.0)
-            rocks(L, db.at(t, x, y, 42, (.40, .52), .3), .55, GOLD * 1.5, albedo=(.34, .26, .17))
+            render(L, 'han-gravel', t)
         yield B, L
 
 
@@ -75,14 +75,24 @@ def shard(idx, n=8, px=2.0):
         L.cover(b * sstep(.2, .7, c), ICE * .5 + BLUE * .18, .5 * e)
         L.add(heat(b * (n1 ** 1.6 * 1.6 + .2 * c) * e, FROST))
         if e == 1:
-            for y0, a, ln, w in ((-3.5, .16, 21, 3.4), (3.5, -.14, 18, 3.0)):   # two small ones ride along
-                q = np.array([math.cos(a), math.sin(a)]) * ln
-                crystal(L, (-8 - q[0] * .5, y0 - q[1] * .5), (-8 + q[0] * .5, y0 + q[1] * .5), w, GLASS, FROST, t, i % 2 + 4, 1.0)
-            crystal(L, (-15, 0), (27, 0), 6.4, GLASS, FROST, t, 2, 1.25, cut=.45)
+            render(L, 'mirelle-needle', i % 7, 1, 1.15)
             flare(L, 25, 0, 40, 1.1, FROST, (0, math.pi / 2))
         r = random.Random(int(i))
         snow(L, [(r.uniform(-tail, 6), r.uniform(-11, 11), r.uniform(.7, 1.8), r.uniform(0, 3), r.uniform(.3, 1) * e) for _ in range(12)], t)
         yield L
+
+
+def flake(L, x, y, r, turn, alpha, gain, sq=1.0):
+    """the snowflake of winterglass, small; sq < 1: seen from the side"""
+    T = HD(2 * r + 12, 2 * r + 12, r + 6, r + 6, L.px)
+    put(T, 'mirelle-small', .3, 0, 0, r / 38, turn)
+    import cv2
+    im = np.dstack([T.c, T.a]).astype(np.float32)
+    k = L.k
+    M = np.float32([[sq, 0, (L.ox + x - (r + 6) * sq) * k], [0, 1, (L.oy + y - r - 6) * k]])
+    im = cv2.warpAffine(im, M, (L.W, L.H), flags=cv2.INTER_AREA)
+    L.c = L.c * (1 - im[..., 3:] * alpha) + im[..., :3] * alpha * gain
+    L.a = L.a * (1 - im[..., 3] * alpha) + im[..., 3] * alpha
 
 
 def flick(ts, px=2.0):
@@ -93,7 +103,7 @@ def flick(ts, px=2.0):
         L = HD(92, 92, 46, 46, px)
         u, q = clamp(t / .18), t - .20
         out = 1 - smooth(prog(q, .02, .18))
-        crest(L, 0, 0, 13 + 7 * out3(clamp(q / .16)), out3(u), (.25 + .30 * u) * out, t, .3 + t * 2.2, .55)
+        flake(L, 0, 0, (13 + 8 * out3(clamp(q / .16))) * out3(u), .3 + t * 2.2, out, .9 + .8 * u, .62)
         for a, R, b, s in mot:
             z = (t - b) / .14
             if 0 < z < 1:
@@ -109,39 +119,24 @@ def flick(ts, px=2.0):
 def chip(ts, px=2.0):
     """origin = the middle of the target: the splinter breaks into a small flower of frost"""
     r = random.Random(8)
-    pet = [(TAU * i / 6 + r.uniform(-.2, .2), r.uniform(17, 25), r.uniform(3.4, 4.8), i) for i in range(6)]
-    fly = [(r.uniform(-1.1, 1.1), r.uniform(60, 210), r.uniform(6, 11), r.uniform(0, 6), r.uniform(-12, 12)) for _ in range(9)]
+    mist = [(r.uniform(-48, 60), r.uniform(-34, 44), r.uniform(.7, 1.9), r.uniform(0, 6)) for _ in range(26)]
     sp = Spray(40, 5, (70, 300), (.12, .3), grav=160, flat=1)
     for t in ts:
         L = HD(150, 130, 68, 62, px)
         z = clamp(t / .30)
         L.add((np.exp(-((L.X / 34) ** 2 + (L.Y / 28) ** 2)) * .45 * (1 - z) ** 2)[..., None] * BLUE)
-        g, fall = out3(clamp(t / .07)), smooth(prog(t, .10, .30))
-        for a, ln, w, i in pet:
-            d = np.array([math.cos(a) * .92, math.sin(a) * .8])
-            crystal(L, d * (3 + 14 * fall), d * (3 + 14 * fall + ln * g), w * (1 - .5 * fall), GLASS, FROST, t, i, 1.2, 1 - fall, cut=.5, gone=fall * .9)
-        for a, v, s, ph, w in fly:
-            q = np.array([math.cos(a) * v * t, math.sin(a) * v * t + 190 * t * t])
-            d = np.array([math.cos(ph + w * t), math.sin(ph + w * t)]) * s * .5
-            crystal(L, q - d, q + d, s * .24, GLASS, FROST, t, int(ph * 5), 1.0, 1 - smooth(prog(t, .16, .34)))
-        crest(L, 0, 0, 18 + 20 * out3(z), 1, .60 * (1 - z) ** 1.4, t, .2, .8)
+        flake(L, 0, 0, 20 + 22 * out3(z), .2 + z * .3, .62 * (1 - z) ** 1.2, 1.4)
+        render(L, 'mirelle-frost', t, 1, 1.1)
+        snow(L, [(x * out3(z), y * out3(z) + 60 * t * t, s * (1 - z) ** .5, p, 1) for x, y, s, p in mist], t)
         flare(L, 0, 0, 84, 1.9 * (1 - clamp(t / .11)) ** 2, FROST, (0, math.pi / 2))
         hoop(L, 5 * z, 0, 9 + 32 * out3(z), 6 * (1 - z) + 1, 1.3 * (1 - z) ** 1.5, t, FROST, 4, .75)
         sparks(L, sp.at(t), FROST, 2.0)
         yield L
 
 
-SHAFT = (hexc('3a230f'), hexc('b98a4a') * .9, hexc('ffe3a4'))
-
-
-def arrow(L, e, t):
-    """a plain arrow, seen small: shaft, leaf-shaped head of green glass, three feathers"""
-    needle(L, (-29, 0), (27, 0), 1.7, SHAFT, AMBER, t, .35 * e, e)
-    crystal(L, (17, 0), (33, 0), 4.0, (hexc('0c4a22'), hexc('38c768'), hexc('e6ffd0')), GLOW, t, 3, 1.1, e, cut=.22)
-    for s in (-1, 1):
-        for j in range(4):
-            x = -28 + j * 3.6
-            needle(L, (x + 5, s * .6), (x - 5, s * 5.6), 1.5, (hexc('0f5a26'), hexc('56c25c'), hexc('eaffc8')), GLOW, t, .3 * e, e)
+def leaf(L, x, y, s, a, k, alpha=1.0):
+    """k: how far it has turned over in the air"""
+    put(L, 'sylvara-leaf', (k * 16) % 16, x, y, s / 14, a, alpha, .85)
 
 
 def shaft(idx, n=8, px=2.0):
@@ -158,11 +153,11 @@ def shaft(idx, n=8, px=2.0):
         L.add(heat(b * (n1 ** 1.5 * 1.7 + .10) * e, GLOW))
         mach(L, 36, 0, .36, 110, .8 * e, t, GLOW, 5, 4, None)
         if e == 1:
-            arrow(L, 1, t)
+            render(L, 'sylvara-plain', i % 7, 1, 1.1)
             flare(L, 32, 0, 36, .8, GLOW, (0, math.pi / 2))
         r = random.Random(int(i) + 2)
         for _ in range(3):
-            leaf(L, r.uniform(-tail, -26), r.uniform(-13, 13), r.uniform(8, 11), r.uniform(0, 6), 0, e)
+            leaf(L, r.uniform(-tail, -26), r.uniform(-13, 13), r.uniform(8, 11), r.uniform(0, 6), r.random(), e)
         yield L
 
 
@@ -178,14 +173,14 @@ def loose(ts, px=2.0):
             hoop(L, 1 + 13 * out3(z), 0, 5 + 14 * out3(z), 4 * (1 - z) + 1, 1.2 * (1 - z) ** 1.5, t, AMBER, 5, .32)
         flare(L, 3, 0, 58, 1.4 * math.exp(-((t - .03) / .035) ** 2), GLOW, (0, math.pi / 2))
         for a, v, s, ph, w in lv:
-            leaf(L, 4 + math.cos(a) * v * t, math.sin(a) * v * t + 70 * t * t, s, ph + w * t, .2, clamp(t / .04) * (1 - smooth(prog(t, .12, .26))))
+            leaf(L, 4 + math.cos(a) * v * t, math.sin(a) * v * t + 70 * t * t, s, ph + w * t * .4, ph / 6 + w * t * .3, clamp(t / .04) * (1 - smooth(prog(t, .12, .26))))
         yield L
 
 
 def pluck(ts, px=2.0):
     """origin = the middle of the target: it goes in, and a handful of leaves comes off"""
     r = random.Random(4)
-    lv = [(r.uniform(-1.3, 1.3), r.uniform(70, 230), r.uniform(9, 14), r.uniform(0, 6), r.uniform(-11, 11)) for _ in range(12)]
+    lv = [(r.uniform(-1.3, 1.3), r.uniform(70, 230), r.uniform(9, 14), r.uniform(0, 6), r.uniform(-11, 11)) for _ in range(16)]
     sp = Spray(44, 9, (90, 360), (.12, .3), a=(-1.1, 1.1), grav=150, flat=1)
     for t in ts:
         L = HD(170, 120, 66, 58, px)
@@ -200,7 +195,7 @@ def pluck(ts, px=2.0):
         sparks(L, sp.at(t), GLOW, 2.0)
         for a, v, s, ph, w in lv:
             q = v * t * (1 - .9 * min(t, .5))
-            leaf(L, math.cos(a) * q, math.sin(a) * q + 90 * t * t, s, ph + w * t, .15, clamp(t / .03) * (1 - smooth(prog(t, .20, .38))))
+            leaf(L, math.cos(a) * q, math.sin(a) * q + 90 * t * t, s, ph + w * t * .4, ph / 6 + w * t * .3, clamp(t / .03) * (1 - smooth(prog(t, .20, .38))))
         yield L
 
 

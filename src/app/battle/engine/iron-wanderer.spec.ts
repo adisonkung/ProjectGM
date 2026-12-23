@@ -65,7 +65,7 @@ describe('Han — Staff Strike · Mountain Breaker · Iron Body · Unshakable Mo
   it('Staff Strike: one melee hit, one damage frame, no extra effects', () => {
     expect(kit().attack.repeat).toBeUndefined();
     expect(animTiming('hero-han.png', 'attack').hits.length).toBe(1);
-    expect(SHEETS['hero-han.png'].attackFx).toEqual(['hn-atk-arc']);
+    expect(SHEETS['hero-han.png'].attackFx).toEqual(['hn9-atk-sweep-back', 'hn9-atk-sweep-front']);
   });
 
   it('Mountain Breaker: one heavy single-target hit + an interrupt attempt; no AoE / knockback / stun / DEF cut', () => {
@@ -207,7 +207,7 @@ describe('Han — Staff Strike · Mountain Breaker · Iron Body · Unshakable Mo
     expect(sfx['iron_body'].loop).toBe('hn-s2-aura');
     expect(sfx['unshakable_mountain'].loop).toBe('hn8-ult-ward-front');
     expect(sfx['iron_body'].loop).not.toBe(sfx['unshakable_mountain'].loop);
-    for (const name of ['hn-atk-arc', 'hn4-s1-staff', 'hn4-s1-mountain', 'hn5-s2-bell-back', 'hn5-s2-bell-front', 'hn-s2-aura', 'hn8-ult-gather', 'hn8-ult-peaks-back',
+    for (const name of ['hn9-atk-sweep-back', 'hn9-atk-sweep-front', 'hn4-s1-staff', 'hn4-s1-mountain', 'hn5-s2-bell-back', 'hn5-s2-bell-front', 'hn-s2-aura', 'hn8-ult-gather', 'hn8-ult-peaks-back',
       'hn8-ult-peaks-front', 'hn-ult-taunt', 'hn8-ult-ward-back', 'hn8-ult-ward-front']) expect(FX[name]).withContext(name).toBeDefined();
     // the plant (activation) comes after the charge and before recovery; the buffs outlast the clip
     const ev = animEvents('hero-han.png', 'ult');

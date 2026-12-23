@@ -38,7 +38,7 @@ describe('ground-placed skill FX stay on the logical lane', () => {
   const placed = (name: string) => host().fx().filter(f => f.name === name);
 
   it('classifies floor marks and body impacts', () => {
-    expect(fxGround('mo-ult-burst')).toBeTrue();     // under layer, not riding a unit
+    expect(fxGround('mo9-ult-rise-front')).toBeTrue();     // explicit: stands on the ground
     expect(fxGround('mf5-s2-seal')).toBeTrue();       // groundArea
     expect(fxGround('kl8-ult-cross-front')).toBeTrue();     // explicit area wave
     expect(fxGround('kl3-s1-sunder')).toBeFalse();    // a hit on the body
@@ -49,7 +49,7 @@ describe('ground-placed skill FX stay on the logical lane', () => {
     const { hero, foe } = leaning();
     hero.sprite = 'hero-mordrienne.png';
     host().handleEvents([{ type: 'animEvent', src: hero.id, dst: foe.id, kind: 'ult', event: 'VFX_SPAWN', name: 'X' }]);
-    expect(placed('mo-ult-burst').map(f => f.r)).toEqual([1]);
+    expect(placed('mo9-ult-rise-front').map(f => f.r)).toEqual([1]);
     hero.sprite = 'hero-kael.png';
     host().handleEvents([{ type: 'impact', src: hero.id, dst: foe.id, kind: 'skill', index: 0, hits: [foe.id] }]);
     expect(placed('kl3-s1-sunder').map(f => f.r)).toEqual([0.5]);

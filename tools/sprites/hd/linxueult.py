@@ -1,126 +1,65 @@
 """Lin Xue Ultimate Returning Spring Rite — the pond of her S1 as wide as the team. A lotus bud as high as a house comes up out of it and
 opens in three rings, one for each thing it does: the outer petals heal, the second ring washes, and when the heart lies open the light of
-spring goes up and the fallen stands up in a small lotus. Then the flower goes with the wind. (draft)"""
+spring goes up and the fallen stands up in a small lotus. Then the flower goes with the wind. Flower, water and cranes come from Blender (b_lotus.py)."""
 import math
 import random
 
 import numpy as np
 
 import kit
-from kit import TAU, Spray, clamp, flare, heat, hexc, out3, prog, rays, relit, sample, shock, silk, smooth, sparks, sstep
-from linxue import DEEP, GOLD, INK, JADE, LIGHT, MINT, PALE, crane
-from sketch import part, petal, petal_sprite
-from extra import cover, window
+from kit import TAU, Spray, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smooth, sparks, sstep
+from blend import lay as render
+from blend import put
+from linxue import DEEP, GOLD, INK, JADE, LIGHT, MINT, PALE
+from sketch import part
 
 F = 1 / 30
 FLAT = .34
 HEAL, WASH, WAKE = .46, .66, .83                                             # after VFX_SPAWN
-ROSE, BLUSH, SNOW, SAP = hexc('d8407c'), hexc('ff9cc4'), hexc('fff3f6'), hexc('dfe9a4')
-PETAL = (hexc('7a1c4c') * .9, ROSE * .55 + BLUSH * .75, SNOW * 1.4)
-PINK = [(0, ROSE * 0), (.2, ROSE * .25), (.6, BLUSH * .7), (1.2, BLUSH * 1.6 + GOLD * .4), (2.4, PALE * 4)]
+BLUSH = hexc('ff9cc4')
+PINK = [(0, BLUSH * 0), (.2, hexc('d8407c') * .25), (.6, BLUSH * .7), (1.2, BLUSH * 1.6 + GOLD * .4), (2.4, PALE * 4)]
 DAWN = [(0, GOLD * 0), (.12, GOLD * .10 + BLUSH * .06), (.4, GOLD * .7), (.9, GOLD * 1.5 + BLUSH * .2), (1.6, PALE * 3), (3, PALE * 7)]
-SUNNY = [(0, GOLD * 0), (.12, hexc('ff7a3c') * .22), (.4, hexc('ffa04a') * .9), (.9, GOLD * 1.7), (1.6, PALE * 3), (3, PALE * 7)]
 WATER = (DEEP * .55, JADE * .42 + MINT * .16, PALE * .9, LIGHT)
-LOOSE = (hexc('b8325a') * .55, hexc('ff86ac') * 1.0, SNOW * 1.2)
+TALL = 138.0                                                                  # length of the outer petals
+GREAT, WIND, CRADLE, POOL = (340, 244, 170, 178), (450, 390, 225, 284), (170, 100, 85, 72), (420, 160, 210, 82)      # frames of the renders in b_lotus.py
+BLOOM = [HEAL - .05 + i / 30 for i in range(20)]                              # the moments in which the flower moves
+LEAVE = (1.34, 1.92)                                                          # and in which it goes with the wind
+
+
+def rings(t):
+    """how far each ring is open"""
+    return [out3(clamp((t - b + .03) / .22)) for b in (HEAL, WASH, WAKE)]
+
+
+def swell(X, Y, t):
+    """height of the water at (X, Y) for b_lotus.py: small waves, a ring for every beat"""
+    rho = np.hypot(X, Y)
+    z = .8 * np.sin(X * .055 + Y * .035 + t * 5) + .7 * np.sin(X * -.03 + Y * .065 - t * 6) + .32 * np.sin(X * .115 - Y * .095 + t * 9)
+    for b, g in ((0, .8), (HEAL, 1.3), (WASH, 1.3), (WAKE, 1.6)):
+        q = t - b
+        if q > 0:
+            z = z + 5.5 * g * (np.exp(-((rho - q * 330) / 11) ** 2) + .5 * np.exp(-((rho - q * 330 + 34) / 8) ** 2)) * math.exp(-q * 1.8)
+    return z
 
 
 class HD(kit.HD):
     burn = (.10, .12, .11)
 
 
-def leaf(L, x, y, ln, tilt, az, e, alpha=1.0, wide=1.0, curl=0.0, seed=0):
-    """one petal of the great flower, root at (x, y): tilt from upright, az round the stem (0 right, pi/2 away from us)"""
-    d = np.array([math.sin(tilt) * math.cos(az), -(math.cos(tilt) * .94 + math.sin(tilt) * math.sin(az) * .34)])
-    k = float(np.hypot(*d))
-    if alpha <= .02 or ln < 2:
-        return
-    a = math.atan2(d[1], d[0])
-    N, A, E = petal_sprite(4)
-    see = math.cos(tilt) * math.sin(az) * -.94 + math.sin(tilt) * .34          # > 0: we look into it
-    kk = max(.16, k)
-    c, s = math.cos(a), math.sin(a)
-    ox, oy = x + c * ln * kk / 2, y + s * ln * kk / 2
-    turn = max(.42, 1 - .55 * abs(math.cos(az)) * (1 - .6 * math.sin(tilt)))
-
-    def f(n, X, Y, q):
-        u = np.clip(((X - x) * c + (Y - y) * s) / (ln * kk), 0, 1)
-        v = (-(X - x) * s + (Y - y) * c) / (ln * .33 * wide)
-        up = np.clip(n[..., 2] * .75 - n[..., 0] * .35 + .34, 0, 1)
-        vein, rim = np.clip(np.floor(q / 2 * 15) / 15, 0, 1), np.clip(np.mod(q, 2), 0, 1)
-        root, tip = 1 - sstep(.0, .30, u), sstep(.22, .92, u)
-        base = (GOLD * .80 + hexc('ff8a5c') * .30) * root[..., None] + (hexc('ff9fb4') * .95) * ((1 - root) * (1 - tip))[..., None] + hexc('ee2f74') * 1.0 * tip[..., None]
-        shade = .30 + .92 * up ** 1.15
-        if see < 0:                                                           # its back: darker, and the light comes through
-            shade = shade * .78 + .06
-        col = base * shade[..., None] - (ROSE * .09) * (vein * (.2 + u))[..., None]
-        col = np.maximum(col, 0) + SNOW * (np.clip(up, 0, 1) ** 8 * .42)[..., None]
-        glow = np.exp(-(u / .34) ** 2) * .55 + .13 * (1 - np.abs(np.clip(v, -1, 1))) * (1 - u) + rim * .12 * u
-        return col.astype(np.float32), heat(glow * e, SUNNY) + heat((rim * u * .34 + tip * .05) * e, PINK)
-    h = max(8, int(84 * turn * wide))
-    import cv2
-    n2, a2, e2 = (cv2.resize(q, (128, h), interpolation=cv2.INTER_AREA) for q in (N, A, E))
-    relit(L, n2, a2, ox, oy, ln / 128, a, f, alpha, sx=kk, extra=e2)
-
-
-RINGS = ((9, 1.00, 12, 86, .0), (8, .93, 8, 58, .35), (6, .76, 5, 30, .1))    # petals, length, degrees shut and open, offset
-
-
-def lotus(B, L, x, y, s, op, e, alpha=1.0, near=None):
-    """the flower, root at (x, y), s = length of its longest petals; op = how far each ring is open; near = canvas of the petals this side"""
-    todo = []
-    for ri, ((n, ln, shut, wide, off), o) in enumerate(zip(RINGS, op)):
-        for i in range(n):
-            az = TAU * (i + off) / n + .17
-            t = math.radians(shut + (wide - shut) * o + 5 * math.sin(i * 2.3) * o)
-            ahead = math.sin(az)                                              # > 0 away from us
-            todo.append((ahead * math.sin(t) + (.02 * ri if ahead < 0 else -.02 * ri) + (0 if o > .3 else (ri * .3 if ahead < 0 else -ri * .3)) * -1, az, t, ln * (1 + .05 * math.sin(i * 1.7)), ri, i))
-    heart = min(op)
-    done = False
-    for d, az, t, ln, ri, i in sorted(todo, key=lambda q: -q[0]):
-        if d < 0 and not done:
-            done = True
-            pod(B, x, y - s * .16, s * .20, e, alpha * heart)
-        C = near if near is not None and d < -.35 else B
-        leaf(C, x, y, s * ln, t, az, e * (.7 + .5 * op[ri]), alpha, 1.12 if ri < 2 else 1.0, seed=i)
-    B.add(heat(np.exp(-(((B.X - x) / (s * .34)) ** 2 + ((B.Y - y + s * .40) / (s * .30)) ** 2)) * .24 * e * alpha * (.3 + .7 * max(op)), DAWN))
-
-
-def pod(L, x, y, r, e, alpha):
-    """the seed head and its stamens"""
-    if alpha <= .02:
-        return
-    it = [(x + math.cos(TAU * i / 44) * r * .5, y + math.sin(TAU * i / 44) * r * .16, x + math.cos(TAU * i / 44) * r * (1.1 + .2 * (i % 3)), y - r * .5 + math.sin(TAU * i / 44) * r * .40, .9, .8) for i in range(44)]
-    m = L.streaks(it)
-    L.cover(m * alpha * .9, GOLD * .9)
-    L.add(heat(m * .8 * e * alpha, DAWN))
-    q = np.hypot((L.X - x) / r, (L.Y - y + r * .5) / (r * .42))
-    top = np.clip((1 - q) * r * L.k * .5, 0, 1)
-    side = np.clip((1 - np.abs(L.X - x) / (r * (.62 + .38 * np.clip((y - L.Y) / (r * .5), 0, 1)))) * r * L.k * .5, 0, 1) * (L.Y > y - r * .5) * (L.Y < y + r * .2)
-    L.cover(side * alpha, hexc('a9b84a') * .75)
-    L.cover(top * alpha, hexc('e6d56a') * .95)
-    for i in range(9):
-        a, k = TAU * i / 8, .62 if i < 8 else 0
-        L.cover(np.exp(-(((L.X - x - math.cos(a) * r * k) / (r * .11)) ** 2 + ((L.Y - y + r * .5 - math.sin(a) * r * k * .42) / (r * .06)) ** 2)) * alpha * .8, hexc('6b6a1c') * .7)
-    L.add(heat(top * .35 * e * alpha, DAWN))
-
-
 def pads(L, items, alpha):
-    """lily pads: (x, y, radius, angle of the notch)"""
-    for x, y, r, a in items:
-        sl = window(L, (x - r - 2, y - r * FLAT - 3), (x + r + 2, y + r * FLAT + 4))
-        if sl is None or alpha <= .02 or r < 2:
-            continue
-        X, Y = L.X[sl] - x, (L.Y[sl] - y) / FLAT
-        rho, th = np.hypot(X, Y), np.mod(np.arctan2(Y, X) - a + math.pi, TAU) - math.pi
-        m = np.clip((r - rho) * L.k * .35 + .5, 0, 1) * np.clip((np.abs(th) - .22) * rho * L.k * .5, 0, 1)
-        vein = np.exp(-((np.abs(np.mod(th * 9 / TAU, 1) - .5) - .5) * rho * .7) ** 2)
-        rim = np.exp(-((r - rho - 1.4) / 1.3) ** 2)
-        cover(L, sl, np.clip((r - np.hypot(X, Y - 5)) * L.k * .3 + .5, 0, 1) * .4 * alpha, INK * .5)
-        cover(L, sl, m * alpha, (hexc('2f8f3a') * .75) * (.7 + .5 * sample('cloud', X / 50, Y / 50, 3))[..., None] + hexc('b9f08a') * (vein * .22 + rim * .40)[..., None])
-        L.light[sl] += heat(rim * m * .30 * alpha, LIGHT)
+    """lily pads: (x, y, radius, which of the four)"""
+    for x, y, r, i in items:
+        if r > 2 and alpha > .02:
+            L.cover(np.clip((1 - np.hypot((L.X - x) / (r + 1), (L.Y - y - 2.4) / FLAT / (r + 1))) * r * L.k * .3 + .5, 0, 1) * .45 * alpha, INK * .4)
+            put(L, 'linxue-pads', i % 4, x, y, r / 30, 0, alpha, .75)
 
 
-def pond(L, r, t, e, alpha, rings=(), flat=FLAT):
+def light_in(L, x, y, s, e):
+    """the light that stands in an open flower"""
+    L.add(heat(np.exp(-(((L.X - x) / (s * .36)) ** 2 + ((L.Y - y + s * .34) / (s * .30)) ** 2)) * e, DAWN))
+
+
+def pond(L, r, t, e, alpha, rings=(), flat=FLAT, name='linxue-basin', full=190.0):
     """still water in the grass; rings = [(when, strength)] run out over it"""
     X, Y = L.X, L.Y / flat
     rho, th = np.hypot(X, Y), np.arctan2(Y, X) / TAU
@@ -128,14 +67,13 @@ def pond(L, r, t, e, alpha, rings=(), flat=FLAT):
     lim = r * (1 + .08 * (sample('cloud', th * 3, np.float32(t * .08), 5) - .5))
     m = np.clip((lim - rho) / 4, 0, 1) * alpha
     c = sample('ridge', X / 130 + t * .06, Y / 130 - t * .12 + n * .15, 4)
-    sky = np.exp(-((X * .3 + Y + 40) / (r * .34)) ** 2)                       # what it mirrors
-    L.cover(m * .92, INK * .35 + hexc('0a7480') * (.40 + .6 * n)[..., None] + JADE * (.14 * c)[..., None] + (MINT * .5 + BLUSH * .25) * (sky * .22)[..., None])
+    render(L, name, t, .97, .95 + .25 * e, mask=m, scale=max(.25, r * 1.09 / full))
     w = 0
     for b, g in rings:
         z = t - b
         if z > 0:
             w = w + g * (np.exp(-((rho - z * 330) / 6) ** 2) + .5 * np.exp(-((rho - z * 330 + 22) / 4) ** 2)) * math.exp(-z * 2.6)
-    L.add(heat((c ** 3 * .65 + w * 1.1) * m * e + np.exp(-((rho - lim + 2) / 2.6) ** 2) * alpha * e * (.4 + .6 * c), LIGHT))
+    L.add(heat((c ** 3 * .28 + w * .55) * m * e + np.exp(-((rho - lim + 2) / 2.6) ** 2) * alpha * e * (.4 + .6 * c), LIGHT))
 
 
 def surf(L, R, t, h, alpha, front):
@@ -167,10 +105,10 @@ def drops(L, items, t):
         z = (t - b) / lf
         if 0 < z < 1:
             X, Y = x + vx * z + 9 * math.sin(ph + z * 6), y + vy * z + 6 * math.cos(ph * 2 + z * 5)
-            petal(L, X, Y, s, ph + w * z, LOOSE, PINK, .30 + .70 * abs(math.cos(ph + z * 5)), 4, min(1, z * 6) * min(1, (1 - z) * 3), .35)
+            put(L, 'linxue-petal', (ph / TAU + z * 1.5) % 1, X, Y, s / 21, ph + w * z, min(1, z * 6) * min(1, (1 - z) * 3))
 
 
-PADS = [(-128, 10, 23, .6), (-92, 34, 17, 2.2), (118, 20, 25, 3.6), (142, -8, 16, 5.0), (74, 44, 19, 1.4), (-150, -14, 15, 4.0), (-34, 52, 14, 2.9)]
+PADS = [(-128, 10, 25, 0), (-92, 34, 19, 1), (118, 20, 27, 2), (142, -8, 17, 3), (74, 44, 21, 1), (-150, -14, 16, 2), (-34, 52, 15, 3)]
 
 
 def spring(ts, px=1.25):
@@ -185,7 +123,7 @@ def spring(ts, px=1.25):
         out = 1 - smooth(prog(t, 1.62, 2.02))
         gone = smooth(prog(t, 1.36, 1.86))
         beat = [math.exp(-((t - b) / .07) ** 2) for b in (HEAL, WASH, WAKE)]
-        op = [out3(clamp((t - b + .03) / .22)) for b in (HEAL, WASH, WAKE)]
+        op = rings(t)
         e = 1 + .9 * max(beat)
         R = 186 * out3(clamp(t / .34)) * (1 - .25 * smooth(prog(t, 1.6, 2.02)))
         pond(B, R, t, e, out, ((0, .8), (HEAL, 1.6), (WASH, 1.6), (WAKE, 1.8)))
@@ -198,13 +136,15 @@ def spring(ts, px=1.25):
             rays(B, x0, y0 - 78, 250, (.30 * up + .9 * beat[2] + .5 * beat[0] + .25 * op[2]) * (1 - gone), t * .4, DAWN, 5, inner=.24)
             sink = (1 - up) * 150
             y = y0 + sink
-            C = HD(450, 390, 225, 300, px)
-            lotus(C, C, x0, y, 138, op, e, 1 - gone)
-            cut = np.clip((y0 + 9 - C.Y + 3 * np.sin(C.X / 9 + t * 12)) * .6, 0, 1) if up < 1 else 1.0
-            a = C.a * cut
-            B.light = B.light * (1 - a[..., None]) + C.light * (cut[..., None] if up < 1 else 1)
-            B.c = B.c * (1 - a[..., None]) + C.c * (cut[..., None] if up < 1 else 1)
-            B.a = B.a * (1 - a) + a
+            wet = np.clip((y0 + 9 - B.Y + 3 * np.sin(B.X / 9 + t * 12)) * .6, 0, 1) if up < 1 else None
+            D = HD(450, 390, 225, 300, px)
+            if t > LEAVE[0]:                                                  # it goes petal by petal, with the wind
+                render(D, 'linxue-scatter', t, 1, .80 + .12 * e, dy=y, deep=.10)
+            else:
+                render(D, 'linxue-bloom', t, 1, .80 + .12 * e, dy=y, mask=wet, deep=.10)
+            a = D.a[..., None]
+            B.light, B.c, B.a = B.light * (1 - a) + D.light, B.c * (1 - a) + D.c, B.a * (1 - D.a) + D.a
+            light_in(B, x0, y, 138, (.10 + .22 * op[1] + .30 * op[2] + .55 * max(beat)) * (1 - gone))
             shock(B, x0, y0 + 3, 60 + 22 * math.sin(t * 9), 6, .5 * (1 - gone), t, LIGHT, FLAT, 3)
         if op[2] > 0:                                                         # the light of spring goes up from the heart
             q = op[2] * (1 - smooth(prog(t, 1.30, 1.75)))
@@ -218,7 +158,7 @@ def spring(ts, px=1.25):
                 a = ph + dirn * u * 3.6
                 X, Y = math.sin(a) * (30 + 150 * u), y0 - 84 - 130 * u + 18 * math.cos(a)
                 al = min(1, u * 7) * min(1, (1 - u) * 4)
-                crane(L, X, Y, 26 + 6 * u, (0 if math.cos(a) * dirn > 0 else math.pi) + .5 * math.sin(a), .5 + .75 * math.sin(t * 13 + k), .15, al, .9)
+                put(L, 'linxue-crane', int(t * 13 / TAU * 12 + k * 5) % 12 + (0 if math.cos(a) * dirn > 0 else 12), X, Y, 1.0 + .2 * u, .22 * math.sin(a), al)
         for i, (b, g) in enumerate(zip((HEAL, WASH, WAKE), (DAWN, LIGHT, DAWN))):   # each ring gives a wave over the water
             z = clamp((t - b) / .42)
             if z > 0:
@@ -248,8 +188,8 @@ def gather(ts, px=1.5):
         B, L = HD(240, 300, 120, 246, px), HD(240, 300, 120, 246, px)
         k = smooth(clamp(t / .5))
         out = 1 - smooth(prog(t, GO + .16, GO + .42))
-        pond(B, 74 * out3(clamp(t / .4)) * (1 + .35 * smooth(prog(t, GO + .08, GO + .4))), t, 1, out, ((.0, .8), (.35, .7), (GO + .10, 2.0)))
-        pads(B, [(x * .52, y * .62, q * .62 * out3(clamp((t - .1 - .03 * i) / .2)), a) for i, (x, y, q, a) in enumerate(PADS[:5])], out)
+        pond(B, 74 * out3(clamp(t / .4)) * (1 + .35 * smooth(prog(t, GO + .08, GO + .4))), t, 1, out, ((.0, .8), (.35, .7), (GO + .10, 2.0)), name='linxue-water', full=78.0)
+        pads(B, [(x * .40, y * .36, q * .48 * out3(clamp((t - .1 - .03 * i) / .2)), a) for i, (x, y, q, a) in enumerate(PADS[:5])], out)
         for i in range(3):                                                    # ropes of water climb round her
             v = np.linspace(0, 1, 40)
             a = v * TAU * 1.1 + TAU * i / 3 - t * 5
@@ -277,13 +217,14 @@ def gather(ts, px=1.5):
         a = smooth(clamp(t / .15)) * (1 - smooth(prog(t, GO + .10, GO + .14)))
         e = .8 + .6 * k + .8 * math.exp(-((t - GO) / .06) ** 2)
         rays(L, 0, y - s * .45, 84, .50 * k * a, t * .5, DAWN, 4, inner=.3)
-        lotus(L, L, 0, y, s, (.34 * k, .10 * k, 0), e, a)
-        flare(L, 0, y - s * .5, 90, .55 * e * a * k, DAWN, (0, math.pi / 2))
+        put(L, 'linxue-lotus', .10 + .22 * k, 0, y, s / 30, 0, a, .72 + .12 * e)
+        light_in(L, 0, y, s, .12 * e * a * k)
+        flare(L, 0, y - s * .5, 90, .28 * e * a * k, DAWN, (0, math.pi / 2))
         for a0, R2, b, lf, sz, ph in come:
             z = (t - b) / lf
             if 0 < z < 1 and t < GO:
                 q = R2 * (1 - z) ** 1.1
-                petal(L if math.sin(a0) > 0 else B, math.cos(a0 + z * 2.2) * q, -10 - 104 * z + math.sin(a0 + z * 2.2) * q * .4, sz, ph + z * 5, LOOSE, PINK, .3 + .7 * abs(math.cos(ph + z * 5)), 4, min(1, z * 5) * min(1, (1 - z) * 4), .4)
+                put(L if math.sin(a0) > 0 else B, 'linxue-petal', (ph / TAU + z * 1.5) % 1, math.cos(a0 + z * 2.2) * q, -10 - 104 * z + math.sin(a0 + z * 2.2) * q * .4, sz / 21, ph + z * 5, min(1, z * 5) * min(1, (1 - z) * 4))
         z = clamp((t - GO - .10) / .3)
         if z > 0:
             shock(L, 0, 0, 10 + 78 * out3(z), 12 * (1 - z) + 2, 1.7 * (1 - z) ** 1.3, t, LIGHT, FLAT, 3)
@@ -299,14 +240,10 @@ def wake(ts, px=1.5):
     for t in ts:
         B, L = HD(210, 280, 105, 228, px), HD(210, 280, 105, 228, px)
         out = 1 - smooth(prog(t, .62, .95))
-        pond(B, 66 * out3(clamp(t / .16)), t, 1.1, out, ((0, 1.6), (.12, 1.2), (.3, .8)))
+        pond(B, 66 * out3(clamp(t / .16)), t, 1.1, out, ((0, 1.6), (.12, 1.2), (.3, .8)), name='linxue-water', full=78.0)
         o = out3(clamp((t + .02) / .26))
-        for front in (False, True):                                          # a lotus they stand in: far petals behind, near ones low before them
-            D = L if front else B
-            for i in range(9):
-                az = TAU * i / 9 + .17
-                if (math.sin(az) < -.05) == front:
-                    leaf(D, math.cos(az) * 9, 3 - math.sin(az) * 4, 60 * (1 if not front else .92), math.radians(20 + 66 * o), az, 1.1, out, 1.1)
+        for C, side in ((B, 'far'), (L, 'near')):                             # a lotus they stand in: far petals behind, near ones low before them
+            render(C, f'linxue-cradle-{side}', o, out, .80 + .3 * math.exp(-((t - .067) / .06) ** 2))
         w = 25
         n = sample('ridge', B.X / 50, B.Y / 180 + t * 1.8, 4)
         q = clamp((t + .02) / .08) * (1 - smooth(prog(t, .40, .85)))

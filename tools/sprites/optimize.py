@@ -33,9 +33,14 @@ LIMIT = 4096
 QUALITY = 90
 LIGHT = (84, 75)                                # quality, alpha quality of the HDR light strips: a third of the size, no visible loss
 LARGE = (78, 73)                                # the biggest of them (round 8): a fifth less again, checked side by side
+GLASS = (66, 66)                                # panes of glass full of fine reflections (round 9): a third less than LARGE, same look at twice the size
+GLASS_STRIPS = tuple(f'fx-{n}' for n in ('vaelric-ult-rifts', 'vaelric-ult-burst', 'elira-ult-rise', 'elira-ult-hold', 'elira-ult-leave'))
 LARGE_STRIPS = tuple(f'fx-{n}' for n in ('aren-ult-oath', 'aren-ult-judgement', 'aren-ult-cuts', 'yuezheng-s1-call', 'yuezheng-s1-guard', 'linxue-s1-school', 'mirelle-ult-gather', 'mirelle-ult-rise-',
                                          'mirelle-ult-hold', 'mirelle-ult-shatter-', 'han-ult-gather', 'han-ult-peaks', 'han-ult-ward', 'fei-ult-phoenix', 'kael-ult-oath', 'kael-ult-cross',
-                                         'tangxun-ult-halo', 'tangxun-ult-tempest', 'tangxun-ult-snare'))
+                                         'tangxun-ult-halo', 'tangxun-ult-tempest', 'tangxun-ult-snare',
+                                         'bailong-ult-charge9', 'bailong-ult-breath9', 'bailong-ult-climb9', 'bailong-ult-slam9', 'vaelric-ult-surge',
+                                         'linxue-ult-gather', 'linxue-ult-spring', 'linxue-ult-wake', 'elira-ult-gather',
+                                         'mordrienne-ult-conjure', 'mordrienne-ult-rise', 'mordrienne-ult-hold', 'mordrienne-ult-fall'))
 LIGHT_REPORT = os.path.join(ROOT, 'tools', 'sprites', 'hd', 'report.json')
 LIGHT_STRIPS = {f'fx-{n}.png' for n in json.load(open(LIGHT_REPORT))} if os.path.exists(LIGHT_REPORT) else set()
 MIN_GAIN = 0.92
@@ -84,8 +89,9 @@ def encode(job):
         im.save(buf, 'WEBP', lossless=True, method=4)
     else:
         large = file in LIGHT_STRIPS and file.startswith(LARGE_STRIPS)
-        q, aq = LARGE if large else LIGHT if file in LIGHT_STRIPS else (QUALITY, 100)
-        im.save(buf, 'WEBP', quality=q, alpha_quality=aq, method=6 if large else 4)
+        glass = file in LIGHT_STRIPS and file.startswith(GLASS_STRIPS)
+        q, aq = GLASS if glass else LARGE if large else LIGHT if file in LIGHT_STRIPS else (QUALITY, 100)
+        im.save(buf, 'WEBP', quality=q, alpha_quality=aq, method=6 if large or glass else 4)
     png = io.BytesIO()
     im.save(png, 'PNG', optimize=True)
     src_size = os.path.getsize(src)

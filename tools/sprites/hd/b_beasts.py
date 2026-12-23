@@ -169,7 +169,7 @@ def feathers(quick):
 def hewn(name, d, grp, lo, hi, step, mat):
     """marching cubes over the signed distance field; a colour layer carries what each point is made of: red tooth, green hollow / eye, blue horn, alpha tongue"""
     from skimage.measure import marching_cubes
-    part = dict(d, head=d['head'] if grp == 'head' else [], jaw=d['jaw'] if grp == 'jaw' else [], up=d['up'] if grp == 'head' else [], down=d['down'] if grp == 'jaw' else [], horns=d['horns'] if grp == 'head' else [])
+    part = dict(d, head=d['head'] if grp == 'head' else [], jaw=d['jaw'] if grp == 'jaw' else [], up=d['up'] if grp == 'head' else [], down=d['down'] if grp == 'jaw' else [], horns=d['horns'] if grp == 'head' else [], rims=d.get('rims', []) if grp == 'jaw' else [])
     E, C = sculpt.build(part, 0.0)
     C = C if len(C) else np.zeros((0, 11))
     ax = [np.arange(a, b, step) for a, b in zip(lo, hi)]

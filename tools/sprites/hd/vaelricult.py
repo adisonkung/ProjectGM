@@ -1,6 +1,6 @@
 """Vaelric Ultimate Funeral of a Thousand Cuts — black and red beats up round him in waves, faster and faster, until he steps through a slit
 in the air. At the target every phantom (kept as they are) cuts the place itself, as in his S2 but as wide as the whole fight: six wounds
-that stay open with a red night behind them. When he shuts his blade all of the space there breaks. (draft)"""
+that stay open with a red night behind them. When he shuts his blade all of the space there breaks. The glass is ray-traced in b_dimension.py."""
 import math
 import random
 
@@ -8,8 +8,9 @@ import cv2
 import numpy as np
 
 import kit
+from blend import lay as render
 from kit import TAU, Fluid, Sim, Spray, arc, blade, clamp, fire, flare, heat, hexc, out3, prog, rays, sample, shock, smoke, smooth, sparks, sstep
-from sketch import lines, pane, part
+from sketch import lines, pane
 from vaelric1 import clip_poly
 
 INK, GORE, CRIM, ROSE, SILVER, PALE = hexc('08050a'), hexc('3c0410'), hexc('c30f28'), hexc('ff6a72'), hexc('b9b4c6'), hexc('fff2f2')
@@ -19,52 +20,37 @@ F = 1 / 30
 FLAT = .34
 BEATS = (0, .18, .36, .58, .82, 1.05)                                        # the phantoms strike, after 1.92 s of the clip
 BREAK = 2.01                                                                 # and he shuts his blade
+
+
 class HD(kit.HD):
     burn = (.13, .08, .09)
-
-
-def sheen(X, Y, seed, slide):
-    q = X * .62 + Y * .5
-    return np.exp(-((np.mod(q + slide, 74) - 20) / 5.5) ** 2) + .55 * np.exp(-((np.mod(q + slide, 74) - 33) / 1.8) ** 2)
-
-
-def slab(L, p, e, seed, slide=0.0, body=.9, alpha=1.0, image=None, frame=0.0):
-    """a pane of black glass, polygon p: dark, a cold band of reflection, a silver edge. image(X, Y) = red light inside; frame = width of its iron"""
-    with part(L, p, 6) as C:
-        if C is None:
-            return
-        sl, m = pane(C, p)
-        if sl is None or min(m.shape) < 3:
-            return
-        X, Y = C.X[sl], C.Y[sl]
-        n = sample('cloud', X / 110 + seed * .37, Y / 110, 3)
-        a = m * body * alpha
-        C.c[sl] = C.c[sl] * (1 - a[..., None]) + (INK * .9 + SILVER * (.03 * n)[..., None] + CRIM * (.03 * (1 - n))[..., None]) * a[..., None]
-        C.a[sl] = C.a[sl] * (1 - a) + a
-        C.light[sl] *= 1 - a[..., None]
-        if image is not None:
-            C.light[sl] += heat(m * image(X, Y) * alpha, REQ)
-        C.light[sl] += heat(m * sheen(X, Y, seed, slide) * (.05 + .30 * n ** 2) * alpha * e, GLASS)
-        q = np.asarray(p)
-        it = []
-        for i in range(len(q)):
-            d = q[(i + 1) % len(q)] - q[i]
-            g = (d[1] * .5 + -d[0] * -.85) / (np.hypot(*d) + 1e-6)
-            it.append((*q[i], *q[(i + 1) % len(q)], .8 if frame else .7, alpha * (.16 + .75 * clamp(g))))
-        if frame:
-            mid = q.mean(0)
-            f = C.streaks([(a, b, c, d, frame, 1) for a, b, c, d, _, _ in it])
-            C.cover(f * alpha, INK * 1.6 + SILVER * (.05 + .10 * sample('fine', C.X / 50, C.Y / 50, seed))[..., None])
-            for k, g in ((1 - .5 * frame / 40, .55), (1 + .45 * frame / 40, 1.0)):   # the light runs along both its rims
-                lines(C, np.s_[0:C.H, 0:C.W], [(*(mid + (np.array([a, b]) - mid) * k), *(mid + (np.array([c, d]) - mid) * k), .7, w * g) for a, b, c, d, _, w in it], GLASS, 1.2 * e)
-        else:
-            lines(C, np.s_[0:C.H, 0:C.W], it, GLASS, 1.15 * e)
 
 
 SHADE = [(0, GORE * 0), (.6, GORE * .35), (1.4, GORE * 1.1), (3, CRIM * .8)]
 GO = .74                                                                      # he steps through, .8 + .74 s of the clip
 CHARGE = [(i / 8, 6.4 + 1.1 * math.sin(i * 2.1), i * 2.7, 2.2 + .5 * math.sin(i * 1.3) ** 2) for i in range(8)]
 PULSE = (0, .20, .37, .51, .62)                                               # the beats come closer together
+
+
+_r = random.Random(9)
+DRIFT = [(_r.uniform(0, TAU), _r.uniform(38, 92), _r.uniform(-104, -6), _r.uniform(0, .30), _r.uniform(.6, 1.15), [_r.uniform(0, 6) for _ in range(3)], [_r.uniform(-9, 9) for _ in range(3)]) for _ in range(46)]
+
+
+def drifting(t):
+    """splinters of black glass at time t: (x, y, depth, size, turn) or None"""
+    out = []
+    for a, R, h, b, s, w0, w in DRIFT:
+        z = t - b
+        if z <= 0 or t > GO + .10:
+            out.append(None)
+            continue
+        up = out3(clamp(z / .42))
+        q = smooth(prog(t, GO - .12, GO + .08))                               # the slit takes them
+        an = a + 2.4 * z + 5.0 * z * z
+        r = R * (1 - .92 * q)
+        y = (h * up - 2) * (1 - q) + (-62 + h * .25) * q
+        out.append((math.cos(an) * r, y + math.sin(an) * r * FLAT, math.sin(an) * r, s * min(1, z * 9) * (1 - .8 * q), [p + v * z * (1 + z) for p, v in zip(w0, w)]))
+    return out
 
 
 def surge(ts, px=1.5):
@@ -121,6 +107,9 @@ def surge(ts, px=1.5):
                 side = sstep(-1.5, 1.5, (C.Y - y) * s)
                 arc(C, 0, y + 5, R * 1.02, a0 + w * t * 1.3 - .10, span * 1.1, 62, 1.0, t, SHADE, (INK * .7, GORE * .16), int(a0) + 4, FLAT, 1, .55 + .45 * min(1, g), .5, .95 * min(1, g), side=side)
                 arc(C, 0, y, R, a0 + w * t * 1.3, span, 24, 1.5 * g, t, REQ, (INK, GORE * .5), int(a0) + 3, FLAT, 1, .5 + .5 * min(1, g), 2.5, .9 * min(1, g), side=side)
+        if t < GO + .10:
+            render(B, 'vaelric-drift-far', t)
+            render(L, 'vaelric-drift-near', t)
         for a, R2, b, lf, s, w in mot:                                        # and light drawn in to him
             z = (t - b) / lf
             if 0 < z < 1 and t < GO:
@@ -249,24 +238,39 @@ def wound(L, a, b, t, w, e, seed, sun=0.0):
     L.add(heat((np.exp(-(o / .85) ** 2) * 1.5 + np.exp(-np.maximum(o, 0) / 8) * (o > 0) * .30) * ok * np.clip(lens * 2.2, 0, 1) * e, REQ))
 
 
-def fissures(L, t, more):
-    """the joints between the plates run out from the cuts that were made"""
-    it = []
-    for p, m, far in PLATES:
-        q = p + m
-        for i in range(len(q)):
-            a, b = q[i], q[(i + 1) % len(q)]
-            c = (a + b) / 2
-            e = 0.0
-            for (p0, p1), bt in zip(CUT, BEATS):
-                z = t - bt - .05
-                if z > 0:
-                    d = (p1 - p0) / np.hypot(*(p1 - p0))
-                    e = max(e, clamp((54 * out3(clamp(z / .16)) + 70 * more - abs(float((c - p0) @ np.array([-d[1], d[0]])))) / 22) * (.22 + .8 * math.exp(-z / .10) + .75 * more))
-            if e > .03:
-                it.append((*a, *b, .55 + .45 * more ** 2, e * (.5 + .5 * math.sin(c[0] * 3 + c[1]) ** 2)))
-    if it:
-        lines(L, np.s_[0:L.H, 0:L.W], it, GLASS, .95 + .35 * more ** 3)
+def tense(t):
+    return smooth(clamp((t - 1.30) / (BREAK - 1.30)))
+
+
+def gape(t, i):
+    """half the width of wound i, and how far the shaking has moved it"""
+    z = t - BEATS[i] - .04
+    more = tense(t)
+    shake = math.sin(t * 74) * 2.2 * more ** 2 + sum(math.sin((t - q) * 90) * 3.0 * math.exp(-(t - q - .05) / .05) for q in BEATS if t > q + .05)
+    return ((17 + 5 * (i == 5)) * out3(clamp(z / .10)) * (1 + .12 * math.sin(t * 26 + i * 2)) * (1 + .55 * more ** 2) if z > 0 else 0.0), np.array([shake, 0])
+
+
+def held(t):
+    """the plates of the cracked pane: (index, middle, size, turn, tilt, axis, depth, in front, how much of it is seen)"""
+    more, out = tense(t), []
+    off = gape(t, 0)[1]
+    for i, (p, c, far) in enumerate(PLATES):
+        e, kick, push = 0.0, 0.0, np.zeros(2)
+        for (p0, p1), bt in zip(CUT, BEATS):
+            z = t - bt - .05
+            if z > 0:
+                d = (p1 - p0) / np.hypot(*(p1 - p0))
+                n = np.array([-d[1], d[0]])
+                v = float((c - p0) @ n)
+                g = clamp((62 * out3(clamp(z / .16)) + 70 * more - abs(v)) / 26)
+                e, kick = max(e, g), kick + g * math.exp(-z / .09)
+                push = push + n * math.copysign(g * 3.4 * out3(clamp(z / .12)), v)
+        if e <= .03:
+            continue
+        s1, s2 = math.sin(i * 2.7), math.sin(i * 4.1 + 1)
+        tilt = e * (.10 + .10 * abs(s1)) + .20 * kick * s1 + .30 * more * s2 * e
+        out.append((i, c + off + push * (1 + .6 * more), .985 - .03 * more, .03 * s2 * e + .10 * more * s1, tilt, i * 1.9, 6 * s1 * e + 12 * more * s2, True, min(1, e * (.42 + .58 * more) + .45 * kick)))
+    return out
 
 
 def rifts(ts, px=1.25):
@@ -276,7 +280,7 @@ def rifts(ts, px=1.25):
     come = [(r.uniform(0, TAU), r.uniform(.6, 1.25), r.uniform(1.10, 1.78), r.uniform(.18, .34), r.uniform(.8, 2.2)) for _ in range(130)]
     for t in ts:
         B, L = HD(*BOX9, px), HD(*BOX9, px)
-        more = smooth(clamp((t - 1.30) / (BREAK - 1.30)))
+        more = tense(t)
         made = sum(t > b + .03 for b in BEATS)
         rho, th = np.hypot(B.X, B.Y / FLAT), np.arctan2(B.Y, B.X) / TAU       # the ground under it goes dark
         lim = (60 + 17 * made) * out3(clamp(t / .15)) * (1 + .20 * (sample('cloud', th * 3, np.float32(.6 + t * .2), 5) - .5))
@@ -284,14 +288,12 @@ def rifts(ts, px=1.25):
         B.cover(np.clip((lim - rho) / 20, 0, 1) * .70, INK + GORE * (.4 * n)[..., None])
         B.add(heat(np.clip((lim - rho) / 20, 0, 1) * n ** 2.6 * (.7 + .8 * more) + np.exp(-((rho - lim + 7) / 3.4) ** 2) * (.25 + .8 * n), REQ))
         B.add((np.exp(-((B.X / 150) ** 2 + ((B.Y - MID[1]) / 96) ** 2)) * (.04 * made + .40 * more))[..., None] * CRIM)
-        shake = math.sin(t * 74) * 2.2 * more ** 2 + sum(math.sin((t - b) * 90) * 3.0 * math.exp(-(t - b - .05) / .05) for b in BEATS if t > b + .05)
-        off = np.array([shake, 0])
         for i, (b, (p, q)) in enumerate(zip(BEATS, CUT)):                     # what stays: the place is open there
-            z = t - b - .04
-            if z > 0:
-                w = (17 + 5 * (i == 5)) * out3(clamp(z / .10)) * (1 + .12 * math.sin(t * 26 + i * 2)) * (1 + .55 * more ** 2)
-                wound(B, p + (q - p) * .06 + off, q - (q - p) * .06 + off, t, w, .62 + 1.3 * math.exp(-z / .06) + .5 * more, i, .0)
-        fissures(L, t, more)
+            w, off = gape(t, i)
+            if w > 0:
+                wound(B, p + (q - p) * .06 + off, q - (q - p) * .06 + off, t, w, .62 + 1.3 * math.exp(-(t - b - .04) / .06) + .5 * more, i, .0)
+        if t > .05:
+            render(L, 'vaelric-held', t, .60 + .12 * more, .95 + .5 * more)
         for i, (b, (p, q)) in enumerate(zip(BEATS, CUT)):
             u, c = clamp((t - b - .015) / .05), 1 - smooth(prog(t, b + .07, b + .27))
             d = (q - p) / np.hypot(*(q - p))
@@ -322,6 +324,25 @@ FLY = [(_r.uniform(.7, 1.35), _r.uniform(-26, 26), _r.uniform(-26, 26), _r.unifo
 SHUTS = (.74, .90)
 
 
+def flying(t):
+    """the plates as they fly: as held(). The frame keeps its teeth until the hole shuts"""
+    close = clamp((t - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) ** 1.7
+    out = []
+    for i, ((p, c, far), (v, dx, dy, spin, roll, ax, front, lf)) in enumerate(zip(PLATES, FLY)):
+        d = (c - MID) / (np.hypot(*(c - MID)) + 1e-3)
+        if far > .76:
+            if close < 1:
+                q = MID + (c - MID) * [1 - .30 * close, 1 - close] * (1.02 + .02 * math.sin(t * 7 + i))
+                out.append((i, q, .88 * (1 - .5 * close), .05 * spin * out3(clamp(t / .2)), .45 * math.sin(i * 2.1 + t * 3), ax, 0, i % 3 == 0, 1 - smooth(prog(t, SHUTS[1] - .04, SHUTS[1]))))
+            continue
+        z = t / lf
+        if z < 1:
+            go = 1 - (1 - z) ** 2.2
+            q = c + d * 178 * v * go * np.array([1.0, .74]) + np.array([dx, dy]) * go + np.array([0, 130 * z * z])
+            out.append((i, q, (1 - .25 * z) * (1 + (.7 if front else -.2) * go), spin * go * .5, roll * go * .8 + .15, ax, (60 if front else -40) * go, front, min(1, (1 - z) * 2.6)))
+    return out
+
+
 def burst(ts, px=1.25):
     """the whole of it breaks, for a breath one looks through the hole, then it shuts; t = 0 with the damage"""
     sp = Spray(230, 5, (160, 820), (.20, .60), born=(0, .04), grav=220, flat=.8, spread=(90, 50))
@@ -346,27 +367,10 @@ def burst(ts, px=1.25):
             full[sl] = m
             night(B, full, t + BREAK, 1.0 + 1.5 * hit + 1.2 * close, sun=1.0)
             lines(B, np.s_[0:B.H, 0:B.W], [(*hole[i], *hole[(i + 1) % len(hole)], 1.5, .85) for i in range(len(hole))], REQ, 1.5 + 1.2 * close)
-        for i, ((p, c, far), (v, dx, dy, spin, roll, ax, front, lf)) in enumerate(zip(PLATES, FLY)):
-            d = (c - MID) / (np.hypot(*(c - MID)) + 1e-3)
-            u = np.array([math.cos(ax), math.sin(ax)])
-            nn = np.array([-u[1], u[0]])
-            if far > .76:                                                     # the frame keeps its teeth until it shuts
-                if close >= 1:
-                    continue
-                q, sz, al, k = MID + (c - MID) * sq * (1.02 + .02 * math.sin(t * 7 + i)), .88 * (1 - .5 * close), 1 - smooth(prog(t, SHUTS[1] - .04, SHUTS[1])), math.cos(.45 * math.sin(i * 2.1 + t * 3))
-                C, rot = (L if i % 3 == 0 else B), .05 * spin * out3(clamp(t / .2))
-            else:
-                z = t / lf
-                if z >= 1:
-                    continue
-                go = 1 - (1 - z) ** 2.2
-                q = c + d * 178 * v * go * np.array([1.0, .74]) + np.array([dx, dy]) * go + np.array([0, 130 * z * z])
-                sz, al, k, rot = (1 - .25 * z) * (1 + (.7 if front else -.2) * go), min(1, (1 - z) * 2.6), math.cos(roll * go * .8 + .15), spin * go * .5
-                C = L if front else B
-            pp = (np.outer(p @ u, u) + np.outer((p @ nn) * (abs(k) + .06), nn)) * sz
-            s_, o = math.sin(rot), math.cos(rot)
-            pp = pp @ np.array([[o, s_], [-s_, o]]) + q
-            slab(C, pp, 1.1 + 1.3 * math.exp(-((abs(k) - .8) / .1) ** 2) + hit, i, t * 240 + i * 17, .62, al, lambda X, Y: .10 + .55 * hit)
+        if t < SHUTS[1]:
+            for C, side in ((B, 'far'), (L, 'near')):                         # what flies out of the picture fades before its edge
+                m = sstep(250, 212, np.abs(C.X)) * sstep(-256, -228, C.Y) * sstep(124, 98, C.Y)
+                render(C, 'vaelric-break-' + side, t, .92, 1 + .8 * hit, mask=m)
         for i, (p, q) in enumerate(CUT):                                      # the six cuts once more, all together
             c = 1 - smooth(prog(t, .02, .22))
             if c > 0:

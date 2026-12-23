@@ -66,7 +66,7 @@ describe('Sylvara painted rework (2026-12-10) and provisional skill slots', () =
     }
     expect(HERO_ART['sylvara']).toEqual({ portrait: 'portraits/sylvara.webp', s1: 'skills/sylvara-s1.webp',
       s2: 'skills/sylvara-s2.webp', ult: 'skills/sylvara-ult.webp', banner: 'banners/sylvara.webp' });
-    expect(sh.projectile!.attack).toBe('sw-basic-arrow');
+    expect(sh.projectile!.attack).toBe('sw9-atk-shaft');
     expect(sh.projectile!.skill).toBe('sw5-s1-thorn');
     expect(sh.fx!.skill).toEqual(['sw5-s1-nock', 'sw5-s1-tree-back', 'sw5-s1-tree-front']);
     expect(sh.fx!.skill2).toEqual(['sy2-s2-aura', 'sy2-s2-release', 'sy3-s2-whip']);
@@ -509,19 +509,20 @@ describe('Lin Xue (3★ Healer / Support, painted rework)', () => {
     expect(Math.max(...clip.steps!)).toBeGreaterThan(1000);
     const held = clip.seq![clip.steps!.indexOf(Math.max(...clip.steps!))];
     expect(clip.seq!.filter(f => f === held).length).toBe(1);
-    expect(fxFor('hero-linxue.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['lx-ult-charge']);
-    expect(FX['lx-ult-charge'].at).toBe('self');
-    expect(fxFor('hero-linxue.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['lx-ult-main']);
-    expect(FX['lx-ult-main'].at).toBe('allies');
+    const both = (n: string) => [`lx9-ult-${n}-back`, `lx9-ult-${n}-front`];
+    expect(fxFor('hero-linxue.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(both('gather'));
+    expect(fxFor('hero-linxue.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(both('spring'));
+    for (const n of both('gather')) expect(FX[n].at).toBe('self');
+    for (const n of both('spring')) expect(FX[n].at).toBe('allies');
     // no impact VFX / per-ally heal pulse on the heal / cleanse beats — only the localized revival cue
     expect(fxFor('hero-linxue.png', 'ult', { on: 'impact', hit: 0 })).toEqual([]);
     expect(fxFor('hero-linxue.png', 'ult', { on: 'impact', hit: 1 })).toEqual([]);
-    expect(fxFor('hero-linxue.png', 'ult', { on: 'impact', hit: 2 })).toEqual(['lx-ult-revive']);
-    expect(FX['lx-ult-revive'].exceptPrimary).toBeTrue();
-    // Keep charge petals moving through the first 14 field frames, then finish the field at T143.
-    const overlap = ev('CHARGE_START')[0] + fxDuration('lx-ult-charge') * .06 - ev('VFX_SPAWN')[0];
-    expect(overlap).toBeCloseTo(14, 1);
-    expect(70 + FX['lx-ult-main'].frames).toBe(144);
+    expect(fxFor('hero-linxue.png', 'ult', { on: 'impact', hit: 2 })).toEqual(both('wake'));
+    for (const n of both('wake')) expect(FX[n].exceptPrimary).toBeTrue();
+    // the water round her still runs while the great flower opens, and the flower stands through the revival
+    const overlap = ev('CHARGE_START')[0] + fxDuration('lx9-ult-gather-front') * .06 - ev('VFX_SPAWN')[0];
+    expect(overlap).toBeGreaterThan(14);
+    expect(70 + fxDuration('lx9-ult-spring-front') * .06).toBeGreaterThan(144);
     const rev = kitOf('linxue', 'healer').ult.effects[2] as { delay?: number };
     expect(Math.round(rev.delay! * 60)).toBe(4);
   });
@@ -538,7 +539,7 @@ describe('Elira painted rework', () => {
     expect(animTiming('hero-elira.png', 'ult').hit).toBeCloseTo(0.5, 6);
     expect(animTiming('hero-elira.png', 'ult').total).toBeCloseTo(10 / 12, 2);
     expect(sh.fieldFx!.loopAfterStart).toBeTrue();
-    expect(fxFor('hero-elira.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['el-ult-charge']);
+    expect(fxFor('hero-elira.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['el9-ult-gather']);
     expect(sh.fx!.skill).toEqual(['el6-s1-wick', 'el6-s1-lantern-back', 'el6-s1-lantern-front']);
     expect(sh.anims.skill2!.row).toBe(6);
     expect(animTiming('hero-elira.png', 'skill2').hit).toBeCloseTo(0.5, 6);

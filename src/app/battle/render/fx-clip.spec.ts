@@ -24,9 +24,8 @@ describe('Dark Mist footing', () => {
 describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
   const base: FxDef = { file: 'x.png', frames: 6, w: 100, h: 50, frameMs: 50, at: 'self' };
 
-  it('keeps Vaelric’s authored floor anchors stable through the reverse retreat, charge and impact',()=>{
-    const anchors = { 'vn-ult-retreat': 181, 'vn-ult-charge': 174, 'vn-ult-orbit': 174,
-      'vn-ult-vanish': 174, 'vn-ult-return-full': 174, 'vn-ult-impact': 208 };
+  it('keeps Vaelric’s authored floor anchors stable through the reverse retreat and return',()=>{
+    const anchors = { 'vn-ult-retreat': 181, 'vn-ult-return-full': 174 };
     for (const [name, floor] of Object.entries(anchors)) {
       const d=FX[name];
       for(let frame=0;frame<d.frames;frame++) for(const scale of [.8,1,1.3]) {
@@ -148,27 +147,23 @@ describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
     expect(fxPlacement(d, 40, 0, 0, false, 0, [0, 0]).x).toBe(20);              // resolved anchor offset wins
   });
 
-  it('keeps both Bai Long dragon layers continuous across the five phases of the cast', () => {
+  it('keeps both Bai Long dragon layers continuous across the four phases of the cast', () => {
     let start = 0;
-    for (const phase of ['charge', 'twirl', 'breath', 'dive', 'slam']) {
-      const back = FX[`bl-ult4-${phase}-back`], front = FX[`bl-ult4-${phase}-front`];
+    for (const phase of ['charge', 'breath', 'climb', 'slam']) {
+      const back = FX[`bl9-ult-${phase}-back`], front = FX[`bl9-ult-${phase}-front`];
       expect(back.layer).toBe('under');
       expect(front.layer).not.toBe('under');
-      expect(front.bakedBloom).toBeTrue();
       for (const d of [back, front]) {
-        expect(d.anchor).toBe('feet');
-        expect(d.on).toBe('cast');
-        expect(d.orient).toBe('flip');
-        expect(d.frameMs).toBeCloseTo(1000 / 60, 6);
-        expect(d.frames).toBe(back.frames);
+        expect([d.anchor, d.on, d.orient, d.bakedBloom, d.frames]).toEqual(['feet', 'cast', 'flip', true, back.frames]);
+        expect(d.frameMs).toBeLessThanOrEqual(1000 / 30 + .001);
         expect(d.delayMs! / 1000).toBeCloseTo(start, 6);
-        expect(fxPlacement(d, 80, 0, 0, false, 0).width).toBeCloseTo(d.w, 6);
+        expect(fxPlacement(d, 80, 0, 0, false, 0).width).toBeCloseTo(d.w * 1.5 * d.scale!, 6);
         expect(fxPoseAt(d, start + .001).frame).toBe(0);
         expect(fxPoseAt(d, fxLength(d) - .001).frame).toBe(d.frames - 1);
       }
       start = fxLength(front);
     }
-    expect(start).toBeCloseTo(3.55, 6);
+    expect(start).toBeCloseTo(3.85, 6);
   });
 
   it('keeps the crossing of the Kael X wave on the travelling hit in either direction', () => {

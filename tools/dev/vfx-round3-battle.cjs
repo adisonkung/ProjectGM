@@ -1,9 +1,19 @@
-// The Blender effects of 2026-12-22 (round 3, or SET=round4 / round5 / round6 / round7 / round8) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
-// VFX_URL=http://127.0.0.1:4210 [SET=round4|round5|round6|round7|round8] node tools/dev/vfx-round3-battle.cjs <out dir>
+// The Blender effects of 2026-12-22 (round 3, or SET=round4 … round9) (tools/sprites/hd/blend.py) in real battle-page fights: which layers appeared, page errors.
+// VFX_URL=http://127.0.0.1:4210 [SET=round4|round5|round6|round7|round8|round9] node tools/dev/vfx-round3-battle.cjs <out dir>
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4200';
-const TEAMS = process.env.SET === 'round8' ? {
+const two = (...names) => names.flatMap(n => [n + '-back', n + '-front']);
+const TEAMS = process.env.SET === 'round9' ? {
+  a: { ids: ['bailong', 'vaelric', 'mordrienne', 'linxue', 'kael'], down: 'kael',   // the great lotus wakes a fallen ally
+    want: [...two('bl9-ult-charge', 'bl9-ult-breath', 'bl9-ult-climb', 'bl9-ult-slam', 'vn9-ult-surge', 'vn9-ult-rifts', 'vn9-ult-burst', 'mo9-ult-conjure', 'mo9-ult-rise', 'mo9-ult-hold', 'mo9-ult-fall', 'lx9-ult-gather', 'lx9-ult-spring', 'lx9-ult-wake')],
+    shot: ['bl9-ult-charge-front', 'bl9-ult-breath-front', 'bl9-ult-slam-front', 'vn9-ult-rifts-front', 'vn9-ult-burst-front', 'mo9-ult-hold-front', 'lx9-ult-spring-front', 'lx9-ult-wake-front'],
+    after: { 'bl9-ult-charge-front': 1700, 'bl9-ult-breath-front': 2550, 'bl9-ult-slam-front': 3700, 'vn9-ult-rifts-front': 3700, 'vn9-ult-burst-front': 4750 },   // listed from the cast on, drawn later
+    order: [['bailong', 'ult', 'bl9-ult-slam-front'], ['vaelric', 'ult', 'vn9-ult-burst-front'], ['mordrienne', 'ult', 'mo9-ult-rise-front'], ['linxue', 'ult', 'lx9-ult-wake-front', 'fallen']] },
+  b: { ids: ['han', 'garrick', 'mirelle', 'sylvara', 'elira'], want: [...two('hn9-atk-sweep', 'el9-ult-rise', 'el9-ult-hold', 'el9-ult-leave'), 'el9-ult-gather', 'mf9-atk-flick', 'bolt:mf9-atk-shard', 'mf9-atk-chip', 'sw9-atk-loose', 'bolt:sw9-atk-shaft', 'sw9-atk-pluck'],
+    shot: ['hn9-atk-sweep-front', 'el9-ult-hold-front', 'mf9-atk-chip', 'sw9-atk-pluck'],
+    order: [['elira', 'ult', 'el9-ult-rise-front']] },
+} : process.env.SET === 'round8' ? {
   a: { ids: ['yuezheng', 'aren', 'tangxun', 'fei', 'linxue'], want: ['yz8-s1-call-back', 'yz8-s1-call-front', 'yz8-s1-guard-back', 'yz8-s1-guard-front', 'ar8-ult-oath-back', 'ar8-ult-oath-front', 'ar8-ult-vanish', 'ar8-ult-arrive',
     'ar8-ult-cut1', 'ar8-ult-cut5', 'ar8-ult-judgement-back', 'ar8-ult-judgement-front', 'ar8-ult-return', 'tx8-ult-halo-back', 'tx8-ult-halo-front', 'tx8-ult-tempest-back', 'tx8-ult-tempest-front', 'tx8-ult-cut1',
     'tx8-ult-snare-back', 'tx8-ult-snare-front', 'fe8-ult-phoenix-back', 'fe8-ult-phoenix-front', 'bolt:fe8-ult-arrow-c', 'fe8-ult-bloom', 'lx8-s1-lamp', 'lx8-s1-school-back', 'lx8-s1-school-front', 'lx8-s1-ripple-back', 'lx8-s1-ripple-front'],
@@ -53,7 +63,7 @@ const TEAMS = process.env.SET === 'round8' ? {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
   const run = async (key, floor, render) => {
-    const { ids, want, shot, order = [] } = TEAMS[key];   // order: what the player asks for until its layer has been seen (gauge and cooldown filled)
+    const { ids, want, shot, order = [], down, after = {} } = TEAMS[key];   // order: what the player asks for until its layer has been seen (gauge and cooldown filled)
     const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -77,25 +87,29 @@ const TEAMS = process.env.SET === 'round8' ? {
     }, ids);
     await page.goto(`${base}/battle?floor=${floor}&mode=tower&go=1&render=${render}`);
     await page.waitForFunction(() => { const e = document.querySelector('app-battle'); return e && ng.getComponent(e).running?.(); }, null, { timeout: 60000 });
-    const seen = {}, shots = new Set();
+    const seen = {}, first = {}, shots = new Set();
     const end = Date.now() + 55000;
     while (Date.now() < end && !(want.every(n => seen[n]) && shot.every(n => shots.has(n)))) {
-      const s = await page.evaluate(([others, revive, order]) => {
+      const s = await page.evaluate(([others, revive, order, down, dom]) => {
         const c = ng.getComponent(document.querySelector('app-battle')), units = c.engine.units;
         const lysa = units.find(u => u.heroId === 'lysa' && u.alive), raven = units.find(u => u.heroId === 'raven');
         if (lysa && raven?.alive && others && !window.__down) { raven.hp = 1; raven.shield = 0; window.__down = 1; }          // her Ultimate needs a fallen ally
         if (revive && lysa && raven && !raven.alive && !window.__ult) { lysa.mana = 100; window.__ult = c.engine.requestUlt(lysa.id); }
-        for (const [id, slot] of order) {
+        const fall = down && units.find(u => u.heroId === down);
+        if (fall?.alive && !window.__down) { fall.hp = 1; fall.shield = 0; if (c.engine.fightTime > 25) window.__down = 1; }
+        for (const [id, slot, , when] of order) {
           const u = units.find(x => x.heroId === id && x.alive);
-          if (!u) continue;
+          if (!u || (when === 'fallen' && fall?.alive)) continue;
           u.hp = u.maxHp;
           if (slot === 'ult') { if (!u.ultQueued) { u.mana = u.maxMana; c.engine.requestUlt(u.id); } }
           else if (u.skillQueued !== slot && u.castLock <= 0) { u[slot === 'skill' ? 'cd1' : 'cd2'] = 0; c.engine.requestSkill(u.id, slot); }
         }
-        return { fx: [...c.fx().map(f => f.name), ...c.projectiles().map(p => 'bolt:' + p.name)], done: !!c.result() };
-      }, [!!seen['rv4-s1-two'], want.includes('ly4-ult-prayer'), order.filter(o => !seen[o[2]])]);
-      for (const n of s.fx) seen[n] = (seen[n] ?? 0) + 1;
-      for (const n of shot) if (s.fx.includes(n) && seen[n] >= (process.env.SET ? 4 : 3) && !shots.has(n)) { shots.add(n); await page.screenshot({ path: `${out}/battle-${render}-${n}.jpg`, type: 'jpeg', quality: 85 }); }
+        // DOM: only what is really shown (an effect with a delay is listed from the cast on)
+        const shown = f => { const e = dom && document.querySelector(`.fx-wrap[data-fx="${f.id}"] .fx`); return !dom || (e && +getComputedStyle(e).opacity > .02); };
+        return { fx: [...c.fx().filter(shown).map(f => f.name), ...c.projectiles().map(p => 'bolt:' + p.name)], done: !!c.result() };
+      }, [!!seen['rv4-s1-two'], want.includes('ly4-ult-prayer'), order.filter(o => !seen[o[2]]), down, render === 'dom']);
+      for (const n of s.fx) { seen[n] = (seen[n] ?? 0) + 1; first[n] ??= Date.now(); }
+      for (const n of shot) if (s.fx.includes(n) && seen[n] >= (process.env.SET ? 4 : 3) && (render === 'dom' || Date.now() - first[n] >= (after[n] ?? 0)) && !shots.has(n)) { shots.add(n); await page.screenshot({ path: `${out}/battle-${render}-${n}.jpg`, type: 'jpeg', quality: 85 }); }
       if (s.done) break;
       await page.waitForTimeout(40);
     }

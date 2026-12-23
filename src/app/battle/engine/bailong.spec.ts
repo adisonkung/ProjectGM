@@ -68,7 +68,7 @@ describe('Bai Long v4 — data (sheet / clip events, motions only)', () => {
     expect(fxNames(SPRITE, 'skill')).toEqual(['bl5-s1-dragon', 'bl5-s1-splash']);
     expect(fxNames(SPRITE, 'skill2')).toEqual(['bl6-s2-moon', 'bl6-s2-cut']);
     const ult = fxNames(SPRITE, 'ult');
-    expect(ult.length).toBe(10);
+    expect(ult).toEqual(['charge', 'breath', 'climb', 'slam'].flatMap(p => [`bl9-ult-${p}-back`, `bl9-ult-${p}-front`]));
     // every ult layer plays from the cast, in order, ending before the clip + its slam burst
     const end = animTiming(SPRITE, 'ult').total * 1000 + 600;
     for (const n of ult) expect((FX[n].delayMs ?? 0) + FX[n].frames * FX[n].frameMs).toBeLessThan(end);

@@ -197,7 +197,7 @@ describe('Sprite lab committed phantom Ultimate review', () => {
   it('prepares exact delayed visual cues, damages once, finishes recovery and clears every layer', fakeAsync(() => {
     const lab = fixture.componentInstance;
     lab.play('ult');
-    expect(lab.fx().length).toBe(30);
+    expect(lab.fx().length).toBe(27);
     tick(3901); expect(lab.floats()).toEqual([]);
     expect(lab.log().some(l => l.text.includes('no VFX'))).toBeFalse();
     tick(50); expect(lab.log().filter(l => l.text === 'DAMAGE').length).toBe(1);

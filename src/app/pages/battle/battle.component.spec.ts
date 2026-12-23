@@ -294,7 +294,7 @@ describe('BattleComponent', () => {
       { ...source, type: 'animEvent', kind: 'ult', event: 'VFX_SPAWN', name: 'CASTLE_RISE' },
       { type: 'FIELD_STARTED', fieldId: 1, src: caster.id, at: target.pos, area: 'ADJACENT_8', duration: 6 },
     ]);
-    for (const name of ['mo6-s2-eye', 'mo6-s2-gaze-back', 'mo6-s2-gaze-front', 'mo-ult-burst', 'mo-ult-field']) {
+    for (const name of ['mo6-s2-eye', 'mo6-s2-gaze-back', 'mo6-s2-gaze-front', 'mo9-ult-rise-back', 'mo9-ult-rise-front', 'mo9-ult-hold-back', 'mo9-ult-hold-front']) {
       expect(component.fx().find(f => f.name === name)?.angle).withContext(name).toBe(0);
     }
     component.ngOnDestroy();
@@ -313,12 +313,12 @@ describe('BattleComponent', () => {
       {type:'ADVANCE_STARTED',from:0,to:1,duration:1}, {type:'REGROUP_STARTED',heroes:[caster.id]},
     ];
     for(const end of endings) {
-      host.handleEvents([cast]);expect(component.fx().filter(f=>f.owner===caster.id).length).toBe(30);
+      host.handleEvents([cast]);expect(component.fx().filter(f=>f.owner===caster.id).length).toBe(27);
       host.handleEvents([end]);expect(component.fx().filter(f=>f.owner===caster.id)).toEqual([]);
     }
     host.handleEvents([cast]);
     host.handleEvents([{type:'animEvent',src:caster.id,kind:'ult',event:'ANIMATION_END',name:'ULT_END'}]);
-    expect(component.fx().every(f=>!!f.track)).toBeTrue();expect(component.fx().length).toBe(30);
+    expect(component.fx().every(f=>!!f.track)).toBeTrue();expect(component.fx().length).toBe(27);
     component.onFxFinished(component.fx().map(f=>f.id));expect(component.fx()).toEqual([]);
     host.handleEvents([cast]);component.exitStage();expect(component.fx()).toEqual([]);
     tick(5000);component.ngOnDestroy();discardPeriodicTasks();

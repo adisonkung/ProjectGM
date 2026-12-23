@@ -63,7 +63,7 @@ describe('Mirelle Frostglass — Winter Scholar, Phase A', () => {
     expect([sheet.anims.skill!.frames, sheet.anims.skill2!.frames, sheet.anims.ult!.frames]).toEqual([26, 28, 27]);
     expect(animTiming('hero-mirelle.png', 'attack').hit).toBeCloseTo(0.34, 2);
     expect(animTiming('hero-mirelle.png', 'attack').total).toBeCloseTo(0.595, 3);
-    expect(FX['mf-basic-crystal'].muzzle).toBeDefined();
+    expect(FX['mf9-atk-shard'].muzzle).toBeDefined();
     expect(sheet.fieldFx?.loop).toBe('mf8-ult-hold-front');
     expect(sheet.projectile!.skill).toBe('mf4-s1-spear');
     expect(sheet.fx!.skill).toEqual(['mf4-s1-gather', 'mf4-s1-bloom']);

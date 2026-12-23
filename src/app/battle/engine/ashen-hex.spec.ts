@@ -167,7 +167,7 @@ describe('Mordrienne Vale (3★ Mage, Phase A)', () => {
     expect(hasFlag(c, 'root')).toBeFalse();
   });
 
-  it('Ult Timeline Sync: circle while drawing, charge on the raise, burst on the ground frame, its peak = the field opening', () => {
+  it('Ult Timeline Sync: waves while she conjures, the manor rises when the wand strikes and hands over to the loop of the field', () => {
     const sh = SHEETS['hero-mordrienne.png'];
     const at = (ev: string) => animEvents('hero-mordrienne.png', 'ult').filter(e => e.event === ev).map(e => Math.round(e.t * 1000));
     expect(at('CAST_START')).toEqual([50]);
@@ -177,27 +177,22 @@ describe('Mordrienne Vale (3★ Mage, Phase A)', () => {
     expect(at('VFX_SPAWN')).toEqual([2320]);
     expect(at('DAMAGE')).toEqual([2570]);
     expect(sh.anims.ult!.steps!.reduce((a, b) => a + b, 0)).toBe(2730);
-    expect(sh.fx!.ult).toEqual(['mo-ult-aura', 'mo-ult-circle', 'mo-ult-charge', 'mo-ult-burst']);
-    expect(sh.fieldFx).toEqual({ loop: 'mo-ult-field', end: 'mo-ult-field-end' });
-    const ci = FX['mo-ult-circle'], ch = FX['mo-ult-charge'], bu = FX['mo-ult-burst'], fl = FX['mo-ult-field'], en = FX['mo-ult-field-end'];
-    // the circle is drawn until the raise, the charge holds its peak until the wand-down frame then collapses
-    expect([ci.event, Math.round(50 + ci.frames * ci.frameMs)]).toEqual(['CAST_START', 1030]);
-    expect([ch.event, 1030 + (ch.frames - 3) * ch.frameMs]).toEqual(['CHARGE_START', 2140]);
-    // the cast aura: from the press (CAST_START) until the wand hits the ground (VFX_SPAWN), then its fade frames
-    const au = FX['mo-ult-aura'];
-    expect([au.event, au.at, au.layer, au.attach]).toEqual(['CAST_START', 'self', 'under', true]);
-    expect(50 + (au.frames - 4) * au.frameMs).toBeGreaterThanOrEqual(2320 - au.frameMs);
-    expect(50 + (au.frames - 4) * au.frameMs).toBeLessThanOrEqual(2320);
-    // All three phases retain the existing scale used for the approximately three-cell ground ring.
-    expect(175 * bu.scale! * 1.5 * 1.25).toBeCloseTo(300, 0);
-    // burst peak f6 = DAMAGE; the loop starts on the burst's last frame and its cycles end with the 6 s field
-    expect(2320 + 5 * bu.frameMs).toBe(2570);
-    expect(fl.delayMs).toBe(bu.frames * bu.frameMs - 5 * bu.frameMs);
-    expect((6000 - fl.delayMs!) / (fl.frames * fl.frameMs)).toBeCloseTo(6, 2);
-    for (const d of [bu, fl, en]) {
-      expect([d.w, d.h, d.pivot, d.scale, d.dy, d.layer, d.attach])
-        .toEqual([bu.w, bu.h, bu.pivot, bu.scale, 27.25, 'under', false]);
+    expect(sh.fx!.ult).toEqual(['mo9-ult-conjure-back', 'mo9-ult-conjure-front', 'mo9-ult-rise-back', 'mo9-ult-rise-front']);
+    expect(sh.fieldFx).toEqual({ loop: 'mo9-ult-hold-front', end: 'mo9-ult-fall-front' });
+    for (const side of ['back', 'front']) {
+      const [conjure, rise, hold, fall] = ['conjure', 'rise', 'hold', 'fall'].map(n => FX[`mo9-ult-${n}-${side}`]);
+      // the waves follow her wand from the press until it has struck the ground
+      expect([conjure.event, conjure.at, conjure.attach]).toEqual(['CAST_START', 'self', true]);
+      expect(50 + conjure.frames * conjure.frameMs).toBeGreaterThan(2320);
+      // the manor rises when the wand strikes (VFX_SPAWN) and hands over to the loop of the field that opened at DAMAGE
+      expect(rise.event).toBe('VFX_SPAWN');
+      expect(2320 + rise.frames * rise.frameMs).toBeCloseTo(2570 + hold.delayMs!, 6);
+      expect((6000 - hold.delayMs!) / (hold.frames * hold.frameMs)).toBeCloseTo(2, 6);
+      for (const d of [rise, hold, fall]) {
+        expect([d.at, d.dy, d.attach, d.layer]).toEqual(['target', 27.25, false, side === 'back' ? 'under' : undefined]);
+      }
     }
+    expect(['hold', 'fall'].map(n => FX[`mo9-ult-${n}-front`].pair)).toEqual(['mo9-ult-hold-back', 'mo9-ult-fall-back']);
   });
 
   it('FIELD pulseOnStart (generic): pulse 0 at the opening, then every interval, same count over the duration', () => {

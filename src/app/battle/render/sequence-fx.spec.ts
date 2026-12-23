@@ -27,7 +27,7 @@ describe('V5 outward phantom execution presentation', () => {
     expect(frames(a)).toEqual([29,31,33]);expect(frames(b)).toEqual([31,33,34]);
     expect(full.filter(f=>f.role!=='return')).toEqual(short.filter(f=>f.role!=='return'));
   });
-  it('opens forward and reverses the retreat, then charges immediately with a continuous summon and complete impact',()=>{
+  it('opens forward and reverses the retreat, then charges immediately',()=>{
     const all=plan(7),retreat=all.filter(f=>f.role==='retreat');
     expect(retreat.map(f=>f.delayMs)).toEqual([0,400]);
     const show=(f:typeof retreat[number],t:number)=>fxPoseAt(FX[f.name],t,false,f.track);
@@ -35,29 +35,22 @@ describe('V5 outward phantom execution presentation', () => {
     expect([0,1,2,3,4].map(i=>show(retreat[1],i*.08+.001).frame)).toEqual([9,7,5,3,1]);
     expect(retreat.every(f=>f.lockAfterMs===0)).toBeTrue();
     expect(retreat[1].delayMs!+retreat[1].track!.durationMs).toBe(800);
-    const main=all.filter(f=>['vn-ult-charge','vn-ult-vanish'].includes(f.name));
-    expect(main[0].delayMs).toBe(800);
-    const shown=(t:number)=>main.flatMap(f=>{const p=fxPoseAt(FX[f.name],t-f.delayMs!/1000);return p.visible?[p.frame+1]:[];});
-    expect([0.8,0.88,0.96,1.04,1.16,1.28,1.4,1.52,1.6,1.68,1.76,1.84].map(t=>shown(t+.001)[0]))
-      .toEqual([1,3,5,7,10,13,16,19,21,23,25,27]);
-    expect(shown(1.921)).toEqual([]);
-    const impact=all.find(f=>f.name==='vn-ult-impact')!;
-    expect(impact.follow).toBe(2);expect(impact.followY).toBe(1);
-    expect(impact.delayMs).toBe(3770);expect(fxLength(FX[impact.name])).toBe(.48);
-    expect(fxPoseAt(FX[impact.name],.161).frame).toBe(4);
   });
-  it('keeps the front and back of the crimson orbit in phase until the vanish cue', () => {
-    const pair = plan(7).filter(f => f.role === 'charge');
-    expect(pair.map(f => f.under)).toEqual([true, false]);
-    expect(pair.map(f => f.name)).toEqual(['vn-ult-charge', 'vn-ult-orbit']);
-    for (const f of pair) {
-      expect(f.follow).toBe(1);
-      expect(f.delayMs).toBe(800);
-      expect(f.track!.durationMs).toBe(720);
-      const pose = (t: number) => fxPoseAt(FX[f.name], t, false, f.track);
-      for (let i = 0; i < 18; i++) expect(pose(i*.04+.001).frame).toBe(i);
-      expect(pose(.721).done).toBeTrue();
+  it('runs the waves until he steps through the slit, keeps the cuts open until the hit and shatters the space with it', () => {
+    const all = plan(7);
+    for (const [role, name, at, ms, follow] of [['charge', 'surge', 800, 1120, 1], ['aura', 'rifts', 1920, 2010, 2], ['impact', 'burst', 3930, 1000, 2]] as const) {
+      const pair = all.filter(f => f.role === role);
+      expect(pair.map(f => f.name)).toEqual([`vn9-ult-${name}-back`, `vn9-ult-${name}-front`]);
+      expect(pair.map(f => !!f.under)).toEqual([true, false]);
+      for (const f of pair) {
+        const d = FX[f.name];
+        expect([f.follow, f.delayMs, f.track!.durationMs]).toEqual([follow, at, ms]);
+        expect(fxLength(d) * 1000).toBeCloseTo(ms, 3);
+        for (let i = 0; i < d.frames; i++) expect(fxPoseAt(d, (i + .5) * d.frameMs / 1000, false, f.track).frame).toBe(i);
+        expect(fxPoseAt(d, ms / 1000 + .001, false, f.track).done).toBeTrue();
+      }
     }
+    expect(animTiming(sprite, 'ult').hits[0]).toBeCloseTo(3.93, 8);
   });
   it('holds all original17 poses: preparation during reappearance, main F8, F9 return and exactly300ms F10 silence',()=>{
     const tl=clipTimeline(SHEETS[sprite].anims.ult!,'ult',{anim:'ult'});
@@ -85,26 +78,9 @@ describe('V5 outward phantom execution presentation', () => {
       expect(fade.every((a,i)=>i===0||a<fade[i-1])).toBeTrue();expect(pose(f,4.331).done).toBeTrue();
     }
     for(const f of trails){expect(pose(f,f.delayMs!/1000+.01).reveal).toBeLessThan(.2);expect(pose(f,3.7).alpha).toBeGreaterThan(.57);expect(f.under).toBeFalse();expect(f.scale).toBe(1.32);}
-    const aura=all.find(f=>f.role==='aura')!;expect(pose(aura,3).alpha).toBeGreaterThan(pose(aura,2).alpha);
-    expect(all.filter(f=>f.track).every(f=>!pose(f,4.331).visible)).toBeTrue();expect(all.length).toBe(30);
-  });
-  it('keeps the A2 marks on the target through all six beats and fades them together after the hit', () => {
-    const cues = plan(7);
-    const cuts = cues.filter(f => f.role === 'cut');
-    expect(cuts.length).toBe(1);
-    const cut = cuts[0], def = FX[cut.name];
-    expect(cut.follow).toBe(2);
-    expect(cut.delayMs).toBe(1920);
-    expect(def.fitCells).toBe(5.45);
-    const pose = (ms: number) => fxPoseAt(def, (ms-cut.delayMs!)/1000, false, cut.track);
-    const beats = cues.filter(f => f.role === 'phantom').map(f => pose(f.delayMs!+1));
-    expect(beats.map(p => p.frame)).toEqual([0, 10, 21, 34, 49, 63]);
-    expect(beats.every(p => p.alpha === 1)).toBeTrue();
-    const hit = animTiming(sprite, 'ult').hits[0]*1000;
-    expect(pose(hit).alpha).toBeCloseTo(1, 6);
-    expect(pose(hit+60).alpha).toBeCloseTo(.5, 6);
-    expect(pose(hit+119).frame).toBe(def.frames-1);
-    expect(pose(hit+121).done).toBeTrue();
+    // only the shattering space outlasts the shadows
+    expect(all.filter(f=>f.track&&pose(f,4.331).visible).every(f=>f.role==='impact')).toBeTrue();
+    expect(all.filter(f=>f.track).every(f=>!pose(f,4.931).visible)).toBeTrue();expect(all.length).toBe(27);
   });
   it('randomizes all six original poses/directions and five ribbons independently of caster facing; edges stay visible',()=>{
     const seenTrails=new Set<string>(),seenOrders=new Set<string>();

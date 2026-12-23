@@ -16,7 +16,8 @@ import numpy as np
 
 CACHE = os.environ.get('HD_CACHE', os.path.join(tempfile.gettempdir(), 'eldervane-hd'))
 MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b_thorn', 'b_ice', 'b_flora', 'b_glass', 'b_hearth', 'b_gore', 'b_curse', 'b_guard', 'b_city', 'b_swarm', 'b_silk',
-           'b_kunai', 'b_greatsword', 'b_drum', 'b_koi', 'b_frost', 'b_peaks', 'b_phoenix', 'b_rift')
+           'b_kunai', 'b_greatsword', 'b_drum', 'b_koi', 'b_frost', 'b_peaks', 'b_phoenix', 'b_rift',
+           'b_wyrm', 'b_manor', 'b_lotus', 'b_dimension', 'b_chapel', 'b_basics')
 _LOAD = {}
 
 

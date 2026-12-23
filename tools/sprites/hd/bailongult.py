@@ -1,28 +1,27 @@
 """Bai Long Ultimate Nine Dragon Sequence — the white dragon he already rides with, now with a body: pearl scales, a gold belly, antlers, claws
-and a mane. It keeps its way (out of the ground, three times round him, a breath, up over the sky, down on the spear), and where it goes
-into the ground all of it comes back out: two blasts, a dome of pressed air, a pillar, the ground thrown up in splinters. (draft)"""
+and a mane (b_wyrm.py). It keeps its way (out of the ground, three times round him, a breath, up over the sky, down on the spear), and where it goes
+into the ground all of it comes back out: two blasts, a dome of pressed air, a pillar, the ground thrown up in splinters."""
 import math
 import random
 
 import numpy as np
 
 import kit
-from busts import bust, serpent
-from kit import (TAU, Debris, Fluid, Sim, Spray, clamp, cracks, fire, flare, heat, hexc, lightning, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep, tube)
-from sketch import crystal, part
+from blend import lay as render
+from kit import (TAU, Debris, Fluid, Sim, Spray, clamp, cracks, fire, flare, heat, hexc, lightning, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep)
+from sketch import part
 
 INK, NAVY, BLUE, SKY, PEARL = hexc('04101f'), hexc('0b3f86'), hexc('1f9dff'), hexc('9fe4ff'), hexc('f6fdff')
 GOLD = hexc('ffdc8c')
 RIVER = [(0, NAVY * 0), (.12, NAVY * .8), (.4, BLUE * .7), (.8, BLUE * 1.2 + SKY * .4), (1.4, SKY * 2.4), (2.6, PEARL * 5), (4, PEARL * 9)]
 MANE = (NAVY * .55, BLUE * .50 + SKY * .10, SKY * .9, [(0, BLUE * 0), (.5, BLUE * 1.0), (1, SKY * 1.6)])
-SKIN = (NAVY * .5 + SKY * .16, PEARL * 1.18, SKY, GOLD * 1.35, hexc('b01030'))
-BODY = (NAVY * .45 + BLUE * .10 + SKY * .10, PEARL * 1.75, SKY * .30 + GOLD * .28, GOLD * .50)
+WATER = (NAVY * .5 + BLUE * .35, BLUE * .55 + SKY * .35, PEARL * .95, [(0, BLUE * 0), (.5, SKY * .7), (1, PEARL * 1.6)])
 HIT = [1.13, 1.37, 1.81, 2.03, 2.855]                                         # twirl, twirl, breath, breath, the spear in the ground
 SLAM = np.array([88.0, -2.0])
-LEN, NECK, TAIL = 384.0, 16.4, 1.2
-SC = .268
+LEN, NECK, TAIL = 420.0, 16.0, 1.2
 FLAT = .34
 BOX = (560, 440, 230, 356)
+CRATER = (440, 250, 220, 180)                                                 # frame of the ground round the spear in b_wyrm.py
 
 
 class HD(kit.HD):
@@ -63,27 +62,67 @@ def nose(t):
     return float(q[0]), float(q[1]), 1.0
 
 
-_T = np.arange(.06, 3.45, .0025)
+_T = np.arange(.12, 3.45, .0025)
 _P = np.array([nose(t) for t in _T])
 _K = np.exp(-.5 * (np.arange(-12, 13) / 4.5) ** 2)
 _P = np.stack([np.convolve(np.r_[np.full(12, _P[0, j]), _P[:, j], np.full(12, _P[-1, j])], _K / _K.sum(), 'valid') for j in range(3)], 1)
-_S = np.r_[0, np.cumsum(np.hypot(*np.diff(_P[:, :2], axis=0).T))]
+DEEP = 46.0                                                                   # how far before and behind him it passes
+_W = np.stack([_P[:, 0], -_P[:, 2] * DEEP, -_P[:, 1]], 1)                     # the way in the world of the Blender scene: x, away from us, up
+_g = (_W[40] - _W[0]) / np.linalg.norm(_W[40] - _W[0])
+_u = np.linspace(0, 1, 60, endpoint=False)[:, None]                           # before that: straight up out of the water behind him, and over
+_A = _W[0] + np.array([-62, 26, -128])
+_W = np.vstack([_A + np.array([0, 0, 1]) * np.linspace(-560, -4, 140)[:, None], (1 - _u) ** 3 * _A + 3 * (1 - _u) ** 2 * _u * (_A + np.array([0, 0, 92])) + 3 * (1 - _u) * _u ** 2 * (_W[0] - _g * 52) + _u ** 3 * _W[0], _W])
+_S = np.r_[0, np.cumsum(np.linalg.norm(np.diff(_W, axis=0), axis=1))]
+_G = np.stack([np.interp(_S + 5, _S, _W[:, i]) - np.interp(_S - 5, _S, _W[:, i]) for i in range(3)], 1)
+_G /= np.linalg.norm(_G, axis=1, keepdims=True)
+_U = np.array([0, -.42, .91]) - _G * (_G @ np.array([0, -.42, .91]))[:, None]  # its back looks up and a little toward us
+_U /= np.linalg.norm(_U, axis=1, keepdims=True)
+HEAD = 41.0                                                                   # px per unit of the head sculpture
+UNDER = HIT[-1] + .30                                                         # the last of it is in the ground
+
+
+def tip(t):
+    """how far along the way its nose is; it breaks out of the water in the first third of a second"""
+    return float(np.interp(t, _T, _S[200:])) - 175 * (1 - out3(clamp((t - .03) / .42)))
+
+
+def gone(t):
+    """... and its neck"""
+    return tip(t) - 62
+
+
+def way(s):
+    """centre, tangent, up, side (world) at the distances s along the way"""
+    c, g, u = (np.stack([np.interp(s, _S, A[:, i]) for i in range(3)], 1) for A in (_W, _G, _U))
+    return c, g, u, np.cross(u, g)
+
+
+def _at(s):
+    return np.stack([np.interp(s, _S, q) for q in (_W[:, 0], -_W[:, 2], -_W[:, 1] / DEEP)], -1)
 
 
 def spine(t, step=5.0):
     """points from the neck back to the tail, 5 px apart: (x, y, side), and how far along the body 0..1"""
-    s1 = float(np.interp(t, _T, _S)) - 40                                     # the head is 40 px long before the neck
     d = np.arange(0, LEN + .1, step)
-    d = d[s1 - d > 0]
-    if len(d) < 6:
-        return None
-    return np.stack([np.interp(s1 - d, _S, _P[:, j]) for j in range(3)], 1), d / LEN
+    return _at(gone(t) - d), d / LEN
 
 
 def heading(t):
-    s1 = float(np.interp(t, _T, _S))
-    a, b = (np.array([np.interp(s1 - q, _S, _P[:, j]) for j in range(2)]) for q in (0, 34))
-    return a - b
+    return (_at(tip(t)) - _at(tip(t) - 34))[:2]
+
+
+def mood(t):
+    """(jaw, glow) of the dragon at time t of the clip"""
+    if t < 1.75:
+        e = 1 + .8 * math.exp(-((t - .81) / .08) ** 2) + sum(1.1 * math.exp(-((t - h) / .05) ** 2) for h in HIT[:2])
+        return .30 + .5 * math.exp(-((t - .81) / .10) ** 2), .8 * e
+    if t < 2.15:
+        on = smooth(clamp((t - 1.755) / .05)) * (1 - smooth(prog(t, 2.06, 2.16)))
+        return .3 + .7 * on, .95 + .5 * on
+    if t < HIT[-1]:
+        fall = smooth(prog(t, 2.71, 2.85))
+        return .25 + .6 * fall, .9 + .9 * fall
+    return .9, 1 + math.exp(-((t - HIT[-1]) / .055) ** 2)
 
 
 def width(u):
@@ -101,104 +140,37 @@ def puff(L, x, y, r, e, seed, t):
             q.cover(m * e, NAVY * .5 + SKY * (.16 + .55 * lit)[..., None] + PEARL * (.22 * lit ** 2)[..., None])
 
 
-def leg(L, p, u, n, k, t, side, glow, cut):
-    """a short leg with claws, laid back against the stream"""
-    i = int(k * (n - 1))
-    if i + 4 >= n:
+def dragon(B, L, t, job):
+    """the rendered dragon, what is behind him on B; light and water torn off it"""
+    if t >= UNDER:
         return
-    c = p[i, :2]
-    d = p[i + 4, :2] - p[i, :2]
-    d = d / (np.hypot(*d) + 1e-6)
-    m = np.array([-d[1], d[0]]) * side
-    w = float(width(np.float32(u[i])))
-    sw = math.sin(t * 16 + k * 9) * .18
-    a = c + m * w * .6
-    b = a + (m * (.95 + sw) + d * .55) * w * 1.35
-    e = b + (d * (1.0 - sw) - m * .10) * w * 1.35
-    if not cut(np.float32(e[0]), np.float32(e[1])):
-        return
-    q = kit.curve([a, b, e], 14)
-    with part(L, q, 16) as C:
-        if not C:
-            return
-        tube(C, q, np.linspace(w * .50, w * .26, 14), PEARL * .80, SKY * .5, (float(c[0]), float(c[1]) - 50), SKY * .55 + NAVY * .2, 3, .35, .5)
-        for j in (-1, 0, 1):
-            f = e + (d * math.cos(j * .6) + m * math.sin(j * .6)) * w * .72
-            z = kit.curve([e, (e + f) / 2 + m * j * 1.2, f], 8)
-            tube(C, z, np.linspace(1.9, .3, 8), GOLD, GOLD * .5, (float(c[0]), float(c[1]) - 50), GOLD * .7, 4, 0, .8)
-
-
-def dragon(B, L, t, glow=1.0, jaw=.25, gone=0.0):
-    """tail first, so it lies over itself where it should; what is behind him goes to B"""
-    got = spine(t)
-    if got is None:
-        return
-    p, u = got
-    n = len(p)
-    under = t > HIT[-1] - .05
-    cut = (lambda X, Y: np.clip((3 - Y) * .8, 0, 1)) if under or t < .5 else (lambda X, Y: np.ones_like(X))
-    fl = heading(t)[0] < 0
-    back = 1 if not fl else -1
-    ch = 15
-    last = float(u[-1])
-    ends = (lambda k: sstep(last, last - .20, k)) if last < .985 else None   # still coming out of the water: the rest of it is not there yet
-    for j in range(n - 2, -1, -ch):                                           # stretches of 75 px
-        i0, i1 = max(0, j - ch), min(n - 1, j + 1)
-        q = p[i0:i1 + 1]
-        if len(q) < 4 or q[:, 1].min() > 6:
-            continue
-        C = L if q[:, 2].mean() > 0 else B
-        for k in (.20, .56):
-            if i0 <= int(k * 76) < i1 and int(k * 76) < n - 5:
-                leg(C, p, u, n, int(k * 76) / (n - 1), t, -back, glow, cut)
-        with part(C, q[:, :2], 34) as D:
-            if D:
-                serpent(D, q[:, :2], width(u[i0:i1 + 1]), t, BODY, RIVER, glow * .85, gone, 1, u[i0], u[i1], 6.0, .9, -back, ends, False, cut)
-    C = L if p[0, 2] > 0 else B
-    v = heading(t)
-    a = math.atan2(v[1], v[0])
-    if ends is not None and p[-1, 1] < 6:                                     # water runs off where it comes out
-        q = p[-14:, :2]
-        with part(L if p[-1, 2] > 0 else B, q, 34) as W:
-            if W:
-                for i in range(4):
-                    k = np.linspace(0, 1, len(q))
-                    silk(W, q + np.outer(np.sin(k * 7 + i * 1.7 - t * 14) * 9, [0, 1]) + [0, (i - 1.5) * 6], 5.5 * np.sin(np.pi * np.clip(k * .9 + .08, 0, 1)) ** .7, t, MANE, i + 3, .12, 1.3, 1.0)
-    if n > 74:                                                                # the plume of the tail
-        e, d = p[-1, :2], p[-1, :2] - p[-4, :2]
-        d = d / (np.hypot(*d) + 1e-6)
-        m = np.array([-d[1], d[0]])
-        D = L if p[-1, 2] > 0 else B
-        if e[1] < 4:
-            for i in range(5):
-                k = np.linspace(0, 1, 18)
-                f = (i - 2) * .30
-                q = e - d * 6 + np.outer(k, d * math.cos(f) + m * math.sin(f)) * (46 - 5 * abs(i - 2)) + np.outer(np.sin(k * 5 - t * 18 + i) * 6 * k, m)
-                with part(D, q, 12) as W:
-                    if W:
-                        silk(W, q, 5.4 * np.sin(np.pi * np.clip(k * .88 + .10, 0, 1)) ** .8, t, MANE, i + 3, .05 + .9 * gone, 1.2, .8)
-    hx, hy = p[0, 0] + math.cos(a) * 12, p[0, 1] + math.sin(a) * 12
-    if hy > 14:
-        return
-    c, s = math.cos(a), math.sin(a)
-    up = np.array([s, -c]) * (1 if not fl else -1)                            # where the crown of its head looks
-    fwd = np.array([c, s])
-    for i in range(9):                                                        # mane
-        k = np.linspace(0, 1, 26)
-        f = (i - 4) * .27
-        r = 50 + 8 * (i % 3)
-        q = np.array([hx, hy]) - fwd * 4 + up * (4 - i * 1.2) + np.outer(k * r, -fwd * math.cos(f)) + np.outer(k * r * .75, up * math.sin(-f) * 1.0) + np.outer(np.sin(k * 6 - t * 20 + i) * 6 * k, up)
-        with part(C, q, 14) as W:
-            if W:
-                silk(W, q, 6.6 * np.sin(np.pi * np.clip(k * .86 + .12, 0, 1)) ** .8 * np.clip((6 - q[:, 1]) * .3, 0, 1), t, MANE, i + 5, .06 + .9 * gone, 1.1 + .3 * glow, .8)
-    ang = math.atan2(v[1], abs(v[0])) * (1 if not fl else -1)
-    bust(C, 'dragon', jaw, hx, hy, SC, ang, SKIN, RIVER, (hx + fwd[0] * 40, hy + 30), glow, 1, fl, None if not under else cut)
-    for s_ in (-1, 1):                                                        # whiskers
-        k = np.linspace(0, 1, 26)
-        q = np.array([hx, hy]) + fwd * 30 + np.outer(-k * 66, fwd) + np.outer(s_ * (3 + 20 * np.sin(k * 2.4)) + np.sin(k * 7 - t * 22) * 4 * k, up)
-        with part(C, q, 6) as W:
-            if W:
-                silk(W, q, 1.9 * (1 - k) ** .6 * np.clip((6 - q[:, 1]) * .3, 0, 1), t, (GOLD * .3, GOLD * .7, PEARL * .5, MANE[3]), 9, .9 * gone, 1.2, .6)
+    p, u = spine(t)
+    wet = t < 1.0                                                             # it is still coming up out of the water behind him
+    line = 3 if t > 2.70 else 400                                              # it goes into the ground only with the slam
+    ground = lambda C: np.clip(((-11 if wet and C is B else line) - C.Y) * .8, 0, 1)
+    for i in range(3):                                                        # ropes of river water wound round the body
+        k = np.linspace(0, 1, len(p))
+        a = k * 13 - t * 19 + i * 2.1
+        n = np.gradient(p[:, :2], axis=0)
+        n = np.stack([-n[:, 1], n[:, 0]], 1) / (np.hypot(n[:, 0], n[:, 1])[:, None] + 1e-6)
+        q = p[:, :2] + n * (np.sin(a) * (23 + 4 * i) * np.sin(np.pi * np.clip(k * .92 + .06, 0, 1)) ** .6)[:, None]
+        w = 3.4 * np.sin(np.pi * np.clip(k * .94 + .04, 0, 1)) ** .8 * np.clip(((-8 if wet else line) - q[:, 1]) * .3 + (p[:, 2] > 0) * 9 * wet, 0, 1)
+        far = np.cos(a) < 0
+        for C, on in ((B, p[:, 2] <= 0), (L, p[:, 2] > 0)):
+            if (on & far).sum() > 3:
+                silk(C, q, w * (on & far), t, WATER, i + 2, .24, 1.0, .7)
+    for C, side in ((B, 'far'), (L, 'near')):
+        render(C, f'bailong-wyrm-{job}-{side}', t, gain=1.0, mask=ground(C), deep=.16)
+    out = np.flatnonzero((p[:, 1] > -11) & (p[:, 2] < 0)) if wet else ()
+    if len(out) and out[0] > 0:                                               # the water it brings up with it
+        x, y = float(p[out[0], 0]), -13.0
+        for i in range(9):
+            k = np.linspace(0, 1, 22)
+            a = math.tau * i / 9 + .3
+            h = 24 + 12 * math.sin(i * 2.4 + t * 17)
+            q = np.stack([x + math.cos(a) * (16 + 30 * k ** 1.2), y + math.sin(a) * 7 - np.sin(k * 2.75) * h], 1)
+            silk(B, q, 5.0 * np.sin(np.pi * np.clip(k * .85 + .10, 0, 1)) ** .7, t, WATER, i + 3, .10, 1.2, 1.0)
+        shock(B, x, y, 26 + 6 * math.sin(t * 19), 7, .9, t, RIVER, FLAT, 5)
 
 
 _r = random.Random(4)
@@ -206,15 +178,12 @@ CLOUD = [(_r.uniform(.05, .98), _r.uniform(-26, 26), _r.uniform(-14, 18), _r.uni
 
 
 def clouds(B, L, t, e):
-    got = spine(t)
-    if got is None:
-        return
-    p, u = got
+    p, u = spine(t)
     for k, dx, dy, r, i in CLOUD:
         j = int(k * 76)
-        if j < len(p) - 1 and p[j, 1] < -4:
+        if j < len(p) - 1 and p[j, 1] < (-4 if t > 1 or p[j, 2] > 0 else -30):
             C = L if p[j, 2] > .1 else B
-            puff(C, p[j, 0] + dx, p[j, 1] + dy, r, .62 * e * min(1, (len(p) - j) / 8), i, t)
+            puff(C, p[j, 0] + dx, p[j, 1] + dy, r, .62 * e, i, t)
 
 
 def pool(L, t, r, e, alpha):
@@ -246,9 +215,8 @@ def charge(ts, px=1.25):
                 C = L if math.sin(a) > 0 else B
                 X, Y = math.cos(a + q) * R, math.sin(a + q) * R * FLAT - v * q
                 C.add(heat(np.exp(-(((C.X - X) / s) ** 2 + ((C.Y - Y) / (s * 2.4)) ** 2)) * 1.6 * math.sin(math.pi * q) ** .7 * out, RIVER))
-        e = 1 + .8 * math.exp(-((t - .81) / .08) ** 2) + sum(1.1 * math.exp(-((t - h) / .05) ** 2) for h in HIT[:2])
         clouds(B, L, t, 1)
-        dragon(B, L, t, .8 * e, .30 + .5 * math.exp(-((t - .81) / .10) ** 2))
+        dragon(B, L, t, 'charge')
         for i, h in enumerate(HIT[:2]):                                       # the spear goes round: two rings of river light
             z = clamp((t - h + .06) / .30)
             if 0 < z < 1:
@@ -271,7 +239,7 @@ def breath(ts, px=1.25):
         B, L = HD(*BOX, px), HD(*BOX, px)
         on = smooth(clamp((t - 1.755) / .05)) * (1 - smooth(prog(t, 2.06, 2.16)))
         clouds(B, L, t, 1)
-        dragon(B, L, t, .95 + .5 * on, .3 + .7 * on)
+        dragon(B, L, t, 'breath')
         x, y, _ = nose(t)
         v = heading(t)
         m = np.array([x, y + 7]) - v / (np.hypot(*v) + 1e-6) * 4
@@ -308,7 +276,7 @@ def climb(ts, px=1.25):
         B, L = HD(*BOX, px), HD(*BOX, px)
         fall = smooth(prog(t, 2.71, 2.85))
         clouds(B, L, t, 1 - .5 * fall)
-        dragon(B, L, t, .9 + .9 * fall, .25 + .6 * fall)
+        dragon(B, L, t, 'climb')
         if fall > 0:                                                          # the air splits before it
             x, y, _ = nose(t)
             v = heading(t)
@@ -326,21 +294,13 @@ SLABS = []                                                                    # 
 for _i in range(26):
     _a = TAU * _i / 26 + _r.uniform(-.10, .10)
     SLABS.append((_a, _r.uniform(48, 104), _r.uniform(26, 74) * (1.15 if math.sin(_a) < 0 else .62), _r.uniform(6, 13), _r.uniform(.30, .75), _i))
-ROCK = (hexc('0a1220'), hexc('33445c'), hexc('9fc4e6'))
 SECOND = .17                                                                  # the rest of the dragon goes off under the first blast
 
 
 def slabs(B, L, q, out):
-    """what the blast lifts out of the ground, lit blue from the middle"""
-    for a, d, h, w, lean, i in sorted(SLABS, key=lambda s: math.sin(s[0])):
-        z = clamp((q - .015 - .0011 * d) / .085)
-        if z <= 0:
-            continue
-        g = out3(z) * (1 + .35 * out3(clamp((q - SECOND) / .1))) * (1 - .75 * smooth(prog(q, .60, .95)))
-        c, s = math.cos(a), math.sin(a)
-        x, y = SLAM[0] + c * d, s * d * FLAT
-        C = L if s > 0 else B
-        crystal(C, (x, y + 4), (x + c * h * lean * g, y - h * g), w, ROCK, RIVER, q, i, .9 * out, min(1, out * 1.6), cut=.55 + .2 * math.sin(i * 2.2) ** 2, sun=(-c * .5, .15, .80), body=1.0, rough=.75)
+    """what the blast lifts out of the ground"""
+    for C, side in ((B, 'far'), (L, 'near')):
+        render(C, f'bailong-ground-{side}', q, min(1, out * 2.2), .95, dx=float(SLAM[0]), deep=.10)
 
 
 def dome(B, L, q, r, e, seed):
@@ -421,7 +381,7 @@ def slam(ts, px=1.25):
         rays(B, sx, -30, 270, 2.0 * (1 - prog(q, 0, .16)) ** 2 * (q > -.01), t, RIVER, 6, inner=.06)
         rays(B, sx, -64, 290, 2.0 * (1 - prog(q, SECOND, SECOND + .26)) ** 2 * (q > SECOND - .01), t + 2, RIVER, 9, inner=.08)
         if q < .30:
-            dragon(B, L, t, 1 + hit, .9)
+            dragon(B, L, t, 'slam')
         for b, s_, e in ((0, 1.0, 1.35), (SECOND, 1.22, 1.6)):
             z = clamp((q - b) / .26)
             if 0 < z < 1:
