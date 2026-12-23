@@ -6,125 +6,69 @@ import random
 import numpy as np
 
 import kit
-from extra import cover, window
-from kit import TAU, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smooth, sstep
-from linxue import AMBER, DEEP, GOLD, INK, JADE, LIGHT, MINT, PALE
-from sketch import petal
+from blend import lay as render
+from blend import put
+from kit import TAU, clamp, flare, heat, out3, prog, rays, sample, shock, silk, smooth, sstep
+from linxue import AMBER, DEEP, INK, JADE, LIGHT, MINT, PALE
 
 F = 1 / 30
 FLAT = .34
-ROSE, BLUSH, SNOW = hexc('d8407c'), hexc('ff9cc4'), hexc('fff3f6')
-PETAL = (hexc('7a1c4c') * .9, ROSE * .55 + BLUSH * .75, SNOW * 1.4)
-PINK = [(0, ROSE * 0), (.2, ROSE * .25), (.6, BLUSH * .7), (1.2, BLUSH * 1.6 + GOLD * .4), (2.4, PALE * 4)]
-KOI = {'red': (hexc('fff2e6') * .95, hexc('f0300c') * .9, hexc('ffd9b0')), 'gold': (hexc('ffc23c') * .95, hexc('ff8a10') * .85, hexc('fff0b8'))}
 WATER = (INK * .7, DEEP * .55 + JADE * .12, MINT * .5, LIGHT)
+
+
+BOX = {'school': (230, 250, 115, 205), 'ripple': (140, 170, 70, 136)}
+BUD, POOL = (84, 60, 42, 46), (164, 70, 82, 35)                              # frames of the flower and of the water in b_koi.py
+POND = 74.                                                                   # radius of the water as it is rendered
 
 
 class HD(kit.HD):
     burn = (.10, .13, .11)
 
 
-def koi(L, pts, w, kind, t, seed=1, alpha=1.0, front=None, e=1.0):
-    """a koi seen from above, pts = its spine from the nose to the root of the tail; front = which points are on this side (0..1 per point)"""
-    base, patch, sheen = KOI[kind]
-    pts = np.asarray(pts, np.float32)
-    n = len(pts)
-    ln = float(np.hypot(*np.diff(pts, axis=0).T).sum())
-    if alpha <= .02 or ln < 4:
-        return
-    vis = (lambda u: 1.0) if front is None else (lambda u: np.interp(u, np.linspace(0, 1, n), front).astype(np.float32))
-    d = pts[-1] - pts[-3]
-    d = d / (np.hypot(*d) + 1e-6)
-    m = np.array([-d[1], d[0]])
-    fin = (patch * .22, patch * .5 + base * .3, sheen, [(0, patch * 0), (.5, patch * .6 + sheen * .3), (1.2, sheen * 1.5)])
-    va = 1.0 if front is None else float(front[-1])
-    if va > .4:                                                               # the tail: two veils
-        for s in (-1, 1):
-            q = [pts[-1] + d * ln * k + m * (s * ln * .30 * max(0, k) ** 1.3 + math.sin(t * 11 + k * 4 + seed) * ln * .10 * k) for k in np.linspace(-.02, .62, 9)]
-            silk(L, np.array(q), w * np.interp(np.linspace(0, 1, 9), [0, .35, .8, 1], [.16, .52, .60, .12]), t * .6, fin, seed + s, .10 + .6 * (1 - alpha), 1.0, .9)
-    i = n // 4
-    if front is None or front[i] > .4:                                        # breast fins
-        a = pts[i - 1] - pts[i + 1]
-        a = a / (np.hypot(*a) + 1e-6)
-        b = np.array([-a[1], a[0]])
-        for s in (-1, 1):
-            flap = .55 + .25 * math.sin(t * 13 + s + seed)
-            q = [pts[i] + b * s * w * .7 + (b * s * flap - a * .75) * ln * .30 * k for k in np.linspace(0, 1, 7)]
-            silk(L, np.array(q), w * np.array([.12, .30, .42, .46, .42, .28, .05]), t, fin, seed + 5 + s, .6 * (1 - alpha), 1.0, .8)
-    ok, u, dd = L.path(pts, w * 1.3 + 2)
-    if not ok.any():
-        return
-    ww = w * np.interp(u, [0, .03, .10, .28, .5, .8, 1], [.18, .48, .78, 1.0, .88, .42, .20]).astype(np.float32)
-    v = dd / ww
-    a = np.clip((ww - np.abs(dd)) * L.k * .7 + .5, 0, 1) * ok * vis(u) * alpha
-    r = np.sqrt(np.clip(1 - v * v, 0, 1))
-    pm = sstep(.62, .68, sample('cloud', u * .55 + seed * .37, v * .10 + seed * .21, 3)) * sstep(.10, .16, u + .02 * v) + sstep(.03, .08, u) * sstep(.17, .11, u) * (np.abs(v) < .5) * (seed % 2)
-    row = u * ln / 3.0
-    sc = np.abs(np.mod(v * 3.2 + .5 * (np.floor(row) % 2), 1) - .5) * 2
-    scale = np.exp(-((np.mod(row, 1) - .25 - .5 * sc ** 2) / .16) ** 2) * sstep(.14, .22, u) * (np.abs(v) < .92)
-    col = base * (1 - np.clip(pm, 0, 1))[..., None] + patch * np.clip(pm, 0, 1)[..., None]
-    lum = .30 + .75 * r - .22 * v
-    col = col * lum[..., None] * (1 - .30 * scale)[..., None]
-    col = col + sheen * (np.exp(-((v + .34) / .20) ** 2) * .30 * (.4 + .6 * scale + .4 * (u < .15)))[..., None]
-    eye = sum(np.exp(-(((u - .075) * ln / 1.25) ** 2 + ((dd - s * w * .44) / 1.05) ** 2) ** 1.5) for s in (-1, 1))
-    col = col * (1 - np.clip(eye * 1.4, 0, 1))[..., None]
-    L.cover(a, col)
-    L.add(heat((np.exp(-((np.abs(v) - .97) / .10) ** 2) * .22 + np.exp(-((v + .34) / .12) ** 2) * .22 * r) * a * e, [(0, patch * 0), (.4, patch * .35 + sheen * .25), (1.2, sheen * 2)]))
+def pad(L, x, y, r, i, alpha=1.0):
+    """a lily pad on the water, one of four"""
+    if r > 1:
+        L.cover(np.clip((1 - np.hypot((L.X - x) / (r + 1), (L.Y - y - 2.2) / FLAT / (r + 1))) * r * L.k * .3 + .5, 0, 1) * .45 * alpha, INK * .4)
+        put(L, 'linxue-pads', i % 4, x, y, r / 30, 0, alpha, .75)
 
 
-def pad(L, x, y, r, a, e=1.0, alpha=1.0):
-    """a lily pad on the water, notch at angle a"""
-    sl = window(L, (x - r - 2, y - r * FLAT - 3), (x + r + 2, y + r * FLAT + 4))
-    if sl is None or alpha <= .02 or r < 1:
-        return
-    X, Y = L.X[sl] - x, (L.Y[sl] - y) / FLAT
-    rho, th = np.hypot(X, Y), np.mod(np.arctan2(Y, X) - a + math.pi, TAU) - math.pi
-    m = np.clip((r - rho) * L.k * .35 + .5, 0, 1) * np.clip((np.abs(th) - .22) * rho * L.k * .5, 0, 1)
-    vein = np.exp(-((np.abs(np.mod(th * 9 / TAU, 1) - .5) - .5) * rho * .7 / 1.0) ** 2)
-    rim = np.exp(-((r - rho - 1.4) / 1.3) ** 2)
-    col = (hexc('2f8f3a') * .75) * (.7 + .5 * sample('cloud', X / 50, Y / 50, 3))[..., None] + hexc('b9f08a') * (vein * .22 + rim * .40)[..., None]
-    sh = np.clip((r - np.hypot(X, Y - 5)) * L.k * .3 + .5, 0, 1)
-    cover(L, sl, sh * .4 * alpha, INK * .5)
-    cover(L, sl, m * alpha, col)
-    L.light[sl] += heat(rim * m * .30 * e * alpha, LIGHT)
-
-
-def lotus(L, x, y, s, o, e, alpha=1.0, heart=1.0, seed=1, side=0):
-    """a lotus seen from the side: s = length of a petal, o = how far it is open 0..1; side -1 far petals, 1 near ones, 0 all"""
+def lotus(L, x, y, s, o, e, alpha=1.0, heart=1.0):
+    """a lotus, foot at (x, y): s = length of a petal, o = how far it is open 0..1"""
     if s < 2 or alpha <= .02:
         return
-    rows = ((-1, 7, 1.0, 1.0), (-1, 6, .92, .72), (1, 6, .96, .95), (1, 5, .80, .62))   # (far / near, petals, length, spread)
-    for sd, n, ln, sp in rows:
-        if side and sd != side:
-            continue
-        if sd == 1 and heart:
-            L.add(heat(np.exp(-(((L.X - x) / (s * .5)) ** 2 + ((L.Y - y + s * .35) / (s * .42)) ** 2)) * .42 * e * alpha * heart, AMBER))
-        order = sorted(range(n), key=lambda i: -abs(i - (n - 1) / 2))
-        for i in order:
-            k = (i - (n - 1) / 2) / ((n - 1) / 2)
-            lean = k * (math.radians(16) + math.radians(74) * o * sp)
-            a = -math.pi / 2 + lean
-            tip = 1 - .30 * abs(math.sin(lean)) * (1 if sd < 0 else .7)
-            c, q = math.cos(a), math.sin(a) * (1 if sd < 0 else (1 - .55 * o))
-            l2 = s * ln * tip
-            petal(L, x + c * l2 * .5, y + q * l2 * .5 + (2 if sd > 0 else 0) * s / 30, l2, math.atan2(q, c), PETAL, PINK, .70 + .3 * (1 - abs(k)), 4, alpha, .5 * e)
+    put(L, 'linxue-lotus', clamp(o), x, y, s / 30, 0, alpha, .70 + .14 * e)
+    L.add(heat(np.exp(-(((L.X - x) / (s * .42)) ** 2 + ((L.Y - y + s * .30) / (s * .34)) ** 2)) * .34 * e * alpha * heart * o, AMBER))
 
 
-def pond(L, r, t, e, alpha, side=None):
+def swell(X, Y, t):
+    """height of the water at (X, Y), for b_koi.py: rings from the middle, and from where the fish leave it"""
+    rho = np.hypot(X, Y)
+    z = .36 * np.sin(X * .11 + Y * .07 + t * 5) + .30 * np.sin(X * -.06 + Y * .13 - t * 6) + .14 * np.sin(X * .23 - Y * .19 + t * 9)
+    for b in (0, .16, .34, .56, .80):
+        q = t - b
+        if q > 0:
+            z = z + 3.0 * np.exp(-((rho - q * 120) / 6) ** 2) * math.exp(-q * 1.7)
+    for _, ph, _, t0 in FISH:
+        q = t - t0
+        if q > 0:
+            z = z + 3.2 * np.exp(-((np.hypot(X - math.cos(ph) * 50, Y - math.sin(ph) * 50) - q * 90) / 4.5) ** 2) * math.exp(-q * 3)
+    return z
+
+
+def pond(L, r, t, e, alpha):
     """water in the grass; rings run out over it"""
     X, Y = L.X, L.Y / FLAT
     rho, th = np.hypot(X, Y), np.arctan2(Y, X) / TAU
-    n = sample('cloud', X / 120 + .1 * math.sin(t), Y / 120 - t * .15, 3)
     lim = r * (1 + .08 * (sample('cloud', th * 2, np.float32(t * .3), 5) - .5))
     m = np.clip((lim - rho) / 3, 0, 1) * alpha
-    c = sample('ridge', X / 90 + t * .10, Y / 90 - t * .22 + n * .2, 4)
-    L.cover(m * .92, INK * .6 + hexc('07505c') * (.22 + .5 * n)[..., None] + JADE * (.08 * c)[..., None])
+    c = sample('ridge', X / 90 + t * .10, Y / 90 - t * .22, 4)
+    render(L, 'linxue-water', t, .97, .8 + .25 * e, mask=m, scale=max(.05, min(1, r / POND)) if r < 60 else 1)
     w = 0
     for b in (0, .16, .34, .56):
         z = t - b
         if z > 0:
             w = w + np.exp(-((rho - z * 120) / 2.6) ** 2) * math.exp(-z * 2.4)
-    L.add(heat((c ** 3 * .8 + w * .9) * m * e + np.exp(-((rho - lim + 1.5) / 2.0) ** 2) * alpha * e * (.5 + .6 * c), LIGHT))
+    L.add(heat((c ** 3 * .30 + w * .45) * m * e + np.exp(-((rho - lim + 1.5) / 2.0) ** 2) * alpha * e * (.5 + .6 * c), LIGHT))
 
 
 def splash(L, x, y, u, s, seed, e=1.0):
@@ -157,6 +101,33 @@ def orbit(t, ph, dirn, t0):
 
 
 FISH = (('red', .15, 1, .0), ('gold', .15 + math.pi, 1, .05))
+HOME = .92                                                                    # both are in the flower
+
+
+def swim(t, ph, dirn, t0):
+    """for b_koi.py: the fish at time t -> (spine from the nose, depth toward us as third column; half its width; which way its back looks) or None"""
+    u = (t - t0) / .74
+    if t <= t0 or u > 1.10:
+        return None
+    k = np.arange(19)
+    q = np.array([(x, y, z * 50 * (1 - .82 * smooth(prog(clamp((t - .0078 * i - t0) / .74), .70, 1)))) for i in k for x, y, z in [orbit(t - .0078 * i, ph, dirn, t0)]])
+    ln = np.linalg.norm(np.diff(q, axis=0), axis=1).sum()
+    if ln < 5:
+        return None
+    q[:, 1] += 2.2 * np.sin(k * .5 - t * 20) * k / 18
+    q = q + np.linspace(0, .5, 19)[:, None] * np.array([1, 0, 0]) * 1e-2      # never two points in one place
+    d = np.r_[True, np.linalg.norm(np.diff(q, axis=0), axis=1) > .05]
+    return q[d], 9.4 * min(1, ln / 62) ** .8 * (1 - .45 * smooth(prog(u, .84, 1.08))), (0, -.70, .85)
+
+
+def jumping(t):
+    k = np.linspace(0, .125, 17)
+    q = np.array([(*leap(t - z), 10) for z in k])
+    return q, 7.0, (0, -.75, .80)
+
+
+def leap(t):
+    return -40 + 80 * t / .46, -84 * math.sin(math.pi * clamp(t / .46)) + 2 + 60 * (max(0, -t) + max(0, t - .46))
 
 
 def school(ts, px=1.5):
@@ -164,9 +135,9 @@ def school(ts, px=1.5):
     r = random.Random(4)
     mot = [(r.uniform(-52, 52), r.uniform(-40, 6), r.uniform(50, 130), r.uniform(.05, .8), r.uniform(.3, .5), r.uniform(.8, 1.7)) for _ in range(80)]
     fall = [(r.uniform(-34, 34), r.uniform(-1, 1), r.uniform(26, 52), r.uniform(0, TAU), r.uniform(2, 5), r.uniform(8, 13)) for _ in range(16)]
-    pads = [(-44, 5, 17, .6), (36, 12, 19, 2.6), (-14, 17, 13, 4.0), (55, -4, 12, 1.4), (-60, -7, 10, 5.2), (16, -17, 13, 3.3)]
+    pads = [(-44, 5, 17), (36, 12, 19), (-14, 17, 13), (55, -4, 12), (-60, -7, 10), (16, -17, 13)]
     for t in ts:
-        B, L = HD(230, 250, 115, 205, px), HD(230, 250, 115, 205, px)
+        B, L = HD(*BOX['school'], px), HD(*BOX['school'], px)
         up = out3(clamp(t / .22))
         gone = smooth(prog(t, .92, 1.18))
         out = 1 - gone
@@ -174,25 +145,19 @@ def school(ts, px=1.5):
         end = math.exp(-((t - .80) / .07) ** 2)
         B.add((np.exp(-((B.X / 52) ** 2 + ((B.Y + 40) / 62) ** 2)) * (.12 * up * out + .30 * hit + .30 * end))[..., None] * JADE)
         pond(B, 74 * up * (1 - .35 * gone), t, 1.1 + .8 * hit, out)
-        for i, (x, y, s, a) in enumerate(pads):
+        for i, (x, y, s) in enumerate(pads):
             k = smooth(clamp((t - .05 - i * .03) / .2))
-            pad(B, x, y + math.sin(t * 5 + i) * .5, s * k, a + t * .3, 1, out)
+            pad(B, x, y + math.sin(t * 5 + i) * .5, s * k, i, out)
         for i, (x, y, s) in enumerate(((-46, 3, 20), (38, 9, 23), (17, -19, 15))):
             o = smooth(clamp((t - .12 - i * .06) / .35))
-            lotus(B, x, y, s * (.3 + .7 * o), .25 + .75 * o, .9, out * min(1, o * 4), .8, i)
+            lotus(B, x, y, s * (.4 + .6 * o), .15 + .85 * o, .9, out * min(1, o * 4), .8)
         col = np.exp(-(np.abs(B.X) / 30) ** 2.4) * sstep(8, -14, B.Y) * np.clip((B.Y + 150) / 120, 0, 1)
         n = sample('ridge', B.X / 70, B.Y / 200 + t * 1.2, 5)
         B.add(heat(col * (.05 + .55 * n ** 2) * up * out, LIGHT))
-        for kind, ph, dr, t0 in FISH:
+        for _, ph, dr, t0 in FISH:
             u = (t - t0) / .74
             if t <= t0 or u > 1.12:
                 continue
-            q = [orbit(t - .010 * k, ph, dr, t0) for k in range(17)]
-            pts = np.array([(x + 1.6 * math.sin(k * .55 - t * 20) * k / 16, y) for k, (x, y, _) in enumerate(q)])
-            fr = np.array([sstep(-.10, .10, np.float32(d)) for *_, d in q], np.float32)
-            out_w = np.array([1.0 if y < math.copysign(0, 1) + 3 else 0 for _, y in pts], np.float32)
-            sz = 7.6 * (1 - .55 * smooth(prog(u, .82, 1.05)))
-            al = 1 - smooth(prog(u, .96, 1.10))
             trail = np.array([orbit(t - .012 * k, ph, dr, t0)[:2] for k in range(10, 40)])   # the water they carry with them
             tf = np.array([orbit(t - .012 * k, ph, dr, t0)[2] for k in range(10, 40)])
             for A, s in ((B, -1), (L, 1)):
@@ -200,14 +165,17 @@ def school(ts, px=1.5):
                 if on.sum() > 3:
                     w = 5.5 * np.linspace(1, .1, 30) * on
                     silk(A, trail, w, t, WATER, 3, .12, 1.0, 1.0)
-                koi(A, pts, sz, kind, t, 1 if kind == 'red' else 2, al, (fr if s > 0 else 1 - fr) * out_w)
             x0, y0, d0 = orbit(t0, ph, dr, t0)
             splash(L if d0 > 0 else B, x0, y0 + 8, (t - t0) / .42, 34, 5 + int(ph))
+        if t < HOME:
+            wet = np.clip((np.sqrt(np.clip(1 - (L.X / 78) ** 2, 0, 1)) * 78 * FLAT + 1 - L.Y) * L.k * .5 + .5, 0, 1)      # nothing of them shows outside the pond
+            render(B, 'linxue-koi-far', t, gain=.84)
+            render(L, 'linxue-koi-near', t, gain=.84, mask=wet)
         o = smooth(clamp((t - .30) / .42))                                     # the flower that waits over them
         fl = 1 - smooth(prog(t, .86, 1.10))
         y = -136 - 3 * math.sin(t * 4)
         if o > 0:
-            lotus(B, 0, y + 12, 30 * (.3 + .7 * o), .2 + .8 * o, 1.0 + 1.2 * end, min(1, o * 3) * fl, 1 + end, 7)
+            lotus(B, 0, y + 14, 33 * (.4 + .6 * o), .1 + .9 * o, 1.0 + 1.6 * end, min(1, o * 3) * fl, 1 + end)
         rays(L, 0, y, 92, 1.0 * end, t, LIGHT, 3, inner=.2)
         flare(L, 0, y, 110, 1.4 * end + .3 * o * fl, AMBER, (0, math.pi / 2))
         flare(L, 0, -44, 90, 1.0 * hit, LIGHT, (0, math.pi / 2))
@@ -215,7 +183,7 @@ def school(ts, px=1.5):
             z = t - .74
             if z > 0:
                 k = z / .42
-                petal(L, x * (.4 + .8 * out3(clamp(k))) + 5 * math.sin(ph + t * 7), y + v * 2.2 * z + 30 * z * z, ln, ph + s * z * 2, PETAL, PINK, math.cos(ph + t * 9), 0, clamp(k * 6) * (1 - smooth(prog(k, .6, 1))), .8)
+                put(L, 'linxue-petal', (ph / TAU + t * 1.6) % 1, x * (.4 + .8 * out3(clamp(k))) + 5 * math.sin(ph + t * 7), y + v * 2.2 * z + 30 * z * z, ln / 20, ph + s * z * 2, clamp(k * 6) * (1 - smooth(prog(k, .6, 1))))
         for x, y0, v, b, lf, s in mot:
             z = (t - b) / lf
             if 0 < z < 1:
@@ -227,19 +195,17 @@ def ripple(ts, px=1.5):
     """origin = the feet of somebody beside, t = 0 as they are healed: one small fish jumps over the shoulder"""
     r = random.Random(6)
     mot = [(r.uniform(-28, 28), r.uniform(-30, 4), r.uniform(40, 90), r.uniform(.02, .4), r.uniform(.25, .4), r.uniform(.7, 1.4)) for _ in range(34)]
-    jump = lambda t: (-40 + 80 * t / .46, -84 * math.sin(math.pi * clamp(t / .46)) + 2)
     for t in ts:
-        B, L = HD(140, 170, 70, 136, px), HD(140, 170, 70, 136, px)
+        B, L = HD(*BOX['ripple'], px), HD(*BOX['ripple'], px)
         up, out = out3(clamp(t / .16)), 1 - smooth(prog(t, .50, .74))
         hit = math.exp(-(t / .06) ** 2)
         pond(B, 44 * up, t, 1.0 + .8 * hit, out)
-        pad(B, -26, 5, 9 * up, .8 + t * .3, 1, out)
-        pad(B, 24, -7, 7 * up, 3.4, 1, out)
-        lotus(B, 27, 6, 13 * up, smooth(clamp(t / .3)), .9, out, .8, 2)
+        pad(B, -26, 5, 9 * up, 0, out)
+        pad(B, 24, -7, 7 * up, 1, out)
+        lotus(B, 27, 6, 14 * up, smooth(clamp(t / .3)), .9, out, .8)
         B.add(heat(np.exp(-(np.abs(B.X) / 20) ** 2.4) * sstep(6, -12, B.Y) * np.clip((B.Y + 110) / 90, 0, 1) * (.04 + .5 * sample('ridge', B.X / 60, B.Y / 160 + t * 1.3, 5) ** 2) * out, LIGHT))
         if t < .56:
-            pts = np.array([jump(t - .0095 * k) for k in range(13)])
-            koi(L, pts, 5.6, 'gold', t, 3, 1, (pts[:, 1] < 1).astype(np.float32) * (np.array([t - .0095 * k for k in range(13)]) < .46))
+            render(L, 'linxue-leap', t, gain=.84, mask=np.clip((2 - L.Y) * L.k * .5 + .5, 0, 1))
         splash(L, -40, 2, t / .36, 22, 3)
         splash(L, 40, 2, (t - .44) / .30, 20, 4)
         for x, y0, v, b, lf, s in mot:
@@ -266,7 +232,7 @@ def lamp(ts, px=1.5):
             top = clamp(t / .28)
             pts = np.stack([X0 - 1 + np.cos(a) * (13 - 5 * v), -2 - v * 72 * top + np.sin(a) * 4], 1)
             silk(L, pts, 3.4 * np.sin(np.pi * v) * u * out * (.45 + .55 * (np.sin(a) > 0)), t, WATER, 5 + k, .05, 1, 1.0)
-        lotus(L, X0, Y0 + 9, 22 * (.3 + .7 * u), .1 + .9 * u, .9 + 1.0 * go, min(1, u * 3) * out, 1.0, 5)
+        lotus(L, X0, Y0 + 9, 24 * (.4 + .6 * u), .05 + .95 * u, .9 + 1.6 * go, min(1, u * 3) * out, 1.0)
         flare(L, X0, Y0, 84, .4 * u * out + 1.2 * go, AMBER, (0, math.pi / 2))
         z = clamp((t - .36) / .28)
         if z > 0:

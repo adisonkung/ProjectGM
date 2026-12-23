@@ -15,7 +15,8 @@ import time
 import numpy as np
 
 CACHE = os.environ.get('HD_CACHE', os.path.join(tempfile.gettempdir(), 'eldervane-hd'))
-MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b_thorn', 'b_ice', 'b_flora', 'b_glass', 'b_hearth', 'b_gore', 'b_curse', 'b_guard', 'b_city', 'b_swarm', 'b_silk')
+MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b_thorn', 'b_ice', 'b_flora', 'b_glass', 'b_hearth', 'b_gore', 'b_curse', 'b_guard', 'b_city', 'b_swarm', 'b_silk',
+           'b_kunai', 'b_greatsword', 'b_drum', 'b_koi', 'b_frost', 'b_peaks', 'b_phoenix', 'b_rift')
 _LOAD = {}
 
 
@@ -51,6 +52,21 @@ def lay(L, name, t, alpha=1.0, gain=1.0, dx=0.0, dy=0.0, mask=None, scale=1.0, d
     L.light *= 1 - a
     L.c = L.c * (1 - a) + c * q * gain
     L.a = L.a * (1 - a[..., 0]) + a[..., 0]
+
+
+def burnt(L, name, t, n, gone, stops, alpha=1.0, gain=1.0, dy=0.0, mask=None, rim=1.5):
+    """a render that burns away: n = noise 0..1 in the order it goes, gone 0..1; what is just going glows"""
+    from kit import heat, sstep
+    m = np.ones_like(L.X) if mask is None else mask
+    if gone <= 0:
+        return lay(L, name, t, alpha, gain, dy=dy, mask=m)
+    if gone >= .99:
+        return
+    k = gone * 1.35 - .05
+    T = type(L)(L.w, L.h, L.ox, L.oy, L.px)
+    lay(T, name, t, dy=dy, mask=m * np.exp(-((n - k) / .05) ** 2) * (gone < .97))
+    lay(L, name, t, alpha, gain, dy=dy, mask=m * sstep(k - .08, k + .07, n))
+    L.add(heat(np.clip(T.a, 0, 1) * rim * alpha, stops))
 
 
 def shine(L, name, t, gain=1.0, mask=None):

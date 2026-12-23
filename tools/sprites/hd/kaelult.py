@@ -7,14 +7,17 @@ import random
 import numpy as np
 
 import kit
+from blend import lay as render
 from kael import BLOOD, BURN, COAL, EMBER
-from kit import (TAU, Debris, Fluid, Sim, Spray, arc, clamp, cracks, curve, fire, flare, heat, hexc, out3, prog, rays, sample, shock, smoke, smooth,
+from kit import (TAU, Debris, Fluid, Sim, Spray, arc, clamp, cracks, curve, fire, flare, heat, out3, prog, rays, sample, shock, smoke, smooth,
                  sparks, sstep)
 
 F = 1 / 30
 SPEED, START = 960.0, 40.0                                                   # px / s of the wave, where its crossing begins (damage in cell k at (k - .5) / 12 s)
 END = .355
 CUT = .54                                                                    # from CHARGE_START to the first cut
+REACH = 372                                                                   # how far the ground opens
+RING, RIFT, BLADES = (190, 220, 95, 180), (430, 112, 20, 70), (230, 250, 130, 125)   # frames of the pictures in b_rift.py
 HAND, TIP = np.array([-3., -72.]), np.array([-17., -104.])                   # the raised sword
 
 
@@ -52,6 +55,8 @@ def oath(ts, px=1.5):
         B.add((np.exp(-((B.X / 84) ** 2 + ((B.Y + 100) / 120) ** 2)) * (.16 * k + .14 * peak) * out)[..., None] * EMBER)
         cracks(B, 0, 2, 92, .2 + .8 * k, (.5 + .7 * k) * out, BURN, 6, 11, dark=out)
         rays(B, TIP[0], TIP[1] - 20, 180, (.20 * k + .65 * peak) * out, t, BURN, 5, inner=.22)
+        if t < CUT + .15:
+            render(B, 'kael-ring-far', t)
         smoke(B, fl, COAL, BLOOD * .55, .80 * (.3 + .7 * out))
         fire(B, fl, BURN, 1.05 * (.25 + .75 * out), t, 1.55, body=COAL)
         top = HAND + d * (44 + 118 * k)                                        # the blade inside the fire
@@ -66,7 +71,8 @@ def oath(ts, px=1.5):
         for A, g in ((B, 1.0), (L, .55)):
             A.add(heat((np.exp(-(q * 1.0) ** 2.2) * (.30 + 1.9 * n ** 1.4) + np.exp(-(np.abs(v) / (2.4 * np.clip(1.1 - u, 0, 1) + .3)) ** 1.6) * 1.6 + np.exp(-(q / 2.4) ** 2) * .30) * on * k * out * g, BURN))
         flare(L, *(HAND + d * 34), 120, (.3 * k + 1.5 * peak) * out, BURN, (0, math.pi / 2))
-        q = np.hypot(L.X, L.Y / .34)
+        if t < CUT + .15:
+            render(L, 'kael-ring-near', t)
         z = clamp((t - .33) / .3)
         if 0 < z < 1:
             shock(L, 0, 0, 20 + 100 * out3(z), 16 * (1 - z) + 2, 1.5 * (1 - z) ** 1.4, t, BURN, .34, 3)
@@ -129,29 +135,6 @@ def arms(x, s, t):
     return out
 
 
-def furrow(L, x1, t, e, seed=4):
-    """the ground opens as far as x1: a jagged trench, lips of thrown-up earth, fire inside"""
-    r = random.Random(seed)
-    xs = np.linspace(24, 372, 48)
-    mid = np.array([r.uniform(-2.6, 2.6) for _ in xs])
-    up, lo = np.array([r.uniform(.6, 1.25) for _ in xs]), np.array([r.uniform(.6, 1.25) for _ in xs])
-    g = np.clip((x1 - xs) / 46, 0, 1) ** .7 * np.clip((xs - 20) / 40, .25, 1) * np.clip((380 - xs) / 70, 0, 1)
-    n = int((g > .02).sum())
-    if n < 3:
-        return
-    xs, mid, up, lo, g = (q[:n] for q in (xs, mid, up, lo, g))
-    W = 7.5
-    top, bot = np.stack([xs, 3 + mid - W * up * g], 1), np.stack([xs, 3 + mid + W * .95 * lo * g], 1)
-    lip = L.poly(np.vstack([top - np.stack([0 * g, 3.4 * g], 1), (bot + np.stack([0 * g, 3.0 * g], 1))[::-1]]))
-    hole = L.poly(np.vstack([top, bot[::-1]]))
-    n = sample('fine', L.X / 60, L.Y / 30, 5)
-    L.cover(lip * .85 * min(1, e * 1.4), hexc('4a2c1c') * (.35 + .8 * n)[..., None])
-    L.cover(hole * min(1, e * 1.6), COAL * .35)
-    fl = sample('ridge', L.X / 90 - t * .5, L.Y / 34 + t * .2, 6)
-    ed = np.clip(L.blur(hole, 1.5) - hole * .55, 0, 1)
-    L.add(heat((hole * (.14 + 1.5 * fl ** 2.0) + ed * .55 + L.blur(hole, 7) * .22) * e, BURN))
-
-
 def cross(ts, px=1.25):
     """origin = his feet, t = 0 when he lets it go (1.40)"""
     w, h, ox, oy = 520, 300, 66, 236
@@ -178,15 +161,20 @@ def cross(ts, px=1.25):
         x = START + SPEED * min(t, END)
         fly = 1 - smooth(prog(t, END - .03, END + .06))
         cool = 1 - smooth(prog(t, .50, 1.0))
-        furrow(B, x + 30, t, 1.1 * cool)
+        render(B, 'kael-furrow', t, 1, 1 + .5 * math.exp(-t * 5))
+        B.add(heat(np.exp(-((B.Y - 3) / 16) ** 2) * sstep(10, 60, B.X) * sstep(min(REACH, x + 40), min(REACH, x + 40) - 60, B.X) * .30 * cool * (.4 + sample('ridge', B.X / 90 - t * .5, B.Y / 34 + t * .2, 6)), BURN))
         smoke(L, fl, COAL, BLOOD * .5, .72)
         fire(L, fl, BURN, .95, t, 1.55, body=COAL)
         B.add(heat(np.exp(-(((B.X - x) / 90) ** 2 + ((B.Y - 4) / 12) ** 2)) * .8 * fly, BURN))
         if fly > .02:
             s = .55 + .45 * out3(clamp(t / .09)) + .25 * (1 - fly)
             L.add((np.exp(-(((L.X - x + 26) / 74) ** 2 + ((L.Y + 90) / 96) ** 2)) * .34 * fly)[..., None] * EMBER)
-            for i, p in enumerate(arms(x, s, t)):
-                crescent(L, p, 25, 1.2 * fly, t, 3 + 5 * i)
+            A = arms(x, s, t)
+            for i, p in enumerate(A):
+                crescent(L, p, 25, .95 * fly, t, 3 + 5 * i)
+            render(L, 'kael-cuts', (t * 5.2) % 2.2, fly, 1.1, dx=x, dy=-92, scale=s)
+            for i, p in enumerate(A):                                         # flame licks over the glass
+                crescent(L, p, 16, .42 * fly, t * 1.4 + .3, 5 + 5 * i)
             flare(L, x + 16, -92, 130, 1.25 * fly, BURN, (0, math.pi / 2))
         e = math.exp(-((t - END - .01) / .05) ** 2)
         rays(L, x + 10, -70, 170, 1.2 * e, t, BURN, 5, inner=.15)

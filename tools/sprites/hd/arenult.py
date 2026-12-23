@@ -3,98 +3,41 @@ Five cuts from five sides stay in the air as the edges of a star; with the last 
 import math
 import random
 
-import cv2
 import numpy as np
 
 import kit
 from aren1 import GOLD, INK, PALE, SOUL
-from kit import (TAU, Debris, Spray, bevel, blade, clamp, cracks, flare, heat, hexc, out3, prog, rays, relit, sample, shape, shock,
-                 smooth, sparks, sstep)
+from blend import burnt
+from kit import TAU, Debris, Spray, blade, clamp, cracks, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep
 from sketch import pane
 
 F = 1 / 30
-HILT, LONG = 128, 640                                                        # sprite px: guard line, whole length
-BRASS, STEEL = hexc('d79a35') * .9, hexc('ffd98c') * 1.15
+BRASS = hexc('d79a35') * .9
+BOX = {'oath': (280, 330, 140, 276), 'judgement': (340, 370, 170, 304)}
+LAST = {'oath': .76, 'judgement': .84}                                        # the sword is gone by then
+HILT = .80                                                                    # where its guard sits on its length
 
 
 class HD(kit.HD):
     burn = (.14, .13, .06)
 
 
-_S = None
+def stood(which, t):
+    """the sword at time t, for b_greatsword.py: (its point on the canvas, size, turn, light, how far up the letters burn, blow)"""
+    if which == 'oath':
+        fall = clamp(t / LAND) ** 2.2
+        return 14 - 210 * (1 - fall), .40, .20 + .95 * (1 - fall) - .30 * smooth(prog(t, LAND, .76)), smooth(prog(t, .22, .38)), 1.2 * prog(t, .20, .36), math.exp(-((t - LAND) / .045) ** 2) if t > LAND - .02 else 0
+    return 16 - 90 * (1 - clamp((t + .022) / .03)), .44, -.26 + .34 * out3(clamp(t / .8)), 1.0, 1.2, math.exp(-(t / .06) ** 2)
 
 
-def sword():
-    """normals, silhouette, (brass, engraving, edge) of the greatsword, pommel at the top: 200 x 640"""
-    global _S
-    if _S is None:
-        W, H, c = 200, LONG, 100
-        bl = [(c - 34, HILT), (c - 29, 300), (c - 27, 500), (c - 17, 572), (c, 636), (c + 17, 572), (c + 27, 500), (c + 29, 300), (c + 34, HILT)]
-        ric = [(c - 46, HILT + 4), (c - 34, HILT + 46), (c - 12, HILT + 70), (c, HILT + 104), (c + 12, HILT + 70), (c + 34, HILT + 46), (c + 46, HILT + 4)]
-        wing = [(c, HILT - 14), (c + 34, HILT - 20), (c + 66, HILT - 30), (c + 96, HILT - 54), (c + 88, HILT - 22), (c + 96, HILT - 8), (c + 72, HILT + 2), (c + 74, HILT + 16), (c + 44, HILT + 10), (c, HILT + 22)]
-        guard = wing + [(2 * c - x, y) for x, y in wing[::-1]]
-        q = np.linspace(0, TAU, 48)
-        disc = lambda y, r: np.stack([c + np.cos(q) * r, y + np.sin(q) * r], 1)
-        star = [(c + math.cos(a) * r, HILT - 2 + math.sin(a) * r) for i in range(32) for a, r in [(TAU * i / 32, 34 if i % 2 else 25)]]
-        grip = [(c - 9, 34), (c - 10, 70), (c - 9, HILT - 18), (c + 9, HILT - 18), (c + 10, 70), (c + 9, 34)]
-        steel = shape((W, H), [bl])
-        brass = shape((W, H), [ric, guard, star, grip, disc(22, 17)])
-        A = np.maximum(steel, brass)
-        y, x = np.mgrid[0:H, 0:W].astype(np.float32)
-        v = np.abs(x - c)
-        fuller = np.exp(-(v / 9) ** 4) * sstep(HILT + 96, HILT + 110, y) * sstep(540, 500, y)
-        rune = np.zeros((H, W), np.uint8)                                     # a line of angular letters down the fuller
-        r = random.Random(3)
-        for i in range(11):
-            y0 = HILT + 118 + i * 32
-            p = [(c + r.choice((-6, 0, 6)), y0 + k * 6) for k in range(3)]
-            for a, b in zip(p, p[1:]):
-                cv2.line(rune, a, b, 255, 2, cv2.LINE_AA)
-            if r.random() < .6:
-                cv2.line(rune, (c - 6, y0 + 6), (c + 6, y0 + r.choice((2, 6, 10))), 255, 2, cv2.LINE_AA)
-        rune = rune.astype(np.float32) / 255
-        ring = lambda r0, w: np.exp(-((np.hypot(x - c, y - HILT + 2) - r0) / w) ** 2)
-        wrap = .5 + .5 * np.sin((y + (x - c) * .8) * .75)
-        g = bevel(steel, 27, .5, bump=-fuller * 5)
-        b = bevel(brass, 9, .9, bump=ring(17, 2.2) * 3 + ring(9, 3) * 4 + wrap * 2.2 * (y < HILT - 20) * (y > 36))
-        on = (brass > .5)[..., None]
-        N = np.where(on, b, g)
-        d = cv2.distanceTransform((steel > .5).astype(np.uint8), cv2.DIST_L2, 5)
-        edge = np.exp(-((d - 2) / 2.6) ** 2) * (1 - brass) * steel
-        eng = rune * (1 - brass) + ring(17, 2.0) * .9 + np.exp(-(np.hypot(x - c, y - HILT + 2) / 7) ** 2) * 1.6 + np.exp(-(np.hypot(x - c, y - 22) / 7) ** 2)
-        _S = N.astype(np.float32), A, np.dstack([brass, np.clip(eng, 0, 2), edge]).astype(np.float32)
-    return _S
-
-
-def greatsword(L, x, tip, scale, e, runes, alpha=1.0, gone=0.0, angle=0.0, floor=None, key=(0, 0)):
-    """point down with its tip at (x, tip); runes = how far up the letters are lit 0..1; it breaks into light from the tip up with `gone`"""
-    N, A, M = sword()
-    ln = LONG * scale
-
-    def shade(n, X, Y, m):
-        up = n[..., 2]
-        side = n[..., 0]
-        hor = sstep(-.10, .28, up + side * .35) * .8 + sstep(.45, .9, up) * 1.2 + .16
-        dx, dy = key[0] - X, key[1] - Y
-        d = np.sqrt(dx * dx + dy * dy + 500)
-        lam = np.clip((side * dx - up * dy) / d + .15, 0, 1) / (1 + (d / 90) ** 2)
-        w = .75 + .5 * sample('fine', X / 60, Y / 60, 4)
-        base = STEEL * (1 - m[..., :1]) + BRASS * m[..., :1]
-        c = base * (hor * w)[..., None] * 1.1 + GOLD * (lam ** 2 * 2.2)[..., None] + PALE * (np.clip(-side * .8 + up * .4, 0, 1) ** 14 * 1.4)[..., None]
-        h = (tip - Y) / ln
-        lit = sstep(runes + .03, runes - .10, h) if runes > 0 else 0 * h
-        front = np.exp(-((h - runes) / .05) ** 2) * (0 < runes < 1.05)
-        return c.astype(np.float32), heat((m[..., 1] * lit * 1.7 + m[..., 2] * (.25 + .9 * lit) + front * .7) * e, SOUL)
-
-    def mask(X, Y):
-        k = np.ones_like(X)
-        if floor is not None:
-            k = np.clip((floor - Y) * L.k * .5 + .5, 0, 1)
-        if gone > 0:
-            h = np.clip((tip - Y) / ln, 0, 1)
-            k = k * sstep(gone * 1.35 - .13, gone * 1.35 + .02, sample('fine', X / 90, Y / 120, 5) * .55 + h * .45)
-        return k
-    relit(L, N, A, x + math.sin(angle) * ln / 2 * 0, tip - ln / 2, scale, angle, shade, alpha, mask=mask, extra=M)
+def greatsword(L, which, t, alpha=1.0, gone=0.0, floor=None):
+    """it breaks into light from the point up with `gone`"""
+    tip, k, *_ = stood(which, t)
+    m = np.ones_like(L.X)
+    if floor is not None:
+        m = np.clip((floor - L.Y) * L.k * .5 + .5, 0, 1)
+    n = sample('fine', L.X / 90, L.Y / 120, 5) * .55 + np.clip((tip - L.Y) / (640 * k), 0, 1) * .45
+    burnt(L, 'aren-fall' if which == 'oath' else 'aren-judge', t, n, gone, SOUL, alpha, .70, mask=m)
 
 
 def star5(L, x, y, r, u, e, t, flat=.34, turn=-math.pi / 2):
@@ -124,7 +67,7 @@ def oath(ts, px=1.5):
     r = random.Random(4)
     mot = [(r.uniform(-60, 60), r.uniform(-30, 6), r.uniform(70, 190), r.uniform(.24, .62), r.uniform(.2, .36), r.uniform(.8, 1.7)) for _ in range(80)]
     for t in ts:
-        B, L = HD(280, 330, 140, 276, px), HD(280, 330, 140, 276, px)
+        B, L = HD(*BOX['oath'], px), HD(*BOX['oath'], px)
         q = t - LAND
         hit = math.exp(-(q / .045) ** 2) if q > -.02 else 0
         glow = smooth(prog(t, .22, .38))
@@ -139,7 +82,7 @@ def oath(ts, px=1.5):
             z = clamp(q / .34)
             cracks(B, 0, 2, 62, out3(clamp(q / .12)), .9 * out, SOUL, 4, 9, dark=out)
             shock(B, 0, 0, 14 + 100 * out3(z), 16 * (1 - z) + 2, 1.5 * (1 - z) ** 1.4, t, SOUL, .34, 3)
-        greatsword(B, 0, tip, .40, .6 + 1.3 * glow, 1.2 * prog(t, .20, .36), min(1, t / .06), gone, floor=2 if q > 0 else None, key=(0, -40))
+        greatsword(B, 'oath', t, min(1, t / .06), gone, 2 if q > 0 else None)
         if fall < 1:                                                          # the air it falls through; the blade comes out of light, not out of the edge of the frame
             top = sstep(-272, -205, B.Y)[..., None]
             B.light, B.c, B.a = B.light * top, B.c * top, B.a * top[..., 0]
@@ -239,7 +182,7 @@ def judgement(ts, px=1.5):
     r = random.Random(12)
     fl = [(r.uniform(-30, 30), r.uniform(-230, -20), r.uniform(-70, 70), r.uniform(-60, 20), r.uniform(1.8, 4.8), r.uniform(0, TAU), r.uniform(-12, 12), r.uniform(.40, .62), r.uniform(.3, .5)) for _ in range(90)]
     for t in ts:
-        B, L = HD(340, 370, 170, 304, px), HD(340, 370, 170, 304, px)
+        B, L = HD(*BOX['judgement'], px), HD(*BOX['judgement'], px)
         hit = math.exp(-(t / .06) ** 2)
         gone = smooth(prog(t, .40, .82))
         out = 1 - gone
@@ -250,12 +193,12 @@ def judgement(ts, px=1.5):
         cracks(B, 0, 2, 108, out3(clamp(t / .10)), 1.2 * out, SOUL, 9, 12, dark=out)
         star5(B, 0, 0, 104, clamp(t / .10), 1.3 * out, t)
         shock(B, 0, 0, 22 + 132 * out3(z), 22 * (1 - z) + 2, 1.9 * (1 - z) ** 1.4, t, SOUL, .34, 3)
-        greatsword(L, 0, tip, .44, 1.5 + 1.2 * hit, 1.2, 1, gone, floor=5, key=(0, -20))
+        greatsword(L, 'judgement', t, 1, gone, 5)
         n = sample('ridge', L.X / 50, L.Y / 240 - t * 3, 5)
         L.add(heat(np.exp(-(np.abs(L.X) / (22 + 12 * n)) ** 2) * sstep(10, -30, L.Y) * np.clip((L.Y + 300) / 120, 0, 1) * (.2 + 1.5 * n ** 2) * 1.2 * math.exp(-(t / .11) ** 2), SOUL))
         L.add(heat(np.exp(-((L.X / 60) ** 2 + (L.Y / 14) ** 2)) * 3.0 * hit, SOUL))
         flare(L, 0, -48, 190, 1.9 * hit, SOUL, (0, math.pi / 2))
-        flare(L, 0, tip - LONG * .44 + HILT * .44, 90, .8 * out, SOUL, (0, math.pi / 2))
+        flare(L, 0, tip - 640 * .44 * HILT, 90, .8 * out, SOUL, (0, math.pi / 2))
         kit.rocks(L, db.at(t, 0, 0, 8, fade=(.6, .9)), .5, GOLD * 1.5, (0, -6, 30), albedo=(.13, .10, .07))
         sparks(L, sp.at(t, 0, -2), SOUL, 2.2)
         for x, y, vx, vy, s, a, s2, b, lf in fl:                              # it ends as gold leaf in the wind
