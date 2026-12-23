@@ -10,12 +10,14 @@ Each clip shows the current game at the left and the new effect at the right, bo
 | [yuezheng-s1.mp4](yuezheng-s1.mp4) | Yue Zheng S1 | a war drum in a frame of red lacquer and gold with a painted tiger's face, two tiger heads and two mallets that strike it; two silk banners that stay planted while he guards |
 | [linxue-s1.mp4](linxue-s1.mp4) | Lin Xue S1 | a pond with ripples and lily pads, two koi with see-through fins that swim up round the ally, lotus flowers that open petal by petal |
 | [mirelle-ult.mp4](mirelle-ult.mp4) | Mirelle Ultimate | one snowflake of winterglass with branches and veins, over a frozen mirror with a crown of ice. It breaks into plates of ice at the end |
-| [han-ult.mp4](han-ult.mp4) | Han Ultimate | five pillars of granite with old pines on them, gold in their joints, in a sea of clouds before the sun. The ward keeps their outline as light and a ring of small rocks. The taunt marks on the enemies stay |
+| [han-ult.mp4](han-ult.mp4) | Han Ultimate | five pillars of granite with old pines on them, gold in their joints, in a sea of clouds before the sun. While the buff lasts a ring of small rocks stays round his feet. The taunt marks on the enemies stay |
 | [fei-ult.mp4](fei-ult.mp4) | Fei Ultimate | a phoenix, feather by feather, in jade and gold; its five eyed plumes become the five arrows |
 | [kael-ult.mp4](kael-ult.mp4) | Kael Ultimate | his sword as a giant blade of black glass and fire over his head, the floor that stands up in slabs round his feet, the furrow the wave tears open with melt at its bottom, and the two crossed cuts of the same burning glass |
 | [tangxun-ult.mp4](tangxun-ult.mp4) | Tang Xun Ultimate | thirteen jade knives with gold rings: a halo behind him, the crown of the tempest, and at last stuck in the ground round the target |
 
-The eight skills now download 25.1 MB instead of 14.5 MB.
+The eight skills now download 24.7 MB instead of 14.5 MB.
+
+Follow-up the same day, "ฮั่น อัลติ หลังจากเสาหินขึ้น และหายไปเอาเส้นร่างออกด้วยได้ไหม": the golden outline of the mountain no longer stays behind Han after the pillars are gone (`ward()` in `hanult.py`). It is still brushed into the air while he lifts the staff.
 
 Damage, cooldowns, targets, cast times and the times of every hit are unchanged. The old effects stay defined but unbound. No changes outside the art and its bindings.
 

@@ -1,6 +1,6 @@
 """Han Ultimate Unshakable Mountain — as he lifts the staff its outline is brushed into the air in gold; as he plants it the mountain is
 there: five pillars of rock with pines on their ledges, a sea of cloud between them and the sun coming up behind. While he
-stands firm a ring of its teeth and the gold outline stay round him."""
+stands firm a ring of its teeth stays round his feet; the outline goes with the mountain."""
 import math
 import random
 
@@ -77,17 +77,15 @@ def outline():
     return _O
 
 
-def brush(L, u, e, t, k=1.0, ink=0.0):
-    """the outline in gold light, painted from the ground up; u = how much of it, ink = the dark stroke under it that keeps it readable on bright grass"""
+def brush(L, u, e, t):
+    """the outline in gold light, painted from the ground up; u = how much of it"""
     o = outline()
-    mx, my = ((L.X / k + 200) * 2).astype(np.float32), ((L.Y / k + 236) * 2).astype(np.float32)
+    mx, my = ((L.X + 200) * 2).astype(np.float32), ((L.Y + 236) * 2).astype(np.float32)
     a = cv2.remap(o, mx, my, cv2.INTER_LINEAR)
-    h = -L.Y / k / 215
+    h = -L.Y / 215
     n = sample('ridge', L.X / 90, L.Y / 90 + .3, 6)
     on = sstep(u + .02, u - .06, h + .10 * (n - .5))
     head = np.exp(-((h + .10 * (n - .5) - u) / .05) ** 2) * (u < 1.05)
-    if ink:
-        L.cover(np.clip(L.blur(a, 2.2) * 2.4, 0, 1) * on * ink, hexc('6b3a10') * .5)
     L.add(heat(a * (on * (.55 + .7 * n) + head * 2.2) * e, SUN))
 
 
@@ -161,12 +159,10 @@ TEETH = [(TAU * (i + .5) / 9 + _r.uniform(-.1, .1), _r.uniform(22, 34), _r.unifo
 
 
 def ward(ts, px=1.5):
-    """as long as nothing moves him: teeth of the mountain round his feet, cloud between them, its outline breathing behind. Loops"""
+    """as long as nothing moves him: teeth of the mountain round his feet and cloud between them. Loops"""
     for t in ts:
         B, L = HD(*RING, px), HD(*RING, px)
         u = t / LOOP
-        br = .5 + .5 * math.cos(TAU * u)
-        brush(B, 2, .80 + .30 * br, 0, .74, ink=.42)
         for A, front in ((B, False), (L, True)):
             render(A, 'han-teeth', int(front))
             T = HD(A.w, A.h, A.ox, A.oy, A.px)

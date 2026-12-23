@@ -277,7 +277,7 @@ export const SPRITE_ATLAS: Record<string, SpriteFile> = {
   'fx-han-ult-stone-rise.png': { url: 'opt/fx-han-ult-stone-rise.webp', cols: 10, rows: 2 },
   'fx-han-ult-stone-ward.png': { url: 'opt/fx-han-ult-stone-ward.webp', cols: 10, rows: 2 },
   'fx-han-ult-taunt.png': { url: 'opt/fx-han-ult-taunt.webp' },
-  'fx-han-ult-ward-back.png': { url: 'opt/fx-han-ult-ward-back.webp', cols: 13, rows: 3 },
+  'fx-han-ult-ward-back.png': { url: 'opt/fx-han-ult-ward-back.webp', cols: 14, rows: 3 },
   'fx-han-ult-ward-front.png': { url: 'opt/fx-han-ult-ward-front.webp', cols: 14, rows: 3 },
   'fx-jade-quake.png': { url: 'opt/fx-jade-quake.webp' },
   'fx-jadecrest-break.png': { url: 'opt/fx-jadecrest-break.webp' },
