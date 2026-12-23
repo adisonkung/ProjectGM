@@ -54,7 +54,7 @@ describe('Fei — Arrow Shot · Swift Volley · Piercing Shot · Fivefold Spirit
   it('is a 1★ Archer (existing class, class ids) on the starter bench with a sheet', () => {
     expect(HERO_BY_ID['fei']).toEqual(jasmine.objectContaining({ cls: 'archer', star: 1, sprite: 'hero-fei.png' }));
     expect([kit().skill.id, kit().skill2.id, kit().ult.id]).toEqual([CLASS_KITS.archer.skill.id, CLASS_KITS.archer.skill2.id, CLASS_KITS.archer.ult.id]);
-    expect(SHEETS['hero-fei.png'].projectile).toEqual({ attack: 'fe-arrow', skill: 'fe5-s1-swallow', skill2: 'fe4-s2-shot', ult: ['fe-ult-arrow-a', 'fe-ult-arrow-b', 'fe-ult-arrow-c', 'fe-ult-arrow-d', 'fe-ult-arrow-e'] });
+    expect(SHEETS['hero-fei.png'].projectile).toEqual({ attack: 'fe-arrow', skill: 'fe5-s1-swallow', skill2: 'fe4-s2-shot', ult: ['fe8-ult-arrow-a', 'fe8-ult-arrow-b', 'fe8-ult-arrow-c', 'fe8-ult-arrow-d', 'fe8-ult-arrow-e'] });
   });
 
   it('1. Arrow Shot: one arrow per attack, the clip shows one release', () => {

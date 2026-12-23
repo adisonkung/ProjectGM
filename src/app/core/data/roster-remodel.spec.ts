@@ -154,10 +154,11 @@ describe('Yue Zheng (3★ Tank, painted motions)', () => {
     expect(ms('skill', 'DAMAGE')).toEqual([272]);
     expect(ms('skill', 'RECOVERY_START')).toEqual([677]);
     expect(clipClock(a.skill!).total).toBeCloseTo(0.915, 3);
-    expect(fxFor('hero-yuezheng.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['yz-s1-main', 'yz-s1-impact']);
-    // Keep the crest behind the caster at melee range. The leaves follow the shield thrust.
-    expect(FX['yz-s1-main'].layer).toBe('under');
-    expect([FX['yz-s1-main'].dx, FX['yz-s1-impact'].dx]).toEqual([0, 98.75]);
+    // the war drum stands behind him from the cast on; its banners stay for as long as he guards (user 2026-12-23)
+    expect(fxFor('hero-yuezheng.png', 'skill', { on: 'cast' })).toEqual(['yz8-s1-call-back', 'yz8-s1-call-front']);
+    expect(FX['yz8-s1-call-back'].layer).toBe('under');
+    expect(sh.statusFx!['taunt_guard'].loop).toBe('yz8-s1-guard-front');
+    expect(FX['yz8-s1-guard-front'].pair).toBe('yz8-s1-guard-back');
     // S2 Tiger Gate Ram: dash + wave 0.16 s → contact (damage / interrupt / stun / impact) 0.28 s · 0.64 s
     expect(ms('skill2', 'VFX_SPAWN')).toEqual([160]);
     expect(ms('skill2', 'DAMAGE')).toEqual([280]);
@@ -386,13 +387,11 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, painted motions)', () 
     near(ms('ult', 'RECOVERY_START'), [3258]);
     const ult = kitOf('tangxun', 'archer').ult;
     expect(ult.repeat).toEqual(jasmine.objectContaining({ count: 5, weights: [0.1, 0.1, 0.1, 0.15, 0.55] }));
-    expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['tx-ult-charge']);
+    expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['tx8-ult-halo-back', 'tx8-ult-halo-front']);
     expect(fxFor('hero-tangxun.png', 'ult', { on: 'event', event: 'VFX_SPAWN' }))
-      .toEqual(['tx-ult-main', 'tx-ult-blades-rear', 'tx-ult-blades-front']);
-    expect(FX['tx-ult-main'].delayMs).toBe(200);
-    expect(FX['tx-ult-blades-rear'].delayMs ?? 0).toBe(0);
-    for (const i of [0, 1, 2, 3]) expect(fxFor('hero-tangxun.png', 'ult', { on: 'impact', hit: i })).toEqual([`tx-ult-spark${i}`]);
-    expect(fxFor('hero-tangxun.png', 'ult', { on: 'impact', hit: 4 })).toEqual(['tx-ult-impact', 'tx-ult-shock', 'tx-ult-residual']);
+      .toEqual(['tx8-ult-tempest-back', 'tx8-ult-tempest-front']);
+    for (const i of [0, 1, 2, 3]) expect(fxFor('hero-tangxun.png', 'ult', { on: 'impact', hit: i })).toEqual([`tx8-ult-cut${i + 1}`]);
+    expect(fxFor('hero-tangxun.png', 'ult', { on: 'impact', hit: 4 })).toEqual(['tx8-ult-snare-back', 'tx8-ult-snare-front']);
     const imp = clip.impact as { hitStopMs?: number; shakePx?: number; zoomPct?: number }[];
     expect(imp[4].hitStopMs!).toBeGreaterThanOrEqual(100);
   });
@@ -445,14 +444,14 @@ describe('Lin Xue (3★ Healer / Support, painted rework)', () => {
     expect(ev('RECOVERY_START')).toEqual([36]);
     expect(clip.root).toBeUndefined();
     expect(clip.impact).toBeUndefined();
-    expect(fxFor('hero-linxue.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['lx-s1-bloom']);
+    expect(fxFor('hero-linxue.png', 'skill', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['lx8-s1-school-back', 'lx8-s1-school-front']);
     expect(fxFor('hero-linxue.png', 'skill', { on: 'impact', hit: 0 })).toEqual([]);
-    expect(fxFor('hero-linxue.png', 'skill', { on: 'impact', hit: 1 })).toEqual(['lx-s1-splash']);
-    expect(FX['lx-s1-splash'].exceptPrimary).toBeTrue();
-    // nearby copy = 65 % of the primary burst
-    expect(FX['lx-s1-splash'].fitCells! / FX['lx-s1-bloom'].fitCells!).toBeLessThan(0.7);
-    // the burst peaks (strip frame 4 at 60 FPS: spawn T024 → T027) two frames after the primary heal
-    expect(24 + Math.round(3 * FX['lx-s1-bloom'].frameMs / (1000 / 60))).toBe(27);
+    expect(fxFor('hero-linxue.png', 'skill', { on: 'impact', hit: 1 })).toEqual(['lx8-s1-ripple-back', 'lx8-s1-ripple-front']);
+    for (const side of ['back', 'front']) {
+      expect(FX['lx8-s1-ripple-' + side].exceptPrimary).toBeTrue();
+      // the pond of a nearby ally is smaller than the one of the healed ally
+      expect(FX['lx8-s1-ripple-' + side].w).toBeLessThan(FX['lx8-s1-school-' + side].w * .7);
+    }
     const k = kitOf('linxue', 'healer').skill;
     expect(k.repeat!.count).toBe(2);
     expect(k.effects.map(e => e.onHits)).toEqual([[0], [1]]);

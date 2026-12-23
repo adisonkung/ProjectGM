@@ -163,11 +163,11 @@ describe('Aren — Golden Omnislash (teleport strike chain)', () => {
     for (const v of vanish) expect(v.at).toBeDefined();
     const back = ev.filter(x => x.event === 'REAPPEAR_START').length;
     expect(back === vanish.length || back === vanish.length - 1).toBeTrue();
-    const fx = FX['ar-ult-vanish'];
+    const fx = FX['ar8-ult-vanish'];
     expect(fx.event).toBe('VANISH_START');
-    expect(fxAttached('ar-ult-vanish')).toBeFalse();
-    expect(fxFor('hero-aren.png', 'ult', { on: 'event', event: 'VANISH_START' })).toEqual(['ar-ult-vanish']);
-    expect(fxFor('hero-aren.png', 'ult', { on: 'event', event: 'REAPPEAR_START' })).toEqual(['ar-ult-arrive']);
+    expect(fxAttached('ar8-ult-vanish')).toBeFalse();
+    expect(fxFor('hero-aren.png', 'ult', { on: 'event', event: 'VANISH_START' })).toEqual(['ar8-ult-vanish']);
+    expect(fxFor('hero-aren.png', 'ult', { on: 'event', event: 'REAPPEAR_START' })).toEqual(['ar8-ult-arrive']);
   });
 
   it('random over seeds: repeated hits on the same enemy, both sides and every pool clip appear', () => {

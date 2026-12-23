@@ -90,13 +90,13 @@ describe('generic status-owned visual lifecycle', () => {
     const s = scene();
     s.playback.sync([iron, mountain], 0);
     const ids = [...s.shown.keys()];
-    expect([...s.shown.values()].map(f => f.name)).toEqual(['hn-s2-aura', 'hn-ult-aura']);
+    expect([...s.shown.values()].map(f => f.name)).toEqual(['hn-s2-aura', 'hn8-ult-ward-back', 'hn8-ult-ward-front']);
     s.playback.sync([iron, mountain], 5.9);
     s.playback.sync([iron, mountain], 10);
     expect([...s.shown.keys()]).toEqual(ids); // refresh never duplicates or restarts the orbit
-    for (const name of ['hn-s2-aura', 'hn-ult-aura']) expect(fxPoseAt(FX[name], 100, true).visible).toBeTrue();
+    for (const name of ['hn-s2-aura', 'hn8-ult-ward-front']) expect(fxPoseAt(FX[name], 100, true).visible).toBeTrue();
     s.playback.sync([mountain], 11);
-    expect([...s.shown.values()].map(f => f.name)).toEqual(['hn-ult-aura']);
+    expect([...s.shown.values()].map(f => f.name)).toEqual(['hn8-ult-ward-back', 'hn8-ult-ward-front']);
     s.playback.sync([], 12);
     expect(s.shown.size).toBe(0);
   });

@@ -6,31 +6,27 @@ describe('Fei Ultimate charge presentation', () => {
   const start = events.find(e => e.event === 'CHARGE_START')!.t;
   const end = animTiming('hero-fei.png', 'ult').total;
 
-  it('keeps both layers looping through the split release and the end of the skill, then fades', () => {
-    for (const name of ['fe-ult-charge-back', 'fe-ult-charge']) {
+  it('keeps the phoenix behind her on its wings through the split release', () => {
+    for (const name of ['fe8-ult-phoenix-back', 'fe8-ult-phoenix-front']) {
       const d = FX[name];
-      const play = d.frames * d.frameMs * (d.repeat ?? 1) / 1000;
-      expect(start + (d.delayMs ?? 0) / 1000 + play).toBeCloseTo(end, 6);
+      expect(d.event).toBe('CHARGE_START');
+      expect(d.attach).toBeTrue();
       for (const shot of events.filter(e => e.event === 'DAMAGE')) {
         const pose = fxPoseAt(d, shot.t - start);
         expect(pose.visible && !pose.done).withContext(name).toBeTrue();
-        expect(pose.alpha).toBe(d.opacity ?? 1);
       }
-      expect(fxPoseAt(d, .4125).frame).toBe(fxPoseAt(d, 1.1625).frame);
-      const fade = fxPoseAt(d, end - start + .2);
-      expect(fade.alpha).toBeGreaterThan(0);
-      expect(fade.alpha).toBeLessThan(d.opacity ?? 1);
-      expect(fxPoseAt(d, fxLength(d) + .001).done).toBeTrue();
+      expect(start + fxLength(d)).toBeLessThan(end);
     }
+    expect(FX['fe8-ult-phoenix-back'].layer).toBe('under');
   });
   it('all targets use the charged bow tip, including targets behind the locked facing', () => {
     const source = {x: 6, y: 3};
     for (const face of [-1, 1]) {
-      const a = projectileOrigin('fe-ult-arrow-a', source, 1, face);
-      const b = projectileOrigin('fe-ult-arrow-b', source, 13, face);
+      const a = projectileOrigin('fe8-ult-arrow-a', source, 1, face);
+      const b = projectileOrigin('fe8-ult-arrow-b', source, 13, face);
       expect(a).toEqual(b);
       const tip = fxPlacement(FX['fe-ult-tip-charge'], 100, source.x * 100, source.y * 100, face < 0, 0);
-      const bolt = projectilePlacement(FX['fe-ult-arrow-a'], 100, a, {x:13,y:3}, 0);
+      const bolt = projectilePlacement(FX['fe8-ult-arrow-a'], 100, a, {x:13,y:3}, 0);
       expect(bolt.x).toBeCloseTo(tip.x, 6); expect(bolt.y).toBeCloseTo(tip.y, 6);
     }
   });

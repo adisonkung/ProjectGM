@@ -203,7 +203,7 @@ def gather(ts, px=1.5):
             L.add(heat(m * 1.3 + L.blur(m, 2) * .9, COLD))
         rays(L, x, y, 70 + 40 * k, (.40 * k + 1.0 * go) * out, t * .6, COLD, 4, inner=.24)
         sc = .35 + .65 * k
-        render(L, 'mirelle-small', t, out * min(1, k * 8), 1 + 1.6 * go, dx=x, dy=y, scale=sc, mask=sstep(1.1 * k + .04, 1.1 * k - .02, np.hypot(L.X - x, L.Y - y) / (38 * sc)))
+        render(L, 'mirelle-small', t, out * min(1, k * 8), .62 + 1.2 * go, dx=x, dy=y, scale=sc, mask=sstep(1.1 * k + .04, 1.1 * k - .02, np.hypot(L.X - x, L.Y - y) / (38 * sc)))
         flare(L, x, y, 90, (.35 * k + 1.5 * go) * out, COLD, (0, math.pi / 2))
         for a, R2, b, lf, s, dy in mot:
             z = (t - b) / lf

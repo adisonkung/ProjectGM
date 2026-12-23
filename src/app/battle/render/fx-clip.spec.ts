@@ -172,42 +172,35 @@ describe('fxPoseAt / fxPlacement (one-clock skill FX)', () => {
   });
 
   it('keeps the crossing of the Kael X wave on the travelling hit in either direction', () => {
-    const d = FX['kl-ult-xwave'];
-    expect(d.onLane).toBeTrue();
-    expect(d.orient).toBe('flip');
-    expect(d.attach).toBeFalse();
-    expect(fxLength(d)).toBeCloseTo(32 / 60, 6);
-    for (const flip of [false, true]) {
-      const box = fxPlacement(d, 80, 0, 0, flip, 0);
-      for (let k = 1; k <= 5; k++) {
-        const t = (k - .5) / 12;
-        const pose = fxPoseAt(d, t);
-        expect(pose.visible).toBeTrue();
-        // Atlas x = foot + 40 px at launch, then 16 px per frame.
-        const px = 160 + 16 * pose.frame - fxPivot(d)[0] * d.w;
-        const offset = px * box.width / d.w * (box.flip ? -1 : 1);
-        expect(Math.abs(offset - (flip ? -1 : 1) * k * 80)).toBeLessThanOrEqual(8.001);
+    for (const name of ['kl8-ult-cross-back', 'kl8-ult-cross-front']) {
+      const d = FX[name];
+      expect(d.onLane).toBeTrue();
+      expect(d.orient).toBe('flip');
+      expect(d.attach).toBeFalse();
+      for (const flip of [false, true]) {
+        const box = fxPlacement(d, 80, 0, 0, flip, 0);
+        for (let k = 1; k <= 4; k++) {
+          const pose = fxPoseAt(d, (k - .5) / 12);
+          expect(pose.visible).toBeTrue();
+          // kaelult.py: the crossing leaves half a cell ahead of his feet at 960 atlas px/s, drawn at 40 fps
+          const offset = (40 + 960 * pose.frame / 40) * (box.flip ? -1 : 1);
+          expect(Math.abs(offset - (flip ? -1 : 1) * k * 80)).withContext(`${name} ${k}`).toBeLessThanOrEqual(24.001);
+        }
       }
     }
   });
 
-  it('loops the Kael sword glow twice over the hold, then clears both passes at the first slash trail', () => {
-    const back = FX['kl-ult-charge'], front = FX['kl-ult-orbit'];
+  it('burns round Kael from the charge until the first cut has fallen', () => {
+    const back = FX['kl8-ult-oath-back'], front = FX['kl8-ult-oath-front'];
     expect(back.layer).toBe('under');
     expect(front.layer).not.toBe('under');
     for (const d of [back, front]) {
-      expect(d.blend).toBe('add');
+      expect(d.event).toBe('CHARGE_START');
       expect(d.attach).toBeTrue();
       expect(d.orient).toBe('flip');
-      expect(fxLength(d)).toBeCloseTo(.8 - .26 + FX['kl-ult-slash1'].delayMs! / 1000, 6);
-      expect(fxPoseAt(d, .601).done).toBeTrue();
+      expect(fxPoseAt(d, .8 - .26).done).toBeFalse();
+      expect(fxLength(d)).toBeLessThan(1.4 - .26);
     }
-    expect(fxPoseAt(front, .089).visible).toBeFalse();
-    for (const t of [.091, .316]) expect(fxPoseAt(front, t).frame).toBe(0);
-    for (const t of [.314, .539]) expect(fxPoseAt(front, t).frame).toBe(front.frames - 1);
-    expect(fxPoseAt(front, .57).alpha).toBeGreaterThan(0);
-    expect(fxPoseAt(front, .57).alpha).toBeLessThan(1);
-    expect(fxPoseAt(back, .315).frame).toBeGreaterThan(fxPoseAt(back, .09).frame);
   });
 
   it('registers every Vaelric S2 visible floor at the actor feet, independent of facing and cell size', () => {

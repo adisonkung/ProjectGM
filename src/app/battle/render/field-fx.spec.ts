@@ -19,15 +19,15 @@ describe('generic field visual lifecycle', () => {
     const s = scene();
     s.player.handle(start, 'hero-mirelle.png', 16, 2);
     s.player.handle(start, 'hero-mirelle.png', 16, 2);
-    expect(s.spawned).toEqual(['mf-ult-main']);
+    expect(s.spawned).toEqual(['mf8-ult-rise-front', 'mf8-ult-rise-back']);
     s.player.advance(5); // cast animation and formation have ended, but the field is still alive
-    expect([...s.shown.values()]).toEqual([{ name: 'mf-ult-field', loop: true }]);
-    expect([...s.player.positions(20).values()]).toEqual([{ r: 1, c: 5 }]);
+    expect([...s.shown.values()]).toEqual([{ name: 'mf8-ult-hold-front', loop: true }, { name: 'mf8-ult-hold-back', loop: true }]);
+    expect([...s.player.positions(20).values()]).toEqual([{ r: 1, c: 5 }, { r: 1, c: 5 }]);
     const end: FieldLifecycleEvent = { ...start, type: 'FIELD_ENDED', reason: 'EXPIRED' };
     s.player.handle(end, undefined, 999, 8); // uses the stored field, never a moving/dead target or new origin
     s.player.handle(end, undefined, 999, 8);
-    expect([...s.shown.values()].map(f => f.name)).toEqual(['mf-ult-shatter', 'mf-ult-residual']);
-    expect(s.spawned.filter(n => n === 'mf-ult-shatter').length).toBe(1);
+    expect([...s.shown.values()].map(f => f.name)).toEqual(['mf8-ult-shatter-front', 'mf8-ult-shatter-back']);
+    expect(s.spawned.filter(n => n === 'mf8-ult-shatter-front').length).toBe(1);
     s.player.advance(10);
     expect(s.shown.size).toBe(0);
   });
@@ -39,7 +39,7 @@ describe('generic field visual lifecycle', () => {
       s.player.handle({ ...start, type: 'FIELD_ENDED', reason }, undefined, 0, 0.2);
       s.player.advance(10);
       expect(s.shown.size).toBe(0);
-      expect(s.spawned).toEqual(['mf-ult-main']);
+      expect(s.spawned).toEqual(['mf8-ult-rise-front', 'mf8-ult-rise-back']);
     }
     const s = scene();
     s.player.handle(start, 'hero-mirelle.png', 0, 0);
@@ -52,15 +52,15 @@ describe('generic field visual lifecycle', () => {
     const s = scene();
     s.player.handle(start, 'hero-mirelle.png', 0, 0);
     s.player.advance(0.79);
-    expect(s.spawned).toEqual(['mf-ult-main']);
+    expect(s.spawned).toEqual(['mf8-ult-rise-front', 'mf8-ult-rise-back']);
     s.player.advance(0.8);
-    expect([...s.shown.values()]).toEqual([{ name: 'mf-ult-field', loop: true }]);
+    expect([...s.shown.values()]).toEqual([{ name: 'mf8-ult-hold-front', loop: true }, { name: 'mf8-ult-hold-back', loop: true }]);
     s.player.advance(4.8);
-    expect(s.spawned.filter(n => n === 'mf-ult-field').length).toBe(1);
+    expect(s.spawned.filter(n => n === 'mf8-ult-hold-front').length).toBe(1);
     s.player.handle({ ...start, type: 'FIELD_ENDED', reason: 'SOURCE_DIED' }, undefined, 0, 4.8);
     s.player.advance(8);
     expect(s.shown.size).toBe(0);
-    expect(s.spawned).not.toContain('mf-ult-shatter');
+    expect(s.spawned).not.toContain('mf8-ult-shatter-front');
   });
 
   it('does not expire old effects during an exclusive action', () => {

@@ -107,7 +107,7 @@ describe('battle preload list', () => {
   it('a hero sheet brings its skill VFX and impact strips; unknown sheets are skipped', () => {
     const files = battleSpriteFiles(['hero-kael.png', 'no-such-sheet.png', undefined]);
     expect(files).toContain('hero-kael.png');
-    expect(files).toContain('fx-kael-ult-xwave.png');
+    expect(files).toContain('fx-kael-ult-cross-front.png');
     expect(files).not.toContain('no-such-sheet.png');
   });
 });

@@ -172,13 +172,13 @@ describe('Sprite lab engine-backed area/status review', () => {
     const lab = fixture.componentInstance;
     lab.play('ult');
     tick(2100);
-    expect(lab.fx().some(f => f.name === 'mf-ult-field' && f.loop && f.managed)).toBeTrue();
+    expect(lab.fx().some(f => f.name === 'mf8-ult-hold-front' && f.loop && f.managed)).toBeTrue();
     expect(lab.floats().some(f => f.kind === 'dmg')).toBeFalse(); // first pulse is later than cast activation
     tick(2400);
-    expect(lab.fx().some(f => f.name === 'mf-ult-field')).toBeTrue();
+    expect(lab.fx().some(f => f.name === 'mf8-ult-hold-front')).toBeTrue();
     tick(3000);
-    expect(lab.fx().some(f => f.name === 'mf-ult-field')).toBeFalse();
-    expect(lab.fx().some(f => f.name === 'mf-ult-shatter')).toBeTrue();
+    expect(lab.fx().some(f => f.name === 'mf8-ult-hold-front')).toBeFalse();
+    expect(lab.fx().some(f => f.name === 'mf8-ult-shatter-front')).toBeTrue();
     tick(2000);
     expect(lab.fx()).toEqual([]);
     lab.reset();

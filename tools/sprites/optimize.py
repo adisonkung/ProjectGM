@@ -32,6 +32,10 @@ ATLAS = os.path.join(ROOT, 'src', 'app', 'core', 'data', 'sprite-atlas.ts')
 LIMIT = 4096
 QUALITY = 90
 LIGHT = (84, 75)                                # quality, alpha quality of the HDR light strips: a third of the size, no visible loss
+LARGE = (78, 73)                                # the biggest of them (round 8): a fifth less again, checked side by side
+LARGE_STRIPS = tuple(f'fx-{n}' for n in ('aren-ult-oath', 'aren-ult-judgement', 'aren-ult-cuts', 'yuezheng-s1-call', 'yuezheng-s1-guard', 'linxue-s1-school', 'mirelle-ult-gather', 'mirelle-ult-rise-',
+                                         'mirelle-ult-hold', 'mirelle-ult-shatter-', 'han-ult-gather', 'han-ult-peaks', 'han-ult-ward', 'fei-ult-phoenix', 'kael-ult-oath', 'kael-ult-cross',
+                                         'tangxun-ult-halo', 'tangxun-ult-tempest', 'tangxun-ult-snare'))
 LIGHT_REPORT = os.path.join(ROOT, 'tools', 'sprites', 'hd', 'report.json')
 LIGHT_STRIPS = {f'fx-{n}.png' for n in json.load(open(LIGHT_REPORT))} if os.path.exists(LIGHT_REPORT) else set()
 MIN_GAIN = 0.92
@@ -79,8 +83,9 @@ def encode(job):
     if lossless:
         im.save(buf, 'WEBP', lossless=True, method=4)
     else:
-        q, aq = LIGHT if file in LIGHT_STRIPS else (QUALITY, 100)
-        im.save(buf, 'WEBP', quality=q, alpha_quality=aq, method=4)
+        large = file in LIGHT_STRIPS and file.startswith(LARGE_STRIPS)
+        q, aq = LARGE if large else LIGHT if file in LIGHT_STRIPS else (QUALITY, 100)
+        im.save(buf, 'WEBP', quality=q, alpha_quality=aq, method=6 if large else 4)
     png = io.BytesIO()
     im.save(png, 'PNG', optimize=True)
     src_size = os.path.getsize(src)

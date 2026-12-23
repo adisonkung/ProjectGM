@@ -63,14 +63,14 @@ describe('Kael (3★ Fighter, base sheet + kit)', () => {
     expect(at('VFX_SPAWN')).toEqual([1400]);
     expect(at('DAMAGE')).toEqual([1400]);
     expect(at('RECOVERY_START')).toEqual([1560]);
-    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['kl-ult-charge', 'kl-ult-orbit']);
-    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 0 })).toEqual(['kl-ult-slash1']);
+    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'CHARGE_START' })).toEqual(['kl8-ult-oath-back', 'kl8-ult-oath-front']);
+    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 0 })).toEqual(['kl8-ult-sweep']);
     expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'STRIKE_START', index: 1 })).toEqual([]);
-    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['kl-ult-slam', 'kl-ult-xwave']);
-    expect(FX['kl-ult-xwave'].file).toBe('fx-kael-ult-xwave.png');
+    expect(fxFor('hero-kael.png', 'ult', { on: 'event', event: 'VFX_SPAWN' })).toEqual(['kl8-ult-cross-back', 'kl8-ult-cross-front']);
+    expect(FX['kl8-ult-cross-front'].file).toBe('fx-kael-ult-cross-front.png');
     expect(eventFeelOf('hero-kael.png', 'ult', 'VFX_SPAWN')).toEqual(jasmine.objectContaining({ shakePx: 8 }));
-    expect(fxFor('hero-kael.png', 'ult', { on: 'impact', hit: 2 })).toEqual(['kl-ult-impact']);
-    expect(FX['kl-ult-impact'].perHit).toBe(6);
+    expect(fxFor('hero-kael.png', 'ult', { on: 'impact', hit: 2 })).toEqual(['kl8-ult-crush']);
+    expect(FX['kl8-ult-crush'].perHit).toBe(6);
     expect(kitOf('kael', 'fighter').ult.effects[0]).toEqual(jasmine.objectContaining({ travel: 12 }));
   });
 

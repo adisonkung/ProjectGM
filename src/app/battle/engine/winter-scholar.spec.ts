@@ -64,7 +64,7 @@ describe('Mirelle Frostglass — Winter Scholar, Phase A', () => {
     expect(animTiming('hero-mirelle.png', 'attack').hit).toBeCloseTo(0.34, 2);
     expect(animTiming('hero-mirelle.png', 'attack').total).toBeCloseTo(0.595, 3);
     expect(FX['mf-basic-crystal'].muzzle).toBeDefined();
-    expect(sheet.fieldFx?.loop).toBe('mf-ult-field');
+    expect(sheet.fieldFx?.loop).toBe('mf8-ult-hold-front');
     expect(sheet.projectile!.skill).toBe('mf4-s1-spear');
     expect(sheet.fx!.skill).toEqual(['mf4-s1-gather', 'mf4-s1-bloom']);
     expect(MIRELLE_PRODUCTION.sourcesAvailableInWorkspace).toBeTrue();
@@ -106,8 +106,9 @@ describe('Mirelle Frostglass — Winter Scholar, Phase A', () => {
       expect(events.find(e => e.event === 'ANIMATION_END')!.t).toBeCloseTo(total, 3);
       expect(MIRELLE_PRODUCTION.clips[slot].syncSheet).toContain('_final_sync');
     }
-    expect(FX['mf-ult-field'].frames * FX['mf-ult-field'].frameMs).toBe(1800);
-    expect(FX['mf-ult-shatter'].fitCells).toBe(3.8);
+    // both layers of the frozen field loop in step
+    for (const side of ['back', 'front']) expect(FX['mf8-ult-hold-' + side].frames * FX['mf8-ult-hold-' + side].frameMs).withContext(side).toBeCloseTo(2400, 6);
+    expect(FX['mf8-ult-hold-front'].pair).toBe('mf8-ult-hold-back');
   });
 
   it('Frost Needle upgrades an existing Slow on a Chilled target, and later weaker Slow cannot dilute it', () => {
