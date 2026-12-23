@@ -459,6 +459,15 @@ def silk(L, pts, widths, t, cols, seed=1, tear=0.0, light=1.0, gain=1.0):
     L.add(heat(hem * gain * (1 - u) ** .5, stops))
 
 
+def strands(L, pts, widths, t, cols, seed=1, tear=0.0, light=1.0, gain=1.0):
+    """a ribbon that is hidden in places (width near 0): every piece that shows tapers to its own ends"""
+    on = np.flatnonzero(np.asarray(widths) > .25)
+    for c in np.split(on, np.flatnonzero(np.diff(on) > 1) + 1):
+        if len(c) > 3:
+            k = np.arange(len(c))
+            silk(L, pts[c], widths[c] * np.minimum(1, np.minimum(k, k[::-1]) / 4), t, cols, seed + int(c[0]) % 3, tear, light, gain)
+
+
 class Sim:
     """steps a fluid up to time t; emit(fluid, time) feeds it"""
 

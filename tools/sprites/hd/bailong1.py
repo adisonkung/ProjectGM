@@ -1,12 +1,12 @@
 """Bai Long S1 Dragon Thrust — a white dragon of river water leaves the spear, runs down three cells and snaps its jaws.
-The dragon comes from Blender (b_beasts.py)."""
+The dragon comes from Blender (b_wyrm.py)."""
 import math
 
 import numpy as np
 
 import blend
 import kit
-from kit import (Fluid, Sim, Spray, blade, clamp, fire, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep)
+from kit import (Fluid, Sim, Spray, blade, clamp, fire, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep, strands)
 from extra import hoop
 
 INK, NAVY, BLUE, SKY, PEARL = hexc('04101f'), hexc('0b3f86'), hexc('1f9dff'), hexc('9fe4ff'), hexc('f6fdff')
@@ -76,7 +76,7 @@ def thrust(ts, px=2.0):
                 a = k * 11 - t * 20 + ph
                 ropes.append((p + np.stack([0 * k, np.sin(a) * o * env], 1), 3.7 * np.sin(np.pi * np.clip(k * .94 + .04, 0, 1)) ** .8, np.cos(a) > 0, i))
             for r, wd, near, i in ropes:
-                silk(L, r, wd * ~near, t, WATER, i + 2, .20 + .6 * gone, 1.0, .7)
+                strands(L, r, wd * ~near, t, WATER, i + 2, .20 + .6 * gone, 1.0, .7)
         for i in range(7):                                                    # spray torn off the mane
             a0 = math.pi + (i - 3) * .30
             k = np.linspace(0, 1, 30)
@@ -87,11 +87,11 @@ def thrust(ts, px=2.0):
             hoop(L, REACH - 8, 0, 18 + 60 * out3(z), 11 * (1 - z) + 2, 2.2 * (1 - z) ** 1.5, t, RIVER, 5, .42, dark=INK)
         rest = None if gone <= 0 else sstep(gone * 1.25 - .12, gone * 1.25 + .05, sample('fine', L.X / 90, L.Y / 90 + t, 3) * .7 + .3 * np.clip((L.X - x + 260) / 260, 0, 1))
         before = L.a.copy()
-        blend.lay(L, 'bailong-dragon', t, smooth(clamp(t / .03)) * (1 - .4 * smooth(prog(t, BITE + .10, .52))), .88, mask=rest)
+        blend.lay(L, 'bailong-dragon', t, smooth(clamp(t / .03)) * (1 - .4 * smooth(prog(t, BITE + .10, .52))), 1.1, mask=rest, deep=.18)
         if rest is not None:                                                  # it goes back to water from the edge inward
             L.add(heat(np.exp(-((rest - .5) / .22) ** 2) * np.clip(L.a - before, 0, 1) * 1.1, RIVER))
         for r, wd, near, i in ropes:
-            silk(L, r, wd * near, t, WATER, i + 2, .34 + .6 * gone, 1.3, 1.0)
+            strands(L, r, wd * near, t, WATER, i + 2, .34 + .6 * gone, 1.3, 1.0)
         c = 1 - prog(t, 0, .13)
         if c > 0:                                                             # it bursts out of the point
             hoop(L, 8 + 30 * (1 - c), 0, 14 + 42 * out3(1 - c), 9 * c + 2, 2.0 * c ** 1.3, t, RIVER, 3, .32, dark=INK)

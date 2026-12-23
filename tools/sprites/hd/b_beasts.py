@@ -169,9 +169,9 @@ def feathers(quick):
 def hewn(name, d, grp, lo, hi, step, mat):
     """marching cubes over the signed distance field; a colour layer carries what each point is made of: red tooth, green hollow / eye, blue horn, alpha tongue"""
     from skimage.measure import marching_cubes
-    part = dict(d, head=d['head'] if grp == 'head' else [], jaw=d['jaw'] if grp == 'jaw' else [], up=d['up'] if grp == 'head' else [], down=d['down'] if grp == 'jaw' else [], horns=d['horns'] if grp == 'head' else [], rims=d.get('rims', []) if grp == 'jaw' else [])
+    part = dict(d, head=d['head'] if grp == 'head' else [], jaw=d['jaw'] if grp == 'jaw' else [], up=d['up'] if grp == 'head' else [], down=d['down'] if grp == 'jaw' else [], horns=d['horns'] if grp == 'head' else [], rims=d.get('rims', []) if grp == 'jaw' else [], tongue=d.get('tongue', []) if grp == 'jaw' else [])
     E, C = sculpt.build(part, 0.0)
-    C = C if len(C) else np.zeros((0, 11))
+    C = C if len(C) else np.zeros((0, 12))
     ax = [np.arange(a, b, step) for a, b in zip(lo, hi)]
     vol, _ = grid(*ax, E, C)
     v, f, _, _ = marching_cubes(vol, 0.0, spacing=(step,) * 3)
@@ -303,56 +303,26 @@ def skull_scene(which):
 
 
 # ------------------------------------------------------------------ Bai Long
-PEARL, SKY, BLUE, NAVY = hexc('f6fdff'), hexc('9fe4ff'), hexc('1f9dff'), hexc('0b3f86')
-
-
-def pearl_head():
-    """white hide worked in small scales, golden antlers"""
-    m = B.Mat('pearlhead')
-    tooth, hole, horn, red = kinds(m)
-    co = m.n('ShaderNodeTexCoord').outputs['Object']
-    sq = m.n('ShaderNodeMapping', {'Vector': co, 'Scale': (17.0, 17.0, 21.0)}).outputs[0]
-    v = m.n('ShaderNodeTexVoronoi', {'Vector': sq, 'Scale': 1.0, 'Randomness': .35, 'Smoothness': .25}, feature='SMOOTH_F1')
-    cell = v.outputs[0]
-    n = m.n('ShaderNodeTexNoise', {'Vector': co, 'Scale': 2.4, 'Detail': 7.0, 'Roughness': .6}).outputs[0]
-    geo = m.n('ShaderNodeNewGeometry')
-    x = m.n('ShaderNodeSeparateXYZ', {0: co}).outputs[0]
-    edge = m.math('MULTIPLY', m.math('SUBTRACT', geo.outputs['Pointiness'], .5), 3.6)
-    where = m.math('MINIMUM', m.math('MAXIMUM', m.math('MULTIPLY', m.math('SUBTRACT', 1.25, x), 1.6), 0.0), 1.0)   # the muzzle is smooth
-    sc = m.math('MULTIPLY', m.math('SUBTRACT', cell, .30), where)
-    k = m.math('ADD', m.math('SUBTRACT', m.math('ADD', m.math('MULTIPLY', n, .35), .42), m.math('MULTIPLY', sc, .75)), edge)
-    col = m.ramp(k, [(.18, hexc('1c4f8a')), (.40, hexc('8cc4ea')), (.60, hexc('e8f7ff')), (.90, hexc('ffffff'))])
-    col = mix(m, tooth, col, hexc('fffbe8'))
-    col = mix(m, red, col, hexc('9c1030'))
-    col = mix(m, horn, col, hexc('f2b13c'))
-    col = mix(m, hole, col, hexc('05101c'))
-    fr = m.n('ShaderNodeLayerWeight', {'Blend': .35}).outputs['Facing']
-    oi = m.n('ShaderNodeObjectInfo').outputs['Alpha']
-    e = m.math('MULTIPLY', m.math('ADD', m.math('MULTIPLY', m.math('POWER', fr, 3.0), .55), .02), oi)
-    bp = m.n('ShaderNodeBump', {'Height': m.math('SUBTRACT', m.math('MULTIPLY', n, .15), sc), 'Strength': .8, 'Distance': 1.6})
-    b = m.n('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Metallic': m.math('MULTIPLY', horn, .85), 'Roughness': .24, 'Coat Weight': .8, 'Coat Roughness': .06, 'Specular IOR Level': .6, 'Normal': bp.outputs[0], 'Emission Color': hexc('49b4ff'), 'Emission Strength': e})
-    return m.surface(b.outputs[0])
-
-
 def pearl_scale(name='pearlscale'):
-    """colour layer 'k': red 0 root .. 1 free edge, green = belly plate, blue = fin"""
+    """white scales without shine in dark grooves. colour layer 'k': red 0 root .. 1 free edge, green = belly plate, blue = spike"""
     m = B.Mat(name)
     a = m.n('ShaderNodeVertexColor', layer_name='k')
     s = m.n('ShaderNodeSeparateColor', {0: a.outputs[0]})
     r, belly, fin = s.outputs[0], s.outputs[1], s.outputs[2]
-    col = m.ramp(r, [(.05, hexc('0b3568')), (.40, hexc('6db4e8')), (.72, hexc('eaf8ff')), (1.0, hexc('ffffff'))])
-    col = mix(m, belly, col, m.ramp(r, [(.0, hexc('8a5a1c')), (.5, hexc('f0c878')), (1.0, hexc('fff4d0'))]))
-    col = mix(m, fin, col, m.ramp(r, [(.0, hexc('0d4a9a')), (.5, hexc('2fa8ff')), (1.0, hexc('dff6ff'))]))
+    col = m.ramp(r, [(.04, hexc('24465c')), (.26, hexc('8fb0c2')), (.50, hexc('dfeaf0')), (1.0, hexc('ffffff'))])
+    col = mix(m, belly, col, m.ramp(r, [(.0, hexc('5f8398')), (.45, hexc('cfdfe8')), (1.0, hexc('f6fbff'))]))
+    col = mix(m, fin, col, m.ramp(r, [(.0, hexc('a9c6d6')), (.4, hexc('f2f8fc')), (1.0, hexc('ffffff'))]))
     fr = m.n('ShaderNodeLayerWeight', {'Blend': .35}).outputs['Facing']
     oi = m.n('ShaderNodeObjectInfo').outputs['Alpha']
-    e = m.math('MULTIPLY', m.math('ADD', m.math('MULTIPLY', m.math('POWER', fr, 3.0), .5), m.math('MULTIPLY', fin, m.math('ADD', .25, m.math('MULTIPLY', r, .8)))), oi)
-    b = m.n('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Roughness': .20, 'Coat Weight': .9, 'Coat Roughness': .05, 'Specular IOR Level': .6, 'Emission Color': hexc('49b4ff'), 'Emission Strength': e})
+    e = m.math('MULTIPLY', m.math('ADD', m.math('MULTIPLY', m.math('POWER', fr, 3.0), .30), m.math('MULTIPLY', fin, .06)), oi)
+    b = m.n('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Roughness': .46, 'Coat Weight': .15, 'Coat Roughness': .25, 'Specular IOR Level': .45, 'Emission Color': hexc('9fd8ff'), 'Emission Strength': e})
     return m.surface(b.outputs[0])
 
 
 class Serpent:
     """a tube clad in real overlapping scales, wide plates under the belly, a row of flame fins along the back. Rebuilt along a new path every frame"""
     STEP, AROUND = 4.9, 15
+    THORNS = False                                                           # spikes in three rows instead of the fins, and dark grooves round every scale
 
     def __init__(self, length, mat):
         n = int(length / self.STEP)
@@ -367,7 +337,7 @@ class Serpent:
                     v = j / 2 - 1
                     wide = (1 - .10 * u) * (math.sqrt(max(0, 1 - max(0, u - .45) ** 2 / .36)) if not belly else 1)
                     V.append((s0 + ds * (u - .06 * v * v * (1 if belly else 0)), th + dth * v * wide, h * u ** .8 * (1 - .35 * v * v) + .15, 0))
-                    K.append((u, belly, 0, 1))
+                    K.append((u * (1 - .75 * abs(v) ** 3) if self.THORNS and not belly else u, belly, 0, 1))
             for i in range(4):
                 for j in range(4):
                     q = b + i * 5 + j
@@ -379,19 +349,27 @@ class Serpent:
                 th = -math.pi / 2 + .74 + (j + .5 + .5 * (i % 2)) / (self.AROUND + .5) * (math.tau - 1.48)
                 patch(s0, th, self.STEP * 1.75, (math.tau - 1.48) / self.AROUND * .56, .16, 0)
         rnd = random.Random(3)
-        for i in range(int(length / 8.5)):                                   # fins: thin blades swept back
-            s0, h = i * 8.5 + 3, rnd.uniform(.9, 1.3)
+        def blade(s0, th, h, wide, line):
             b = len(V)
-            for q, (ds, z) in enumerate(((0, 0), (9.5, 0), (15, h * .55), (20, h), (10, h * .72), (3, h * .40))):
+            for ds, z in line:
                 for sd in (-1, 1):
-                    V.append((s0 + ds, math.pi / 2 + sd * (.09 if z == 0 else .02), z * 1.05, 0))
-                    K.append((z / 1.3, 0, 1, 1))
+                    V.append((s0 + ds, th + sd * wide * (1 - z) ** .7, z * h, 0))
+                    K.append((z if self.THORNS else z * h / 1.365, 0, 1, 1))
+            n_ = len(line)
             for sd in (0, 1):
-                f = [b + 2 * q + sd for q in range(6)]
+                f = [b + 2 * q + sd for q in range(n_)]
                 Fc.append(tuple(f if sd else f[::-1]))
-            for q in range(6):
-                a, c = b + 2 * q, b + 2 * ((q + 1) % 6)
+            for q in range(n_):
+                a, c = b + 2 * q, b + 2 * ((q + 1) % n_)
                 Fc.append((a, c, c + 1, a + 1))
+        if self.THORNS:
+            for i in range(int(length / 11)):                                # along the back, and smaller ones down both sides
+                for th, h, off in ((math.pi / 2, rnd.uniform(.85, 1.25), 0), (.12, rnd.uniform(.34, .50), 4), (math.pi - .12, rnd.uniform(.34, .50), 7)):
+                    blade(i * 11 + 3 + off, th, h, .15, ((0, 0), (10, 0), (12, .30), (16, .62), (22, 1), (13, .72), (6, .38)))
+        else:
+            for i in range(int(length / 8.5)):                               # fins: thin blades swept back
+                h = rnd.uniform(.9, 1.3)
+                blade(i * 8.5 + 3, math.pi / 2, h * 1.05, .09, ((0, 0), (9.5, 0), (15, .55), (20, 1), (10, .72), (3, .40)))
         rows = n + 1                                                         # the skin under them
         b = len(V)
         for i in range(rows):
@@ -436,61 +414,4 @@ class Serpent:
         self.o.color = (1, 1, 1, glow)
 
 
-def dragon(quick):
-    import bailong1 as D
-    px = S.scene(*D.BOX, quick, samples=24, bounces=5)
-    S.sky(hexc('cfeaff') * .55, hexc('1a56a0') * .32, hexc('020d20'), 1.0, ((-2.3, .5, .14, .6, (6.6, 7, 7.4)), (-.6, .3, .2, .5, (1.0, 2.4, 4.4)), (1.4, .7, .3, .3, (3, 2.6, 1.8))))
-    B.light('SUN', (-50, -50, 110), hexc('fffdf6'), 2.7)
-    B.light('SUN', (60, 30, -70), hexc('2b98ff'), 2.4)
-    B.light('SUN', (90, -30, 40), hexc('ffd894'), .9)
-    h = Head('dragon', sculpt.DRAGON, pearl_head(), .034 if quick else .017, (-1.75, -1.05, -1.0), (2.0, 1.05, 1.75))
-    sm = pearl_scale()
-    s = Serpent(225, sm)
-    hair = S.steel('hair', hexc('dff4ff'), .34, .2, 0.0, bump=.1, glow=hexc('3fb0ff'))
-    au = S.steel('whisker', hexc('ffd27a'), .25, .2, .8)
-    rnd = random.Random(8)
-    MANE = [(tube(f'm{i}', hair, 26, 3), rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(.72, 1.15), rnd.uniform(0, 6)) for i in range(44)]
-    BEARD = [(tube(f'b{i}', hair, 16, 3), rnd.uniform(-1, 1), rnd.uniform(.7, 1.1), rnd.uniform(0, 6)) for i in range(7)]
-    WH = [tube(f'w{i}', au, 30, 4) for i in range(2)]
-    eye = [ball(f'e{q}', (0, 0, 0), .075, S.light_mat(f'eye{q}', hexc('ffcf5a')), sub=2) for q in (-1, 1)]
-    for q, o in zip((-1, 1), eye):
-        o.parent = h.e
-        o.matrix_local = Matrix.Translation((.47, q * .40, .20))
-        o.color = (1, 1, 1, 6)
-    size = 130 * D.SC
-
-    def update(t):
-        q = D.pose(t)
-        k = size * q['grow'] * 1.06
-        x0, y0 = q['head']
-        h.pose(x0, y0, k, 3 + 34 * q['jaw'], q['roll'], 24, 0, 6, q['glow'])
-        p, w = q['body']
-        if p is None:
-            s.o.hide_render = True
-        else:
-            n = np.linspace(0, 1, len(p))
-            dep = np.cos(n * 8.2 - t * 17) * 13 * np.sin(np.pi * np.clip(n, 0, 1)) * q['amp'] / 15
-            s.lay(np.column_stack([p, dep]), w, q['glow'])
-        for (o, put), a, b, ln, ph in MANE:                                  # from the back of the skull, streaming
-            u = np.linspace(0, 1, 26)
-            an = a * .95
-            ln = ln * 1.95 * k * (.6 + .4 * q['grow'])
-            x = x0 - (.30 + .10 * abs(a)) * k - np.cos(an) * u * ln - 5 * u * u
-            y = y0 - .20 * k + a * .52 * k + np.sin(an) * u * ln * .62 + np.sin(u * 6 - t * 24 + ph) * 5.5 * u + 5 * u * u
-            put(np.column_stack([x, y, b * .42 * k * (1 - .5 * u) + 2]), 2.9 * (1 - u) ** .8 * (.5 + .9 * np.minimum(1, u * 4)) + .12)
-            o.color = (1, 1, 1, .10 + .10 * q['glow'])
-            o.hide_render = t < .02
-        for (o, put), a, ln, ph in BEARD:
-            u = np.linspace(0, 1, 16)
-            jx, jy = x0 + (.95 - .5 * q['jaw'] * .3) * k * .9, y0 + (.52 + .55 * q['jaw']) * k
-            put(np.column_stack([jx - 10 * a - u * 26 * ln, jy + u * 15 * ln + np.sin(u * 5 - t * 22 + ph) * 3 * u, 4 + 6 * a * 0 + 0 * u]), 1.5 * (1 - u) ** .8 + .1)
-            o.color = (1, 1, 1, .15)
-        for (o, put), sd in zip(WH, (-1, 1)):
-            u = np.linspace(0, 1, 30)
-            x, y = x0 + 1.52 * k * .92, y0 - .10 * k
-            put(np.column_stack([x + 6 * np.sin(u * 3) - u * 62, y + sd * (3 + 22 * np.sin(u * 2.4)) + np.sin(u * 7 - t * 24) * 4.5 * u, 12 + 0 * u]), 1.5 * (1 - u) ** .7 + .25)
-    ts, im = S.run(D.JOBS['bailong-s1-dragon']['ts'], update, quick)
-    return ts, px, im
-
-
-SCENES = {'fei-swallow': swallow, 'fei-feathers': feathers, 'mordrienne-gather': skull_scene('gather'), 'mordrienne-fly': skull_scene('fly'), 'mordrienne-bite': skull_scene('bite'), 'bailong-dragon': dragon}
+SCENES = {'fei-swallow': swallow, 'fei-feathers': feathers, 'mordrienne-gather': skull_scene('gather'), 'mordrienne-fly': skull_scene('fly'), 'mordrienne-bite': skull_scene('bite')}

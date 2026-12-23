@@ -1,17 +1,16 @@
-"""Vaelric Ultimate Funeral of a Thousand Cuts — black and red beats up round him in waves, faster and faster, until he steps through a slit
-in the air. At the target every phantom (kept as they are) cuts the place itself, as in his S2 but as wide as the whole fight: six wounds
-that stay open with a red night behind them. When he shuts his blade all of the space there breaks. The glass is ray-traced in b_dimension.py."""
+"""Vaelric Ultimate Funeral of a Thousand Blades — black and red beats up round him in waves, faster and faster, until he steps through a slit
+in the air. Every phantom (kept as they are) cuts once at the target, and the light of the cut does not stay: it is drawn up into a black sun
+over the field that grows with each of them, his blades round it like rays, the broken ground rising toward it. Then its fire goes out, he
+shuts his sword, and one stroke from the sky to the ground parts the sun. The blades come down and stand there as gravestones.
+(user 2026-12-23: the breaking pane of glass that was here looked like his S2.) Blades and rock are ray-traced in b_eclipse.py."""
 import math
 import random
 
-import cv2
 import numpy as np
 
 import kit
-from blend import lay as render
+from blend import burnt, lay as render
 from kit import TAU, Fluid, Sim, Spray, arc, blade, clamp, fire, flare, heat, hexc, out3, prog, rays, sample, shock, smoke, smooth, sparks, sstep
-from sketch import lines, pane
-from vaelric1 import clip_poly
 
 INK, GORE, CRIM, ROSE, SILVER, PALE = hexc('08050a'), hexc('3c0410'), hexc('c30f28'), hexc('ff6a72'), hexc('b9b4c6'), hexc('fff2f2')
 REQ = [(0, GORE * 0), (.12, GORE * 1.1), (.4, CRIM * .8), (.8, CRIM * 1.6), (1.4, CRIM * 2 + ROSE * 1.2), (2.6, PALE * 4.5), (4, PALE * 9)]
@@ -134,62 +133,7 @@ def surge(ts, px=1.5):
         yield B, L
 
 
-MID, RX, RY = np.array([0., -64.]), 184, 112                                  # the pane of space that will break
-BOX9 = (500, 380, 250, 256)
 _r = random.Random(3)
-CUT = []                                                                      # both ends of every cut
-for _i, (_a, _l) in enumerate(((-.50, 196), (.56, 188), (-.10, 206), (1.02, 142), (-1.20, 134), (.20, 202))):
-    _m = MID + np.array([_r.uniform(-14, 14), _r.uniform(-13, 13)])
-    _d = np.array([math.cos(_a), math.sin(_a)]) * _l
-    CUT.append((_m - _d, _m + _d) if _i % 2 else (_m + _d, _m - _d))
-
-
-def shatter(seed=5):
-    """the pane as it will break: splinters along the six cuts, plates between -> (corners round their middle, middle, distance out 0..1)"""
-    r = random.Random(seed)
-    pts = []
-    for a, b in CUT:
-        d = b - a
-        n = np.array([-d[1], d[0]]) / np.hypot(*d)
-        for i in range(8):
-            pts.append(a + d * (.10 + .80 * (i + r.uniform(.1, .9)) / 8) + n * r.choice((-1, 1)) * r.uniform(6, 17))
-    for i in range(44):
-        a, d = r.uniform(0, TAU), r.random() ** .5
-        pts.append(MID + np.array([math.cos(a) * d * RX, math.sin(a) * d * RY]))
-    rim = [MID + np.array([math.cos(TAU * i / 17) * RX * r.uniform(.86, 1.08), math.sin(TAU * i / 17) * RY * r.uniform(.86, 1.08)]) for i in range(17)]
-    out = []
-    for i, c in enumerate(pts):
-        p = rim
-        for j, o in enumerate(pts):
-            if i != j and len(p) > 2 and np.hypot(*(o - c)) < 150:
-                p = clip_poly(p, (c + o) / 2, o - c)
-        if len(p) > 2 and cv2.contourArea(np.array(p, np.float32)) > 16:
-            p = np.array(p)
-            m = p.mean(0)
-            out.append((p - m, m, float(np.hypot(*((m - MID) / (RX, RY))))))
-    return out
-
-
-PLATES = shatter()
-
-
-def mouth(seed=3, n=64):
-    """the hole that is left: torn, with a long point where every cut ran out"""
-    r = random.Random(seed)
-    out = []
-    for i in range(n):
-        a = TAU * i / n
-        k = r.uniform(.72, .85) if i % 2 else r.uniform(.86, .98)
-        for l in CUT:
-            for q in l:
-                e = (q - MID) / (RX, RY)
-                da = abs((math.atan2(e[1], e[0]) - a + math.pi) % TAU - math.pi)
-                k = max(k, float(np.hypot(*e)) * (1 - da / .20))
-        out.append(MID + np.array([math.cos(a) * RX, math.sin(a) * RY]) * k)
-    return np.array(out)
-
-
-HOLE = mouth()
 STAR = [(_r.uniform(-1, 1), _r.uniform(-1, 1), _r.uniform(.5, 1.5), _r.uniform(.5, 1)) for _ in range(110)]
 
 
@@ -213,7 +157,7 @@ def night(L, m, t, e=1.0, cx=0.0, cy=-64.0, sun=1.0):
         o = np.hypot(X - 8, Y + 14)                                           # a hollow sun
         g = np.where(o < 30, g * .05, g) + (np.exp(-((o - 32) / 2.2) ** 2) * 1.5 + np.exp(-np.clip(o - 32, 0, 99) / 15) * (o > 32) * .55) * sun
     for x, y, s, b in STAR:
-        g = g + np.exp(-(((X - x * RX) ** 2 + (Y - y * RY) ** 2) / s)) * 1.6 * b
+        g = g + np.exp(-(((X - x * 184) ** 2 + (Y - y * 112) ** 2) / s)) * 1.6 * b
     L.light[sl] += heat(m * g * e, REQ)
 
 
@@ -238,160 +182,288 @@ def wound(L, a, b, t, w, e, seed, sun=0.0):
     L.add(heat((np.exp(-(o / .85) ** 2) * 1.5 + np.exp(-np.maximum(o, 0) / 8) * (o > 0) * .30) * ok * np.clip(lens * 2.2, 0, 1) * e, REQ))
 
 
-def tense(t):
-    return smooth(clamp((t - 1.30) / (BREAK - 1.30)))
+# ------------------------------------------------------------------ the black sun
+SUN = np.array([0., -122.])                                                  # over the target's feet
+LOW = np.array([0., -44.])                                                   # where the phantoms' blades meet
+BOX9 = (540, 400, 270, 270)
+TILT, ROLL = .25, -.10
+CUT = []                                                                     # both ends of every cut and how much it bends
+for _i, (_a, _l, _b) in enumerate(((-.42, 168, 26), (.50, 164, -26), (-.06, 184, 30), (.98, 132, -20), (-1.12, 128, 22), (.16, 190, -34))):
+    _m = LOW + np.array([_r.uniform(-10, 10), _r.uniform(-8, 8)])
+    _d = np.array([math.cos(_a), math.sin(_a)]) * _l
+    CUT.append((_m - _d, _m + _d, _b) if _i % 2 else (_m + _d, _m - _d, _b))
+QUIET = 1.80                                                                 # the breath before he shuts his blade: its light goes out
 
 
-def gape(t, i):
-    """half the width of wound i, and how far the shaking has moved it"""
-    z = t - BEATS[i] - .04
-    more = tense(t)
-    shake = math.sin(t * 74) * 2.2 * more ** 2 + sum(math.sin((t - q) * 90) * 3.0 * math.exp(-(t - q - .05) / .05) for q in BEATS if t > q + .05)
-    return ((17 + 5 * (i == 5)) * out3(clamp(z / .10)) * (1 + .12 * math.sin(t * 26 + i * 2)) * (1 + .55 * more ** 2) if z > 0 else 0.0), np.array([shake, 0])
+def bow(i, n=30):
+    """the line of cut i"""
+    a, b, h = CUT[i]
+    u = np.linspace(0, 1, n)[:, None]
+    d = (b - a) / np.hypot(*(b - a))
+    return a + (b - a) * u + np.array([-d[1], d[0]]) * h * (4 * u * (1 - u) - .5)
 
 
-def held(t):
-    """the plates of the cracked pane: (index, middle, size, turn, tilt, axis, depth, in front, how much of it is seen)"""
-    more, out = tense(t), []
-    off = gape(t, 0)[1]
-    for i, (p, c, far) in enumerate(PLATES):
-        e, kick, push = 0.0, 0.0, np.zeros(2)
-        for (p0, p1), bt in zip(CUT, BEATS):
-            z = t - bt - .05
-            if z > 0:
-                d = (p1 - p0) / np.hypot(*(p1 - p0))
-                n = np.array([-d[1], d[0]])
-                v = float((c - p0) @ n)
-                g = clamp((62 * out3(clamp(z / .16)) + 70 * more - abs(v)) / 26)
-                e, kick = max(e, g), kick + g * math.exp(-z / .09)
-                push = push + n * math.copysign(g * 3.4 * out3(clamp(z / .12)), v)
-        if e <= .03:
-            continue
-        s1, s2 = math.sin(i * 2.7), math.sin(i * 4.1 + 1)
-        tilt = e * (.10 + .10 * abs(s1)) + .20 * kick * s1 + .30 * more * s2 * e
-        out.append((i, c + off + push * (1 + .6 * more), .985 - .03 * more, .03 * s2 * e + .10 * more * s1, tilt, i * 1.9, 6 * s1 * e + 12 * more * s2, True, min(1, e * (.42 + .58 * more) + .45 * kick)))
-    return out
+def grown(t):
+    """the black sun at time t: px per horizon radius, reach of its disc, light, shake"""
+    S = sum(k * out3(clamp((t - b - .10) / .16)) * (1 + .30 * math.sin(clamp((t - b - .10) / .30) * math.pi)) for k, b in zip((4.2, 1.9, 1.9, 2.0, 2.0, 2.6), BEATS))
+    size = clamp(.35 + .13 * sum(smooth(clamp((t - b - .10) / .22)) for b in BEATS[1:]))
+    hush = smooth(prog(t, QUIET, BREAK - .05))
+    beat = sum(math.exp(-(t - b - .12) / .07) for b in BEATS if t > b + .12)
+    return S * (1 - .16 * hush), size * (1 - .45 * hush), (.95 + .55 * beat + .7 * smooth(prog(t, 1.25, QUIET))) * (1 - .72 * hush), math.sin(t * 80) * (1.6 * beat + 1.4 * smooth(prog(t, 1.3, QUIET))) * (1 - hush)
 
 
-def rifts(ts, px=1.25):
-    """origin = the target's feet, t = 0 when the first phantom strikes"""
-    sp = [Spray(70, 9 + i, (90, 480), (.14, .40), born=(b + .03, b + .08), grav=160, flat=.8, spread=(70, 34)) for i, b in enumerate(BEATS)]
-    r = random.Random(4)
-    come = [(r.uniform(0, TAU), r.uniform(.6, 1.25), r.uniform(1.10, 1.78), r.uniform(.18, .34), r.uniform(.8, 2.2)) for _ in range(130)]
-    for t in ts:
-        B, L = HD(*BOX9, px), HD(*BOX9, px)
-        more = tense(t)
-        made = sum(t > b + .03 for b in BEATS)
-        rho, th = np.hypot(B.X, B.Y / FLAT), np.arctan2(B.Y, B.X) / TAU       # the ground under it goes dark
-        lim = (60 + 17 * made) * out3(clamp(t / .15)) * (1 + .20 * (sample('cloud', th * 3, np.float32(.6 + t * .2), 5) - .5))
-        n = sample('ridge', th * 3, rho / 130 - t * .5, 6)
-        B.cover(np.clip((lim - rho) / 20, 0, 1) * .70, INK + GORE * (.4 * n)[..., None])
-        B.add(heat(np.clip((lim - rho) / 20, 0, 1) * n ** 2.6 * (.7 + .8 * more) + np.exp(-((rho - lim + 7) / 3.4) ** 2) * (.25 + .8 * n), REQ))
-        B.add((np.exp(-((B.X / 150) ** 2 + ((B.Y - MID[1]) / 96) ** 2)) * (.04 * made + .40 * more))[..., None] * CRIM)
-        for i, (b, (p, q)) in enumerate(zip(BEATS, CUT)):                     # what stays: the place is open there
-            w, off = gape(t, i)
-            if w > 0:
-                wound(B, p + (q - p) * .06 + off, q - (q - p) * .06 + off, t, w, .62 + 1.3 * math.exp(-(t - b - .04) / .06) + .5 * more, i, .0)
-        if t > .05:
-            render(L, 'vaelric-held', t, .60 + .12 * more, .95 + .5 * more)
-        for i, (b, (p, q)) in enumerate(zip(BEATS, CUT)):
-            u, c = clamp((t - b - .015) / .05), 1 - smooth(prog(t, b + .07, b + .27))
-            d = (q - p) / np.hypot(*(q - p))
-            if u > 0 and c > 0:                                               # the cut: white, and the air it pushes aside
-                e0, e1 = p - d * 16, p - d * 16 + (q - p + d * 32) * u
-                blade(L, e0, e1, 10 * c + .3, 1.35 * c, t + i, REQ, 4 + i, GORE * .6, 9 * (-1) ** i)
-                nrm = np.array([-d[1], d[0]])
-                for s in (-1, 1):
-                    k = 10 + 34 * (1 - c)
-                    blade(B, e0 + nrm * s * k, e1 + nrm * s * k, 3.2 * c + .2, .42 * c, t + i, REQ, 9 + i, None, 9 * (-1) ** i)
-            m = (p + q) / 2
-            flare(L, float(m[0]), float(m[1]), 170, 1.5 * math.exp(-((t - b - .055) / .03) ** 2), REQ, (math.atan2(d[1], d[0]), math.pi / 2 + math.atan2(d[1], d[0])))
-            sparks(L, sp[i].at(t, float(m[0]), float(m[1])), REQ, 2.0)
-        for a, R, b, lf, s in come:                                           # before the end everything is drawn in
-            z = (t - b) / lf
-            if 0 < z < 1:
-                k0, k1 = (R * (1 - v) ** 1.4 for v in (max(0, z - .16), z))
-                c0, c1 = (MID + np.array([math.cos(a) * RX, math.sin(a) * RY]) * k for k in (k0, k1))
-                sparks(L, [(*c0, *c1, s * .45, math.sin(math.pi * z) ** .6)], REQ, 1.6)
-        if more > 0:
-            rays(L, *MID, 170, .75 * more ** 2, t * .4, REQ, 5, inner=.30)
-            flare(L, *MID, 150, 1.0 * more ** 3, REQ, (0, math.pi / 2))
-        yield B, L
+def swallowed(p, u, k):
+    """a thing at p (n, 2) on its way into the hole: u 0..1, k = the sense in which it goes round"""
+    d = p - SUN
+    a, r = np.arctan2(d[:, 1] / .55, d[:, 0]), np.hypot(d[:, 0], d[:, 1] / .55)
+    u = np.clip(u, 0, 1)
+    a, r = a + k * 3.4 * u ** 1.6, r * (1 - u) ** 1.25
+    f = .55 - .20 * u
+    return SUN + np.stack([np.cos(a) * r, np.sin(a) * r * f], 1)
 
 
-_r = random.Random(8)
-FLY = [(_r.uniform(.7, 1.35), _r.uniform(-26, 26), _r.uniform(-26, 26), _r.uniform(-7, 7), _r.uniform(3, 11) * _r.choice((-1, 1)), _r.uniform(0, TAU), _r.random() < .5, _r.uniform(.40, .74)) for _ in PLATES]
-SHUTS = (.74, .90)
+_r = random.Random(21)
+ROCK = [(_r.uniform(0, TAU), _r.uniform(44, 176), _r.uniform(0, .9), _r.uniform(.75, 1.15), _r.uniform(3.2, 11.5), [_r.uniform(0, 6) for _ in range(3)], [_r.uniform(-5, 5) for _ in range(3)]) for _ in range(44)]
+WHEEL = 14                                                                   # his blades stand round the sun like its rays
+SWARM = [(_r.uniform(0, TAU), _r.uniform(9.6, 14.6), _r.uniform(-.7, .7), _r.uniform(32, 52), _r.uniform(0, .9), _r.uniform(0, 6)) for _ in range(34)]      # and a swarm of small ones runs with the disc
 
 
-def flying(t):
-    """the plates as they fly: as held(). The frame keeps its teeth until the hole shuts"""
-    close = clamp((t - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) ** 1.7
+def lifted(t):
+    """broken ground on its way up: (x, y, depth toward us, size, turn) or None"""
     out = []
-    for i, ((p, c, far), (v, dx, dy, spin, roll, ax, front, lf)) in enumerate(zip(PLATES, FLY)):
-        d = (c - MID) / (np.hypot(*(c - MID)) + 1e-3)
-        if far > .76:
-            if close < 1:
-                q = MID + (c - MID) * [1 - .30 * close, 1 - close] * (1.02 + .02 * math.sin(t * 7 + i))
-                out.append((i, q, .88 * (1 - .5 * close), .05 * spin * out3(clamp(t / .2)), .45 * math.sin(i * 2.1 + t * 3), ax, 0, i % 3 == 0, 1 - smooth(prog(t, SHUTS[1] - .04, SHUTS[1]))))
+    for a, R, b, lf, s, w0, w in ROCK:
+        z = (t - b - .12) / lf
+        if not 0 < z < 1:
+            out.append(None)
             continue
-        z = t / lf
-        if z < 1:
-            go = 1 - (1 - z) ** 2.2
-            q = c + d * 178 * v * go * np.array([1.0, .74]) + np.array([dx, dy]) * go + np.array([0, 130 * z * z])
-            out.append((i, q, (1 - .25 * z) * (1 + (.7 if front else -.2) * go), spin * go * .5, roll * go * .8 + .15, ax, (60 if front else -40) * go, front, min(1, (1 - z) * 2.6)))
+        q = smooth(z) ** 1.25
+        an = a + 2.6 * q + 1.6 * q ** 4
+        r = R * (1 - q) ** .8
+        out.append((math.cos(an) * r, (4 + math.sin(an) * r * FLAT) * (1 - q) + SUN[1] * q, math.sin(an) * r, s * min(1, z * 8) * (1 - .75 * q ** 2), [p + v * z * (1 + z) for p, v in zip(w0, w)]))
     return out
 
 
-def burst(ts, px=1.25):
-    """the whole of it breaks, for a breath one looks through the hole, then it shuts; t = 0 with the damage"""
-    sp = Spray(230, 5, (160, 820), (.20, .60), born=(0, .04), grav=220, flat=.8, spread=(90, 50))
-    dust = Spray(280, 9, (40, 420), (.3, .8), size=(.3, 1.2), born=(0, .06), grav=150, flat=.8, spread=(150, 80), streak=.010)
+def rays_of_steel(t):
+    """the great blades round the sun: (angle, distance of the pommel, length, how much is there, roll)"""
+    out = []
+    S, size, e, sh = grown(t)
+    turn = -.35 * t - 1.5 * max(0, t - 1.25) ** 2
+    hush = smooth(prog(t, QUIET, BREAK - .02))
+    for i in range(WHEEL):
+        born = BEATS[min(5, i * 6 // WHEEL)] + .14 + .02 * (i % 3)            # they come with the cuts, now here, now across
+        z = (t - born) / .20
+        if z <= 0:
+            out.append(None)
+            continue
+        g = out3(clamp(z))
+        ln = 96 if i % 2 else 76
+        out.append((math.tau * (i * 5 % WHEEL) / WHEEL + turn, 2.62 * S + 13 + 70 * (1 - g) - 9 * hush + 5 * math.sin(t * 9 + i) * (1 - hush), ln, g, .5 * math.sin(i * 2.3)))
+    return out
+
+
+def swarm(t):
+    """the small blades in the plane of the disc: (radius in horizon radii, angle, height, length, seen, roll)"""
+    S, size, e, sh = grown(t)
+    out = []
+    for a, r, h, ln, b, ro in SWARM:
+        g = out3(clamp((t - .30 - b) / .25))
+        hush = smooth(prog(t, QUIET, BREAK - .02))
+        rr = r * (1 + 1.2 * (1 - g)) * (.55 + .45 * size)
+        out.append((rr, a - (1.9 + 1.4 * max(0, t - 1.2)) * t * (11 / r) ** 1.2, h, ln * (.55 + .45 * min(1, S / 13)), g * (1 - hush * .2), ro))
+    return out
+
+
+def ground_shade(B, t, lim, k, e, seed=2):
+    rho, th = np.hypot(B.X, B.Y / FLAT), np.arctan2(B.Y, B.X) / TAU
+    lim = lim * (1 + .14 * (sample('cloud', th * 3, np.float32(.6 + t * .2), seed) - .5))
+    n = sample('ridge', th * 3 - t * .25, rho / 150 + t * .8, 6)
+    g = np.clip((lim - rho) / 44, 0, 1)
+    B.cover(g * .74 * k, INK + GORE * (.30 * n)[..., None])
+    B.add(heat((g * n ** 2.6 * .9 + np.exp(-((rho - lim + 14) / 6) ** 2) * n ** 1.5 * .7) * e * k, REQ))
+
+
+def within(B, L):
+    """the glow round the sun ends in an oval and what goes up fades into the sky: nothing may show the edge of the picture"""
+    y = B.Y - SUN[1]
+    oval = sstep(1.0, .55, np.hypot(B.X / 266, np.where(y < 0, -y / 146, y / 262)))
+    for C, m in ((B, oval), (L, smooth(np.clip((L.Y + 266) / 60, 0, 1)))):
+        C.light *= m[..., None]
+        C.c *= m[..., None]
+        C.a *= m
+    return B, L
+
+
+def eclipse(ts, px=1.25):
+    """origin = the target's feet, t = 0 when the first phantom strikes: every cut feeds the black sun over the field"""
+    from eclipse import sun
+    sp = [Spray(60, 9 + i, (90, 460), (.14, .36), born=(b + .03, b + .07), grav=60, flat=.8, spread=(80, 26)) for i, b in enumerate(BEATS)]
+    r = random.Random(4)
+    dust = [(np.array([[r.uniform(-1, 1) * 232, r.uniform(-150, 30)]]), r.uniform(.10, 1.60), r.uniform(.30, .55), r.uniform(.8, 2.2)) for _ in range(230)]
     for t in ts:
         B, L = HD(*BOX9, px), HD(*BOX9, px)
+        S, size, e, sh = grown(t)
+        made = sum(smooth(clamp((t - b - .03) / .12)) for b in BEATS) / 6
+        hush = smooth(prog(t, QUIET, BREAK - .05))
+        ground_shade(B, t, 70 + 135 * made, min(1, .35 + made), (.35 + .9 * made) * (1 - .7 * hush))
+        q = np.hypot((B.X - SUN[0]) / 1.25, B.Y - SUN[1])                     # day goes out round it
+        B.cover(np.exp(-(q / (60 + 74 * made)) ** 2.4) * (.34 + .52 * made) * clamp(t / .15), INK * .7 + GORE * .16)
+        if S > .5:
+            B.add((np.exp(-(q / (30 + 7 * S)) ** 2) * .30 * e * made)[..., None] * CRIM)
+            rays(B, *SUN, 150 + 5 * S, (.25 + .4 * made) * e * (1 - hush), t * .5, REQ, 5, inner=.24)
+        render(B, 'vaelric-lifted-far', t, 1.0, 1.0)
+        render(L, 'vaelric-lifted-near', t, 1.0, 1.0)
+        if t > .10:
+            render(L, 'vaelric-wheel', t, 1.0, 1.0)
+            render(L, 'vaelric-swarm-far', t, 1.0, 1.0)
+        c = SUN + np.array([sh, 0])
+        if S > .5:
+            sun(L, float(c[0]), float(c[1]), S, e, t, REQ, INK, TILT, ROLL, size)
+        if t > .10:
+            render(L, 'vaelric-swarm-near', t, 1.0, 1.0)
+        dust_ = {False: [], True: []}
+        for p, b, lf, s in dust:                                              # everything loose goes the same way
+            z = (t - b) / lf
+            if 0 < z < 1 and t < BREAK - .06:
+                v = np.linspace(max(0, z - .20), z, 7)
+                Q = swallowed(np.repeat(p, 7, 0), v ** 1.5, 1)
+                g = math.sin(math.pi * z) ** .6
+                dust_[Q[-1][1] > SUN[1]] += [(*Q[q], *Q[q + 1], s * (.12 + .30 * q / 5), g * (.10 + .90 * (q / 5) ** 1.6)) for q in range(6)]
+        for C, side in ((B, False), (L, True)):
+            sparks(C, dust_[side], REQ, 1.6)
+        for i, b in enumerate(BEATS):
+            z = t - b
+            P = bow(i)
+            d = (CUT[i][1] - CUT[i][0]) / np.hypot(*(CUT[i][1] - CUT[i][0]))
+            u, k = clamp((z - .012) / .05), 1 - smooth(prog(z, .06, .17))
+            if u > 0 and k > 0:                                               # the cut: a bent razor of white
+                e0 = CUT[i][0] - d * 10
+                blade(L, e0, e0 + (CUT[i][1] - CUT[i][0] + d * 20) * u, 15 * k + .3, 1.5 * k, t + i, REQ, 4 + i, GORE * .5, bow=-CUT[i][2] * u)
+            z2 = (z - .07) / .36
+            if 0 < z2 < 1:                                                    # and its light runs up into the hole
+                lag = np.linspace(0, .30, len(P)) if i % 2 else np.linspace(.30, 0, len(P))
+                for j, (w, en, dl) in enumerate(((7.5, .55, .0), (3.0, 1.0, .02), (1.2, 1.0, .05), (1.2, .8, -.05))):
+                    Q = swallowed(P + np.array([0, (j - 1.5) * 7 * (j > 0)]), np.clip((z2 - lag - dl) / .70, 0, 1) ** 1.35, 1)
+                    f = (1 - z2) ** .5
+                    m = L.streaks([(*Q[v], *Q[v + 1], w * (.35 + .65 * f) * math.sin(math.pi * (v + .7) / len(P)) ** .6, en * f) for v in range(len(P) - 1)])
+                    L.add(heat((L.blur(m, 2.2) if j == 0 else m) * (1.0 if j == 0 else 2.3), REQ))
+            flare(L, float(LOW[0]), float(LOW[1]), 150, 1.4 * math.exp(-((z - .05) / .03) ** 2), REQ, (math.atan2(d[1], d[0]), math.pi / 2 + math.atan2(d[1], d[0])))
+            sparks(L, sp[i].at(t, *LOW), REQ, 2.0)
+            v = (z - .12) / .26                                               # it swells: a ring of pressed air
+            if 0 < v < 1:
+                w = np.abs(np.hypot(L.X - SUN[0], L.Y - SUN[1]) - (2.6 * S + 120 * out3(v)))
+                L.add(heat(np.exp(-(w / (5 * (1 - v) + 1)) ** 2) * (1 - v) ** 1.5 * .8 * (.4 + sample('ridge', np.arctan2(L.Y - SUN[1], L.X) / TAU * 3, np.float32(v), 3)), REQ))
+        yield within(B, L)
+
+
+# ------------------------------------------------------------------ one stroke, and the burial
+SEAM = np.array([30., -270.]), np.array([-14., 26.])                         # from the sky through the sun into the ground
+_r = random.Random(33)
+GRAVES = []                                                                  # his blades come down round the dead: x, how far away, length, lean, when, turn, buried
+for _i in range(46):
+    for _ in range(200):
+        _x, _y = _r.uniform(-222, 222), _r.uniform(-150, 250)
+        if (_x / 222) ** 2 + (_y / 250) ** 2 < 1 and (abs(_x) > 34 or abs(_y) > 60) and all(math.hypot(_x - g[0], (_y - g[1]) * .5) > 17 for g in GRAVES):
+            break
+    GRAVES.append((_x, _y, _r.uniform(64, 118), (_r.uniform(-.24, .24), _r.uniform(-.16, .16)), .07 + .20 * _r.random() + .10 * math.hypot(_x, _y) / 250, _r.uniform(-.9, .9), _r.uniform(.20, .30)))
+FALL = .10
+GONE = (.92, 1.34)
+GREAT = (4, 26, 262, (.055, .02), 0.0, .12, .17)                            # and where the stroke went in, one as tall as a tree
+
+
+def seam_side(L, off=0.0):
+    a, b = SEAM
+    d = (b - a) / np.hypot(*(b - a))
+    return (L.X - a[0]) * -d[1] + (L.Y - a[1]) * d[0] + off, d
+
+
+def burial(ts, px=1.25):
+    """the stroke parts the black sun, what it had swallowed comes out at once, and his thousand blades fall as gravestones; t = 0 with the damage"""
+    from eclipse import sun
+    a, b = SEAM
+    sp = Spray(240, 5, (160, 860), (.20, .60), born=(0, .04), grav=200, flat=.85, spread=(30, 60))
+    em = Spray(300, 9, (10, 120), (.30, .55), size=(.4, 1.3), born=(.32, 1.05), grav=-150, flat=.6, spread=(210, 56), streak=.03)
+    down = Spray(150, 8, (90, 420), (.3, .6), size=(.3, 1.2), born=(.0, .10), grav=460, flat=.8, spread=(24, 24))
+
+    def feed(f, t):
+        k = math.exp(-((t - .03) / .05) ** 2)
+        if k > .02:                                                           # out of the seam and over the ground
+            s, d = seam_side(f)
+            u = ((f.X - a[0]) * d[0] + (f.Y - a[1]) * d[1]) / np.hypot(*(b - a))
+            g = np.exp(-(s / 15) ** 2) * (u > .25) * (u < 1.02) * k
+            f.splat(g, .55, 1.5, np.sign(s) * -1100, 40)
+            f.splat(np.exp(-((f.X / 90) ** 2 + ((f.Y + 8) / 12) ** 2)) * k, .7, 1.2, f.X * 5, -300)
+    sm = Sim(Fluid(*BOX9, res=1.5, swirl=13, rise=120, cool=3.6, fade=5.0, churn=900, seed=4), feed, t0=-.03)
+    s0, z0, e0, _ = grown(BREAK - .001)
+    for t in ts:
+        B, L = HD(*BOX9, px), HD(*BOX9, px)
+        fl = sm.to(t)
         hit = math.exp(-(t / .06) ** 2)
-        close = clamp((t - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) ** 1.7
-        out = 1 - smooth(prog(t, .70, .98))
-        rho, th = np.hypot(B.X, B.Y / FLAT), np.arctan2(B.Y, B.X) / TAU
-        lim = 176 * (1 + .20 * (sample('cloud', th * 3, np.float32(1.0), 5) - .5))
-        n = sample('ridge', th * 3, rho / 130 - t * .5, 6)
-        B.cover(np.clip((lim - rho) / 20, 0, 1) * .70 * out, INK + GORE * (.4 * n)[..., None])
-        B.add(heat((np.clip((lim - rho) / 20, 0, 1) * n ** 2.6 * (.8 + 1.4 * hit) + np.exp(-((rho - lim + 7) / 3.4) ** 2) * (.25 + .8 * n)) * out, REQ))
-        B.add((np.exp(-((B.X / 210) ** 2 + ((B.Y - MID[1]) / 140) ** 2)) * (.9 * hit + .22 * (1 - close)))[..., None] * CRIM)
-        rays(B, *MID, 280, 1.9 * (1 - prog(t, 0, .28)) ** 2 + .16 * (1 - close), t, REQ, 5, inner=.30)
-        sq = np.array([1 - .30 * close, 1 - close])                           # it shuts like an eye
-        if close < 1:
-            hole = MID + (HOLE - MID) * sq * (1 + .03 * math.sin(t * 9)) * (.70 + .30 * out3(clamp(t / .07)))
-            sl, m = pane(B, hole)
-            full = np.zeros((B.H, B.W), np.float32)
-            full[sl] = m
-            night(B, full, t + BREAK, 1.0 + 1.5 * hit + 1.2 * close, sun=1.0)
-            lines(B, np.s_[0:B.H, 0:B.W], [(*hole[i], *hole[(i + 1) % len(hole)], 1.5, .85) for i in range(len(hole))], REQ, 1.5 + 1.2 * close)
-        if t < SHUTS[1]:
-            for C, side in ((B, 'far'), (L, 'near')):                         # what flies out of the picture fades before its edge
-                m = sstep(250, 212, np.abs(C.X)) * sstep(-256, -228, C.Y) * sstep(124, 98, C.Y)
-                render(C, 'vaelric-break-' + side, t, .92, 1 + .8 * hit, mask=m)
-        for i, (p, q) in enumerate(CUT):                                      # the six cuts once more, all together
-            c = 1 - smooth(prog(t, .02, .22))
-            if c > 0:
-                d = (q - p) / np.hypot(*(q - p))
-                blade(L if i % 2 else B, p - d * 26, q + d * 26, 11 * c + .3, 1.35 * c, t + i, REQ, 4 + i, GORE * .5, 9 * (-1) ** i)
-        flare(L, *MID, 360, 2.4 * hit, REQ, (0, math.pi / 2))
-        for i in range(2):
-            z = clamp((t - .08 * i) / .42)
+        out = 1 - smooth(prog(t, *GONE))
+        ground_shade(B, t, 205 + 26 * out3(clamp(t / .2)), out, .8 + 2.0 * hit)
+        kit.cracks(B, 0, 2, 205, out3(clamp(t / .16)), 1.5 * out * (.5 + 1.2 * math.exp(-t / .25) + .22 * math.sin(t * 13) ** 2), REQ, 5, 11, FLAT, dark=out)
+        q = np.hypot((B.X - SUN[0]) / 1.25, B.Y - SUN[1])
+        B.cover(np.exp(-(q / 134) ** 2.4) * .75 * (1 - smooth(prog(t, .05, .40))), INK * .8 + GORE * .3)
+        B.add((np.exp(-((B.X / 230) ** 2 + ((B.Y + 60) / 170) ** 2)) * (1.1 * hit + .26 * math.exp(-t / .16)))[..., None] * CRIM)
+        rays(B, *SUN, 330, 2.0 * (1 - prog(t, 0, .30)) ** 2, t, REQ, 5, inner=.18)
+        left = 1 - smooth(prog(t, .16, .46))                                  # its smoke is gone before the blades stand still
+        if left > 0:
+            smoke(B, fl, INK * .7, GORE * 1.0, .80 * left, 1.0)
+            fire(B, fl, REQ, 1.15 * left, t, 1.6, INK * .6)
+        render(B, 'vaelric-graves-far', t, 1.0, 1.0) if out >= 1 else sink(B, 'vaelric-graves-far', t)
+        s, d = seam_side(L)
+        part = out3(clamp(t / .34))
+        half = 1 - smooth(prog(t, .10, .34))
+        if half > 0:                                                          # each half slides its own way and burns down
+            for k in (-1, 1):
+                o = np.array([d[1], -d[0]]) * k * (6 + 74 * part) + d * k * 34 * part
+                m = np.clip((-(s + (o[0] * d[1] - o[1] * d[0])) * k) * L.k * .8 + .5, 0, 1).astype(np.float32)
+                n = sample('cloud', (L.X - o[0]) / 150, (L.Y - o[1]) / 150, 3)
+                m = m * sstep(1 - half - .15, 1 - half + .12, n + .10)
+                sun(L, float(SUN[0] + o[0]), float(SUN[1] + o[1]), s0 * (1 + .30 * part), 1.4 + 2.2 * hit, t + BREAK, REQ, INK, TILT, ROLL + k * .30 * part, min(1, z0 + .5 * part), mask=m, black=clamp(half * 1.8 - .5))
+                edge = np.exp(-((s + (o[0] * d[1] - o[1] * d[0])) / 1.6) ** 2) * np.exp(-(np.hypot(L.X - SUN[0] - o[0], L.Y - SUN[1] - o[1]) / (s0 * 5.2)) ** 4)
+                L.add(heat(edge * 2.4 * half, REQ))
+        render(L, 'vaelric-graves-near', t, 1.0, 1.0) if out >= 1 else sink(L, 'vaelric-graves-near', t)
+        for x, y, ln, lean, w, turn, bur in GRAVES:                           # each strikes a spark
+            z = (t - w) / .16
             if 0 < z < 1:
-                shock(L, 0, 0, 20 + 206 * out3(z), 20 * (1 - z) + 2, 1.8 * (1 - z) ** 1.4, t, REQ, FLAT, 4 + i)
-        sparks(L, dust.at(t, *MID), GLASS, 2.2)
-        sparks(L, sp.at(t, *MID), REQ, 2.1)
-        k = math.exp(-((t - SHUTS[1]) / .035) ** 2)                            # the last of it is a line
-        blade(L, (MID[0] - 170, MID[1] + 6), (MID[0] + 170, MID[1] - 6), 6 * k + .2, 2.0 * k, t, REQ, 7)
-        flare(L, *MID, 230, 1.5 * k, REQ, (0,))
-        yield B, L
+                C = L if y < 0 else B
+                gx, gy = x, -y * FLAT
+                g = np.exp(-(((C.X - gx) / (5 + 26 * z)) ** 2 + ((C.Y - gy) / (2 + 9 * z)) ** 2))
+                C.add(heat(g * (1 - z) ** 2 * 1.8, REQ))
+                blade(C, (gx - lean[0] * 170, gy - 170), (gx, gy + 2), 3.4 * (1 - z), .9 * (1 - z), t + x, REQ, 7)
+        c = 1 - smooth(prog(t, .05, .26))                                     # the stroke itself
+        if c > 0:
+            u = clamp((t + .02) / .035)
+            blade(L, a - d * 6, a + (b - a + d * 12) * u, 34 * c + .4, 2.1 * c, t, REQ, 4, GORE * .4)
+            blade(L, a - d * 6, a + (b - a + d * 12) * u, 9 * c + .2, 2.2 * c, t + 3, REQ, 6)
+        flare(L, *SUN, 420, 2.3 * hit, REQ, (0, math.atan2(d[1], d[0])))
+        flare(L, *LOW, 260, 1.6 * hit, REQ, (0,))
+        for i in range(3):
+            z = clamp((t - .07 * i) / .46)
+            if 0 < z < 1:
+                shock(L if i else B, 0, 0, 20 + (232 - 26 * i) * out3(z), 24 * (1 - z) + 2, 2.0 * (1 - z) ** 1.3, t, REQ, FLAT, 4 + i)
+        z = clamp(t / .36)
+        if 0 < z < 1:                                                         # and the air itself is thrown back
+            rr, th = np.hypot(L.X - SUN[0], L.Y - SUN[1]), np.arctan2(L.Y - SUN[1], L.X) / TAU
+            R = 40 + 215 * out3(z)
+            n = sample('ridge', th * 5, rr / 260 - t, 8)
+            L.add(heat(np.where(rr < R, np.exp(-(R - rr) / (26 * (1 - z) + 3)), np.exp(-(rr - R) / 1.6)) * (.15 + 1.4 * n ** 1.6) * (1 - z) ** 1.4 * 1.5, REQ))
+        sparks(L, down.at(t, *SUN, floor=20), REQ, 2.0)
+        sparks(L, sp.at(t, 6, -100), REQ, 2.2)
+        sparks(L, em.at(t, 0, -30), REQ, 1.7)
+        yield within(B, L)
+
+
+def sink(L, name, t):
+    """the gravestones go out from the top down, in embers"""
+    k = prog(t, *GONE)
+    n = sample('cloud', L.X / 170, L.Y / 230, 4) * .55 + .45 * np.clip((L.Y + 120) / 180, 0, 1)
+    burnt(L, name, t, n, k, REQ, 1.0, 1.0, rim=1.3)
 
 
 S = lambda a, b, d=F: [a + (i + .5) * d for i in range(round((b - a) / d))]
 JOBS = {
     'vaelric-ult-surge': dict(fn=surge, ts=S(0, 1.12, 1.12 / 34), ms=1120 / 34, split=True),
-    'vaelric-ult-rifts': dict(fn=rifts, ts=S(0, 2.01, 2.01 / 60), ms=2010 / 60, split=True),
-    'vaelric-ult-burst': dict(fn=burst, ts=S(0, 30 * F), ms=1000 / 30, split=True),
+    'vaelric-ult-eclipse': dict(fn=eclipse, ts=S(0, 2.01, 2.01 / 60), ms=2010 / 60, split=True),
+    'vaelric-ult-burial': dict(fn=burial, ts=S(0, 42 * F), ms=1000 / 30, split=True),
 }

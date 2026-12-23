@@ -36,9 +36,9 @@ describe('V5 outward phantom execution presentation', () => {
     expect(retreat.every(f=>f.lockAfterMs===0)).toBeTrue();
     expect(retreat[1].delayMs!+retreat[1].track!.durationMs).toBe(800);
   });
-  it('runs the waves until he steps through the slit, keeps the cuts open until the hit and shatters the space with it', () => {
+  it('runs the waves until he steps through the slit, grows the black sun until the hit and buries it in blades', () => {
     const all = plan(7);
-    for (const [role, name, at, ms, follow] of [['charge', 'surge', 800, 1120, 1], ['aura', 'rifts', 1920, 2010, 2], ['impact', 'burst', 3930, 1000, 2]] as const) {
+    for (const [role, name, at, ms, follow] of [['charge', 'surge', 800, 1120, 1], ['aura', 'eclipse', 1920, 2010, 2], ['impact', 'burial', 3930, 1400, 2]] as const) {
       const pair = all.filter(f => f.role === role);
       expect(pair.map(f => f.name)).toEqual([`vn9-ult-${name}-back`, `vn9-ult-${name}-front`]);
       expect(pair.map(f => !!f.under)).toEqual([true, false]);
@@ -78,9 +78,9 @@ describe('V5 outward phantom execution presentation', () => {
       expect(fade.every((a,i)=>i===0||a<fade[i-1])).toBeTrue();expect(pose(f,4.331).done).toBeTrue();
     }
     for(const f of trails){expect(pose(f,f.delayMs!/1000+.01).reveal).toBeLessThan(.2);expect(pose(f,3.7).alpha).toBeGreaterThan(.57);expect(f.under).toBeFalse();expect(f.scale).toBe(1.32);}
-    // only the shattering space outlasts the shadows
+    // only his blades in the ground outlast the shadows
     expect(all.filter(f=>f.track&&pose(f,4.331).visible).every(f=>f.role==='impact')).toBeTrue();
-    expect(all.filter(f=>f.track).every(f=>!pose(f,4.931).visible)).toBeTrue();expect(all.length).toBe(27);
+    expect(all.filter(f=>f.track).every(f=>!pose(f,5.331).visible)).toBeTrue();expect(all.length).toBe(27);
   });
   it('randomizes all six original poses/directions and five ribbons independently of caster facing; edges stay visible',()=>{
     const seenTrails=new Set<string>(),seenOrders=new Set<string>();

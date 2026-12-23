@@ -8,7 +8,7 @@ import numpy as np
 
 import kit
 from blend import lay as render
-from kit import (TAU, Debris, Fluid, Sim, Spray, clamp, cracks, fire, flare, heat, hexc, lightning, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep)
+from kit import (TAU, Debris, Fluid, Sim, Spray, clamp, cracks, fire, flare, heat, hexc, lightning, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep, strands)
 from sketch import part
 
 INK, NAVY, BLUE, SKY, PEARL = hexc('04101f'), hexc('0b3f86'), hexc('1f9dff'), hexc('9fe4ff'), hexc('f6fdff')
@@ -18,7 +18,8 @@ MANE = (NAVY * .55, BLUE * .50 + SKY * .10, SKY * .9, [(0, BLUE * 0), (.5, BLUE 
 WATER = (NAVY * .5 + BLUE * .35, BLUE * .55 + SKY * .35, PEARL * .95, [(0, BLUE * 0), (.5, SKY * .7), (1, PEARL * 1.6)])
 HIT = [1.13, 1.37, 1.81, 2.03, 2.855]                                         # twirl, twirl, breath, breath, the spear in the ground
 SLAM = np.array([88.0, -2.0])
-LEN, NECK, TAIL = 420.0, 16.0, 1.2
+PREY = np.array([104.0, -14.0])                                               # what it breathes on
+LEN, NECK, TAIL = 420.0, 17.5, 1.2
 FLAT = .34
 BOX = (560, 440, 230, 356)
 CRATER = (440, 250, 220, 180)                                                 # frame of the ground round the spear in b_wyrm.py
@@ -77,7 +78,7 @@ _G = np.stack([np.interp(_S + 5, _S, _W[:, i]) - np.interp(_S - 5, _S, _W[:, i])
 _G /= np.linalg.norm(_G, axis=1, keepdims=True)
 _U = np.array([0, -.42, .91]) - _G * (_G @ np.array([0, -.42, .91]))[:, None]  # its back looks up and a little toward us
 _U /= np.linalg.norm(_U, axis=1, keepdims=True)
-HEAD = 41.0                                                                   # px per unit of the head sculpture
+HEAD = 48.0                                                                   # px per unit of the head sculpture
 UNDER = HIT[-1] + .30                                                         # the last of it is in the ground
 
 
@@ -109,6 +110,27 @@ def spine(t, step=5.0):
 
 def heading(t):
     return (_at(tip(t)) - _at(tip(t) - 34))[:2]
+
+
+def head(t):
+    """centre of the head, where it looks and its up (world). It bows to the one it breathes on"""
+    (c,), (f,), (u,), _ = way(np.array([gone(t)]))
+    o = c + f * 20
+    k = .55 * smooth(prog(t, 1.75, 1.83)) * (1 - smooth(prog(t, 2.05, 2.15)))
+    a = np.array([PREY[0], 0, -PREY[1]]) - o
+    f = f * (1 - k) + a / np.linalg.norm(a) * k
+    f /= np.linalg.norm(f)
+    u = u - f * (f @ u)
+    return o, f, u / np.linalg.norm(u)
+
+
+def mouth(t):
+    """between its open jaws (canvas)"""
+    o, f, u = head(t)
+    f = f + np.array([0, -.30, 0])                                            # b_wyrm.py turns the face a little our way
+    f /= np.linalg.norm(f)
+    p = o + (f * .84 - (u - f * (f @ u)) * .40) * HEAD
+    return np.array([p[0], -p[2]])
 
 
 def mood(t):
@@ -158,9 +180,9 @@ def dragon(B, L, t, job):
         far = np.cos(a) < 0
         for C, on in ((B, p[:, 2] <= 0), (L, p[:, 2] > 0)):
             if (on & far).sum() > 3:
-                silk(C, q, w * (on & far), t, WATER, i + 2, .24, 1.0, .7)
+                strands(C, q, w * (on & far), t, WATER, i + 2, .24, 1.0, .7)
     for C, side in ((B, 'far'), (L, 'near')):
-        render(C, f'bailong-wyrm-{job}-{side}', t, gain=1.0, mask=ground(C), deep=.16)
+        render(C, f'bailong-wyrm-{job}-{side}', t, gain=1.45, mask=ground(C), deep=.13)
     out = np.flatnonzero((p[:, 1] > -11) & (p[:, 2] < 0)) if wet else ()
     if len(out) and out[0] > 0:                                               # the water it brings up with it
         x, y = float(p[out[0], 0]), -13.0
@@ -240,10 +262,7 @@ def breath(ts, px=1.25):
         on = smooth(clamp((t - 1.755) / .05)) * (1 - smooth(prog(t, 2.06, 2.16)))
         clouds(B, L, t, 1)
         dragon(B, L, t, 'breath')
-        x, y, _ = nose(t)
-        v = heading(t)
-        m = np.array([x, y + 7]) - v / (np.hypot(*v) + 1e-6) * 4
-        to = np.array([104., -14.])
+        m, to = mouth(t), PREY
         if on > .02:
             d = to - m
             ln = float(np.hypot(*d))

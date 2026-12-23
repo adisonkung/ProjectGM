@@ -6,10 +6,10 @@ const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:420
 const two = (...names) => names.flatMap(n => [n + '-back', n + '-front']);
 const TEAMS = process.env.SET === 'round9' ? {
   a: { ids: ['bailong', 'vaelric', 'mordrienne', 'linxue', 'kael'], down: 'kael',   // the great lotus wakes a fallen ally
-    want: [...two('bl9-ult-charge', 'bl9-ult-breath', 'bl9-ult-climb', 'bl9-ult-slam', 'vn9-ult-surge', 'vn9-ult-rifts', 'vn9-ult-burst', 'mo9-ult-conjure', 'mo9-ult-rise', 'mo9-ult-hold', 'mo9-ult-fall', 'lx9-ult-gather', 'lx9-ult-spring', 'lx9-ult-wake')],
-    shot: ['bl9-ult-charge-front', 'bl9-ult-breath-front', 'bl9-ult-slam-front', 'vn9-ult-rifts-front', 'vn9-ult-burst-front', 'mo9-ult-hold-front', 'lx9-ult-spring-front', 'lx9-ult-wake-front'],
-    after: { 'bl9-ult-charge-front': 1700, 'bl9-ult-breath-front': 2550, 'bl9-ult-slam-front': 3700, 'vn9-ult-rifts-front': 3700, 'vn9-ult-burst-front': 4750 },   // listed from the cast on, drawn later
-    order: [['bailong', 'ult', 'bl9-ult-slam-front'], ['vaelric', 'ult', 'vn9-ult-burst-front'], ['mordrienne', 'ult', 'mo9-ult-rise-front'], ['linxue', 'ult', 'lx9-ult-wake-front', 'fallen']] },
+    want: ['bl5-s1-dragon', ...two('bl9-ult-charge', 'bl9-ult-breath', 'bl9-ult-climb', 'bl9-ult-slam', 'vn9-ult-surge', 'vn9-ult-eclipse', 'vn9-ult-burial', 'mo9-ult-conjure', 'mo9-ult-rise', 'mo9-ult-hold', 'mo9-ult-fall', 'lx9-ult-gather', 'lx9-ult-spring', 'lx9-ult-wake')],
+    shot: ['bl9-ult-charge-front', 'bl9-ult-breath-front', 'bl9-ult-slam-front', 'vn9-ult-eclipse-front', 'vn9-ult-burial-front', 'mo9-ult-hold-front', 'lx9-ult-spring-front', 'lx9-ult-wake-front'],
+    after: { 'bl9-ult-charge-front': 1700, 'bl9-ult-breath-front': 2550, 'bl9-ult-slam-front': 3700, 'vn9-ult-eclipse-front': 3700, 'vn9-ult-burial-front': 4750 },   // listed from the cast on, drawn later
+    order: [['bailong', 'ult', 'bl9-ult-slam-front'], ['vaelric', 'ult', 'vn9-ult-burial-front'], ['mordrienne', 'ult', 'mo9-ult-rise-front'], ['linxue', 'ult', 'lx9-ult-wake-front', 'fallen'], ['bailong', 'skill', 'bl5-s1-dragon']] },
   b: { ids: ['han', 'garrick', 'mirelle', 'sylvara', 'elira'], want: [...two('hn9-atk-sweep', 'el9-ult-rise', 'el9-ult-hold', 'el9-ult-leave'), 'el9-ult-gather', 'mf9-atk-flick', 'bolt:mf9-atk-shard', 'mf9-atk-chip', 'sw9-atk-loose', 'bolt:sw9-atk-shaft', 'sw9-atk-pluck'],
     shot: ['hn9-atk-sweep-front', 'el9-ult-hold-front', 'mf9-atk-chip', 'sw9-atk-pluck'],
     order: [['elira', 'ult', 'el9-ult-rise-front']] },

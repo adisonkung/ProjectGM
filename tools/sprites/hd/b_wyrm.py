@@ -1,5 +1,5 @@
-"""Bai Long's white dragon for the Ultimate: the head and scales of his S1 on a body as long as a street, with a mane, four clawed legs
-and a plume, laid along the way bailongult.py flies it. And the ground that stands up where it goes in."""
+"""Bai Long's white dragon. For the Ultimate it has a body as long as a street, a mane, four clawed legs and a plume, laid along the way
+bailongult.py flies it; for his S1 it runs straight down the lane. And the ground that stands up where it goes in."""
 import math
 import random
 
@@ -13,7 +13,6 @@ import solid as B
 import studio as S
 from b_arms import tube
 from b_beasts import Head, Serpent, kinds, mix, pearl_scale
-from b_flora import Petal
 from b_ground import ball
 from kit import clamp, hexc, out3, smooth
 
@@ -96,13 +95,11 @@ def canvas(P):
     return np.stack([P[:, 0], -P[:, 2], -P[:, 1]], 1)
 
 
-PEARL = dict(hide=('123c74', '6fb2e4', 'e6f5ff', 'ffffff'), mask=('0a2a5c', '2f7fd6', 'bfe6ff'), eye=(.44, .185), line='071a3c', tooth='fffdf0', gum='7c0a2c', hole='030a16', light='49b4ff', scales=(.15, .75))
-
-
-def face(p=PEARL):
-    """smooth plates on the muzzle, scales on the cheek, a dark line round the eye and along the lips. p = colours"""
+def face(p):
+    """the serpent's: smooth plates on the muzzle, scales on the cheek, a dark line round the eye and along the lips. p = colours"""
     m = B.Mat('face')
     ex, ez = p['eye']
+    rx, rz, sl = .50, .20, .34                                               # how far the dark round the eye reaches, and its slant
     tooth, hole, horn, red = kinds(m)
     co = m.n('ShaderNodeTexCoord').outputs['Object']
     q = m.n('ShaderNodeSeparateXYZ', {0: co})
@@ -118,9 +115,9 @@ def face(p=PEARL):
     pt = m.math('MULTIPLY', m.math('SUBTRACT', m.n('ShaderNodeNewGeometry').outputs['Pointiness'], .5), 5.0)
     k = m.math('ADD', m.math('ADD', m.math('ADD', .52, m.math('MULTIPLY', m.math('SUBTRACT', n, .5), .35)), pt), m.math('MULTIPLY', m.math('SUBTRACT', sc, .45), m.math('MULTIPLY', cheek, .42)))
     col = m.ramp(k, list(zip((.10, .36, .56, .85), map(hexc, p['hide']))))
-    crown = m.math('MULTIPLY', span(m.math('ADD', z, m.math('MULTIPLY', x, .12)), .30, .52), .62)     # a blue mask over the brow and down the nose
+    crown = m.math('MULTIPLY', span(m.math('ADD', z, m.math('MULTIPLY', x, .12)), .30, .52), p.get('crown', .62))     # a blue mask over the brow and down the nose
     col = mix(m, crown, col, m.ramp(k, list(zip((.2, .55, .85), map(hexc, p['mask'])))))
-    dx, dz = m.math('DIVIDE', m.math('SUBTRACT', x, ex), .50), m.math('DIVIDE', m.math('ADD', m.math('SUBTRACT', z, ez), m.math('MULTIPLY', m.math('SUBTRACT', x, ex), .34)), .20)
+    dx, dz = m.math('DIVIDE', m.math('SUBTRACT', x, ex), rx), m.math('DIVIDE', m.math('ADD', m.math('SUBTRACT', z, ez), m.math('MULTIPLY', m.math('SUBTRACT', x, ex), sl)), rz)
     ring = m.math('SUBTRACT', 1.0, span(m.math('SQRT', m.math('ADD', m.math('MULTIPLY', dx, dx), m.math('MULTIPLY', dz, dz))), .62, 1.05))
     col = mix(m, m.math('MULTIPLY', m.math('MULTIPLY', ring, span(y, .16, .24)), .92), col, hexc(p['line']))
     for q, c in ((tooth, 'tooth'), (red, 'gum'), (hole, 'hole')):
@@ -133,22 +130,47 @@ def face(p=PEARL):
     return m.surface(b.outputs[0])
 
 
-def hair():
-    """locks of the mane: white at the root, sky and river blue toward the tip, strands along them. object colour alpha = light in the tips"""
-    m = B.Mat('locks')
+def ivory():
+    """the dragon's skin: white, without shine, small scales that run back over the face, blue-grey in every fold; the thorns are smoother, with grain along them"""
+    m = B.Mat('ivory')
+    tooth, hole, horn, red = kinds(m)
+    co = m.n('ShaderNodeTexCoord').outputs['Object']
+    wob = m.n('ShaderNodeVectorMath', {0: co, 1: m.n('ShaderNodeVectorMath', {0: m.n('ShaderNodeTexNoise', {'Vector': co, 'Scale': 3.0, 'Detail': 3.0}).outputs[1], 1: (.16,) * 3}, operation='MULTIPLY').outputs[0]}, operation='ADD').outputs[0]
+    long = m.n('ShaderNodeVectorMath', {0: wob, 1: (.62, 1.0, 1.25)}, operation='MULTIPLY').outputs[0]
+    cell = m.n('ShaderNodeTexVoronoi', {'Vector': long, 'Scale': 15.0}, feature='DISTANCE_TO_EDGE').outputs[0]
+    cell = m.math('MINIMUM', m.math('MULTIPLY', cell, 6.0), 1.0)
+    n = m.n('ShaderNodeTexNoise', {'Vector': co, 'Scale': 2.6, 'Detail': 6.0, 'Roughness': .6}).outputs[0]
+    grain = m.n('ShaderNodeTexNoise', {'Vector': m.n('ShaderNodeVectorMath', {0: co, 1: (1.4, 9.0, 9.0)}, operation='MULTIPLY').outputs[0], 'Scale': 1.6, 'Detail': 4.0}).outputs[0]
+    skin = m.math('SUBTRACT', 1.0, horn)
+    fold = m.math('MULTIPLY', m.math('SUBTRACT', m.n('ShaderNodeNewGeometry').outputs['Pointiness'], .5), m.math('SUBTRACT', 6.5, m.math('MULTIPLY', horn, 6.0)))
+    k = m.math('ADD', m.math('ADD', m.math('ADD', .60, fold), m.math('MULTIPLY', m.math('SUBTRACT', n, .5), .10)), m.math('ADD', m.math('MULTIPLY', m.math('MULTIPLY', m.math('SUBTRACT', cell, .75), skin), .13), m.math('MULTIPLY', m.math('MULTIPLY', m.math('SUBTRACT', grain, .5), horn), .55)))
+    col = m.ramp(k, [(.12, hexc('1d3a4e')), (.36, hexc('7d9fb2')), (.58, hexc('d3e0e8')), (.84, hexc('ffffff'))])
+    for q, c in ((tooth, 'fffaf0'), (red, '7a1620'), (hole, '0c0608')):
+        col = mix(m, q, col, hexc(c))
+    ao = m.n('ShaderNodeAmbientOcclusion', {'Distance': 17.0}, samples=6).outputs['AO']
+    col = mix(m, m.math('MINIMUM', m.math('MULTIPLY', m.math('SUBTRACT', 1.0, ao), .85), .85), col, hexc('1c3b4c'))
+    fr = m.n('ShaderNodeLayerWeight', {'Blend': .35}).outputs['Facing']
+    e = m.math('MULTIPLY', m.math('MULTIPLY', m.math('POWER', fr, 3.0), .30), m.n('ShaderNodeObjectInfo').outputs['Alpha'])
+    bp = m.n('ShaderNodeBump', {'Height': m.math('ADD', m.math('MULTIPLY', m.math('MULTIPLY', cell, skin), .5), m.math('ADD', m.math('MULTIPLY', n, .25), m.math('MULTIPLY', m.math('MULTIPLY', grain, horn), .5))), 'Strength': .55, 'Distance': 1.2})
+    b = m.n('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Roughness': .48, 'Coat Weight': .12, 'Coat Roughness': .3, 'Specular IOR Level': .45, 'Normal': bp.outputs[0], 'Emission Color': hexc('9fd8ff'), 'Emission Strength': e})
+    return m.surface(b.outputs[0])
+
+
+def veil():
+    """the long fins that stream from it: white skin, thinner and bluer toward the tip, with ribs along them. object colour alpha = light in the tips"""
+    m = B.Mat('veil')
     uv = m.n('ShaderNodeSeparateXYZ', {0: m.n('ShaderNodeUVMap', uv_map='u').outputs[0]})
     U, V = uv.outputs[0], uv.outputs[1]
     st = m.n('ShaderNodeTexNoise', {'Vector': m.n('ShaderNodeCombineXYZ', {0: m.math('MULTIPLY', U, 1.2), 1: m.math('MULTIPLY', V, 5.0), 2: m.n('ShaderNodeObjectInfo').outputs['Random']}).outputs[0], 'Scale': 2.2, 'Detail': 3.0}).outputs[0]
-    col = m.ramp(m.math('ADD', U, m.math('MULTIPLY', m.math('SUBTRACT', st, .5), .55)), [(.02, hexc('9cc8ec')), (.18, hexc('ffffff')), (.48, hexc('d4f0ff')), (.74, hexc('58b6ff')), (1.0, hexc('1a6fe0'))])
-    oi = m.n('ShaderNodeObjectInfo').outputs['Alpha']
-    e = m.math('MULTIPLY', oi, m.math('ADD', .10, m.math('MULTIPLY', m.math('POWER', U, 2.0), 1.2)))
+    col = m.ramp(m.math('ADD', U, m.math('MULTIPLY', m.math('SUBTRACT', st, .5), .45)), [(.02, hexc('b4ccd8')), (.16, hexc('ffffff')), (.62, hexc('f0f8fc')), (.86, hexc('bfe2f6')), (1.0, hexc('8cc8ee'))])
+    e = m.math('MULTIPLY', m.n('ShaderNodeObjectInfo').outputs['Alpha'], m.math('ADD', .06, m.math('MULTIPLY', m.math('POWER', U, 2.0), .5)))
     bp = m.n('ShaderNodeBump', {'Height': st, 'Strength': .8, 'Distance': 1.2})
-    b = m.n('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Roughness': .36, 'Specular IOR Level': .5, 'Sheen Weight': .3, 'Normal': bp.outputs[0], 'Emission Color': hexc('3fa8ff'), 'Emission Strength': e})
+    b = m.n('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Roughness': .45, 'Specular IOR Level': .45, 'Normal': bp.outputs[0], 'Emission Color': hexc('8fd0ff'), 'Emission Strength': e})
     return m.surface(b.outputs[0])
 
 
 class Lock:
-    """one lock of hair: a flat tapering blade along a line that moves"""
+    """one long fin: a flat tapering blade along a line that moves"""
 
     def __init__(self, name, mat, n=22, m=8):
         self.n, self.m = n, m
@@ -186,74 +208,50 @@ def bend(pts, n):
     return np.array(out)
 
 
-# antlers, brow and jaw spikes in units of the head: line, thickness at the root and at the point
-SPIKES = [([(-.20, .22, .46), (-.52, .33, .92), (-1.10, .47, 1.14), (-1.75, .54, 1.12), (-2.30, .50, 1.42)], .150, .012), ([(-.50, .33, .88), (-.46, .45, 1.28), (-.74, .50, 1.60)], .090, .010),
-          ([(-1.20, .48, 1.14), (-1.22, .64, 1.46), (-1.58, .66, 1.74)], .066, .010), ([(-1.72, .54, 1.12), (-2.02, .66, .98), (-2.36, .64, 1.02)], .050, .008),
-          ([(.12, .46, .62), (-.18, .58, .80), (-.66, .62, .84)], .080, .008), ([(-.16, .43, -.34), (-.50, .55, -.52), (-.98, .54, -.50)], .080, .008), ([(-.30, .47, -.12), (-.72, .64, -.18), (-1.22, .62, -.02)], .085, .008),
-          ([(.10, .34, -.44), (-.14, .42, -.66), (-.48, .42, -.80)], .055, .008), ([(1.26, 0, .22), (1.20, 0, .40), (1.02, 0, .52)], .055, .008)]
+class Loong(Wyrm):
+    """its body: white scales in dark grooves, a row of spikes along the back and one down either side"""
+    STEP, AROUND, THORNS = 5.6, 12, True
 
 
 class Face(Head):
-    """the head with everything that grows on it; its frame is self.e"""
+    """the head with its thorns, all one skin, and the eyes; its frame is self.e"""
 
     def __init__(self, quick):
-        super().__init__('wyrm', sculpt.WYRM, face(), .030 if quick else .013, (-1.15, -.75, -1.0), (1.85, .75, .95))
-        gold = S.steel('antler', hexc('ffc45a'), .26, .55, .85, scale=2.2, bump=.35, glow=hexc('ff9a2a'))
-        self.gold = []
-        for i, (pts, r0, r1) in enumerate(SPIKES):
-            for sd in (-1, 1) if pts[0][1] else (1,):
-                n = 60 if i < 4 else 30
-                P = bend([(x, y * sd, z) for x, y, z in pts], n)
-                k = np.linspace(0, 1, n)
-                o, put = tube(f'sp{i}{sd}', gold, n, 6)
-                put(canvas(P), (r0 + (r1 - r0) * k ** .85) * (1 + .07 * np.sin(k * n * .9) * (1 - k)))
-                o.parent = self.e if i != 7 else self.j                       # one pair hangs from the jaw
-                o.color = (1, 1, 1, .05)
-                self.gold.append(o)
-        web = S.steel('ear', hexc('8fd0ff'), .4, .3, 0.0, scale=1.2, bump=.4, glow=hexc('3fa8ff'))
-        for sd in (-1, 1):                                                    # ears laid back
-            p = Petal(f'ear{sd}', web, 26, 11, .03)
-            p.shape(1.05, .23, .35, curl=.06, cup=.9, seed=sd)
-            p.o.parent = self.e
-            d = Vector((-.92, sd * .42, .16)).normalized()
-            y = Vector((0, -sd, .35))
-            y = (y - d * y.dot(d)).normalized()
-            p.o.matrix_local = Matrix.Translation((-.34, sd * .42, .26)) @ Matrix((d, y, d.cross(y))).transposed().to_4x4()
-            p.o.color = (1, 1, 1, .35)
-        lit = S.light_mat('look', hexc('38c4ff'))
-        for sd in (-1, 1):
-            o = ball(f'eye{sd}', (0, 0, 0), 1.0, lit, sub=3)
-            o.parent = self.e
-            o.matrix_local = Matrix.Translation((.46, sd * .300, .185)) @ Matrix.Rotation(.42, 4, 'Y') @ Matrix.Diagonal((.185, .070, .056, 1))
-            o.color = (1, 1, 1, 5)
-            p = ball(f'pupil{sd}', (0, 0, 0), 1.0, S.steel('pupil', (.004, .008, .02), .2, 0), sub=2)
-            p.parent = self.e
-            p.matrix_local = Matrix.Translation((.48, sd * .362, .180)) @ Matrix.Diagonal((.020, .030, .052, 1))
+        super().__init__('loong', sculpt.LOONG, ivory(), .030 if quick else .0135, (-2.02, -1.00, -1.14), (1.45, 1.00, 1.50))
+        lit = S.light_mat('look', hexc('e8200c'))
+        rim = S.light_mat('rim', hexc('ffb060'))
+        ink = S.steel('pupil', (.012, .002, .002), .10, 0)
+        for sd in (-1, 1):                                                    # narrow and red, sunk under the brow
+            at = Matrix.Translation((.385, sd * .262, .118)) @ Matrix.Rotation(sd * -.30, 4, 'Z') @ Matrix.Rotation(.30, 4, 'Y')
+            for n, mat, dx, dy, (rx, ry, rz), g in (('eye', lit, 0, 0, (.122, .056, .048), 1.0), ('rim', rim, .012, .027, (.046, .036, .046), 1.5), ('pupil', ink, .012, .038, (.015, .032, .045), 0)):
+                o = ball(f'{n}{sd}', (0, 0, 0), 1.0, mat, sub=3)
+                o.parent = self.e
+                o.matrix_local = at @ Matrix.Translation((dx, sd * dy, 0)) @ Matrix.Diagonal((rx, ry, rz, 1))
+                o.color = (1, 1, 1, g)
 
 
 class Dragon:
-    def __init__(self, quick):
-        import bailongult as D
-        self.D = D
+    """whole: with the body, legs and tail fins of the Ultimate; else only the head and the fins behind it (S1 lays its own body)"""
+
+    def __init__(self, quick, whole=True):
         self.h = Face(quick)
-        self.s = Wyrm(D.LEN, pearl_scale())
-        lk = hair()
-        thin = S.steel('hair', hexc('e6f6ff'), .34, .2, 0.0, bump=.1, glow=hexc('3fb0ff'))
-        au = S.steel('whisker', hexc('ffd27a'), .25, .2, .8)
-        hide = S.steel('hide', hexc('eaf6ff'), .30, .25, 0.0, scale=.35, bump=.5, glow=hexc('3fb0ff'))
+        lk = veil()
         rnd = random.Random(8)
         g = rnd.uniform
-        # round the back of the skull: angle from the crown (0) to the throat (pi), on either side
-        self.mane = [(Lock(f'm{i}', lk), (1 if i % 2 else -1) * (.10 + 2.55 * (i // 2) / 15 + g(-.05, .05)), g(.80, 1.25), g(0, 6), g(.8, 1.25)) for i in range(32)]
-        self.fly = [(tube(f'h{i}', thin, 26, 3), g(-2.6, 2.6), g(.9, 1.5), g(0, 6)) for i in range(26)]
-        self.brow = [(Lock(f'w{i}', lk, 18), 1 if i % 2 else -1, i // 2, g(0, 6)) for i in range(6)]
-        self.beard = [(Lock(f'b{i}', lk, 16), (i - 2.5) / 2.5, g(.7, 1.1), g(0, 6)) for i in range(6)]
-        self.wh = [tube(f'q{i}', au, 34, 4) for i in range(2)]
+        # long fins from its shoulders: where along the body, angle from the back (0) to the belly (pi) on either side
+        self.mane = [(Lock(f'm{i}', lk, 30), 46 + 13 * (i // 2) + g(-4, 4), (1 if i % 2 else -1) * (1.15 + .42 * (i // 2 % 3) + g(-.15, .15)), g(.85, 1.35), g(0, 6), g(.8, 1.2)) for i in range(8)]
+        if not whole:
+            return
+        import bailongult as D
+        self.D = D
+        self.s = Loong(D.LEN, pearl_scale())
+        hide = S.steel('hide', hexc('eef5f9'), .46, .25, 0.0, scale=.35, bump=.5, glow=hexc('9fd8ff'))
+        claw = S.steel('claw', hexc('dbe6ec'), .30, .3, 0.0, bump=.2)
         self.plume = [(Lock(f'p{i}', lk), (i - 5) / 5, g(-1, 1), g(.8, 1.1), g(0, 6)) for i in range(11)]
         self.legs = []
         for k in (.17, .20, .57, .60):
             sd = 1 if len(self.legs) % 2 else -1
-            self.legs.append((k, sd, tube(f'l{k}', hide, 18, 5), [tube(f'c{k}{j}', au, 8, 4) for j in range(4)], [Lock(f'f{k}{j}', lk, 14) for j in range(4)]))
+            self.legs.append((k, sd, tube(f'l{k}', hide, 18, 5), [tube(f'c{k}{j}', claw, 8, 4) for j in range(4)], [Lock(f'f{k}{j}', lk, 14) for j in range(4)]))
 
     def pose(self, t, jaw, glow):
         D = self.D
@@ -264,8 +262,7 @@ class Dragon:
         C, T, U, _ = way(d)
         w = D.width(d / D.LEN)
         self.s.along(C, -T, U, d, w, glow)
-        (c0,), (f0,), (u0,), _ = way(0)
-        self.head(c0 + f0 * 20, f0, u0, size, jaw, glow, t, way)
+        self.head(*D.head(t), size, jaw, glow, t, way)
         g = .25 + .30 * glow
         for q, a, b, ln, ph in self.plume:                                    # the tail
             k = np.linspace(0, 1, 22)
@@ -301,51 +298,74 @@ class Dragon:
         s = np.cross(u, f)
         h.e.matrix_world = Matrix.Translation(o) @ Matrix(np.stack([f, s, u], 1).tolist()).to_4x4() @ Matrix.Scale(size, 4)
         hx, hz = h.d['hinge']
-        h.j.matrix_local = Matrix.Translation((hx, 0, hz)) @ Matrix.Rotation(math.radians(2 + 38 * jaw), 4, 'Y') @ Matrix.Translation((-hx, 0, -hz))
+        turn_ = math.radians(1 + 36 * jaw)
+        h.j.matrix_local = Matrix.Translation((hx, 0, hz)) @ Matrix.Rotation(turn_, 4, 'Y') @ Matrix.Translation((-hx, 0, -hz))
         for q in h.parts:
             q.color = (1, 1, 1, glow)
-        g = .25 + .30 * glow
-        k = np.linspace(0, 1, 22)
-        for q, a, ln, ph, wd in self.mane:                                    # flames of hair, blown back along the way
-            c, _, uu, ss = way(k * ln * 78 - 8)
-            r = (.40 + .10 * math.cos(a)) * size + (4 + 32 * ln * (.5 + .5 * abs(math.cos(a * .8)))) * k ** .85 + np.sin(k * 5.5 - t * 24 + ph) * 5.5 * k
-            sd = np.sin(k * 5 - t * 21 + ph) * 3.5 * k
+        g, K = .25 + .30 * glow, size / 48                                    # K: the fins grow with the head
+        k = np.linspace(0, 1, 30)
+        for q, s0, a, ln, ph, wd in self.mane:                                    # they stream back along the body and curl at the end
+            c, _, uu, ss = way((s0 + k * ln * 108) * K)
+            r = .30 * size + K * ((6 + 26 * ln) * k ** .8 + np.sin(k * 6.5 - t * 20 + ph) * 8 * k ** 1.3)
+            sd = K * np.sin(k * 5.5 - t * 18 + ph * 1.7) * 7 * k
             rad = uu * math.cos(a) + ss * math.sin(a)
             tan = ss * math.cos(a) - uu * math.sin(a)
-            q.lay(c + rad * r[:, None] + tan * sd[:, None], tan * .8 + rad * .6, 6.6 * wd * np.sin(np.pi * np.clip(k * .80 + .16, 0, 1)) ** .9 * (1 - k ** 5) + .05, g)
-        z = np.linspace(0, 1, 26)
-        for (q, put), a, ln, ph in self.fly:
-            c, _, uu, ss = way(z * ln * 78 - 6)
-            r = .42 * size + 36 * ln * z ** .8 + np.sin(z * 7 - t * 26 + ph) * 6 * z
-            put(canvas(c + (uu * math.cos(a) + ss * math.sin(a)) * r[:, None]), 1.1 * (1 - z) ** .7 + .08)
-            q.color = (1, 1, 1, .2)
-        y = np.linspace(0, 1, 18)
-        for q, sd, j, ph in self.brow:                                        # fire over the eyes
-            b = o + (f * (.46 - .22 * j) + u * (.44 + .10 * j) + s * sd * (.36 + .06 * j)) * size
-            q.lay(b + np.outer(-y * (.85 + .2 * j) * size, f) + np.outer((.42 * y ** .7 + .05 * np.sin(y * 6 - t * 24 + ph)) * size, u) + np.outer(sd * .30 * y * size, s), u, (.105 * (1 - y) ** .75 * np.minimum(1, y * 5 + .4)) * size + .03, g * 1.2)
-        y = np.linspace(0, 1, 16)
-        for q, a, ln, ph in self.beard:
-            b = o + f * (1.05 - .20 * jaw - .16 * abs(a)) * size - u * (.42 + .62 * jaw) * size + s * a * .13 * size
-            q.lay(b + np.outer(-y * 34 * ln - 3 * abs(a), f) - np.outer(y * 15 * ln + np.sin(y * 5 - t * 22 + ph) * 3 * y, u), f * .3 + u, 2.7 * (1 - y) ** .8 * np.minimum(1, y * 5 + .4) + .05, g)
-        for (q, put), sd in zip(self.wh, (-1, 1)):
-            z = np.linspace(0, 1, 34)
-            b = o + (f * 1.40 + u * .07 + s * sd * .19) * size
-            put(canvas(b + np.outer(7 * np.sin(z * 3) - z * 84, f) + np.outer((3 + 26 * np.sin(z * 2.4)) * (.85 if sd > 0 else 1.45) + np.sin(z * 7 - t * 24) * 5 * z, u) + np.outer(sd * 22 * np.sin(z * 2.2), s)), 1.7 * (1 - z) ** .7 + .25)
+            q.lay(c + rad * r[:, None] + tan * sd[:, None], tan * .5 + rad * .85, 3.6 * K * wd * (np.sin(np.pi * np.clip(k * .80 + .10, 0, 1)) ** .9 * (1 - k ** 5) + .22 * (1 - k) * np.clip(np.sin(k * 26 + ph), 0, 1) ** 4) + .05, g)
+
+
+def river_light():
+    """cool daylight from above, the river's blue from below"""
+    S.sky(hexc('dcebf4') * .34, hexc('3c6c8c') * .20, hexc('061722'), 1.0, ((-2.3, .5, .14, .6, (4.6, 5, 5.3)), (-.6, .3, .2, .5, (1.4, 2.2, 3.0)), (1.4, .7, .3, .3, (2, 2.2, 2.4))))
+    B.light('SUN', (-55, -45, 110), hexc('fbfdff'), 4.1)
+    B.light('SUN', (60, 30, -70), hexc('58b0f0'), 1.5)
 
 
 def flight(job, near):
     def f(quick):
         import bailongult as D
         px = S.scene(*D.BOX, quick, samples=24, bounces=4, px=1.25)
-        S.sky(hexc('cfeaff') * .55, hexc('1a56a0') * .32, hexc('020d20'), 1.0, ((-2.3, .5, .14, .6, (6.6, 7, 7.4)), (-.6, .3, .2, .5, (1.0, 2.4, 4.4)), (1.4, .7, .3, .3, (3, 2.6, 1.8))))
-        B.light('SUN', (-50, -50, 110), hexc('fffdf6'), 2.7)
-        B.light('SUN', (60, 30, -70), hexc('2b98ff'), 2.4)
-        B.light('SUN', (90, -30, 40), hexc('ffd894'), .9)
+        river_light()
         o = Dragon(quick)
         cut(near)
         ts, im = S.run([t for t in D.JOBS[f'bailong-ult-{job}9']['ts'] if t < D.UNDER], lambda t: o.pose(t, *D.mood(t)), quick)
         return ts, px, im
     return f
+
+
+def thrust(quick):
+    """his S1: the same dragon, straight down the lane"""
+    import bailong1 as D
+    px = S.scene(*D.BOX, quick, samples=24, bounces=4)
+    river_light()
+    o = Dragon(quick, False)
+    body = Loong(280, pearl_scale())
+
+    def update(t):
+        q = D.pose(t)
+        size = 40 * q['grow']
+        c0 = np.array([q['head'][0], 0, -q['head'][1]])
+        f0 = np.array([math.cos(q['roll']), 0, -math.sin(q['roll'])])
+        p, w = q['body']
+        if p is None:
+            body.o.hide_render = True
+            line = np.stack([c0, c0 - f0 * 300])
+        else:
+            n = np.linspace(0, 1, len(p))
+            dep = np.cos(n * 8.2 - t * 17) * 13 * np.sin(np.pi * n) * q['amp'] / 15
+            body.lay(np.column_stack([p, dep]), w, q['glow'])
+            line = np.vstack([c0, np.stack([p[:, 0], -dep, -p[:, 1]], 1)])
+        d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+
+        def way(s):                                                           # back along the body; past its end and before the head straight on
+            s = np.atleast_1d(np.asarray(s, float))
+            at = lambda v: np.stack([np.interp(v, d, line[:, i]) for i in range(3)], 1)
+            T = unit(at(np.clip(s - 6, 0, d[-1] - 12)) - at(np.clip(s + 6, 12, d[-1])))
+            C = at(s) + T * (np.minimum(s, 0) * -1 - np.maximum(s - d[-1], 0))[:, None]
+            up = unit(np.array([0, 0, 1.0]) - T * T[:, 2:])
+            return C, T, up, np.cross(up, T)
+        o.head(c0, f0, np.array([0, 0, 1.0]), size, q['jaw'], q['glow'], t, way, .42)
+    ts, im = S.run(D.JOBS['bailong-s1-dragon']['ts'], update, quick)
+    return ts, px, im
 
 
 # ------------------------------------------------------------------ the ground
@@ -395,4 +415,4 @@ def ground(near):
     return f
 
 
-SCENES = {f'bailong-wyrm-{j}-{k}': flight(j, n) for j in ('charge', 'breath', 'climb', 'slam') for k, n in (('far', False), ('near', True))} | {'bailong-ground-far': ground(False), 'bailong-ground-near': ground(True)}
+SCENES = {f'bailong-wyrm-{j}-{k}': flight(j, n) for j in ('charge', 'breath', 'climb', 'slam') for k, n in (('far', False), ('near', True))} | {'bailong-dragon': thrust, 'bailong-ground-far': ground(False), 'bailong-ground-near': ground(True)}
