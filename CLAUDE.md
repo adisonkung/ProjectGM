@@ -1,4 +1,10 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Code drafts for the skills of the four tower bosses — Claude, 2026-12-24
+
+Branch `wip/claude-vfx-boss-drafts`, on top of the unmerged `wip/claude-smooth-loading`. [Old / draft clips and wiring patch](docs/reviews/vfx-boss-drafts/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.
+
+User: "สกิลบอสมีสกิลไหนที่ปรับได้ไหม ทำเหมือนสกิล ฮีโร่ วาดด้วย code ให้เห็นภาพก่อน ค่อยสร้างด้วย blender ให้พรีเมี่ยมเหมือน วีดีโอ ref". Goblin King Crown Quake (a crown of rock spires with molten gold) and Crimson Rally (throne of thorns, briar gates for his guards), Elder Treant Heavy Root Slam (roots like serpents through three lanes) and Entangling Roots (a wooden hand round every rooted hero), Hollow Maw Blight Bellow (forest of blood toadstools) and Blood Rend (five claws, wounds that stay in the air), Forest Oblivion Oblivion Pulse (black sun, three closing rings count the break window, night over three lanes) and Corrupted Root Eruption (black mirror, root lance with core crystals). New modules in `tools/sprites/hd/`: `goblinking`, `eldertreant`, `hollowmaw`, `oblivion`, `titan`. The patch also lets a monster `hitFx` have a paired depth layer. The drafts weigh 42 MB instead of 2.7 MB: the final version must be less than half of that. Not drafted: Elder Treant Call of the Forest and Bark Guard, Oblivion Root Crush and Dark Mist, Sicklehorn, Alpha Wolf, Grand Training Sentinel, Furnace Breath.
+
 ## Lighter game + loading screen between pages — Claude, 2026-12-24
 
 Branch `wip/claude-smooth-loading` from `origin/master` at `7dbd6469e82769f6c5919636e49e97807628faa8`. [Numbers, clip and checks](docs/reviews/smooth-loading/README.md). Pending review; not merged.

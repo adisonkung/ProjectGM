@@ -1,0 +1,250 @@
+diff --git a/src/app/core/data/monsters-forest-arc.ts b/src/app/core/data/monsters-forest-arc.ts
+index f50db94a..38e96b93 100644
+--- a/src/app/core/data/monsters-forest-arc.ts
++++ b/src/app/core/data/monsters-forest-arc.ts
+@@ -147,7 +147,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+     castTime: 2, cooldown: 12, firstCastDelay: 4, interruptible: true, interruptPriority: 'HIGH',
+     target: { type: 'SELF' },
+     effects: [{ type: 'SUMMON', monsters: [{ id: 'briar_guard', count: 1 }, { id: 'goblin_archer', count: 1 }],
+-      maxActive: 2, arrival: { fx: 'fa-royal-seal', delay: 0.32, settle: 0.35 } }],
++      maxActive: 2, arrival: { fx: 'gk10-gate-front', delay: 0.32, settle: 0.35 } }],
+     conditions: [{ type: 'SUMMON_SLOTS_FREE' }], recovery: 0.35, interruptRecovery: 0.65,
+   },
+   briar_stance: {
+@@ -171,7 +171,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   // ---- Elder Treant — Stage 10 boss (spec §6)
+   heavy_root_slam: {
+     id: 'heavy_root_slam', name: 'รากกระแทกหนัก', label: 'HEAVY ROOT SLAM', type: 'ATTACK',
+-    clip: 'slam', hitFx: 'fa-root-slam-hit',
++    clip: 'slam', hitFx: 'et10-splinter',
+     castTime: 1.5, cooldown: 8, interruptible: false, range: 2,
+     target: { type: 'CURRENT_TARGET' },
+     effects: [{ type: 'DAMAGE', mul: 1.7, area: 'FRONT_3X3', center: 'SELF' }],
+@@ -180,7 +180,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   },
+   entangling_roots: {
+     id: 'entangling_roots', name: 'รากพันธนาการ', label: 'ENTANGLING ROOTS', type: 'ATTACK',
+-    clip: 'roots', hitFx: 'fa-roots',
++    clip: 'roots', hitFx: 'et10-splinter',
+     castTime: 2, cooldown: 10, interruptible: true, interruptPriority: 'MEDIUM',
+     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true, maxTargets: 2 },
+     effects: [
+@@ -241,7 +241,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   },
+   blight_bellow: {
+     id: 'blight_bellow', name: 'คำรามแพร่เชื้อ', label: 'BLIGHT BELLOW', type: 'ATTACK',
+-    clip: 'bellow', hitFx: 'cf-blister', castTime: 2.2, cooldown: 13, firstCastDelay: 2,
++    clip: 'bellow', hitFx: 'hm10-spore-front', castTime: 2.2, cooldown: 13, firstCastDelay: 2,
+     interruptible: true, interruptPriority: 'CRITICAL', target: { type: 'SELF' },
+     effects: [
+       { type: 'DAMAGE', mul: .86, damageType: 'MAGIC', area: 'ALL_ENEMIES', center: 'SELF' },
+@@ -278,7 +278,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+     id: 'oblivion_root_eruption', name: 'รากวิปลาสปะทุ', label: 'CORRUPTED ROOT ERUPTION', type: 'ATTACK',
+     clip: 'eruption',
+     castTime: 2, cooldown: 11, interruptible: true, interruptPriority: 'MEDIUM', firstCastDelay: 6,
+-    groundTargets: { count: 2, lockAfter: 0.5, markFx: 'fo-erupt-warn', impactFx: 'fo-erupt' },
++    groundTargets: { count: 2, lockAfter: 0.5, markFx: 'fo10-root-mark', impactFx: 'fo10-root-spire-front' },
+     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: false },
+     effects: [
+       { type: 'DAMAGE', mul: 1.2, area: 'SINGLE', center: 'TARGET', damageType: 'MAGIC' },
+@@ -293,7 +293,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+     id: 'oblivion_root_eruption_awakened', name: 'รากวิปลาสปะทุ', label: 'CORRUPTED ROOT ERUPTION', type: 'ATTACK',
+     clip: 'eruption',
+     castTime: 2, cooldown: 11, interruptible: true, interruptPriority: 'MEDIUM',
+-    groundTargets: { count: 3, lockAfter: 0.5, markFx: 'fo-erupt-warn', impactFx: 'fo-erupt' },
++    groundTargets: { count: 3, lockAfter: 0.5, markFx: 'fo10-root-mark', impactFx: 'fo10-root-spire-front' },
+     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: false },
+     effects: [
+       { type: 'DAMAGE', mul: 1.2, area: 'SINGLE', center: 'TARGET', damageType: 'MAGIC' },
+diff --git a/src/app/core/data/sprites.ts b/src/app/core/data/sprites.ts
+index 3817d454..9c56a1cd 100644
+--- a/src/app/core/data/sprites.ts
++++ b/src/app/core/data/sprites.ts
+@@ -1448,11 +1448,11 @@ Object.assign(SHEETS['enemy-jadecrest-guardian.png'], JADECREST_PRESENTATION);
+ Object.assign(SHEETS['enemy-fa-goblin-king.png'], {
+   pixelated: true,
+   monsterFx: {
+-    quake: { cast: ['fa-king-windup'], activate: ['fa-crown-quake'] },
+-    rally: { cast: ['fa-royal-call'], activate: ['fa-royal-banner'] },
++    quake: { cast: ['gk10-quake-charge-back', 'gk10-quake-charge-front'], activate: ['gk10-quake-back', 'gk10-quake-front'] },
++    rally: { cast: ['gk10-throne-back', 'gk10-throne-front'], activate: ['gk10-decree-back', 'gk10-decree-front'] },
+   },
+   statusFx: { thorn_fury: { start: 'fa-royal-banner', loop: 'fa-thorn-fury' } },
+-  preloadFx: ['fa-royal-seal'],
++  preloadFx: ['gk10-gate-front'],
+ } satisfies Partial<SheetDef>);
+ Object.assign(SHEETS['enemy-fa-briar-guard.png'], {
+   pixelated: true, statusFx: { briar_stance: { loop: 'fa-briar-ward' } },
+@@ -1469,18 +1469,21 @@ Object.assign(SHEETS['enemy-fa-sicklehorn.png'], {
+   monsterFx: { snare: { cast: ['cf-moon-charge'] }, gore: { activate: ['cf-gore'] } },
+ } satisfies Partial<SheetDef>);
+ Object.assign(SHEETS['enemy-fa-hollow-maw.png'], {
+-  pixelated: true, preloadFx: ['cf-blister'],
+-  monsterFx: { bellow: { cast: ['cf-red-charge'], activate: ['cf-bellow'] }, rend: { activate: ['cf-rend'] } },
++  pixelated: true, preloadFx: ['hm10-spore-front'],
++  monsterFx: { bellow: { cast: ['hm10-breath-back', 'hm10-breath-front'], activate: ['hm10-bellow-back', 'hm10-bellow-front'] },
++    rend: { cast: ['hm10-claw-back', 'hm10-claw-front'], activate: ['hm10-rend-back', 'hm10-rend-front'] } },
+   statusFx: { scarlet_fever: { start: 'cf-bellow', loop: 'cf-fever' } },
+ } satisfies Partial<SheetDef>);
+ // The Enraged Forest burst and aura both belong to the phase status.
+ Object.assign(SHEETS['enemy-fa-elder-treant.png'], {
+   statusFx: {
+     enraged_forest: { start: 'fa-enraged', loop: 'fa-enraged-aura' },
++    root: { start: 'et10-grasp-front', loop: 'et10-hold-front', end: 'et10-wither-front' },
+     bark_guard: { start: 'fa-bark-guard-start', loop: 'fa-bark-guard-hold', accent: { fx: 'fa-bark-guard-glint', interval: 1.05 } },
+   },
+-  monsterFx: { slam: { activate: ['fa-root-slam'] } },
+-  preloadFx: ['fa-call-charge', 'fa-call-summon', 'fa-roots', 'fa-root-slam-hit'],
++  monsterFx: { slam: { cast: ['et10-slam-gather-back', 'et10-slam-gather-front'], activate: ['et10-slam-back', 'et10-slam-front'] },
++    roots: { cast: ['et10-roots-call-back', 'et10-roots-call-front'] } },
++  preloadFx: ['fa-call-charge', 'fa-call-summon', 'et10-splinter'],
+ } satisfies Partial<SheetDef>);
+ SHEETS['enemy-fa-mist-witch.png'].fieldFx = { start: 'fa-black-fog', loop: 'fa-black-fog-loop', loopAfterStart: true };
+ // Forest Oblivion (user forest_oblivion.zip 2026-11-08): the Core / phase / death states own their VFX; skill casts bind
+@@ -1498,10 +1501,11 @@ Object.assign(SHEETS['enemy-fa-forest-oblivion.png'], {
+   deathFx: 'fo-death',
+   monsterFx: {
+     crush: { activate: ['fo-crush'] },
+-    pulse: { cast: ['fo-pulse-charge'], activate: ['fo-pulse-wave'] },
++    pulse: { cast: ['fo10-pulse-gather-back', 'fo10-pulse-gather-front'],
++      activate: ['fo10-pulse-tide-back', 'fo10-pulse-burst-back', 'fo10-pulse-tide-front', 'fo10-pulse-burst-front'] },
+   },
+   fieldFx: { start: 'fo-mist-form', loop: 'fo-mist-loop', loopAfterStart: true },
+-  preloadFx: ['fo-crush-hit', 'fo-erupt-warn', 'fo-erupt'],
++  preloadFx: ['fo-crush-hit', 'fo10-root-mark', 'fo10-root-spire-front'],
+ } satisfies Partial<SheetDef>);
+ Object.assign(SHEETS['enemy-solar-oculus.png'], SOLAR_PRESENTATION);
+ SHEETS['enemy-solar-oculus.png'].anims.idle!.ms=125;
+@@ -3469,6 +3473,94 @@ Object.assign(FX, {
+     at: 'target', fitCells: 2.52, attach: true, layer: 'under', pivot: [.5, .81], dy: 28.5, blend: 'add' },
+ } satisfies Record<string, FxDef>);
+ 
++// Boss skills with real light, round 10 (tools/sprites/hd/): Goblin King, Elder Treant, Hollow Maw, Forest Oblivion
++Object.assign(FX, {
++  'gk10-quake-charge-back': { file: 'fx-goblin-king-quake-charge-back.png', frames: 40, w: 411, h: 348, frameMs: 1350 / 40,
++    pivot: [0.49392, 0.80603], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'gk10-quake-charge-front': { file: 'fx-goblin-king-quake-charge-front.png', frames: 40, w: 378, h: 301, frameMs: 1350 / 40,
++    pivot: [0.48148, 0.8588], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'gk10-quake-back': { file: 'fx-goblin-king-quake-back.png', frames: 44, w: 474, h: 329, frameMs: 1000 / 30,
++    pivot: [0.48734, 0.70289], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_3X3', dy: 27.25, layer: 'under' },
++  'gk10-quake-front': { file: 'fx-goblin-king-quake-front.png', frames: 44, w: 500, h: 334, frameMs: 1000 / 30,
++    pivot: [0.5, 0.68638], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_3X3', dy: 27.25 },
++  'gk10-throne-back': { file: 'fx-goblin-king-throne-back.png', frames: 48, w: 489, h: 365, frameMs: 1000 / 24,
++    pivot: [0.5, 0.84932], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'gk10-throne-front': { file: 'fx-goblin-king-throne-front.png', frames: 48, w: 344, h: 224, frameMs: 1000 / 24,
++    pivot: [0.50436, 0.91071], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'gk10-decree-back': { file: 'fx-goblin-king-decree-back.png', frames: 27, w: 499, h: 367, frameMs: 1000 / 30,
++    pivot: [0.5, 0.85014], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'gk10-decree-front': { file: 'fx-goblin-king-decree-front.png', frames: 27, w: 494, h: 356, frameMs: 1000 / 30,
++    pivot: [0.49696, 0.86798], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'gk10-gate-back': { file: 'fx-goblin-king-gate-back.png', frames: 26, w: 252, h: 239, frameMs: 1000 / 30,
++    pivot: [0.50794, 0.82845], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, layer: 'under' },
++  'gk10-gate-front': { file: 'fx-goblin-king-gate-front.png', frames: 26, w: 275, h: 161, frameMs: 1000 / 30,
++    pivot: [0.54182, 0.6646], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, pair: 'gk10-gate-back' },
++  'et10-slam-gather-back': { file: 'fx-elder-treant-slam-gather-back.png', frames: 36, w: 456, h: 209, frameMs: 1000 / 24,
++    pivot: [0.43202, 0.56938], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'et10-slam-gather-front': { file: 'fx-elder-treant-slam-gather-front.png', frames: 36, w: 395, h: 131, frameMs: 1000 / 24,
++    pivot: [0.4962, 0.67939], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'et10-slam-back': { file: 'fx-elder-treant-slam-back.png', frames: 47, w: 458, h: 362, frameMs: 1000 / 30,
++    pivot: [0.50655, 0.6768], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_3X3', dy: 27.25, layer: 'under' },
++  'et10-slam-front': { file: 'fx-elder-treant-slam-front.png', frames: 47, w: 525, h: 296, frameMs: 1000 / 30,
++    pivot: [0.47619, 0.59459], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_3X3', dy: 27.25 },
++  'et10-splinter': { file: 'fx-elder-treant-splinter.png', frames: 17, w: 249, h: 119, frameMs: 1000 / 30,
++    pivot: [0.48795, 0.62185], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25 },
++  'et10-roots-call-back': { file: 'fx-elder-treant-roots-call-back.png', frames: 48, w: 408, h: 379, frameMs: 1000 / 24,
++    pivot: [0.52451, 0.78694], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'et10-roots-call-front': { file: 'fx-elder-treant-roots-call-front.png', frames: 48, w: 329, h: 303, frameMs: 1000 / 24,
++    pivot: [0.50456, 0.88861], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'et10-grasp-back': { file: 'fx-elder-treant-grasp-back.png', frames: 30, w: 254, h: 297, frameMs: 1000 / 30,
++    pivot: [0.50197, 0.81818], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'et10-grasp-front': { file: 'fx-elder-treant-grasp-front.png', frames: 30, w: 345, h: 220, frameMs: 1000 / 30,
++    pivot: [0.5, 0.70909], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'et10-grasp-back' },
++  'et10-hold-back': { file: 'fx-elder-treant-hold-back.png', frames: 36, w: 219, h: 297, frameMs: 1000 / 15,
++    pivot: [0.4863, 0.81818], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, delayMs: 1000, layer: 'under' },
++  'et10-hold-front': { file: 'fx-elder-treant-hold-front.png', frames: 36, w: 198, h: 225, frameMs: 1000 / 15,
++    pivot: [0.48737, 0.74667], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, delayMs: 1000, pair: 'et10-hold-back' },
++  'et10-wither-back': { file: 'fx-elder-treant-wither-back.png', frames: 21, w: 220, h: 297, frameMs: 1000 / 30,
++    pivot: [0.48864, 0.81818], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'et10-wither-front': { file: 'fx-elder-treant-wither-front.png', frames: 21, w: 198, h: 213, frameMs: 1000 / 30,
++    pivot: [0.48737, 0.73239], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'et10-wither-back' },
++  'hm10-breath-back': { file: 'fx-hollow-maw-breath-back.png', frames: 53, w: 443, h: 309, frameMs: 2200 / 53,
++    pivot: [0.5, 0.72896], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'hm10-breath-front': { file: 'fx-hollow-maw-breath-front.png', frames: 53, w: 538, h: 323, frameMs: 2200 / 53,
++    pivot: [0.49907, 0.8243], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'hm10-bellow-back': { file: 'fx-hollow-maw-bellow-back.png', frames: 42, w: 624, h: 414, frameMs: 1000 / 30,
++    pivot: [0.46955, 0.69807], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'hm10-bellow-front': { file: 'fx-hollow-maw-bellow-front.png', frames: 42, w: 616, h: 414, frameMs: 1000 / 30,
++    pivot: [0.46104, 0.70048], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'hm10-spore-back': { file: 'fx-hollow-maw-spore-back.png', frames: 30, w: 173, h: 171, frameMs: 1000 / 30,
++    pivot: [0.41618, 0.76316], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'hm10-spore-front': { file: 'fx-hollow-maw-spore-front.png', frames: 30, w: 230, h: 195, frameMs: 1000 / 30,
++    pivot: [0.53478, 0.74615], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'hm10-spore-back' },
++  'hm10-claw-back': { file: 'fx-hollow-maw-claw-back.png', frames: 30, w: 321, h: 365, frameMs: 1000 / 24,
++    pivot: [0.41433, 0.81507], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'hm10-claw-front': { file: 'fx-hollow-maw-claw-front.png', frames: 30, w: 296, h: 320, frameMs: 1000 / 24,
++    pivot: [0.30743, 0.89844], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'hm10-rend-back': { file: 'fx-hollow-maw-rend-back.png', frames: 34, w: 418, h: 342, frameMs: 1000 / 30,
++    pivot: [0.43062, 0.74196], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_3X3', dy: 27.25, layer: 'under' },
++  'hm10-rend-front': { file: 'fx-hollow-maw-rend-front.png', frames: 34, w: 441, h: 380, frameMs: 1000 / 30,
++    pivot: [0.37642, 0.68882], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_3X3', dy: 27.25 },
++  'fo10-pulse-gather-back': { file: 'fx-oblivion-pulse-gather-back.png', frames: 80, w: 548, h: 412, frameMs: 1000 / 20,
++    pivot: [0.5, 0.57646], scale: 8 / 15, bakedBloom: true, at: 'self', anchor: 'core', attach: true, layer: 'under' },
++  'fo10-pulse-gather-front': { file: 'fx-oblivion-pulse-gather-front.png', frames: 80, w: 520, h: 389, frameMs: 1000 / 20,
++    pivot: [0.5, 0.57712], scale: 8 / 15, bakedBloom: true, at: 'self', anchor: 'core', attach: true },
++  'fo10-pulse-tide-back': { file: 'fx-oblivion-pulse-tide-back.png', frames: 32, w: 591, h: 385, frameMs: 1000 / 30,
++    pivot: [-0.01523, 0.49156], scale: 8 / 15, bakedBloom: true, at: 'self', dx: 55, dy: 0, toBoardEdge: true, centerOnLanes: true, layer: 'under' },
++  'fo10-pulse-tide-front': { file: 'fx-oblivion-pulse-tide-front.png', frames: 32, w: 600, h: 392, frameMs: 1000 / 30,
++    pivot: [0, 0.50064], scale: 8 / 15, bakedBloom: true, at: 'self', dx: 55, dy: 0, toBoardEdge: true, centerOnLanes: true },
++  'fo10-pulse-burst-back': { file: 'fx-oblivion-pulse-burst-back.png', frames: 29, w: 548, h: 412, frameMs: 1000 / 30,
++    pivot: [0.5, 0.57646], scale: 8 / 15, bakedBloom: true, at: 'self', anchor: 'core', attach: true, layer: 'under' },
++  'fo10-pulse-burst-front': { file: 'fx-oblivion-pulse-burst-front.png', frames: 29, w: 515, h: 402, frameMs: 1000 / 30,
++    pivot: [0.50097, 0.56592], scale: 8 / 15, bakedBloom: true, at: 'self', anchor: 'core', attach: true },
++  'fo10-root-mark': { file: 'fx-oblivion-root-mark.png', frames: 36, w: 275, h: 192, frameMs: 1000 / 24,
++    pivot: [0.5, 0.65365], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'fo10-root-spire-back': { file: 'fx-oblivion-root-spire-back.png', frames: 35, w: 334, h: 409, frameMs: 1000 / 30,
++    pivot: [0.50299, 0.81785], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'fo10-root-spire-front': { file: 'fx-oblivion-root-spire-front.png', frames: 35, w: 360, h: 372, frameMs: 1000 / 30,
++    pivot: [0.5, 0.81048], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, pair: 'fo10-root-spire-back' },
++} satisfies Record<string, FxDef>);
++
+ const forestFog = { ...FOREST_ARC_FX['fa-black-fog'], fitCells: 2.75, fitRows: .72, dy: 27.25, pivot: [.5, .72], stripFrames: 8 } satisfies FxDef;
+ Object.assign(FX, FOREST_ARC_FX, {
+   'fo-pulse-wave': {
+diff --git a/src/app/pages/battle/battle.component.ts b/src/app/pages/battle/battle.component.ts
+index eaeff18f..39ee0d3e 100644
+--- a/src/app/pages/battle/battle.component.ts
++++ b/src/app/pages/battle/battle.component.ts
+@@ -1750,7 +1750,8 @@ export class BattleComponent implements OnDestroy {
+           if (hitFx && FX[hitFx]) {
+             for (const id of e.targets) {
+               const q = posOf(id);
+-              fx.push({ id: ++this.floatId, r: q.r, c: q.c, name: hitFx, angle: 0, flip: !!this.facing.get(e.src) });
++              for (const name of fxLayers(hitFx))
++                fx.push({ id: ++this.floatId, r: q.r, c: q.c, name, angle: 0, flip: !!this.facing.get(e.src), under: FX[name].layer === 'under' });
+             }
+           }
+           const p = posOf(e.src);
+diff --git a/src/app/pages/sprite-lab/sprite-lab.component.ts b/src/app/pages/sprite-lab/sprite-lab.component.ts
+index a1e6348c..ed4d11fb 100644
+--- a/src/app/pages/sprite-lab/sprite-lab.component.ts
++++ b/src/app/pages/sprite-lab/sprite-lab.component.ts
+@@ -1065,7 +1065,9 @@ export class SpriteLabComponent implements OnDestroy {
+                 target: +target,
+                 source: b.sourceId,
+                 status: b.id,
+-                sprite: +target === 1 ? m.animation.sheet : this.units().find((u) => u.id === +target)?.sprite,
++                sprite: ((own) => (SHEETS[own ?? '']?.statusFx?.[b.id] ? own : m.animation.sheet))(
++                  +target === 1 ? m.animation.sheet : this.units().find((u) => u.id === +target)?.sprite,
++                ),
+                 at: pos[+target] ?? current,
+               })),
+           ),
+@@ -1107,7 +1109,7 @@ export class SpriteLabComponent implements OnDestroy {
+             }
+             for (const target of e.targets) {
+               const u = this.units().find((u) => u.id === id(target));
+-              if (u && active.hitFx) this.monsterEffect(active.hitFx, u);
++              if (u && active.hitFx) for (const layer of fxLayers(active.hitFx)) this.monsterEffect(layer, u);
+             }
+             this.note(sample.t, active.name + ' · ออกสกิลจริง');
+           } else if (e.type === 'FIELD_STARTED' || e.type === 'FIELD_ENDED' || e.type === 'FIELD_PULSED') {

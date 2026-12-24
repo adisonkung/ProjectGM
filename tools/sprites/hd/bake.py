@@ -27,7 +27,8 @@ MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'syl
            'elira1', 'elira2', 'lucien1', 'draeven2', 'draevenult', 'mordrienne2', 'nyra2', 'moyeult',
            'moye2', 'vaelric2', 'draeven1', 'garrick1', 'garrickult', 'yuezhengult', 'lucien2', 'lucienult',
            'arenult', 'yuezheng1', 'linxue1', 'mirelleult', 'hanult', 'feiult', 'kaelult', 'tangxunult',
-           'elirault', 'mordult', 'vaelricult', 'linxueult', 'bailongult', 'basics')
+           'elirault', 'mordult', 'vaelricult', 'linxueult', 'bailongult', 'basics',
+           'goblinking', 'eldertreant', 'hollowmaw', 'oblivion')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
@@ -41,7 +42,9 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'kael-ult-cross', 'tangxun-ult-tempest', 'tangxun-ult-snare',
                        'elira-ult-rise', 'elira-ult-hold', 'elira-ult-leave', 'mordrienne-ult-conjure', 'mordrienne-ult-rise', 'mordrienne-ult-hold', 'mordrienne-ult-fall',
                        'linxue-ult-spring', 'bailong-ult-charge9', 'bailong-ult-breath9', 'bailong-ult-climb9', 'bailong-ult-slam9',
-                       'vaelric-ult-eclipse', 'vaelric-ult-burial'), 1.25)}
+                       'vaelric-ult-eclipse', 'vaelric-ult-burial',
+                       'goblin-king-quake', 'goblin-king-throne', 'goblin-king-decree', 'elder-treant-slam', 'elder-treant-roots-call', 'hollow-maw-breath', 'hollow-maw-bellow',
+                       'hollow-maw-rend', 'oblivion-pulse-gather', 'oblivion-pulse-tide', 'oblivion-pulse-burst'), 1.25)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = {**dict.fromkeys(('sylas-ult-lance', 'lysa-s1-staff', 'fei-ult-plume', 'mirelle-atk-shard', 'sylvara-atk-shaft',
                          'sylas-s2-muzzle3', 'fei-s1-loose', 'tangxun-s1-blast', 'nyra-s1-focus'), .8),
@@ -119,7 +122,7 @@ def run(args):
     for L in job['fn'](list(job['ts']), px=k):
         L = L if isinstance(L, (list, tuple)) else (L,)
         for q in L:
-            q.open_x = bool(job.get('span'))
+            q.open_x = bool(job.get('span') or job.get('open'))
         frames.append([(q.image(), q.ox * k, q.oy * k) for q in L])
     res = {}
     names = [f'{name}-back', f'{name}-front'] if job.get('split') else [name]
