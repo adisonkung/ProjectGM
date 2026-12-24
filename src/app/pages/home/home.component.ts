@@ -1,3 +1,4 @@
+import { currentViewport } from '../../core/game-viewport';
 import { STATION_DEFS, stationView } from '../../core/rules/stations';
 import { merchantNew } from '../../core/rules/merchant';
 import { IslandProfileComponent } from '../../shared/island-profile.component';
@@ -65,7 +66,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly boardH = signal(BOARD_H);
   @HostListener('window:resize')
   fit(): void {
-    const w = window.innerWidth, h = window.innerHeight;
+    const { width: w, height: h } = currentViewport();
     const k = Math.max(MIN_SCALE, Math.min(MAX_SCALE, w / BOARD_W, h / BOARD_H));
     this.scale.set(k);
     this.boardW.set(w / k);

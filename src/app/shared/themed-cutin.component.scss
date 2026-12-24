@@ -2,7 +2,7 @@
 .stage {
   position: absolute; left: 0; top: 0;
   // Approved layout is 70vw wide; 0.9 scales BOTH dimensions from the top-left anchor.
-  width: 70vw; max-width: 1500px; transform-origin: top left;
+  width: calc(70vw / var(--game-scale, 1)); max-width: 1500px; transform-origin: top left;
   transform: scale(.9); container-type: inline-size; isolation: isolate;
   animation: cutin-impact 1.25s cubic-bezier(.16,.8,.24,1) both;
 }

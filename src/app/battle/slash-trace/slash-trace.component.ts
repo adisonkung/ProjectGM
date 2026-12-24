@@ -105,7 +105,7 @@ const GRADE_TEXT: Record<SlashGrade, string> = { PERFECT: 'PERFECT!', GOOD: 'GOO
     .fin { position: absolute; inset: 0; pointer-events: none; overflow: hidden; animation: finOut 0.28s ease-in forwards; animation-delay: var(--end); }
     .dark { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 52%, #0d0818f2, #000 70%); animation: in 0.16s ease-out both; }
     .shake { position: absolute; inset: 0; animation: hitshake 0.085s linear; }
-    .core-glow { position: absolute; left: 50%; top: 52%; width: 46vmin; height: 46vmin; transform: translate(-50%, -50%); border-radius: 50%;
+    .core-glow { position: absolute; left: 50%; top: 52%; width: calc(46vmin / var(--game-scale, 1)); height: calc(46vmin / var(--game-scale, 1)); transform: translate(-50%, -50%); border-radius: 50%;
       background: radial-gradient(circle, #7a5cff33, transparent 70%); animation: aura 0.6s ease-in-out infinite alternate; }
     .sl { position: absolute; left: 50%; top: 52%; height: auto; opacity: 0; mix-blend-mode: screen; transform: var(--tf);
       animation: slashIn 0.24s cubic-bezier(.15,.8,.3,1) forwards; }

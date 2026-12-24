@@ -11,7 +11,7 @@ $foil: linear-gradient(180deg, #fff8e6 0%, #f3dca4 30%, #c99a52 58%, #8c622a 72%
 :host { --hero-corners: #{g.filigree(5px, 46px)}; }
 .identity { gap: 10px; }
 .hero-name { align-items: center; text-align: center;
-  .latin { font-size: clamp(40px, 3.7vw, 56px); letter-spacing: .03em; padding: 0 .1em;
+  .latin { font-size: clamp(40px, calc(3.7vw / var(--game-scale, 1)), 56px); letter-spacing: .03em; padding: 0 .1em;
     background: linear-gradient(100deg, rgba(255, 252, 240, 0) 44%, rgba(255, 252, 240, .95) 50%, rgba(255, 252, 240, 0) 56%) 0 0 / 260% 100% no-repeat, $foil;
     -webkit-background-clip: text; background-clip: text;
     animation: name-sheen 2.4s cubic-bezier(.3, .6, .2, 1) .4s 1 both; }
@@ -38,7 +38,7 @@ $foil: linear-gradient(180deg, #fff8e6 0%, #f3dca4 30%, #c99a52 58%, #8c622a 72%
   .tip { top: -4px; } }
 
 // ---------------------------------------------------------------- folio: engraved edge + filigree corners
-.panel { border: 0; border-radius: 3px; gap: 16px; padding: 22px clamp(16px, 1.8vw, 28px) 20px;
+.panel { border: 0; border-radius: 3px; gap: 16px; padding: 22px clamp(16px, calc(1.8vw / var(--game-scale, 1)), 28px) 20px;
   background: var(--hero-corners),
     radial-gradient(ellipse 80% 38% at 50% 0%, rgba(243, 220, 164, .1), rgba(243, 220, 164, 0) 70%),
     radial-gradient(ellipse 70% 40% at 50% 100%, rgba(142, 42, 47, .14), rgba(142, 42, 47, 0) 70%),
@@ -84,9 +84,4 @@ table { font-variant-numeric: lining-nums tabular-nums;
 // ---------------------------------------------------------------- roster: every face in a thin gold ring
 .mate .face { background: g.$gold-ring; }
 
-@media (max-height: 500px) and (orientation: landscape) {
-  .hero-name .latin { font-size: 34px; }
-  .hero-name::after { height: 22px; width: min(320px, 96%); }
-  .panel { padding: 14px 12px; }
-}
 @media (prefers-reduced-motion: reduce) { .hero-name .latin { animation: none; } }

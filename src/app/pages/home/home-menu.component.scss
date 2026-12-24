@@ -9,7 +9,7 @@ $thai: 'IBM Plex Sans Thai', sans-serif;
 :host { display: contents; }
 // other pages: one fixed layer on <body>, above every page, at real size
 :host(.detached) { display: block; position: fixed; inset: 0; z-index: 2000; zoom: calc(1 / var(--ui-zoom, 1)); color: #F7F1E6; font-family: $thai;
-  .veil { position: fixed; } .menu-panel { position: fixed; top: 96px; max-width: calc(100vw - 40px); } }
+  .veil { position: fixed; } .menu-panel { position: fixed; top: 96px; max-width: calc(var(--game-w) - 40px); } }
 
 button { all: unset; cursor: pointer; box-sizing: border-box; color: inherit; }
 :is(a, button):focus-visible { outline: 2px solid $acc; outline-offset: 3px; }
@@ -51,7 +51,6 @@ button { all: unset; cursor: pointer; box-sizing: border-box; color: inherit; }
 }
 .menu-panel footer { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 16px; font: 600 12px $tech; letter-spacing: .2em; color: #8C7D64;
   i { flex: 1; height: 1px; background: rgba(230,200,138,.2); } }
-
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes sweep { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(320%); } }

@@ -28,7 +28,7 @@ html.battle-full body .app app-battle { z-index: 1000; }
 // ============================================================ full-screen field
 // (`.fighting.battle-full` outranks the older `.reference-battle` layout rules it replaces while fighting)
 html body .app app-battle .lab.fighting.battle-full {
-  position: fixed; inset: 0; z-index: 1000; display: block; width: 100vw; height: 100vh; height: 100dvh; max-width: none; margin: 0; padding: 0;
+  position: fixed; inset: 0; z-index: 1000; display: block; width: var(--game-w); height: calc(100vh / var(--game-scale, 1)); height: var(--game-h); max-width: none; margin: 0; padding: 0;
   // The backdrop extends past the viewport. Focusing a corner control must not scroll the whole arena.
   gap: 0; overflow: clip; background: $ink;
   // backdrop: the stage art blurred behind the field — fills any sky / side the board itself does not cover
@@ -69,25 +69,6 @@ html body .app app-battle .lab.fighting.battle-full {
   .overlay { position: fixed; inset: 0; }
   .rotate-hint { z-index: 2100; }
 }
-@media (orientation: landscape) and (max-height: 500px) {
-  html body .app app-battle .lab.fighting.battle-full {
-    padding: 0;
-    .screen { --hud-h: 40px; }
-    .hud-top { top: max(3px, env(safe-area-inset-top)); max-width: calc(100% - 300px); }
-    .hud-right { top: max(3px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); }
-    .party-in { width: calc(100% - 8px - env(safe-area-inset-left) - env(safe-area-inset-right)); bottom: max(2px, env(safe-area-inset-bottom)); }
-    app-party-bar .bar.compact { padding: 2px 4px; }
-    app-party-bar .compact .card {
-      --battle-cell: var(--party-cell); padding: 2px;
-      grid-template-columns: calc(var(--party-cell) * 1.05) minmax(0, 1fr);
-      grid-template-rows: calc(var(--party-cell) * .32) calc(var(--party-cell) * .7) repeat(2, calc(var(--party-cell) * .15));
-      grid-template-areas: 'frame name' 'frame skills' 'hp modes' 'mana modes';
-      gap: calc(var(--party-cell) * .03) calc(var(--party-cell) * .08);
-      .frame { width: calc(var(--party-cell) * 1.05); height: calc(var(--party-cell) * 1.05); }
-      .name { display: block; line-height: 1.1; font-size: clamp(9px, calc(var(--party-cell) * .26), 12px); }
-    }
-  }
-}
 
 // ============================================================ ultimate cut-in (diagonal full-screen reveal)
 html body .app app-battle .arena.ultimate-active {
@@ -114,11 +95,11 @@ html body .app app-battle .ult-cutin {
     background: linear-gradient(90deg, transparent, #fff1cf66, transparent); animation: ci-sheen .65s .1s ease-out both; }
   .ci-text { position: absolute; z-index: 4; right: 8%; top: 43%; width: 45%; display: grid; justify-items: end; gap: 10px;
     text-align: right; animation: ci-text .3s .1s ease-out both; }
-  .ci-text small { @include label; color: $gold-line; font-size: clamp(11px, 1.2vw, 18px); letter-spacing: .45em;
+  .ci-text small { @include label; color: $gold-line; font-size: clamp(11px, calc(1.2vw / var(--game-scale, 1)), 18px); letter-spacing: .45em;
     border-bottom: 1px solid #e6c88a88; padding: 0 0 8px 48px; }
-  .ci-text b { font: 700 clamp(26px, 4.2vw, 68px)/1.35 'IBM Plex Sans Thai', serif; @include foil;
+  .ci-text b { font: 700 clamp(26px, calc(4.2vw / var(--game-scale, 1)), 68px)/1.35 'IBM Plex Sans Thai', serif; @include foil;
     filter: drop-shadow(0 3px 2px #000); overflow-wrap: anywhere; max-width: 100%; }
-  .ci-text span { font: 500 clamp(13px, 1.6vw, 24px)/1.4 'IBM Plex Sans Thai', sans-serif; color: $text;
+  .ci-text span { font: 500 clamp(13px, calc(1.6vw / var(--game-scale, 1)), 24px)/1.4 'IBM Plex Sans Thai', sans-serif; color: $text;
     text-shadow: 0 2px 4px #000; letter-spacing: .12em; }
   .ci-spark { position: absolute; z-index: 5; width: 36px; height: 36px; background: $gold-pale; clip-path: $spark-shape;
     animation: ci-spark .7s .12s ease-out both; }
@@ -135,15 +116,6 @@ html body .app app-battle .ult-cutin {
 @keyframes ci-sheen { to { left: 120%; } }
 @keyframes ci-text { from { opacity: 0; transform: translateX(50px); } }
 @keyframes ci-spark { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 35% { opacity: 1; transform: scale(1) rotate(45deg); } }
-@media (orientation: landscape) and (max-height: 500px) {
-  html body .app app-battle .ult-cutin {
-    .ci-band { top: 23%; height: 49%; }
-    .ci-text { top: 35%; right: 7%; width: 44%; gap: 4px; }
-    .ci-text small { padding-bottom: 4px; font-size: 9px; }
-    .ci-text b { font-size: clamp(22px, 4.2vw, 38px); }
-    .ci-text span { font-size: 12px; }
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   html body .app app-battle .ult-cutin { animation: ci-still .65s linear both;

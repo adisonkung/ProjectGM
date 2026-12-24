@@ -176,6 +176,7 @@ describe('BattleComponent', () => {
   });
 
   it('battle screen: wave panel + clock on top, one speed button cycling x1/x2/x4, party inside the field', () => {
+    component.viewport.set({width: 820, height: 500});
     component.start();
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;

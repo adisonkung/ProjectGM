@@ -14,7 +14,7 @@ html body .app {
   input,textarea{border-radius:0!important;}
   input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #ffdfa0;outline-offset:3px;}
   .account-overlay{position:fixed;inset:0;z-index:1600;display:grid;place-items:center;padding:24px;overflow-y:auto;background:#03080bbd;backdrop-filter:blur(5px);}
-  .rename-dialog,.save-confirm-dialog{width:min(520px,100%);max-height:calc(100dvh - 48px);overflow-y:auto;padding:28px;display:grid;gap:18px;color:#f4ead4;background:none;border:0;box-shadow:0 10px 60px #0009;>app-tower-ornament{z-index:-1;} }
+  .rename-dialog,.save-confirm-dialog{width:min(520px,100%);max-height:calc(var(--game-h) - 48px);overflow-y:auto;padding:28px;display:grid;gap:18px;color:#f4ead4;background:none;border:0;box-shadow:0 10px 60px #0009;>app-tower-ornament{z-index:-1;} }
   .dialog-close{position:absolute;right:16px;top:11px;z-index:2;border:0;background:none;color:#e6d6a2;font:32px/1 Georgia,serif;cursor:pointer;width:36px;height:36px;}
   .dialog-heading{display:flex;align-items:center;gap:18px;padding:4px 32px 16px 0;border-bottom:1px solid #b5914b8c;color:#f7dfaa;h2{font:600 28px/1.6 'Eldervane Trirong',var(--body);margin:0;}}
   .dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;.gm-btn{min-height:60px;font-size:21px;}}
@@ -27,8 +27,8 @@ html body .app {
   }
  }
  app-welcome {
-  .reference-welcome{min-height:calc(100dvh - 64px);padding:140px 0 0;align-content:center;}
-  .welcome-masthead{width:min(500px,78vw);max-width:500px;margin:0 0 4px;padding:0;background:none;border:0;box-shadow:none;}
+  .reference-welcome{min-height:calc(var(--game-h) - 64px);padding:140px 0 0;align-content:center;}
+  .welcome-masthead{width:min(500px,calc(78vw / var(--game-scale, 1)));max-width:500px;margin:0 0 4px;padding:0;background:none;border:0;box-shadow:none;}
   .welcome-logo{width:100%;height:auto;filter:drop-shadow(0 3px 5px #0007);}
   .card.citadel-surface{width:min(680px,100%);padding:30px 36px 22px;background:none;box-shadow:0 10px 25px #0006;}
   .welcome-title{margin:0;font:600 36px/1.6 'Eldervane Trirong',var(--body);color:#f7e0a5;letter-spacing:0;}
@@ -57,17 +57,7 @@ html body .app {
   .rename{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;label{color:#f2dfb6;font-size:16px;}input{width:100%;box-sizing:border-box;min-height:50px;padding:10px 14px;background:linear-gradient(120deg,#1a232c,#0b1218);border:1px solid #a88b56;color:#f9ebd2;font-size:19px;}.rename-meta{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#dfcfad;}.err{font-size:13px;color:#ff9388;min-height:21px;}}
  }
 }
-@media(max-width:850px){html body .app app-account {.grid{grid-template-columns:minmax(0,1fr);}.card.citadel-surface{min-height:0;}.profile-card{gap:12px;.island-thumb{width:90px;}.profile-label{font-size:16px;padding-right:12px;}.isle-name{font-size:20px;}}}}
-@media(max-width:600px){html body .app {
- app-welcome,app-account{
-  .account-overlay{padding:14px;}.rename-dialog,.save-confirm-dialog{padding:23px 20px;max-height:calc(100dvh - 28px);gap:13px;}.dialog-heading{gap:10px;h2{font-size:22px;}}.dialog-actions{gap:5px;.gm-btn{font-size:17px;min-height:52px;padding-inline:14px;}}
-  .save-summary{gap:11px;>img{width:75px;height:85px;}dl{font-size:12px;gap:7px;div{gap:10px;}}}
-  .account-alert{padding:10px;font-size:12px;gap:8px;b{font-size:14px;}p{font-size:12px;}}
-  app-save-import{.import-actions{gap:6px;.gm-btn{font-size:12px;padding:8px 12px;gap:6px;}}.save-preview{padding:12px;.save-summary>img{width:65px;height:80px;} .save-summary dl{font-size:11px;}}}
- }
- app-welcome{.reference-welcome{min-height:calc(100dvh - 40px);padding-block:12px;}.welcome-masthead{width:85%;}.card.citadel-surface{padding:23px 20px 20px;}.welcome-title{font-size:24px;line-height:1.65;}.lead{font-size:17px;}.name-input-row{grid-template-columns:minmax(0,1fr) 45px;gap:8px;.lbl{grid-column:1/-1;font-size:17px;gap:8px;}}.dice{width:45px;height:49px;}.field{min-height:49px;input{font-size:16px;}}.go{width:100%;min-height:62px;font-size:23px;gap:14px;}.switch{font-size:15px;}}
- app-account{.head{min-height:85px;gap:13px;padding:14px 38px 14px 20px;.gm-title{font-size:24px;}.gm-sub{font-size:12px;}}.profile-card{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px 12px;padding:17px;.island-thumb{grid-row:1 / span 2;width:68px;height:60px;}.profile-label{border:0;padding:0;font-size:13px;app-citadel-icon{display:none;}}.isle-name{font-size:19px;}.gm-btn{grid-column:1/-1;min-height:43px;font-size:15px;}}.card.citadel-surface{padding:22px 20px;gap:13px;}.section-heading{gap:12px;.gm-h2{font-size:23px;}p{font-size:12px;}}.steps{font-size:12px;gap:8px;}.gm-btn{font-size:15px;}.export-code .code{font-size:11px;}}
-}}
+
 @media(prefers-reduced-motion:reduce){html body .app app-welcome *,html body .app app-account *{scroll-behavior:auto;}}
 
 html body .app app-account .dialog-close,html body .app app-welcome .dialog-close{position:absolute;inset:11px 16px auto auto;z-index:3;}
@@ -75,4 +65,3 @@ html body .app app-account .dialog-actions .gm-btn>svg,html body .app app-welcom
 html body .app app-account app-save-import .preview.save-preview .gm-btn,html body .app app-welcome app-save-import .preview.save-preview .gm-btn{justify-self:stretch;}
 html body .app app-account .dialog-close,html body .app app-welcome .dialog-close{display:grid;place-items:center;right:19px;top:15px;width:32px;height:32px;padding:0;border:1px solid #a28b5744;background:#0a101ac9;color:#f5dfa6;}
 html body .app app-account .save-confirm-dialog .save-summary,html body .app app-welcome .save-confirm-dialog .save-summary{position:relative;isolation:isolate;padding:14px;>img{width:112px;height:112px;}dl{font-size:16px;gap:10px;}}
-@media(max-width:600px){html body .app app-account .save-confirm-dialog .save-summary,html body .app app-welcome .save-confirm-dialog .save-summary{padding:12px;gap:10px;>img{width:75px;height:85px;}dl{font-size:12px;gap:7px;}}}

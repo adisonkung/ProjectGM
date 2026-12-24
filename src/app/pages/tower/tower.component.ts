@@ -6,7 +6,6 @@ import { IconComponent } from '../../shared/icon.component';
 import { ITEMS, TOWER_REWARDS } from '../../core/data/economy';
 import { FLOOR_BANDS } from '../../core/data/progression';
 import { STAGES } from '../../core/data/stages';
-import { TowerOrnamentComponent } from './tower-ornament.component';
 import { BACKGROUNDS } from '../../core/data/backgrounds';
 import { SaveService } from '../../core/services/save.service';
 import { MONSTERS } from '../../core/data/monsters';
@@ -22,7 +21,6 @@ import { CollectionHeaderComponent } from '../heroes/collection-header.component
 import { CLIMB_ART, climbHeight, climbRail } from './tower-climb-art';
 import { SoundService } from '../../core/services/sound.service';
 import { TowerWarp, TowerWarpComponent, WARP_MS, featherTower, warpOrigin, warpPalette } from './tower-warp.component';
-import { TowerLayout } from './tower-layout';
 import { TowerMonsterComponent } from './tower-monster.component';
 
 const RANK_ORDER: Record<MonsterRank, number> = { COMMON: 1, SPECIAL: 2, ELITE: 3, BOSS: 4, FINAL_BOSS: 5 };
@@ -35,14 +33,12 @@ export interface TowerRewardTile { icon: string; label: string; count: string }
 /** Tower floors (locked until the previous floor is cleared) — farm dungeons have their own menu (/dungeons) */
 @Component({
   selector: 'app-tower',
-  imports: [RouterLink, IconComponent, TowerOrnamentComponent, CollectionHeaderComponent, TowerMonsterComponent, SheetFxComponent, FormationMiniComponent, TowerWarpComponent],
+  imports: [RouterLink, IconComponent, CollectionHeaderComponent, TowerMonsterComponent, SheetFxComponent, FormationMiniComponent, TowerWarpComponent],
   templateUrl: './tower.component.html',
-  styleUrls: ['./tower.component.scss', './tower-climb.scss', './tower-crimson.scss'],
+  styleUrls: ['./tower-climb.scss', './tower-crimson.scss'],
 })
 export class TowerComponent {
   private readonly save = inject(SaveService);
-  /** Desktop (≥ 1024 px): Milestone Climb layout; below it the earlier layout */
-  readonly desktop = inject(TowerLayout).desktop;
   // ------------------------------------------------------------------ difficulty (spec ELDERVANE_TOWER_DIFFICULTY_SPEC)
   /** Normal / Nightmare (`?difficulty=nightmare`); Nightmare opens after Normal F10 */
   readonly towerMode = signal<TowerMode>('normal');
@@ -277,7 +273,7 @@ export class TowerComponent {
     if (isTowerMode(want) && (want === 'normal' || this.nightmareOpen())) this.towerMode.set(want);
     // entrance: start at the warp gate and climb to the selected floor (instant with reduced motion)
     afterNextRender(() => {
-      if (this.desktop() && !this.reduceMotion) this.sound.preload(['tower-warp']);
+      if (!this.reduceMotion) this.sound.preload(['tower-warp']);
       if (this.reduceMotion) { this.scrollToFloor(this.selected().floor, 'instant'); return; }
       const box = this.scroller()?.nativeElement;
       if (box) box.scrollTop = box.scrollHeight;

@@ -10,7 +10,7 @@
   --tone: #f4d9a5;
   width: 100%;
   color: var(--ink);
-  min-height: 100dvh;
+  min-height: var(--game-h);
   background: radial-gradient(ellipse at 42% 70%, #ff8c3c24, transparent 52%),
     linear-gradient(118deg, #201f1dd9, #201e1b73 70%, #241c13b0),
     url('/ui/collection/archive-background.webp') 55% 55% / cover;
@@ -26,19 +26,19 @@
 .anvil [data-rarity='EPIC'] { --tone: #f0c879; }
 .anvil .tiered-rarity[data-rarity='EPIC'] { --tone: #c49af0; }
 .anvil [data-rarity='LEGENDARY'] { --tone: #f28c85; }
-.anvil-header { padding: 10px clamp(20px, 3.4vw, 54px) 13px; }
+.anvil-header { padding: 10px clamp(20px, calc(3.4vw / var(--game-scale, 1)), 54px) 13px; }
 .anvil-header app-collection-header { max-width: 1536px; margin-inline: auto; }
 .anvil-body {
   container-type: inline-size;
   box-sizing: border-box;
   width: 100%;
   max-width: 1600px;
-  min-height: max(600px, calc(100dvh - 95px));
+  min-height: max(600px, calc(var(--game-h) - 95px));
   display: grid;
   grid-template-columns: 104px minmax(0, 1.62fr) minmax(0, 1fr);
-  gap: clamp(12px, 1vw, 17px);
+  gap: clamp(12px, calc(1vw / var(--game-scale, 1)), 17px);
   margin-inline: auto;
-  padding: 20px clamp(18px, 2vw, 32px);
+  padding: 20px clamp(18px, calc(2vw / var(--game-scale, 1)), 32px);
 }
 
 /* ---------------------------------------------------------------- shared panel chrome */
@@ -231,7 +231,7 @@
   &.quick span { color: var(--dim); font-size: 12px; margin-right: 2px; }
 }
 .anvil-grid {
-  list-style: none; padding: 4px; margin: 0 -4px; flex: 1; min-height: 0; max-height: calc(100dvh - 330px); overflow-y: auto;
+  list-style: none; padding: 4px; margin: 0 -4px; flex: 1; min-height: 0; max-height: calc(var(--game-h) - 330px); overflow-y: auto;
   display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; align-content: start;
   scrollbar-width: thin; scrollbar-color: #b5a18159 transparent;
   .none { grid-column: 1 / -1; padding: 30px 10px; text-align: center; color: var(--dim); }
@@ -280,9 +280,9 @@
   .anvil-kinds span { font-size: 10px; }
 }
 
-@media (min-width: 1024px) and (max-height: 800px) {
+@media (max-height: 800px) {
   .anvil-header { padding-block: 4px 7px; }
-  .anvil-body { min-height: calc(100dvh - 105px); padding-block: 12px; }
+  .anvil-body { min-height: calc(var(--game-h) - 105px); padding-block: 12px; }
   .anvil-panel { padding-block: 19px 12px; }
   .anvil-detail { gap: 6px; }
   .anvil-kinds img { width: 28px; height: 28px; }

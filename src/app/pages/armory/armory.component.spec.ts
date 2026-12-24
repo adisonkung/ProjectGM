@@ -83,7 +83,7 @@ describe('Armory selection and equipment actions', () => {
     c.sort.set('rarity'); expect(c.bag()[0].instanceId).toBe(103);
     c.chooseFilter('WEAPON'); expect(c.bag().length).toBe(2);
     expect(c.bag().every(i => c.slotOf(i) === 'WEAPON')).toBeTrue();
-    c.chooseFilter('ACCESSORY'); f.detectChanges();
+    c.chooseFilter('ACCESSORY'); c.chooseSeal('ring'); f.detectChanges();
     expect(c.selected()).toBeNull();
     expect((f.nativeElement as HTMLElement).querySelector('.bag-empty')).not.toBeNull();
     expect(save.state()).toBe(before);

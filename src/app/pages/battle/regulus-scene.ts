@@ -109,7 +109,7 @@ function load(file: string) {
         background: linear-gradient(90deg, #251022f7, #150c20ce);
         border-left: 3px solid #ffd274;
         color: #ffe297;
-        font: 700 clamp(14px, 1.15vw, 22px) var(--title);
+        font: 700 clamp(14px, calc(1.15vw / var(--game-scale, 1)), 22px) var(--title);
       }
       section.rain {
         border-color: #f64368;
@@ -145,7 +145,7 @@ function load(file: string) {
         background: url(/regulus/cutin.webp) right center/cover;
         padding: 10% 7%;
         color: white;
-        font: 700 2.25vw var(--title);
+        font: 700 calc(2.25vw / var(--game-scale, 1)) var(--title);
         border-block: 2px solid #ffcb71;
         text-shadow: 0 2px 8px black;
       }
@@ -153,7 +153,7 @@ function load(file: string) {
         display: block;
         color: #ffda87;
         letter-spacing: 0.15em;
-        font-size: 1.35vw;
+        font-size: calc(1.35vw / var(--game-scale, 1));
       }
     `,
   ],

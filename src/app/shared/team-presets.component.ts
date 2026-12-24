@@ -77,12 +77,6 @@ import { SaveService } from '../core/services/save.service';
     :host(.compact) .presets .tools .ico { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 12px; border: 0; background: transparent; }
     :host(.compact) .ico app-icon { flex-shrink: 0; }
     :host(.compact) .name-in { width: 60px; min-height: 44px; }
-    @media (max-width:720px) {
-      :host(.compact) .presets { grid-template-columns: minmax(0,1fr); gap: 8px; }
-      :host(.compact) .presets .preset { padding: 12px 16px; min-height: 68px; }
-      :host(.compact) .tools { gap: 12px; }
-    }
-    @media (max-width:560px) { :host:not(.compact) .presets { grid-template-columns: 1fr; } }
 
   `],
 })

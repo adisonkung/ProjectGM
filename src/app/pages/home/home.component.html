@@ -8,7 +8,7 @@
   <i class="shade"></i><i class="scan"></i>
 </div>
 
-<div class="board" [style.width.px]="boardW()" [style.height.px]="boardH()" [style.zoom]="scale()">
+<div class="board" [style.width.px]="boardW()" [style.height.px]="boardH()" [style.zoom]="scale()" [style.--home-scale]="scale()">
   <!-- profile + island name -->
   <app-island-profile class="profile" />
   <!-- top right: currencies + bag, news, mail, menu (banner + settings live in the menu panel) -->
@@ -129,9 +129,9 @@
     </section>
   }
 
-  @if (bagOpen()) { <app-home-bag (closed)="bagOpen.set(false)" /> }
-  @if (panel() === 'mail') { <app-mail-window (closed)="panel.set(null)" /> }
-  @if (panel() === 'news') { <app-news-window (closed)="panel.set(null)" (openMail)="panel.set('mail')" /> }
-
   @if (notice(); as n) { <div class="notice" role="status">{{ n }}</div> }
 </div>
+
+@if (bagOpen()) { <app-home-bag (closed)="bagOpen.set(false)" /> }
+@if (panel() === 'mail') { <app-mail-window (closed)="panel.set(null)" /> }
+@if (panel() === 'news') { <app-news-window (closed)="panel.set(null)" (openMail)="panel.set('mail')" /> }

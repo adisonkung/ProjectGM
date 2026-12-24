@@ -20,17 +20,12 @@ html body .app {
   .gm-btn,>button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:16px;min-height:65px;margin-top:8px;padding:12px 30px;background:none;border:0;box-shadow:none;font:500 22px/1.5 'Eldervane Trirong',var(--body);color:#fff1d6;text-decoration:none;>span{font:30px/1 Georgia,serif;margin-left:auto;}}
   >button{width:min(390px,100%);}
  }
- app-hero-detail .missing-hero{min-height:calc(100dvh - 140px);}
+ app-hero-detail .missing-hero{min-height:calc(var(--game-h) - 140px);}
  app-armory .armory .workbench .bag-panel {
   .inventory:has(.bag-empty){grid-template-columns:minmax(0,1fr);}.inventory:has(.bag-empty)>.detail-empty{display:none;}.bag:has(.bag-empty){max-height:none;grid-template-columns:minmax(0,1fr);overflow:visible;}
   &:has(.bag-empty){background:none;box-shadow:none;>app-citadel-frame{display:block;}}
   .bag .reference-empty{&::before{background:radial-gradient(ellipse,#d7b36112,transparent 68%);}h2{color:#f8e7be;text-shadow:0 2px 3px #0008;}p{color:#d9d0bb;text-shadow:none;}}
   .reference-empty{padding:20px 8px 32px;min-height:480px;h2{font-size:27px;}p{max-width:440px;font-size:14px;}.empty-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;}.gm-btn{font-size:19px;min-height:60px;gap:10px;padding-inline:24px;}}
  }
- @media(max-width:1000px){app-heroes .heroes .collection-body .grid.list .card{grid-template-columns:110px minmax(0,1fr) 65px 94px;gap:9px;padding-right:40px;}app-heroes .heroes .collection-body .grid.list .name{font-size:18px;}app-heroes .heroes .collection-body .grid.list .pw{font-size:16px;}app-heroes .heroes .collection-body .grid.list .gm-stars{right:58px;font-size:20px;}}
- @media(max-width:720px){
-  app-heroes .heroes .collection-body .grid.list{.card{grid-template-columns:78px minmax(0,1fr) 48px;grid-template-rows:86px;gap:7px;padding:5px 25px 5px 5px;}.art{height:86px;}.name{font-size:16px;}.list-class{font-size:12px;}.class-seal{width:17px;}.identity{grid-template-columns:18px minmax(0,1fr);gap:3px 4px;}.lv{font-size:11px;align-self:start;margin-top:10px;padding:2px 3px;}.pw{grid-column:3;grid-row:1;align-self:end;margin-bottom:12px;padding:0;font-size:12px;gap:3px;}.gm-stars{position:static;grid-column:1/-1;font-size:17px;}.list-chevron{right:9px;top:35px;font-size:23px;}.ready{right:30px;top:39px;font-size:10px;}}
-  app-heroes .reference-empty,app-hero-detail .reference-empty,app-armory .reference-empty{min-height:420px;padding-inline:12px;app-state-emblem{width:155px;height:155px;}h1,h2{font-size:24px;}p{font-size:13px;}.gm-btn,>button{font-size:18px;min-height:57px;padding-inline:24px;gap:12px;}}
-  app-armory .reference-empty .empty-actions{display:grid;grid-template-columns:minmax(0,1fr);}
- }
+
 }

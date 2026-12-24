@@ -1,4 +1,3 @@
-@if (desktop()) {
 @let t = type();
 @let d = picked();
 <section class="codex" aria-labelledby="codex-title">
@@ -70,52 +69,6 @@
     </section>
   </div>
 </section>
-} @else {
-@let t = type();
-<div class="dungeon-scene" aria-hidden="true"></div>
-<section class="dungeons" aria-labelledby="dungeon-title">
-  <h1 id="dungeon-title" class="sr-only">ดันเจี้ยน</h1>
-  <nav class="types" aria-label="ประเภทดันเจี้ยน">@for (x of types; track x.id) {
-    <a class="type" [routerLink]="['/dungeons',x.id]" [class.active]="x.id === t.id" [attr.aria-current]="x.id === t.id ? 'page' : null"><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="x.id === t.id" />
-      <app-icon [name]="x.icon" [size]="24" /><span><b>{{ x.label }}</b><small>{{ x.mode }}</small></span>@if (cleared() < unlockOf(x)) { <app-icon class="type-state" name="lock" [size]="15" /> } @else { <em class="type-state" [attr.aria-label]="'โบนัสเหลือ ' + leftOf(x) + ' ครั้ง'">{{ leftOf(x) }}</em> }
-    </a>
-  }</nav>
-  <div class="dungeon-layout {{ t.tone }}">
-    <article class="hero" [attr.aria-label]="t.label">
-      <div class="realm-emblem" aria-hidden="true"><div class="realm-halo"></div><div class="realm-art {{ t.id }}"></div><span class="realm-caption">{{ t.name }}</span></div>
-      <div class="txt"><app-tower-ornament [grooved]="true" [ornate]="true" /><div class="realm-title"><app-icon [name]="t.icon" [size]="31" /><div><small class="eyebrow">{{ t.mode }}</small><h2>{{ t.label }}</h2></div></div><p class="realm-reward">{{ t.reward }}</p><details class="rules"><summary>วิธีเล่นและกติกา</summary><p>{{ t.blurb }}</p><ul>@for (r of t.rules; track r) { <li>{{ r }}</li> }</ul></details></div>
-      <div class="meta"><app-tower-ornament [grooved]="true" /><div class="bonus-heading"><app-icon name="star" [size]="22" /><span><b>โบนัสประจำวัน ×{{ bonusMultiplier() }}</b><small>เหลือ {{ bonus().left }} จาก {{ bonus().max }} ครั้ง</small></span><strong>{{ bonus().left }}<small>/ {{ bonus().max }}</small></strong></div><span class="pips" aria-hidden="true">@for (on of bonus().pips; track $index) { <i [class.on]="on"></i> }</span><small class="bonus-note">โบนัสหมดแล้วยังเข้าเล่นได้</small></div>
-      <nav class="hero-links" aria-label="ทางลัดเตรียมทีม"><a routerLink="/team"><app-tower-ornament [grooved]="true" [arrow]="true" /><app-icon name="armory" [size]="24" /> จัดทัพ <span aria-hidden="true">&gt;</span></a><a routerLink="/tower"><app-tower-ornament [grooved]="true" [arrow]="true" /><app-icon name="tower" [size]="22" /> หอคอย <span aria-hidden="true">&gt;</span></a></nav>
-    </article>
-    <section class="tier-panel" aria-label="เลือกระดับดันเจี้ยน"><app-tower-ornament [grooved]="true" [ornate]="true" />
-      <header class="frame-head"><div><span class="eyebrow">CHOOSE YOUR CHALLENGE</span><h2>เลือกระดับความท้าทาย</h2></div><small>{{ tiers().length }} ระดับ</small></header>
-      @if (t.id === 'ascension') { <section class="target guardians"><div class="target-heading"><app-icon name="crown" [size]="20" /><span><b>เลือกผู้พิทักษ์</b><small>{{ freeGuardians ? 'เลือกได้ทุกวัน · ชั่วคราว' : 'สลับตามวันในสัปดาห์' }}</small></span></div><div class="row">@for (g of guardians; track g.id) { <button type="button" class="guardian" [class.today]="g.id === selectedGuardian()" [attr.aria-pressed]="g.id === selectedGuardian()" [disabled]="!freeGuardians && g.id !== selectedGuardian()" (click)="selectedGuardian.set(g.id)"><small>{{ g.days }}</small><b>{{ g.name }}</b>@if (g.id === selectedGuardian()) { <em>เลือกอยู่</em> }</button> }</div></section> }
-      @if (t.id === 'hunt') { <section class="target hunt-target"><div class="target-heading"><app-icon name="armory" [size]="20" /><span><b>เป้าหมาย Hunt</b><small>เพิ่มโอกาสช่องที่เลือก</small></span></div><div class="row">@for (x of targets; track x) { <button type="button" [attr.aria-pressed]="eq.huntTarget() === x" (click)="eq.setHuntTarget(x)"><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="eq.huntTarget() === x" />{{ targetLabel[x] }}</button> }</div></section> }
-      <div class="reward-caption">ระดับที่แนะนำ <span>รางวัลหลัก · กดดูทั้งหมดได้</span></div>
-      <ul class="tiers">@for (d of tiers(); track d.id) {
-        <li class="tier" [class.locked]="!open(d)" [attr.data-dungeon]="d.id"><app-tower-ornament [grooved]="true" /><div class="tier-map" [style.background-image]="'url(' + sceneOf(d) + ')'" aria-hidden="true"></div>
-          <span class="rn"><small>TIER</small><b>{{ roman(d) }}</b></span>
-          <div class="body"><div class="tier-heading"><h3>{{ d.name }}</h3><small>Lv {{ d.recommendedLevel[0] }}–{{ d.recommendedLevel[1] }}</small></div>
-            <details class="reward-details"><summary>เงื่อนไขและรางวัล <span aria-hidden="true">⌄</span></summary><p class="goal">{{ d.stage.special?.goal }}</p>            <div class="rewards">@if (d.baseRewards.heroExp) { <span><app-icon name="exp" [size]="18" /><span><small>EXP ฮีโร่</small><b>{{ d.baseRewards.heroExp }}</b></span></span> }@for (it of d.baseRewards.items ?? []; track it.itemId) { <span><app-icon [name]="itemIcon(it.itemId)" [size]="18" /><span><small>{{ itemName(it.itemId) }}</small><b>×{{ it.count }} @if (it.count < 1) { <em>สะสมเศษ</em> }</b></span></span> }@if (d.baseRewards.gold) { <span><app-icon name="coin" [size]="18" /><span><small>ทอง</small><b>{{ d.baseRewards.gold }}</b></span></span> }@if (d.equipmentDrops) { <span><app-icon name="armory" [size]="18" /><span><small>โอกาสดรอปอุปกรณ์</small><b>{{ pct(d.equipmentDrops.itemChance) }}%</b></span></span> }</div>
-            @for (drop of d.baseRewards.bonusDrops ?? []; track $index) { <p class="extra-drop">สุ่มเพิ่ม {{ pct(drop.chance) }}%: @for (it of drop.items; track it.itemId) { <span><app-icon [name]="itemIcon(it.itemId)" [size]="18" />{{ itemName(it.itemId) }} ×{{ it.count }}</span> }</p> }
-            @if (!firstClearDone(d.id) && (d.firstClearBonus || d.firstClearItem)) { <div class="first-clear"><span>ผ่านครั้งแรก</span>@if (d.firstClearItem) { <b>อุปกรณ์ T{{ d.equipmentTier }} · {{ rarityName[firstGearRarity(d.firstClearItem)] }}</b> }@for (it of d.firstClearBonus?.items ?? []; track it.itemId) { <b><app-icon [name]="itemIcon(it.itemId)" [size]="18" />{{ itemName(it.itemId) }} ×{{ it.count }}</b> }</div> }
-</details>
-          </div>
-          <div class="reward-preview" aria-label="รางวัลพื้นฐาน">
-            @if (d.baseRewards.heroExp) { <span class="reward-tile exp" [attr.title]="'EXP ฮีโร่ ' + d.baseRewards.heroExp" role="img" [attr.aria-label]="'EXP ฮีโร่ ' + d.baseRewards.heroExp"><app-icon name="exp" [size]="27" /><b>{{ d.baseRewards.heroExp }}</b></span> }
-            @for (it of (d.baseRewards.items ?? []).slice(0,d.equipmentDrops ? 2 : 3); track it.itemId) { <span class="reward-tile" [attr.title]="itemName(it.itemId) + ' ×' + it.count" role="img" [attr.aria-label]="itemName(it.itemId) + ' ×' + it.count"><app-dungeon-reward-icon [itemId]="it.itemId" /><b>×{{ it.count }}</b></span> }
-            @if (d.equipmentDrops) { <span class="reward-tile" role="img" [attr.aria-label]="'โอกาสอุปกรณ์ ' + pct(d.equipmentDrops.itemChance) + '%'" [attr.title]="'โอกาสอุปกรณ์ ' + pct(d.equipmentDrops.itemChance) + '%'"><app-icon name="armory" [size]="27" /><b>{{ pct(d.equipmentDrops.itemChance) }}%</b></span> } @else if (d.baseRewards.gold) { <span class="reward-tile" role="img" [attr.aria-label]="'ทอง ' + d.baseRewards.gold" [attr.title]="'ทอง ' + d.baseRewards.gold"><app-icon name="coin" [size]="27" /><b>{{ d.baseRewards.gold }}</b></span> }
-          </div>
-          <div class="side">@if (farm()[d.id]; as rec) { <app-hero-stars class="stars" [count]="rec.bestRating" [total]="3" /><small>ผ่าน {{ rec.clears }} ครั้ง</small> }@if (canSweepTier(d)) { <button type="button" class="m-sweep" (click)="sweepTier(d)" [attr.aria-label]="'กวาด ' + d.name">กวาด</button> }@if (open(d)) { <a class="enter" [routerLink]="['/battle']" [queryParams]="{farm: d.id, boss: t.id === 'ascension' ? selectedGuardian() : null, go: 1}" [attr.aria-label]="'เริ่ม ' + d.name"><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="true" [challenge]="true" /><span>เริ่ม</span><span aria-hidden="true">&gt;</span></a> } @else { <span class="lock"><app-icon name="lock" [size]="18" /><span>ผ่านหอคอย<small>ชั้น {{ d.unlockFloor }}</small></span></span> }</div>
-        </li>
-      }</ul>
-      <p class="repeat-note"><app-icon name="scroll" [size]="16" /> หลังโบนัสประจำวัน: รับรางวัลพื้นฐาน {{ repeatPct() }}% · ยังเล่นซ้ำได้</p>
-    </section>
-  </div>
-</section>
-
-}
-
 @if (sweepResult(); as res) {
 <div class="sweep-back" (click)="closeSweep()">
   <section class="sweep-pop" role="dialog" aria-modal="true" aria-labelledby="sweep-title" (click)="$event.stopPropagation()">

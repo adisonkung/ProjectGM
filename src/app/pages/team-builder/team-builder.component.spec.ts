@@ -1,24 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { PlacementComponent } from '../../battle/placement/placement.component';
 import { TeamService } from '../../core/services/team.service';
 import { SaveService } from '../../core/services/save.service';
 import { STAGES } from '../../core/data/stages';
 import { provideRouter } from '@angular/router';
-import { signal } from '@angular/core';
-import { TeamBuilderLayout } from './team-builder-layout';
-import { TeamBuilderComponent } from './team-builder.component';
 
-describe('TeamBuilderComponent', () => {
-  let fixture: ComponentFixture<TeamBuilderComponent>;
+describe('PlacementComponent', () => {
+  let fixture: ComponentFixture<PlacementComponent>;
 
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
-      imports: [TeamBuilderComponent],
-      providers: [provideRouter([]), { provide: TeamBuilderLayout, useValue: { desktop: signal(false) } }],
+      imports: [PlacementComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
-    fixture = TestBed.createComponent(TeamBuilderComponent);
+    fixture = TestBed.createComponent(PlacementComponent);
+    fixture.componentRef.setInput('allyOnly', true);
     fixture.detectChanges();
   });
 
@@ -57,7 +54,7 @@ describe('TeamBuilderComponent', () => {
     expect(cell.getAttribute('aria-pressed')).toBe('true');
     el.querySelector<HTMLButtonElement>('.bench .card')!.click();
     fixture.detectChanges();
-    const editor = fixture.debugElement.query(By.directive(PlacementComponent)).componentInstance as PlacementComponent;
+    const editor = fixture.componentInstance;
     expect(team.slots().length).toBe(1);
     expect(team.slots()[0].r).toBe(editor.allyCells[0].r);
     expect(team.slots()[0].c).toBe(editor.allyCells[0].c);
@@ -66,7 +63,7 @@ describe('TeamBuilderComponent', () => {
   });
 
   it('keeps the five hero limit and can replace a placed hero', () => {
-    const editor = fixture.debugElement.query(By.directive(PlacementComponent)).componentInstance as PlacementComponent;
+    const editor = fixture.componentInstance;
     const save = TestBed.inject(SaveService);
     const bench = editor.bench()[0];
     const occupied = editor.allyCells.find(c => editor.at(c))!;
@@ -81,7 +78,7 @@ describe('TeamBuilderComponent', () => {
   });
 
   it('class filters affect reserves without altering deployed heroes or the save', () => {
-    const editor = fixture.debugElement.query(By.directive(PlacementComponent)).componentInstance as PlacementComponent;
+    const editor = fixture.componentInstance;
     const save = TestBed.inject(SaveService), before = save.state();
     const reserve = editor.bench().find(h => h.cls === 'fighter')!;
     editor.tapHero(reserve.uid, new Event('click'));
@@ -99,7 +96,7 @@ describe('TeamBuilderComponent', () => {
   });
 
   it('keeps deployed selection and full-roster auto placement available while filtered', () => {
-    const editor = fixture.debugElement.query(By.directive(PlacementComponent)).componentInstance as PlacementComponent;
+    const editor = fixture.componentInstance;
     const occupied = editor.allyCells.find(c => editor.at(c))!;
     editor.tapCell(occupied); const uid = editor.selected();
     editor.setBenchClass('mage');

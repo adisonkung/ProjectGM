@@ -2,14 +2,14 @@
 :host { --gold: #e6c88a; --gold-hi: #f6e2b0; --display: 'Cinzel', 'IBM Plex Sans Thai', serif; --tech: 'Rajdhani', 'IBM Plex Sans Thai', sans-serif; }
 // Entry: a black screen while the scene builds (user 2026-11-22: the frozen summon page looked broken), then the
 // room zooms out into place from 1.25×.
-.book { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #050409; color: #f2ebdd; overflow: hidden; font: 15px/1.6 'IBM Plex Sans Thai', system-ui, sans-serif;
+.book { position: fixed; inset: 0; width: var(--game-w); height: var(--game-h); max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #050409; color: #f2ebdd; overflow: hidden; font: 15px/1.6 'IBM Plex Sans Thai', system-ui, sans-serif;
   &::backdrop { background: #050409; } }
 .book-host { position: absolute; inset: 0; overflow: hidden; opacity: 0; transform: scale(1.25); transform-origin: 50% 45%; }
 .book.ready .book-host { animation: zoom-in 1.3s cubic-bezier(.2, .7, .2, 1) forwards; }
 @keyframes zoom-in { from { opacity: 0; transform: scale(1.25); } 30% { opacity: 1; } to { opacity: 1; transform: scale(1); } }
-.loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--gold); font: 500 clamp(15px, 1.6vw, 19px) 'IBM Plex Sans Thai', sans-serif; letter-spacing: .14em; text-shadow: 0 0 18px rgba(255, 190, 90, .45); animation: pulse 1.8s ease-in-out infinite; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--gold); font: 500 clamp(15px, calc(1.6vw / var(--game-scale, 1)), 19px) 'IBM Plex Sans Thai', sans-serif; letter-spacing: .14em; text-shadow: 0 0 18px rgba(255, 190, 90, .45); animation: pulse 1.8s ease-in-out infinite; }
 .summon { position: absolute; z-index: 7; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; padding: 14px 30px; border: 0; background: none; cursor: pointer; white-space: nowrap;
-  font: 600 clamp(15px, 1.9vw, 21px)/1.2 'IBM Plex Sans Thai', sans-serif; color: #fff4d8; letter-spacing: .08em;
+  font: 600 clamp(15px, calc(1.9vw / var(--game-scale, 1)), 21px)/1.2 'IBM Plex Sans Thai', sans-serif; color: #fff4d8; letter-spacing: .08em;
   text-shadow: 0 0 10px rgba(255, 200, 110, .9), 0 0 28px rgba(255, 170, 60, .55), 0 1px 2px rgba(0, 0, 0, .8); animation: pulse 3.2s ease-in-out infinite;
   span::before, span::after { content: '✦'; margin: 0 .6em; font-size: .6em; vertical-align: .25em; color: #ffd98a; animation: twinkle 1.6s ease-in-out infinite; }
   span::after { animation-delay: .8s; }
@@ -19,9 +19,9 @@
 @keyframes twinkle { 50% { opacity: .25; transform: scale(.7); } }
 
 .cap { position: absolute; left: 0; right: 0; bottom: 9%; display: grid; justify-items: center; gap: 2px; padding: 0 6%; text-align: center; pointer-events: none;
-  b { font: 500 clamp(15px, 2vw, 24px)/1.3 'IBM Plex Sans Thai', sans-serif; color: #f6ead0; text-shadow: 0 2px 12px rgba(0, 0, 0, .85), 0 0 2px rgba(0, 0, 0, .9); }
-  small { font: 700 clamp(9px, 1vw, 12px) var(--tech); letter-spacing: .3em; color: rgba(236, 200, 132, .9); text-shadow: 0 1px 6px rgba(0, 0, 0, .8); } }
-.hint { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font: 500 clamp(13px, 1.4vw, 17px) 'IBM Plex Sans Thai', sans-serif; color: #f2ebdd; pointer-events: none; animation: pulse 2s ease-in-out infinite; }
+  b { font: 500 clamp(15px, calc(2vw / var(--game-scale, 1)), 24px)/1.3 'IBM Plex Sans Thai', sans-serif; color: #f6ead0; text-shadow: 0 2px 12px rgba(0, 0, 0, .85), 0 0 2px rgba(0, 0, 0, .9); }
+  small { font: 700 clamp(9px, calc(1vw / var(--game-scale, 1)), 12px) var(--tech); letter-spacing: .3em; color: rgba(236, 200, 132, .9); text-shadow: 0 1px 6px rgba(0, 0, 0, .8); } }
+.hint { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font: 500 clamp(13px, calc(1.4vw / var(--game-scale, 1)), 17px) 'IBM Plex Sans Thai', sans-serif; color: #f2ebdd; pointer-events: none; animation: pulse 2s ease-in-out infinite; }
 
 .skip, .summary button { position: absolute; z-index: 9; cursor: pointer; border-radius: 22px; font: 600 15px 'IBM Plex Sans Thai', sans-serif; transition: background .15s, border-color .15s; }
 .skip { top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); height: 40px; padding: 0 18px; border: 1px solid rgba(230, 200, 138, .45); background: rgba(10, 8, 16, .55); color: var(--gold-hi);
@@ -30,28 +30,23 @@
 .summary{position:absolute;z-index:9;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));display:flex;justify-content:center;padding:0 24px;animation:rise .4s ease-out both;app-summon-button{flex:none;width:min(370px,100%);}}
 .book-return{position:absolute;z-index:10;top:max(16px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid #c9d8fa73;border-radius:3px;background:#101522d9;color:#edf3ff;cursor:pointer;font:600 14px 'Eldervane Summon Sans',sans-serif;&:hover{background:#29324be8;}}
 
-
 .cine { position: absolute; inset: 0; z-index: 8; background: #000; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
 .cine[hidden] { display: none; }
-.cine-quote { position: absolute; left: 10%; right: 10%; margin: 0; text-align: center; color: #efe4cf; font: 500 clamp(16px, 2.2vw, 28px)/1.7 'IBM Plex Sans Thai', sans-serif; letter-spacing: .02em; text-shadow: 0 0 22px rgba(255, 200, 120, .35);
+.cine-quote { position: absolute; left: 10%; right: 10%; margin: 0; text-align: center; color: #efe4cf; font: 500 clamp(16px, calc(2.2vw / var(--game-scale, 1)), 28px)/1.7 'IBM Plex Sans Thai', sans-serif; letter-spacing: .02em; text-shadow: 0 0 22px rgba(255, 200, 120, .35);
   &::before, &::after { content: '“'; color: var(--gold); font-family: var(--display); margin: 0 .2em; }
   &::after { content: '”'; } }
 .cine-ban { position: absolute; inset: 0;
   img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
   &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 4, 8, .85) 0%, rgba(5, 4, 8, .4) 38%, rgba(5, 4, 8, 0) 62%), linear-gradient(0deg, rgba(5, 4, 8, .7) 0%, rgba(5, 4, 8, 0) 35%); } }
 .cine-plate { position: absolute; z-index: 1; left: 6%; bottom: 14%; display: grid; gap: .2em; color: #fff; max-width: 52%;
-  small { font: 600 clamp(10px, 1.1vw, 15px) var(--display); letter-spacing: .28em; color: var(--gold); text-transform: uppercase; }
-  b { font: 700 clamp(26px, 4.6vw, 60px)/1.15 'IBM Plex Sans Thai', sans-serif; text-shadow: 0 4px 24px rgba(0, 0, 0, .6); }
-  span { font: 600 clamp(13px, 1.6vw, 22px) var(--display); letter-spacing: .22em; color: var(--gold-hi); text-transform: uppercase; }
-  app-hero-stars { --hero-star-size: clamp(18px, 2.3vw, 32px); margin-top: .2em; }
+  small { font: 600 clamp(10px, calc(1.1vw / var(--game-scale, 1)), 15px) var(--display); letter-spacing: .28em; color: var(--gold); text-transform: uppercase; }
+  b { font: 700 clamp(26px, calc(4.6vw / var(--game-scale, 1)), 60px)/1.15 'IBM Plex Sans Thai', sans-serif; text-shadow: 0 4px 24px rgba(0, 0, 0, .6); }
+  span { font: 600 clamp(13px, calc(1.6vw / var(--game-scale, 1)), 22px) var(--display); letter-spacing: .22em; color: var(--gold-hi); text-transform: uppercase; }
+  app-hero-stars { --hero-star-size: clamp(18px, calc(2.3vw / var(--game-scale, 1)), 32px); margin-top: .2em; }
   &::before { content: ''; position: absolute; left: -1.2em; top: .2em; bottom: .2em; width: 3px; background: linear-gradient(var(--gold), rgba(230, 200, 138, 0)); } }
-.cine-tap { position: absolute; bottom: 4%; right: 5%; color: var(--gold); font: 500 clamp(12px, 1.2vw, 15px) 'IBM Plex Sans Thai', sans-serif; letter-spacing: .1em; }
+.cine-tap { position: absolute; bottom: 4%; right: 5%; color: var(--gold); font: 500 clamp(12px, calc(1.2vw / var(--game-scale, 1)), 15px) 'IBM Plex Sans Thai', sans-serif; letter-spacing: .1em; }
 
 button:focus-visible { outline: 2px solid #ffe5a5; outline-offset: 3px; }
 @keyframes pulse { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 // short landscape phones: the summary sits below the second card row
-@media (max-height: 500px) and (orientation: landscape) {
-  .summary { bottom: max(6px, env(safe-area-inset-bottom)); gap: 12px; button { height: 38px; padding: 0 20px; font-size: 14px; } }
-  .skip { height: 34px; padding: 0 14px; font-size: 14px; }
-}

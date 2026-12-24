@@ -35,7 +35,7 @@
       </app-placement>
     }
   } @else {
-    <div class="arena" [class.paused]="paused()" [class.ultimate-active]="!!ultimate()">
+    <div class="arena" [class.paused]="suspended()" [class.ultimate-active]="!!ultimate()">
       <div class="screen" [class.boss]="!!bossBar()" [class.authored-map]="fullscreen() && background()?.battlefieldCut != null">
         @if (fullscreen() && background()?.battlefieldCut != null) {
           <app-pan-art class="battle-map-art" aria-hidden="true" [src]="'/' + background()!.file" [w]="background()!.w" [h]="background()!.h"
@@ -163,11 +163,6 @@
       @for (ld of entryStates(); track ld.id) {
         <app-battle-entry [nightmare]="nightmare()" [state]="ld" [mapName]="entryMapName()" [stageLabel]="entryStageLabel()" (completed)="entryFinished($event)" (retry)="retryEntry()" (cancelled)="cancelEntry()" />
       }
-      @if (portraitPhone()) {
-        <!-- phone held upright: the fight waits (paused) until it is turned sideways -->
-        <div class="rotate-hint" role="alert"><span class="ph" aria-hidden="true">📱</span><b>หมุนโทรศัพท์เป็นแนวนอน</b><small>เกมหยุดรอไว้ — หมุนจอแล้วสู้ต่อได้ทันที</small></div>
-      }
-
       <!-- settings popup (fight paused) -->
       @if (menuOpen() && mode() === 'lab') {
         <div class="overlay" (click)="resume()">

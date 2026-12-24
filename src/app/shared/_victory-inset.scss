@@ -15,13 +15,7 @@ html body .app app-battle .lab.reference-battle .result-card.citadel-surface.win
     .loot-item{min-height:104px;min-width:104px;position:relative;align-content:center;gap:6px;}
   }
 }
-@media(orientation:landscape) and (max-height:500px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface.win {
- .result-hero h2::before{width:190px;max-width:95%;}
- .loot{width:100%;min-height:150px;padding:13px 12px 12px;gap:7px;.reward-heading{height:32px;min-height:32px;margin:0;}.reward-heading>b{font-size:11px;padding-inline:8px 70px;}.first-clear-badge{width:70px;height:32px;font-size:12px;}.loot-item{min-height:84px;min-width:90px;padding:5px;}}
-}}
-@media(max-width:480px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface.win {
- .loot{width:100%;padding-inline:12px;.reward-heading>b{font-size:11px;padding-inline:8px 74px;}.first-clear-badge{width:74px;font-size:12px;}}
-}}
+
 html body .app app-battle .lab.reference-battle .result-card.citadel-surface.win {
  .result-hero {isolation:isolate;
    &::after{content:'';position:absolute;left:50%;bottom:0;width:310px;max-width:85%;height:105px;transform:translateX(-50%);z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#020609dc 0%,#020609a6 45%,#02060944 68%,transparent 85%);filter:blur(6px);}
@@ -32,7 +26,3 @@ html body .app app-battle .lab.reference-battle .result-card.citadel-surface.win
    .art-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
  }
 }
-@media(orientation:landscape) and (max-height:500px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface.win {
- .victory-mark{width:165px;}.result-hero::after{width:180px;height:70px;}.result-hero h2{margin-top:-4px;}
-}}
-@media(max-width:480px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface.win {.victory-mark{width:240px;}}}

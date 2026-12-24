@@ -24,3 +24,7 @@ button:focus-visible { outline: 2px solid $acc; outline-offset: 3px; }
   &.pip { min-width: 12px; width: 12px; height: 12px; padding: 0; right: 2px; top: 2px; } }
 
 @media (prefers-reduced-motion: reduce) { .rb, .menu-btn { transition: none; } }
+
+@media (pointer: coarse) {
+  .rb::after, .menu-btn::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+}

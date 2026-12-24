@@ -13,4 +13,9 @@ app-island-profile { margin-left: -6px; }
   b { font: 700 19px/1 'Rajdhani', 'IBM Plex Sans Thai', sans-serif; color: #fff1cf; white-space: nowrap; }
 }
 .collection-notice { position: fixed; z-index: 2100; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 12px 20px; background: #f5ead7; color: #252525; border-radius: 6px; box-shadow: 0 5px 20px #0007; button { margin-left: 16px; border: 0; background: transparent; color: #252525; } }
-@media (min-width: 721px) and (max-width: 1350px) { .collection-wallet { gap: 9px; } .page-heading { gap: 15px; } .page-title { padding-left: 16px; } }
+@media (max-width: 1350px) { .collection-wallet { gap: 9px; } .page-heading { gap: 15px; } .page-title { padding-left: 16px; } }
+
+@media (pointer: coarse) {
+  .back { position: relative; }
+  .back::after { content: ''; position: absolute; inset: -8px; }
+}

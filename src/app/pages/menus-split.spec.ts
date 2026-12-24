@@ -27,7 +27,7 @@ describe('Forge / dungeon menus / party bar', () => {
     f.detectChanges();
     expect(save.state().equipment.length).toBe(1);
     expect(save.state().equipment[0].definitionId).toBe('forge_armor');
-    expect((f.nativeElement as HTMLElement).querySelector('.result')).not.toBeNull();
+    expect((f.nativeElement as HTMLElement).querySelector('.anvil-grid.results li')).not.toBeNull();
   });
 
   it('each dungeon type has its own page listing only its tiers', async () => {
@@ -38,8 +38,8 @@ describe('Forge / dungeon menus / party bar', () => {
     const f = TestBed.createComponent(DungeonsComponent);
     f.detectChanges();
     const el: HTMLElement = f.nativeElement;
-    expect(el.querySelectorAll('.tier').length).toBe(FARM_DUNGEONS.filter(d => d.dailyBonusPool === 'HUNT').length);
-    expect(el.querySelector('.target')).not.toBeNull(); // Hunt target picker lives with the Hunt dungeon
+    expect(el.querySelectorAll('.tier-row').length).toBe(FARM_DUNGEONS.filter(d => d.dailyBonusPool === 'HUNT').length);
+    expect(el.querySelector('.pick-row')).not.toBeNull(); // Hunt target picker lives with the Hunt dungeon
     expect(new Set(DUNGEON_TYPES.map(t => t.pool)).size).toBe(4);
   });
 

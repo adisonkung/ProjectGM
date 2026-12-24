@@ -66,7 +66,7 @@ $frame-sh: inset 0 0 0 1px rgba(240,200,142,.75), inset 0 0 0 5px rgba(12,11,10,
   &.filled { background: linear-gradient(135deg, #fff0c0, #e2b25e 60%, #b8812f); box-shadow: 0 0 8px rgba(255,205,120,.6); } } }
 
 // field: lane ribbons, a warm light pool, gilded tiles
-.field { height: clamp(290px, calc(100dvh - 470px), 560px); }
+.field { height: clamp(290px, calc(var(--game-h) - 470px), 560px); }
 .field-light { position: absolute; inset: 14% 4% -6% 4%; z-index: -1; pointer-events: none; border-radius: 50%;
   background: radial-gradient(ellipse at 50% 70%, rgba(255,196,120,.18), rgba(255,170,90,.06) 45%, transparent 70%); animation: team-glow 6s ease-in-out infinite; }
 .zones span {
@@ -152,7 +152,7 @@ $frame-sh: inset 0 0 0 1px rgba(240,200,142,.75), inset 0 0 0 5px rgba(12,11,10,
   min-height: 38px; border-radius: 19px; background: linear-gradient(180deg, #a8141f, #5a070d); font: 700 16px $serif; }
 .sheen { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,236,190,.32), transparent); animation: team-sheen 4.6s linear infinite; pointer-events: none; }
 .drag-ghost { border: 2px solid #f6d58e; border-radius: 8px; }
-@media (prefers-reduced-motion: reduce) { .sheen, .field { height: clamp(290px, calc(100dvh - 470px), 560px); }
+@media (prefers-reduced-motion: reduce) { .sheen, .field { height: clamp(290px, calc(var(--game-h) - 470px), 560px); }
 .field-light { animation: none; } .roster-card { transition: none; } .roster-card:hover { transform: none; } }
 
 // ---------------------------------------------------------------- VFX (user 2026-11-30: "เพิ่ม vfx หรือเอฟเฟค")

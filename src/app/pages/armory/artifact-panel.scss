@@ -6,7 +6,7 @@
 dialog {
   --gold: #{g.$gold-bright};
   --edge: rgba(230, 200, 138, .3);
-  --gap: clamp(8px, 1.3vh, 14px);
+  --gap: clamp(8px, calc(1.3vh / var(--game-scale, 1)), 14px);
   color: g.$text;
   background:
     radial-gradient(ellipse 55% 35% at 50% 0%, rgba(142, 42, 47, .2), rgba(142, 42, 47, 0) 70%),
@@ -14,13 +14,13 @@ dialog {
     url('/ui/armory-hall.jpg') center/cover;
   margin: auto;
   padding: 0;
-  width: min(1180px, 94vw);
-  max-height: 94vh;
+  width: min(1180px, calc(94vw / var(--game-scale, 1)));
+  max-height: calc(94vh / var(--game-scale, 1));
   border: 0;
   border-radius: 4px;
   @include g.engraved(.8);
   font: inherit;
-  font-size: clamp(14px, 1.15vw, 16px);
+  font-size: clamp(14px, calc(1.15vw / var(--game-scale, 1)), 16px);
   line-height: 1.45;
   // filigree corners above every child surface
   &::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5; background: g.filigree(6px, 54px); }
@@ -95,7 +95,7 @@ p {
 }
 h2,
 h3 {
-  font-size: clamp(21px, 1.85vw, 28px);
+  font-size: clamp(21px, calc(1.85vw / var(--game-scale, 1)), 28px);
   color: g.$gold-pale;
   text-shadow: 0 2px 4px #000;
 }
@@ -106,7 +106,7 @@ strong,
   color: var(--gold);
 }
 main {
-  min-height: min(680px, calc(92vh - 70px));
+  min-height: min(680px, calc(calc(92vh / var(--game-scale, 1)) - 70px));
   display: grid;
   grid-template-columns: 46% 54%;
 }
@@ -116,7 +116,7 @@ article {
   flex-direction: column;
   gap: var(--gap);
   min-width: 0;
-  padding: clamp(14px, 1.6vw, 24px);
+  padding: clamp(14px, calc(1.6vw / var(--game-scale, 1)), 24px);
 }
 section {
   background: linear-gradient(180deg, rgba(15, 11, 9, .45), rgba(15, 11, 9, .2));
@@ -325,7 +325,7 @@ option {
   left: 0;
   right: 0;
   line-height: 1.4;
-  font-size: clamp(11px, .95vw, 14px);
+  font-size: clamp(11px, calc(.95vw / var(--game-scale, 1)), 14px);
 }
 .tile span {
   bottom: max(18px, 16%);
@@ -347,7 +347,7 @@ option {
 .seal {
   position: relative;
   width: 46%;
-  height: clamp(160px, 26vh, 255px);
+  height: clamp(160px, calc(26vh / var(--game-scale, 1)), 255px);
   display: grid;
   place-items: center;
   isolation: isolate;
@@ -388,7 +388,7 @@ button[data-kind] img {
 }
 .display h3 {
   @include g.foil;
-  font-size: clamp(24px, 2.2vw, 32px);
+  font-size: clamp(24px, calc(2.2vw / var(--game-scale, 1)), 32px);
   font-weight: 700;
   line-height: 1.25;
   text-shadow: none;
@@ -476,14 +476,14 @@ button[data-kind] img {
 }
 .wishes img {
   display: block;
-  height: clamp(60px, 10vh, 98px);
+  height: clamp(60px, calc(10vh / var(--game-scale, 1)), 98px);
   margin: auto;
 }
 .wishes .sel {
   color: var(--gold);
 }
 .materials img {
-  height: clamp(44px, 7vh, 70px);
+  height: clamp(44px, calc(7vh / var(--game-scale, 1)), 70px);
 }
 .socket {
   border: 1px dashed rgba(230, 200, 138, .45);
@@ -493,7 +493,7 @@ button[data-kind] img {
   box-shadow: none;
   cursor: default;
   font-size: 24px;
-  line-height: calc(clamp(44px, 7vh, 70px) + 20px);
+  line-height: calc(clamp(44px, calc(7vh / var(--game-scale, 1)), 70px) + 20px);
 }
 .pity > * {
   flex: 1;
@@ -608,7 +608,7 @@ meter::-moz-meter-bar {
 }
 .families img {
   width: 100%;
-  height: clamp(48px, 7.5vh, 76px);
+  height: clamp(48px, calc(7.5vh / var(--game-scale, 1)), 76px);
   object-fit: contain;
 }
 

@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter, RouterLink } from '@angular/router';
@@ -6,7 +5,6 @@ import { SaveService } from '../../core/services/save.service';
 import { ForgeComponent } from './forge.component';
 import { rollItem } from '../../core/rules/equipment';
 import { EQUIPMENT_DEFS } from '../../core/data/equipment';
-import { ForgeLayout } from './forge-layout';
 
 describe('Forge selection preview', () => {
   beforeEach(async () => {
@@ -52,12 +50,12 @@ describe('Forge selection preview', () => {
     save.update(s => ({ ...s, equipment: [weapon, armor], nextItemId: 3 }));
     c.selectedEnhanceId.set(weapon.instanceId);
     const before = save.state();
-    c.enhanceSlot.set('ARMOR'); f.detectChanges();
-    expect(c.selectedEnhance()?.item.instanceId).toBe(armor.instanceId);
+    c.bagKind.set('ARMOR'); f.detectChanges();
+    expect(c.anvilEnhance()?.item.instanceId).toBe(armor.instanceId);
     expect(save.state()).toBe(before);
-    c.enhanceSlot.set('ACCESSORY'); f.detectChanges();
-    expect(c.selectedEnhance()).toBeNull();
-    expect(f.nativeElement.querySelector('.preview-empty')).not.toBeNull();
+    c.bagKind.set('RING'); f.detectChanges();
+    expect(c.anvilEnhance()).toBeNull();
+    expect(f.nativeElement.querySelector('.anvil-empty')).not.toBeNull();
     expect(save.state()).toBe(before);
   });
 
@@ -85,8 +83,7 @@ describe('Forge desktop Anvil', () => {
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({ imports: [ForgeComponent], providers: [provideRouter([]),
-      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
-      { provide: ForgeLayout, useValue: { desktop: signal(true) } }] }).compileComponents();
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } }] }).compileComponents();
   });
 
   it('renders the left menu rail and moves through tabs with the vertical arrow keys', () => {

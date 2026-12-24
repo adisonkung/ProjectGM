@@ -16,5 +16,5 @@
 @keyframes light-breath { from { opacity: .4; } to { opacity: 1; } }
 @keyframes mote-rise { 0% { opacity: 0; transform: translate3d(0, 35px, 0); } 20%, 70% { opacity: .7; } 100% { opacity: 0; transform: translate3d(24px, -100px, 0); } }
 :host(.paused) * { animation-play-state: paused !important; }
-@media (max-width: 720px) { .veil { background: linear-gradient(#060d2033, #171f2b66 65%, #171f2bb3); } .motes i:nth-child(n+9) { display: none; } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } .motes { display: none; } .glow, .rays { opacity: .45; } }

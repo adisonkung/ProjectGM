@@ -3,7 +3,7 @@
 .lab { display: grid; gap: 12px; max-width: 920px; margin-inline: auto; }
 // fighting: the battle screen takes the width (cells up to 78px, also capped by the viewport height)
 .lab.fighting {
-  --fw: min(calc(16 * 78px + 4px), calc(100vw - 32px));
+  --fw: min(calc(16 * 78px + 4px), calc(var(--game-w) - 32px));
   // wider than the app column: break out of it symmetrically
   width: var(--fw); max-width: none; margin-inline: calc((100% - var(--fw)) / 2); gap: 10px;
 }
@@ -154,10 +154,9 @@
 
 }
 
-
 // ============================================================ battle screen
 .arena { position: relative; display: grid; gap: 6px; }
-.arena app-board { --cell: min(78px, calc((100vw - 32px) / 16), max(36px, calc((100dvh - 260px) / 5))); }
+.arena app-board { --cell: min(78px, calc((var(--game-w) - 32px) / 16), max(36px, calc((var(--game-h) - 260px) / 5))); }
 .screen { position: relative; --hud-h: 72px; }
 // settings popup open: freeze every sprite / FX animation on the board
 .arena.paused .screen app-board, .arena.paused .screen app-board * { animation-play-state: paused !important; }
@@ -245,7 +244,7 @@
 @keyframes sp-glow { from { box-shadow: 0 0 8px #7fe3ff88; } to { box-shadow: 0 0 22px #ffe27acc; transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .special.ready { animation: none; } }
 .screen.boss { --hud-h: 116px; }
-.hud-top .boss-bar { width: min(360px, 60vw); }
+.hud-top .boss-bar { width: min(360px, calc(60vw / var(--game-scale, 1))); }
 
 // popups centred on the battle screen
 .overlay {
@@ -282,68 +281,11 @@
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes bob { to { transform: translateX(-50%) translateY(-2px); } }
 
-@media (max-width: 700px) {
-  .screen { --hud-h: 44px; }
-  .hud-top { top: 3px; max-width: calc(100% - 120px); }
-  .wave-panel { min-width: 0; padding: 2px 16px 3px; small { display: none; } .wv { font-size: 13px; em { font-size: 15px; } } }
-  .pips { display: none; }
-  .clock { font-size: 16px; padding: 0 8px; border-radius: 8px; small { margin-bottom: 3px; font-size: 9px; } }
-  .mode-line { display: none; }
-  .banner { top: 62px; font-size: 12px; padding: 3px 10px; }
-  .exp-strip { gap: 6px; li { width: 60px; } }
-  .hud-right { top: 3px; right: 3px; gap: 4px; }
-  .hud-btn { height: 28px; min-width: 30px; padding: 0 6px; font-size: 12px; &.spd { min-width: 46px; } }
-  .screen { --foot: 0px; }
-  .special { width: 40px; height: 40px; .sp-icon { font-size: 15px; } small { font-size: 7px; } }
-  .auto { height: 40px; }
-  .focus-card { max-width: 60%; }
-  // phones: the field is short — the Blade Trace mini-game takes the whole viewport
-  .screen app-slash-trace { position: fixed; inset: 0; z-index: 1000; }
-  .party-in { position: static; max-width: none; margin-top: 6px; }
-  .screen.boss { --hud-h: 44px; }
-  .hud-top .boss-bar { width: 40vw; padding: 2px 6px; b, small { display: none; } .bb-track { height: 5px; } }
-  // small screens: popups cover the viewport (the board alone is too short)
-  .overlay { position: fixed; border-radius: 0; }
-}
 @media (prefers-reduced-motion: reduce) { .clock.low, .exp-strip .lvup, .exp-strip .xbar .new { animation: none; } }
 
 // ============================================================ phone held upright: the fight waits for landscape
-.rotate-hint {
-  position: fixed; inset: 0; z-index: 2000; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center;
-  background: radial-gradient(ellipse at 50% 40%, #252e3c, #0f1218 75%); color: var(--gold-hi);
-  .ph { font-size: 56px; animation: turn 1.8s ease-in-out infinite; }
-  b { font: 800 20px var(--title); letter-spacing: 0.04em; }
-  small { color: var(--muted); font-size: 13px; }
-}
-@keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 
 // ============================================================ phone in landscape: the fight takes the whole screen
-@media (orientation: landscape) and (max-height: 500px) {
-  .lab.fighting {
-    position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100dvh; margin: 0; padding: 4px max(4px, env(safe-area-inset-right)) 4px max(4px, env(safe-area-inset-left));
-    box-sizing: border-box; background: #0f1218; display: grid; place-content: center; gap: 0; overflow: hidden;
-  }
-  .lab.fighting > header, .stage-dbg, .sim { display: none; }
-  .screen { --foot: 58px; --hud-h: 40px; }
-  .arena app-board { --cell: min(calc((100vw - 8px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 16), calc((100dvh - 8px - var(--foot)) / 5)); }
-  .hud-top { top: 3px; max-width: calc(100% - 330px); }
-  .wave-panel { min-width: 0; padding: 2px 16px 3px; small { display: none; } .wv { font-size: 13px; em { font-size: 15px; } } }
-  .pips { display: none; }
-  .clock { font-size: 15px; padding: 0 8px; border-radius: 8px; small { margin-bottom: 3px; font-size: 9px; } }
-  .mode-line { display: none; }
-  .hud-right { top: 3px; right: 3px; gap: 4px; }
-  .hud-btn { height: 28px; min-width: 30px; padding: 0 6px; font-size: 12px; &.spd { min-width: 46px; } }
-  .hud-top .boss-bar { width: 30vw; padding: 2px 6px; b, small { display: none; } .bb-track { height: 5px; } }
-  .banner { top: 46px; font-size: 12px; padding: 3px 10px; }
-  .alerts { top: 40px; }
-  .alert { font-size: 11px; padding: 2px 8px; }
-  .party-in { left: 4px; bottom: 2px; }
-  .special { width: 40px; height: 40px; .sp-icon { font-size: 15px; } small { font-size: 7px; } }
-  .auto { height: 40px; padding: 0 7px; font-size: 10px; }
-  .focus-card { max-width: 34%; }
-  .screen app-slash-trace { position: fixed; inset: 0; z-index: 1000; }
-  .overlay { position: fixed; border-radius: 0; }
-}
 
 .controls > button { @include fantasy.angled; font-family: var(--body); font-weight: 500; }
 .controls > button.primary { color: #fff0dd; background: linear-gradient(115deg,#762238,#a82c46); border-color: #e2bf82; box-shadow: inset 0 1px #ffc1b52b; }

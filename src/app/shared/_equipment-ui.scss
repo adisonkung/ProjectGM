@@ -4,7 +4,7 @@
   :host::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(#0f121835, #0f121870), url($image) center / cover; }
   .head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; text-shadow: 0 2px 8px #000; }
   .eyebrow { display: block; font: 600 10px var(--title); letter-spacing: .2em; color: #e0c38b; }
-  .gm-title { color: #ffe3a0; font-size: clamp(27px, 2.8vw, 39px); display: flex; align-items: center; gap: 12px; }
+  .gm-title { color: #ffe3a0; font-size: clamp(27px, calc(2.8vw / var(--game-scale, 1)), 39px); display: flex; align-items: center; gap: 12px; }
   .gm-sub { color: #e5e2dc; }
   .equipment-panel { @include fantasy.surface; position: relative; padding: 18px; min-width: 0; border: 1px solid #bd9d60; border-radius: 3px; background: var(--panel-bg); box-shadow: inset 0 1px #fff4d412, 0 12px 32px #11182133;
   }
@@ -20,5 +20,5 @@
   .msg { margin: 0; padding: 10px 14px; background: #132835ef; border: 1px solid #86bdad; border-radius: 8px; color: #d1eee1; font-size: 13px; &.bad { border-color: #e58e8e; color: #ffb8ae; background: #351521e8; } }
   .r, .rar { --rc: #9ba6b5; &.uncommon { --rc: #7dc998; } &.rare { --rc: #88c7ff; } &.elite { --rc: #dba6b6; } &.epic { --rc: #f2c879; } }
   .miss { color: #ffafa3 !important; }
-  @media (max-width: 720px) { .equipment-panel { padding: 14px; } .head { gap: 10px; } .gm-sub { font-size: 12px; } }
+
 }
