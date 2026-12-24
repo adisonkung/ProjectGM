@@ -147,7 +147,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     castTime: 2, cooldown: 12, firstCastDelay: 4, interruptible: true, interruptPriority: 'HIGH',
     target: { type: 'SELF' },
     effects: [{ type: 'SUMMON', monsters: [{ id: 'briar_guard', count: 1 }, { id: 'goblin_archer', count: 1 }],
-      maxActive: 2, arrival: { fx: 'fa-royal-seal', delay: 0.32, settle: 0.35 } }],
+      maxActive: 2, arrival: { fx: 'gk10-gate-front', delay: 0.32, settle: 0.35 } }],
     conditions: [{ type: 'SUMMON_SLOTS_FREE' }], recovery: 0.35, interruptRecovery: 0.65,
   },
   briar_stance: {
@@ -171,23 +171,23 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   // ---- Elder Treant — Stage 10 boss (spec §6)
   heavy_root_slam: {
     id: 'heavy_root_slam', name: 'รากกระแทกหนัก', label: 'HEAVY ROOT SLAM', type: 'ATTACK',
-    clip: 'slam', hitFx: 'fa-root-slam-hit',
+    clip: 'slam', hitFx: 'et10-splinter',
     castTime: 1.5, cooldown: 8, interruptible: false, range: 2,
     target: { type: 'CURRENT_TARGET' },
     effects: [{ type: 'DAMAGE', mul: 1.7, area: 'FRONT_3X3', center: 'SELF' }],
-    mockFx: { color: '#a0703a', area: 'FRONT_3X3' },
+    mockFx: { color: '#a0703a', area: 'FRONT_3X3', flash: false },
     conditions: [{ type: 'ENEMY_WITHIN', range: 2 }], recovery: 0.4, interruptRecovery: 0.6,
   },
   entangling_roots: {
     id: 'entangling_roots', name: 'รากพันธนาการ', label: 'ENTANGLING ROOTS', type: 'ATTACK',
-    clip: 'roots', hitFx: 'fa-roots',
+    clip: 'roots', hitFx: 'et10-splinter',
     castTime: 2, cooldown: 10, interruptible: true, interruptPriority: 'MEDIUM',
     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true, maxTargets: 2 },
     effects: [
       { type: 'DAMAGE', mul: 1, area: 'SINGLE', center: 'TARGET', damageType: 'MAGIC' },
       { type: 'APPLY_STATUS', status: 'root', to: 'HIT', duration: 4.5 },
     ],
-    mockFx: { color: '#6b8f3a', area: 'SINGLE' },
+    mockFx: { color: '#6b8f3a', area: 'SINGLE', flash: false },
     conditions: [], recovery: 0.3, interruptRecovery: 0.6,
   },
   /** summon pool (spec candidates): Forest Wolf + Mushroom Creature, at most 2 alive */
@@ -241,7 +241,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   },
   blight_bellow: {
     id: 'blight_bellow', name: 'คำรามแพร่เชื้อ', label: 'BLIGHT BELLOW', type: 'ATTACK',
-    clip: 'bellow', hitFx: 'cf-blister', castTime: 2.2, cooldown: 13, firstCastDelay: 2,
+    clip: 'bellow', hitFx: 'hm10-spore-front', castTime: 2.2, cooldown: 13, firstCastDelay: 2,
     interruptible: true, interruptPriority: 'CRITICAL', target: { type: 'SELF' },
     effects: [
       { type: 'DAMAGE', mul: .86, damageType: 'MAGIC', area: 'ALL_ENEMIES', center: 'SELF' },
@@ -278,7 +278,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     id: 'oblivion_root_eruption', name: 'รากวิปลาสปะทุ', label: 'CORRUPTED ROOT ERUPTION', type: 'ATTACK',
     clip: 'eruption',
     castTime: 2, cooldown: 11, interruptible: true, interruptPriority: 'MEDIUM', firstCastDelay: 6,
-    groundTargets: { count: 2, lockAfter: 0.5, markFx: 'fo-erupt-warn', impactFx: 'fo-erupt' },
+    groundTargets: { count: 2, lockAfter: 0.5, markFx: 'fo10-root-mark', impactFx: 'fo10-root-spire-front' },
     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: false },
     effects: [
       { type: 'DAMAGE', mul: 1.2, area: 'SINGLE', center: 'TARGET', damageType: 'MAGIC' },
@@ -293,7 +293,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     id: 'oblivion_root_eruption_awakened', name: 'รากวิปลาสปะทุ', label: 'CORRUPTED ROOT ERUPTION', type: 'ATTACK',
     clip: 'eruption',
     castTime: 2, cooldown: 11, interruptible: true, interruptPriority: 'MEDIUM',
-    groundTargets: { count: 3, lockAfter: 0.5, markFx: 'fo-erupt-warn', impactFx: 'fo-erupt' },
+    groundTargets: { count: 3, lockAfter: 0.5, markFx: 'fo10-root-mark', impactFx: 'fo10-root-spire-front' },
     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: false },
     effects: [
       { type: 'DAMAGE', mul: 1.2, area: 'SINGLE', center: 'TARGET', damageType: 'MAGIC' },
@@ -338,7 +338,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
       { type: 'DAMAGE', mul: 1.5, area: 'ALL_ENEMIES', center: 'SELF', damageType: 'MAGIC' },
       { type: 'APPLY_STATUS', status: 'oblivion_corrosion', to: 'HIT' },
     ],
-    mockFx: { color: '#7fe8ff', area: 'ALL_ENEMIES' },
+    mockFx: { color: '#7fe8ff', area: 'ALL_ENEMIES', flash: false },
     conditions: [], recovery: 0.5, interruptRecovery: 0,
   },
 };

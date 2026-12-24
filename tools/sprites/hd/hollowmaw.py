@@ -1,6 +1,8 @@
 """Hollow Maw, F17. Blight Bellow — he breathes the plague in, and where the roar goes a forest of blood-red toadstools shoots out of the
 ground, swells and bursts. Blood Rend — five talons of bone as long as a man come down with his paw and tear air and ground open;
-the wounds stand there bleeding light before they close."""
+the wounds stand there bleeding light before they close.
+
+Toadstools, talons, torn edges and clods are Blender models (b_spore.py) laid into the light drawn here."""
 import math
 import random
 
@@ -8,15 +10,16 @@ import numpy as np
 
 import kit
 import titan as T
+from blend import lay, put
 from extra import hoop
-from kit import (TAU, Debris, Fluid, Sim, Spray, clamp, cracks, curve, fire, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep, vortex)
+from kit import (TAU, Debris, Spray, clamp, cracks, curve, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep, vortex)
 from sketch import drop
 
 F = 1 / 30
 FL = .46
+UP = math.sqrt(1 - FL * FL)
 RED, WINE, NIGHT, ROSE, BONE, HOT = hexc('f0141e'), hexc('5c0420'), hexc('0a0308'), hexc('ff7a34'), hexc('e8d6b4'), hexc('ffe6b4')
 PLAGUE = [(0, RED * 0), (.10, WINE * .55), (.34, RED * .40), (.74, RED * 1.05 + ROSE * .10), (1.2, RED * 1.3 + ROSE * 1.0), (1.9, ROSE * 2.6 + HOT * 1.0), (3.2, HOT * 7)]
-CAP = (hexc('6a4a58') * .55, hexc('12020a') * .7, hexc('8c0818') * .85, hexc('ffd6c8'), hexc('ff7a34') * .8, 1)
 GOUT = (hexc('2a0006') * .8, hexc('c40a18') * .9, hexc('ffd0c8'))
 
 
@@ -31,6 +34,32 @@ def mouth(t):
 
 
 # ------------------------------------------------------------------ Blight Bellow
+TOADBOX = (132, 152, 66, 134)
+TOAD = 38                                                                     # half width of a cap as it is rendered
+KINDS = ((1.25, 1.65, .10, 3), (1.05, 1.60, -.13, 11), (1.50, 1.55, .13, 8), (1.15, 1.80, -.06, 16), (1.40, 1.45, .02, 23), (1.0, 1.70, -.15, 31))      # height of the cap, of the stalk, lean, seed
+
+BLOODLIT = np.array((.66, .34, .36), np.float32)                            # the light of the swamp takes the grey out of them
+
+
+def toad(L, x, y, w, kind, full=0.0, turn=0.0, alpha=1.0):
+    """a toadstool of the half width w with its foot at (x, y); its shadow under it"""
+    if w < 1.5 or alpha <= .02:
+        return
+    L.cover(np.exp(-(((L.X - x) / (w * .75)) ** 2 + ((L.Y - y) / (w * .26)) ** 2)) * .55 * alpha, NIGHT)
+    put(L, 'maw-toads', 10 * (kind % len(KINDS)) + round(clamp(full) * 4), x, y, w / TOAD, turn, alpha, BLOODLIT)
+
+
+def torn(L, x, y, w, t, seed, n=7):
+    """the pieces of a cap that has burst at (x, y)"""
+    r = random.Random(seed)
+    for i in range(n):
+        a, v, sp, lf, k = r.uniform(-math.pi, 0), r.uniform(60, 190), r.uniform(9, 20) * r.choice((-1, 1)), r.uniform(.32, .60), r.randrange(3)
+        q = t / lf
+        if 0 < q < 1:
+            d = v * (1 - math.exp(-3 * t)) / 3
+            put(L, 'maw-shreds', 8 * k + int(sp * t + i) % 8, x + math.cos(a) * (d + w * .4), y + math.sin(a) * d * .9 + 260 * t * t, w / 40 * r.uniform(.45, .95), sp * t * .4, clamp((1 - q) * 3), BLOODLIT)
+
+
 def breath(ts, px=1.25):
     """origin = his feet, 2.2 s: spores stream out of the wood into his throat"""
     r = random.Random(5)
@@ -47,7 +76,7 @@ def breath(ts, px=1.25):
         for x, y, h, w, sd, b, ln in sorted(sprouts, key=lambda q: q[1]):
             u = out3(clamp((t - b) / .5))
             A = B if y < 6 else L
-            T.mushroom(A, x, y, h * u, w * u, sd, CAP, PLAGUE, lean=ln, glow=.6 + .5 * beat)
+            toad(A, x, y, w * u * 1.05, sd, .30 * k + .35 * beat * k, ln * .5)
         it = []
         for x, y, b, lf, bend, w in sp:                                     # everything runs into the mouth, faster at the end
             z = (t - b) / (lf * (1.25 - .45 * k))
@@ -69,8 +98,8 @@ def breath(ts, px=1.25):
 
 _r = random.Random(14)
 WOOD = []                                                                     # x, foot, height, half width, seed, lean, lag
-for _x, _y, _h, _w in ((-96, -20, 74, 38), (-150, 14, 50, 26), (74, -36, 96, 48), (136, -16, 70, 35), (190, -44, 82, 40), (-40, -46, 88, 40), (226, 6, 46, 24), (-190, -30, 60, 30),
-                       (104, 44, 46, 26), (-78, 48, 40, 23), (164, 62, 52, 29), (30, 60, 34, 20), (212, 44, 32, 18), (-134, 62, 30, 17), (60, 30, 24, 14)):
+for _x, _y, _h, _w in ((-96, -20, 74, 30), (-150, 14, 50, 22), (74, -36, 96, 37), (136, -16, 70, 28), (190, -44, 82, 33), (-40, -46, 88, 34), (226, 6, 46, 20), (-190, -30, 60, 25),
+                       (104, 44, 46, 22), (-78, 48, 40, 20), (164, 62, 52, 24), (30, 60, 34, 17), (212, 44, 32, 16), (-134, 62, 30, 15), (60, 30, 24, 13)):
     WOOD.append((_x, _y, _h, _w, 30 + len(WOOD), _r.uniform(-.16, .16) + _x / 1400, abs(_x) / 900 + _r.uniform(0, .05)))
 
 
@@ -103,12 +132,13 @@ def bellow(ts, px=1.25):
             gone = clamp((t - pop) / .16)
             A = B if y < 14 else L
             if gone < 1:
-                T.mushroom(A, x, y, h * up, w * up * (1 + .16 * sw + .3 * gone), sd, CAP, PLAGUE, lean=ln * (1 + .5 * math.sin(t * 9 + i) * math.exp(-u)), glow=.60 + 1.1 * sw + .4 * roar, gone=gone, alpha=1)
+                toad(A, x, y, w * up * (1 + .10 * sw + .16 * gone), sd, max(sw, .30 * roar), ln * (.55 + .9 * math.sin(t * 9 + i) * math.exp(-u)), 1 - gone)
             if t > pop - .01:                                               # it bursts: a ball of spores
                 q = t - pop
                 e = math.exp(-q * 7)
-                L.add(heat(np.exp(-(((L.X - x - ln * h) / (w * (1 + 2 * q))) ** 2 + ((L.Y - y + h + w * .2) / (w * .8 * (1 + 2 * q))) ** 2)) * .85 * e, PLAGUE))
+                L.add(heat(np.exp(-(((L.X - x - ln * h) / (w * (1 + 2 * q))) ** 2 + ((L.Y - y + h + w * .2) / (w * .8 * (1 + 2 * q))) ** 2)) * (.15 + 1.1 * sample('cloud', (L.X - x) / (50 + 160 * q), (L.Y - y) / (50 + 160 * q), i) ** 2) * .85 * e, PLAGUE))
                 sparks(L, pops[i].at(q, x + ln * h, y - h - w * .25), PLAGUE, 1.35)
+                torn(A, x + ln * h, y - h - w * .25, w, q, i)
                 if q < .5:
                     T.puffs(A, [(x + ln * h + dx * (1 + 2.2 * q), y - h - w * .2 + dy * (1 + 1.6 * q) - 16 * q, w * (.62 + .9 * q), .40 * (1 - q / .5), i + j, j + q) for j, (dx, dy) in enumerate(((-w * .4, 2), (w * .42, 0), (0, -w * .3)))], hexc('4a1428') * .8, glow=.16, stops=PLAGUE)
         # the roar itself: rings of split air climb out of his throat and race over the ground
@@ -149,11 +179,12 @@ def spore(ts, px=1.5):
             gone = clamp((t - pop) / .14)
             A = B if y < 0 else L
             if gone < 1:
-                T.mushroom(A, x, y, h * up, w * up * (1 + .18 * sw + .3 * gone), sd, CAP, PLAGUE, lean=ln, glow=.65 + 1.2 * sw, gone=gone)
+                toad(A, x, y, w * up * (1 + .10 * sw + .16 * gone), sd, sw, ln * .6, 1 - gone)
             if t > pop:
                 q = t - pop
-                L.add(heat(np.exp(-(((L.X - x - ln * h) / (w * (1 + 2 * q))) ** 2 + ((L.Y - y + h + 4) / (w * .8)) ** 2)) * 1.4 * math.exp(-q * 8), PLAGUE))
+                L.add(heat(np.exp(-(((L.X - x - ln * h) / (w * (1 + 2 * q))) ** 2 + ((L.Y - y + h + 4) / (w * .8)) ** 2)) * (.15 + 1.1 * sample('cloud', (L.X - x) / (40 + 140 * q), (L.Y - y) / (40 + 140 * q), i) ** 2) * 1.1 * math.exp(-q * 8), PLAGUE))
                 sparks(L, sp[i].at(q, x + ln * h, y - h - 4), PLAGUE, 1.35)
+                torn(L, x + ln * h, y - h - 4, w, q, 50 + i, 5)
                 T.puffs(L, [(x + ln * h + dx * (1 + 2 * q), y - h - 4 - 14 * q, w * (.6 + .9 * q), .6 * (1 - q / .45), i + j, j + q) for j, dx in enumerate((-w * .4, w * .4))] if q < .45 else [], hexc('4a1428') * .8, glow=.16, stops=PLAGUE)
         shock(L, 0, 0, 16 + 50 * out3(clamp(t / .3)), 9, 1.2 * (1 - clamp(t / .3)) ** 1.3, t, PLAGUE, FL, 4)
         L.add(heat(np.exp(-((L.X / 26) ** 2 + ((L.Y + 30) / 34) ** 2)) * .25 * hit, PLAGUE))
@@ -175,7 +206,6 @@ def claw(ts, px=1.5):
         for i in range(4):                                                  # light runs along every claw
             a = -1.05 + .34 * i
             x0, y0 = hx + 2 + 7 * i - 8, hy - 12 + 5 * i
-            q = np.hypot(L.X - x0, L.Y - y0)
             ln = 20 * k
             v = (L.X - x0) * math.cos(a) + (L.Y - y0) * math.sin(a)
             w = -(L.X - x0) * math.sin(a) + (L.Y - y0) * math.cos(a)
@@ -196,20 +226,20 @@ def claw(ts, px=1.5):
 CUTS = tuple(((-92 + 30 * i, -178 + 11 * i), (-26 + 34 * i, -108 + 9 * i), (18 + 25 * i, -34 + 9 * i), (24 + 17 * i, 16 + 11 * i), .012 * i, 60 + i) for i in range(5))
 
 
-def talon(L, tip, a, ln, w, alpha):
-    """a claw: black horn at the root, bone toward the point, red-hot where it cuts; the root is lost in the speed of the blow"""
-    c, s = math.cos(a), math.sin(a)
-    P = lambda u, v: (tip[0] - c * u - s * v, tip[1] - s * u + c * v)
-    pts = curve([P(0, 0), P(ln * .30, ln * .10), P(ln * .64, ln * .06), P(ln, -ln * .16)], 40)
-    ok, u, d = L.path(pts, w + 3)
-    ww = w * np.clip(u / .62, 0, 1) ** .72 + .25
-    v = d / ww
-    m = np.clip((ww - np.abs(d)) * L.k * .8 + .5, 0, 1) * ok * sstep(1.0, .45, u)
-    lam = np.clip(.62 * np.sqrt(np.clip(1 - v * v, 0, 1)) + .62 * v, 0, 1.2)
-    tone = sstep(.05, .75, u + .10 * (sample('fine', u * 1.4, v * .2, 5) - .5))[..., None]
-    col = (BONE * 1.05 * (1 - tone) + hexc('24090e') * .9 * tone) * (.22 + 1.15 * lam)[..., None] + (np.exp(-((v - .42) / .13) ** 2) * .55)[..., None] * hexc('fff0e0')
-    L.cover(m * alpha, col.astype(np.float32))
-    L.add(heat(np.exp(-(np.maximum(u * ln, 0) / 15)) * np.exp(-(d / (ww + 2.2)) ** 2) * ok * 2.0 * alpha, PLAGUE))
+TALONBOX = (124, 76, 104, 44)
+RENDBOX = (400, 330, 180, 235)
+SHUTS = [i / 9 for i in range(10)]
+WAYS = [curve(c[:4], 60) for c in CUTS]
+TRENCH = [(WAYS[i][-1][0] - 16, WAYS[i][-1][1] - 5, 74 - 11 * abs(i - 2)) for i in range(5)]
+
+
+def wound(i, shut=0.0, n=140):
+    """the way of cut i, its normals and half its width"""
+    p = curve(CUTS[i][:4], n).astype(np.float64)
+    d = np.gradient(p, axis=0)
+    N = np.stack([-d[:, 1], d[:, 0]], 1) / (np.hypot(d[:, 0], d[:, 1])[:, None] + 1e-9)
+    z = np.linspace(0, 1, n)
+    return p, N, (11.4 - 1.5 * abs(i - 2)) * max(0, 1 - shut) ** .7 * np.clip(z / .62, 0, 1) ** .85 * np.clip((1 - z) / .38, 0, 1) ** .60
 
 
 def rend(ts, px=1.25):
@@ -227,6 +257,7 @@ def rend(ts, px=1.25):
         hot = math.exp(-t * 3.2)
         flash = math.exp(-((t - .105) / .045) ** 2)
         B.add((np.exp(-(((B.X - 20) / 130) ** 2 + ((B.Y + 60) / 110) ** 2)) * (.26 * flash + .05 * out))[..., None] * RED)
+        thrown = np.zeros_like(B.X)
         for i, (c, p) in enumerate(zip(CUTS, paths)):                       # furrows go on through the ground, along the lanes
             lag = c[4] + .07
             u = out3(clamp((t - lag) / .16))
@@ -241,9 +272,10 @@ def rend(ts, px=1.25):
                 m = np.clip((w - np.abs(d)) * B.k * .7 + .5, 0, 1) * ok * (w > .4)
                 B.cover(m * out, NIGHT)
                 B.add(heat(m * np.exp(-(d / (w * .45 + .4)) ** 2) * (.45 + 2.2 * hot) * out, PLAGUE))
-                lip = np.exp(-((np.abs(d) - w - 1.4) / 1.5) ** 2) * ok * np.clip(w / 3, 0, 1) * (uu > .02) * (uu < .98)
-                B.cover(lip * .75 * out, hexc('6b4a34') * (.5 + .8 * sample('fine', B.X / 50, B.Y / 50, 3))[..., None])
+                thrown = np.maximum(thrown, sstep(26, 12, np.abs(B.Y - y0 - 4)) * sstep(0, 10, x0 - 18 + (ln + 14) * u - B.X))
+        lay(B, 'maw-furrows', 0, out, mask=thrown)
         T.puffs(B, dst.at(t - .06, 30, 10, front=False, alpha=.7), hexc('7e4a40') * .8)
+        open_so_far = np.zeros_like(L.X)
         for i, (c, p) in enumerate(zip(CUTS, paths)):                       # the wounds in the air
             lag = c[4]
             u = clamp((t - lag) / .085)
@@ -252,11 +284,12 @@ def rend(ts, px=1.25):
             n = len(p)
             k = np.linspace(0, 1, n)
             m = max(5, int(n * u))
-            open_ = (9.4 - 1.3 * abs(i - 2)) * (1 + .10 * math.sin(t * 9 + i) * math.exp(-t * 2)) * (1 - shut) ** .7
+            open_ = (11.4 - 1.5 * abs(i - 2)) * (1 + .10 * math.sin(t * 9 + i) * math.exp(-t * 2)) * (1 - shut) ** .7
             q = p[:m]
             ok, uu, d = L.path(q, 30)
             uu = uu * k[m - 1]
             z = np.clip(uu, 0, 1)
+            open_so_far = np.maximum(open_so_far, ok * (uu <= k[m - 1] - .01 if m < n else 1))
             prof = open_ * np.clip(z / .62, 0, 1) ** .85 * np.clip((1 - z) / .38, 0, 1) ** .60
             w = prof * (1 + .34 * (sample('cloud', uu * 1.5 + i * .3, np.sign(d) * .2 + .4, i + 3) - .5)) + 1e-3
             v = d / w
@@ -272,6 +305,7 @@ def rend(ts, px=1.25):
             L.add(heat(e * out ** .5, PLAGUE))
             skin = np.where((av > 1) & ok, np.exp(-(np.abs(d) - w) / 1.5), 0) * np.clip(prof / 3, 0, 1)
             L.cover(skin * .5 * out, hexc('24060e') * .9)
+        lay(L, 'maw-lips', shut, clamp(out * 4), mask=np.minimum(open_so_far, 1))
         for j, q0, b, ln in drops:                                          # it runs out of them
             q = (t - b) / .5
             if 0 < q < 1:
@@ -283,7 +317,9 @@ def rend(ts, px=1.25):
                 if 0 < u < 1:
                     m = int(u * 59)
                     a = math.atan2(*(p[min(59, m + 2)] - p[max(0, m - 2)])[::-1])
-                    talon(L, p[m] + (p[m] - p[max(0, m - 1)]) * 2, a, 92, 9.0, clamp((1 - u) * 6))
+                    put(L, 'maw-talon', i % 3, *(p[m] + (p[m] - p[max(0, m - 1)]) * 2), .98, a, clamp((1 - u) * 6))
+                    q = np.hypot(L.X - p[m][0], L.Y - p[m][1])
+                    L.add(heat(np.exp(-(q / 6) ** 2) * 1.0 * clamp((1 - u) * 6), PLAGUE))
         T.puffs(L, dst.at(t - .06, 30, 10, front=True, alpha=.6), hexc('7e4a40') * .8)
         z = clamp((t - .08) / .45)
         if 0 < z < 1:
@@ -294,11 +330,10 @@ def rend(ts, px=1.25):
         yield B, L
 
 
-S = lambda a, b, d=F: [a + (i + .5) * d for i in range(round((b - a) / d))]
 JOBS = {
-    'hollow-maw-breath': dict(fn=breath, ts=S(0, 2.2, 2.2 / 53), ms=2200 / 53, split=True),
-    'hollow-maw-bellow': dict(fn=bellow, ts=S(0, 42 * F), ms=1000 / 30, split=True),
-    'hollow-maw-spore': dict(fn=spore, ts=S(0, 30 * F), ms=1000 / 30, split=True),
-    'hollow-maw-claw': dict(fn=claw, ts=S(0, 1.25, 1.25 / 30), ms=1250 / 30, split=True),
-    'hollow-maw-rend': dict(fn=rend, ts=S(0, 34 * F), ms=1000 / 30, split=True),
+    'hollow-maw-breath': T.job(breath, 2.2, 20),
+    'hollow-maw-bellow': T.job(bellow, 42 * F, 24),
+    'hollow-maw-spore': T.job(spore, 30 * F, 24),
+    'hollow-maw-claw': T.job(claw, 1.25, 20),
+    'hollow-maw-rend': T.job(rend, 34 * F, 24),
 }

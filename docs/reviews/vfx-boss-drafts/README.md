@@ -1,10 +1,10 @@
 # Skills of the four tower bosses · code drafts — Claude, 2026-12-24
 
-Branch `wip/claude-vfx-boss-drafts`, on top of the unmerged `wip/claude-smooth-loading`. **Drafts: not wired into the game.** Drawn in code first, as the user asked; an approved draft gets its solid parts from Blender next, like the hero skills.
+Branch `wip/claude-vfx-boss-drafts`, on top of the unmerged `wip/claude-smooth-loading`. **Superseded:** the user chose all eight, and they are in the game [with Blender models](../vfx-blender-boss/README.md). This page keeps the drafts, which were drawn in code first, as the user asked.
 
 User: "สกิลบอสมีสกิลไหนที่ปรับได้ไหม ทำเหมือนสกิล ฮีโร่ วาดด้วย code ให้เห็นภาพก่อน ค่อยสร้างด้วย blender ให้พรีเมี่ยมเหมือน วีดีโอ ref".
 
-Every boss and elite skill was played in the sprite lab first. The tower bosses were clearly the weakest: small strips from November and flat line drawings, next to hero skills that have been redrawn since. The three ascension guardians and Forge Core Detonation hold up. Two skills of each tower boss are drafted here. Clips are old | draft, recorded in the real sprite lab with the wiring in `wiring.patch`.
+Every boss and elite skill was played in the sprite lab first. The tower bosses were clearly the weakest: small strips from November and flat line drawings, next to hero skills that have been redrawn since. The three ascension guardians and Forge Core Detonation hold up. Two skills of each tower boss are drafted here. Clips are old | draft, recorded in the real sprite lab.
 
 | Skill | Clip | Draft |
 | --- | --- | --- |
@@ -17,24 +17,4 @@ Every boss and elite skill was played in the sprite lab first. The tower bosses 
 | Forest Oblivion F20, Oblivion Pulse | [oblivion-pulse.mp4](oblivion-pulse.mp4) | The light of the wood runs into his core until it is a black sun. Three rings of cyan close round it one after another, so the four seconds to break it can be read; then the night rolls over all three lanes to the edge of the board |
 | Forest Oblivion F20, Corrupted Root Eruption | [oblivion-eruption.mp4](oblivion-eruption.mp4) | The marked ground turns into a black mirror, a ring inside it closes as time runs out, and a lance of twisted roots with crystals of the core drives up through it |
 
-Effects follow the existing cast times, areas and events. No combat values change. `wiring.patch` contains three small generic parts: the `hitFx` of a monster skill may have a paired depth layer (battle page and lab), and the lab shows a status effect of the monster on its targets as the battle page does.
-
-New modules in `tools/sprites/hd/`: `goblinking`, `eldertreant`, `hollowmaw`, `oblivion`, and `titan` (rock spires, bark, braided roots, thorns, cloth, toadstools, turf, dust).
-
-Not drafted yet, in the order they need it: Elder Treant Call of the Forest and Bark Guard, Forest Oblivion Root Crush and Dark Mist, Sicklehorn and Alpha Wolf (both skills), Grand Training Sentinel, Furnace Breath. Regulus has his own scene and was not judged here.
-
-## Rebuild a draft
-
-```bash
-python tools/sprites/hd/bake.py public/sprites goblin-king-,elder-treant-,hollow-maw-,oblivion-
-```
-
-```bash
-git apply docs/reviews/vfx-boss-drafts/wiring.patch && npm run sprites:optimize
-```
-
-```bash
-SET=boss node tools/dev/vfx-hd-clips.cjs stills http://127.0.0.1:4200 <out>
-```
-
-The baked strips are not committed. Optimized, the eight drafts weigh about 42 MB instead of 2.7 MB; the final version has to come down to less than half of that, because a boss fight loads them together with the team. Specs that name the old effects need the new names once a draft goes into the game.
+Effects follow the existing cast times, areas and events. No combat values change. Optimized, the eight drafts weighed about 42 MB.

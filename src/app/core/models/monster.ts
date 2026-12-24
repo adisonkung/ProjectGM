@@ -311,7 +311,7 @@ export interface MonsterSkillDefinition {
   /** FX played on every unit the skill hit / aimed at when it activates (sprite FX key) */
   hitFx?: string;
   /** mock FX shown at the aim point while casting / on activation (placeholder visuals) */
-  mockFx?: { color: string; area: import('./combat').AreaPattern };
+  mockFx?: { color: string; area: import('./combat').AreaPattern; flash?: false };
   target: SkillTargetSelector;
   effects: SkillEffect[];
   conditions: SkillCondition[];

@@ -1,7 +1,9 @@
 """Forest Oblivion, F20, the last boss. Oblivion Pulse — for four seconds the light of the wood runs into the crystal in his chest until it hangs
 there as a black sun with a burning rim, three rings of cyan closing round it one after another; then the night breaks out of it and rolls
 over all three lanes. Corrupted Root Eruption — the marked ground dies and turns to a black mirror; a lance of twisted roots as high as a
-house drives up through it, crystals of the core caught in its coils."""
+house drives up through it, crystals of the core caught in its coils.
+
+The rings, the splinters of the core and the lance are Blender models (b_void.py, b_roots.py) laid into the light drawn here."""
 import math
 import random
 
@@ -9,17 +11,15 @@ import numpy as np
 
 import kit
 import titan as T
-from kit import (TAU, Debris, Spray, clamp, cracks, curve, flare, heat, hexc, lightning, out3, prog, rays, sample, shock, smooth, sparks, sstep, vortex)
-from sketch import crystal
+from blend import burnt, lay, put
+from kit import (TAU, Debris, Spray, clamp, cracks, flare, heat, hexc, lightning, out3, prog, rays, sample, shock, smooth, sparks, sstep, vortex)
 
 F = 1 / 30
 FL = .46
+UP = math.sqrt(1 - FL * FL)
 CYAN, ICE, VIOLET, PLUM, VOID, ROSE = hexc('35d6ff'), hexc('d8fbff'), hexc('8a3cff'), hexc('2c0a5a'), hexc('05020c'), hexc('ff5ad0')
 CORE = [(0, VIOLET * 0), (.10, PLUM * .8), (.32, VIOLET * .62), (.68, VIOLET * .75 + CYAN * .9), (1.15, CYAN * 2.4), (1.9, CYAN * 2.6 + ICE * 2.2), (3.2, ICE * 8)]
 ROT = [(0, VIOLET * 0), (.10, PLUM * .8), (.34, VIOLET * .7), (.75, VIOLET * 1.5 + ROSE * .35), (1.2, VIOLET * 1.4 + CYAN * 1.6), (1.9, CYAN * 2.4 + ICE * 2), (3.2, ICE * 8)]
-GEM = (hexc('062a44') * .8, hexc('2ab4e6') * .9, hexc('e6fdff'))
-BARK, SINEW = hexc('5c4668') * .85, hexc('3c2e4a') * .9
-KW = dict(kcol=(1.8, 1.8, 2.3), amb=(.36, .36, .58))
 
 
 class HD(kit.HD):
@@ -40,6 +40,36 @@ def black_sun(B, L, x, y, r, e, t, spin=1.0):
     rim = np.where(q > 0, np.exp(-np.maximum(q, 0) * .9), np.exp(np.minimum(q, 0) * 3.4))
     L.add(heat(rim * (.75 + 1.5 * n) * e * (1 + .35 * np.cos((th - t * .55) * TAU)), CORE))
     L.void = np.maximum(L.void if L.void is not None else 0, a * .92)
+
+
+PULSEBOX = (440, 330, 220, 190)
+RINGBOX = (280, 280, 140, 140)
+RINGS = ((47, 5, 12), (66, 7, 13), (87, 9, 14))                              # radius, plates, breadth: when the last one is closed it goes off
+THORN = (4, 5, 15)
+
+
+def closes(j, i, n):
+    """when block i of ring j falls into its place"""
+    return .55 + .95 * j + .95 * (i + 1) / n
+
+
+def ring_turn(j, t):
+    return (-1) ** j * (.55 + .30 * t) + j * 2.1
+
+
+def ring_light(j, t):
+    """a ring flares up when it is whole, and all of them before the end"""
+    d = t - closes(j, RINGS[j][1] - 1, RINGS[j][1])
+    return 2.0 * math.exp(-(d / .12) ** 2) + (.35 if d > 0 else 0) + 1.1 * smooth(prog(t, 3.3, 3.95))
+
+
+def power(t):
+    return smooth(clamp(t / 3.6)) * .8 + 1.4 * smooth(prog(t, 3.2, 3.95))
+
+
+def splinter(L, i, x, y, turn, scale=1.0, alpha=1.0):
+    """one splinter of the core, turning over"""
+    put(L, 'oblivion-shards', 16 * (i % 3) + int(turn * 16 / TAU + i * 5) % 16, x, y, scale, turn * .3 + i, alpha)
 
 
 def gather(ts, px=1.25):
@@ -67,23 +97,21 @@ def gather(ts, px=1.25):
                 it.append((*f(max(0, z - .06)), *f(z), w, (.35 + .65 * z) * min(1, z * 6)))
         sparks(L, [q for i, q in enumerate(it) if i % 3], CORE, 1.25)
         sparks(B, [q for i, q in enumerate(it) if i % 3 == 0], ROT, 1.3)
-        kit.rocks(B, [(math.cos(a + t * sp) * (q0 - 45 * k), math.sin(a + t * sp) * (q0 - 45 * k) * .62, s, kd, (po + t * .3) % 1, clamp((t - b) / .4), .4) for a, q0, b, s, kd, po, sp in ch if t > b and math.sin(a + t * sp) < 0], .4, CYAN, (0, 0, 20), albedo=(.10, .09, .13))
-        kit.rocks(L, [(math.cos(a + t * sp) * (q0 - 45 * k), math.sin(a + t * sp) * (q0 - 45 * k) * .62, s, kd, (po + t * .3) % 1, clamp((t - b) / .4), .4) for a, q0, b, s, kd, po, sp in ch if t > b and math.sin(a + t * sp) >= 0], .4, CYAN, (0, 0, 20), albedo=(.10, .09, .13))
-        # three rings shut round it, one a second: when the last one is closed it goes off
-        rho, th = np.hypot(L.X, L.Y), np.arctan2(L.Y, L.X)
-        for j in range(3):
-            q = clamp((t - .55 - .95 * j) / .95)
-            if q <= 0:
-                continue
-            R = 44 + 17 * j + 2.5 * last
-            s = 1 if j % 2 == 0 else -1
-            ph = np.mod(s * (th + .35 * t * s) + j * 2.1, TAU) / TAU
-            on = sstep(q, q - .012, ph) if q < 1 else 1.0
-            seg = .45 + .55 * sstep(.06, .12, np.abs(np.mod(ph * (12 + 6 * j), 1) - .5))          # cut like runes
-            line = np.exp(-((rho - R) / (1.5 - .15 * j)) ** 2) + .45 * np.exp(-((rho - R - 4.6) / .7) ** 2)
-            tip = np.exp(-(((ph - q) * R * TAU) / 5) ** 2) * np.exp(-((rho - R) / 4) ** 2) * (q < 1)
-            done = math.exp(-((t - .55 - .95 * (j + 1)) / .10) ** 2)
-            L.add(heat(line * on * seg * (.75 + 1.7 * done + .7 * last) + tip * 2.2, CORE))
+        for j, (a, q0, b, s, kd, po, sp) in enumerate(ch):                  # splinters of the core go round it
+            if t > b:
+                a = a + t * sp
+                near = math.sin(a) >= 0
+                q = q0 - 45 * k + 26
+                splinter(L if near else B, j, math.cos(a) * q, math.sin(a) * q * .62, t * (2 + sp * 3) + po * 6, (.55 + s * .13) * (1.0 if near else .82), clamp((t - b) / .4))
+        # three rings of black stone shut round it, one a second: when the last one is closed it goes off
+        rho = np.hypot(L.X, L.Y)
+        lay(L, 'oblivion-lock', t, clamp((t - .15) * 8))
+        for j, (R, n_, w) in enumerate(RINGS):
+            e = ring_light(j, t)
+            L.add(heat(np.exp(-((rho - R) / (4 + 5 * min(e, 1.5))) ** 2) * .28 * e, CORE))
+            d = t - closes(j, n_ - 1, n_)                                   # the blow of a ring that is whole
+            if 0 < d < .3:
+                L.add(heat(np.exp(-((rho - R - 10 - 110 * out3(d / .3)) / 4) ** 2) * .9 * (1 - d / .3), CORE))
         if t > 1.2:                                                         # it strikes out at the wood
             rg = random.Random(int(t * 14))
             for _ in range(1 + int(2.2 * k)):
@@ -96,11 +124,15 @@ def gather(ts, px=1.25):
         yield B, L
 
 
+STREAM = ((-.62, 9, 72, 1.1, 21, CORE), (-.24, 14, 96, 1.5, 34, ROT), (.05, 11, 83, 1.3, 47, CORE), (.36, 14, 104, 1.2, 58, ROT), (.68, 8, 66, 1.6, 63, CORE))
+
+
 def tide(ts, px=1.25):
     """the night itself, three lanes high. Origin = its near end, x = forward; the game draws it out to the edge of the board"""
     r = random.Random(3)
     W_, HH = 480, 122
     mo = [(r.uniform(0, W_), r.uniform(-HH, HH) * .92, r.uniform(.6, 2.0), r.uniform(.3, 1.0), r.random()) for _ in range(64)]
+    sh = [(r.uniform(0, W_), r.uniform(-HH, HH) * .80, r.uniform(.35, .75), r.uniform(.7, 1.5), r.uniform(5, 15) * r.choice((-1, 1))) for _ in range(22)]
     for t in ts:
         B, L = HD(W_, 330, 0, 165, px), HD(W_, 330, 0, 165, px)
         for A in (B, L):
@@ -127,26 +159,39 @@ def tide(ts, px=1.25):
         L.add(heat(edge * (.30 + 1.9 * n ** 1.5) * 1.1 * out, CORE))
         lead = np.exp(-((front - X - 26 * v ** 2 - 10) / 13) ** 2) * (v < 1.02) * (front < W_ * 1.2) * born
         L.add(heat(lead * (.45 + 1.7 * sample('ridge', X / 200 - t * 2, Y / 110, 11)), CORE))
-        for j in range(3):                                                  # ribbons of the core's own light wind through it
-            ph = X / 74 - t * 15 + j * TAU / 3
-            yy = np.sin(ph) * lim0 * .60
-            dep = np.cos(ph)
-            w = 3.8 + 2.6 * dep
-            g = np.exp(-((Y - yy) / np.maximum(w, .8)) ** 2) * ahead * (.35 + .65 * n)
-            (L if j else B).add(heat(g * (1.0 + .5 * dep) * out * 1.05, CORE if j != 1 else ROT))
+        for j, (y0, amp, f, sp, sd, col) in enumerate(STREAM):              # threads of the core's own light are drawn along in it, no two alike
+            sway = amp * (np.sin(X / f - t * 9 * sp + sd) + .55 * np.sin(X / (f * .43) - t * 13 * sp + sd * 2.1) + .25 * np.sin(X / (f * .21) - t * 17 + sd * 3.3))
+            yy = (y0 * HH * .86 + sway) * lim0 / HH
+            for q in range(4):                                              # each is a bundle that frays and closes again
+                fray = (q - 1.5) * (5 + 5 * np.sin(X / (f * .9) - t * 7 + sd + 1.7))
+                on = np.clip(.5 + .9 * np.sin(X / (f * 1.3) - t * 12 * sp + sd * 1.4 + q * .7), 0, 1) ** 1.5
+                w = .5 + (2.6 if q == 1 else .9) * on
+                g = np.exp(-((Y - yy - fray) / w) ** 2) * on * ahead
+                (L if j % 2 else B).add(heat(g * (1.15 if q == 1 else .50) * out, col))
+        for j, (x, y, sp, k, w) in enumerate(sh):                           # it carries splinters of the core with it
+            xx = 30 + (x + t * 620 * sp) % (W_ - 30)
+            if xx < front - 20:
+                lane = min(1, .2 + xx / 130)
+                splinter(L if j % 3 else B, j, xx, (y + 12 * math.sin(t * 9 + j)) * hh / HH * lane, w * t + j, k * (.6 + .4 * lane), min(1, out * 1.6) * min(1, (xx - 20) / 50, max(0, (W_ - 8 - xx) / 40)))
         it = []
         for x, y, w, sp, ph in mo:
             xx = (x + t * 900 * sp) % W_
             if xx < front - 12:
                 it.append((xx - 16 * sp, y * hh / HH * min(1, .2 + xx / 130), xx, y * hh / HH * min(1, .2 + xx / 130), w * .42, .60 * out * min(1, xx / 60)))
         sparks(L, it, CORE, 1.1)
+        far = sstep(0, 1, (W_ - 8 - X) / 46 + .9 * (sample('cloud', X / 90 - t * 2.4, Y / 70, 12) - .5))      # at the edge of the board it frays into smoke
+        for A in (B, L):
+            A.c *= far[..., None]
+            A.light *= far[..., None]
+            A.a *= far
         yield B, L
 
 
 def burst(ts, px=1.25):
     """what stays at his chest: the rings fly apart, the black sun empties itself"""
     sp = Spray(170, 5, (90, 520), (.25, .8), size=(.4, 1.5), born=(0, .10), grav=0, flat=1)
-    db = Debris(40, 7, (90, 330), (1.8, 5), a=(0, TAU), spread=20, grav=120)
+    r = random.Random(7)
+    fl = [(r.uniform(0, TAU), r.uniform(160, 640), r.uniform(.6, 1.25), r.uniform(-14, 14)) for _ in range(26)]
     for t in ts:
         B, L = HD(440, 330, 220, 190, px), HD(440, 330, 220, 190, px)
         hit = math.exp(-(t / .07) ** 2)
@@ -166,7 +211,11 @@ def burst(ts, px=1.25):
                 L.add(heat(np.exp(-((r_ - R) / (9 * (1 - u) + 1.4)) ** 2) * (.35 + 1.6 * m) * 1.5 * s * (1 - u) ** 1.3, CORE))
         black_sun(B, L, 0, 0, max(1.0, (34 + 8 * hit) * (1 - gone)), (1.5 + 1.2 * hit) * out, t, 2.0)
         flare(L, 0, 0, 210, 1.8 * hit + .4 * out * math.exp(-t * 4), CORE, (0, math.pi / 2))
-        kit.rocks(L, db.at(t, 0, 0, 999, fade=(.4, .8), glow=.6), .4, CYAN, (0, 0, 20), albedo=(.10, .09, .13))
+        rim = sstep(0, 1, np.minimum(np.minimum(L.X + 218, 218 - L.X) / 46, np.minimum(L.Y + 188, 138 - L.Y) / 40))      # what flies out of the picture is gone before its edge
+        lay(L, 'oblivion-fling', t, 1 - smooth(prog(t, .34, .62)), mask=rim)
+        for j, (a, v, s, w) in enumerate(fl):
+            q = (1 - math.exp(-3 * t)) / 3 * v
+            splinter(L, j, math.cos(a) * q, math.sin(a) * q * .8 + 60 * t * t, w * t, s, clamp((.85 - t) * 4))
         sparks(L, sp.at(t, 0, 0), CORE, 1.6)
         yield B, L
 
@@ -199,17 +248,29 @@ def mark(ts, px=1.5):
             z = (t - b) / lf
             if 0 < z < 1:
                 B.add(heat(np.exp(-((B.X - x) ** 2 / s ** 2 + ((B.Y - y + v * z) / (s * 1.8)) ** 2)) * 1.2 * math.sin(math.pi * z), ROT))
-        if u > .55:                                                         # the first tips push at the surface
-            g = smooth(prog(u, .55, 1))
-            for i in range(5):
-                a = TAU * i / 5 + .4
-                x, y = math.cos(a) * 17, math.sin(a) * 17 * FL
-                T.bark(B, curve([(x, y + 3), (x * .8, y - 9 * g), (x * .5, y - 20 * g)], 10), np.linspace(4.2, .5, 10) * g, BARK, seed=i, below=y + 3, stops=ROT, sap=1.4, run=t * 2, **KW)
+        if t > .78:                                                         # the first tips push at the surface
+            B.add(heat(np.exp(-(rho / 26) ** 2) * .8 * smooth(prog(u, .5, 1)), ROT))
+            lay(B, 'oblivion-tips', t)
         yield B
 
 
 _r = random.Random(17)
 LANCES = [(TAU * (i + .5) / 9 + _r.uniform(-.2, .2), _r.uniform(40, 72), _r.uniform(6, 9), 80 + i, _r.uniform(.0, .06)) for i in range(9)]
+
+
+LANCE = (240, 290, 120, 235)
+# splinters of the core: place on the lance, angle round it, length, half width, when it breaks out
+SHARDS = ((.25, 2.75, 40, 8.6, .10), (.34, .30, 48, 10.0, .13), (.46, 2.95, 40, 8.2, .16), (.57, .15, 32, 6.8, .18), (.68, 2.7, 24, 5.4, .20), (.30, 1.55, 30, 7.0, .15), (.52, 1.35, 24, 5.6, .17))
+
+
+def lance3(t):
+    """the lance in the round: points of the world, radii, how hot, how far it has turned"""
+    k = np.linspace(0, 1, 170)
+    up = out3(clamp(t / .15)) * (1 + .05 * math.sin(math.pi * clamp(t / .3)))
+    ht = 234                                                                  # it starts well under the ground
+    z = ht * (k - 1 + up) - 26
+    P = np.stack([13 * np.sin(k * 4.2) * (1 - .3 * k) + 4 * np.sin(k * 11), 8 * np.cos(k * 5) * (1 - k), z / UP - 3], 1)
+    return P, 21 * (1 - k * .90) ** .85 * (1 + .16 * np.sin(k * 14)) * (1 + .42 * np.exp(-((k - .11) / .07) ** 2)), math.exp(-t * 2.4), 1.2 * out3(clamp(t / .5))
 
 
 def spire(ts, px=1.5):
@@ -218,13 +279,10 @@ def spire(ts, px=1.5):
     sp = Spray(120, 7, (110, 470), (.22, .7), a=(-math.pi + .35, -.35), size=(.4, 1.4), born=(0, .06), grav=240, flat=1, spread=(12, 4))
     ash = [(random.Random(i).uniform(-34, 34), random.Random(i + 99).uniform(-170, 0), random.Random(i + 7).uniform(.0, .3), random.Random(i + 3).uniform(.4, .7), random.Random(i + 5).uniform(-26, 40)) for i in range(70)]
     dst = T.Dust(26, 5, 30, 62, (10, 18), (.5, .9), FL)
-    n = 70
-    k = np.linspace(0, 1, n)
     for t in ts:
         B, L = HD(240, 290, 120, 235, px), HD(240, 290, 120, 235, px)
         hit = math.exp(-(t / .055) ** 2)
         hot = math.exp(-t * 2.4)
-        up = out3(clamp(t / .15)) * (1 + .05 * math.sin(math.pi * clamp(t / .3)))
         gone = smooth(prog(t, .74, 1.12))
         out = 1 - gone
         rho, th = np.hypot(B.X, B.Y / FL), np.arctan2(B.Y / FL, B.X) / TAU
@@ -238,27 +296,9 @@ def spire(ts, px=1.5):
         m = sample('ridge', B.X / 60, B.Y / 170 + t * 2.6, 4)
         B.add(heat(np.exp(-v ** 2) * np.clip(1 + B.Y / 225, 0, 1) ** .7 * sstep(10, 0, B.Y) * (.4 + 1.5 * m) * 1.7 * math.exp(-t * 6), CORE))
         T.puffs(B, dst.at(t, front=False, alpha=.7), hexc('3a3048') * .9, glow=.25, stops=ROT)
-        for a, h, w, sd, lag in sorted(LANCES, key=lambda q: math.sin(q[0])):    # lesser thorns lean out round it
-            u = clamp((t - .03 - lag) / .13)
-            if u <= .03:
-                continue
-            c, s = math.cos(a), math.sin(a)
-            A = B if s < .1 else L
-            q = out3(u) * h
-            p = curve([(c * 26, s * 26 * FL + 4), (c * 36, s * 36 * FL - q * .5), (c * 54 + 4 * math.sin(sd), s * 54 * FL - q)], 20)
-            T.bark(A, p, w * np.linspace(1, .05, 20) ** .8, SINEW, seed=sd, below=s * 26 * FL + 4, stops=ROT, sap=(1.0 + 1.6 * hot) * out, run=t * 2, gone=gone, under=VIOLET * 1.4 * (hot + .3), foot=0, reach=40, **KW)
-        ht = 204 * up
-        lean = 9
-        path = np.stack([lean * k ** 2 + 5 * np.sin(k * 6.5) * (1 - k), 6 - ht * k], 1)
-        T.braid(B, path, 28, 5, 1.55, BARK, phase=1.2 * out3(clamp(t / .5)), taper=(1 - k) ** .72 * (1 + .12 * np.sin(k * 14)), seed=30, size=.58, below=6, stops=ROT, sap=(2.0 + 2.6 * hot) * out, run=t * 1.8, gone=gone,
-                under=VIOLET * 1.8 * (hot + .25), foot=6, reach=70, knots=.08, **KW)
-        for i, (q0, sd, ln, w, lag) in enumerate(((.15, -1, 36, 8.0, .10), (.27, 1, 44, 9.4, .13), (.42, -1, 37, 7.8, .16), (.55, 1, 29, 6.4, .18), (.68, -1, 21, 5.0, .20))):
-            g = out3(clamp((t - lag) / .10))                                # splinters of the crystal it has eaten
-            if g > .02 and gone < .62:
-                x, y = np.interp(q0, k, path[:, 0]), np.interp(q0, k, path[:, 1])
-                a = -math.pi / 2 + sd * (.95 - .3 * q0)
-                x += sd * 28 * (1 - q0) ** .72 * .55
-                crystal(B, (x, y), (x + math.cos(a) * ln * g, y + math.sin(a) * ln * g), w, GEM, CORE, t, 5 + i, (.55 + 1.3 * hot) * out, clamp(1 - gone * 1.6), cut=.6, gone=gone)
+        n = .6 * sample('fine', B.X / 80, B.Y / 80, 4) + .4 * np.clip((B.Y + 215) / 225, 0, 1)
+        burnt(B, 'oblivion-lance-far', t, n, gone, ROT, rim=1.1)
+        burnt(L, 'oblivion-lance-near', t, n, gone, ROT, rim=1.1)
         L.add(heat(np.exp(-((L.X / 40) ** 2 + ((L.Y + 6) / 16) ** 2)) * 1.7 * hit, CORE))
         for b, s in ((0, 1.0), (.08, .6)):
             z = clamp((t - b) / .42)
@@ -274,11 +314,10 @@ def spire(ts, px=1.5):
         yield B, L
 
 
-S = lambda a, b, d=F: [a + (i + .5) * d for i in range(round((b - a) / d))]
 JOBS = {
-    'oblivion-pulse-gather': dict(fn=gather, ts=S(0, 4, 1 / 20), ms=50, split=True),
-    'oblivion-pulse-tide': dict(fn=tide, ts=S(0, 32 * F), ms=1000 / 30, split=True, open=True),
-    'oblivion-pulse-burst': dict(fn=burst, ts=S(0, 29 * F), ms=1000 / 30, split=True),
-    'oblivion-root-mark': dict(fn=mark, ts=S(0, 1.5, 1 / 24), ms=1000 / 24),
-    'oblivion-root-spire': dict(fn=spire, ts=S(0, 35 * F), ms=1000 / 30, split=True),
+    'oblivion-pulse-gather': T.job(gather, 4, 16),
+    'oblivion-pulse-tide': T.job(tide, 32 * F, 24, open=True),
+    'oblivion-pulse-burst': T.job(burst, 29 * F, 24),
+    'oblivion-root-mark': T.job(mark, 1.5, 16, split=False),
+    'oblivion-root-spire': T.job(spire, 35 * F, 24),
 }

@@ -1065,7 +1065,9 @@ export class SpriteLabComponent implements OnDestroy {
                 target: +target,
                 source: b.sourceId,
                 status: b.id,
-                sprite: +target === 1 ? m.animation.sheet : this.units().find((u) => u.id === +target)?.sprite,
+                sprite: ((own) => (SHEETS[own ?? '']?.statusFx?.[b.id] ? own : m.animation.sheet))(
+                  +target === 1 ? m.animation.sheet : this.units().find((u) => u.id === +target)?.sprite,
+                ),
                 at: pos[+target] ?? current,
               })),
           ),
@@ -1107,7 +1109,7 @@ export class SpriteLabComponent implements OnDestroy {
             }
             for (const target of e.targets) {
               const u = this.units().find((u) => u.id === id(target));
-              if (u && active.hitFx) this.monsterEffect(active.hitFx, u);
+              if (u && active.hitFx) for (const layer of fxLayers(active.hitFx)) this.monsterEffect(layer, u);
             }
             this.note(sample.t, active.name + ' · ออกสกิลจริง');
           } else if (e.type === 'FIELD_STARTED' || e.type === 'FIELD_ENDED' || e.type === 'FIELD_PULSED') {

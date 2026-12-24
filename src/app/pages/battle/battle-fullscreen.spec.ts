@@ -113,9 +113,10 @@ describe('battle preload list', () => {
   it('loads the king, guard, seer, Elder Treant and their effects on the right floors', () => {
     const camp = battleSpriteFiles(stageMonsterSprites(STAGES[6]));
     const grove = battleSpriteFiles(stageMonsterSprites(STAGES[9]));
-    expect(camp).toEqual(jasmine.arrayContaining(['enemy-fa-goblin-king.png', 'fx-fa-royal-seal.png',
-      'fx-fa-crown-quake.png', 'fx-fa-thorn-fury.png', 'fx-fa-briar-ward.png']));
+    expect(camp).toEqual(jasmine.arrayContaining(['enemy-fa-goblin-king.png', 'fx-goblin-king-gate-front.png', 'fx-goblin-king-gate-back.png',
+      'fx-goblin-king-throne-back.png', 'fx-goblin-king-quake-front.png', 'fx-fa-thorn-fury.png', 'fx-fa-briar-ward.png']));
     expect(grove).toEqual(jasmine.arrayContaining(['enemy-fa-elder-treant.png', 'fx-fa-call-summon.png',
+      'fx-elder-treant-slam-front.png', 'fx-elder-treant-splinter.png', 'fx-elder-treant-hold-back.png', 'fx-elder-treant-hold-front.png',
       'fx-fa-lantern-spore.png', 'fx-fa-spore-burst.png', 'fx-fa-spore-motes.png']));
     expect([...camp, ...grove].some(f => f.startsWith('fx-fo-'))).toBeFalse();
   });
@@ -129,7 +130,8 @@ describe('battle preload list', () => {
     }
     const files = (floor: number) => battleSpriteFiles(stageMonsterSprites(STAGES[floor - 1]));
     expect(files(13)).toEqual(jasmine.arrayContaining(['fx-fa-snare.png', 'fx-fa-moon-charge.png', 'fx-fa-blister.png', 'fx-fa-gore.png']));
-    expect(files(17)).toEqual(jasmine.arrayContaining(['fx-fa-bellow.png', 'fx-fa-red-charge.png', 'fx-fa-fever.png', 'fx-fa-rend.png']));
+    expect(files(17)).toEqual(jasmine.arrayContaining(['fx-hollow-maw-bellow-back.png', 'fx-hollow-maw-breath-front.png', 'fx-fa-fever.png',
+      'fx-hollow-maw-rend-front.png', 'fx-hollow-maw-spore-back.png', 'fx-hollow-maw-spore-front.png']));
   });
   it('loads Forest Oblivion and its effects for the final floor', () => {
     const files = battleSpriteFiles(stageMonsterSprites(STAGES[19]));

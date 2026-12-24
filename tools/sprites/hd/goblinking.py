@@ -1,6 +1,8 @@
 """Goblin King, F7. Crown Quake — embers of the ground gather in his hammer; where it lands the earth itself puts on a crown: a ring of rock
 spires with molten gold in their seams. Crimson Rally — a throne of thorns grows out of the ground behind him, a ruby takes fire at
-its head, and at his shout the briars open like gates where his guard steps out."""
+its head, and at his shout the briars open like gates where his guard steps out.
+
+Rock, throne, standards and briars are Blender models (b_crown.py) laid into the light drawn here."""
 import math
 import random
 
@@ -8,15 +10,15 @@ import numpy as np
 
 import kit
 import titan as T
-from kit import (TAU, Debris, Fluid, Sim, Spray, clamp, cracks, curve, fire, flare, heat, hexc, out3, prog, rays, sample, shock, silk, smoke, smooth, sparks, sstep)
+from blend import burnt, lay, shine
+from kit import (TAU, Debris, Fluid, Sim, Spray, clamp, cracks, fire, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep)
 
 F = 1 / 30
 FL = .46                                                                      # three lanes deep: the ground is seen steeply
 GOLD, PALE, EMBER, COAL, RUBY, WINE = hexc('ffb43a'), hexc('fff0c8'), hexc('ff5a10'), hexc('140805'), hexc('ff1c38'), hexc('8c0620')
 MOLTEN = [(0, EMBER * 0), (.10, hexc('6e1a04') * .6), (.30, EMBER * .6), (.62, EMBER * .8 + GOLD * .8), (1.1, GOLD * 2.4), (1.9, GOLD * 3.4 + PALE * 1.4), (3.2, PALE * 8)]
 BLOOD = [(0, RUBY * 0), (.12, WINE * .7), (.36, RUBY * .7), (.75, RUBY * 1.7), (1.3, RUBY * 2.4 + GOLD * 1.1), (2.0, GOLD * 2 + PALE * 3), (3.2, PALE * 8)]
-STONE = hexc('8f7c68') * .86
-STEM, TIP = hexc('432018') * .80, hexc('f0b850') * .95
+UP = math.sqrt(1 - FL * FL)
 
 
 class HD(kit.HD):
@@ -84,6 +86,10 @@ for _i in range(12):
                   _r.uniform(0, .05) + .03 * abs(math.cos(_a)), _i % 3 == 0))
 
 
+CROWNBOX = (400, 290, 200, 205)
+CROWN_POSES = [i / 15 for i in range(16)]
+
+
 def quake(ts, px=1.25):
     """origin = the middle of the 3 x 3 cells in front of him; the hammer lands 26 px behind it"""
     hx, hy = -26, 2
@@ -105,18 +111,16 @@ def quake(ts, px=1.25):
         B.add(heat(np.exp(-(rho / 66) ** 2) * (.25 + 1.0 * n) * (hot * 1.5 + .22) * out, MOLTEN))
         rays(B, 0, -6, 190, 1.5 * hit + .55 * hot * math.exp(-t * 3), t, MOLTEN, 5, flat=.9, inner=.06)
         T.puffs(B, dst.at(t, front=False), hexc('c8ab84') * .95)
-        sh = T.stone(STONE, under=EMBER * 2.6 * (.35 + 1.6 * hot) * out, foot=(0, 6), reach=46, stops=MOLTEN, glow=(.85 + 1.5 * hot) * out, seed=3)
-        for a, h, w, sd, ln, lag, fp in sorted(CROWN, key=lambda c: math.sin(c[0])):
+        # the crown: out of the ground with the blow, back into it at the end
+        p = clamp(t / .25) if t < .9 else 1 - .55 * gone
+        left = 1 - smooth(prog(t, 1.30, 1.46))
+        for A, half in ((B, 'king-crown-far'), (L, 'king-crown-near')):
+            lay(A, half, p, left, dy=30 * gone ** 2)
+            shine(A, half, 10 + p, (.55 + 1.5 * hot) * out)
+        for a, h, w, sd, ln, lag, fp in CROWN:                              # light and earth thrown up at the foot of every point
             u = (t - .02 - lag) / .15
-            if u <= 0:
-                continue
-            up = clamp(u) ** .6 * (1 + .10 * math.sin(math.pi * clamp(u / 1.6)))
-            A = B if math.sin(a) < .12 else L
-            x, y = math.cos(a) * 104, math.sin(a) * 104 * FL + 4
-            for q, dx, hh in ((0, -.75, .46), (1, .8, .38), (2, 0, 1)):     # two splinters lean on every spire
-                s = T.spire(w * (1 if q == 2 else .62), h * hh, sd + 40 * q, .12 * (1 if ln > 0 else -1))
-                T.stand(A, s, x + dx * w, y + (0 if q == 2 else 2), sh, lean=ln + (0 if q == 2 else .16 * (dx > 0) - .16 * (dx < 0)), up=min(1.06, up) * (1 - .25 * gone), gone=gone, seed=sd + q, flip=fp)
-            if u < 2.2:                                                     # earth thrown up at its foot
+            if u > 0:
+                x, y = math.cos(a) * 104, math.sin(a) * 104 * FL + 4
                 L.add(heat(np.exp(-(((L.X - x) / 15) ** 2 + ((L.Y - y) / 7) ** 2)) * 1.0 * math.exp(-u * 1.3), MOLTEN))
         T.puffs(L, dst.at(t, front=True, alpha=.7), hexc('c8ab84') * .95)
         for b, s in ((0, 1.0), (.07, .7), (.16, .4)):
@@ -141,61 +145,22 @@ for _i in range(11):
     FAN.append((_a * 1.18, 142 - 44 * abs(_a) ** 1.4 - (16 if _i % 2 else 0), 7.0 - 2.4 * abs(_a), _a * 26 + (8 if _i % 2 else -8), 50 + _i, .04 + .16 * abs(_a), _i % 2 == 0))
 
 
-def throne_at(B, t, up, e, gone=0.0, wave=0.0):
-    """the back of the throne: braided briars spread like the rays of a sun, a ruby in gold where they meet"""
-    cy = -84                                                                # the knot, behind his shoulders
-    kw = dict(kcol=(1.6, 1.35, 1.15), amb=(.36, .30, .34), under=RUBY * 1.6 * e, foot=cy + 10, reach=90, stops=BLOOD, sap=.95 * e, run=t * .9, gone=gone, below=6)
-    for sd in (-1, 1):                                                      # standards hang between the outer rays
-        q = out3(clamp((up - .30) / .35))                                   # from a beam of wood with gilded ends
-        if q > .05:
-            bar = np.stack([sd * np.linspace(34, 34 + 78 * q, 16), cy - 24 + np.linspace(0, 17, 16) * q], 1)
-            T.bark(B, bar, np.full(16, 3.4), STEM, seed=31 + sd, **kw)
-            B.add(heat(np.exp(-((B.X - bar[-1, 0]) ** 2 + (B.Y - bar[-1, 1]) ** 2) / 14) * 1.3 * (1 - gone), MOLTEN))
-        for j, (x0, y0, ln, w) in enumerate(((60, cy - 18, 92, 15), (92, cy - 11, 70, 11))):
-            q = smooth(clamp((up - .45 - .08 * j) / .45))
-            T.cloth(B, sd * x0, y0, w, ln, t, (hexc('24000a') * .6, hexc('b40e26') * .85, hexc('ff8070') * .6), 3 + j + sd, q, gone, stops=MOLTEN, hem=.55, lean=sd * .10)
-    # two trunks from the ground up to the knot
-    for sd in (-1, 1):
-        n = 40
-        q = clamp(up / .5)
-        if q > .04:
-            p = curve([(sd * 62, 10), (sd * 50, -26), (sd * 26, -58), (sd * 6, cy)], n)[:max(5, int(n * q))]
-            tp = np.linspace(1, .72, n)[:len(p)] * np.minimum(1, (len(p) - np.arange(len(p))) / 7)
-            T.braid(B, p, 12, 3, 1.3 * sd * len(p) / n, STEM, taper=tp, seed=7 + sd, size=.66, **kw)
-    for a, ln, w, bow, sd, lag, gold in sorted(FAN, key=lambda f: -abs(f[0])):
-        q = out3(clamp((up - .34 - lag) / .46))
-        if q < .04:
-            continue
-        ln = ln * q * (1 + wave * .05)
-        c, z = math.sin(a), -math.cos(a)
-        nx, ny = -z, c
-        pts = curve([(0, cy + 8), (c * ln * .34 + nx * bow * .5, cy + z * ln * .34 + ny * bow * .5), (c * ln * .7 + nx * bow * .6, cy + z * ln * .7 + ny * bow * .6), (c * ln, cy + z * ln)], 34)
-        if gold:
-            T.braid(B, pts, w * 1.15, 2, 2.2, STEM, taper=np.linspace(1, .34, 34), seed=sd, size=.72, **kw)
-        else:
-            T.briar(B, pts, np.linspace(w * .62, .9, 34), STEM, TIP, seed=sd, every=15, size=11, grow=q, **kw)
-        if gold and gone < .5:                                              # the points of the crown
-            from sketch import crystal
-            crystal(B, pts[-4], pts[-1] + np.array([c, z]) * 19 * q, 5.6, (hexc('4a2606') * .6, hexc('d99a34') * .95, hexc('fff0c0') * .9), MOLTEN, t, sd, .5 + .5 * e, 1 - gone * 2, cut=.34)
-    for r0, lag in ((52, .30), (88, .42)):                                  # hoops of briar weave the rays together
-        q = smooth(clamp((up - lag - .2) / .35))
-        if q > .05:
-            aa = np.linspace(-1.12, 1.12, 46) * q
-            rr = r0 * (1 + .05 * np.sin(aa * 9 + r0))
-            T.briar(B, np.stack([np.sin(aa) * rr, cy - np.cos(aa) * rr], 1), np.full(46, 2.5) * np.minimum(1, np.minimum(np.arange(46), np.arange(46)[::-1]) / 5 + .2), STEM, TIP, seed=int(r0), every=12, size=8, grow=q, **kw)
-    # the ruby
+THRONEBOX = (420, 300, 210, 256)
+THRONE_POSES = [(i + .5) / 25 for i in range(25)] + [1.0]
+BANNER_POSES = [.45 + (i + .5) / 24 for i in range(13)] + [10 + i / 24 for i in range(24)]
+
+
+def throne_at(B, t, up, e, gone=0.0):
+    """the back of the throne, grown as far as up, with the light of its ruby; gone: it burns from the points down"""
+    n = .55 * sample('fine', B.X / 90, B.Y / 90, 4) + .45 * np.clip((B.Y + 240) / 250, 0, 1)
+    burnt(B, 'king-banners', up if up < 1 else 10 + (t - 1.05) % 1, n, clamp(gone * 1.25) if up > .45 else 1, BLOOD)
+    if up > .02:
+        burnt(B, 'king-throne', up, n, gone, BLOOD)
     g = smooth(clamp((up - .5) / .4)) * (1 - gone)
     if g > .02:
-        from sketch import crystal
-        for i in range(10):
-            a = TAU * i / 10 + .3
-            crystal(B, (math.cos(a) * 9, cy + math.sin(a) * 9), (math.cos(a) * 21 * g, cy + math.sin(a) * 21 * g), 4.4, (hexc('4a2606') * .6, hexc('d99a34') * .95, hexc('fff0c0') * .9), MOLTEN, t, i, .5, g, cut=.45)
-        rho = np.hypot(B.X, (B.Y - cy)) / (13.5 * g)
-        th = np.arctan2(B.Y - cy, B.X)
-        fc = .5 + .5 * np.cos(np.floor(th / TAU * 8 + .5) * 2.4 + (rho > .55) * 1.7)
-        B.cover(np.clip((1 - rho) * 13 * g, 0, 1), hexc('3a0010') * .5 + hexc('e0102c') * (.25 + .9 * fc)[..., None])
-        B.add(heat(np.clip((1 - rho) * 13 * g, 0, 1) * (np.exp(-(((B.X + 4) ** 2 + (B.Y - cy + 4) ** 2) / 14)) * 1.8 + .45 * e * fc), BLOOD))
-        B.add(heat(np.exp(-(rho / 2.6) ** 2) * .50 * e * g, BLOOD))
+        q = np.hypot(B.X, B.Y + 78)
+        B.add(heat((np.exp(-(q / 34) ** 2) * .42 + np.exp(-(q / 11) ** 2) * .55) * e * g, BLOOD))
+        flare(B, 0, -78, 58 + 26 * e, .55 * e * g, BLOOD, (0.0, math.pi / 2))
 
 
 def throne(ts, px=1.25):
@@ -236,7 +201,7 @@ def decree(ts, px=1.25):
         rays(B, 0, -84, 260, (.62 + 1.5 * hit) * out, .7 + t * .35, BLOOD, 6, inner=.08, n=1.3)
         B.add((np.exp(-((B.X / 150) ** 2 + ((B.Y + 92) / 120) ** 2)) * .30 * out)[..., None] * WINE)
         cracks(B, 0, 6, 120, 1, .9 * out, BLOOD, 4, 10, FL, dark=out, width=3.2)
-        throne_at(B, 2 + t, 1, 1 + 1.2 * hit, gone, hit)
+        throne_at(B, 2 + t, 1, 1 + 1.2 * hit, gone)
         for b, s in ((0, 1), (.10, .6)):
             u = (t - b) / .55
             if 0 < u < 1:
@@ -248,6 +213,28 @@ def decree(ts, px=1.25):
 
 _r = random.Random(23)
 GATE = [(TAU * (i + .5) / 9 + _r.uniform(-.15, .15), _r.uniform(54, 74), _r.uniform(3.4, 4.6), 70 + i, _r.uniform(0, .05)) for i in range(9)]
+
+
+GATEBOX = (200, 190, 100, 150)
+
+
+def gate_state(t):
+    return smooth(prog(t, .20, .48)), smooth(prog(t, .55, .85))
+
+
+def briar3(a, h, w, sd, lag, t):
+    """one briar of the gate in the round: points of the world, radii. It shoots up over the cell like a bud, then folds open"""
+    opn, gone = gate_state(t)
+    q = clamp((t - lag) / .20)
+    n = 44
+    k = np.linspace(0, 1, n) * max(out3(q), .02)
+    swing = -.95 * (1 - opn) + 1.5 * opn                                    # in over the middle, then out and down
+    rr = 27 + h * .42 * (np.sin(k * 1.9) * (.5 + swing * k))
+    e = 1.45 + .85 * opn
+    zz = h * 1.12 * np.sin(k * e) / math.sin(min(e, math.pi / 2)) * (1 - .9 * gone) - 5
+    c, s = math.cos(a), math.sin(a)
+    P = np.stack([c * rr + 5 * np.sin(k * 5 + sd), -s * rr, zz / UP], 1)
+    return P, (w * (1 - k) ** .8 + .7) * np.minimum(1, (n - np.arange(n)) / 6) * (q > .02) * (1 - gone) ** .5
 
 
 def gate(ts, px=1.5):
@@ -266,32 +253,19 @@ def gate(ts, px=1.5):
         v = np.abs(B.X) / (20 + 10 * opn)
         m = sample('ridge', B.X / 70, B.Y / 150 + t * 2.4, 4)
         B.add(heat(np.exp(-v ** 2) * np.clip(1 + B.Y / 132, 0, 1) * sstep(12, 0, B.Y) * (.45 + 1.4 * m) * e * 1.9, BLOOD))
-        for a, h, w, sd, lag in sorted(GATE, key=lambda g: math.sin(g[0])):
-            q = clamp((t - lag) / .20)
-            if q <= .05:
-                continue
-            c, s = math.cos(a), math.sin(a)
-            A = B if s < 0 else L
-            n = 30
-            k = np.linspace(0, 1, n)
-            r0 = 27
-            swing = -.95 * (1 - opn) + 1.5 * opn                            # in over the middle, then out and down
-            rr = r0 + h * .42 * (np.sin(k * 1.9) * (.5 + swing * k))
-            zz = h * (np.sin(k * (1.45 + .85 * opn)) / math.sin(min(1.45 + .85 * opn, math.pi / 2)))
-            pts = np.stack([c * rr + 5 * np.sin(k * 5 + sd), s * rr * FL - zz], 1)[:max(4, int(n * out3(q)))]
-            ww = np.linspace(w, .8, n)[:len(pts)] * np.minimum(1, (len(pts) - np.arange(len(pts))) / 5)
-            T.briar(A, pts, ww, STEM, TIP, seed=sd, every=11, size=8.5, grow=clamp(q * 1.2), below=s * r0 * FL + 5, kcol=(1.6, 1.35, 1.15), amb=(.36, .30, .34), under=RUBY * 2.0 * (e + .2), foot=0, reach=60, stops=BLOOD, sap=.8 * (1 - gone), run=t * 2, gone=gone)
+        n = .7 * sample('fine', B.X / 70, B.Y / 70, 4) + .3 * np.clip((B.Y + 130) / 140, 0, 1)
+        burnt(B, 'king-gate-far', t, n, gone * .9, BLOOD, rim=1.0)
+        burnt(L, 'king-gate-near', t, n, gone * .9, BLOOD, rim=1.0)
         shock(L, 0, 0, 20 + 60 * out3(clamp(t / .35)), 10, 1.4 * (1 - clamp(t / .35)) ** 1.3, t, BLOOD, FL, 4)
         kit.rocks(L, db.at(t, 0, 0, 5, fade=(.45, .7)), .5, RUBY, (0, 0, 30), albedo=(.16, .12, .10))
         sparks(L, sp.at(t, 0, 0, floor=14), BLOOD, 1.8)
         yield B, L
 
 
-S = lambda a, b, d=F: [a + (i + .5) * d for i in range(round((b - a) / d))]
 JOBS = {
-    'goblin-king-quake-charge': dict(fn=quake_charge, ts=S(0, 1.35, 1.35 / 40), ms=1350 / 40, split=True),
-    'goblin-king-quake': dict(fn=quake, ts=S(0, 44 * F), ms=1000 / 30, split=True),
-    'goblin-king-throne': dict(fn=throne, ts=S(0, 2, 1 / 24), ms=1000 / 24, split=True),
-    'goblin-king-decree': dict(fn=decree, ts=S(0, 27 * F), ms=1000 / 30, split=True),
-    'goblin-king-gate': dict(fn=gate, ts=S(0, 26 * F), ms=1000 / 30, split=True),
+    'goblin-king-quake-charge': T.job(quake_charge, 1.35, 24),
+    'goblin-king-quake': T.job(quake, 44 * F, 24),
+    'goblin-king-throne': T.job(throne, 2, 20),
+    'goblin-king-decree': T.job(decree, 27 * F, 24),
+    'goblin-king-gate': T.job(gate, 26 * F, 24),
 }

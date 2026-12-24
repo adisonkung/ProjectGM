@@ -1264,7 +1264,7 @@ export class BattleComponent implements OnDestroy {
     const rects = this.zoneOwner.get(src) ?? [];
     const last = this.zones().find(z => z.id === rects[rects.length - 1]);
     this.dropZones(src);
-    if (!sk?.mockFx || !last) return;
+    if (!sk?.mockFx || sk.mockFx.flash === false || !last) return;
     const z: ZoneView = { ...last, id: ++this.floatId, kind: 'flash' };
     this.zones.update(l => [...l, z]);
     setTimeout(() => this.zones.update(l => l.filter(x => x.id !== z.id)), 500);
@@ -1750,7 +1750,8 @@ export class BattleComponent implements OnDestroy {
           if (hitFx && FX[hitFx]) {
             for (const id of e.targets) {
               const q = posOf(id);
-              fx.push({ id: ++this.floatId, r: q.r, c: q.c, name: hitFx, angle: 0, flip: !!this.facing.get(e.src) });
+              for (const name of fxLayers(hitFx))
+                fx.push({ id: ++this.floatId, r: q.r, c: q.c, name, angle: 0, flip: !!this.facing.get(e.src), under: FX[name].layer === 'under' });
             }
           }
           const p = posOf(e.src);
