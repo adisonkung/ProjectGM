@@ -13,17 +13,12 @@ html body .app app-battle .lab.reference-battle {
     .first-clear-badge{border:0;border-radius:0;background:none;box-shadow:none;clip-path:none;position:relative;isolation:isolate;display:grid;place-items:center;flex:0 0 94px;min-height:38px;padding:7px 13px;white-space:nowrap;font:700 19px/1.4 'Eldervane Trirong',var(--body);color:#fff5dd;text-shadow:0 2px 3px #45000a;filter:drop-shadow(0 0 5px #f3352238);}
   }
 }
-@media(orientation:landscape) and (max-height:500px){html body .app app-battle .lab.reference-battle.fighting {
- width:100vw;margin:0;inset:0;
- .result-card.citadel-surface h2{padding:4px 20px;font-size:26px;margin-inline:0;}
- .result-card.citadel-surface .loot{gap:5px;.reward-heading>b{font-size:12px;padding-inline:4px;}.first-clear-badge{flex-basis:73px;font-size:13px;min-height:31px;padding:5px 12px;}}
-}}
-@media(max-width:480px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface .loot{.reward-heading>b{font-size:13px;}.first-clear-badge{flex-basis:80px;font-size:14px;}}}
+
 // The fitted arena reserves 100px above and 12px below; remove the old lobby's extra scroll space.
 html body .app:has(app-battle .reference-battle.fighting){padding-bottom:12px;}
-@media(orientation:landscape) and (max-height:500px){html body .app:has(app-battle .reference-battle.fighting){padding-bottom:0;}}
+
 html body .app app-battle .lab.reference-battle .result-card.citadel-surface:not(.win) .facts.defeat-guidance{font-size:20px;line-height:1.65;padding:14px 10px;}
-@media(orientation:landscape) and (max-height:500px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface:not(.win) .facts.defeat-guidance{font-size:15px;padding:8px;}}
+
 // Latest user-selected crops: a compact victory masthead, one reward ribbon,
 // and individually cut metal party cards (sheet 11B/13).
 html body .app app-battle .lab.reference-battle {
@@ -67,19 +62,7 @@ html body .app app-battle .lab.reference-battle {
   }
   .party-in .auto,.party-in .special {align-self:center;flex:0 0 calc(var(--battle-cell)*1.05);width:calc(var(--battle-cell)*1.05);height:calc(var(--battle-cell)*1.05);margin:0 3px;font-size:clamp(9px,calc(var(--battle-cell)*.18),18px);}
 }
-@media(orientation:landscape) and (max-height:500px){html body .app app-battle .lab.reference-battle {
-  .result-card.citadel-surface {
-    .result-hero{grid-column:1;grid-row:1 / span 2;width:100%;app-battle-emblem{display:grid;width:115px;height:82px;.seal{width:100px;height:100px;}}h2{font-size:28px;margin-top:-14px;small{font-size:16px;line-height:1.65;}}}
-    .loot{.reward-heading{height:32px;min-height:32px;}.reward-heading>b{font-size:12px;}.first-clear-badge{height:32px;flex-basis:78px;font-size:12px;}}
-    .actions.reference-result-actions button{font-size:16px;min-height:44px;}
-  }
-  app-party-bar .bar.compact{padding:5px;gap:3px;}
-  app-party-bar .compact .card{.intent{display:none;}.frame .key{display:none;}.sk .cd{font-size:9px;}}
-  .party-in .auto,.party-in .special{margin:0 1px;}
-}}
-@media(max-width:480px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface {
- .result-hero app-battle-emblem{width:180px;height:138px;.seal{width:155px;height:155px;}}.result-hero h2{font-size:34px;margin-top:-23px;small{font-size:19px;}}.loot{.reward-heading>b{font-size:12px;padding-inline:7px;}.first-clear-badge{flex-basis:75px;font-size:12px;}}
-}}
+
 html body .app app-battle .lab.reference-battle app-party-bar .compact .card {
  .sk.cooling::after{background:conic-gradient(#0008 calc(var(--p)*1%),#0003 0);}
  .sk.cooling img{filter:saturate(.9);}
@@ -93,26 +76,15 @@ html body .app app-battle .lab.reference-battle .result-card.citadel-surface {
  .reward-ribbon-chrome,.first-clear-chrome{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;}
  .loot .first-clear-badge{margin:0 1px 0 -3px;filter:none;}
 }
-@media(orientation:landscape) and (max-height:500px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface {
- .result-hero app-battle-emblem{height:82px;}.result-hero h2{font-size:28px;margin-top:-14px;}
- .result-close{width:32px;height:32px;right:9px;top:8px;}
- .loot .reward-heading{flex-basis:calc(100% - 12px);margin-right:12px;}.loot .reward-heading>b{padding-inline:6px;font-size:11px;}.loot .first-clear-badge{flex-basis:70px;}
-}}
-@media(max-width:480px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface {.result-hero app-battle-emblem{height:138px;}.result-hero h2{font-size:34px;margin-top:-23px;}}}
+
 html body .app app-battle .lab.reference-battle .result-card.citadel-surface {
  .result-hero{justify-self:center;}
  .loot .reward-heading>b{flex:1;padding-inline:82px;text-align:center;}
  .loot .first-clear-badge{position:absolute;right:1px;top:0;width:100px;margin:0;}
 }
-@media(orientation:landscape) and (max-height:500px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface {
- .result-hero{width:100%;}.loot .reward-heading>b{padding-inline:8px 75px;}.loot .first-clear-badge{width:70px;}
-}}
-@media(max-width:480px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface {.loot .reward-heading>b{padding-inline:8px 79px;}.loot .first-clear-badge{width:75px;}}}
+
 html body .app app-battle .lab.reference-battle {
  .result-card.citadel-surface .loot{width:83%;}
  .result-card.citadel-surface .loot-item>span:not(.exp-medal){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0;}
  app-party-bar .compact .card{grid-template-columns:calc(var(--battle-cell)*.93) minmax(0,1fr);grid-template-rows:calc(var(--battle-cell)*.44) calc(var(--battle-cell)*.19) calc(var(--battle-cell)*.19) calc(var(--battle-cell)*.72) calc(var(--battle-cell)*.22);.frame{width:calc(var(--battle-cell)*.93);height:calc(var(--battle-cell)*.93);}}
 }
-@media(orientation:landscape) and (max-height:500px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface .loot{width:100%;}}
-@media(max-width:480px){html body .app app-battle .lab.reference-battle .result-card.citadel-surface .loot{width:100%;}}
-@media(orientation:landscape) and (max-height:500px){html body .app app-battle .lab.reference-battle app-party-bar .bar.compact{padding:2px 4px;}}

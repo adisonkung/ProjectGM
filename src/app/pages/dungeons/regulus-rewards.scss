@@ -134,7 +134,7 @@ footer {
 }
 
 dialog {
-  position: fixed; padding: 0; width: min(47em, 85vw); max-height: 90dvh; overscroll-behavior: contain;
+  position: fixed; padding: 0; width: min(47em, calc(85vw / var(--game-scale, 1))); max-height: calc(90dvh / var(--game-scale, 1)); overscroll-behavior: contain;
   &::backdrop { background: #08040cbd; backdrop-filter: blur(5px); }
   .sheet { padding: 1.8em 2em; }
   .title { margin: 0 1.6em .7em; }

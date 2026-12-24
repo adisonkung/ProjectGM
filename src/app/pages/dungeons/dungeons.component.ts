@@ -3,7 +3,7 @@ import { ORDINARY_SLOTS, SLOT_NAMES } from '../../core/data/equipment-patch-one'
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { Component, computed, HostListener, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { BreakpointObserver } from '@angular/cdk/layout';
+import { GameViewport } from '../../core/game-viewport';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { DEV_FLAGS } from '../../core/data/dev-flags';
@@ -16,7 +16,6 @@ import { wavesOf } from '../../core/models/stage';
 import { EquipmentInstance } from '../../core/models/equipment';
 import { MonsterRank, MonsterSkillDefinition } from '../../core/models/monster';
 import { SweepRun } from '../../core/rules/rewards';
-import { TowerLayout } from '../tower/tower-layout';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { EquipmentArtComponent } from '../../shared/equipment-art.component';
 import { ASCENSION_BOSSES, DUNGEON_MONSTERS } from '../../core/data/monsters-dungeon';
@@ -25,7 +24,6 @@ import { FarmDungeonDefinition } from '../../core/models/economy';
 import { EquipmentService } from '../../core/services/equipment.service';
 import { ProgressionService } from '../../core/services/progression.service';
 import { SaveService } from '../../core/services/save.service';
-import { TowerOrnamentComponent } from '../tower/tower-ornament.component';
 import { TowerMonsterComponent } from '../tower/tower-monster.component';
 import { BACKGROUNDS } from '../../core/data/backgrounds';
 import { IconComponent } from '../../shared/icon.component';
@@ -97,9 +95,9 @@ export interface SweepView { title: string; type: DungeonType; runs: { no: numbe
 /** Farm dungeons menu: one tab per dungeon type, each with its tiers (I–V) */
 @Component({
   selector: 'app-dungeons',
-  imports: [HeroStarsComponent, RouterLink, IconComponent, TowerOrnamentComponent, DungeonRewardIconComponent, CollectionHeaderComponent, TowerMonsterComponent, EquipmentArtComponent],
+  imports: [HeroStarsComponent, RouterLink, IconComponent, DungeonRewardIconComponent, CollectionHeaderComponent, TowerMonsterComponent, EquipmentArtComponent],
   templateUrl: './dungeons.component.html',
-  styleUrls: ['./dungeons.component.scss', './dungeon-codex.scss'],
+  styleUrls: ['./dungeon-codex.scss'],
 })
 export class DungeonsComponent {
   private readonly save = inject(SaveService);
@@ -148,10 +146,9 @@ export class DungeonsComponent {
   readonly targetLabel: Record<HuntTarget, string> = { ANY: 'ทุกช่อง', ...SLOT_NAMES };
 
   // ---------------------------------------------------------------- desktop Codex (design B) + sweep
-  readonly desktop = inject(TowerLayout).desktop;
-  private readonly wide = toSignal(inject(BreakpointObserver).observe('(min-width: 1280px)').pipe(map(x => x.matches)), { initialValue: false });
+  private readonly viewport = inject(GameViewport);
   /** banner sprites: full size on wide screens, smaller in the 1024–1279 middle column */
-  readonly foeHeight = computed(() => (this.wide() ? 168 : 118));
+  readonly foeHeight = computed(() => (this.viewport.size().width >= 1280 ? 168 : 118));
   readonly rarityName = RARITY_NAME;
   readonly bestOf = (id: string) => this.farm()[id]?.bestRating ?? 0;
   /** highest open tier with 3★ (sweepable once today's runs are left) */

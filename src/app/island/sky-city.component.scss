@@ -64,8 +64,6 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .halo { z-index: 99999; width: 240px; height: 240px; border-radius: 50%;
   background: radial-gradient(circle, #fff6d855, #f6dfa033 45%, transparent 70%); animation: tipPulse 4s ease-in-out infinite; }
 
-
-
 // ---------------------------------------------------------------- plates / taps
 .hit { border: 0; background: transparent; cursor: pointer; border-radius: 30px; outline-offset: 4px; }
 .plot-halo { position: absolute; bottom: 0; left: 10%; width: 80%; height: 28%; border-radius: 50%; border: 3px solid #f2d394;
@@ -158,7 +156,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
   background: radial-gradient(ellipse at 50% 60%, #3a2a78, #140e2a 70%); color: var(--gold-hi);
   b { font: 700 18px var(--title); letter-spacing: .05em; text-shadow: 0 0 14px #9b6bff88; }
   small { font: 600 12px var(--body); color: var(--muted); } }
-.bar { display: block; width: min(260px, 60vw); height: 6px; border-radius: 3px; background: #ffffff1a; overflow: hidden;
+.bar { display: block; width: min(260px, calc(60vw / var(--game-scale, 1))); height: 6px; border-radius: 3px; background: #ffffff1a; overflow: hidden;
   em { display: block; height: 100%; background: linear-gradient(90deg, #9b6bff, #f6dfa0); transition: width .2s; } }
 .fxq { position: absolute; right: 19px; top: calc(var(--ui-top, 0px) + 136px); z-index: 5; padding: 6px 12px; border-radius: 99px; border: 1px solid #d9b46488;
   background: #0b0914cc; color: var(--gold-hi); font: 700 12px var(--title); cursor: pointer; box-shadow: 0 4px 12px #0008;
@@ -172,7 +170,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .reference-look .circle { .c1 { stroke: #d4f2ff; } .c3 { fill: #9cd9ff15; } &.live { filter: drop-shadow(0 0 6px #91dcff); } }
 .reference-look .aura { background: radial-gradient(ellipse,#9bdfff44,transparent 70%); }
 .reference-look .fxq { background: #12181dee; }
-@media (max-width: 720px) { .vp.reference-look { --ui-top: 170px; } .reference-look .plate b { font-size: 12px; } }
+
 .zoom { left:auto; right:14px; bottom:auto; top:46%; button { min-width:36px; min-height:36px; } }
 
 // Absolute canvas/world layers still cover the viewport; padding describes the unobscured Home camera region.

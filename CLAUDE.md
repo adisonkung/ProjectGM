@@ -1,4 +1,12 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Shared landscape UI · Codex · 2026-12-24
+
+Confirmed sync base `dd4b1130800251f0d954f4ef6347777d24e699a0`. The user explicitly requested the mobile pass. Phones, tablets and desktop now share the web components, including formation, gear, forge, tower, dungeons and the Regulus lobby. The old narrow templates and their layout services have been removed.
+
+- `GameViewport` maps the physical viewport to a minimum 1100 × 640 logical layout with uniform scaling. Use `--game-w` and `--game-h` inside scaled pages. Convert DOM coordinates to logical pixels for drawing, and keep real pointer coordinates for hit testing.
+- Portrait opens a blocking rotation prompt above existing dialogs. Fullscreen and orientation lock depend on browser support. Battle suspension follows orientation independently of manual pause.
+- To verify, rotate with the inventory open, drag a team member, open a tower stage and rotate during a paused battle. Check both a small landscape phone and a 4:3 tablet. Device emulation does not guarantee native orientation lock on iOS.
+
 ## Projectile VFX integration · Codex · 2026-12-24
 
 Last confirmed shared master before this merge was `c8594f542b5bf79da7b3382090ec3631363c5caf`. The release integrates the smaller S1 and S2 shots and Fei's second bow pass from `wip/claude-vfx-blender-round9`. The earlier projectile release fixes and Bai Long's four synchronized Ultimate phases remain in place.

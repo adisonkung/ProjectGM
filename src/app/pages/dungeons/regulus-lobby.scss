@@ -10,11 +10,11 @@
   --vault-title: 'Eldervane Trirong', Georgia, serif;
 }
 .vault {
-  position: relative; isolation: isolate; min-height: 100dvh;
+  position: relative; isolation: isolate; min-height: var(--game-h);
   display: grid; grid-template-rows: auto 1fr;
-  padding: max(16px, 2.1vh) 3.5vw 3vh;
+  padding: max(16px, calc(2.1vh / var(--game-scale, 1))) calc(3.5vw / var(--game-scale, 1)) calc(3vh / var(--game-scale, 1));
   background: #110c11; color: #fff1dc;
-  font: 600 clamp(13.5px, min(1.18vw, 1.94vh), 19px)/1.55 'Vault Thai', sans-serif;
+  font: 600 clamp(13.5px, min(calc(1.18vw / var(--game-scale, 1)), calc(1.94vh / var(--game-scale, 1))), 19px)/1.55 'Vault Thai', sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .scenery {
@@ -36,7 +36,7 @@
 // The coronet and iris highlights are fixed to the square art, independent of the viewport.
 .emperor {
   position: absolute; top: max(64px, 7%); left: max(27%, 50% - 425px);
-  transform: translateX(-50%); width: min(63vw, 91vh); aspect-ratio: 1;
+  transform: translateX(-50%); width: min(calc(63vw / var(--game-scale, 1)), calc(91vh / var(--game-scale, 1))); aspect-ratio: 1;
   background: url('/regulus/emperor.webp') center / contain no-repeat;
   mask-image: linear-gradient(90deg, transparent, #000 9%, #000 87%, transparent),
     linear-gradient(transparent, #000 5%, #000 80%, transparent);
@@ -64,12 +64,12 @@
   0% { transform: translate(0, 60px) rotate(20deg); }
   25% { opacity: .84; }
   85% { opacity: .1; }
-  100% { transform: translate(75px, -29vh) rotate(120deg); }
+  100% { transform: translate(75px, calc(-29vh / var(--game-scale, 1))) rotate(120deg); }
 }
 header, .stage { width: min(100%, 1720px); margin-inline: auto; }
 .stage {
   display: grid; grid-template-columns: 1fr minmax(465px, 46%); align-items: center;
-  padding: 2vh 1vw 0;
+  padding: calc(2vh / var(--game-scale, 1)) calc(1vw / var(--game-scale, 1)) 0;
 }
 h2, h3, p, ol { margin: 0; }
 h2, h3 { font: 700 1.17em/1.6 var(--vault-title); }
@@ -81,10 +81,10 @@ a, button {
   &:focus-visible { outline: 2px solid #fff3c0; outline-offset: 3px; }
 }
 .legend {
-  position: relative; align-self: end; margin: 0 0 5vh 2.4vw; text-shadow: 0 2px 6px #140510;
+  position: relative; align-self: end; margin: 0 0 calc(5vh / var(--game-scale, 1)) calc(2.4vw / var(--game-scale, 1)); text-shadow: 0 2px 6px #140510;
   h2 {
     display: block; width: fit-content; padding-right: .2em; margin: .05em 0 -.02em -.035em;
-    font-size: clamp(65px, min(6.4vw, 10.9vh), 122px); line-height: 1.33;
+    font-size: clamp(65px, min(calc(6.4vw / var(--game-scale, 1)), calc(10.9vh / var(--game-scale, 1))), 122px); line-height: 1.33;
     color: transparent; text-shadow: none; filter: drop-shadow(0 4px 10px #36050f);
     background: linear-gradient(#fff 8%, #fff4d5 40%, #ffdf9f 69%, #af6f31 96%) text;
   }

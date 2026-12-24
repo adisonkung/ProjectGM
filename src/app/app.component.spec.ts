@@ -68,13 +68,14 @@ describe('AppComponent', () => {
     expect(fixture.componentInstance.collection()).toBeTrue();
   });
 
-  it('keeps adventure navigation active and document scrolling on tower and dungeon pages', async () => {
+  it('uses the page header and document scrolling for tower and dungeons', async () => {
     const fixture = TestBed.createComponent(AppComponent); fixture.detectChanges();
     for (const route of ['/tower', '/dungeons/hunt']) {
       await TestBed.inject(Router).navigateByUrl(route); fixture.detectChanges();
       expect(fixture.componentInstance.fantasy()).toBeTrue();
-      expect(fixture.componentInstance.immersive()).toBeFalse();
-      expect(fixture.nativeElement.querySelector('nav a[aria-current="page"]').getAttribute('href')).toBe('/tower');
+      expect(fixture.componentInstance.ownChrome()).toBeTrue();
+      expect(fixture.nativeElement.querySelector('header.bar')).toBeNull();
+      expect(document.documentElement.classList).not.toContain('lock-screen');
     }
   });
 

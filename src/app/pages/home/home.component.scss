@@ -163,3 +163,8 @@ a { text-decoration: none; }
   .slide, .card, .card .bg, .mn, .tile, .tile .ring, .dots button { transition: none; }
   .card:is(.art-active, :focus-visible), .card:is(.art-active, :focus-visible) .bg { transform: none; }
 }
+
+// Keep touch controls at the same scale as the collection toolbar.
+@media (pointer: coarse) and (max-height: 640px) {
+  .top-right, .profile { zoom: calc(1 / var(--home-scale, 1)); }
+}

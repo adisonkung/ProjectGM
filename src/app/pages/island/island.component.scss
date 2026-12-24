@@ -72,7 +72,7 @@ button:disabled { cursor: default; }
 .cta-in { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; height: 100%; border-radius: 15px; overflow: hidden; background: linear-gradient(180deg, #a8141f, #5a070d); color: #ffe7b0; }
 .cta-copy { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; b { font: 700 21px $serif; } small { font-size: 12px; color: #f0c88e; } }
 
-.isle-toast { position: absolute; z-index: 30; left: 50%; bottom: calc(230px * var(--k)); transform: translateX(-50%); max-width: min(720px, 90vw); padding: 10px 14px 10px 20px; border-radius: 14px;
+.isle-toast { position: absolute; z-index: 30; left: 50%; bottom: calc(230px * var(--k)); transform: translateX(-50%); max-width: min(720px, calc(90vw / var(--game-scale, 1))); padding: 10px 14px 10px 20px; border-radius: 14px;
   display: flex; align-items: center; gap: 12px; color: $cream; font-size: 14px; background: $frame-bg; box-shadow: $frame-sh;
   button { border: 0; background: none; color: $muted; font-size: 20px; line-height: 1; } }
 

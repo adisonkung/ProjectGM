@@ -119,10 +119,11 @@ export class FormationArchiveComponent {
       const rail = this.rail().nativeElement;
       const measure = () => {
         const bounds = field.getBoundingClientRect();
+        const scale = bounds.width / field.offsetWidth || 1;
         // Measure real projected points so the standing portraits and their ground slots share the same geometry.
         this.anchors.set(Array.from(field.querySelectorAll('.slot-anchor'), anchor => {
           const rect = anchor.getBoundingClientRect();
-          return { x: rect.left - bounds.left, y: rect.top - bounds.top };
+          return { x: (rect.left - bounds.left) / scale, y: (rect.top - bounds.top) / scale };
         }));
         // Fit more portraits at wider Desktop ratios without stretching the cards horizontally.
         if (rail.clientHeight > 0) {
@@ -235,7 +236,10 @@ export class FormationArchiveComponent {
       this.draggingHero.set(drag.uid);
       this.notice.set('');
     }
-    this.dragPoint.set(point);
+    // The drag preview uses CSS coordinates. Hit tests below use real pointer coordinates.
+    const el = this.field().nativeElement;
+    const scale = el.getBoundingClientRect().width / el.offsetWidth || 1;
+    this.dragPoint.set({ x: point.x / scale, y: point.y / scale });
     this.destination.set(this.dropAt(point));
   }
 

@@ -6,8 +6,8 @@ $muted: #a9a090;
 $serif: 'Noto Serif Thai', serif;
 
 .codex {
-  position: relative; box-sizing: border-box; width: 100%; min-height: 100dvh;
-  padding: 0 clamp(20px, 3.4vw, 54px) 28px; color: #f6ead6; font-family: 'Noto Sans Thai', sans-serif;
+  position: relative; box-sizing: border-box; width: 100%; min-height: var(--game-h);
+  padding: 0 clamp(20px, calc(3.4vw / var(--game-scale, 1)), 54px) 28px; color: #f6ead6; font-family: 'Noto Sans Thai', sans-serif;
   background: linear-gradient(rgba(14, 13, 12, .78), rgba(14, 13, 12, .9)), url('/ui/eldervane/citadel.webp') center / cover fixed;
 }
 @media (max-width: 1279px) {
@@ -23,7 +23,7 @@ $serif: 'Noto Serif Thai', serif;
 }
 .codex-header { padding: 10px 0 13px; app-collection-header { display: block; max-width: 1536px; margin-inline: auto; } }
 .codex-body {
-  display: grid; grid-template-columns: clamp(232px, 19vw, 280px) minmax(0, 1fr) clamp(380px, 31vw, 470px); gap: 16px;
+  display: grid; grid-template-columns: clamp(232px, calc(19vw / var(--game-scale, 1)), 280px) minmax(0, 1fr) clamp(380px, calc(31vw / var(--game-scale, 1)), 470px); gap: 16px;
   max-width: 1536px; margin: 20px auto 0; align-items: stretch;
 }
 
@@ -101,7 +101,7 @@ $serif: 'Noto Serif Thai', serif;
 }
 .banner.has-art .banner-bg::after { background: linear-gradient(90deg, rgba(5, 16, 14, .32), transparent 66%); }
 .banner.guardian-art .banner-bg { background-position: 74% center; }
-@media (1024px <= width <= 1350px) {
+@media (max-width: 1350px) {
   .banner.echo-art .banner-bg, .banner.guardian-art .banner-bg {
     background-color: #130d19;
     background-position: center bottom;
@@ -211,7 +211,7 @@ $serif: 'Noto Serif Thai', serif;
   background: radial-gradient(circle at 50% 46%, rgba(70, 45, 100, .35), rgba(8, 6, 12, .9) 72%); animation: cx-fade .25s ease-out;
 }
 .sweep-pop {
-  @extend %frame; position: relative; width: min(800px, 100%); padding: 118px clamp(16px, 4vw, 36px) 26px; border-radius: 26px; color: #f6ead6; font-family: 'Noto Sans Thai', sans-serif;
+  @extend %frame; position: relative; width: min(800px, 100%); padding: 118px clamp(16px, calc(4vw / var(--game-scale, 1)), 36px) 26px; border-radius: 26px; color: #f6ead6; font-family: 'Noto Sans Thai', sans-serif;
   background: radial-gradient(120% 60% at 50% 0%, rgba(240, 200, 142, .16), transparent 60%), linear-gradient(180deg, rgba(40, 34, 27, .97), rgba(16, 14, 12, .98));
   box-shadow: inset 0 0 0 1px rgba(240, 200, 142, .75), inset 0 0 0 7px rgba(12, 11, 10, .85), inset 0 0 0 8px rgba(240, 200, 142, .28), 0 30px 90px rgba(0, 0, 0, .7), 0 0 60px rgba(240, 200, 142, .15);
   animation: sweep-in .45s cubic-bezier(.2, 1.3, .4, 1);

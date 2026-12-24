@@ -4,17 +4,14 @@ import { GEAR_SETS, SLOT_NAMES, SLOT_ICONS } from '../../core/data/equipment-pat
 import { equipmentAffixLabel } from '../../core/data/affix-art';
 import { AffixIconComponent } from '../../shared/affix-icon.component';
 import { MaterialInventoryComponent } from '../../shared/material-inventory.component';
-import { StateEmblemComponent } from '../../shared/state-emblem.component';
 import { CitadelFrameComponent } from '../../shared/citadel-frame.component';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HeroPortraitComponent } from '../../shared/hero-portrait.component';
-import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { heroArt } from '../../core/data/hero-art';
 import { CLASS_NAME } from '../../core/data/classes';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
-import { ArmoryLayout } from './armory-layout';
 import { EquipmentArtComponent, equipmentArtFamily } from '../../shared/equipment-art.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AFFIXES, SELL_GOLD, FLAT_STATS, RARITIES, RARITY_NAME, SLOTS, STAT_LABEL } from '../../core/data/equipment';
@@ -52,17 +49,16 @@ const ERR: Record<string, string> = {
   NEED_GOLD: 'ทองไม่พอ', NEED_FRAGMENTS: 'เศษไม่พอ', NO_RECIPE: 'ไม่มีสูตร', BAD_MAIN: 'ค่าหลักไม่ตรงฐาน', NOT_FOUND: 'ไม่พบ',
 };
 
-/** Desktop Celestial Seal and the existing compact armory share the same equipment actions. */
+/** Celestial Seal equipment actions for every screen size. */
 @Component({
   selector: 'app-armory',
-  imports: [ArtifactPanel, DecimalPipe, CollectionHeaderComponent, HeroStarsComponent, AffixIconComponent, MaterialInventoryComponent, StateEmblemComponent, CitadelFrameComponent, HeroPortraitComponent, IconComponent, EquipmentArtComponent, RouterLink],
+  imports: [ArtifactPanel, DecimalPipe, CollectionHeaderComponent, AffixIconComponent, MaterialInventoryComponent, CitadelFrameComponent, HeroPortraitComponent, IconComponent, EquipmentArtComponent, RouterLink],
   templateUrl: './armory.component.html',
   styleUrls: ['./armory.component.scss', './celestial-seal.scss'],
 })
 export class ArmoryComponent {
   private readonly save = inject(SaveService);
   readonly roster = inject(RosterService);
-  readonly desktop = inject(ArmoryLayout).desktop;
   readonly eq = inject(EquipmentService);
   readonly slots = SLOTS;
   readonly rarityName = RARITY_NAME;

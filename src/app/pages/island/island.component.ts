@@ -1,5 +1,6 @@
+import { currentViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
-import { Component, computed, effect, ElementRef, HostListener, inject, NgZone, OnDestroy, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, NgZone, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { BUILDING_BY_ID, ISLAND_BUILDINGS } from '../../core/data/island-layout';
 import { HERO_BY_ID } from '../../core/data/heroes';
@@ -74,17 +75,17 @@ export class IslandComponent implements OnInit, OnDestroy {
   readonly uiScale = signal(this.measureScale());
   private measureScale(): number {
     if (typeof window === 'undefined') return 1;
-    return Math.max(0.5, Math.min(1, window.innerWidth / 1440, window.innerHeight / 900));
+    const { width, height } = currentViewport();
+    return Math.min(1, width / 1440, height / 900);
   }
   @HostListener('window:resize')
   onResize(): void { this.uiScale.set(this.measureScale()); }
   /** browser full screen for the island view (desktop / Android; iPhone Safari has no element full screen) */
-  private readonly stageEl = viewChild<ElementRef<HTMLElement>>('stage');
   readonly canFullscreen = typeof document !== 'undefined' && !!document.fullscreenEnabled;
   readonly isFull = signal(false);
   toggleFullscreen(): void {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-    else void this.stageEl()?.nativeElement.requestFullscreen?.().catch(() => {});
+    else void document.documentElement.requestFullscreen?.().catch(() => {});
   }
   @HostListener('document:fullscreenchange')
   onFullscreenChange(): void {

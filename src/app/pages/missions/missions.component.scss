@@ -12,7 +12,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 button:focus-visible, a:focus-visible { outline: 2px solid var(--k); outline-offset: 3px; }
 ul { list-style: none; margin: 0; padding: 0; }
 
-.missions { position: relative; isolation: isolate; box-sizing: border-box; min-height: 100dvh; padding: 0 clamp(20px, 3.4vw, 54px) 32px; color: $ink; font-family: $sans;
+.missions { position: relative; isolation: isolate; box-sizing: border-box; min-height: var(--game-h); padding: 0 clamp(20px, calc(3.4vw / var(--game-scale, 1)), 54px) 32px; color: $ink; font-family: $sans;
   background: radial-gradient(ellipse 70% 45% at 62% 0%, color-mix(in srgb, var(--k) 18%, transparent), transparent 70%),
     radial-gradient(ellipse 50% 60% at 0% 100%, color-mix(in srgb, var(--kd) 70%, transparent), transparent 70%), linear-gradient(180deg, #171412, #0b0a09);
   transition: background .6s; }

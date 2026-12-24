@@ -12,7 +12,7 @@ ul { list-style: none; }
 .num { font-family: $cap; }
 .cap { font: 600 11px $cap; letter-spacing: .3em; color: $dim; }
 
-.guild { position: relative; isolation: isolate; box-sizing: border-box; min-height: 100dvh; padding: 0 clamp(20px, 3vw, 44px) 36px; color: $ink; font-family: $sans;
+.guild { position: relative; isolation: isolate; box-sizing: border-box; min-height: var(--game-h); padding: 0 clamp(20px, calc(3vw / var(--game-scale, 1)), 44px) 36px; color: $ink; font-family: $sans;
   background: radial-gradient(ellipse 520px 420px at 14% 40%, rgba(214, 150, 60, .2), transparent 70%), radial-gradient(ellipse at 70% 0%, #1d2538 0%, #0d0e14 55%, #060608 100%); }
 .g-header { position: relative; z-index: 3; padding: 10px 0 13px; app-collection-header { display: block; max-width: 1440px; margin-inline: auto; } }
 
@@ -83,7 +83,7 @@ select.field { background: #0b0b0f; }
 
 // ---------------------------------------------------------------- leave confirm
 .veil { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .6); }
-.confirm { position: fixed; z-index: 21; left: 50%; top: 50%; translate: -50% -50%; width: min(440px, 90vw); box-sizing: border-box; padding: 28px; display: grid; gap: 14px; text-align: center;
+.confirm { position: fixed; z-index: 21; left: 50%; top: 50%; translate: -50% -50%; width: min(440px, calc(90vw / var(--game-scale, 1))); box-sizing: border-box; padding: 28px; display: grid; gap: 14px; text-align: center;
   h3 { font-size: 22px; } p { color: $mute; }
   .actions { display: flex; gap: 12px; justify-content: center; button { min-width: 140px; height: 46px; } }
   .danger { border: 1px solid #ff9a9a; border-radius: 4px; background: linear-gradient(180deg, #b8343f, #6e1620); color: #fff3dc; font-weight: 600; } }

@@ -14,7 +14,6 @@ import { SaveService } from '../../core/services/save.service';
 import { EquipmentArtComponent, equipmentArtFamily, equipmentForeground } from '../../shared/equipment-art.component';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
-import { ForgeLayout } from './forge-layout';
 import { IconComponent } from '../../shared/icon.component';
 
 export type ForgeTab = 'craft' | 'enhance' | 'salvage';
@@ -103,8 +102,6 @@ export class ForgeComponent {
   }
 
   // ---------------------------------------------------------------- desktop Anvil
-  private readonly layout = inject(ForgeLayout);
-  readonly desktop = this.layout.desktop;
   readonly kinds = ORDINARY_SLOTS.map(slot => ({ slot, label: SLOT_NAMES[slot] }));
   readonly sparks = SPARKS;
   readonly kindArt = (slot: OrdinarySlot, tier: EquipmentTier) => equipmentForeground(PATCH_BASE[slot], 'COMMON', tier, null);

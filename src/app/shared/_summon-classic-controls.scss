@@ -31,9 +31,9 @@ app-gacha.summon-classic .gate.summon-classic {
 }
 
 // Current phase: Desktop only. Existing narrow-screen page rules remain in their component.
-@media (min-width: 1001px) and (min-height: 501px) {
+
   app-gacha.summon-classic .gate.summon-classic {
-    .summon-footer { width: min(594px, 46.5vw); }
+    .summon-footer { width: min(594px, calc(46.5vw / var(--game-scale, 1))); }
     .banner-tab, .pity-box { border-radius: 0; }
     .banner-tab.soon { border-style: solid; }
     .summon-ui > .pool-tools {
@@ -42,4 +42,3 @@ app-gacha.summon-classic .gate.summon-classic {
       .summon-art-icon { width: 52px; height: 52px; }
     }
   }
-}

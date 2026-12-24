@@ -5,7 +5,6 @@ import { autoPlace } from '../../core/rules/team';
 import { SaveService } from '../../core/services/save.service';
 import { TeamService } from '../../core/services/team.service';
 import { TeamBuilderComponent } from './team-builder.component';
-import { TeamBuilderLayout } from './team-builder-layout';
 
 describe('Desktop team archive', () => {
   let fixture: ComponentFixture<TeamBuilderComponent>;
@@ -16,7 +15,7 @@ describe('Desktop team archive', () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       imports: [TeamBuilderComponent],
-      providers: [provideRouter([]), { provide: TeamBuilderLayout, useValue: { desktop: () => true } }],
+      providers: [provideRouter([])],
     });
     save = TestBed.inject(SaveService);
     const templates = ['bailong', 'yuezheng', 'moye', 'tangxun', 'linxue', 'garrick', 'kael'];

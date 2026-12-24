@@ -11,7 +11,7 @@
   --gold: #f4cf9c;
   position: relative;
   isolation: isolate;
-  min-height: 100dvh;
+  min-height: var(--game-h);
   background: #252321;
   &::before {
     content: '';
@@ -101,7 +101,7 @@
 .field {
   isolation: isolate;
   position: relative;
-  height: clamp(305px, calc(100dvh - 444px), 575px);
+  height: clamp(305px, calc(var(--game-h) - 444px), 575px);
 }
 [data-zone='0'] { --lane: #8ac8bf; }
 [data-zone='1'] { --lane: #e8c784; }
@@ -180,7 +180,7 @@
   --aura-light: color-mix(in srgb, var(--class-color) 66%, #fff4ce);
   z-index: 3;
   position: absolute;
-  width: min(10.6cqw, 12.65dvh, 132px);
+  width: min(10.6cqw, calc(12.65dvh / var(--game-scale, 1)), 132px);
   aspect-ratio: .685;
   transform: translate(-50%, -100%) scale(var(--row-scale));
   transform-origin: 50% 100%;
@@ -409,7 +409,7 @@
 .hero-rail {
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  grid-template-rows: clamp(105px, 15dvh, 148px);
+  grid-template-rows: clamp(105px, calc(15dvh / var(--game-scale, 1)), 148px);
 }
 .roster-card {
   position: relative;
@@ -501,4 +501,8 @@
 
 @media (max-height: 760px) {
   .ground { height: 188%; }
+}
+
+@media (max-height: 639px) {
+  .field { height: clamp(264px, calc(var(--game-h) - 365px), 320px); }
 }

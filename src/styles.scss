@@ -40,9 +40,26 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; color: var(--text); }
-html { background: var(--ground); }
-body { font: 15px/1.65 var(--body); min-height: 100vh; background: linear-gradient(#171e2940, #171e29b3), url('/ui/eldervane/citadel.webp') center / cover fixed; -webkit-font-smoothing: antialiased; }
+html {
+  background: var(--ground);
+  --game-scale: 1;
+  --game-w: calc(100vw / var(--game-scale));
+  --game-h: calc(100dvh / var(--game-scale));
+  zoom: calc(var(--game-scale) * var(--ui-zoom));
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html.rotate-required, html.rotate-required body { overflow: hidden; overscroll-behavior: none; }
+html.rotate-required.ui-zoom { --ui-zoom: 1; }
+html.rotate-required .app { pointer-events: none; }
+html.rotate-required .app * { animation-play-state: paused !important; }
+@media (pointer: coarse) {
+  button, a, input, select { touch-action: manipulation; }
+}
+body { font: 15px/1.65 var(--body); min-height: var(--game-h); background: linear-gradient(#171e2940, #171e29b3), url('/ui/eldervane/citadel.webp') center / cover fixed; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; }
+@media (pointer: coarse) { input, textarea, select { font-size: max(16px, 1em); } }
 button { color: inherit; cursor: pointer; touch-action: manipulation; }
 button, a, select, summary { -webkit-tap-highlight-color: transparent; }
 a { color: var(--gold-hi); } select { color-scheme: dark; }
@@ -53,7 +70,7 @@ button:disabled { cursor: not-allowed; }
 ::selection { background: #b9425d88; color: #fff; }
 input::placeholder, textarea::placeholder { color: #acb4bf; opacity: 1; }
 input, textarea { accent-color: var(--crimson-hi); }
-.gm-title { margin: 0; font: 600 clamp(28px, 3vw, 42px)/1.4 var(--title); letter-spacing: .01em; color: var(--gold-hi); text-shadow: 0 2px 12px #11182166; }
+.gm-title { margin: 0; font: 600 clamp(28px, calc(3vw / var(--game-scale, 1)), 42px)/1.4 var(--title); letter-spacing: .01em; color: var(--gold-hi); text-shadow: 0 2px 12px #11182166; }
 .gm-sub { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .gm-h2 { margin: 6px 0 0; display: flex; align-items: center; gap: 10px; font: 600 18px/1.5 var(--title); color: var(--gold-hi);
   &::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-gold), transparent); }
@@ -118,17 +135,15 @@ html body .app app-account .profile-card app-profile-portrait.island-thumb {
 }
 html body .app:has(.cosmetic-dialog) .bar { z-index:0; }
 
-
 // ---------------------------------------------------------------- UI scale 75 % on desktop (user 2026-11-18)
 // html.ui-zoom is set by AppComponent for menu pages + Home. Full-screen scenes that measure the window
 // (summon cutscene, battle) keep 100 % and only shrink the top bar so the chrome matches everywhere.
 // Pages that fill the screen height divide 100dvh by --ui-zoom (zoom also scales viewport units).
 :root { --ui-zoom: 1; }
-@media (min-width: 901px) and (min-height: 501px) {
-  html.ui-zoom { zoom: .75; --ui-zoom: .75; }
-  html.ui-zoom body { overflow-x: clip; }  // full-bleed pages (hero detail) never scroll sideways
-  html:not(.ui-zoom) .app:not(.bare) .bar { zoom: .75; }
-}
+
+html.ui-zoom { --ui-zoom: .75; }
+body { overflow-x: clip; }
+html:not(.ui-zoom) .app:not(.bare) > .bar { zoom: .75; max-width: calc(var(--game-w) / .75); }
 
 /* Echo profile: shared by combat's DOM fallback and the roster preview. */
 .echo-actor { filter: grayscale(1) brightness(.4) contrast(1.35) sepia(1) hue-rotate(222deg) saturate(4) drop-shadow(1px 0 0 #c0287ab0) drop-shadow(-1px 0 0 #c0287ab0) drop-shadow(0 -1px 0 #7a2ab080); }

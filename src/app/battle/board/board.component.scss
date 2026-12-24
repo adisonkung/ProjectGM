@@ -1,7 +1,7 @@
 :host {
   position: relative;
   display: block;
-  --cell: min(56px, calc((100vw - 32px) / 16));
+  --cell: min(56px, calc((var(--game-w) - 32px) / 16));
 }
 
 // The canvas composites world < dimmer < Ultimate. DOM fallback uses the same order.

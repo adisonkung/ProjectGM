@@ -191,6 +191,21 @@ describe('BattleComponent full screen / loading / ultimate cut-in', () => {
   });
   afterEach(() => component.ngOnDestroy());
 
+  it('freezes a fight in portrait without losing a manual pause', () => {
+    const root = document.documentElement;
+    spyOnProperty(root, 'clientWidth').and.returnValue(768);
+    const height = spyOnProperty(root, 'clientHeight').and.returnValue(1024);
+    window.dispatchEvent(new Event('resize'));
+    expect(component.suspended()).toBeTrue();
+    expect(component.boardFrozen()).toBeTrue();
+    component.paused.set(true);
+    height.and.returnValue(432);
+    window.dispatchEvent(new Event('resize'));
+    expect(component.suspended()).toBeTrue();
+    component.paused.set(false);
+    expect(component.suspended()).toBeFalse();
+  });
+
   it('deduplicates only the featured cast, keeping other warnings and the interrupt cue', () => {
     component.viewport.set({ width: 1600, height: 900 });
     component.mode.set('tower');

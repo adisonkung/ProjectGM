@@ -1,3 +1,4 @@
+import { GameViewport, currentViewport } from '../../core/game-viewport';
 import { Volley } from './regulus-fx';
 import { RegulusScene } from './regulus-scene';
 import { RAIDS, RAID_LIMIT, RAID_WINDUP, raidStage } from '../../core/data/regulus';
@@ -71,7 +72,6 @@ import { hasFlag } from '../../battle/engine/buffs';
 import { isPlayerUnit, PLAYER_TEAM } from '../../battle/engine/stage/party';
 import { RingHudComponent } from '../../battle/ring-hud/ring-hud.component';
 import { expToNext } from '../../core/rules/leveling';
-import { HeroPortraitComponent } from '../../shared/hero-portrait.component';
 import { SlashTraceComponent } from '../../battle/slash-trace/slash-trace.component';
 import { SlashGrade } from '../../core/data/special-skills';
 import { strokeMultipliers } from '../../core/rules/slash-trace';
@@ -87,7 +87,7 @@ import { EquipmentArtComponent } from '../../shared/equipment-art.component';
 import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
-  imports: [RegulusScene, LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, NgTemplateOutlet, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, HeroPortraitComponent, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
+  imports: [RegulusScene, LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, NgTemplateOutlet, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
   templateUrl: './battle.component.html',
   styleUrls: ['./battle.component.scss', './battle-slash.scss', './battle-nightmare.scss'],
 })
@@ -162,7 +162,7 @@ export class BattleComponent implements OnDestroy {
 
   readonly stages = STAGES;
   readonly floor = signal(1);
-  readonly viewport = signal({ width: typeof window === 'undefined' ? 1280 : window.innerWidth, height: typeof window === 'undefined' ? 900 : window.innerHeight });
+  readonly viewport = signal<{ width: number; height: number }>(currentViewport());
   readonly fieldLayout = computed(() => {
     const lab=this.mode()==='lab',bg=this.background(),{width,height}=this.viewport();
     const ground=lab ? 0 : (bg?.groundRows ?? .8),sky=lab ? 0 : (bg?.skyRows ?? 0);
@@ -181,7 +181,7 @@ export class BattleComponent implements OnDestroy {
     // Reveal only pixels already cropped above the map; never expose an empty image band.
     return Math.min(requested, Math.max(0, ((this.background()?.zoom ?? 1) - 1) * 5));
   });
-  @HostListener('window:resize') onViewportResize(): void { this.viewport.set({ width: window.innerWidth, height: window.innerHeight }); }
+  @HostListener('window:resize') onViewportResize(): void { this.viewport.set(currentViewport()); }
   readonly speed = signal(1);
   readonly running = signal(false);
   /** settings popup open → the fight is paused (engine not stepped, board animations frozen) */
@@ -190,7 +190,7 @@ export class BattleComponent implements OnDestroy {
   /** who draws the battle units: DOM (Web Animations) or Pixi (WebGL, one game clock) — `?render=pixi|dom`, remembered */
   readonly renderer = signal<BoardRenderer>(savedRenderer());
   /** the board's game clock stands still (paused / hit-stop) */
-  readonly boardFrozen = (): boolean => !!this.loading() || this.paused() || performance.now() < this.hitStopUntil;
+  readonly boardFrozen = (): boolean => !!this.loading() || this.suspended() || performance.now() < this.hitStopUntil;
   toggleRenderer(): void {
     this.renderer.update(r => (r === 'pixi' ? 'dom' : 'pixi'));
     saveRenderer(this.renderer());
@@ -391,7 +391,7 @@ export class BattleComponent implements OnDestroy {
     if (this.running() || this.loading()) return;
     if (this.result()) this.prepare();
     if (!this.engine.alive(PLAYER_TEAM).length) return;
-    this.lockLandscape(); // needs the tap's user activation — before any await
+    if (matchMedia('(pointer: coarse)').matches) void this.screen.landscape(true);
     const team = this.engine.units.filter(u => isPlayerUnit(u) && u.heroId);
     const id = ++this.loadId;
     this.loading.set({ id, phase: 'loading', done: 0, total: 0 });
@@ -508,7 +508,7 @@ export class BattleComponent implements OnDestroy {
   private readonly frame = (now: number): void => {
     // a hidden tab / long frame: never fast-forward more than a few ticks at once · paused / hit-stop: time stands
     // still (the board holds its in-between position instead of drifting to the next snapshot)
-    const frozen = this.paused() || now < this.hitStopUntil;
+    const frozen = this.suspended() || now < this.hitStopUntil;
     if (!frozen) this.acc += Math.min(now - this.lastFrame, 4 * TICK * 1000);
     this.lastFrame = now;
     const step = TICK * 1000;
@@ -633,47 +633,11 @@ export class BattleComponent implements OnDestroy {
     this.ultimate.set(null);
     if (typeof document !== 'undefined') document.documentElement.classList.remove('battle-full');
     this.endTimers.forEach(clearTimeout);
-    this.portraitMq?.removeEventListener('change', this.onOrientation);
-    this.releaseLandscape();
   }
 
-  // ---------------------------------------------------------------- phones: the fight is played in landscape
-  /** a phone held upright (touch screen, narrow portrait) — the field is unplayably small; the fight pauses behind a "rotate" card */
-  private readonly portraitMq = typeof matchMedia === 'function' ? matchMedia('(orientation: portrait) and (max-width: 700px) and (pointer: coarse)') : null;
-  readonly portraitPhone = signal(!!this.portraitMq?.matches);
-  private rotatePaused = false;
-  private readonly onOrientation = () => {
-    this.portraitPhone.set(!!this.portraitMq?.matches);
-    if (this.portraitPhone()) {
-      if (this.running() && !this.paused()) {
-        this.paused.set(true);
-        this.rotatePaused = true;
-      }
-    } else if (this.rotatePaused) {
-      this.rotatePaused = false;
-      if (!this.menuOpen()) this.paused.set(false);
-    }
-  };
-  private readonly _orientationWatch = this.portraitMq?.addEventListener('change', this.onOrientation);
-
-  /** Android (Chrome): full screen + lock to landscape for the fight. iOS / desktop: not supported → nothing happens */
-  private lockLandscape(): void {
-    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    if (!coarse || typeof document === 'undefined' || Math.min(screen.width, screen.height) > 700) return;
-    const lock = () => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => {});
-    const el = document.documentElement;
-    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(lock, () => {});
-    else lock();
-  }
-  private releaseLandscape(): void {
-    if (typeof document === 'undefined') return;
-    try {
-      (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
-    } catch {
-      /* not locked */
-    }
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-  }
+  // Rotation suspends the simulation independently of the player's pause menu.
+  private readonly screen = inject(GameViewport);
+  readonly suspended = computed(() => this.paused() || this.screen.portrait());
 
   selectFloor(n: number): void {
     this.floor.set(n);
@@ -756,22 +720,17 @@ export class BattleComponent implements OnDestroy {
     if (this.engine.units.some(u => u.sprite === 'enemy-solar-oculus.png')) this.sound.preload(SOLAR_SOUNDS);
     this.running.set(true);
     if (this.mode() !== 'lab' && typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'instant' });
-    this.lockLandscape();
-    if (this.portraitPhone()) {
-      this.paused.set(true);
-      this.rotatePaused = true;
-    }
     this.startLoop();
   }
 
   /** แตะรูปตัวละคร (หรือกดปุ่ม 1–5): ใช้ท่าไม้ตายเมื่อเกจเต็ม */
   useUlt(id: number): void {
-    if (this.running() && !this.paused() && !this.ultimateLocked() && this.engine.requestUlt(id)) this.snapshot();
+    if (this.running() && !this.suspended() && !this.ultimateLocked() && this.engine.requestUlt(id)) this.snapshot();
   }
 
   /** แตะไอคอนสกิลที่พร้อม: ใช้ทันที (สั่งเอง ใช้ได้แม้สกิลตั้งเป็น เก็บไว้ / กดเอง) */
   useSkill(ev: { id: number; slot: 'skill' | 'skill2' }): void {
-    if (this.running() && !this.paused() && !this.ultimateLocked() && this.engine.requestSkill(ev.id, ev.slot)) this.snapshot();
+    if (this.running() && !this.suspended() && !this.ultimateLocked() && this.engine.requestSkill(ev.id, ev.slot)) this.snapshot();
   }
 
   /** แตะชิปโหมด: AUTO → RESERVE (เก็บไว้) → MANUAL (กดเอง) → AUTO */
@@ -812,7 +771,7 @@ export class BattleComponent implements OnDestroy {
   onKey(e: KeyboardEvent): void {
     if (this.tracing()) return;
     if (e.key === 'Escape') return this.menuOpen() ? this.resume() : this.cancelFocus();
-    if (this.paused()) return;
+    if (this.suspended()) return;
     if ((e.key === 'd' || e.key === 'D') && isDevMode()) {
       this.debug.update(v => !v);
       return this.snapshot();
@@ -827,7 +786,7 @@ export class BattleComponent implements OnDestroy {
 
   /** special skill button: pause the fight and open the Blade Trace mini-game */
   useSpecial(): void {
-    if (!this.running() || this.paused() || this.ending() || this.ultimateLocked() || !this.engine.canUseSpecial()) return;
+    if (!this.running() || this.suspended() || this.ending() || this.ultimateLocked() || !this.engine.canUseSpecial()) return;
     this.traceSeed.update(v => v + 1);
     this.tracing.set(true);
     this.paused.set(true);
@@ -900,7 +859,7 @@ export class BattleComponent implements OnDestroy {
   private hitStopUntil = 0;
 
   private tick(): void {
-    if (this.paused()) return;
+    if (this.suspended()) return;
     if (performance.now() < this.hitStopUntil) return;
     for (let i = 0; i < this.speed() && !this.engine.result; i++) {
       const before = this.engine.ultimateActor;

@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { provideRouter, Router } from '@angular/router';
@@ -6,7 +5,6 @@ import { SaveService } from '../../core/services/save.service';
 import { WARP_MS, warpOrigin, warpPalette } from './tower-warp.component';
 import { SoundService } from '../../core/services/sound.service';
 import { TowerComponent } from './tower.component';
-import { TowerLayout } from './tower-layout';
 import { climbHeight, climbRail } from './tower-climb-art';
 import { TOWER_REWARDS } from '../../core/data/economy';
 import { NIGHTMARE_FLOORS } from '../../core/data/tower-nightmare';
@@ -18,7 +16,7 @@ describe('TowerComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TowerComponent],
-      providers: [provideRouter([]), { provide: TowerLayout, useValue: { desktop: signal(false) } }],
+      providers: [provideRouter([])],
     })
     .compileComponents();
 
@@ -32,7 +30,7 @@ describe('TowerComponent', () => {
     save.update(s => ({ ...s, cleared: 0 })); fixture.detectChanges();
     const before = save.state();
     component.focusedFloor.set(10); fixture.detectChanges();
-    const preview = (fixture.nativeElement as HTMLElement).querySelector('.floor-preview')!;
+    const preview = (fixture.nativeElement as HTMLElement).querySelector('.cta-row')!;
     expect(preview.querySelector('a')).toBeNull();
     expect(preview.textContent).toContain('พิชิตชั้น 9');
     expect(save.state()).toBe(before);
@@ -41,10 +39,10 @@ describe('TowerComponent', () => {
   it('defaults to the next floor and retains replay entry for cleared floors', () => {
     TestBed.inject(SaveService).update(s => ({ ...s, cleared: 3 })); fixture.detectChanges();
     expect(component.selected().floor).toBe(4);
-    let enter = (fixture.nativeElement as HTMLElement).querySelector('.floor-preview a')!;
+    let enter = (fixture.nativeElement as HTMLElement).querySelector('.climb-cta')!;
     expect(enter.getAttribute('href')).toBe('/battle?floor=4&mode=tower&go=1');
     component.focusedFloor.set(1); fixture.detectChanges();
-    enter = (fixture.nativeElement as HTMLElement).querySelector('.floor-preview a')!;
+    enter = (fixture.nativeElement as HTMLElement).querySelector('.climb-cta')!;
     expect(enter.getAttribute('href')).toBe('/battle?floor=1&mode=tower&go=1');
     expect(enter.textContent).toContain('สู้อีกครั้ง');
   });
@@ -63,7 +61,7 @@ describe('Tower desktop Milestone Climb', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TowerComponent],
-      providers: [provideRouter([]), { provide: TowerLayout, useValue: { desktop: signal(true) } }],
+      providers: [provideRouter([])],
     }).compileComponents();
     save = TestBed.inject(SaveService);
     save.update(s => ({ ...s, cleared: 3 }));
