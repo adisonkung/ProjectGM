@@ -32,7 +32,7 @@ SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
                        'tangxun-s2-bind-a', 'tangxun-s2-bind-b', 'sylas-ult-lance',
-                       'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo', 'aren-s2-aura'), 2),
+                       'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo', 'aren-s2-aura', 'fei-s2-draw', 'fei-s2-shot'), 2),
       **dict.fromkeys(('raven-ult-axe', 'raven-ult-quake', 'kael-s2-cross', 'linxue-s2-heal', 'sylas-ult-break', 'sylvara-s2-whip',
                        'nyra-ult-crash', 'nyra-ult-fall', 'nyra-ult-gate', 'sylvara-ult-skyfall', 'sylvara-ult-open', 'sylvara-ult-close', 'sylvara-ult-loose', 'mirelle-s2-cage',
                        'draeven-s2-claw', 'draeven-ult-crown', 'nyra-s2-crystals', 'mordrienne-s2-gaze', 'moye-ult-lance', 'moye-ult-pierce',
@@ -44,12 +44,14 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'vaelric-ult-eclipse', 'vaelric-ult-burial'), 1.25)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = {**dict.fromkeys(('sylas-ult-lance', 'lysa-s1-staff', 'fei-ult-plume', 'mirelle-atk-shard', 'sylvara-atk-shaft',
-                         'sylas-s2-muzzle3', 'fei-s1-loose', 'fei-s2-draw', 'tangxun-s1-blast', 'nyra-s1-focus'), .8),
+                         'sylas-s2-muzzle3', 'fei-s1-loose', 'tangxun-s1-blast', 'nyra-s1-focus'), .8),
         # the shots of every S1 and S2 a quarter smaller again (user 2026-12-24)
         **dict.fromkeys(('sylas-s1-moonbolt', 'sylas-s1-eclipse', 'sylas-s2-final3', 'mordrienne-s1-skull', 'mordrienne-s1-gather', 'sylvara-s1-thorn', 'sylvara-s1-nock',
-                         'mirelle-s1-spear', 'mirelle-s1-gather', 'nyra-s1-comet', 'fei-s1-swallow', 'fei-s2-shot',
+                         'mirelle-s1-spear', 'mirelle-s1-gather', 'nyra-s1-comet', 'fei-s1-swallow',
                          'tangxun-s1-drill', 'tangxun-s1-coil', 'tangxun-s2-nail', 'tangxun-s2-cutter'), .6),
-        'bailong-s1-dragon': .64, 'sylas-s2-bolt3': .68}
+        'bailong-s1-dragon': .64, 'sylas-s2-bolt3': .68,
+        # Fei's S2 was still far too big (user 2026-12-24): a bow half again as tall as he is in his own hands, and the rest to match
+        'fei-s2-draw': .45, 'fei-s2-shot': .4, 'fei-s2-pierce': .65}
 # slow ground light needs fewer frames: seconds per frame, over the same length
 STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24,
         # big solids that mostly stand still

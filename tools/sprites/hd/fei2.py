@@ -47,7 +47,7 @@ def bow_state(t):
 
 
 def great_bow(L, x, y, t, gone=0.0):
-    """a recurve bow of jade and gold, taller than two men, that draws with him"""
+    """a recurve bow of jade and gold, half again as tall as he is (bake.SIZE), that draws with him"""
     H, pull, glow = bow_state(t)
     fx = pull * .42
     m = None if gone <= 0 else sstep(gone * 1.2 - .12, gone * 1.2 + .05, sample('fine', L.X / 110, L.Y / 110, 8) * .7 + sample('cloud', L.X / 180, L.Y / 180, 4) * .3)
@@ -134,7 +134,7 @@ def fly(idx, n=8, px=2.0):
         yield L
 
 
-SLIM = .75                                                                    # the corridor is as wide as the shot (bake.SIZE)
+SLIM = .42                                                                    # the corridor is as wide as the shot (bake.SIZE)
 
 
 def wake(ts, px=2.0):

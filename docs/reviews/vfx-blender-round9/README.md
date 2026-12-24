@@ -48,6 +48,17 @@ User 2026-12-24: "ปรับสกิลที่เป็น projectile skill
 - What a shot forms from (moon, skull, nocked arrow, snowflake, fang) shrinks by the same amount, so nothing changes size when it leaves. Muzzle flashes, Nyra's rings and Fei's great bow are 20 % smaller, and the trails of Fei S2 and Tang Xun S1 are as narrow as the shots.
 - Hits, Ultimates and basic attacks keep their size. The sizes are in `SIZE` in `bake.py`; Sylvara's S2 arrow has a `scale` in `sprites.ts`. The changed strips download 3.3 MB instead of 4.7 MB.
 
+### Fei S2, once more
+
+User, the same day: "เฟย skill2 ลดลงอีกมันใหญ่เว่อไป". [Before / after](fei-s2.mp4); `smaller-shots.mp4` still shows the step before.
+
+| Part | Smaller by |
+| --- | --- |
+| Great bow, with its rings (2.5 times as tall as he is before, 1.4 times now); it now lies over the bow in his hands | 44 % |
+| Arrow in flight | 33 % |
+| Trail from the bow to the target (narrower, same length) | 44 % |
+| Burst on the target | 35 % |
+
 ## How it is made
 
 Same pipeline as [round 3](../vfx-blender-round3/README.md): Cycles renders the solids, the hero modules draw the light, `blend.lay()` puts them together.

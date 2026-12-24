@@ -1,4 +1,10 @@
 # Current Development State
+## Fei S2 smaller once more — Claude, 2026-12-24
+
+Same branch, `wip/claude-vfx-blender-round9`. [Before / after](reviews/vfx-blender-round9/fei-s2.mp4). Pending visual review; not merged.
+
+User: "เฟย skill2 ลดลงอีกมันใหญ่เว่อไป". The whole skill, not only the shot: the great bow is 44 % smaller (it was 2.5 times as tall as he is, now 1.4) and lies over the bow in his hands (`dx` 36 → 14 of `fe4-s2-draw`), the arrow 33 %, the trail 44 % narrower (`SLIM` in `fei2.py`), the burst on the target 35 % (`SIZE` in `bake.py`). Damage, timings and FX keys unchanged. Its four strips download 0.94 MB instead of 1.56 MB. Typechecks, 1,467 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM.
+
 ## Smaller shots for every S1 and S2 — Claude, 2026-12-24
 
 Same branch, `wip/claude-vfx-blender-round9`. [Before / after, all 12 skills](reviews/vfx-blender-round9/smaller-shots.mp4). Pending visual review; not merged.
