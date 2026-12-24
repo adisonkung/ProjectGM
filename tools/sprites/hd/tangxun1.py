@@ -141,6 +141,9 @@ def fly(idx, n=9, px=2.0):
         yield L
 
 
+SLIM = .75                                                                    # the corridor is as wide as the drill (bake.SIZE)
+
+
 def wake(ts, px=2.0):
     """hand -> target: the drilled corridor, tearing itself apart"""
     for t in ts:
@@ -148,7 +151,7 @@ def wake(ts, px=2.0):
         u = clamp(t / .5)
         x = L.X / SPAN
         ends = sstep(0, .10, x) * (1 - sstep(.93, 1.0, x))
-        R = 13 + 26 * out3(u) + 5 * np.sin(x * 9 - t * 7)
+        R = SLIM * (13 + 26 * out3(u) + 5 * np.sin(x * 9 - t * 7))
         v = L.Y / R
         for back, g in ((True, .4), (False, 1)):
             phi = np.arcsin(np.clip(v, -1, 1)) / TAU
@@ -160,10 +163,10 @@ def wake(ts, px=2.0):
             if not back:
                 L.cover(d * np.clip(1 - np.abs(v), 0, 1) ** .5, INK * 1.4 + DEEP * .3 * c[..., None], .38 * (1 - u))
             L.add(heat((n ** 1.6 * 1.7 + np.abs(np.clip(v, -1, 1)) ** 8 * .6) * d * g * (1 - u) ** .8 * 1.2, WIND))
-        q = np.abs(L.Y + 2 * np.sin(L.X / 30 - t * 20)) / (5.5 * (1 - u) ** 2 + .3)
+        q = np.abs(L.Y + 2 * np.sin(L.X / 30 - t * 20)) / (5.5 * SLIM * (1 - u) ** 2 + .3)
         L.add(heat(np.exp(-q ** 1.3) * ends * 3.2 * (1 - u) ** 2, WIND))
         rng = random.Random(2)
-        sparks(L, [(a, b * (1 + 1.6 * u), a + 10 * (1 - u) + 2, b * (1 + 1.6 * u), rng.uniform(.25, .7), (1 - u) * rng.uniform(.3, 1)) for a, b in ((rng.uniform(12, SPAN - 12), rng.uniform(-22, 22)) for _ in range(70))], WIND, 2.2)
+        sparks(L, [(a, b * (1 + 1.6 * u), a + 10 * (1 - u) + 2, b * (1 + 1.6 * u), rng.uniform(.25, .7), (1 - u) * rng.uniform(.3, 1)) for a, b in ((rng.uniform(12, SPAN - 12), rng.uniform(-22 * SLIM, 22 * SLIM)) for _ in range(70))], WIND, 2.2)
         yield L
 
 

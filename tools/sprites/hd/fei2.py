@@ -97,8 +97,8 @@ def draw(ts, px=2.0):
                 rr = r * (1 - v) ** 1.3
                 leaf(L, math.cos(a + 2.2 * v) * rr, math.sin(a + 2.2 * v) * rr * .75, s * (1 - .5 * v), ph + v * 7, math.cos(ph + v * 9), 1 + v, math.sin(math.pi * v))
         nock = -8 - bow_state(t)[1]                                           # the arrow rides back with the string
-        lay(L, 'fei-arrow', 0, smooth(clamp(u * 2.5)), dx=nock + 51, scale=.62)
-        flare(L, nock + 96, 0, 44 + 70 * u, .5 + 1.7 * u ** 2.5, AMBER, (0, math.pi / 2))
+        lay(L, 'fei-arrow', 0, smooth(clamp(u * 2.5)), dx=nock + 58, scale=.70)
+        flare(L, nock + 108, 0, 44 + 70 * u, .5 + 1.7 * u ** 2.5, AMBER, (0, math.pi / 2))
         yield L
 
 
@@ -134,6 +134,9 @@ def fly(idx, n=8, px=2.0):
         yield L
 
 
+SLIM = .75                                                                    # the corridor is as wide as the shot (bake.SIZE)
+
+
 def wake(ts, px=2.0):
     """bow -> target: the corridor the shot cut through the air"""
     rng = random.Random(6)
@@ -144,18 +147,18 @@ def wake(ts, px=2.0):
         x = L.X / SPAN
         ends = sstep(0, .10, x) * (1 - sstep(.93, 1.0, x))
         for sgn in (-1, 1):
-            y = sgn * (5 + 30 * out3(u) * (.7 + .3 * np.sin(x * 11 - t * 5)))
-            q = np.abs(L.Y - y) / (1.2 + 5 * (1 - u))
+            y = sgn * SLIM * (5 + 30 * out3(u) * (.7 + .3 * np.sin(x * 11 - t * 5)))
+            q = np.abs(L.Y - y) / (1.2 + 5 * SLIM * (1 - u))
             n = sample('ridge', L.X / 210 - t * 1.5, sgn * .3 + L.Y / 90, 2)
             L.add(heat(np.exp(-q ** 1.3) * (.4 + 1.4 * n) * ends * 1.5 * (1 - u) ** 1.1, WIND))
-        q = np.abs(L.Y) / (2.8 * (1 - u) ** 2 + .3)
+        q = np.abs(L.Y) / (2.8 * SLIM * (1 - u) ** 2 + .3)
         L.add(heat(np.exp(-q ** 1.3) * ends * 3.4 * (1 - u) ** 2, AMBER))
         for i in range(5):
             z = clamp((t - .02 * i) / .42)
             if 0 < z < 1:
-                hoop(L, 40 + 58 * i, 0, 9 + 42 * out3(z), 7 * (1 - z) + 1.5, 1.5 * (1 - z) ** 1.5, t, WIND, i + 1, .30, dark=INK)
+                hoop(L, 40 + 58 * i, 0, SLIM * (9 + 42 * out3(z)), 7 * SLIM * (1 - z) + 1.5, 1.5 * (1 - z) ** 1.5, t, WIND, i + 1, .30, dark=INK)
         for a, b, s, ph, w_, tw, vy in drift:
-            leaf(L, a + 14 * t, b * (1 + 2 * u) + vy * t + 40 * t * t, s, ph + w_ * t, math.cos(tw * t + ph), 1.2, sstep(0, .12, t) * (1 - prog(t, .3, .5)))
+            leaf(L, a + 14 * t, SLIM * b * (1 + 2 * u) + vy * t + 40 * t * t, SLIM * s, ph + w_ * t, math.cos(tw * t + ph), 1.2, sstep(0, .12, t) * (1 - prog(t, .3, .5)))
         yield L
 
 

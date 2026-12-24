@@ -1,4 +1,10 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Smaller shots for every S1 and S2 — Claude, 2026-12-24
+
+Same branch, `wip/claude-vfx-blender-round9`. [Before / after, all 12 skills](docs/reviews/vfx-blender-round9/smaller-shots.mp4). Pending visual review; not merged.
+
+User: "ปรับสกิลที่เป็น projectile skill1 และ skill2 ของทุกตัวละครให้เล็กลงหน่อย". Every S1 / S2 that flies is a quarter smaller than before (`SIZE` in `tools/sprites/hd/bake.py`, .8 → .6): Sylas S1 and the last bolt of S2, Mordrienne S1, Sylvara S1, Mirelle S1, Nyra S1, Fei S1 / S2, Tang Xun S1 / S2. The two shots that were small already lose 15 % (Sylas S2 bolts 1–2, Sylvara S2). Bai Long's S1 dragon is 20 % smaller and still reaches the same cells at the same times (`REACH` 320, rendered again). What a shot leaves from shrinks with it (moon, skull, nocked arrow, snowflake, fang; muzzle flashes, Nyra's rings and Fei's great bow by 20 %), and so do the trails of Fei S2 and Tang Xun S1 (`SLIM`). Hits, Ultimates and basic attacks keep their size. No combat values, timings or FX keys changed. The changed strips download 3.3 MB instead of 4.7 MB. Typechecks, 1,467 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM.
+
 ## Last five Ultimates and three basic attacks with Blender models, round 9 — Claude, 2026-12-23
 
 Branch `wip/claude-vfx-blender-round9`, on top of the unmerged `wip/claude-vfx-blender-round8` (it contains the code drafts of `wip/claude-vfx-drafts-round9`). [Before / after clips, captures and rebuild steps](docs/reviews/vfx-blender-round9/README.md). Pending visual review; not merged.
