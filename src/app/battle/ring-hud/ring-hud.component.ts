@@ -4,6 +4,7 @@ import { heroArt, HeroArt } from '../../core/data/hero-art';
 import { UnitView } from '../board/board.component';
 import { UnitSpriteComponent } from '../unit-sprite/unit-sprite.component';
 import { BossPlateComponent, RingBoss } from './boss-plate.component';
+import { smallArt } from '../../core/data/small-art';
 
 export type { RingBoss } from './boss-plate.component';
 export type SkillMode = 'skill' | 'skill2' | 'ult';
@@ -24,6 +25,7 @@ export type SkillMode = 'skill' | 'skill2' | 'ult';
   host: { '[class.nightmare]': 'nightmare()' },
 })
 export class RingHudComponent {
+  readonly small = smallArt;
   readonly units = input<UnitView[]>([]);
   /** "FLOOR 7" / "NIGHTMARE · FLOOR 3" / "DUNGEON" */
   readonly floorTag = input('');

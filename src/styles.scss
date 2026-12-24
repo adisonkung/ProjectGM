@@ -53,11 +53,12 @@ html {
 html.rotate-required, html.rotate-required body { overflow: hidden; overscroll-behavior: none; }
 html.rotate-required.ui-zoom { --ui-zoom: 1; }
 html.rotate-required .app { pointer-events: none; }
-html.rotate-required .app * { animation-play-state: paused !important; }
+html.rotate-required .app *, html.page-loading .app *,
+html.page-loading .app *::before, html.page-loading .app *::after { animation-play-state: paused !important; }
 @media (pointer: coarse) {
   button, a, input, select { touch-action: manipulation; }
 }
-body { font: 15px/1.65 var(--body); min-height: var(--game-h); background: linear-gradient(#171e2940, #171e29b3), url('/ui/eldervane/citadel.webp') center / cover fixed; -webkit-font-smoothing: antialiased; }
+body { font: 15px/1.65 var(--body); min-height: var(--game-h); background: #0f0b09; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; }
 @media (pointer: coarse) { input, textarea, select { font-size: max(16px, 1em); } }
 button { color: inherit; cursor: pointer; touch-action: manipulation; }

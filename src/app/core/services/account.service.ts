@@ -2,6 +2,7 @@ import { HERO_ART } from '../data/hero-art';
 import { computed, inject, Injectable } from '@angular/core';
 import { decodeSaveText, DecodeResult, encodeSaveCode, islandNameError, needsIslandName, setIslandName } from '../rules/account';
 import { SaveService } from './save.service';
+import { smallArt } from '../data/small-art';
 
 /** island name + save transfer (rules in core/rules/account.ts) */
 @Injectable({ providedIn: 'root' })
@@ -16,7 +17,7 @@ export class AccountService {
   ];
   readonly portrait = computed(() => {
     const id = this.save.state().profile?.portrait;
-    return id && HERO_ART[id] ? HERO_ART[id].portrait : 'ui/eldervane/citadel.webp';
+    return smallArt(id && HERO_ART[id] ? HERO_ART[id].portrait : 'ui/eldervane/citadel.webp');
   });
   readonly frame = computed(() => {
     const id = this.save.state().profile?.frame;

@@ -13,6 +13,7 @@ import { AccountService } from '../../core/services/account.service';
 import { IconComponent } from '../../shared/icon.component';
 import { SaveImportComponent } from '../../shared/save-import.component';
 import { SoundName, SoundService } from '../../core/services/sound.service';
+import { smallArt } from '../../core/data/small-art';
 
 /** island name + move the save to another device (transfer code / file) — step 1 before cloud login */
 @Component({
@@ -38,7 +39,7 @@ export class AccountComponent {
 
   readonly decorating = signal(false);
   readonly cosmeticTab = signal<'portrait' | 'frame'>('portrait');
-  readonly portraits = [{ id: 'default', name: 'Default · เกาะลอยฟ้า', src: 'ui/eldervane/citadel.webp' }, ...HEROES.filter(h => HERO_ART[h.id]).map(h => ({ id: h.id, name: h.name, src: HERO_ART[h.id].portrait }))];
+  readonly portraits = [{ id: 'default', name: 'Default · เกาะลอยฟ้า', src: smallArt('ui/eldervane/citadel.webp') }, ...HEROES.filter(h => HERO_ART[h.id]).map(h => ({ id: h.id, name: h.name, src: smallArt(HERO_ART[h.id].portrait) }))];
   readonly editing = signal(false);
   readonly draft = signal('');
   readonly draftLength = computed(() => nameLength(normalizeIslandName(this.draft())));

@@ -8,9 +8,19 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;600;700;800&family=Trirong:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap">
+  <link id="web-fonts" rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;600;700;800&family=Trirong:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap">
+  <style>
+    /* first picture while the game's code arrives: the same screen as src/app/loading/page-curtain */
+    html, body { background: #0f0b09; }
+    .boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: radial-gradient(ellipse 70% 60% at 50% 46%, #1e140e, #0f0b09 70%); color: #fff1cf; font: 600 21px/1.5 'Noto Serif Thai', Trirong, 'IBM Plex Sans Thai', system-ui, sans-serif; }
+    .boot div { position: relative; display: grid; place-items: center; width: 92px; height: 92px; }
+    .boot div i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 200deg, #6e4a1e, #fff8e6, #b98a45, #f3dca4, #6e4a1e); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); animation: boot 3.6s linear infinite; }
+    .boot div b { width: 34px; height: 34px; background: #fff1cf; clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
+    @keyframes boot { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .boot div i { animation: none; } }
+  </style>
 </head>
 <body>
-  <app-root></app-root>
+  <app-root><div class="boot" role="status"><div aria-hidden="true"><i></i><b></b></div>Eldervane</div></app-root>
 </body>
 </html>

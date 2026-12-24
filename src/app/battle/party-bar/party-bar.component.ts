@@ -3,6 +3,7 @@ import { Component, input, output } from '@angular/core';
 import { heroArt, HeroArt } from '../../core/data/hero-art';
 import { UnitView } from '../board/board.component';
 import { UnitSpriteComponent } from '../unit-sprite/unit-sprite.component';
+import { smallArt } from '../../core/data/small-art';
 
 /**
  * แถบตัวละครใต้สนาม เรียงซ้าย→ขวาตามทีม: กรอบรูป + เลือด + เกจมานา (ท่าไม้ตาย)
@@ -21,7 +22,7 @@ import { UnitSpriteComponent } from '../unit-sprite/unit-sprite.component';
           <button type="button" class="frame" [style.--rc]="'var(--r' + (u.star ?? 1) + ')'" [disabled]="!ready || actionsLocked()" (click)="ult.emit(u.id)"
                   [attr.aria-label]="u.name + (ready ? ' ท่าไม้ตายพร้อม กดเพื่อใช้' : ' เกจ ' + pct(u.manaPct) + '%')">
             @if (art) {
-              <img class="pic" [src]="art.portrait" alt="" draggable="false" />
+              <img class="pic" [src]="small(art.portrait)" alt="" draggable="false" />
             } @else {
               <span class="face" [class.token]="!u.sprite"><app-unit-sprite [cls]="u.cls" [sprite]="u.sprite" [star]="u.star" /></span>
             }
@@ -186,6 +187,7 @@ import { UnitSpriteComponent } from '../unit-sprite/unit-sprite.component';
   `,
 })
 export class PartyBarComponent {
+  readonly small = smallArt;
   readonly actionsLocked = input(false);
   readonly units = input<UnitView[]>([]);
   /** battle-screen dock layout (horizontal cards) */

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { EQUIPMENT_DEFS } from '../core/data/equipment';
 import { EquipmentAuraComponent, EquipmentArtFamily } from './equipment-aura.component';
 import { EquipmentTier, Rarity } from '../core/models/equipment';
+import { smallArt } from '../core/data/small-art';
 
 /** Stable cosmetic accessory variants follow an instance across all equipment screens. */
 export function equipmentArtFamily(definitionId: string, instanceId: number | null): EquipmentArtFamily {
@@ -97,6 +98,8 @@ export class EquipmentArtComponent {
   readonly label = computed(() => this.definition()?.name ?? 'อุปกรณ์');
   readonly animated = computed(() => this.context() === 'forge' || this.context() === 'inspect');
   readonly family = computed(() => this.appearance() ?? equipmentArtFamily(this.definitionId(), this.instanceId()));
-  readonly foreground = computed(() =>
-    equipmentForeground(this.definitionId(), this.rarity(), this.tier(), this.instanceId(), this.animated(), this.appearance()));
+  readonly foreground = computed(() => {
+    const src = equipmentForeground(this.definitionId(), this.rarity(), this.tier(), this.instanceId(), this.animated(), this.appearance());
+    return src && !this.animated() ? smallArt(src) : src; // the big picture is for the forge altar and the close look
+  });
 }

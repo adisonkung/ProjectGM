@@ -5,7 +5,6 @@ import {
   ElementRef, HostListener, inject, signal, viewChild,
 } from '@angular/core';
 import { CLASS_NAME } from '../../core/data/classes';
-import { heroArt } from '../../core/data/hero-art';
 import { HeroClass } from '../../core/models/hero';
 import { LANES, SIDE_DEPTH, TEAM_SIZE } from '../../core/rules/team';
 import { RosterService } from '../../core/services/roster.service';
@@ -16,6 +15,7 @@ import { UnitSpriteComponent } from '../../battle/unit-sprite/unit-sprite.compon
 import { HERO_CLASS_COLORS } from '../heroes/collection-class-colors';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { CollectionIconComponent } from '../heroes/collection-icon.component';
+import { face } from '../../core/data/small-art';
 
 const ZONES = ['แนวหลัง', 'แนวกลาง', 'แนวหน้า'];
 const CELLS = Array.from({ length: LANES * SIDE_DEPTH }, (_, index) => {
@@ -75,7 +75,7 @@ export class FormationArchiveComponent {
     const hero = this.roster.template(owned);
     return {
       uid: owned.uid, name: hero.name, shortName: hero.name.split(' ')[0], cls: hero.cls, sprite: hero.sprite,
-      portrait: heroArt(hero.id)?.portrait, level: owned.level, star: this.roster.star(owned),
+      portrait: face(hero.id), level: owned.level, star: this.roster.star(owned),
     };
   }));
   readonly heroByUid = computed(() => new Map(this.heroes().map(hero => [hero.uid, hero])));

@@ -2,6 +2,7 @@ import { UI_SYMBOL_ART } from '../core/data/ui-symbol-art';
 import { UiSymbolComponent } from './ui-symbol.component';
 import { GENERATED_ICONS } from '../core/data/generated-art';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { iconArt } from '../core/data/small-art';
 
 const GLYPHS: Record<string, string> = {
   home: 'M2 15 16 3 30 15 27 18 16 8 5 18ZM7 17 16 10 25 17V29H19V20H13V29H7Z',
@@ -39,7 +40,10 @@ const GLYPHS: Record<string, string> = {
 export class CitadelIconComponent {
   readonly name = input.required<string>();
   readonly symbol = computed(() => UI_SYMBOL_ART[this.name()]);
-  readonly art = computed(() => GENERATED_ICONS[this.name()]);
   readonly size = input(28);
+  readonly art = computed(() => {
+    const src = GENERATED_ICONS[this.name()];
+    return src && this.size() <= 64 ? iconArt(src) : src;
+  });
   readonly path = computed(() => GLYPHS[this.name()] ?? GLYPHS['summon']);
 }

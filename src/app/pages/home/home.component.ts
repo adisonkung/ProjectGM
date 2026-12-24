@@ -27,6 +27,7 @@ import { HomeMenuComponent } from './home-menu.component';
 import { HomeMotionDirective } from './home-motion.directive';
 import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 import { HomeToolbarComponent } from './home-toolbar.component';
+import { smallArt } from '../../core/data/small-art';
 
 /** layout is authored on a 1600 × 900 board and scaled to the window (landscape only) */
 const BOARD_W = 1600, BOARD_H = 900, MIN_SCALE = 0.55, MAX_SCALE = 1.2;
@@ -111,6 +112,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     return HEROES.filter(t => owned.has(t.id) && HERO_ART[t.id]?.banner)
       .map(t => ({ id: t.id, name: t.name, banner: HERO_ART[t.id].banner!, video: !!HERO_ART[t.id].bannerVideo }));
   });
+  readonly small = smallArt;
   readonly bannerOpen = signal(false);
   openBanners(): void { this.menuOpen.set(false); this.bannerOpen.set(true); }
   readonly bagOpen = signal(false);

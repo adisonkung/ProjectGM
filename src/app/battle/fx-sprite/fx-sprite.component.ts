@@ -92,6 +92,7 @@ export class FxSpriteComponent {
 
   constructor() {
     afterNextRender(() => {
+      if ((this.host.nativeElement as HTMLElement).closest('.px')) return; // the Pixi layer plays it
       const d = this.def();
       const g = this.grid();
       const from = d.from ?? 0;

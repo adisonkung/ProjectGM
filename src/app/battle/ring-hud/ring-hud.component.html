@@ -45,7 +45,7 @@
       <button type="button" class="rh-portrait" [style.--g]="u.alive ? u.manaPct : 0" [disabled]="!u.alive" (click)="tapUlt($event, u)" (contextmenu)="cycleMode($event, u, 'ult')"
         [attr.aria-label]="u.name + (rd ? ' ท่าไม้ตายพร้อม กดเพื่อใช้' : ' เกจ ' + (u.manaPct | number: '1.0-0') + '%') + ' · โหมดท่าไม้ตาย ' + modeName(modeOf(u, 'ult'))">
         <span class="gauge"></span>
-        @if (art) { <img class="rh-pic" [src]="art.portrait" alt="" draggable="false" /> } @else { <span class="rh-pic face"><app-unit-sprite [cls]="u.cls" [sprite]="u.sprite" [star]="u.star" /></span> }
+        @if (art) { <img class="rh-pic" [src]="small(art.portrait)" alt="" draggable="false" /> } @else { <span class="rh-pic face"><app-unit-sprite [cls]="u.cls" [sprite]="u.sprite" [star]="u.star" /></span> }
         <span class="stud" aria-hidden="true"></span>
         <span class="no" aria-hidden="true"><b>{{ i + 1 }}</b></span>
         @if (modeTag(modeOf(u, 'ult')); as t) { <span class="mtag ult-tag" aria-hidden="true">{{ t }}</span> }

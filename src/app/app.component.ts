@@ -5,7 +5,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AccountService } from './core/services/account.service';
-import { PreloadService } from './core/services/preload.service';
+import { PageLoader } from './loading/page-loader.service';
+import { PageCurtainComponent } from './loading/page-curtain.component';
 import { MissionService } from './core/services/mission.service';
 import { SaveService } from './core/services/save.service';
 import { SoundService } from './core/services/sound.service';
@@ -46,7 +47,7 @@ export const LOBBY_NAV: NavItem[] = [
 
 @Component({
   selector: 'app-root',
-  imports: [LandscapeGuardComponent, RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
+  imports: [LandscapeGuardComponent, PageCurtainComponent, RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
@@ -60,6 +61,9 @@ export class AppComponent {
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => (e as NavigationEnd).urlAfterRedirects)),
     { initialValue: '' },
   );
+  readonly loader = inject(PageLoader);
+  /** which header a page has is known with its first address: nothing to load for the wrong one before that */
+  readonly placed = computed(() => this.url() !== '');
   /** the first-launch naming screen shows no game chrome */
   readonly bare = computed(() => this.url().startsWith('/welcome'));
   readonly active = computed(() => {
@@ -105,14 +109,15 @@ export class AppComponent {
     inject(DestroyRef).onDestroy(() => {
       const root = document.documentElement;
       root.style.removeProperty('--game-scale');
-      root.classList.remove('rotate-required', 'lock-screen', 'ui-zoom');
+      root.classList.remove('rotate-required', 'page-loading', 'lock-screen', 'ui-zoom');
     });
-    // start decoding the island art right away (the home screen is the island)
-    inject(PreloadService).warmCity();
     // daily mission "เข้าสู่เกม" (once per local day; the missions page records it again after midnight)
     inject(MissionService).login();
     // taps on buttons + dialogs opening/closing, app-wide (settings: /account)
     inject(SoundService).install();
+    this.loader.start();
+    // entrances wait behind the loading screen and play when it opens (styles.scss)
+    effect(() => document.documentElement.classList.toggle('page-loading', this.loader.covered()));
     effect(() => document.documentElement.classList.toggle('lock-screen', this.immersive() && !this.teamArchivePage() && !this.sealChrome() && !this.heroDetailPage()));
     // UI scale (user 2026-11-18): menu pages render at 75 % on desktop (styles.scss `html.ui-zoom`).
     // Summon cutscene, battle and the K7 home size themselves from the window.

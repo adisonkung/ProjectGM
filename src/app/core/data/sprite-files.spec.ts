@@ -11,7 +11,7 @@ describe('sprite files (optimised atlas)', () => {
     // legacy tower sheets exist only through the test fixture (not shipped, not optimised)
     const files = new Set([...Object.keys(SHEETS).filter(f => !LEGACY_SHEETS.has(f)), ...Object.values(FX).map(d => d.file)]);
     for (const f of files) expect(SPRITE_ATLAS[f]).withContext(f).toBeDefined();
-    expect(spriteUrl('hero-kael.png')).toMatch(/^sprites\/opt\/hero-kael\.(webp|png)$/);
+    expect(spriteUrl('hero-kael.png')).toMatch(/^sprites\/opt\/hero-kael\.(webp|png)\?v=[0-9a-f]{8}$/);
     expect(spriteUrl('not-optimised.png')).toBe('sprites/not-optimised.png');
   });
 

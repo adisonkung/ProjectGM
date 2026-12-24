@@ -32,6 +32,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { CitadelFrameComponent } from '../../shared/citadel-frame.component';
 import { CitadelIconComponent } from '../../shared/citadel-icon.component';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
+import { smallArt } from '../../core/data/small-art';
 
 const UPGRADE_ERROR: Record<SkillUpgradeError, string> = {
   MAX_RANK: 'ระดับสูงสุดแล้ว', RANK_CAP: 'ติดเพดานระดับ — ต้อง Breakthrough', NEED_LEVEL: 'เลเวลไม่ถึง',
@@ -213,7 +214,8 @@ export class HeroDetailComponent {
     const n = Math.min(7, list.length);
     return Array.from({ length: n }, (_, k) => list[(i + k) % list.length]).map(h => {
       const t = this.roster.template(h);
-      return { uid: h.uid, name: t?.name ?? '', portrait: heroArt(t?.id)?.portrait };
+      const face = heroArt(t?.id)?.portrait;
+      return { uid: h.uid, name: t?.name ?? '', portrait: face && smallArt(face) };
     });
   });
 

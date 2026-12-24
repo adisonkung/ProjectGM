@@ -161,7 +161,7 @@
         @for (spot of sealFilters; track spot.id) {
           <button type="button" [attr.aria-pressed]="sealFilter() === spot.id"
             [attr.title]="spot.label" (click)="chooseSeal(spot.id)">
-            <img [src]="spot.sketch" alt="" />{{ spot.label }}
+            <img [src]="sketchArt(spot.sketch)" alt="" />{{ spot.label }}
           </button>
         }
       </div>

@@ -6,6 +6,7 @@ import { heroArt } from '../../core/data/hero-art';
 import { RAID_BONUSES, RAID_LIMIT, RAID_MILESTONES, RAIDS, REGULUS_SKILLS, Raid, raidStage } from '../../core/data/regulus';
 import { TeamService } from '../../core/services/team.service';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
+import { smallArt } from '../../core/data/small-art';
 
 // Keep the selected difficulty during a visit to formation, battle or inventory, without touching the save.
 @Injectable({ providedIn: 'root' })
@@ -38,7 +39,7 @@ export class RegulusLobby {
     uid: h.heroUid,
     name: h.name,
     level: h.level,
-    portrait: '/' + (heroArt(h.heroId!)?.portrait ?? 'portraits/' + h.heroId + '.webp'),
+    portrait: smallArt('/' + (heroArt(h.heroId!)?.portrait ?? 'portraits/' + h.heroId + '.webp')),
   })));
 
   open(kind: 'guide' | 'drops', dialog: HTMLDialogElement) {

@@ -4,7 +4,8 @@ import { BattleLoadToken } from './battle-entry-assets';
 export interface PreloadJob {
   sprites: string[];
   images: string[];
-  pixi: boolean;
+  /** Puts a sprite sheet straight on the graphics card (Pixi). Null / absent = decode it for the DOM renderer. */
+  card?: () => Promise<((url: string) => Promise<boolean>) | null>;
   onProgress?: (loaded: number, total: number) => void;
   timeoutMs?: number;
   token?: BattleLoadToken;
@@ -16,12 +17,6 @@ export interface PreloadResult {
   pixiAvailable: boolean;
 }
 const CONCURRENCY = 6;
-
-// Pixi's WorkerManager takes the newest queued image first. Oversubscribing its
-// pool can leave early sprites waiting behind a whole stage until they time out.
-export function battlePreloadConcurrency(pixi: boolean, cores: number): number {
-  return pixi ? Math.min(CONCURRENCY, Math.max(1, cores || 4)) : CONCURRENCY;
-}
 
 function bounded<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   return new Promise(resolve => {
@@ -45,26 +40,21 @@ export async function preloadBattle(job: PreloadJob): Promise<PreloadResult> {
   const result: PreloadResult = { loaded: 0, total: files.length, failed: [], pixiAvailable: false };
   const report = () => { if (!job.token?.cancelled) job.onProgress?.(result.loaded, result.total); };
   report();
-  type AssetsLike = { load(url: string): Promise<unknown> };
-  let assets: AssetsLike | null = null;
-  if (job.pixi && !job.token?.cancelled) {
-    // A missing WebGL/chunk still permits the existing DOM fallback, after decoding the same sheets.
-    const modules = await bounded(Promise.all([import('pixi.js'), import('./pixi-units')]), timeout);
-    if (modules) { assets = modules[0].Assets; result.pixiAvailable = true; }
-  }
+  // A missing WebGL/chunk still permits the existing DOM fallback, after decoding the same sheets.
+  const card = job.card && !job.token?.cancelled ? await bounded(job.card(), timeout) : null;
+  result.pixiAvailable = !!card;
   const sprites = new Set(job.sprites);
   let next = 0;
   const worker = async () => {
     while (next < files.length && !job.token?.cancelled) {
       const url = files[next++];
-      const loaded = await bounded(assets && sprites.has(url) ? assets.load(url).then(Boolean) : decodeImage(url), timeout);
+      const loaded = await bounded(card && sprites.has(url) ? card(url) : decodeImage(url), timeout);
       if (job.token?.cancelled) return;
       if (loaded) result.loaded++; else result.failed.push(url);
       report();
     }
   };
-  const limit = battlePreloadConcurrency(!!assets && sprites.size > 0, globalThis.navigator?.hardwareConcurrency);
-  await Promise.all(Array.from({ length: Math.min(limit, files.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, files.length) }, worker));
   return result;
 }
 

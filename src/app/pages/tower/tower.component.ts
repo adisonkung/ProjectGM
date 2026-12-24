@@ -1,4 +1,5 @@
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { PageLoader } from '../../loading/page-loader.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
 import { FormationMiniComponent } from '../../shared/formation-mini.component';
@@ -22,6 +23,7 @@ import { CLIMB_ART, climbHeight, climbRail } from './tower-climb-art';
 import { SoundService } from '../../core/services/sound.service';
 import { TowerWarp, TowerWarpComponent, WARP_MS, featherTower, warpOrigin, warpPalette } from './tower-warp.component';
 import { TowerMonsterComponent } from './tower-monster.component';
+import { smallArt } from '../../core/data/small-art';
 
 const RANK_ORDER: Record<MonsterRank, number> = { COMMON: 1, SPECIAL: 2, ELITE: 3, BOSS: 4, FINAL_BOSS: 5 };
 const RANK_LABEL: Record<MonsterRank, string> = { COMMON: 'ทั่วไป', SPECIAL: 'พิเศษ', ELITE: 'อีลีท', BOSS: 'บอส', FINAL_BOSS: 'บอส' };
@@ -58,7 +60,7 @@ export class TowerComponent {
       band: nm ? { ...FLOOR_BANDS[s.floor], levels: [NIGHTMARE_LEVEL, NIGHTMARE_LEVEL] as const } : FLOOR_BANDS[s.floor],
       reward: nm ? { clear: { gold: NIGHTMARE_FLOORS[s.floor].repeatGold }, firstClear: { gold: NIGHTMARE_FLOORS[s.floor].firstGold } } as typeof TOWER_REWARDS[number] : TOWER_REWARDS[s.floor],
       mode: s.mode, timeLimit: s.timeLimit,
-      thumbnail: '/' + (BACKGROUNDS[s.background ?? 'forest-1'] ?? BACKGROUNDS['forest-1']).file,
+      thumbnail: smallArt('/' + (BACKGROUNDS[s.background ?? 'forest-1'] ?? BACKGROUNDS['forest-1']).file),
     }));
   });
   readonly focusedFloor = signal<number | null>(null);
@@ -268,6 +270,8 @@ export class TowerComponent {
   }
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('climbScroll');
+  private readonly loader = inject(PageLoader);
+  private gone = false;
   constructor() {
     const want = inject(ActivatedRoute).snapshot.queryParamMap.get('difficulty');
     if (isTowerMode(want) && (want === 'normal' || this.nightmareOpen())) this.towerMode.set(want);
@@ -277,9 +281,12 @@ export class TowerComponent {
       if (this.reduceMotion) { this.scrollToFloor(this.selected().floor, 'instant'); return; }
       const box = this.scroller()?.nativeElement;
       if (box) box.scrollTop = box.scrollHeight;
-      this.timers.push(setTimeout(() => this.ascend(this.selected().floor), 380));
+      void this.loader.opened().then(() => {
+        if (!this.gone) this.timers.push(setTimeout(() => this.ascend(this.selected().floor), 380));
+      });
     });
     this.destroyRef.onDestroy(() => {
+      this.gone = true;
       this.timers.forEach(clearTimeout);
       cancelAnimationFrame(this.raf);
       this.prepared?.bitmap.close();

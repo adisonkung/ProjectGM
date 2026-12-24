@@ -401,15 +401,20 @@ export class BattleComponent implements OnDestroy {
       [...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())],
       team.map(u => u.mods?.artifact?.kind),
     );
-    const sprites = files.map(spriteUrl);
-    // the stage art, and every team member's key art (the ultimate cut-in shows it)
+    const sprites = files.map(spriteUrl), fileOf = new Map(files.map(f => [spriteUrl(f), f]));
+    const card = this.renderer() === 'pixi' ? async () => {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); // the board mounts under the loading screen
+      const load = await this.battleBoard()?.cardLoader();
+      return load ? (url: string) => load(fileOf.get(url)!) : null;
+    } : undefined;
+    // the stage art, and every team member's cut-in (its key art when the hero has none)
     const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/dais.webp','regulus/eclipse.webp','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
-      ...team.flatMap(u => { const a = heroArt(u.heroId!); return [a?.banner, a?.portrait, ULTIMATE_CUTINS[u.heroId!]?.file, ...(ULTIMATE_CUTINS[u.heroId!]?.layers ?? [])]; })]
+      ...team.flatMap(u => { const a = heroArt(u.heroId!), cutin = ULTIMATE_CUTINS[u.heroId!]; return [cutin ? undefined : a?.banner, a?.portrait, cutin?.file, ...(cutin?.layers ?? [])]; })]
       .filter((f): f is string => !!f).map(f => '/' + f).concat(Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
     void (async () => {
       try {
-        const result = await this.preload.load({ sprites, images, pixi: this.renderer() === 'pixi', token,
+        const result = await this.preload.load({ sprites, images, card, token,
           onProgress: (done, total) => { if (current()) this.loading.update(l => l && { ...l, done, total }); } });
         if (!current()) return;
         if (result.failed.length || result.loaded !== result.total) throw new Error('Required battle images are not ready');
@@ -426,7 +431,7 @@ export class BattleComponent implements OnDestroy {
         if (!current()) return;
         if (renderer === 'dom' && this.renderer() === 'pixi') {
           this.renderer.set('dom');
-          const fallback = await this.preload.load({ sprites, images: [], pixi: false, token });
+          const fallback = await this.preload.load({ sprites, images: [], token });
           if (!current()) return;
           if (fallback.failed.length || fallback.loaded !== fallback.total) throw new Error('DOM sheets are not ready');
         }

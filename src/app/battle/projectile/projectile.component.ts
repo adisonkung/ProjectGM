@@ -45,6 +45,7 @@ export class ProjectileComponent {
 
   constructor() {
     afterNextRender(() => {
+      if (this.host.nativeElement.classList.contains('px')) return; // the Pixi layer flies it
       const d = this.def();
       const a = this.from(), b = this.to();
       const t = (p: { x: number; y: number }) => `translate(${p.x * 100}%, ${p.y * 100}%)`;

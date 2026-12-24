@@ -318,6 +318,8 @@ export class BoardComponent {
    * (phase 3) and so are the projectiles (phase 4); bars / cast bars / numbers stay DOM either way.
    */
   readonly renderer = input<'dom' | 'pixi'>('dom');
+  /** A loading screen lies over the board: with Pixi on the way, the DOM copies need not load their sheets first. */
+  readonly covered = input(false);
   /** Extra decorative sky, in visual cell heights. Does not change rows or unit coordinates. */
   readonly sceneryExtraRows = input(0);
   /** Display-only room below the last lane for ground VFX. */
@@ -492,6 +494,7 @@ export class BoardComponent {
   private destroyed = false;
   private pixiHost?: HTMLElement;
   private resizeObs?: ResizeObserver;
+  private boardWidth = 0;
   private pxOn = new Set<number>();
   private fxPxOn = new Set<number>();
   private boltPxOn = new Set<number>();
@@ -521,6 +524,21 @@ export class BoardComponent {
     });
   }
 
+  /**
+   * Pixi draws this file from its first frame on, so the DOM copy is born hidden (`.px`). It used to show for one
+   * frame, which made the browser decode the whole strip a second time.
+   */
+  onCard(file: string | undefined, crisp = false): boolean {
+    return this.covered() && this.renderer() === 'pixi' || this.pixiLive() && !!this.pixi?.ready(file, crisp);
+  }
+  /** a bar's filling, 0–100 % of its width */
+  fill(percent: number): string {
+    return `${Math.min(100, Math.max(0, percent)) / 100} 1`;
+  }
+  fxFile(name: string): string | undefined {
+    return FX[name]?.file;
+  }
+
   private boardEl(): HTMLElement | null {
     return this.host.nativeElement.querySelector<HTMLElement>('.board');
   }
@@ -543,7 +561,7 @@ export class BoardComponent {
     (board.querySelector<HTMLElement>(':scope > .cam') ?? board).appendChild(host);
     this.pixiHost = host;
     // chunk load failure (offline / stale deploy) = stay DOM, like a device without WebGL
-    this.pixiInit = import('../render/pixi-units').then(m => m.PixiUnitLayer.create(host, host.clientWidth, host.clientHeight)).catch(() => null).then(layer => {
+    this.pixiInit = import('../render/pixi-units').then(m => m.PixiUnitLayer.create(host, host.clientWidth, host.clientHeight, () => this.restartPixi(generation))).catch(() => null).then(layer => {
       if (generation === this.pixiGeneration) this.pixiPending = false;
       if (!layer || this.destroyed || generation !== this.pixiGeneration || this.renderer() !== 'pixi') {
         layer?.destroy();
@@ -553,10 +571,32 @@ export class BoardComponent {
       this.pixi = layer;
       this.pixiLive.set(true);
       // the host, not the board: a wider window can grow the side margins while the board keeps its size
-      this.resizeObs = new ResizeObserver(() => this.pixi?.resize(host.clientWidth, host.clientHeight));
+      this.boardWidth = board.clientWidth;
+      this.resizeObs = new ResizeObserver(() => {
+        this.boardWidth = board.clientWidth;
+        this.pixi?.resize(host.clientWidth, host.clientHeight);
+      });
       this.resizeObs.observe(host);
+      this.resizeObs.observe(board);
       return layer;
     });
+  }
+
+  /** The browser took the canvas away (a phone page in the background): the DOM draws until a new one is ready. */
+  private restartPixi(generation: number): void {
+    if (this.destroyed || generation !== this.pixiGeneration) return;
+    this.stopPixi();
+    if (this.renderer() === 'pixi') this.startPixi();
+  }
+
+  /** Battle loading: puts one sheet on the graphics card. Null = no WebGL here, the DOM renderer decodes them. */
+  async cardLoader(): Promise<((file: string) => Promise<boolean>) | null> {
+    if (this.renderer() !== 'pixi') return null;
+    this.startPixi();
+    const layer = await this.pixiInit;
+    if (!layer || this.destroyed) return null;
+    layer.fit((this.boardEl()?.clientWidth ?? 0) / this.cols);
+    return file => layer.loadForBattle(file);
   }
 
   private stopPixi(): void {
@@ -586,6 +626,7 @@ export class BoardComponent {
       const layer = await this.pixiInit;
       if (token.cancelled || this.destroyed) return 'dom';
       if (layer) {
+        layer.fit((this.boardEl()?.clientWidth ?? 0) / this.cols);
         try { await layer.prepareBattle(files, token); }
         catch { this.stopPixi(); } // context/upload failure: decode the sheets for DOM before entry can finish
       }
@@ -605,10 +646,12 @@ export class BoardComponent {
   private drawPixi(els: HTMLElement[]): void {
     const board = this.boardEl();
     if (!this.pixi || !board) return;
-    const cell = board.clientWidth / this.cols;
+    // measured by an observer: asking the page here would settle its layout in the middle of every frame
+    const cell = (this.boardWidth || board.clientWidth) / this.cols;
     const byId = new Map(this.units().map(u => [u.id, u]));
     const anims = this.anims();
     const list: PixiUnit[] = [];
+    const now = performance.now();
     const elOf = new Map<number, HTMLElement>();
     for (const el of els) {
       const id = Number(el.dataset['uid']);
@@ -625,7 +668,7 @@ export class BoardComponent {
         y: ((s.draw[1] + (o?.cur[1] ?? 0)) / 100) * cell,
         flip: !!u.flip,
         z: this.unitZ(u),
-        alpha: Number(getComputedStyle(el).opacity) || 0,
+        alpha: this.opacityOf(u, el, now),
         req: { anim: a.anim, castTime: a.castTime, castClip: a.castClip, force: a.force },
         key: a.key,
         moving: u.moving === undefined ? undefined : !!u.moving && u.alive,
@@ -635,7 +678,6 @@ export class BoardComponent {
       });
     }
     // skill FX: the cell they were placed on, or (attached auras) their unit's drawn cell this frame
-    const now = performance.now();
     const fx: PixiFx[] = this.visibleFx().map(f => {
       const anchor = this.fxAnchors.at(f.id);
       const anchored = anchor && (anchor.follow != null || anchor.axis || anchor.freezes);
@@ -685,6 +727,19 @@ export class BoardComponent {
         else this.pxOn.delete(id);
       }
     }
+  }
+
+  /**
+   * Reading a style makes the browser settle the whole page first. Only these states fade a unit (board.component.scss),
+   * for at most 0.8 s after they change.
+   */
+  private readonly opacities = new Map<number, { state: string; until: number; value: number }>();
+  private opacityOf(u: UnitView, el: HTMLElement, now: number): number {
+    const state = `${u.alive}|${!!u.reviving}|${!!u.blink && u.blinkFade !== false}|${!!u.untargetable}`;
+    let o = this.opacities.get(u.id);
+    if (!o || o.state !== state) this.opacities.set(u.id, o = { state, until: now + 1200, value: 1 });
+    if (now <= o.until) o.value = Number(getComputedStyle(el).opacity) || 0;
+    return o.value;
   }
 
   /** the DOM copy of what Pixi drew this frame gets `.px` (hidden) — once per id */
@@ -742,7 +797,7 @@ export class BoardComponent {
       }
       s.cur = t;
     }
-    for (const id of [...this.st.keys()]) if (!live.has(id)) (this.st.delete(id), this.off.delete(id), this.drawn.delete(id));
+    for (const id of [...this.st.keys()]) if (!live.has(id)) (this.st.delete(id), this.off.delete(id), this.drawn.delete(id), this.opacities.delete(id));
   }
 
   private readonly frame = (): void => {
@@ -796,10 +851,11 @@ export class BoardComponent {
     for (const sprite of this.fxSprites()) {
       const track = sprite.track();
       if (!track && !sprite.def().syncFrames) continue;
+      const hidden = this.fxPxOn.has(sprite.instanceId());
       const anchor = this.fxAnchors.at(sprite.instanceId());
       if (anchor) {
         const elapsed = (this.effectTime(sprite.instanceId()) - anchor.born) * 1000;
-        sprite.drawTrack(elapsed, anchor.outward);
+        if (!hidden) sprite.drawTrack(elapsed, anchor.outward);
         if (track && elapsed >= sprite.delayMs() + track.durationMs && this.fxAnchors.complete(sprite.instanceId())) {
           (completed ??= []).push(sprite.instanceId());
         }
@@ -812,6 +868,7 @@ export class BoardComponent {
     // attached FX (auras / guards / fields) ride on their unit: same drawn transform as the unit this frame
     const riders = this.host.nativeElement.querySelectorAll<HTMLElement>('.fx-wrap[data-fx]');
     for (const el of Array.from(riders)) {
+      if (el.classList.contains('px')) continue;
       const anchor = this.fxAnchors.at(Number(el.dataset['fx']));
       const tf = anchor && (anchor.freezes || anchor.axis) ? `translate(${anchor.x.toFixed(2)}%, ${anchor.y.toFixed(2)}%)`
         : anchor?.follow != null ? this.drawn.get(anchor.follow) : undefined;

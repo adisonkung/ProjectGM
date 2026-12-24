@@ -45,6 +45,8 @@ export class UnitSpriteComponent {
   readonly speed = input(1);
   /** Exclusive ultimate: retain the current request until the world resumes. */
   readonly frozen = input(false);
+  /** Drawn elsewhere (the Pixi layer): the hidden sheet keeps still. Turning false again resumes the current clip. */
+  readonly asleep = input(false);
   /** หันซ้าย (แผ่น sprite วาดหันขวา) */
   readonly flip = input(false);
   /** ท่า `cast`: เวลาร่าย (วินาทีเกม) — เฟรม CAST_START→SKILL_ACTIVATE ยืดให้พอดี */
@@ -86,6 +88,14 @@ export class UnitSpriteComponent {
 
   constructor() {
     effect(() => {
+      if (this.asleep()) {
+        this.current?.cancel(); this.fade?.cancel(); this.lift?.cancel(); this.motion?.cancel();
+        this.current = this.fade = this.lift = this.motion = undefined;
+        this.lastRequest = undefined;
+        this.currentName = 'idle';
+        this.bobbing = false;
+        return;
+      }
       if (this.frozen()) return;
       const name = this.anim();
       const key = this.animKey();
@@ -100,13 +110,13 @@ export class UnitSpriteComponent {
     });
     // the walk cycle follows the ground speed (smoothly, no restart)
     effect(() => {
-      if (this.frozen()) return;
+      if (this.frozen() || this.asleep()) return;
       this.pace();
       untracked(() => this.syncWalkRate());
     });
     // start / stop the walk loop with the movement (only when the parent drives `moving`)
     effect(() => {
-      if (this.frozen()) return;
+      if (this.frozen() || this.asleep()) return;
       const m = this.moving();
       const el = this.sheet()?.nativeElement;
       const def = this.def();

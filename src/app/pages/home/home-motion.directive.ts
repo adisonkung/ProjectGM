@@ -1,4 +1,5 @@
 import { Directive, ElementRef, HostListener, inject, input, OnDestroy, OnInit, signal } from '@angular/core';
+import { PageLoader } from '../../loading/page-loader.service';
 
 /** Decorative motion follows hover, keyboard focus, and touch without handling clicks. */
 @Directive({
@@ -15,6 +16,7 @@ export class HomeMotionDirective implements OnInit, OnDestroy {
   readonly active = signal(false);
   readonly short = signal(false);
 
+  private readonly loader = inject(PageLoader);
   private readonly element = inject(ElementRef<HTMLElement>).nativeElement;
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly touchOnly = matchMedia('(hover: none) and (pointer: coarse)');
@@ -28,7 +30,9 @@ export class HomeMotionDirective implements OnInit, OnDestroy {
   ngOnInit(): void {
     const delay = this.introDelay();
     if (delay !== undefined && this.touchOnly.matches && !this.reduced.matches) {
-      this.intro = setTimeout(() => this.playBriefly(false), delay);
+      void this.loader.opened().then(() => {
+        if (!this.destroyed) this.intro = setTimeout(() => this.playBriefly(false), delay);
+      });
     }
     this.reduced.addEventListener('change', this.preferenceChanged);
   }

@@ -1,12 +1,14 @@
 """Export immutable starter cut-ins and crop their generated two-layer VFX sheets.
 
---check verifies all hashes and decoded RGBA pixels without writing runtime assets.
+--check verifies all hashes and compares the runtime pictures with their sources, without writing runtime assets.
 """
 from pathlib import Path
 import argparse
 import hashlib
 import json
 from PIL import Image
+
+import light_webp
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / 'assets/ui/cutins/locked-five/manifest.json'
@@ -23,8 +25,8 @@ def export(row, check):
     assert image.size == (row['w'], row['h']), source
     if not check:
         output.parent.mkdir(parents=True, exist_ok=True)
-        image.save(output, 'WEBP', lossless=True, exact=True, method=6)
-    assert Image.open(output).convert('RGBA').tobytes() == image.tobytes(), output
+        light_webp.save(image, output)
+    light_webp.verify(image, output)
     if check:
         assert digest(output) == row['runtime_sha256'], output
     else:
@@ -52,7 +54,7 @@ def main():
             export(layer, args.check)
     if not args.check:
         manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
-    print(f'Verified {len(data)} cut-ins and {sum(len(row["layers"]) for row in data)} alpha textures: immutable sources, lossless RGBA exports.')
+    print(f'Verified {len(data)} cut-ins and {sum(len(row["layers"]) for row in data)} alpha textures: immutable sources, runtime pictures match.')
 
 
 if __name__ == '__main__':

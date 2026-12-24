@@ -21,6 +21,7 @@ import { combatModifiers } from '../../core/rules/progression';
 import { EquipmentService } from '../../core/services/equipment.service';
 import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
+import { face, smallArt } from '../../core/data/small-art';
 
 type SealSlot = 'weapon' | 'helmet' | 'armor' | 'necklace' | 'ring' | 'artifact';
 type OwnerFilter = 'all' | 'available' | 'others';
@@ -78,7 +79,7 @@ export class ArmoryComponent {
   readonly sort = signal<'recent' | 'rarity' | 'upgrade'>('recent');
   readonly className = CLASS_NAME;
   readonly heroBanner = computed(() => heroArt(this.hero()?.templateId ?? '')?.banner);
-  readonly heroPortrait = computed(() => heroArt(this.hero()?.templateId ?? '')?.portrait);
+  readonly heroPortrait = computed(() => face(this.hero()?.templateId));
   readonly hero = computed(() => this.save.state().heroes.find(h => h.uid === this.heroUid()) ?? null);
   readonly cls = computed(() => { const h = this.hero(); return h ? this.roster.template(h).cls : null; });
   readonly stats = computed(() => { const h = this.hero(); return h ? this.roster.stats(h) : null; });
@@ -133,7 +134,8 @@ export class ArmoryComponent {
   readonly itemOwner = (item: EquipmentInstance) =>
     this.roster.heroes().find(hero => hero.uid === item.equippedHeroId);
   readonly affixDefinition = (id: string) => AFFIXES[id];
-  readonly artMask = (path: string) => 'url("' + path + '")';
+  readonly sketchArt = (path: string) => (path.includes('/home-k7/') ? path : smallArt(path));
+  readonly artMask = (path: string) => 'url("' + this.sketchArt(path) + '")';
   readonly itemMain = (item: EquipmentInstance) => this.formatStat(item.main.stat, mainValue(item));
   readonly advanceCost = computed(() => {
     const item = this.selected();
