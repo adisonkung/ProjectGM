@@ -1,4 +1,20 @@
 # Current Development State
+## Projectile VFX integration · Codex · 2026-12-24
+
+Last confirmed shared master before this merge was `c8594f542b5bf79da7b3382090ec3631363c5caf`. The release integrates the smaller S1 and S2 shots and Fei's second bow pass from `wip/claude-vfx-blender-round9`. The earlier projectile release fixes and Bai Long's four synchronized Ultimate phases remain in place.
+
+## Fei S2 smaller once more — Claude, 2026-12-24
+
+Same branch, `wip/claude-vfx-blender-round9`. [Before / after](reviews/vfx-blender-round9/fei-s2.mp4).
+
+User: "เฟย skill2 ลดลงอีกมันใหญ่เว่อไป". The whole skill, not only the shot: the great bow is 44 % smaller (it was 2.5 times as tall as he is, now 1.4) and lies over the bow in his hands (`dx` 36 → 14 of `fe4-s2-draw`), the arrow 33 %, the trail 44 % narrower (`SLIM` in `fei2.py`), the burst on the target 35 % (`SIZE` in `bake.py`). Damage, timings and FX keys unchanged. Its four strips download 0.94 MB instead of 1.56 MB. Typechecks, 1,467 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM.
+
+## Smaller shots for every S1 and S2 — Claude, 2026-12-24
+
+Same branch, `wip/claude-vfx-blender-round9`. [Before / after, all 12 skills](reviews/vfx-blender-round9/smaller-shots.mp4).
+
+User: "ปรับสกิลที่เป็น projectile skill1 และ skill2 ของทุกตัวละครให้เล็กลงหน่อย". Every S1 / S2 that flies is a quarter smaller than before (`SIZE` in `tools/sprites/hd/bake.py`, .8 → .6): Sylas S1 and the last bolt of S2, Mordrienne S1, Sylvara S1, Mirelle S1, Nyra S1, Fei S1 / S2, Tang Xun S1 / S2. The two shots that were small already lose 15 % (Sylas S2 bolts 1–2, Sylvara S2). Bai Long's S1 dragon is 20 % smaller and still reaches the same cells at the same times (`REACH` 320, rendered again). What a shot leaves from shrinks with it (moon, skull, nocked arrow, snowflake, fang; muzzle flashes, Nyra's rings and Fei's great bow by 20 %), and so do the trails of Fei S2 and Tang Xun S1 (`SLIM`). Hits, Ultimates and basic attacks keep their size. No combat values, timings or FX keys changed. The changed strips download 3.3 MB instead of 4.7 MB. Typechecks, 1,467 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM.
+
 ## Release integration · Codex · 2026-12-24
 
 The last confirmed shared master before integration was `3812871077ceb462b58e75b4ac9dcccd561585ea`. The requested release joins the summon archive, inventory positioning, battle anchors and Regulus changes with the round 9 art, side margins, volley and Sylas release fixes. The individual branch notes below describe their original state.

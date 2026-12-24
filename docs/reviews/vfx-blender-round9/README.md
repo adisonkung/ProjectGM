@@ -35,6 +35,30 @@ User: "ไป๋หลง s1 ลดขนาดมังกรหน่อยห
 
 Damage, cooldowns, targets, cast times and the times of every hit are unchanged. The old effects stay defined but unbound. The sprite lab now shows the `hitFx` of a projectile, as the battle page does. No other changes outside the art and its bindings.
 
+## Smaller shots
+
+User 2026-12-24: "ปรับสกิลที่เป็น projectile skill1 และ skill2 ของทุกตัวละครให้เล็กลงหน่อย". [Before / after, all 12 skills](smaller-shots.mp4).
+
+| Shot | Smaller by |
+| --- | --- |
+| Sylas S1 and the last bolt of S2, Mordrienne S1, Sylvara S1, Mirelle S1, Nyra S1, Fei S1 and S2, Tang Xun S1 and S2 | 25 % |
+| Bai Long S1 (the dragon; same reach, same times) | 20 % |
+| Sylas S2 bolts 1 and 2, Sylvara S2 (small already) | 15 % |
+
+- What a shot forms from (moon, skull, nocked arrow, snowflake, fang) shrinks by the same amount, so nothing changes size when it leaves. Muzzle flashes, Nyra's rings and Fei's great bow are 20 % smaller, and the trails of Fei S2 and Tang Xun S1 are as narrow as the shots.
+- Hits, Ultimates and basic attacks keep their size. The sizes are in `SIZE` in `bake.py`; Sylvara's S2 arrow has a `scale` in `sprites.ts`. The changed strips download 3.3 MB instead of 4.7 MB.
+
+### Fei S2, once more
+
+User, the same day: "เฟย skill2 ลดลงอีกมันใหญ่เว่อไป". [Before / after](fei-s2.mp4); `smaller-shots.mp4` still shows the step before.
+
+| Part | Smaller by |
+| --- | --- |
+| Great bow, with its rings (2.5 times as tall as he is before, 1.4 times now); it now lies over the bow in his hands | 44 % |
+| Arrow in flight | 33 % |
+| Trail from the bow to the target (narrower, same length) | 44 % |
+| Burst on the target | 35 % |
+
 ## How it is made
 
 Same pipeline as [round 3](../vfx-blender-round3/README.md): Cycles renders the solids, the hero modules draw the light, `blend.lay()` puts them together.
