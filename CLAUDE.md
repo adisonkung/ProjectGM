@@ -1,4 +1,19 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Lighter game + loading screen between pages — Claude, 2026-12-24
+
+Branch `wip/claude-smooth-loading` from `origin/master` at `7dbd6469e82769f6c5919636e49e97807628faa8`. [Numbers, clip and checks](docs/reviews/smooth-loading/README.md). Pending review; not merged.
+
+User: "Optimize เกมให้ลื่นๆ เบาๆ ที และเพิ่ม loading เวลาเปลีย่นเมนูหรือกดเปลี่ยนหน้าที ให้โหลดให้เสร็จก่อนค่อยเปิดหน้า".
+
+- **Loading screen** (`src/app/loading/`): `pageCurtain` (child guard in `app.routes.ts`) covers the old page, then the router loads the new page behind it. `PageLoader` reads from the rendered page what it still needs (`page-assets.ts`: visible images, video posters, CSS backgrounds and masks), waits until everything is decoded and the fonts are in, then opens. A page adds other work with `hold()` (island art, summon room) and starts code-driven entrances after `opened()` (tower climb, island events, home motion); CSS animations are paused by `html.page-loading`. Limits: 12 s per file, 25 s per page. A page whose code does not arrive shows a retry button. Same page with other parameters: no cover. `data.ownLoader` (a fight with `go=1`) only gets a dark cut to its own loading screen. `index.html` shows the same screen before any code runs. A new route needs nothing but its place under the guard.
+- **Do not use the router's preloading** (`withPreloading`): it marks a route as loaded, and a navigation whose guards run at that moment opens an empty page. `PageLoader.warm()` calls the `loadComponent` functions itself 4 s after the first page opened (`data.rare` = skip).
+- **Fights**: `PixiUnitLayer` fetches a sheet, copies only the visible rectangle of every frame into packed pages on the card (`sprite-pack.ts`, `core/data/sprite-trim.ts` from the optimizer), and lets the decoded image go. Strips much sharper than the screen shrink first. Pixi `Assets` no longer holds battle sheets. A lost WebGL context builds the layer again. The hidden DOM copies of units, FX and projectiles are `display: none` without running animations; bars use `scale`; the board reads computed styles only around a fade.
+- **Menus**: `smallArt()` / `face()` / `iconArt()` / `monsterStill()` (`core/data/small-art.ts`) point small slots at `public/small/**`. After adding or changing an icon, portrait, banner, stage scene or item picture run `python3 tools/ui/small_art.py`; `small-art.spec.ts` fails when one is missing. Monster stills come from `npm run sprites:optimize`. The shared body picture (never visible) is gone, island art loads only on the island, cut-ins and tower scenes are lossy q90+ (`tools/ui/light_webp.py`).
+- **Addresses and cache**: `spriteUrl()` carries `?v=<content>`; `public/_headers` lets browsers keep code and sprites for a week and other art for ten minutes.
+- No combat values, timings, saves or approved pictures changed. `enemy-solar-oculus` stays 13.6 MB: lossy saves only a fifth. The 860 MB of PNG masters in `public/sprites` are still deployed although the game never asks for them; not touched here.
+
+Both typechecks, 1,513 Karma tests and the production build (930.6 kB initial) pass; real fights checked in Pixi and DOM.
+
 ## Shared landscape UI · Codex · 2026-12-24
 
 Confirmed sync base `dd4b1130800251f0d954f4ef6347777d24e699a0`. The user explicitly requested the mobile pass. Phones, tablets and desktop now share the web components, including formation, gear, forge, tower, dungeons and the Regulus lobby. The old narrow templates and their layout services have been removed.
