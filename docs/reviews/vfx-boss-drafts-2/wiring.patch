@@ -1,0 +1,362 @@
+diff --git a/src/app/battle/engine/battle-engine.ts b/src/app/battle/engine/battle-engine.ts
+index 4d12e82b..ba611792 100644
+--- a/src/app/battle/engine/battle-engine.ts
++++ b/src/app/battle/engine/battle-engine.ts
+@@ -2053,7 +2053,7 @@ export class BattleEngine {
+     }
+     if (!placements.length) return;
+     this.events.push({ type: 'monsterGround', src: u.id, skill, cells: placements.map(p => p.cell),
+-      fx: arrival.fx, durationMs: arrival.delay * 1000, retainOnActivate: true });
++      fx: arrival.fx, durationMs: (arrival.play ?? arrival.delay) * 1000, retainOnActivate: true });
+     const wave = this.flow.waveIndex;
+     this.pending.push({ at: this.time + arrival.delay, fn: () => {
+       for (const { cell } of placements) this.grid.release(cell);
+diff --git a/src/app/core/data/daily-dungeon-patch.ts b/src/app/core/data/daily-dungeon-patch.ts
+index 9d858ec7..9cfb04a3 100644
+--- a/src/app/core/data/daily-dungeon-patch.ts
++++ b/src/app/core/data/daily-dungeon-patch.ts
+@@ -71,13 +71,13 @@ export function dailyPatchSkills(old: Record<string, MonsterSkillDefinition>): R
+       mockFx: { color: '#7fe8ff', area: 'FRONT_BACK_RECT_2X3' },
+       effects: [{ type: 'DAMAGE', mul: 1.5, area: 'FRONT_BACK_RECT_2X3', center: 'SELF', damageType: 'PHYSICAL' }] },
+     trial_pulse: { ...FARM_SKILLS['quake_stomp'], id: 'trial_pulse', name: 'Trial Pulse', label: 'TRIAL PULSE', clip: 'stomp',
+-      conditions: [], target: { type: 'SELF' }, fx: { id: 'trial-pulse-charge', activationFrame: 8, frameMs: 125 },
++      conditions: [], target: { type: 'SELF' }, fx: undefined,
+       effects: [{ type: 'PROJECTILE', projectileId: 'trial_ground_wave', mul: 1.2, straight: true, bothDirections: true }] },
+     furnace_breath: { id: 'furnace_breath', name: 'Furnace Breath', label: 'FURNACE BREATH', type: 'ATTACK', clip: 'breath',
+       castTime: v.breathCast, cooldown: v.breathCooldown, interruptible: true, range: 3, firstCastDelay: 4,
+       target: { type: 'CURRENT_TARGET' }, conditions: [{ type: 'ENEMY_WITHIN', range: 3 }],
+       effects: [{ type: 'DAMAGE', mul: v.breathMultiplier, area: 'FRONT_RECT_2X3', center: 'SELF', damageType: 'MAGIC' }],
+-      stagedFx: { charge: 'furnace-charge', main: 'furnace-main', hitLead: .3, mainDuration: .8, residual: 'furnace-residual', residualDuration: v.residualSeconds, residualAtRandomHero: true },
++      stagedFx: { charge: 'af11-draw-front', main: 'af11-blast-front', hitLead: .3, mainDuration: .8, residual: 'af11-slag-front', residualDuration: v.residualSeconds, residualAtRandomHero: true },
+       recovery: .6, interruptRecovery: .5 },
+     forge_core_detonation: { id: 'forge_core_detonation', name: 'Forge Core Detonation', label: 'FORGE CORE DETONATION', type: 'ATTACK', clip: 'core',
+       castTime: v.coreCast, cooldown: v.coreCooldown, interruptible: true, firstCastDelay: 8,
+diff --git a/src/app/core/data/monsters-dungeon.ts b/src/app/core/data/monsters-dungeon.ts
+index a30a2372..e473236d 100644
+--- a/src/app/core/data/monsters-dungeon.ts
++++ b/src/app/core/data/monsters-dungeon.ts
+@@ -53,7 +53,7 @@ const shot = (id: string, projectileId: string, damageType: 'PHYSICAL' | 'MAGIC'
+ export const DUNGEON_PROJECTILES = {
+   training_spark: { id: 'training_spark', speed: 11, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: .2, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'rune-orb' },
+   relic_bolt: { id: 'relic_bolt', speed: 11, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: .2, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'relic-bolt' },
+-  trial_ground_wave: { id: 'trial_ground_wave', speed: DAILY_PATCH_TBD.waveSpeed, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: DAILY_PATCH_TBD.waveRadius, maxLifetime: DAILY_PATCH_TBD.waveLifetime, hits: 'PIERCING' as const, fx: 'trial-pulse-wave' },
++  trial_ground_wave: { id: 'trial_ground_wave', speed: DAILY_PATCH_TBD.waveSpeed, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: DAILY_PATCH_TBD.waveRadius, maxLifetime: DAILY_PATCH_TBD.waveLifetime, hits: 'PIERCING' as const, fx: 'ts11-breaker-front' },
+   solar_bolt: {id:'solar_bolt',speed:9,damageMultiplier:1,damageType:'MAGIC' as const,collisionRadius:.25,maxLifetime:3,hits:'TARGET' as const,fx:'so-bolt'},
+   dummy_bolt: { id: 'dummy_bolt', speed: 11, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: 0.2, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'dummy-bolt' },
+   star_bolt: { id: 'star_bolt', speed: 9, damageMultiplier: 1, damageType: 'MAGIC' as const, collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'star-bolt' },
+diff --git a/src/app/core/data/monsters-forest-arc.ts b/src/app/core/data/monsters-forest-arc.ts
+index 11cfec48..49af33f4 100644
+--- a/src/app/core/data/monsters-forest-arc.ts
++++ b/src/app/core/data/monsters-forest-arc.ts
+@@ -41,7 +41,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   /** readable 2 s pack-command cast; completed = wolves ATK +25 % / attack speed +20 % (spec proposed) */
+   alpha_howl: {
+     id: 'alpha_howl', name: 'เสียงหอนจ่าฝูง', label: 'ALPHA HOWL', type: 'BUFF',
+-    clip: 'howl', fx: { id: 'fa-howl', activationFrame: 1, frameMs: 70 },
++    clip: 'howl',
+     castTime: 2, cooldown: 12, interruptedCooldown: 12, interruptible: true, interruptPriority: 'HIGH',
+     firstCastDelay: 2.25,
+     target: { type: 'ALLIES_WITH_TAG', tag: 'wolf', includeSelf: true },
+@@ -57,7 +57,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   /** telegraphed strong claw (interrupt eligibility TBD → not interruptible, the Howl stays the lesson) */
+   charge_claw: {
+     id: 'charge_claw', name: 'ตะปบพุ่ง', label: 'CHARGE-CLAW', type: 'ATTACK',
+-    clip: 'claw', hitFx: 'fa-claw',
++    clip: 'claw', hitFx: 'aw11-claw',
+     castTime: 0.8, cooldown: 9, interruptible: false, range: 2, firstCastDelay: 5,
+     target: { type: 'CURRENT_TARGET' },
+     effects: [{ type: 'DAMAGE', mul: 1.8, area: 'SINGLE', center: 'TARGET' }],
+@@ -193,10 +193,10 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   /** summon pool (spec candidates): Forest Wolf + Mushroom Creature, at most 2 alive */
+   call_of_the_forest: {
+     id: 'call_of_the_forest', name: 'เสียงเรียกแห่งพงไพร', label: 'CALL OF THE FOREST', type: 'SUMMON',
+-    clip: 'call', fx: { id: 'fa-call-charge', activationFrame: 33, frameMs: 94 },
++    clip: 'call',
+     castTime: 3, cooldown: 12, interruptible: true, interruptPriority: 'CRITICAL', firstCastDelay: 5,
+     target: { type: 'SELF' },
+-    effects: [{ type: 'SUMMON', monsters: [{ id: 'forest_wolf', count: 1 }, { id: 'mushroom_creature', count: 1 }], maxActive: 2, arrival: { fx: 'fa-call-summon', delay: 0.64, settle: 0.55 } }],
++    effects: [{ type: 'SUMMON', monsters: [{ id: 'forest_wolf', count: 1 }, { id: 'mushroom_creature', count: 1 }], maxActive: 2, arrival: { fx: 'et11-bud-front', delay: 0.64, play: 1.5, settle: 0.55 } }],
+     mockFx: { color: '#5ec8e0', area: 'RADIUS_2' },
+     conditions: [{ type: 'SUMMON_SLOTS_FREE' }], recovery: 0.4, interruptRecovery: 0.6,
+   },
+@@ -223,7 +223,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   },
+   mycelium_snare: {
+     id: 'mycelium_snare', name: 'บ่วงรากจันทรา', label: 'MOON SNARE', type: 'ATTACK',
+-    clip: 'snare', hitFx: 'cf-snare', castTime: 1.8, cooldown: 10, firstCastDelay: 2,
++    clip: 'snare', castTime: 1.8, cooldown: 10, firstCastDelay: 2,
+     interruptible: true, interruptPriority: 'HIGH',
+     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true, maxTargets: 2 },
+     effects: [
+@@ -263,7 +263,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   /** heavy frontal ground punish: 2 × 3 cells in front, knocks the heroes hit back one cell */
+   oblivion_root_crush: {
+     id: 'oblivion_root_crush', name: 'รากสูญสิ้นบดขยี้', label: 'OBLIVION ROOT CRUSH', type: 'ATTACK',
+-    clip: 'crush', hitFx: 'fo-crush-hit',
++    clip: 'crush',
+     castTime: 1.4, cooldown: 8, interruptible: false, range: 3, firstCastDelay: 3,
+     target: { type: 'CURRENT_TARGET' },
+     effects: [
+diff --git a/src/app/core/data/sprites.ts b/src/app/core/data/sprites.ts
+index 7bab5eb5..941a3604 100644
+--- a/src/app/core/data/sprites.ts
++++ b/src/app/core/data/sprites.ts
+@@ -1429,7 +1429,8 @@ for (const name of ['wooden-disciple','training-wisp','spirit-examiner','grand-t
+ }
+ 
+ SHEETS['enemy-grand-training-sentinel.png'].monsterFx = {
+-  slam: { activate: ['training-slam-front', 'training-slam-back'] },
++  slam: { cast: ['ts11-raise-back', 'ts11-raise-front'], activate: ['ts11-slam-back', 'ts11-slam-front'] },
++  stomp: { cast: ['ts11-gate-back', 'ts11-gate-front'], activate: ['ts11-burst-back', 'ts11-burst-front'] },
+ };
+ SHEETS['enemy-spirit-examiner.png'].monsterFx = {
+   chant: { cast: ['training-chant-staff'] },
+@@ -1443,6 +1444,11 @@ for (const name of ['young-treant', 'elder-treant', 'dark-shaman', 'corrupted-tr
+   const sheet = `enemy-fa-${name}.png` as const;
+   SHEETS[sheet].displayScale = approvedMonsterScale(sheet);
+ }
++Object.assign(SHEETS['enemy-fa-alpha-wolf.png'], {
++  monsterFx: { howl: { cast: ['aw11-gather-back', 'aw11-gather-front'], activate: ['aw11-howl-back', 'aw11-howl-front'] } },
++  statusFx: { alpha_pack_command: { start: 'aw11-mantle-on-front', loop: 'aw11-mantle-front', end: 'aw11-mantle-off-front' } },
++  preloadFx: ['aw11-claw'],
++} satisfies Partial<SheetDef>);
+ Object.assign(SHEETS['enemy-jadecrest-guardian.png'], JADECREST_PRESENTATION);
+ // Phase glow and shield follow their actual statuses. Cast FX are cancelled by interrupts.
+ Object.assign(SHEETS['enemy-fa-goblin-king.png'], {
+@@ -1465,8 +1471,8 @@ Object.assign(SHEETS['enemy-fa-blister-beetle.png'], {
+   pixelated: true, preloadFx: ['cf-blister'],
+ } satisfies Partial<SheetDef>);
+ Object.assign(SHEETS['enemy-fa-sicklehorn.png'], {
+-  pixelated: true, preloadFx: ['cf-snare'],
+-  monsterFx: { snare: { cast: ['cf-moon-charge'] }, gore: { activate: ['cf-gore'] } },
++  pixelated: true, statusFx: { root: { start: 'sh11-snare-on-front', loop: 'sh11-snare-front', end: 'sh11-snare-off-front' } },
++  monsterFx: { snare: { cast: ['sh11-moonrise-back', 'sh11-moonrise-front'] }, gore: { cast: ['sh11-lower-back', 'sh11-lower-front'], activate: ['sh11-gore-back', 'sh11-gore-front'] } },
+ } satisfies Partial<SheetDef>);
+ Object.assign(SHEETS['enemy-fa-hollow-maw.png'], {
+   pixelated: true, preloadFx: ['hm10-spore-front'],
+@@ -1479,11 +1485,12 @@ Object.assign(SHEETS['enemy-fa-elder-treant.png'], {
+   statusFx: {
+     enraged_forest: { start: 'fa-enraged', loop: 'fa-enraged-aura' },
+     root: { start: 'et10-grasp-front', loop: 'et10-hold-front', end: 'et10-wither-front' },
+-    bark_guard: { start: 'fa-bark-guard-start', loop: 'fa-bark-guard-hold', accent: { fx: 'fa-bark-guard-glint', interval: 1.05 } },
++    bark_guard: { start: 'et11-guard-on-front', loop: 'et11-guard-front', end: 'et11-guard-off-front' },
+   },
+   monsterFx: { slam: { cast: ['et10-slam-gather-back', 'et10-slam-gather-front'], activate: ['et10-slam-back', 'et10-slam-front'] },
+-    roots: { cast: ['et10-roots-call-back', 'et10-roots-call-front'] } },
+-  preloadFx: ['fa-call-charge', 'fa-call-summon', 'et10-splinter'],
++    roots: { cast: ['et10-roots-call-back', 'et10-roots-call-front'] },
++    call: { cast: ['et11-ring-back', 'et11-ring-front'], activate: ['et11-ring-open-back', 'et11-ring-open-front'] }, bark: { cast: ['et11-guard-gather-back', 'et11-guard-gather-front'] } },
++  preloadFx: ['et11-bud-front', 'et10-splinter'],
+ } satisfies Partial<SheetDef>);
+ SHEETS['enemy-fa-mist-witch.png'].fieldFx = { start: 'fa-black-fog', loop: 'fa-black-fog-loop', loopAfterStart: true };
+ // Forest Oblivion (user forest_oblivion.zip 2026-11-08): the Core / phase / death states own their VFX; skill casts bind
+@@ -1500,12 +1507,13 @@ Object.assign(SHEETS['enemy-fa-forest-oblivion.png'], {
+   damageFx: { exposed_core: 'fo-core-hit' },
+   deathFx: 'fo-death',
+   monsterFx: {
+-    crush: { activate: ['fo-crush'] },
++    crush: { cast: ['fo11-maw-warn-back', 'fo11-maw-warn-front'], activate: ['fo11-maw-back', 'fo11-maw-front'] },
++    mist: { cast: ['fo11-pour-back', 'fo11-pour-front'] },
+     pulse: { cast: ['fo10-pulse-gather-back', 'fo10-pulse-gather-front'],
+       activate: ['fo10-pulse-tide-back', 'fo10-pulse-burst-back', 'fo10-pulse-tide-front', 'fo10-pulse-burst-front'] },
+   },
+-  fieldFx: { start: 'fo-mist-form', loop: 'fo-mist-loop', loopAfterStart: true },
+-  preloadFx: ['fo-crush-hit', 'fo10-root-mark', 'fo10-root-spire-front'],
++  fieldFx: { start: 'fo11-mere-rise-front', loop: 'fo11-mere-front', end: 'fo11-mere-sink-front', loopAfterStart: true },
++  preloadFx: ['fo10-root-mark', 'fo10-root-spire-front'],
+ } satisfies Partial<SheetDef>);
+ Object.assign(SHEETS['enemy-solar-oculus.png'], SOLAR_PRESENTATION);
+ SHEETS['enemy-solar-oculus.png'].anims.idle!.ms=125;
+@@ -3473,6 +3481,140 @@ Object.assign(FX, {
+     at: 'target', fitCells: 2.52, attach: true, layer: 'under', pivot: [.5, .81], dy: 28.5, blend: 'add' },
+ } satisfies Record<string, FxDef>);
+ 
++// Boss skills with real light, round 11 (tools/sprites/hd/): the skills round 10 left
++Object.assign(FX, {
++  'aw11-gather-back': { file: 'fx-alpha-howl-gather-back.png', frames: 40, w: 548, h: 400, frameMs: 1000 / 20,
++    pivot: [0.5, 0.81875], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'aw11-gather-front': { file: 'fx-alpha-howl-gather-front.png', frames: 40, w: 515, h: 257, frameMs: 1000 / 20,
++    pivot: [0.50097, 0.83074], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'aw11-howl-back': { file: 'fx-alpha-howl-call-back.png', frames: 36, w: 651, h: 464, frameMs: 1000 / 24,
++    pivot: [0.48464, 0.80819], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'aw11-howl-front': { file: 'fx-alpha-howl-call-front.png', frames: 36, w: 522, h: 464, frameMs: 1000 / 24,
++    pivot: [0.43774, 0.80819], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'aw11-mantle-on-back': { file: 'fx-alpha-mantle-on-back.png', frames: 10, w: 215, h: 161, frameMs: 1000 / 25,
++    pivot: [0.52791, 0.77019], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'aw11-mantle-on-front': { file: 'fx-alpha-mantle-on-front.png', frames: 10, w: 110, h: 93, frameMs: 1000 / 25,
++    pivot: [0.44091, 1.04301], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'aw11-mantle-on-back' },
++  'aw11-mantle-back': { file: 'fx-alpha-mantle-back.png', frames: 24, w: 220, h: 149, frameMs: 1000 / 20,
++    pivot: [0.52045, 0.79866], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'aw11-mantle-front': { file: 'fx-alpha-mantle-front.png', frames: 24, w: 120, h: 93, frameMs: 1000 / 20,
++    pivot: [0.47917, 1.03226], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'aw11-mantle-back' },
++  'aw11-mantle-off-back': { file: 'fx-alpha-mantle-off-back.png', frames: 11, w: 215, h: 144, frameMs: 450 / 11,
++    pivot: [0.51395, 0.79167], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'aw11-mantle-off-front': { file: 'fx-alpha-mantle-off-front.png', frames: 11, w: 111, h: 94, frameMs: 450 / 11,
++    pivot: [0.45495, 1.04255], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'aw11-mantle-off-back' },
++  'aw11-claw': { file: 'fx-alpha-claw.png', frames: 22, w: 557, h: 335, frameMs: 750 / 22,
++    pivot: [0.65171, 0.63881], scale: 1 / 3, bakedBloom: true, at: 'target', dy: 27.25 },
++  'et11-ring-back': { file: 'fx-elder-treant-ring-back.png', frames: 45, w: 422, h: 429, frameMs: 1000 / 15,
++    pivot: [0.5, 0.7704], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'et11-ring-front': { file: 'fx-elder-treant-ring-front.png', frames: 45, w: 430, h: 317, frameMs: 1000 / 15,
++    pivot: [0.49535, 0.70505], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'et11-ring-open-back': { file: 'fx-elder-treant-ring-open-back.png', frames: 22, w: 559, h: 458, frameMs: 1000 / 20,
++    pivot: [0.49911, 0.75], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'et11-ring-open-front': { file: 'fx-elder-treant-ring-open-front.png', frames: 22, w: 540, h: 374, frameMs: 1000 / 20,
++    pivot: [0.53148, 0.70187], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'et11-bud-back': { file: 'fx-elder-treant-bud-back.png', frames: 36, w: 308, h: 264, frameMs: 1000 / 24,
++    pivot: [0.5, 0.76894], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, layer: 'under' },
++  'et11-bud-front': { file: 'fx-elder-treant-bud-front.png', frames: 36, w: 316, h: 278, frameMs: 1000 / 24,
++    pivot: [0.48101, 0.77338], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, pair: 'et11-bud-back' },
++  'et11-guard-gather-back': { file: 'fx-elder-treant-guard-gather-back.png', frames: 20, w: 474, h: 231, frameMs: 1000 / 20,
++    pivot: [0.52743, 0.69697], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'et11-guard-gather-front': { file: 'fx-elder-treant-guard-gather-front.png', frames: 20, w: 445, h: 174, frameMs: 1000 / 20,
++    pivot: [0.44494, 0.49425], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'et11-guard-on-back': { file: 'fx-elder-treant-guard-on-back.png', frames: 12, w: 371, h: 344, frameMs: 1000 / 24,
++    pivot: [0.49663, 0.81541], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'et11-guard-on-front': { file: 'fx-elder-treant-guard-on-front.png', frames: 12, w: 330, h: 219, frameMs: 1000 / 24,
++    pivot: [0.425, 0.72374], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'et11-guard-on-back' },
++  'et11-guard-back': { file: 'fx-elder-treant-guard-back.png', frames: 19, w: 372, h: 340, frameMs: 1600 / 19,
++    pivot: [0.49798, 0.825], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'et11-guard-front': { file: 'fx-elder-treant-guard-front.png', frames: 19, w: 286, h: 239, frameMs: 1600 / 19,
++    pivot: [0.49038, 0.75523], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'et11-guard-back' },
++  'et11-guard-off-back': { file: 'fx-elder-treant-guard-off-back.png', frames: 16, w: 388, h: 343, frameMs: 1000 / 20,
++    pivot: [0.50064, 0.81778], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'et11-guard-off-front': { file: 'fx-elder-treant-guard-off-front.png', frames: 16, w: 403, h: 233, frameMs: 1000 / 20,
++    pivot: [0.52419, 0.74893], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'et11-guard-off-back' },
++  'sh11-moonrise-back': { file: 'fx-sicklehorn-moonrise-back.png', frames: 36, w: 506, h: 388, frameMs: 1000 / 20,
++    pivot: [0.5, 0.78737], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'sh11-moonrise-front': { file: 'fx-sicklehorn-moonrise-front.png', frames: 36, w: 403, h: 352, frameMs: 1000 / 20,
++    pivot: [0.45658, 0.84517], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'sh11-snare-on-back': { file: 'fx-sicklehorn-snare-on-back.png', frames: 11, w: 324, h: 323, frameMs: 450 / 11,
++    pivot: [0.5, 0.79257], scale: 1 / 3, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'sh11-snare-on-front': { file: 'fx-sicklehorn-snare-on-front.png', frames: 11, w: 332, h: 300, frameMs: 450 / 11,
++    pivot: [0.48494, 0.85667], scale: 1 / 3, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'sh11-snare-on-back' },
++  'sh11-snare-back': { file: 'fx-sicklehorn-snare-back.png', frames: 24, w: 324, h: 320, frameMs: 1000 / 16,
++    pivot: [0.5, 0.79375], scale: 1 / 3, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'sh11-snare-front': { file: 'fx-sicklehorn-snare-front.png', frames: 24, w: 224, h: 298, frameMs: 1000 / 16,
++    pivot: [0.5, 0.85906], scale: 1 / 3, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'sh11-snare-back' },
++  'sh11-snare-off-back': { file: 'fx-sicklehorn-snare-off-back.png', frames: 14, w: 324, h: 322, frameMs: 600 / 14,
++    pivot: [0.5, 0.79503], scale: 1 / 3, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'sh11-snare-off-front': { file: 'fx-sicklehorn-snare-off-front.png', frames: 14, w: 334, h: 300, frameMs: 600 / 14,
++    pivot: [0.49701, 0.86], scale: 1 / 3, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'sh11-snare-off-back' },
++  'sh11-lower-back': { file: 'fx-sicklehorn-gore-lower-back.png', frames: 20, w: 307, h: 269, frameMs: 1000 / 20,
++    pivot: [0.37459, 0.74721], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'sh11-lower-front': { file: 'fx-sicklehorn-gore-lower-front.png', frames: 20, w: 377, h: 266, frameMs: 1000 / 20,
++    pivot: [0.43501, 0.81579], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'sh11-gore-back': { file: 'fx-sicklehorn-gore-back.png', frames: 28, w: 389, h: 400, frameMs: 1150 / 28,
++    pivot: [0.47237, 0.63125], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_3X3', dy: 27.25, layer: 'under' },
++  'sh11-gore-front': { file: 'fx-sicklehorn-gore-front.png', frames: 28, w: 557, h: 391, frameMs: 1150 / 28,
++    pivot: [0.45018, 0.6867], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_3X3', dy: 27.25 },
++  'fo11-maw-warn-back': { file: 'fx-oblivion-maw-warn-back.png', frames: 25, w: 298, h: 347, frameMs: 1400 / 25,
++    pivot: [0.50839, 0.5072], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_2X3', dy: 27.25, layer: 'under' },
++  'fo11-maw-warn-front': { file: 'fx-oblivion-maw-warn-front.png', frames: 25, w: 304, h: 304, frameMs: 1400 / 25,
++    pivot: [0.50493, 0.47368], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_2X3', dy: 27.25 },
++  'fo11-maw-back': { file: 'fx-oblivion-maw-back.png', frames: 29, w: 559, h: 481, frameMs: 1200 / 29,
++    pivot: [0.49911, 0.5842], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_2X3', dy: 27.25, layer: 'under' },
++  'fo11-maw-front': { file: 'fx-oblivion-maw-front.png', frames: 29, w: 599, h: 415, frameMs: 1200 / 29,
++    pivot: [0.50083, 0.59277], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_2X3', dy: 27.25 },
++  'fo11-pour-back': { file: 'fx-oblivion-mere-pour-back.png', frames: 30, w: 497, h: 300, frameMs: 1000 / 20,
++    pivot: [0.36318, 0.85333], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'fo11-pour-front': { file: 'fx-oblivion-mere-pour-front.png', frames: 30, w: 308, h: 138, frameMs: 1000 / 20,
++    pivot: [0.32305, 0.84058], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'fo11-mere-rise-back': { file: 'fx-oblivion-mere-rise-back.png', frames: 18, w: 492, h: 395, frameMs: 1000 / 20,
++    pivot: [0.5, 0.6962], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'fo11-mere-rise-front': { file: 'fx-oblivion-mere-rise-front.png', frames: 18, w: 490, h: 318, frameMs: 1000 / 20,
++    pivot: [0.49796, 0.55975], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, pair: 'fo11-mere-rise-back' },
++  'fo11-mere-back': { file: 'fx-oblivion-mere-back.png', frames: 30, w: 492, h: 395, frameMs: 1000 / 10,
++    pivot: [0.5, 0.6962], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'fo11-mere-front': { file: 'fx-oblivion-mere-front.png', frames: 30, w: 492, h: 333, frameMs: 1000 / 10,
++    pivot: [0.5, 0.57958], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, pair: 'fo11-mere-back' },
++  'fo11-mere-sink-back': { file: 'fx-oblivion-mere-sink-back.png', frames: 17, w: 492, h: 394, frameMs: 1000 / 20,
++    pivot: [0.5, 0.69797], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'fo11-mere-sink-front': { file: 'fx-oblivion-mere-sink-front.png', frames: 17, w: 491, h: 318, frameMs: 1000 / 20,
++    pivot: [0.50102, 0.55975], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, pair: 'fo11-mere-sink-back' },
++  'ts11-raise-back': { file: 'fx-sentinel-slam-raise-back.png', frames: 19, w: 498, h: 327, frameMs: 1200 / 19,
++    pivot: [0.499, 0.51453], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'ts11-raise-front': { file: 'fx-sentinel-slam-raise-front.png', frames: 19, w: 474, h: 335, frameMs: 1200 / 19,
++    pivot: [0.49684, 0.58881], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'ts11-slam-back': { file: 'fx-sentinel-slam-back.png', frames: 29, w: 590, h: 410, frameMs: 1200 / 29,
++    pivot: [0.5, 0.55], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'ts11-slam-front': { file: 'fx-sentinel-slam-front.png', frames: 29, w: 658, h: 375, frameMs: 1200 / 29,
++    pivot: [0.5, 0.55067], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'ts11-gate-back': { file: 'fx-sentinel-gate-back.png', frames: 20, w: 512, h: 435, frameMs: 1000 / 20,
++    pivot: [0.4873, 0.8], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ts11-gate-front': { file: 'fx-sentinel-gate-front.png', frames: 20, w: 442, h: 395, frameMs: 1000 / 20,
++    pivot: [0.48982, 0.85316], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'ts11-burst-back': { file: 'fx-sentinel-gate-burst-back.png', frames: 19, w: 569, h: 494, frameMs: 800 / 19,
++    pivot: [0.4833, 0.75911], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'ts11-burst-front': { file: 'fx-sentinel-gate-burst-front.png', frames: 19, w: 490, h: 422, frameMs: 800 / 19,
++    pivot: [0.48367, 0.8436], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'ts11-breaker-back': { file: 'fx-sentinel-breaker-back.png', frames: 12, w: 435, h: 215, frameMs: 1000 / 24,
++    pivot: [0.71379, 0.80233], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, repeat: 5, layer: 'under' },
++  'ts11-breaker-front': { file: 'fx-sentinel-breaker-front.png', frames: 12, w: 274, h: 147, frameMs: 1000 / 24,
++    pivot: [0.63321, 0.95578], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, repeat: 5, pair: 'ts11-breaker-back' },
++  'af11-draw-back': { file: 'fx-furnace-draw-back.png', frames: 19, w: 297, h: 305, frameMs: 800 / 19,
++    pivot: [0.00673, 0.50164], scale: 4 / 9, bakedBloom: true, at: 'self', dx: 118.75, dy: -52.75, attach: true, layer: 'under' },
++  'af11-draw-front': { file: 'fx-furnace-draw-front.png', frames: 19, w: 477, h: 344, frameMs: 800 / 19,
++    pivot: [0.27673, 0.5], scale: 4 / 9, bakedBloom: true, at: 'self', dx: 118.75, dy: -52.75, attach: true, pair: 'af11-draw-back' },
++  'af11-blast-back': { file: 'fx-furnace-blast-back.png', frames: 19, w: 550, h: 452, frameMs: 800 / 19,
++    pivot: [0, 0.41482], scale: 8 / 15, bakedBloom: true, at: 'self', dx: 118.75, dy: -52.75, toBoardEdge: true, layer: 'under' },
++  'af11-blast-front': { file: 'fx-furnace-blast-front.png', frames: 19, w: 550, h: 344, frameMs: 800 / 19,
++    pivot: [0, 0.40552], scale: 8 / 15, bakedBloom: true, at: 'self', dx: 118.75, dy: -52.75, toBoardEdge: true, pair: 'af11-blast-back' },
++  'af11-slag-back': { file: 'fx-furnace-slag-back.png', frames: 27, w: 281, h: 124, frameMs: 1000 / 15,
++    pivot: [0.5, 0.51613], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, layer: 'under' },
++  'af11-slag-front': { file: 'fx-furnace-slag-front.png', frames: 27, w: 188, h: 162, frameMs: 1000 / 15,
++    pivot: [0.49734, 0.7963], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, pair: 'af11-slag-back' },
++} satisfies Record<string, FxDef>);
++
+ // Boss skills with real light, round 10 (tools/sprites/hd/): Goblin King, Elder Treant, Hollow Maw, Forest Oblivion
+ Object.assign(FX, {
+   'gk10-quake-charge-back': { file: 'fx-goblin-king-quake-charge-back.png', frames: 32, w: 411, h: 348, frameMs: 1350 / 32,
+diff --git a/src/app/core/models/monster.ts b/src/app/core/models/monster.ts
+index 9f1e689d..24eda465 100644
+--- a/src/app/core/models/monster.ts
++++ b/src/app/core/models/monster.ts
+@@ -211,7 +211,7 @@ export type SkillEffect =
+    * `grantWhileAlive`: status on the caster while any add of this skill lives (Ancient Protection).
+    * `arrival.settle`: time the new unit holds its landing position before engaging.
+    */
+-  | { type: 'SUMMON'; monsters: { id: string; count: number }[]; maxActive: number; grantWhileAlive?: string; arrival?: { fx: string; delay: number; settle?: number } }
++  | { type: 'SUMMON'; monsters: { id: string; count: number }[]; maxActive: number; grantWhileAlive?: string; arrival?: { fx: string; delay: number; play?: number; settle?: number } }
+   /** link the caster to the aimed ally: `transfer` of the caster's final damage goes to that ally */
+   | { type: 'SOUL_LINK'; status: string }
+   /** self-destruct: the caster dies, every boss ally heals `bossHealPct` and gains `buffId` */
+diff --git a/src/app/pages/battle/battle.component.ts b/src/app/pages/battle/battle.component.ts
+index a1eafd87..7df23ca9 100644
+--- a/src/app/pages/battle/battle.component.ts
++++ b/src/app/pages/battle/battle.component.ts
+@@ -1685,8 +1685,8 @@ export class BattleComponent implements OnDestroy {
+         }
+         case 'groundWave': {
+           const p = posOf(e.src), durationMs = e.duration * 1000;
+-          fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: e.fx, angle: 0, flip: e.left,
+-            owner: e.src, managed: true, retainOnActivate: true, under: true, offset: fxOffset(e.fx),
++          for (const name of fxLayers(e.fx)) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, flip: e.left,
++            owner: e.src, managed: true, retainOnActivate: true, under: !FX[e.fx].pair || FX[name].layer === 'under', offset: fxOffset(name),
+             track: { durationMs, alpha: [[0,1],[durationMs-80,1],[durationMs,0]],
+               motion: [[0,0,0],[durationMs,e.speed*e.duration*100,0]] } });
+           break;
+diff --git a/src/app/pages/sprite-lab/sprite-lab.component.ts b/src/app/pages/sprite-lab/sprite-lab.component.ts
+index ed4d11fb..75e57142 100644
+--- a/src/app/pages/sprite-lab/sprite-lab.component.ts
++++ b/src/app/pages/sprite-lab/sprite-lab.component.ts
+@@ -1081,7 +1081,7 @@ export class SpriteLabComponent implements OnDestroy {
+             this.note(sample.t, cast.name + ' · เริ่มร่าย');
+             const castBinding = sheet?.monsterFx?.[cast.clip ?? ''];
+             for (const name of castBinding?.cast ?? [])
+-              this.monsterEffect(name, current, 1, castBinding?.tracks?.[name]);
++              this.monsterEffect(name, FX[name]?.groundArea ? groundFxCell(FX[name], actor ?? current, actor ?? current, left) : current, 1, castBinding?.tracks?.[name]);
+           } else if (e.type === 'skillActivated') {
+             const active = MONSTER_SKILLS[e.skill] ?? def;
+             if (!active.untargetableWhileCasting || active.clip)
+@@ -1136,8 +1136,8 @@ export class SpriteLabComponent implements OnDestroy {
+             );
+           } else if (e.type === 'groundWave') {
+             const durationMs = e.duration * 1000;
+-            this.monsterEffect(
+-              e.fx,
++            for (const layer of fxLayers(e.fx)) this.monsterEffect(
++              layer,
+               e.at,
+               1,
+               {

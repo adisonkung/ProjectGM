@@ -1,7 +1,7 @@
 // The eleven HDR skill effects (tools/sprites/hd/) in the real sprite lab, stepped on a frozen page clock (30 fps, exact times).
 // Stills:  node tools/dev/vfx-hd-clips.cjs stills <url> <out dir>          one sheet of key frames per skill
 // Clips:   node tools/dev/vfx-hd-clips.cjs clips <before url> <after url> <out dir>   (two dev servers) side by side
-// VFX_RENDER=dom, SET=hd|round3|round4|…|boss|all, ONLY=raven-s2,kael-s1
+// VFX_RENDER=dom, SET=hd|round3|round4|…|boss|boss2|all, ONLY=raven-s2,kael-s1
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -94,6 +94,18 @@ const SETS = { hd: [
   ['hollow-maw-rend', 'monster=hollow_maw&bg=heart-1', 'm1', 2, 3.2, 'อสูรหมีเขี้ยวโลหิต · กรงเล็บฉีกกระชาก', [1000, 1300, 1370, 1450, 1700, 2100], [-14, 6, 1.0]],
   ['oblivion-pulse', 'monster=forest_oblivion&bg=heart-1', 'm0', 4, 6.0, 'ป่าสูญสิ้น · คลื่นสูญสลาย', [1000, 2600, 3900, 4080, 4200, 4500], [-46, -4, 1.36]],
   ['oblivion-eruption', 'monster=forest_oblivion&bg=heart-1', 'm1', 3, 4.0, 'ป่าสูญสิ้น · รากวิปลาสปะทุ', [900, 1900, 2060, 2150, 2450, 2900], [-40, -14, 1.18]],
+], boss2: [ // SET=boss2: the eleven boss skills round 10 left
+  ['alpha-howl', 'monster=alpha_wolf&bg=forest-1', 'm0', 2, 4.2, 'จ่าฝูงหมาป่า · เสียงหอนจ่าฝูง', [600, 1300, 1950, 2150, 2500, 3300], [-40, -30, 1.0]],
+  ['alpha-claw', 'monster=alpha_wolf&bg=twilight-1', 'm1', 1, 2.2, 'จ่าฝูงหมาป่า · ตะปบพุ่ง', [500, 780, 860, 940, 1050, 1250], [0, 20, .8]],
+  ['treant-call', 'monster=elder_treant&bg=misty-1', 'm0', 4, 5.4, 'ทรีแอนต์ผู้เฒ่า · เสียงเรียกแห่งพงไพร', [900, 2000, 2900, 3150, 3700, 4200], [-62, -10, 1.12]],
+  ['treant-guard', 'monster=elder_treant&bg=forest-1', 'm1', 3, 4.6, 'ทรีแอนต์ผู้เฒ่า · เกราะเปลือกไม้', [500, 950, 1150, 1350, 2200, 3400], [-30, -14, 1.04]],
+  ['sicklehorn-snare', 'monster=sicklehorn&bg=heart-1', 'm0', 3, 5.6, 'กวางเขาเคียว · บ่วงรากจันทรา', [900, 1700, 1950, 2150, 3000, 4450], [-62, 0, 1.04]],
+  ['sicklehorn-gore', 'monster=sicklehorn&bg=heart-1', 'm1', 2, 3.0, 'กวางเขาเคียว · เขาจันทร์เสี้ยว', [500, 950, 1060, 1150, 1350, 1700], [-10, 6, 1.0]],
+  ['oblivion-crush', 'monster=forest_oblivion&bg=heart-1', 'm3', 2, 3.6, 'ป่าสูญสิ้น · รากสูญสิ้นบดขยี้', [800, 1350, 1460, 1570, 1900, 2400], [-20, -4, 1.1]],
+  ['oblivion-mist', 'monster=forest_oblivion&bg=heart-1', 'm2', 4, 6.4, 'ป่าสูญสิ้น · หมอกมืดถล่ม', [700, 1450, 1900, 2500, 3800, 5500], [-96, -4, 1.36]],
+  ['sentinel-slam', 'monster=grand_training_sentinel&bg=training-ground', 'm0', 2, 3.2, 'หุ่นฝึกผู้พิทักษ์ · ทุบลานฝึก', [600, 1150, 1290, 1400, 1700, 2000], [-34, 0, 1.32]],
+  ['sentinel-pulse', 'monster=grand_training_sentinel&bg=training-ground', 'm1', 3, 3.0, 'หุ่นฝึกผู้พิทักษ์ · คลื่นทดสอบ', [400, 800, 980, 1080, 1250, 1500], [-20, -10, 1.4]],
+  ['furnace-breath', 'monster=ancient_forge_guardian&bg=equipment-hunt', 'm0', 3, 4.2, 'ผู้พิทักษ์เตาหลอม · ลมหายใจเตาหลอม', [500, 780, 900, 1050, 1350, 2200], [-74, 0, 1.4]],
 ] };
 // the lab's dummies never hit back: the burst of a paid Blood Debt is started by hand at this time (ms)
 const BURST = { 'draeven-s1': [2300, /^dr7?-s1-(loop|debt)/, [['dr7-s1-reprisal-back', 'dr7-s1-reprisal-front'], ['dr-s1-eruption']]] };
@@ -127,7 +139,7 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
     if (name === 'forge') action = await page.evaluate(k => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); const b = [...document.querySelectorAll('app-sprite-lab button')].findIndex(x => /DETONATION/i.test(x.textContent)); return window.__core = b < 0 ? k : b; }, kind);
     const start = () => name === 'forge' && typeof action === 'number' ? page.evaluate(i => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.speed.set(1); c.loop.set(false); document.querySelectorAll('app-sprite-lab button')[i].click(); }, action) : play();
     await start();
-    await page.waitForTimeout(['lysa-ult', 'elder-treant-roots'].includes(name) ? 7500 : 4200);
+    await page.waitForTimeout(['lysa-ult', 'elder-treant-roots', 'oblivion-mist', 'treant-guard'].includes(name) ? 11500 : 4200);
     const monster = query.startsWith('monster=') && name !== 'forge';
     if (monster) await page.evaluate(() => ng.getComponent(document.querySelector('app-sprite-lab')).reset());
     else if (name !== 'forge') // a knockback in the warm-up leaves the target a cell further: back to the starting cells

@@ -1,4 +1,10 @@
 # Current Development State
+## Code drafts for the eleven boss skills that were left — Claude, 2026-12-24
+
+Branch `wip/claude-vfx-boss-drafts-2`, on top of the unmerged `wip/claude-vfx-blender-boss`. [Old / draft clips and wiring patch](reviews/vfx-boss-drafts-2/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.
+
+User (the same request once more, then "ต่อเลย"): "สกิลบอสมีสกิลไหนที่ปรับได้ไหม ทำเหมือนสกิล ฮีโร่ วาดด้วย code ให้เห็นภาพก่อน ค่อยสร้างด้วย blender ให้พรีเมี่ยมเหมือน วีดีโอ ref". Alpha Wolf Alpha Howl (full moon, giant wolf of moonlight, mantle for the buff) and Charge-Claw, Elder Treant Call of the Forest (ring of standing stones that counts the cast, buds that open round the beasts) and Bark Guard (golden wreath, heartwood shield), Sicklehorn Moon Snare (horns of bone close over the rooted hero) and Crescent Gore (antler tines through three lanes), Forest Oblivion Root Crush (the marked ground is a mouth that bites shut) and Dark Mist Collapse (black mere with drowned birches), Grand Training Sentinel Training Slam (twelve carved slabs leap up on both sides) and Trial Pulse (gate of eight stones, breaker of turquoise light), Ancient Forge Guardian Furnace Breath (flood of fire over three lanes, slag pool). New modules in `tools/sprites/hd/`: `alphawolf`, `treantwild`, `sicklehorn`, `oblivion2`, `sentinel`, `furnace`, `standin`. The drafts weigh 29 MB. With these every skill of the tower and dungeon bosses except the three ascension guardians has a new design.
+
 ## Eight skills of the four tower bosses with Blender models — Claude, 2026-12-24
 
 Branch `wip/claude-vfx-blender-boss`, on top of the unmerged `wip/claude-vfx-boss-drafts` and `wip/claude-smooth-loading`. [Before / after clips, captures and rebuild steps](reviews/vfx-blender-boss/README.md). Pending visual review; not merged.

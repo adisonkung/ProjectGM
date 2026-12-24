@@ -28,12 +28,14 @@ MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'syl
            'moye2', 'vaelric2', 'draeven1', 'garrick1', 'garrickult', 'yuezhengult', 'lucien2', 'lucienult',
            'arenult', 'yuezheng1', 'linxue1', 'mirelleult', 'hanult', 'feiult', 'kaelult', 'tangxunult',
            'elirault', 'mordult', 'vaelricult', 'linxueult', 'bailongult', 'basics',
-           'goblinking', 'eldertreant', 'hollowmaw', 'oblivion')
+           'goblinking', 'eldertreant', 'hollowmaw', 'oblivion',
+           'alphawolf', 'treantwild', 'sicklehorn', 'oblivion2', 'sentinel', 'furnace')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
                        'tangxun-s2-bind-a', 'tangxun-s2-bind-b', 'sylas-ult-lance',
-                       'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo', 'aren-s2-aura', 'fei-s2-draw', 'fei-s2-shot'), 2),
+                       'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo', 'aren-s2-aura', 'fei-s2-draw', 'fei-s2-shot',
+                       'alpha-claw', 'sicklehorn-snare-on', 'sicklehorn-snare', 'sicklehorn-snare-off'), 2),
       **dict.fromkeys(('raven-ult-axe', 'raven-ult-quake', 'kael-s2-cross', 'linxue-s2-heal', 'sylas-ult-break', 'sylvara-s2-whip',
                        'nyra-ult-crash', 'nyra-ult-fall', 'nyra-ult-gate', 'sylvara-ult-skyfall', 'sylvara-ult-open', 'sylvara-ult-close', 'sylvara-ult-loose', 'mirelle-s2-cage',
                        'draeven-s2-claw', 'draeven-ult-crown', 'nyra-s2-crystals', 'mordrienne-s2-gaze', 'moye-ult-lance', 'moye-ult-pierce',
@@ -44,7 +46,10 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'linxue-ult-spring', 'bailong-ult-charge9', 'bailong-ult-breath9', 'bailong-ult-climb9', 'bailong-ult-slam9',
                        'vaelric-ult-eclipse', 'vaelric-ult-burial',
                        'goblin-king-quake', 'goblin-king-throne', 'goblin-king-decree', 'elder-treant-slam', 'elder-treant-roots-call', 'hollow-maw-breath', 'hollow-maw-bellow',
-                       'hollow-maw-rend', 'oblivion-pulse-gather', 'oblivion-pulse-tide', 'oblivion-pulse-burst'), 1.25)}
+                       'hollow-maw-rend', 'oblivion-pulse-gather', 'oblivion-pulse-tide', 'oblivion-pulse-burst',
+                       'alpha-howl-gather', 'alpha-howl-call', 'elder-treant-ring', 'elder-treant-ring-open', 'elder-treant-guard-gather', 'elder-treant-guard-on',
+                       'elder-treant-guard', 'elder-treant-guard-off', 'sicklehorn-gore', 'oblivion-maw-warn', 'oblivion-maw', 'oblivion-mere-pour', 'oblivion-mere-rise',
+                       'oblivion-mere', 'oblivion-mere-sink', 'sentinel-slam-raise', 'sentinel-slam', 'furnace-blast'), 1.25)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = {**dict.fromkeys(('sylas-ult-lance', 'lysa-s1-staff', 'fei-ult-plume', 'mirelle-atk-shard', 'sylvara-atk-shaft',
                          'sylas-s2-muzzle3', 'fei-s1-loose', 'tangxun-s1-blast', 'nyra-s1-focus'), .8),
