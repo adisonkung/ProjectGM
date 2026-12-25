@@ -14,6 +14,6 @@ for (const [name, d] of Object.entries(FX)) {
   out[d.file] = { kind: 'fx', strip, w: d.w, h: d.h, pixelated: !!d.pixelated, names: [...(prev?.names ?? []), name] };
 }
 for (const [file, d] of Object.entries(SHEETS)) {
-  out[file] = { kind: 'sheet', cols: d.cols, rows: d.rows, cellW: d.cellW ?? 132, cellH: d.cellH ?? 100, pixelated: !!d.pixelated };
+  out[file] = { kind: 'sheet', cols: d.cols, rows: d.rows, cellW: d.cellW ?? 132, cellH: d.cellH ?? 100, pixelated: !!d.pixelated, idle: d.anims.idle?.row };
 }
 console.log(JSON.stringify(out, null, 1));

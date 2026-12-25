@@ -128,7 +128,9 @@
     display: block;
     height: 100%;
     background: var(--hp);
-    transition: width 0.12s linear;
+    // scaled, not resized: thirty bars change many times a second and none of them may lay the page out again
+    transform-origin: 0 50%;
+    transition: scale 0.12s linear;
   }
   &.mana { height: 3px; i { background: var(--cyan); } }
   &.hp { position: relative; }
@@ -159,10 +161,10 @@
   height: var(--cell);
   pointer-events: none;
   z-index: 100;
-  // drawn by the Pixi layer (renderer 'pixi'): the DOM copy stays for layout only
-  &.px { visibility: hidden; }
+  // drawn by the Pixi layer (renderer 'pixi'): the DOM copy neither loads its strip nor animates
+  &.px { display: none; }
 }
-app-projectile.px { visibility: hidden; }
+app-projectile.px { display: none; }
 
 .float-wrap {
   pointer-events: none;
@@ -352,10 +354,12 @@ app-projectile.px { visibility: hidden; }
 }
 @keyframes star-aura { from { opacity: 0.75; transform: scale(0.94); } to { opacity: 1; transform: scale(1.04); } }
 @keyframes star-motes { from { background-position: 0 0, 4px 6px; } to { background-position: 0 -26px, 4px -24px; } }
+// a unit's bars move every frame: on their own layer they slide instead of being painted again
+.board.pixi-live .unit { will-change: transform; }
 // Pixi draws this unit (renderer 'pixi'): its glows and ground rings are drawn on the canvas (render/unit-look.ts)
 .unit.px.buffed { filter: none; animation: none; }
 .unit.px.reviving { filter: none; }
-.unit.px.taunt::before, .unit.px.aura5::before, .unit.px.aura6::before, .unit.px.elite::after { display: none; }
+.unit.px.taunt::before, .unit.px.aura5::before, .unit.px.aura6::before, .unit.px.aura6::after, .unit.px.elite::after { display: none; }
 @media (prefers-reduced-motion: reduce) { .unit.aura5::before, .unit.aura6::before, .unit.aura6::after { animation: none; } }
 
 // A display-only offset shared by DOM units, Pixi, projectiles, FX and hit targets.

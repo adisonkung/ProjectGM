@@ -223,5 +223,17 @@ export const STATUS_ART: Readonly<Record<string, StatusArt>> = {
     "sheet": "/ui/status/hero-guards.webp",
     "col": 1,
     "row": 1
+  },
+  "jade_fury": {
+    "label": "พยัคฆ์พิโรธ",
+    "sheet": "/ui/status/wards.webp",
+    "col": 2,
+    "row": 0
+  },
+  "jade_dread": {
+    "label": "ข่มขวัญ",
+    "sheet": "/ui/status/control.webp",
+    "col": 1,
+    "row": 2
   }
 };

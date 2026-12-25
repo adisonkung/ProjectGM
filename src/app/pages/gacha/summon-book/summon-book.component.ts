@@ -1,7 +1,8 @@
 import { HeroStarsComponent } from '../../../shared/hero-stars.component';
 import { SummonButtonComponent } from '../summon-button.component';
 import { IconComponent } from '../../../shared/icon.component';
-import { AfterViewInit, ChangeDetectionStrategy, Component, computed, ElementRef, input, OnChanges, OnDestroy, output, signal, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, OnChanges, OnDestroy, output, signal, viewChild } from '@angular/core';
+import { PageLoader } from '../../../loading/page-loader.service';
 import { CLASS_NAME } from '../../../core/data/classes';
 import { HERO_BY_ID } from '../../../core/data/heroes';
 import { heroArt } from '../../../core/data/hero-art';
@@ -53,6 +54,7 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
   readonly repeatCount = computed<1 | 10>(() => this.results().length === 10 ? 10 : 1);
   readonly stage = viewChild<ElementRef<HTMLDialogElement>>('stage');
   readonly host = viewChild<ElementRef<HTMLElement>>('host');
+  private readonly loader = inject(PageLoader);
   private handle: BookSceneHandle | null = null;
   private destroyed = false;
   private closed = false;
@@ -77,7 +79,7 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
   ngAfterViewInit(): void {
     this.viewReady = true;
     if (this.fallback()) return;
-    void this.mount();
+    this.loader.hold(this.mount()); // the page opens with its summon room ready
   }
 
   private async mount(): Promise<void> {

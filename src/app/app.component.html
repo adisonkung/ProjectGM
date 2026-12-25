@@ -1,9 +1,9 @@
 <a class="skip-link" href="#game-content">ข้ามไปเนื้อหา</a>
 <div class="app" [class.bare]="bare()" [class.fight]="fight()" [class.immersive]="immersive()" [class.fantasy]="fantasy()" [class.collection]="collection()" [class.reference-home]="homeChrome()">
-  @if (!bare() && !ownChrome()) {
+  @if (placed() && !bare() && !ownChrome()) {
     <header class="bar">
       <a class="brand" routerLink="/home" aria-label="Eldervane — กลับหน้าหลัก">
-        <img class="brand-logo" src="/ui/branding/eldervane-wordmark-champagne.webp" alt="Eldervane" width="2023" height="456" decoding="async" fetchpriority="high" />
+        <img class="brand-logo" src="/small/ui/branding/eldervane-wordmark-champagne.webp" alt="Eldervane" width="2023" height="456" decoding="async" fetchpriority="high" />
       </a>
 
       <nav class="menu" aria-label="เมนูหลัก">
@@ -25,6 +25,7 @@
       </div>
     </header>
   }
-  <main id="game-content" tabindex="-1"><router-outlet /></main>
+  <main id="game-content" tabindex="-1" [attr.aria-busy]="loader.covered()"><router-outlet /></main>
 </div>
+<app-page-curtain />
 <app-landscape-guard />

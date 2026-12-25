@@ -1,16 +1,17 @@
 import { unitGeometry } from './unit-geometry';
 import { FxTrack } from '../../core/models/fx';
-import type { Application, ColorMatrixFilter, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import type { Application, ColorMatrixFilter, Container, Graphics, Sprite, Texture, TextureSource } from 'pixi.js';
 import { particleDef, ParticleShape } from '../../core/data/particles';
-import { gridCell, spriteUrl, stripGrid } from '../../core/data/sprite-files';
-import { FX, SHEETS, SheetDef } from '../../core/data/sprites';
+import { spriteUrl, stripGrid } from '../../core/data/sprite-files';
+import { FX, fxWidthCells, SHEETS, SheetDef } from '../../core/data/sprites';
 import type { AdvancedBloomFilter, GlowFilter } from 'pixi-filters';
 import { fxLength, fxPivot, fxPlacement, fxPoseAt, projectilePlacement, projectilePoseAt } from './fx-clip';
 import { Emitter, particleRng } from './particles';
 import { ClipPose, ClipRequest, UnitClip } from './unit-clip';
 import { frameChunk } from './tex-chunks';
+import { Box, decodeTrim, packFrames, packScale } from './sprite-pack';
 import { LOOK_COLORS, RING_BOX, UnitLook } from './unit-look';
-import { sheetFxNames } from './battle-assets';
+import { sheetFxNames, trackedFxFiles } from './battle-assets';
 import { BattleLoadToken } from './battle-entry-assets';
 import { PlaybackClocks, UltimatePlayback } from './exclusive-playback';
 import { ECHO_AURA } from './echo-aura';
@@ -85,9 +86,24 @@ interface UnitGfx {
   flashAt?: number;
   filterKey?: string;
   smoke?: Sprite[];
+  /** six-star motes rising round the body */
+  motes?: Sprite[];
   rings?: Graphics;
   ringKey?: string;
 }
+
+/** One sheet or strip on the graphics card: the visible part of every frame, packed tight (render/sprite-pack.ts). */
+interface Pack {
+  /** in grid order; `orig` / `trim` keep the authored frame box, so anchors and sizes read as if nothing was cut */
+  frames: Texture[];
+  /** pixels kept per authored pixel (a strip sharper than the screen can show shrinks first) */
+  scale: number;
+  /** authored pixels per board cell */
+  density: number;
+  sources: TextureSource[];
+}
+/** images decoded at the same time: a big strip is 60 MB until its frames are copied */
+const DECODING = 3;
 
 /** z bands on the one stage: ground FX < units (≈ 10–90) < FX over them */
 const Z_UNDER = -100000;
@@ -118,16 +134,19 @@ export class PixiUnitLayer {
   private destroyed = false;
   private readonly sprites = new Map<number, UnitGfx>();
   private readonly reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  private readonly textures = new Map<string, Texture | 'loading' | 'failed'>();
-  private readonly frames = new Map<string, Texture>();
+  /** by file, `|crisp` appended for the unsmoothed copy scripted layers use */
+  private readonly packs = new Map<string, Pack>();
+  private readonly loads = new Map<string, Promise<boolean>>();
+  private readonly failed = new Set<string>();
+  private readonly scripted = new Set(Object.values(SHEETS).flatMap(trackedFxFiles));
+  private decoding = 0;
+  private readonly waiting: (() => void)[] = [];
   private readonly fxs = new Map<number, { sprite: Sprite; name: string; t0: number; seq: number; last: PixiFx; sparked: boolean; reveal?: Texture }>();
   private readonly bolts = new Map<number, { sprite: Sprite; t0: number; last: PixiBolt }>();
-  private readonly chunks = new Map<string, Texture>();
   /** FX drawn over the units sit in one container with a bloom (bright pixels glow) */
   private readonly overFx: Container;
   private readonly crispFx: Container;
   private readonly fxPool: Sprite[] = [];
-  private readonly crispTextures = new Map<string, Texture>();
   private readonly bloom?: AdvancedBloomFilter;
   private readonly echoOutline?: import('pixi-filters').OutlineFilter;
   private readonly partLayer: Container;
@@ -196,7 +215,7 @@ export class PixiUnitLayer {
   }
 
   /** null = WebGL unavailable (the board keeps drawing units with the DOM) */
-  static async create(host: HTMLElement, width: number, height: number): Promise<PixiUnitLayer | null> {
+  static async create(host: HTMLElement, width: number, height: number, onLost?: () => void): Promise<PixiUnitLayer | null> {
     try {
       const pixi = await import('pixi.js');
       if (!prepareRegistered) { pixi.extensions.add(pixi.PrepareSystem); prepareRegistered = true; }
@@ -219,6 +238,8 @@ export class PixiUnitLayer {
       app.canvas.style.width = `${Math.max(1, width)}px`;
       app.canvas.style.height = `${Math.max(1, height)}px`;
       host.appendChild(app.canvas);
+      // phones drop the context of a page in the background; nothing here can be sent again, so the board starts over
+      app.canvas.addEventListener('webglcontextlost', () => onLost?.(), { once: true });
       const stage = new pixi.Container();
       stage.sortableChildren = true;
       app.stage.addChild(stage);
@@ -241,7 +262,8 @@ export class PixiUnitLayer {
   }
 
   resize(width: number, height: number): void {
-    if (width > 0 && height > 0) {
+    const { width: w, height: h } = this.app.screen;
+    if (width > 0 && height > 0 && (Math.abs(width - w) > .5 || Math.abs(height - h) > .5)) {
       this.app.renderer.resize(width, height);
       this.app.canvas.style.width = `${width}px`;
       this.app.canvas.style.height = `${height}px`;
@@ -254,92 +276,201 @@ export class PixiUnitLayer {
     for (const fx of this.fxs.values()) fx.reveal?.destroy();
     for (const sprite of this.fxPool) sprite.destroy();
     this.fxPool.length = 0;
+    for (const pack of this.packs.values()) this.dropPack(pack); // before the renderer goes: it frees them on the card
+    this.packs.clear();
+    this.loads.clear();
     this.app.destroy(true, { children: true });
-    // Preparation now owns frames for every clip, including clips not drawn in this run.
-    // Release those views, but leave their shared Assets-owned source images available to later entries.
-    for (const texture of this.frames.values()) texture.destroy();
-    this.frames.clear();
-    this.textures.clear();
     this.echoOutline?.destroy();
     this.echoSmokeDisposed = true; // Assets owns the two aura strips across battle sessions; only the frame views go.
     this.echoAura?.flat().forEach(t => t.destroy(false));
-    for (const texture of this.crispTextures.values()) texture.destroy(true);
-    this.crispTextures.clear();
-    for (const t of this.chunks.values()) t.destroy(true);
     for (const t of this.partTex.values()) t.destroy(true);
     this.partTex.clear();
     this.emitters.length = 0;
-    this.chunks.clear();
     this.sprites.clear();
     this.fxs.clear();
     this.bolts.clear();
   }
 
-  /** the sheet's texture (loaded on first use; null until ready) */
-  private texture(file: string, def: { pixelated?: boolean }, crisp = false): Texture | null {
-    if (crisp) {
-      const cached = this.crispTextures.get(file);
-      if (cached) return cached;
-      const base = this.texture(file, def);
-      if (!base) return null;
-      // A private sampler shares the decoded image, without changing legacy FX using the same file.
-      const source = new this.pixi.ImageSource({ resource: base.source.resource as ImageBitmap, scaleMode: 'nearest' });
-      const texture = new this.pixi.Texture({ source });
-      this.crispTextures.set(file, texture);
-      return texture;
-    }
-    const t = this.textures.get(file);
-    if (t === 'loading' || t === 'failed') return null;
-    if (t) return t;
-    this.textures.set(file, 'loading');
-    this.pixi.Assets.load<Texture>(spriteUrl(file)).then(
-      tex => {
-        if (this.destroyed) return;
-        tex.source.scaleMode = def.pixelated ? 'nearest' : 'linear';
-        this.textures.set(file, tex);
-      },
-      () => this.textures.set(file, 'failed'),
-    );
+  /** the frames of a file (loaded on first use; null until ready) */
+  private pack(file: string, crisp = false): Pack | null {
+    const key = crisp ? `${file}|crisp` : file;
+    const pack = this.packs.get(key);
+    if (pack) return pack;
+    if (!this.failed.has(key)) void this.load(file, crisp);
     return null;
   }
 
-  /** Populate this renderer's frame/chunk caches, upload textures and compile representative draw paths. No game events. */
-  async prepareBattle(files: readonly string[], token: BattleLoadToken): Promise<void> {
-    const sources = new Map<unknown, Texture>();
-    const effects = Object.values(FX);
-    for (const file of files) {
-      if (token.cancelled || this.destroyed) return;
-      const sheet = SHEETS[file], defs = effects.filter(d => d.file === file);
-      const base = await this.pixi.Assets.load<Texture>(spriteUrl(file));
-      if (token.cancelled || this.destroyed) return;
-      base.source.scaleMode = (sheet ?? defs[0])?.pixelated ? 'nearest' : 'linear';
-      this.textures.set(file, base);
-      const remember = (texture: Texture) => sources.set(texture.source, texture);
-      if (sheet) {
-        for (let row = 0; row < sheet.rows; row++) for (let col = 0; col < sheet.cols; col++) remember(this.frame(file, sheet, base, row, col));
-      } else if (defs.length) {
-        for (const def of defs) for (let frame = 0; frame < (def.stripFrames ?? def.frames); frame++) remember(this.fxFrame(file, base, def.stripFrames ?? def.frames, frame, def.pixelated));
-      } else remember(base);
+  /** Board cell (CSS px) the next strips are sized for; the battle calls it before it loads. */
+  fit(cell: number): void {
+    this.cell = cell;
+  }
+
+  /** the copy a battle draws from: scripted layers use the unsmoothed one */
+  loadForBattle(file: string): Promise<boolean> {
+    return this.load(file, this.scripted.has(file));
+  }
+
+  /** everything this file draws is on the card: its DOM copy never needs to show */
+  ready(file: string | undefined, crisp = false): boolean {
+    return !!file && this.packs.has(crisp ? `${file}|crisp` : file);
+  }
+
+  /** Download, decode away from the main thread, keep only what is visible. False = missing (the DOM copy stays). */
+  load(file: string, crisp = false): Promise<boolean> {
+    const key = crisp ? `${file}|crisp` : file;
+    let load = this.loads.get(key);
+    if (!load) {
+      this.failed.delete(key);
+      load = this.build(file, crisp).then(pack => {
+        if (this.destroyed) { this.dropPack(pack); return false; }
+        this.packs.set(key, pack);
+        return true;
+      }).catch(() => {
+        this.failed.add(key);
+        this.loads.delete(key); // a retry may ask again
+        return false;
+      });
+      this.loads.set(key, load);
     }
-    if (token.cancelled || this.destroyed) return;
-    await this.app.renderer.prepare.upload([...sources.values()]);
-    if (token.cancelled || this.destroyed) return;
-    const warm = new this.pixi.Container();
-    const target = this.pixi.RenderTexture.create({ width: 16, height: 16 });
+    return load;
+  }
+
+  private async build(file: string, crisp: boolean): Promise<Pack> {
+    const [{ SPRITE_TRIM }, response] = await Promise.all([import('../../core/data/sprite-trim'), fetch(spriteUrl(file))]);
+    if (!response.ok) throw new Error(`${file} ${response.status}`);
+    const blob = await response.blob();
+    if (this.decoding >= DECODING) await new Promise<void>(go => this.waiting.push(go));
+    this.decoding++;
+    let image: ImageBitmap | undefined;
     try {
-      for (const texture of sources.values()) {
-        const sprite = new this.pixi.Sprite(texture);
+      if (this.destroyed) throw new Error('closed');
+      image = await createImageBitmap(blob);
+      if (this.destroyed) throw new Error('closed');
+      return await this.copyFrames(file, image, decodeTrim(SPRITE_TRIM[file] ?? ''), crisp);
+    } finally {
+      image?.close();
+      this.decoding--;
+      this.waiting.shift()?.();
+    }
+  }
+
+  /** Draw the visible rectangle of every frame into tight pages on the card; the decoded image goes right after. */
+  private async copyFrames(file: string, image: ImageBitmap, trims: Box[], crisp: boolean): Promise<Pack> {
+    const { Container, Rectangle, RenderTexture, Sprite, Texture, ImageSource } = this.pixi;
+    const sheet = SHEETS[file], defs = sheet ? [] : Object.values(FX).filter(d => d.file === file);
+    const strip = defs[0]?.stripFrames ?? defs[0]?.frames ?? 1;
+    const grid = sheet ? { cols: sheet.cols, rows: sheet.rows } : stripGrid(file, strip);
+    const nearest = crisp || !!(sheet ?? defs[0])?.pixelated;
+    const fw = image.width / grid.cols, fh = image.height / grid.rows;
+    // drawn at different sizes by different effects: the largest decides
+    const density = nearest || sheet || !defs.length ? 0 : Math.min(...defs.map(d => fw / fxWidthCells(d)));
+    const scale = packScale(density, this.cellPx());
+    const count = sheet ? grid.cols * grid.rows : strip;
+    const boxes: Box[] = Array.from({ length: count }, (_, i) => trims[i] ?? { x: 0, y: 0, w: Math.floor(fw), h: Math.floor(fh) });
+    const packed = packFrames(boxes.map(b => ({ w: Math.ceil(b.w * scale), h: Math.ceil(b.h * scale) })), Math.min(4096, this.maxTex));
+    const pages = packed.pages.map(p => RenderTexture.create({ width: p.w, height: p.h, resolution: 1, antialias: false,
+      scaleMode: nearest ? 'nearest' : 'linear',
+      // drawn once from an image that is gone afterwards: the idle collector must never drop it
+      autoGarbageCollect: false }));
+    const fresh = new Set(pages);
+    try {
+      // an image over the card's size limit goes up in pieces of whole frames
+      const pieces = new Map<string, { x: number; y: number; w: number; h: number; frames: { i: number; fx: number; fy: number }[] }>();
+      for (let i = 0; i < count; i++) {
+        if (!packed.at[i]) continue;
+        const c = frameChunk(i % grid.cols, Math.floor(i / grid.cols), fw, fh, image.width, image.height, this.maxTex);
+        const key = `${c.cx}|${c.cy}`;
+        let piece = pieces.get(key);
+        if (!piece) pieces.set(key, piece = { x: c.sx, y: c.sy, w: c.sw, h: c.sh, frames: [] });
+        piece.frames.push({ i, fx: c.fx, fy: c.fy });
+      }
+      for (const piece of pieces.values()) {
+        const whole = piece.w === image.width && piece.h === image.height;
+        const part = whole ? image : await createImageBitmap(image, piece.x, piece.y, piece.w, piece.h);
+        if (this.destroyed) { if (!whole) part.close(); throw new Error('closed'); }
+        const source = new ImageSource({ resource: part, scaleMode: scale < 1 ? 'linear' : 'nearest', autoGarbageCollect: false });
+        const cuts: Texture[] = [];
+        try {
+          for (let page = 0; page < pages.length; page++) {
+            const sheetPage = new Container();
+            for (const { i, fx, fy } of piece.frames) {
+              const to = packed.at[i]!, box = boxes[i];
+              if (to.page !== page) continue;
+              const cut = new Texture({ source, frame: new Rectangle(fx + box.x, fy + box.y, box.w, box.h) });
+              cuts.push(cut);
+              const sprite = new Sprite(cut);
+              sprite.position.set(to.x, to.y);
+              sprite.scale.set(scale);
+              sheetPage.addChild(sprite);
+            }
+            if (sheetPage.children.length) this.app.renderer.render({ container: sheetPage, target: pages[page], clear: fresh.delete(pages[page]) });
+            sheetPage.destroy({ children: true });
+          }
+        } finally {
+          cuts.forEach(t => t.destroy());
+          source.destroy();
+          if (!whole) part.close();
+        }
+      }
+    } catch (error) {
+      pages.forEach(p => p.destroy(true));
+      throw error;
+    }
+    const frames = boxes.map((b, i) => {
+      const at = packed.at[i];
+      const orig = new Rectangle(0, 0, fw * scale, fh * scale);
+      return at ? new Texture({ source: pages[at.page].source, frame: new Rectangle(at.x, at.y, b.w * scale, b.h * scale), orig,
+        trim: new Rectangle(b.x * scale, b.y * scale, b.w * scale, b.h * scale) })
+        : new Texture({ source: Texture.EMPTY.source, frame: new Rectangle(0, 0, 1, 1), orig, trim: new Rectangle(0, 0, 1, 1) });
+    });
+    return { frames, scale, density, sources: pages.map(p => p.source) };
+  }
+
+  /** device pixels of one board cell */
+  private cellPx(): number {
+    return this.cell * this.app.renderer.resolution;
+  }
+
+  private dropPack(pack: Pack): void {
+    for (const texture of pack.frames) texture.destroy();
+    for (const source of pack.sources) source.destroy();
+  }
+
+  /** Put these files on the card, drop what an earlier fight left, compile every draw path. No game events. */
+  async prepareBattle(files: readonly string[], token: BattleLoadToken): Promise<void> {
+    const want = new Set(files.map(f => this.scripted.has(f) ? `${f}|crisp` : f));
+    for (const [key, pack] of this.packs) {
+      // still needed, and as sharp as this window can show
+      if (want.has(key) && packScale(pack.density, this.cellPx()) <= pack.scale * 1.1) continue;
+      this.dropPack(pack);
+      this.packs.delete(key);
+      this.loads.delete(key);
+    }
+    const loaded = await Promise.all(files.map(f => this.loadForBattle(f)));
+    if (token.cancelled || this.destroyed) return;
+    if (loaded.includes(false)) throw new Error('A battle sheet did not reach the graphics card');
+    const { Container, Graphics, RenderTexture, Sprite } = this.pixi;
+    const warm = new Container();
+    const target = RenderTexture.create({ width: 16, height: 16 });
+    // first use of a shader stalls a frame: every filter a unit can get draws once here
+    const looks = [new this.pixi.ColorMatrixFilter(), ...(this.filters ? [new this.filters.GlowFilter({ distance: 10, outerStrength: 2, quality: 0.2 })] : []), ...(this.echoOutline ? [this.echoOutline] : [])];
+    try {
+      for (const pack of this.packs.values()) {
+        const sprite = new Sprite(pack.frames[0]);
         sprite.width = 2; sprite.height = 2;
         warm.addChild(sprite);
       }
-      warm.addChild(new this.pixi.Graphics().rect(0, 0, 2, 2).fill(0xffffff));
+      warm.addChild(new Graphics().rect(0, 0, 2, 2).fill(0xffffff));
       this.app.renderer.render({ container: warm, target });
       for (const child of warm.children) child.blendMode = 'add';
       if (this.bloom) warm.filters = [this.bloom];
       this.app.renderer.render({ container: warm, target });
+      warm.filters = looks;
+      this.app.renderer.render({ container: warm, target });
     } finally {
       warm.filters = null;
       warm.destroy({ children: true });
+      looks.forEach(f => f !== this.echoOutline && f.destroy());
       target.destroy(true);
     }
   }
@@ -352,56 +483,14 @@ export class PixiUnitLayer {
     gl?.finish();
   }
 
-  /** frame (col, row) of a grid of fw × fh cells — a sub-texture, or of a chunk when the image is over the GPU limit */
-  private cellTex(file: string, base: Texture, pixelated: boolean | undefined, fw: number, fh: number, col: number, row: number): Texture {
-    const k = `${file}|${fw}|${fh}|${col}|${row}|${pixelated ? 1 : 0}`;
-    let f = this.frames.get(k);
-    if (f) return f;
-    const src = base.source;
-    const W = src.pixelWidth;
-    const H = src.pixelHeight;
-    if (W <= this.maxTex && H <= this.maxTex) {
-      f = new this.pixi.Texture({ source: src, frame: new this.pixi.Rectangle(col * fw, row * fh, fw, fh) });
-    } else {
-      const c = frameChunk(col, row, fw, fh, W, H, this.maxTex);
-      const ck = `${file}|${fw}|${fh}|${c.cx}|${c.cy}|${pixelated ? 1 : 0}`;
-      let chunk = this.chunks.get(ck);
-      if (!chunk) {
-        const canvas = document.createElement('canvas');
-        canvas.width = c.sw;
-        canvas.height = c.sh;
-        canvas.getContext('2d')!.drawImage(src.resource as CanvasImageSource, c.sx, c.sy, c.sw, c.sh, 0, 0, c.sw, c.sh);
-        chunk = this.pixi.Texture.from(canvas);
-        chunk.source.scaleMode = pixelated ? 'nearest' : 'linear';
-        this.chunks.set(ck, chunk);
-      }
-      f = new this.pixi.Texture({ source: chunk.source, frame: new this.pixi.Rectangle(c.fx, c.fy, fw, fh) });
-    }
-    this.frames.set(k, f);
-    return f;
-  }
-
-  /** the DOM rule: the image is cut into cols × rows equal cells (background-size cols×100 % rows×100 %) */
-  private frame(file: string, def: SheetDef, base: Texture, row: number, col: number): Texture {
-    return this.cellTex(file, base, def.pixelated, base.source.pixelWidth / def.cols, base.source.pixelHeight / def.rows, col, row);
-  }
-
   /** a unit's skill FX textures start loading when the unit first appears (its first cast is not drawn by the DOM) */
   private preloadFx(def: SheetDef): void {
-    const names = sheetFxNames(def);
-    for (const n of names) {
+    for (const n of sheetFxNames(def)) {
       const d = FX[n];
       if (!d) continue;
-      this.texture(d.file, d);
-      if (d.hitFx && FX[d.hitFx]) this.texture(FX[d.hitFx].file, FX[d.hitFx]);
+      this.pack(d.file, this.scripted.has(d.file));
+      if (d.hitFx && FX[d.hitFx]) this.pack(FX[d.hitFx].file);
     }
-  }
-
-  /** frame i of an FX / projectile strip — one row, or the grid the optimizer re-packed it into */
-  private fxFrame(file: string, base: Texture, strip: number, i: number, pixelated?: boolean): Texture {
-    const g = stripGrid(file, strip);
-    const [c, r] = gridCell(i, g);
-    return this.cellTex(file, base, pixelated, base.source.pixelWidth / g.cols, base.source.pixelHeight / g.rows, c, r);
   }
 
   private fxParent(f: PixiFx, front: boolean): Container {
@@ -444,9 +533,9 @@ export class PixiUnitLayer {
         this.fxs.delete(id);
         continue;
       }
-      const base = this.texture(d.file, d, !!s.last.track);
+      const pack = this.pack(d.file, !!s.last.track);
       const sp = s.sprite;
-      if (!base) {
+      if (!pack) {
         sp.visible = false;
         continue;
       }
@@ -457,24 +546,23 @@ export class PixiUnitLayer {
       const at = fxPlacement(d, cell, f.x, f.y, f.flip, f.angle, f.offset, (f.scale ?? 1) * (pose.scale ?? 1), f.stretch ?? 1);
       at.x += (pose.dx ?? 0) * (f.flip ? -1 : 1) / 100 * cell;
       at.y += (pose.dy ?? 0) * (f.motionY ?? 1) / 100 * cell;
-      const tex = this.fxFrame(d.file, base, d.stripFrames ?? d.frames, pose.frame, d.pixelated || !!f.track);
+      const tex = pack.frames[pose.frame] ?? pack.frames[0];
       // A per-instance cropped view reveals the original ribbon; cached/shared textures stay immutable.
       let shown = tex;
-      const reveal = f.track?.reveal ? Math.max(.001, Math.min(1, pose.reveal ?? 1)) : 1;
-      if (f.track?.reveal) {
-        const crop = s.reveal ??= new this.pixi.Texture({ source: tex.source, frame: tex.frame.clone(), orig: tex.orig.clone(), dynamic: true });
-        crop.frame.x = tex.frame.x; crop.frame.y = tex.frame.y;
-        crop.frame.width = Math.max(1, Math.round(tex.frame.width * reveal));
-        crop.frame.height = tex.frame.height;
-        crop.orig.width = crop.frame.width; crop.orig.height = crop.frame.height;
+      if (f.track?.reveal && tex.trim) {
+        const edge = Math.round(tex.orig.width * Math.max(.001, Math.min(1, pose.reveal ?? 1)));
+        const crop = s.reveal ??= new this.pixi.Texture({ source: tex.source, frame: tex.frame.clone(), orig: tex.orig.clone(), trim: tex.trim.clone(), dynamic: true });
+        crop.source = tex.source;
+        crop.frame.copyFrom(tex.frame); crop.trim.copyFrom(tex.trim);
+        crop.frame.width = crop.trim.width = Math.max(1, Math.min(tex.trim.width, edge - tex.trim.x));
         crop.update(); shown = crop;
       }
       sp.texture = shown;
       const piv = fxPivot(d, pose.frame);
-      sp.anchor.set(piv[0] * tex.frame.width / shown.frame.width, piv[1]);
+      sp.anchor.set(piv[0], piv[1]);
       sp.position.set(at.x, at.y);
       sp.rotation = at.rotation;
-      sp.scale.set(((at.flip ? -1 : 1) * at.width) / tex.frame.width, at.height / tex.frame.height);
+      sp.scale.set(((at.flip ? -1 : 1) * at.width) / tex.orig.width, at.height / tex.orig.height);
       sp.alpha = pose.alpha;
       sp.blendMode = d.blend === 'add' || f.additive ? 'add' : 'normal';
       sp.zIndex = f.under ? Z_UNDER + s.seq : s.seq;
@@ -533,8 +621,8 @@ export class PixiUnitLayer {
         this.bolts.delete(id);
         continue;
       }
-      const base = this.texture(d.file, d);
-      if (!base) {
+      const pack = this.pack(d.file);
+      if (!pack) {
         s.sprite.visible = false;
         continue;
       }
@@ -542,11 +630,11 @@ export class PixiUnitLayer {
       const sp = s.sprite;
       const parent = this.focus && id > this.focus.afterId ? this.ultimateLayer : this.stage;
       if (sp.parent !== parent) parent.addChild(sp);
-      const tex = this.fxFrame(d.file, base, d.frames, pose.frame, d.pixelated);
+      const tex = pack.frames[pose.frame] ?? pack.frames[0];
       sp.texture = tex;
       sp.position.set(at.x, at.y);
       sp.rotation = at.rotation;
-      sp.scale.set(at.width / tex.frame.width, at.height / tex.frame.height);
+      sp.scale.set(at.width / tex.orig.width, at.height / tex.orig.height);
       sp.blendMode = d.blend === 'add' ? 'add' : 'normal';
       sp.zIndex = Z_BOLT + id;
       sp.visible = true;
@@ -586,7 +674,7 @@ export class PixiUnitLayer {
       const def = SHEETS[u.sheet];
       if (!def) continue;
       live.add(u.id);
-      const base = this.texture(u.sheet, def);
+      const pack = this.pack(u.sheet);
       let s = this.sprites.get(u.id);
       if (!s || s.sheet !== u.sheet) {
         if (s) this.dropUnit(s);
@@ -602,8 +690,9 @@ export class PixiUnitLayer {
       if (!held) s.clip.request(u.req, u.key, time, u.moving);
       const pose = held && s.pose ? s.pose : s.clip.pose(time, idle, u.moving, u.pace);
       s.pose = pose;
-      if (!base) {
+      if (!pack) {
         s.smoke?.forEach(p => p.visible = false);
+        s.motes?.forEach(p => p.visible = false);
         s.sprite.visible = false;
         continue;
       }
@@ -613,7 +702,7 @@ export class PixiUnitLayer {
       const sp = s.sprite;
       const parent = focus?.actor === u.id ? this.ultimateLayer : this.stage;
       if (sp.parent !== parent) parent.addChild(sp);
-      sp.texture = this.frame(u.sheet, def, base, pose.row, pose.col);
+      sp.texture = pack.frames[pose.row * def.cols + pose.col] ?? pack.frames[0];
       sp.scale.set(k * sx, k);
       sp.position.set(u.x + cell / 2 + pose.dx * k * sx, u.y + geometry.bottomY + pose.dy * k);
       sp.alpha = u.alpha * pose.opacity;
@@ -621,7 +710,7 @@ export class PixiUnitLayer {
       sp.visible = sp.alpha > 0.001;
       this.applyLook(s, u, cell, idle);
       // Ground rings / smoke belong to the same side of the dimmer as their actor.
-      for (const child of [s.rings, ...(s.smoke ?? [])]) if (child && child.parent !== parent) parent.addChild(child);
+      for (const child of [s.rings, ...(s.smoke ?? []), ...(s.motes ?? [])]) if (child && child.parent !== parent) parent.addChild(child);
       drawn.add(u.id);
     }
     for (const [id, s] of this.sprites) {
@@ -642,6 +731,7 @@ export class PixiUnitLayer {
     s.sprite.destroy();
     s.rings?.destroy();
     s.smoke?.forEach(p => p.destroy());
+    s.motes?.forEach(p => p.destroy());
   }
 
   /** one white texture per particle shape (tinted per particle) */
@@ -749,9 +839,30 @@ export class PixiUnitLayer {
     });
   }
 
+  /** The rising motes of a six-star hero (`.unit.aura6::after`): eight tiny dots, white and rose. */
+  private drawMotes(s: UnitGfx, u: PixiUnit, cell: number, idleNow: number): void {
+    if (!u.look?.rings?.includes('aura6')) { s.motes?.forEach(p => p.visible = false); return; }
+    s.motes ??= Array.from({ length: 8 }, (_, i) => {
+      const p = new this.pixi.Sprite(this.shapeTex('dot'));
+      p.anchor.set(.5);
+      p.tint = i % 2 ? LOOK_COLORS.r6 : 0xffffff;
+      this.stage.addChild(p);
+      return p;
+    });
+    s.motes.forEach((p, i) => {
+      const rise = ((this.reduced ? 0 : idleNow / 4.8) + i * .382 + u.id * .17) % 1;
+      p.position.set(u.x + cell * (.2 + .6 * ((i * .618 + .13) % 1)), u.y + cell * (.9 - .7 * rise));
+      p.width = p.height = cell * (i % 2 ? .05 : .042);
+      p.alpha = .85 * (1 - rise) * Math.min(1, rise * 8) * u.alpha;
+      p.zIndex = u.z + .02;
+      p.visible = p.alpha > .001;
+    });
+  }
+
   /** the CSS state looks of the DOM `.unit`, drawn on the canvas (render/unit-look.ts) */
   private applyLook(s: UnitGfx, u: PixiUnit, cell: number, idleNow: number): void {
     this.drawEchoSmoke(s, u, cell, idleNow);
+    this.drawMotes(s, u, cell, idleNow);
     const look = u.look;
     const sp = s.sprite;
     const px = cell / 56; // CSS px at the reference cell size (56 px)

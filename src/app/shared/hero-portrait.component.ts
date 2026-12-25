@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { heroArt } from '../core/data/hero-art';
 import { HERO_BY_ID } from '../core/data/heroes';
 import { HeroClass } from '../core/models/hero';
+import { smallArt } from '../core/data/small-art';
 
 /** class sigil drawn when a hero has no painted portrait yet */
 const CLASS_GLYPH: Record<HeroClass, string> = {
@@ -55,7 +56,10 @@ export class HeroPortraitComponent {
   readonly ownedStar = input<number | null>(null, { alias: 'star' });
   readonly t = computed(() => HERO_BY_ID[this.heroId()]);
   readonly star = computed(() => this.ownedStar() ?? this.t()?.star ?? 1);
-  readonly art = computed(() => heroArt(this.heroId())?.portrait ?? null);
+  readonly art = computed(() => {
+    const src = heroArt(this.heroId())?.portrait;
+    return src ? (this.size() <= 160 ? smallArt(src) : src) : null;
+  });
   readonly alt = computed(() => this.t()?.name ?? this.heroId());
   readonly initial = computed(() => firstGrapheme(this.alt()));
   readonly glyph = computed(() => CLASS_GLYPH[this.t()?.cls ?? 'fighter']);

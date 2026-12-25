@@ -22,6 +22,14 @@ export function sheetFxNames(def: SheetDef): string[] {
     .filter((n): n is string => !!n);
 }
 
+/** Files of the scripted layers (Ultimate sequences with their own curves): sampled unsmoothed, `drawFx`. */
+export function trackedFxFiles(def: SheetDef): string[] {
+  return Object.values(def.sequenceFx ?? {}).flat().flatMap(cue => [
+    ...(cue.track || cue.outward ? [...cue.names, ...Object.values(cue.variants ?? {}).flat()] : []),
+    ...(cue.outward?.trails ?? []),
+  ]).map(n => FX[n]?.file).filter((f): f is string => !!f);
+}
+
 /** Image files of the FX names (+ their impact FX), unknown names skipped. */
 export function fxFiles(names: Iterable<string>): string[] {
   const out = new Set<string>();

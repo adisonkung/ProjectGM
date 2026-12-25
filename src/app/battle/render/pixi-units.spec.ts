@@ -1,19 +1,57 @@
+import { FX } from '../../core/data/sprites';
 import { PixiFx, PixiUnitLayer } from './pixi-units';
 import { PlaybackClocks } from './exclusive-playback';
 
 /** the Pixi canvas must keep its CSS size on high-DPI screens (bug: 2× sprites shifted on Retina) */
 describe('PixiUnitLayer canvas', () => {
-  it('disposes prepared frame views once without destroying shared cached images', () => {
+  it('gives the packed sheets back to the graphics card once', () => {
     const layer = Object.create(PixiUnitLayer.prototype) as PixiUnitLayer;
-    const frame = { destroy: jasmine.createSpy('frame.destroy') }, shared = { destroy: jasmine.createSpy('shared.destroy') };
+    const frame = { destroy: jasmine.createSpy('frame.destroy') }, source = { destroy: jasmine.createSpy('source.destroy') };
     Object.assign(layer, {
       destroyed: false, fxs: new Map(), fxPool: [], app: { destroy: jasmine.createSpy('app.destroy') },
-      frames: new Map([['ready-frame', frame]]), textures: new Map([['shared-sheet', shared]]),
-      crispTextures: new Map(), chunks: new Map(), partTex: new Map(), emitters: [], sprites: new Map(), bolts: new Map(),
+      packs: new Map([['sheet', { frames: [frame], sources: [source], scale: 1, density: 0 }]]), loads: new Map(),
+      partTex: new Map(), emitters: [], sprites: new Map(), bolts: new Map(),
     });
     layer.destroy(); layer.destroy();
-    expect(frame.destroy).toHaveBeenCalledTimes(1); expect(frame.destroy).toHaveBeenCalledWith();
-    expect(shared.destroy).not.toHaveBeenCalled();
+    expect(frame.destroy).toHaveBeenCalledTimes(1);
+    expect(source.destroy).toHaveBeenCalledTimes(1);
+  });
+  it('keeps the authored frame box while only the visible part of a strip stays on the card', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    try {
+      const layer = await PixiUnitLayer.create(host, 320, 180);
+      if (!layer) return pending('no WebGL in this browser');
+      const file = 'fx-fei-s1-plume.png', def = Object.values(FX).find(d => d.file === file)!;
+      layer.fit(400); // a huge cell: nothing shrinks
+      expect(layer.ready(file)).toBeFalse();
+      expect(await layer.load(file)).toBeTrue();
+      expect(layer.ready(file)).toBeTrue();
+      const pack = (layer as unknown as { packs: Map<string, { frames: { orig: { width: number; height: number } }[]; sources: { width: number; height: number }[] }> }).packs.get(file)!;
+      expect(pack.frames.length).toBe(def.stripFrames ?? def.frames);
+      for (const frame of pack.frames) expect([frame.orig.width, frame.orig.height]).toEqual([def.w, def.h]);
+      const kept = pack.sources.reduce((n, s) => n + s.width * s.height, 0);
+      expect(kept).toBeLessThan(pack.frames.length * def.w * def.h * .8);
+      layer.destroy();
+    } finally {
+      host.remove();
+    }
+  });
+  it('a sheet that did not arrive leaves the DOM copy in charge and may be asked for again', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    try {
+      const layer = await PixiUnitLayer.create(host, 320, 180);
+      if (!layer) return pending('no WebGL in this browser');
+      const get = spyOn(window, 'fetch').and.returnValue(Promise.resolve(new Response('', { status: 404 })));
+      expect(await layer.load('fx-aren-s1-cut.png')).toBeFalse();
+      expect(layer.ready('fx-aren-s1-cut.png')).toBeFalse();
+      expect(await layer.load('fx-aren-s1-cut.png')).toBeFalse();
+      expect(get).toHaveBeenCalledTimes(2);
+      layer.destroy();
+    } finally {
+      host.remove();
+    }
   });
   it('dims the whole canvas during an Ultimate when it starts left of and above the board', async () => {
     const host = document.createElement('div');

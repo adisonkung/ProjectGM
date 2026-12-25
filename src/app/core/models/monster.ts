@@ -211,7 +211,7 @@ export type SkillEffect =
    * `grantWhileAlive`: status on the caster while any add of this skill lives (Ancient Protection).
    * `arrival.settle`: time the new unit holds its landing position before engaging.
    */
-  | { type: 'SUMMON'; monsters: { id: string; count: number }[]; maxActive: number; grantWhileAlive?: string; arrival?: { fx: string; delay: number; settle?: number } }
+  | { type: 'SUMMON'; monsters: { id: string; count: number }[]; maxActive: number; grantWhileAlive?: string; arrival?: { fx: string; delay: number; play?: number; settle?: number } }
   /** link the caster to the aimed ally: `transfer` of the caster's final damage goes to that ally */
   | { type: 'SOUL_LINK'; status: string }
   /** self-destruct: the caster dies, every boss ally heals `bossHealPct` and gains `buffId` */
@@ -282,8 +282,8 @@ export interface MonsterSkillDefinition {
   damagePulses?: { count: number; interval: number; impactFx: string };
   /** Lock the most populated lane at cast start, then strike one column per interval. */
   laneBarrage?: { interval: number; variants: number };
-  /** Opt-in recovery sequence: one lane at a time, reversing order on alternate completed casts. */
-  laneSweep?: { interval: number; repeatFirst?: boolean; reverseAlternate?: boolean; beamFx: string; emitterFx: string; durationMs: number };
+  /** Opt-in recovery sequence: one lane at a time, reversing order on alternate completed casts. groundFx lies in the struck lane, from the body to the edge of the board. */
+  laneSweep?: { interval: number; repeatFirst?: boolean; reverseAlternate?: boolean; beamFx: string; emitterFx: string; groundFx?: string; durationMs: number };
   cooldown: number;
   /** cooldown after being interrupted (defaults to cooldown) */
   interruptedCooldown?: number;
@@ -311,7 +311,7 @@ export interface MonsterSkillDefinition {
   /** FX played on every unit the skill hit / aimed at when it activates (sprite FX key) */
   hitFx?: string;
   /** mock FX shown at the aim point while casting / on activation (placeholder visuals) */
-  mockFx?: { color: string; area: import('./combat').AreaPattern };
+  mockFx?: { color: string; area: import('./combat').AreaPattern; flash?: false };
   target: SkillTargetSelector;
   effects: SkillEffect[];
   conditions: SkillCondition[];

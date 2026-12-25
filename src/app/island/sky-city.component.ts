@@ -3,6 +3,7 @@ import {
 } from '@angular/core';
 import { BUILDING_BY_ID } from '../core/data/island-layout';
 import { PreloadService } from '../core/services/preload.service';
+import { PageLoader } from '../loading/page-loader.service';
 import { SKY_ZOOM, SKY_BASE, SKY_FX, SKY_HERO_SCALE, SKY_NODES, SKY_PAD, SKY_PLOTS, SKY_SPAWN, SKY_SPIRE, SKY_WORLD } from '../core/data/sky-city';
 import { IslandBuildingState, Vec2 } from '../core/models/island';
 import { unlockFloorOf } from '../core/rules/island';
@@ -61,6 +62,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   private readonly zone = inject(NgZone);
   private resize?: ResizeObserver;
   private readonly preload = inject(PreloadService);
+  private readonly loader = inject(PageLoader);
   /** all city art decoded → the map fades in (a loading card shows until then) */
   readonly ready = this.preload.ready;
   readonly progress = computed(() => Math.round(this.preload.progress() * 100));
@@ -124,7 +126,9 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.preload.warmCity().then(() => this.fxAuto && this.probeFps());
+    const art = this.preload.warmCity();
+    this.loader.hold(art);
+    void Promise.all([art, this.loader.opened()]).then(() => this.fxAuto && this.probeFps());
     this.renderer = new SkyCanvasRenderer(src => this.preload.image(src));
     if (typeof requestAnimationFrame !== 'undefined') this.zone.runOutsideAngular(() => (this.raf = requestAnimationFrame(t => this.frame(t))));
     const el = this.vp().nativeElement;

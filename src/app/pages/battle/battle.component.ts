@@ -401,15 +401,20 @@ export class BattleComponent implements OnDestroy {
       [...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())],
       team.map(u => u.mods?.artifact?.kind),
     );
-    const sprites = files.map(spriteUrl);
-    // the stage art, and every team member's key art (the ultimate cut-in shows it)
+    const sprites = files.map(spriteUrl), fileOf = new Map(files.map(f => [spriteUrl(f), f]));
+    const card = this.renderer() === 'pixi' ? async () => {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); // the board mounts under the loading screen
+      const load = await this.battleBoard()?.cardLoader();
+      return load ? (url: string) => load(fileOf.get(url)!) : null;
+    } : undefined;
+    // the stage art, and every team member's cut-in (its key art when the hero has none)
     const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/dais.webp','regulus/eclipse.webp','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
-      ...team.flatMap(u => { const a = heroArt(u.heroId!); return [a?.banner, a?.portrait, ULTIMATE_CUTINS[u.heroId!]?.file, ...(ULTIMATE_CUTINS[u.heroId!]?.layers ?? [])]; })]
+      ...team.flatMap(u => { const a = heroArt(u.heroId!), cutin = ULTIMATE_CUTINS[u.heroId!]; return [cutin ? undefined : a?.banner, a?.portrait, cutin?.file, ...(cutin?.layers ?? [])]; })]
       .filter((f): f is string => !!f).map(f => '/' + f).concat(Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
     void (async () => {
       try {
-        const result = await this.preload.load({ sprites, images, pixi: this.renderer() === 'pixi', token,
+        const result = await this.preload.load({ sprites, images, card, token,
           onProgress: (done, total) => { if (current()) this.loading.update(l => l && { ...l, done, total }); } });
         if (!current()) return;
         if (result.failed.length || result.loaded !== result.total) throw new Error('Required battle images are not ready');
@@ -426,7 +431,7 @@ export class BattleComponent implements OnDestroy {
         if (!current()) return;
         if (renderer === 'dom' && this.renderer() === 'pixi') {
           this.renderer.set('dom');
-          const fallback = await this.preload.load({ sprites, images: [], pixi: false, token });
+          const fallback = await this.preload.load({ sprites, images: [], token });
           if (!current()) return;
           if (fallback.failed.length || fallback.loaded !== fallback.total) throw new Error('DOM sheets are not ready');
         }
@@ -1259,7 +1264,7 @@ export class BattleComponent implements OnDestroy {
     const rects = this.zoneOwner.get(src) ?? [];
     const last = this.zones().find(z => z.id === rects[rects.length - 1]);
     this.dropZones(src);
-    if (!sk?.mockFx || !last) return;
+    if (!sk?.mockFx || sk.mockFx.flash === false || !last) return;
     const z: ZoneView = { ...last, id: ++this.floatId, kind: 'flash' };
     this.zones.update(l => [...l, z]);
     setTimeout(() => this.zones.update(l => l.filter(x => x.id !== z.id)), 500);
@@ -1680,8 +1685,8 @@ export class BattleComponent implements OnDestroy {
         }
         case 'groundWave': {
           const p = posOf(e.src), durationMs = e.duration * 1000;
-          fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: e.fx, angle: 0, flip: e.left,
-            owner: e.src, managed: true, retainOnActivate: true, under: true, offset: fxOffset(e.fx),
+          for (const name of fxLayers(e.fx)) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, flip: e.left,
+            owner: e.src, managed: true, retainOnActivate: true, under: !FX[e.fx].pair || FX[name].layer === 'under', offset: fxOffset(name),
             track: { durationMs, alpha: [[0,1],[durationMs-80,1],[durationMs,0]],
               motion: [[0,0,0],[durationMs,e.speed*e.duration*100,0]] } });
           break;
@@ -1689,9 +1694,9 @@ export class BattleComponent implements OnDestroy {
         case 'monsterGround': {
           // The event covers the whole salvo. Never stack one sound per target.
           if (e.cells.length) {
-            if (e.fx === 'so-s1-seal') this.sound.play('solar-mark', this.solarAudio.signal);
-            if (e.fx === 'so-s1-impact') this.sound.play('solar-seal', this.solarAudio.signal);
-            if (e.fx === 'so-s3-impact') this.sound.play('solar-judgement', this.solarAudio.signal);
+            if (e.fx === 'so12-seal-front') this.sound.play('solar-mark', this.solarAudio.signal);
+            if (e.fx === 'so12-noon-front') this.sound.play('solar-seal', this.solarAudio.signal);
+            if (e.fx === 'so12-sentence-front') this.sound.play('solar-judgement', this.solarAudio.signal);
           }
           if(!FX[e.fx])break;
           if (e.replace) {
@@ -1711,7 +1716,7 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'monsterBeam': {
-          if (e.fx === 'so-s2-beam') this.sound.play('solar-beam', this.solarAudio.signal);
+          if (e.fx === 'so12-rod') this.sound.play('solar-beam', this.solarAudio.signal);
           const u=unitOf(e.src),p=posOf(e.src),left=u.actionFacing?.left??true;
           const offset=fxOffset(e.fx,u.sprite);
           const x=p.c+.5+offset[0]/100*(left?-1:1),y=p.r+.5+offset[1]/100;
@@ -1722,6 +1727,11 @@ export class BattleComponent implements OnDestroy {
           fx.push({id:++this.floatId,r:y-.5,c:x-.5,name:e.fx,angle,flip:false,offset:[0,0],
             stretch:Math.hypot(tx-x,ty-y)/fxWidthCells(FX[e.fx]),owner:e.src,managed:true,track});
           fx.push({id:++this.floatId,r:y-.5,c:x-.5,name:e.emitterFx,angle,flip:false,offset:[0,0],owner:e.src,managed:true,track});
+          for (const name of e.groundFx ? fxLayers(e.groundFx) : []) {
+            const d = FX[name], at = fxOffset(name, u.sprite), durationMs = fxDuration(name);
+            fx.push({ id: ++this.floatId, r: e.lane, c: p.c, name, angle: 0, flip: left, offset: at, under: d.layer === 'under', owner: e.src, managed: true,
+              stretch: d.toBoardEdge ? edgeBeamStretch(d, p.c, left, at) : undefined, track: { durationMs, alpha: [[0,1],[durationMs,1]] } });
+          }
           break;
         }
         case 'skillActivated': {
@@ -1745,7 +1755,8 @@ export class BattleComponent implements OnDestroy {
           if (hitFx && FX[hitFx]) {
             for (const id of e.targets) {
               const q = posOf(id);
-              fx.push({ id: ++this.floatId, r: q.r, c: q.c, name: hitFx, angle: 0, flip: !!this.facing.get(e.src) });
+              for (const name of fxLayers(hitFx))
+                fx.push({ id: ++this.floatId, r: q.r, c: q.c, name, angle: 0, flip: !!this.facing.get(e.src), under: FX[name].layer === 'under' });
             }
           }
           const p = posOf(e.src);

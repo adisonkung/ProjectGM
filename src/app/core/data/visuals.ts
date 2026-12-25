@@ -95,5 +95,6 @@ export const STATUS_ICONS: Record<string, string> = {
   alpha_pack_command: '🐺', weakened: '⬇', dark_chant_buff: '☽', black_fog: '🌫', veil_curse: '🕸', bark_guard: '🪵',
   blight: '☣', scarlet_fever: '🔥',
   briar_stance: '🛡', spore_haze: '🍄', thorn_fury: '♛',
+  jade_fury: '🐯', jade_dread: '⬇',
   enraged_forest: '😡', exposed_core: '💥', oblivion_awakening: '🌑', oblivion_corrosion: '🛡',
 };

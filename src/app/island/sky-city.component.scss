@@ -26,7 +26,8 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
   background: radial-gradient(ellipse 50% 60% at 50% 55%, #b48cff66, #7a4fd833 40%, transparent 72%); mix-blend-mode: screen; animation: auraPulse 5s ease-in-out infinite; }
 .gold .aura { background: radial-gradient(ellipse 50% 60% at 50% 55%, #ffe39a88, #f0b54a44 40%, transparent 72%); }
 .spire { z-index: 4; transition: opacity 1.6s ease; }
-.ring { z-index: 3; overflow: visible; path { fill: none; stroke: #e7d4ff; stroke-width: 3; stroke-dasharray: 9 7 2 7; filter: drop-shadow(0 0 4px #b48cff);
+// its running dashes are drawn again every frame: on a layer of its own that is this small ring, not the whole island
+.ring { z-index: 3; overflow: visible; will-change: transform; path { fill: none; stroke: #e7d4ff; stroke-width: 3; stroke-dasharray: 9 7 2 7; filter: drop-shadow(0 0 4px #b48cff);
     animation: runes 6s linear infinite; } }
 .ring.front { z-index: 5; }
 .gold .ring path { stroke: #ffe7a8; filter: drop-shadow(0 0 5px #f0b54a); }

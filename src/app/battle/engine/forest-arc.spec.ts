@@ -4,7 +4,7 @@ import { HERO_BY_ID } from '../../core/data/heroes';
 import { LEGACY_TOWER_MONSTERS } from '../../core/data/legacy-tower-monsters';
 import { BUFFS, MONSTER_SKILLS, MONSTERS } from '../../core/data/monsters';
 import { FOREST_ARC_MONSTERS, FOREST_ARC_SKILLS } from '../../core/data/monsters-forest-arc';
-import { FX, SHEETS } from '../../core/data/sprites';
+import { FX, FX_SCALE, PX_TO_CELL, SHEETS } from '../../core/data/sprites';
 import { attackWindupOf } from '../../core/data/monsters';
 import { STAGES } from '../../core/data/stages';
 import { STATUS_EFFECTS } from '../../core/data/status-effects';
@@ -12,6 +12,7 @@ import { mockVisualOf } from '../../core/data/visuals';
 import { EnemyPlacement, StageDef, wavesOf } from '../../core/models/stage';
 import { UnitSpec } from '../../core/models/unit';
 import { heroStats } from '../../core/rules/stats';
+import { fxDuration } from '../fx-sprite/fx-sprite.component';
 import { unitGeometry } from '../render/unit-geometry';
 import { BattleEngine, BattleEvent, BattleUnit } from './battle-engine';
 import { hasStatus } from './buffs';
@@ -146,26 +147,30 @@ describe('Forest Arc — roster and stages', () => {
     expect(FX[enrage!.loop].layer).toBe('under');
   });
 
-  it('Forest Oblivion: the 14 spec VFX are wired to their gameplay hooks', () => {
+  it('Forest Oblivion: every VFX is wired to their gameplay hooks', () => {
     const def = SHEETS['enemy-fa-forest-oblivion.png'];
     const used = [
-      ...def.monsterFx!['crush'].activate!, MONSTER_SKILLS['oblivion_root_crush'].hitFx!,
+      ...def.monsterFx!['crush'].cast!, ...def.monsterFx!['crush'].activate!, ...def.monsterFx!['mist'].cast!,
       MONSTER_SKILLS['oblivion_root_eruption'].groundTargets!.markFx, MONSTER_SKILLS['oblivion_root_eruption'].groundTargets!.impactFx,
-      def.fieldFx!.start!, def.fieldFx!.loop,
+      def.fieldFx!.start!, def.fieldFx!.loop, def.fieldFx!.end!,
       ...def.monsterFx!['pulse'].cast!, ...def.monsterFx!['pulse'].activate!,
       def.statusFx!['exposed_core'].start!, def.statusFx!['exposed_core'].loop, def.damageFx!['exposed_core'],
       def.statusFx!['oblivion_awakening'].start!, def.statusFx!['oblivion_awakening'].loop, def.deathFx!,
     ];
-    expect(new Set(used).size).toBe(14);
+    expect(new Set(used).size).toBe(23);
     for (const n of used) expect(FX[n]).withContext(n).toBeDefined();
     // persistent loops never cover the telegraphs: the phase loop is drawn under the units, the mist zone too
     expect(FX['fo-p2-loop'].layer).toBe('under');
-    expect(FX['fo-mist-loop'].layer).toBe('under');
-    const wave = FX['fo-pulse-wave'];
-    expect(wave.toBoardEdge && wave.centerOnLanes).toBeTrue();
-    expect(wave.fitRows).toBeGreaterThanOrEqual(3);
-    expect(FX['fo-crush'].groundArea).toBe('FRONT_RECT_2X3');
-    expect(FX['fo-mist-form'].fitCells).toBe(FX['fo-mist-loop'].fitCells);
+    expect(FX['fo11-mere-back'].layer).toBe('under');
+    // the night of the pulse is three lanes high and is drawn out to the edge of the board, both of its layers alike
+    for (const n of ['fo10-pulse-tide-back', 'fo10-pulse-tide-front']) {
+      const wave = FX[n];
+      expect(wave.toBoardEdge && wave.centerOnLanes).withContext(n).toBeTrue();
+      expect(wave.h * PX_TO_CELL * (wave.scale ?? 1) * FX_SCALE / 100).withContext(n).toBeGreaterThanOrEqual(3);
+    }
+    // the mouth opens and bites on the marked ground, and the mere keeps its size from its rise to its end
+    for (const n of [...def.monsterFx!['crush'].cast!, ...def.monsterFx!['crush'].activate!]) expect(FX[n].groundArea).withContext(n).toBe('FRONT_RECT_2X3');
+    expect(new Set([def.fieldFx!.start!, def.fieldFx!.loop, def.fieldFx!.end!].map(n => FX[n].scale)).size).toBe(1);
     expect(def.anchors?.['core']).toBeDefined();
   });
 
@@ -262,7 +267,7 @@ describe('Forest Arc — mechanics', () => {
       b.run(2.1);
       const adds = () => b.e.units.filter(u => u.summonedBy === king.id).map(u => u.monster!.definitionId);
       expect(adds()).toEqual([]);
-      expect(b.log.some(e => e.type === 'monsterGround' && e.fx === 'fa-royal-seal')).toBe(!interrupt);
+      expect(b.log.some(e => e.type === 'monsterGround' && e.fx === 'gk10-gate-front')).toBe(!interrupt);
       b.run(.4);
       expect(adds()).toEqual(interrupt ? [] : ['briar_guard', 'goblin_archer']);
     }
@@ -317,10 +322,11 @@ describe('Forest Arc — mechanics', () => {
     for (const slot of treant.castSkills) slot.cd = Infinity;
     b.cast(treant, 'call_of_the_forest');
     b.run(3.0);
-    const cue = b.log.find(e => e.type === 'monsterGround' && e.fx === 'fa-call-summon');
+    const cue = b.log.find(e => e.type === 'monsterGround' && e.fx === 'et11-bud-front');
     expect(cue?.type).toBe('monsterGround');
     if (cue?.type !== 'monsterGround') return;
     expect(cue.cells.length).toBe(2);
+    expect(cue.durationMs).toBeCloseTo(fxDuration('et11-bud-front'), -1);      // the bud plays on after the beast has stepped out
     expect(cue.cells.every(cell => cell.c < treant.pos.c)).toBeTrue();
     expect(cue.cells.every(cell => !b.e.grid.canEnter(cell))).toBeTrue();
     b.run(.6);
@@ -358,6 +364,31 @@ describe('Forest Arc — mechanics', () => {
     b.run(.4);
     expect(hasStatus(b.hero('sylvie'), 'root')).toBeFalse();
     expect(hasStatus(b.hero('bron'), 'root')).toBeFalse();
+  });
+
+  it('boss skill effects last as long as their casts, and the wooden hand holds from its grasp to the end of the root', () => {
+    const casts: [string, string, string][] = [
+      ['enemy-fa-goblin-king.png', 'quake', 'crown_quake'], ['enemy-fa-goblin-king.png', 'rally', 'crimson_rally'],
+      ['enemy-fa-elder-treant.png', 'slam', 'heavy_root_slam'], ['enemy-fa-elder-treant.png', 'roots', 'entangling_roots'],
+      ['enemy-fa-hollow-maw.png', 'bellow', 'blight_bellow'], ['enemy-fa-hollow-maw.png', 'rend', 'blood_rend'],
+      ['enemy-fa-forest-oblivion.png', 'pulse', 'oblivion_pulse'],
+      ['enemy-fa-alpha-wolf.png', 'howl', 'alpha_howl'],
+      ['enemy-fa-elder-treant.png', 'call', 'call_of_the_forest'], ['enemy-fa-elder-treant.png', 'bark', 'bark_guard'],
+      ['enemy-fa-sicklehorn.png', 'snare', 'mycelium_snare'], ['enemy-fa-sicklehorn.png', 'gore', 'crescent_gore'],
+      ['enemy-fa-forest-oblivion.png', 'crush', 'oblivion_root_crush'], ['enemy-fa-forest-oblivion.png', 'mist', 'oblivion_dark_mist'],
+      ['enemy-grand-training-sentinel.png', 'slam', 'training_slam'], ['enemy-grand-training-sentinel.png', 'stomp', 'trial_pulse'],
+    ];
+    for (const [sheet, clip, skill] of casts) {
+      const cast = SHEETS[sheet].monsterFx![clip].cast!;
+      expect(cast.length).withContext(skill).toBe(2);
+      for (const n of cast) expect(fxDuration(n)).withContext(n).toBeCloseTo(MONSTER_SKILLS[skill].castTime! * 1000, -1);
+      expect(MONSTER_SKILLS[skill].mockFx ? MONSTER_SKILLS[skill].mockFx!.flash : false).withContext(skill + ': no placeholder over the release').toBeFalse();
+    }
+    const mark = MONSTER_SKILLS['oblivion_root_eruption'];
+    expect(fxDuration(mark.groundTargets!.markFx)).toBeCloseTo((mark.castTime! - mark.groundTargets!.lockAfter) * 1000, -1);
+    const hand = SHEETS['enemy-fa-elder-treant.png'].statusFx!['root'];
+    expect(FX[hand.loop!].delayMs).toBeCloseTo(fxDuration(hand.start!), -1);
+    for (const n of [hand.start!, hand.loop!, hand.end!]) expect(FX[FX[n].pair!].layer).withContext(n).toBe('under');
   });
 
   it('Heavy Root Slam hits the existing 3×3 centred one cell in front of the Treant', () => {
@@ -454,7 +485,7 @@ describe('Forest Arc — mechanics', () => {
     const hit = b.e.units.filter(u => u.side === 'ally' && hasStatus(u, 'slow'));
     expect(hit.length).toBeGreaterThan(0);
     for (const u of hit) expect((warn as any).cells.some((c: { r: number; c: number }) => c.r === u.pos.r && c.c === u.pos.c)).toBeTrue();
-    expect(b.log.some(ev => ev.type === 'monsterGround' && !ev.warning && ev.fx === 'fo-erupt')).toBeTrue();
+    expect(b.log.some(ev => ev.type === 'monsterGround' && !ev.warning && ev.fx === 'fo10-root-spire-front')).toBeTrue();
   });
 
   it('Dark Mist Collapse: a persistent 3 × 2 zone — slows only the heroes standing inside, ends with its duration and with the boss', () => {

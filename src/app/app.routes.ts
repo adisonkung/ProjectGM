@@ -2,6 +2,7 @@ import { GameAccessService } from './core/services/game-access.service';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { AccountService } from './core/services/account.service';
+import { pageCurtain } from './loading/page-loader.service';
 
 /** first launch (or an old save without a name): name the island before anything else */
 export const islandNamedGuard: CanActivateFn = () => (inject(AccountService).needsName() ? inject(Router).createUrlTree(['/welcome']) : true);
@@ -10,7 +11,7 @@ export const welcomeGuard: CanActivateFn = () => (inject(AccountService).needsNa
 
 /** every page is lazy-loaded: the initial bundle holds only the shell + shared services (keeps it under the size budget) */
 const GAME_ROUTES: Routes = [
-  { path: 'echo-lab', loadComponent: () => import('./pages/echo-lab/echo-lab.component').then(m => m.EchoLabComponent), title: 'Echo Preview · Eldervane' },
+  { path: 'echo-lab', loadComponent: () => import('./pages/echo-lab/echo-lab.component').then(m => m.EchoLabComponent), title: 'Echo Preview · Eldervane', data: { rare: true } },
   { path: '', pathMatch: 'full', redirectTo: 'home' },
   { path: 'account', loadComponent: () => import('./pages/account/account.component').then(m => m.AccountComponent), title: 'บัญชี & ย้ายเซฟ · Eldervane' },
   { path: 'home', loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent), title: 'หน้าหลัก · Eldervane' },
@@ -29,14 +30,14 @@ const GAME_ROUTES: Routes = [
   { path: 'dungeons/:type', loadComponent: () => import('./pages/dungeons/dungeons.component').then(m => m.DungeonsComponent), title: 'ดันเจี้ยน · Eldervane' },
   { path: 'gacha', loadComponent: () => import('./pages/gacha/gacha.component').then(m => m.GachaComponent), title: 'อัญเชิญ · Eldervane' },
   // real runs (tower floor / farm dungeon, rewards) — the lab is the sandbox with balance tools, same screen
-  { path: 'battle', loadComponent: () => import('./pages/battle/battle.component').then(m => m.BattleComponent), title: 'สนามรบ · Eldervane' },
-  { path: 'lab', loadComponent: () => import('./pages/battle/battle.component').then(m => m.BattleComponent), title: 'ห้องทดลองต่อสู้ · Eldervane', data: { lab: true } },
-  { path: 'sprite-lab', loadComponent: () => import('./pages/sprite-lab/sprite-lab.component').then(m => m.SpriteLabComponent), title: 'ห้องทดสอบท่า · Eldervane' },
-  { path: 'art-catalog', loadComponent: () => import('./pages/art-catalog/art-catalog.component').then(m => m.ArtCatalogComponent), title: 'คลังอาร์ต · Eldervane', canActivate: [() => inject(GameAccessService).isGm() ? true : inject(Router).createUrlTree(['/home'])] },
+  { path: 'battle', loadComponent: () => import('./pages/battle/battle.component').then(m => m.BattleComponent), title: 'สนามรบ · Eldervane', data: { ownLoader: true } },
+  { path: 'lab', loadComponent: () => import('./pages/battle/battle.component').then(m => m.BattleComponent), title: 'ห้องทดลองต่อสู้ · Eldervane', data: { lab: true, rare: true } },
+  { path: 'sprite-lab', loadComponent: () => import('./pages/sprite-lab/sprite-lab.component').then(m => m.SpriteLabComponent), title: 'ห้องทดสอบท่า · Eldervane', data: { rare: true } },
+  { path: 'art-catalog', loadComponent: () => import('./pages/art-catalog/art-catalog.component').then(m => m.ArtCatalogComponent), title: 'คลังอาร์ต · Eldervane', data: { rare: true }, canActivate: [() => inject(GameAccessService).isGm() ? true : inject(Router).createUrlTree(['/home'])] },
   { path: '**', redirectTo: 'home' },
 ];
 
 export const routes: Routes = [
-  { path: 'welcome', canActivate: [welcomeGuard], loadComponent: () => import('./pages/welcome/welcome.component').then(m => m.WelcomeComponent), title: 'ยินดีต้อนรับ · Eldervane' },
-  { path: '', canActivateChild: [islandNamedGuard], children: GAME_ROUTES },
+  { path: 'welcome', canActivate: [welcomeGuard, pageCurtain], loadComponent: () => import('./pages/welcome/welcome.component').then(m => m.WelcomeComponent), title: 'ยินดีต้อนรับ · Eldervane' },
+  { path: '', canActivateChild: [islandNamedGuard, pageCurtain], children: GAME_ROUTES },
 ];

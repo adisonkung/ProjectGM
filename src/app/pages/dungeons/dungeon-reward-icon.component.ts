@@ -2,6 +2,7 @@ import { GENERATED_ICONS } from '../../core/data/generated-art';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ITEMS } from '../../core/data/economy';
 import { SUMMON_SEALS } from '../../core/data/summon-seals';
+import { iconArt } from '../../core/data/small-art';
 
 const ADVENTURE_REWARD_ART: Readonly<Partial<Record<string, string>>> = {
   bt_stone_1: '/ui/adventure/breakthrough-stone-i.webp',
@@ -49,7 +50,8 @@ export class DungeonRewardIconComponent {
   readonly itemId = input.required<string>();
   readonly art = computed(() => {
     const id = this.itemId();
-    return ADVENTURE_REWARD_ART[id] ?? Object.values(SUMMON_SEALS).find(seal => seal.id === id)?.icon ?? GENERATED_ICONS[id];
+    const drawn = GENERATED_ICONS[id];
+    return ADVENTURE_REWARD_ART[id] ?? Object.values(SUMMON_SEALS).find(seal => seal.id === id)?.icon ?? (drawn && iconArt(drawn));
   });
   readonly kind = computed(() => ITEMS[this.itemId()]?.kind);
   readonly color = computed(() => {

@@ -6,7 +6,7 @@ import { GameViewport } from './core/game-viewport';
   template: `
     <dialog #prompt aria-labelledby="rotate-title" aria-describedby="rotate-body" (cancel)="$event.preventDefault()" (keydown)="$event.stopPropagation()">
       <div class="rotate-card">
-        <img src="/ui/branding/eldervane-wordmark-champagne.webp" alt="Eldervane">
+        <img src="/small/ui/branding/eldervane-wordmark-champagne.webp" alt="Eldervane">
         <svg viewBox="0 0 120 102" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
           <g class="phone"><rect x="39" y="13" width="42" height="76" rx="8"/><path d="M53 20h14M55 82h10"/></g>
           <path d="M12 49A48 48 0 0 1 47 5M33 3l14 2-7 13M108 53a48 48 0 0 1-35 44m14 2-14-2 7-13"/>

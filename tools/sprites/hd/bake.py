@@ -27,12 +27,15 @@ MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'syl
            'elira1', 'elira2', 'lucien1', 'draeven2', 'draevenult', 'mordrienne2', 'nyra2', 'moyeult',
            'moye2', 'vaelric2', 'draeven1', 'garrick1', 'garrickult', 'yuezhengult', 'lucien2', 'lucienult',
            'arenult', 'yuezheng1', 'linxue1', 'mirelleult', 'hanult', 'feiult', 'kaelult', 'tangxunult',
-           'elirault', 'mordult', 'vaelricult', 'linxueult', 'bailongult', 'basics')
+           'elirault', 'mordult', 'vaelricult', 'linxueult', 'bailongult', 'basics',
+           'goblinking', 'eldertreant', 'hollowmaw', 'oblivion',
+           'alphawolf', 'treantwild', 'sicklehorn', 'oblivion2', 'sentinel', 'furnace', 'aegis', 'jadecrest', 'solaroculus')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
                        'tangxun-s2-bind-a', 'tangxun-s2-bind-b', 'sylas-ult-lance',
-                       'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo', 'aren-s2-aura', 'fei-s2-draw', 'fei-s2-shot'), 2),
+                       'sylas-s1-mark-hd', 'mordrienne-s1-mark-hd', 'lysa-s2-halo', 'aren-s2-aura', 'fei-s2-draw', 'fei-s2-shot',
+                       'alpha-claw', 'sicklehorn-snare-on', 'sicklehorn-snare', 'sicklehorn-snare-off'), 2),
       **dict.fromkeys(('raven-ult-axe', 'raven-ult-quake', 'kael-s2-cross', 'linxue-s2-heal', 'sylas-ult-break', 'sylvara-s2-whip',
                        'nyra-ult-crash', 'nyra-ult-fall', 'nyra-ult-gate', 'sylvara-ult-skyfall', 'sylvara-ult-open', 'sylvara-ult-close', 'sylvara-ult-loose', 'mirelle-s2-cage',
                        'draeven-s2-claw', 'draeven-ult-crown', 'nyra-s2-crystals', 'mordrienne-s2-gaze', 'moye-ult-lance', 'moye-ult-pierce',
@@ -41,7 +44,16 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'kael-ult-cross', 'tangxun-ult-tempest', 'tangxun-ult-snare',
                        'elira-ult-rise', 'elira-ult-hold', 'elira-ult-leave', 'mordrienne-ult-conjure', 'mordrienne-ult-rise', 'mordrienne-ult-hold', 'mordrienne-ult-fall',
                        'linxue-ult-spring', 'bailong-ult-charge9', 'bailong-ult-breath9', 'bailong-ult-climb9', 'bailong-ult-slam9',
-                       'vaelric-ult-eclipse', 'vaelric-ult-burial'), 1.25)}
+                       'vaelric-ult-eclipse', 'vaelric-ult-burial',
+                       'goblin-king-quake', 'goblin-king-throne', 'goblin-king-decree', 'elder-treant-slam', 'elder-treant-roots-call', 'hollow-maw-breath', 'hollow-maw-bellow',
+                       'hollow-maw-rend', 'oblivion-pulse-gather', 'oblivion-pulse-tide', 'oblivion-pulse-burst',
+                       'alpha-howl-gather', 'alpha-howl-call', 'elder-treant-ring', 'elder-treant-ring-open', 'elder-treant-guard-gather', 'elder-treant-guard-on',
+                       'elder-treant-guard', 'elder-treant-guard-off', 'sicklehorn-gore', 'oblivion-maw-warn', 'oblivion-maw', 'oblivion-mere-pour', 'oblivion-mere-rise',
+                       'oblivion-mere', 'oblivion-mere-sink', 'sentinel-slam-raise', 'sentinel-slam', 'furnace-blast'), 1.25),
+      # the guardians are drawn half again as big as their own pixels; everything round them is as sharp as they are
+      **dict.fromkeys(('aegis-wall-call', 'aegis-wall-on', 'aegis-wall-hold', 'aegis-wall-off', 'aegis-doors-seal', 'aegis-doors-open', 'aegis-lance-forge', 'aegis-lance-recoil',
+                       'jade-paw-mark', 'jade-paw-slam', 'jade-pounce-trail', 'jade-fury-on', 'jade-fury', 'jade-fury-off', 'solar-gaze', 'solar-lens', 'solar-dial-noon',
+                       'aegis-lance-river', 'jade-roar-gather', 'jade-roar-call', 'jade-pounce-crouch', 'jade-pounce-land', 'solar-rod', 'solar-furrow', 'solar-eclipse-rise', 'solar-eclipse-total'), 1)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = {**dict.fromkeys(('sylas-ult-lance', 'lysa-s1-staff', 'fei-ult-plume', 'mirelle-atk-shard', 'sylvara-atk-shaft',
                          'sylas-s2-muzzle3', 'fei-s1-loose', 'tangxun-s1-blast', 'nyra-s1-focus'), .8),
@@ -54,6 +66,7 @@ SIZE = {**dict.fromkeys(('sylas-ult-lance', 'lysa-s1-staff', 'fei-ult-plume', 'm
         'fei-s2-draw': .45, 'fei-s2-shot': .4, 'fei-s2-pierce': .65}
 # slow ground light needs fewer frames: seconds per frame, over the same length
 STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24,
+        'alpha-howl-gather': 1 / 15, 'alpha-howl-call': 1 / 20, 'sicklehorn-moonrise': 1 / 15,
         # big solids that mostly stand still
         **dict.fromkeys(('han-ult-peaks', 'han-ult-gather', 'fei-ult-phoenix', 'yuezheng-s1-call', 'aren-ult-oath', 'aren-ult-judgement', 'tangxun-ult-snare',
                          'mirelle-ult-gather', 'mirelle-ult-rise', 'mirelle-ult-shatter',
@@ -119,7 +132,7 @@ def run(args):
     for L in job['fn'](list(job['ts']), px=k):
         L = L if isinstance(L, (list, tuple)) else (L,)
         for q in L:
-            q.open_x = bool(job.get('span'))
+            q.open_x = bool(job.get('span') or job.get('open'))
         frames.append([(q.image(), q.ox * k, q.oy * k) for q in L])
     res = {}
     names = [f'{name}-back', f'{name}-front'] if job.get('split') else [name]

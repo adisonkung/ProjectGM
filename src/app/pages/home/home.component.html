@@ -21,7 +21,7 @@
       @for (ev of events; track ev.title; let i = $index) {
         <button type="button" class="slide" [class.on]="i === slide()" [attr.aria-hidden]="i !== slide()" [attr.tabindex]="i === slide() ? 0 : -1"
                 [attr.aria-label]="ev.title + ' · ' + ev.sub" (pointerdown)="swipeStart($event)" (pointerup)="swipeEnd($event, ev)" (keydown.enter)="open(ev.route)">
-          <img [src]="ev.banner" [style.object-position]="ev.pos" alt="" draggable="false" />
+          <img [src]="small(ev.banner)" [style.object-position]="ev.pos" alt="" draggable="false" />
           <i class="fade" aria-hidden="true"></i>
           <span class="copy">
             <small>{{ ev.tag }}</small>
@@ -115,12 +115,12 @@
         </header>
         <div class="banners" role="radiogroup" aria-labelledby="banner-title">
           <button type="button" class="bn auto" role="radio" [attr.aria-checked]="account.bannerId() === 'auto'" [class.on]="account.bannerId() === 'auto'" (click)="pickBanner('auto')">
-            <span class="thumb"><img [src]="background()" alt="" /><i class="auto-mark"><app-home-glyph name="isle" [size]="24" /></i></span>
+            <span class="thumb"><img [src]="small(background())" alt="" /><i class="auto-mark"><app-home-glyph name="isle" [size]="24" /></i></span>
             <b>อัตโนมัติ</b><small>ตามฮีโร่หลักบนเกาะ</small>
           </button>
           @for (o of ownedBanners(); track o.id) {
             <button type="button" class="bn" role="radio" [attr.aria-checked]="account.bannerId() === o.id" [class.on]="account.bannerId() === o.id" (click)="pickBanner(o.id)">
-              <span class="thumb"><img [src]="o.banner" alt="" loading="lazy" /></span>
+              <span class="thumb"><img [src]="small(o.banner)" alt="" loading="lazy" /></span>
               <b>{{ o.name }}</b>
             </button>
           }

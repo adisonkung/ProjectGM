@@ -24,7 +24,7 @@ def scene(w, h, ox, oy, quick=False, tilt=False, samples=20, bounces=6, px=PX):
     s.cycles.caustics_reflective = s.cycles.caustics_refractive = False
     s.cycles.sample_clamp_indirect = 4
     s.cycles.sample_clamp_direct = 12
-    B.camera(w, h, ox, oy, px * (QUICK if quick else 1), FLAT if tilt else 0.0)
+    B.camera(w, h, ox, oy, px * (QUICK if quick else 1), FLAT if tilt is True else float(tilt))      # tilt: the board's angle, or an angle of its own
     return px * (QUICK if quick else 1)
 
 
@@ -32,7 +32,7 @@ def run(ts, update, quick=False, step=1):
     out = []
     ts = list(ts)
     if quick:
-        ts = [ts[i] for i in np.unique(np.linspace(0, len(ts) - 1, 6).astype(int))]
+        ts = [ts[i] for i in np.unique(np.linspace(0, len(ts) - 1, int(os.environ.get("HD_QUICK_N", "6"))).astype(int))]
     for t in ts:
         update(t)
         out.append(B.render())

@@ -7,7 +7,6 @@ import { Component, computed, inject, input, OnDestroy, signal } from '@angular/
 import { CLASS_NAME } from '../../core/data/classes';
 import { enemyInfo } from '../../core/data/enemies';
 import { MockVisual, mockVisualOf } from '../../core/data/visuals';
-import { heroArt } from '../../core/data/hero-art';
 import { HeroClass, OwnedHero } from '../../core/models/hero';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { StageDef, wavesOf } from '../../core/models/stage';
@@ -18,6 +17,7 @@ import { BOARD_COLS, BOARD_ROWS, FRONT_DEPTH, NEUTRAL_COLS, SCENERY_ROWS, toBoar
 import { FieldComponent } from '../field/field.component';
 import { IconComponent } from '../../shared/icon.component';
 import { UnitSpriteComponent } from '../unit-sprite/unit-sprite.component';
+import { face } from '../../core/data/small-art';
 
 /** ช่องในฝั่งเรา (r = ความลึก 0 หน้าสุด ติดเส้นกลาง, c = เลน) พร้อมตำแหน่งบนกระดาน */
 interface AllyCell {
@@ -276,7 +276,7 @@ export class PlacementComponent implements OnDestroy {
       power: this.roster.power(h),
       range: s.range,
       sprite: t.sprite,
-      portrait: heroArt(t.id)?.portrait,
+      portrait: face(t.id),
     };
   }
 }

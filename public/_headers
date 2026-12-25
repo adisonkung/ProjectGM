@@ -1,0 +1,36 @@
+# Cloudflare Workers static assets. One rule per file: a file matched twice gets both values.
+# Build output and sprite sheets carry their content in the address (hash / ?v=): keep them.
+/*.js
+  Cache-Control: public, max-age=604800
+/*.css
+  Cache-Control: public, max-age=604800
+/sprites/opt/*
+  Cache-Control: public, max-age=604800
+# Art keeps its name when it changes: ten minutes without asking, so moving between pages never waits for the server,
+# and a new version of the game shows its new art soon after a deploy.
+/ui/*
+  Cache-Control: public, max-age=600
+/small/*
+  Cache-Control: public, max-age=600
+/portraits/*
+  Cache-Control: public, max-age=600
+/banners/*
+  Cache-Control: public, max-age=600
+/skills/*
+  Cache-Control: public, max-age=600
+/items/*
+  Cache-Control: public, max-age=600
+/backgrounds/*
+  Cache-Control: public, max-age=600
+/island/*
+  Cache-Control: public, max-age=600
+/regulus/*
+  Cache-Control: public, max-age=600
+/vfx/*
+  Cache-Control: public, max-age=600
+/fx/*
+  Cache-Control: public, max-age=600
+/sfx/*
+  Cache-Control: public, max-age=600
+/fonts/*
+  Cache-Control: public, max-age=604800

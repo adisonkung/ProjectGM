@@ -2,6 +2,7 @@ import { UI_SYMBOL_ART } from '../core/data/ui-symbol-art';
 import { UiSymbolComponent } from './ui-symbol.component';
 import { GENERATED_ICONS } from '../core/data/generated-art';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { iconArt } from '../core/data/small-art';
 
 /** stroke paths (24×24 viewBox) for the game's UI glyphs — drawn in currentColor */
 export const ICON_PATHS: Record<string, string> = {
@@ -52,8 +53,11 @@ export const ICON_PATHS: Record<string, string> = {
 export class IconComponent {
   readonly name = input.required<string>();
   readonly symbol = computed(() => UI_SYMBOL_ART[this.name()]);
-  readonly art = computed(() => GENERATED_ICONS[this.name() === 'equip_frag_refined_iron' ? 'equip_frag_basic' : this.name()]);
   readonly size = input<number | null>(null);
+  readonly art = computed(() => {
+    const src = GENERATED_ICONS[this.name() === 'equip_frag_refined_iron' ? 'equip_frag_basic' : this.name()];
+    return src && (this.size() ?? 0) <= 64 ? iconArt(src) : src;
+  });
   readonly stroke = input(1.7);
   readonly d = computed(() => ICON_PATHS[this.name()] ?? ICON_PATHS["star"]);
 }

@@ -33,13 +33,7 @@ export function preloadBookImages(): Promise<void> {
   let next = 0;
   warming = Promise.all([preloadBookCardType(), ...Array.from({ length: 6 }, async () => {
     while (next < urls.length) await loadBookImage(urls[next++]);
-  })]).then(() => {
-    // Hero-intro banners start on entry too, after the room's critical images; they do not delay room readiness.
-    const banners = HEROES.flatMap(h => { const banner = heroArt(h.id)?.banner; return banner ? ['/' + banner] : []; });
-    let banner = 0;
-    void Promise.all(Array.from({ length: 3 }, async () => {
-      while (banner < banners.length) await loadBookImage(banners[banner++]).catch(() => {});
-    }));
-  }).catch(error => { warming = undefined; throw error; });
+  // the key art of an intro loads with the pull that shows it (SummonBookComponent.present), not for the whole roster
+  })]).then(() => undefined).catch(error => { warming = undefined; throw error; });
   return warming;
 }

@@ -1,6 +1,7 @@
 import { currentViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
 import { Component, computed, effect, HostListener, inject, NgZone, OnDestroy, OnInit, signal, untracked } from '@angular/core';
+import { PageLoader } from '../../loading/page-loader.service';
 import { Router, RouterLink } from '@angular/router';
 import { BUILDING_BY_ID, ISLAND_BUILDINGS } from '../../core/data/island-layout';
 import { HERO_BY_ID } from '../../core/data/heroes';
@@ -32,6 +33,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { TowerOrnamentComponent } from '../tower/tower-ornament.component';
 import { AirshipPreviewComponent } from '../../island/airship-preview.component';
 import { IslandDetailArtComponent } from './island-detail-art.component';
+import { face } from '../../core/data/small-art';
 
 /** state a building showed before an event (pending events are revealed on screen one at a time) */
 function priorState(ev: IslandEvent): IslandBuildingState {
@@ -124,6 +126,7 @@ export class IslandComponent implements OnInit, OnDestroy {
   /** 'focus' = camera moving, old look · 'reveal' = new look + FX + banner */
   readonly phase = signal<'focus' | 'reveal'>('focus');
   private eventTimer?: ReturnType<typeof setTimeout>;
+  private readonly loader = inject(PageLoader);
   readonly eventTitle = (e: IslandEvent) => EVENT_TITLE[e.type];
   readonly eventText = (e: IslandEvent) => {
     if (e.type === 'ISLAND_STAGE') return `เกาะเข้าสู่ขั้น "${islandStageName(e.stage)}"`;
@@ -213,7 +216,12 @@ export class IslandComponent implements OnInit, OnDestroy {
       untracked(() => {
         clearTimeout(this.eventTimer);
         this.phase.set('focus');
-        if (ev) this.eventTimer = setTimeout(() => this.phase.set('reveal'), ev.buildingId ? 750 : 50);
+        // the camera waits for the loading screen to open
+        if (ev) void this.loader.opened().then(() => {
+          if (ev !== this.current()) return;
+          clearTimeout(this.eventTimer);
+          this.eventTimer = setTimeout(() => this.phase.set('reveal'), ev.buildingId ? 750 : 50);
+        });
       });
     });
     // island heroes = the stationed heroes only, each by its own building (rebuilt when a line-up changes)
@@ -311,7 +319,7 @@ export class IslandComponent implements OnInit, OnDestroy {
     const h = this.save.state().heroes.find(x => x.uid === uid);
     const t = h && HERO_BY_ID[h.templateId];
     if (!h || !t) return null;
-    return { uid, id: t.id, name: t.name, cls: t.cls, className: CLASS_NAME[t.cls], level: this.roster.progress(h).level, portrait: heroArt(t.id)?.portrait };
+    return { uid, id: t.id, name: t.name, cls: t.cls, className: CLASS_NAME[t.cls], level: this.roster.progress(h).level, portrait: face(t.id) };
   }
   bdef = (id: string) => BUILDING_BY_ID[id];
   className = (c: string) => CLASS_NAME[c as keyof typeof CLASS_NAME];

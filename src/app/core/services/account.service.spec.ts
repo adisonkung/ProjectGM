@@ -12,7 +12,7 @@ describe('Account profile cosmetics', () => {
     account = TestBed.inject(AccountService);
   });
   it('uses the island portrait for existing saves and rejects unknown cosmetics', () => {
-    expect(account.portrait()).toBe('ui/eldervane/citadel.webp');
+    expect(account.portrait()).toBe('small/ui/eldervane/citadel.webp');
     account.setPortrait('../invalid');
     account.setFrame('invalid');
     expect(save.state().profile).toBeUndefined();
@@ -22,7 +22,7 @@ describe('Account profile cosmetics', () => {
     account.setFrame('wuxia');
     account.setPortrait('kael');
     expect(account.frame()).toBe('wuxia');
-    expect(account.portrait()).toBe('portraits/kael.webp');
+    expect(account.portrait()).toBe('small/portraits/kael.webp');
     expect(save.exportEnvelope().state.profile).toEqual({ portrait:'kael', frame:'wuxia' });
     expect(save.state().cleared).toBe(cleared);
     account.setPortrait('default');

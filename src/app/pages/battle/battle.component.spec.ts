@@ -35,11 +35,11 @@ describe('BattleComponent', () => {
     boss.sprite='enemy-aegis-sentinel.png';
     const active=()=>component.fx().filter(f=>f.owner===boss.id).map(f=>f.name);
     host.handleEvents([{type:'castStart',src:boss.id,skill:'aegis_guard',label:'S1',castTime:2.5,interruptible:true}]);
-    expect(active()).toEqual(['ae-s1-prayer']);
+    expect(active()).toEqual(['ae12-call-back','ae12-call-front']);
     host.handleEvents([{type:'interrupt',src:hero.id,dst:boss.id,skill:'aegis_guard'}]);
     expect(active()).toEqual([]);
     host.handleEvents([{type:'castStart',src:boss.id,skill:'aegis_lance',label:'S3',castTime:3,interruptible:false}]);
-    expect(active()).toEqual(['ae-astrolabe','ae-s2-charge']);
+    expect(active()).toEqual(['ae12-forge-back','ae12-forge-front']);
     host.handleEvents([{type:'broken',src:hero.id,dst:boss.id,skill:'aegis_lance'}]);
     expect(active()).toEqual([]);
     tick(2000);component.ngOnDestroy();discardPeriodicTasks();
@@ -57,19 +57,19 @@ describe('BattleComponent', () => {
     const src = boss.id, skill = def.id;
     const cells = [{r:0,c:3},{r:1,c:4},{r:2,c:4}];
     host.handleEvents([
-      {type:'monsterGround', src, skill:'solar_seals', cells, fx:'so-s1-seal', warning:true},
-      {type:'monsterGround', src, skill:'solar_seals', cells, fx:'so-s1-impact'},
-      {type:'monsterBeam', src, skill:'solar_sweep', lane:0, fx:'so-s2-beam', emitterFx:'so-s2-emitter', durationMs:650},
-      {type:'monsterGround', src, skill, cells, fx:'so-s3-impact'},
-      {type:'monsterGround', src, skill, cells:[], fx:'so-s3-impact'},
+      {type:'monsterGround', src, skill:'solar_seals', cells, fx:'so12-seal-front', warning:true},
+      {type:'monsterGround', src, skill:'solar_seals', cells, fx:'so12-noon-front'},
+      {type:'monsterBeam', src, skill:'solar_sweep', lane:0, fx:'so12-rod', emitterFx:'so12-lens', groundFx:'so12-furrow-front', durationMs:650},
+      {type:'monsterGround', src, skill, cells, fx:'so12-sentence-front'},
+      {type:'monsterGround', src, skill, cells:[], fx:'so12-sentence-front'},
       {type:'castStart', src, skill:def.name, label:def.label, castTime:3, interruptible:false},
     ]);
-    expect(component.fx().some(f => f.name === 'so-s3-corona')).toBeTrue();
+    expect(component.fx().some(f => f.name === 'so12-eclipse-back')).toBeTrue();
     const charging = play.calls.mostRecent().args[1]!;
     expect(charging.aborted).toBeFalse();
     host.handleEvents([{type:'broken', src:hero.id, dst:src, skill}]);
     expect(charging.aborted).toBeTrue();
-    expect(component.fx().some(f => f.name === 'so-s3-corona')).toBeFalse();
+    expect(component.fx().some(f => f.name === 'so12-eclipse-back')).toBeFalse();
     expect(play.calls.allArgs().map(args => args[0])).toEqual([
       'solar-mark','solar-seal','solar-beam','solar-judgement','solar-eclipse','solar-break',
     ]);
@@ -112,14 +112,14 @@ describe('BattleComponent', () => {
     const host=component as unknown as {engine:BattleEngine;handleEvents(events:BattleEvent[]):void};
     const boss=host.engine.units.find(u=>u.side==='enemy')!;
     boss.pos={r:2,c:4};boss.x=host.engine.formation.originPosition+11;boss.y=1;
-    host.handleEvents([{type:'monsterGround',src:boss.id,skill:'jadecrest_pounce',cells:[{r:2,c:4}],fx:'jc-pounce-warning',durationMs:600,warning:true}]);
-    const ring=component.fx().find(f=>f.name==='jc-pounce-warning')!;
+    host.handleEvents([{type:'monsterGround',src:boss.id,skill:'jadecrest_pounce',cells:[{r:2,c:4}],fx:'jc12-target-front',durationMs:600,warning:true}]);
+    const ring=component.fx().find(f=>f.name==='jc12-target-front')!;
     expect(ring.r).toBe(2);expect(ring.c).toBe(host.engine.formation.originPosition+4-host.engine.cameraX);
     expect(ring.follow).toBeUndefined();
     tick(2000);component.ngOnDestroy();discardPeriodicTasks();
   }));
 
-  it('keeps logical ground warnings separate from the native spear-centred impact',fakeAsync(()=>{
+  it('opens the doors of judgement on the warned cells, not on the actor',fakeAsync(()=>{
     component.start();component.openMenu();
     const host=component as unknown as{engine:BattleEngine;handleEvents(events:BattleEvent[]):void};
     const boss=host.engine.units.find(u=>u.side==='enemy')!;
@@ -129,12 +129,12 @@ describe('BattleComponent', () => {
     const zone=component.zones().find(z=>z.kind==='telegraph')!;
     expect(zone.c).toBe(6+host.engine.formation.originPosition-host.engine.cameraX);expect(zone.w).toBe(3);
     host.handleEvents([{type:'skillActivated',src:boss.id,skill:'aegis_judgement',name:'S2',targets:[]}]);
-    const gate=component.fx().find(f=>f.name==='ae-judgement-gate')!;
+    const gate=component.fx().find(f=>f.name==='ae12-doors-back')!;
     expect(component.anims()[boss.id]).toEqual(jasmine.objectContaining({ castClip: 'judgement', castTime: 0 }));
     expect(gate.c).toBe(zone.c+1);
     expect(gate.follow).toBeUndefined();
     expect(gate.under).toBeTrue();
-    const wave=component.fx().find(f=>f.name==='ae-s3-wave')!;expect(wave.c).toBe(10+host.engine.formation.originPosition-host.engine.cameraX);expect(wave.offset).toEqual(fxOffset('ae-s3-wave', boss.sprite));
+    const front=component.fx().find(f=>f.name==='ae12-doors-front')!;expect([front.c,front.r]).toEqual([gate.c,gate.r]);expect(front.under).toBeFalse();
     tick(2000);component.ngOnDestroy();discardPeriodicTasks();
   }));
 
@@ -149,7 +149,7 @@ describe('BattleComponent', () => {
     host.handleEvents([{type:'skillActivated',src:boss.id,skill:'aegis_lance',name:'S3',targets:[]}]);
     host.engine.time=t+.4;host.snapshot();
     expect(component.views().find(u=>u.id===boss.id)!.c-front).toBeCloseTo(2);
-    const beam=component.fx().find(f=>f.name==='ae-s2-beam')!;
+    const beam=component.fx().find(f=>f.name==='ae12-river-front')!;
     expect(beam.follow).toBe(boss.id);const width=beam.stretch!;
     expect(component.anims()[boss.id].castClip).toBe('lance_firing');
     host.engine.time=t+2.9;host.snapshot();expect(component.anims()[boss.id].anim).toBe('walk');

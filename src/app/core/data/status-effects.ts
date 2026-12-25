@@ -324,6 +324,15 @@ export const STATUS_EFFECTS: Record<string, StatusEffectDefinition> = {
     id: 'alpha_pack_command', name: 'คำสั่งจ่าฝูง', duration: 8, stackPolicy: 'REFRESH_DURATION', buff: true,
     modifiers: { attackMultiplier: 1.25, attackSpeedMultiplier: 1.2 },
   },
+  /** Jadecrest Guardian Roar: what he does to himself · what every hero who hears it carries (cleansable) — provisional */
+  jade_fury: {
+    id: 'jade_fury', name: 'พยัคฆ์พิโรธ', duration: 6, stackPolicy: 'REFRESH_DURATION', buff: true,
+    modifiers: { attackMultiplier: 1.15 },
+  },
+  jade_dread: {
+    id: 'jade_dread', name: 'ข่มขวัญ', duration: 5, stackPolicy: 'REFRESH_DURATION',
+    modifiers: { attackMultiplier: 0.95, defenseMultiplier: 0.9 },
+  },
   /** Dark Shaman Weakening Hex (spec §5): DEF ↓ + ATK ↓ on one hero, 7 s */
   weakened: {
     id: 'weakened', name: 'คำสาปอ่อนแรง', duration: 7, stackPolicy: 'REFRESH_DURATION',

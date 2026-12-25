@@ -16,7 +16,7 @@ function read(path, w, h) {
 function pack(theme, name, w, data) {
   const h = data.length / (4 * w);
   execFileSync('convert', ['-size', w + 'x' + h, '-depth', '8', 'rgba:-',
-    '-define', 'webp:lossless=true', output + '/' + theme + '-' + name + '.webp'], {input: data});
+    '-quality', '90', '-define', 'webp:alpha-quality=95', '-define', 'webp:method=6', output + '/' + theme + '-' + name + '.webp'], {input: data});
 }
 const clamp = n => Math.min(1, Math.max(0, n));
 const panoramas = read('assets/backgrounds/tower-vistas.png', 1254, 1254);

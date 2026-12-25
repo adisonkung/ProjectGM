@@ -1,7 +1,7 @@
 // The eleven HDR skill effects (tools/sprites/hd/) in the real sprite lab, stepped on a frozen page clock (30 fps, exact times).
 // Stills:  node tools/dev/vfx-hd-clips.cjs stills <url> <out dir>          one sheet of key frames per skill
 // Clips:   node tools/dev/vfx-hd-clips.cjs clips <before url> <after url> <out dir>   (two dev servers) side by side
-// VFX_RENDER=dom, SET=hd|round3|round4|all, ONLY=raven-s2,kael-s1
+// VFX_RENDER=dom, SET=hd|round3|round4|…|boss|boss2|boss3|all, ONLY=raven-s2,kael-s1
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -85,6 +85,37 @@ const SETS = { hd: [
   ['basic-han', 'hero=han&enemy=alpha_wolf&bg=forest-1', 'attack', 1, 1.2, 'ฮั่น · โจมตีปกติ', [260, 330, 380, 450, 540, 650], [-30, 40, .62]],
   ['basic-mirelle', 'hero=mirelle&enemy=alpha_wolf&bg=misty-1', 'attack', 3, 1.3, 'มิเรลล์ · โจมตีปกติ', [240, 360, 460, 580, 660, 760], [50, 40, .84]],
   ['basic-sylvara', 'hero=sylvara&enemy=alpha_wolf&bg=forest-1', 'attack', 3, 1.3, 'ซิลวารา · โจมตีปกติ', [340, 400, 480, 580, 660, 760], [50, 40, .84]],
+], boss: [ // SET=boss: two skills of each of the four tower bosses (m<i> = the i-th skill of the monster); crop: [dx, dy, how much wider]
+  ['goblin-king-quake', 'monster=goblin_king&bg=forest-1', 'm1', 2, 3.6, 'ราชาก็อบลิน · ค้อนทลายปฐพี', [500, 1200, 1400, 1500, 1750, 2300], [-10, 12, 1.0]],
+  ['goblin-king-rally', 'monster=goblin_king&bg=misty-1', 'm0', 3, 4.0, 'ราชาก็อบลิน · บัญชาราชาหนาม', [600, 1200, 1900, 2080, 2350, 2600], [2, -4, 1.06]],
+  ['elder-treant-slam', 'monster=elder_treant&bg=misty-1', 'm3', 2, 3.8, 'ทรีแอนต์ผู้เฒ่า · รากกระแทกหนัก', [700, 1400, 1560, 1700, 2000, 2700], [-10, 12, 1.02]],
+  ['elder-treant-roots', 'monster=elder_treant&bg=forest-1', 'm2', 3, 8.2, 'ทรีแอนต์ผู้เฒ่า · รากพันธนาการ', [900, 1800, 2100, 2300, 2700, 4500], [-38, 6, 1.12]],
+  ['hollow-maw-bellow', 'monster=hollow_maw&bg=heart-1', 'm0', 3, 4.4, 'อสูรหมีเขี้ยวโลหิต · คำรามแพร่เชื้อ', [900, 2000, 2280, 2550, 2850, 3200], [-22, 4, 1.24]],
+  ['hollow-maw-rend', 'monster=hollow_maw&bg=heart-1', 'm1', 2, 3.2, 'อสูรหมีเขี้ยวโลหิต · กรงเล็บฉีกกระชาก', [1000, 1300, 1370, 1450, 1700, 2100], [-14, 6, 1.0]],
+  ['oblivion-pulse', 'monster=forest_oblivion&bg=heart-1', 'm0', 4, 6.0, 'ป่าสูญสิ้น · คลื่นสูญสลาย', [1000, 2600, 3900, 4080, 4200, 4500], [-46, -4, 1.36]],
+  ['oblivion-eruption', 'monster=forest_oblivion&bg=heart-1', 'm1', 3, 4.0, 'ป่าสูญสิ้น · รากวิปลาสปะทุ', [900, 1900, 2060, 2150, 2450, 2900], [-40, -14, 1.18]],
+], boss2: [ // SET=boss2: the eleven boss skills round 10 left
+  ['alpha-howl', 'monster=alpha_wolf&bg=forest-1', 'm0', 2, 4.2, 'จ่าฝูงหมาป่า · เสียงหอนจ่าฝูง', [600, 1300, 1950, 2150, 2500, 3300], [-40, -30, 1.0]],
+  ['alpha-claw', 'monster=alpha_wolf&bg=twilight-1', 'm1', 1, 2.2, 'จ่าฝูงหมาป่า · ตะปบพุ่ง', [500, 780, 860, 940, 1050, 1250], [0, 20, .8]],
+  ['treant-call', 'monster=elder_treant&bg=misty-1', 'm0', 4, 5.4, 'ทรีแอนต์ผู้เฒ่า · เสียงเรียกแห่งพงไพร', [900, 2000, 2900, 3150, 3700, 4200], [-62, -10, 1.12]],
+  ['treant-guard', 'monster=elder_treant&bg=misty-1', 'm1', 3, 4.6, 'ทรีแอนต์ผู้เฒ่า · เกราะเปลือกไม้', [500, 950, 1150, 1350, 2200, 3400], [-30, -14, 1.04]],
+  ['sicklehorn-snare', 'monster=sicklehorn&bg=heart-1', 'm0', 3, 5.6, 'กวางเขาเคียว · บ่วงรากจันทรา', [900, 1700, 1950, 2150, 3000, 4450], [-62, 0, 1.04]],
+  ['sicklehorn-gore', 'monster=sicklehorn&bg=heart-1', 'm1', 2, 3.0, 'กวางเขาเคียว · เขาจันทร์เสี้ยว', [500, 950, 1060, 1150, 1350, 1700], [-10, 6, 1.0]],
+  ['oblivion-crush', 'monster=forest_oblivion&bg=heart-1', 'm3', 2, 3.6, 'ป่าสูญสิ้น · รากสูญสิ้นบดขยี้', [800, 1350, 1460, 1570, 1900, 2400], [-20, -4, 1.1]],
+  ['oblivion-mist', 'monster=forest_oblivion&bg=heart-1', 'm2', 4, 6.4, 'ป่าสูญสิ้น · หมอกมืดถล่ม', [700, 1450, 1900, 2500, 3800, 5500], [-96, -4, 1.36]],
+  ['sentinel-slam', 'monster=grand_training_sentinel&bg=training-ground', 'm0', 2, 3.2, 'หุ่นฝึกผู้พิทักษ์ · ทุบลานฝึก', [600, 1150, 1290, 1400, 1700, 2000], [-34, 0, 1.32]],
+  ['sentinel-pulse', 'monster=grand_training_sentinel&bg=training-ground', 'm1', 3, 3.0, 'หุ่นฝึกผู้พิทักษ์ · คลื่นทดสอบ', [400, 800, 980, 1080, 1250, 1500], [-20, -10, 1.4]],
+  ['furnace-breath', 'monster=ancient_forge_guardian&bg=equipment-hunt', 'm0', 3, 4.2, 'ผู้พิทักษ์เตาหลอม · ลมหายใจเตาหลอม', [500, 780, 900, 1050, 1350, 2200], [-74, 0, 1.4]],
+], boss3: [ // SET=boss3: the nine skills of the three ascension guardians
+  ['aegis-guard', 'monster=aegis_sentinel&bg=ascension-aegis', 'm0', 3, 5.0, 'ผู้พิทักษ์ตราปฐม · ตั้งโล่พิทักษ์', [600, 1500, 2400, 2650, 3000, 4200], [-40, -28, 1.25]],
+  ['aegis-judgement', 'monster=aegis_sentinel&bg=ascension-aegis', 'm1', 3, 3.6, 'ผู้พิทักษ์ตราปฐม · คำพิพากษาแห่งประตู', [600, 1300, 1780, 1880, 2050, 2400], [-132, -44, 1.4]],
+  ['aegis-lance', 'monster=aegis_sentinel&bg=ascension-aegis', 'm2', 4, 6.8, 'ผู้พิทักษ์ตราปฐม · ทวนแสงทะลวงแนว', [900, 2000, 2900, 3150, 3900, 5000], [-104, -34, 1.5]],
+  ['jade-stomp', 'monster=jadecrest_guardian&bg=ascension-jadecrest', 'm0', 3, 3.0, 'พยัคฆ์พิทักษ์หยก · อุ้งเท้าสะเทือนปฐพี', [500, 1000, 1320, 1420, 1650, 2000], [-130, -10, 1.3]],
+  ['jade-pounce', 'monster=jadecrest_guardian&bg=ascension-jadecrest', 'm1', 4, 3.8, 'พยัคฆ์พิทักษ์หยก · กระโดดตะปบหยก', [700, 1350, 1600, 1840, 2000, 2400], [-20, -36, 1.55]],
+  ['jade-roar', 'monster=jadecrest_guardian&bg=ascension-jadecrest', 'm2', 4, 8.4, 'พยัคฆ์พิทักษ์หยก · คำรามพิทักษ์หยก', [500, 1300, 1580, 1720, 2100, 4200], [-90, -56, 1.6]],
+  ['solar-seals', 'monster=solar_oculus&bg=ascension-solar', 'm0', 4, 4.4, 'ดวงเนตรสุริยคราส · ตราประทับแสง', [700, 1700, 2600, 2760, 2950, 3400], [-60, -10, 1.4]],
+  ['solar-sweep', 'monster=solar_oculus&bg=ascension-solar', 'm1', 4, 6.4, 'ดวงเนตรสุริยคราส · กวาดวงแหวน', [800, 1700, 2150, 2400, 3100, 4050], [-80, -38, 1.5]],
+  ['solar-eclipse', 'monster=solar_oculus&bg=ascension-solar', 'm2', 4, 6.6, 'ดวงเนตรสุริยคราส · สุริยคราสพิพากษา', [900, 2000, 2900, 3150, 3950, 4900], [-30, -36, 1.6]],
 ] };
 // the lab's dummies never hit back: the burst of a paid Blood Debt is started by hand at this time (ms)
 const BURST = { 'draeven-s1': [2300, /^dr7?-s1-(loop|debt)/, [['dr7-s1-reprisal-back', 'dr7-s1-reprisal-front'], ['dr-s1-eruption']]] };
@@ -118,8 +149,10 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
     if (name === 'forge') action = await page.evaluate(k => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); const b = [...document.querySelectorAll('app-sprite-lab button')].findIndex(x => /DETONATION/i.test(x.textContent)); return window.__core = b < 0 ? k : b; }, kind);
     const start = () => name === 'forge' && typeof action === 'number' ? page.evaluate(i => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.speed.set(1); c.loop.set(false); document.querySelectorAll('app-sprite-lab button')[i].click(); }, action) : play();
     await start();
-    await page.waitForTimeout(name === 'lysa-ult' ? 7000 : 4200);
-    if (name !== 'forge') // a knockback in the warm-up leaves the target a cell further: back to the starting cells
+    await page.waitForTimeout(['lysa-ult', 'elder-treant-roots', 'oblivion-mist', 'treant-guard'].includes(name) ? 11500 : 4200);
+    const monster = query.startsWith('monster=') && name !== 'forge';
+    if (monster) await page.evaluate(() => ng.getComponent(document.querySelector('app-sprite-lab')).reset());
+    else if (name !== 'forge') // a knockback in the warm-up leaves the target a cell further: back to the starting cells
       await page.evaluate(d => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.reset(); const [me, a] = c.units(); c.place(a.id, { r: me.r, c: me.c + d }); }, distance);
     if (ASIDE.includes(name))
       await page.evaluate(() => { const c = ng.getComponent(document.querySelector('app-sprite-lab')), me = c.units()[0], at = c.reviewPositions, set = at.set.bind(at); at.set = v => set(v[199] ? { ...v, 199: { ...v[199], r: me.r, c: me.c - 1 } } : v); });

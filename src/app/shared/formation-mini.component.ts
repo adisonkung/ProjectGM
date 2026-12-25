@@ -4,6 +4,7 @@ import { heroArt } from '../core/data/hero-art';
 import { LANES, SIDE_DEPTH } from '../core/rules/team';
 import { SaveService } from '../core/services/save.service';
 import { HERO_CLASS_COLORS } from '../pages/heroes/collection-class-colors';
+import { smallArt } from '../core/data/small-art';
 
 const ZONES = ['แนวหลัง', 'แนวกลาง', 'แนวหน้า'];
 
@@ -67,7 +68,7 @@ export class FormationMiniComponent {
         zone: Math.floor(column / (SIDE_DEPTH / ZONES.length)),
         hero: owned && tpl ? {
           name: tpl.name, level: owned.level, color: HERO_CLASS_COLORS[tpl.cls],
-          portrait: '/' + (heroArt(tpl.id)?.portrait ?? 'portraits/' + tpl.id + '.webp'),
+          portrait: smallArt('/' + (heroArt(tpl.id)?.portrait ?? 'portraits/' + tpl.id + '.webp')),
         } : null,
       };
     });

@@ -19,11 +19,16 @@ describe('AppComponent', () => {
   });
 
   it('main menu = core loops only (island · heroes · team · summon); island-hub pages are reached from the island', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.detectChanges();
-    const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav a')].map(a => a.getAttribute('href'));
+    const links = MAIN_NAV.map(n => n.path);
     expect(links).toEqual(['/home', '/heroes', '/team', '/gacha']);
     for (const p of ['/tower', '/dungeons', '/forge', '/armory', '/lab']) expect(links).not.toContain(p);
+  });
+
+  it('draws no header before the first address is known: nothing is downloaded for a bar the page may not have', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('header.bar')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-page-curtain').className).toContain('closed');
   });
 
   it('island-hub pages (tower, dungeons, forge, armory, battle) light up the island tab', () => {

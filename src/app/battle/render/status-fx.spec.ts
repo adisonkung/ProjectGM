@@ -1,4 +1,4 @@
-import { FX } from '../../core/data/sprites';
+import { FX, SHEETS } from '../../core/data/sprites';
 import { fxPoseAt } from './fx-clip';
 import { StatusFxInstance, StatusFxPlayback } from './status-fx';
 
@@ -49,7 +49,21 @@ describe('generic status-owned visual lifecycle', () => {
     expect(s.spawns.length).toBe(spawned);
   });
 
-  it('holds Bark Guard on translucent frame five and only flashes while the status is present', () => {
+  it('draws both layers of Bark Guard: the wreath behind the treant, the shield before him', () => {
+    const guard: StatusFxInstance = { source: 1, target: 1, status: 'bark_guard', sprite: 'enemy-fa-elder-treant.png', at: { r: 1, c: 8 } };
+    const s = scene();
+    const names = () => [...s.shown.values()].map(f => f.name);
+    s.playback.sync([guard], 0);
+    expect(names()).toEqual(['et11-guard-on-back', 'et11-guard-on-front', 'et11-guard-back', 'et11-guard-front']);
+    s.playback.sync([guard], .9);
+    expect(names()).toEqual(['et11-guard-back', 'et11-guard-front']);
+    s.playback.sync([], 1);
+    expect(names()).toEqual(['et11-guard-off-back', 'et11-guard-off-front']);
+  });
+
+  it('holds a single frame and only flashes its accent while the status is present', () => {
+    const sheet = 'enemy-fa-elder-treant.png', bound = SHEETS[sheet].statusFx!['bark_guard'];
+    SHEETS[sheet].statusFx!['bark_guard'] = { start: 'fa-bark-guard-start', loop: 'fa-bark-guard-hold', accent: { fx: 'fa-bark-guard-glint', interval: 1.05 } };
     const guard: StatusFxInstance = { source: 1, target: 1, status: 'bark_guard',
       sprite: 'enemy-fa-elder-treant.png', at: { r: 1, c: 8 } };
     const s = scene();
@@ -71,6 +85,7 @@ describe('generic status-owned visual lifecycle', () => {
     expect(names()).toEqual(['fa-bark-guard-hold', 'fa-bark-guard-glint']);
     s.playback.sync([], 2.2);
     expect(names()).toEqual([]);
+    SHEETS[sheet].statusFx!['bark_guard'] = bound;
   });
 
   it('keeps Elder Treant’s aura after the phase-entry burst and removes it with the unit', () => {

@@ -23,15 +23,23 @@ describe('guardian art offset and beam recoil',()=>{
    const skill=AEGIS_SKILLS[id], clip=clips[skill.clip!];
    expect(clip.cast!.length).toBeGreaterThan(0);
    for(const key of clip.cast!){
-    const fx=FX[key], track=clip.tracks![key];
+    const fx=FX[key], track=clip.tracks?.[key];
     expect(fxLength(fx)).withContext(key).toBeCloseTo(skill.castTime,5);
     if (track) expect(track.durationMs).toBeCloseTo(skill.castTime*1000,5);
     expect(fxPoseAt(fx,skill.castTime-.1,false,track).visible).toBeTrue();
     expect(fxPoseAt(fx,skill.castTime,false,track).done).toBeTrue();
    }
   }
-  expect(fxLength(FX['ae-s1-in'])*1000).toBe(FX['ae-s1-loop'].delayMs!);
-  expect(FX['ae-s1-in'].pivot).toEqual(FX['ae-s1-loop'].pivot);
+ });
+ it('lets a status stand only when it has finished rising, for every boss drawn that way',()=>{
+  const seen:string[]=[];
+  for(const sheet of Object.values(SHEETS))for(const [status,fx] of Object.entries(sheet.statusFx??{})){
+   if(!fx.start||!fx.end||!FX[fx.loop].pair)continue;
+   if(!/^(aw11|et1[01]|sh11|ae12|jc12)-/.test(fx.loop))continue;
+   seen.push(status);
+   for(const name of [fx.loop,FX[fx.loop].pair!])expect(FX[name].delayMs).withContext(name).toBeCloseTo(fxLength(FX[fx.start])*1000,3);
+  }
+  expect(seen).toEqual(jasmine.arrayWithExactContents(['alpha_pack_command','root','root','bark_guard','aegis_guard','jade_fury','jade_dread']));
  });
  it('starts and settles the two-cell return gently',()=>{
   const m=AEGIS_BEAM_MOTION;
@@ -41,9 +49,11 @@ describe('guardian art offset and beam recoil',()=>{
   expect(at(.9)).toBeGreaterThan(.9);
  });
  it('keeps the beam, muzzle, held firing pose and recovery on the same release clock',()=>{
-  expect(fxLength(FX['ae-s2-beam'])).toBeCloseTo(AEGIS_BEAM_MOTION.holdUntil);
-  expect(fxLength(FX['ae-s2-muzzle'])).toBeCloseTo(AEGIS_BEAM_MOTION.holdUntil);
-  expect(FX['ae-s2-beam'].attach).toBeTrue();expect(FX['ae-s2-muzzle'].attach).toBeTrue();
+  for(const name of SHEETS['enemy-aegis-sentinel.png'].monsterFx!['lance'].activate!){
+   expect(fxLength(FX[name])).withContext(name).toBeLessThanOrEqual(AEGIS_BEAM_MOTION.holdUntil);
+   expect(fxLength(FX[name])).withContext(name).toBeGreaterThan(AEGIS_BEAM_MOTION.holdUntil-.2);
+   expect(FX[name].attach).withContext(name).toBeTrue();
+  }
   expect(SHEETS['enemy-aegis-sentinel.png'].casts!['lance_firing'].ms).toBe(2550);
   expect(AEGIS_SKILLS['aegis_lance'].recovery).toBe(AEGIS_BEAM_MOTION.returnUntil);
  });

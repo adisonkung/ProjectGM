@@ -71,4 +71,4 @@
 }
 
 // the battle board's Pixi layer draws this unit — keep the DOM sheet (and its Web Animations) invisible
-:host-context(.unit.px) .sheet { visibility: hidden; }
+:host-context(.unit.px) .sheet { display: none; }

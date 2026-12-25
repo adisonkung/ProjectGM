@@ -43,7 +43,7 @@ def mach(L, x, y, slope, ln, e, t, stops, seed=1, width=5.0, dark=None):
     q = edge - np.abs(L.Y - y)
     n = sample('ridge', s / 190 - t * 2.2, np.sign(L.Y - y) * .3 + q / 60, seed)
     c = sample('cloud', s / 150 - t * 1.4, np.sign(L.Y - y) * .4 + q / 70, seed + 1)
-    wd = width * (.6 + 1.1 * s / ln)
+    wd = width * (.6 + 1.1 * np.maximum(s, 0) / ln)
     i = np.where(q > 0, np.exp(-np.maximum(q, 0) / wd) * (.35 + 1.5 * n ** 1.5), np.exp(np.minimum(q, 0) / .7)) * ok * sstep(.10, .5, c + .5 * (1 - s / ln))
     if dark is not None:
         L.cover(np.where(q > 0, np.exp(-np.maximum(q, 0) / (wd * 1.8)), 0) * ok, dark, .5 * min(1, e))

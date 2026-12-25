@@ -53,7 +53,7 @@ const shot = (id: string, projectileId: string, damageType: 'PHYSICAL' | 'MAGIC'
 export const DUNGEON_PROJECTILES = {
   training_spark: { id: 'training_spark', speed: 11, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: .2, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'rune-orb' },
   relic_bolt: { id: 'relic_bolt', speed: 11, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: .2, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'relic-bolt' },
-  trial_ground_wave: { id: 'trial_ground_wave', speed: DAILY_PATCH_TBD.waveSpeed, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: DAILY_PATCH_TBD.waveRadius, maxLifetime: DAILY_PATCH_TBD.waveLifetime, hits: 'PIERCING' as const, fx: 'trial-pulse-wave' },
+  trial_ground_wave: { id: 'trial_ground_wave', speed: DAILY_PATCH_TBD.waveSpeed, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: DAILY_PATCH_TBD.waveRadius, maxLifetime: DAILY_PATCH_TBD.waveLifetime, hits: 'PIERCING' as const, fx: 'ts11-breaker-front' },
   solar_bolt: {id:'solar_bolt',speed:9,damageMultiplier:1,damageType:'MAGIC' as const,collisionRadius:.25,maxLifetime:3,hits:'TARGET' as const,fx:'so-bolt'},
   dummy_bolt: { id: 'dummy_bolt', speed: 11, damageMultiplier: 1, damageType: 'PHYSICAL' as const, collisionRadius: 0.2, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'dummy-bolt' },
   star_bolt: { id: 'star_bolt', speed: 9, damageMultiplier: 1, damageType: 'MAGIC' as const, collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET' as const, fx: 'star-bolt' },

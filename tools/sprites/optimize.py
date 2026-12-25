@@ -10,11 +10,13 @@ Sprite optimizer: public/sprites/*.png (the pipeline's canonical output, kept as
     Pixi layer chunks those when a GPU is smaller.
   * The HDR light strips (tools/sprites/hd) use q84 / alpha 75: dithered glows cost three times as much at q90.
   * Writes generated atlas URLs / grids and visible character-row bounds for the cast bars.
+  * Writes the visible rectangle of every frame (sprite-trim.ts): the Pixi layer keeps only those on the GPU.
   * Skips files whose output is newer than the source (re-run after any tools/sprites/* bake).
 
 Run:  npm run sprites:optimize        (dumps the FX / sheet data first: tools/dev/sprite-dump.ts)
-      python3 tools/sprites/optimize.py dist/sprite-dump.json [--force | --heads-only]
+      python3 tools/sprites/optimize.py dist/sprite-dump.json [--force | --heads-only | --trims-only]
 """
+import hashlib
 import io
 import json
 import math
@@ -22,6 +24,7 @@ import os
 import sys
 from multiprocessing import Pool
 
+import numpy as np
 from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -29,12 +32,17 @@ SRC = os.path.join(ROOT, 'public', 'sprites')
 OUT = os.path.join(SRC, 'opt')
 HEADS = os.path.join(ROOT, "src", "app", "core", "data", "sprite-heads.generated.ts")
 ATLAS = os.path.join(ROOT, 'src', 'app', 'core', 'data', 'sprite-atlas.ts')
+TRIM = os.path.join(ROOT, 'src', 'app', 'core', 'data', 'sprite-trim.ts')
+DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'
+MARGIN = 2                                      # clear pixels kept round a frame (linear sampling at its edge)
 LIMIT = 4096
 QUALITY = 90
 LIGHT = (84, 75)                                # quality, alpha quality of the HDR light strips: a third of the size, no visible loss
 LARGE = (78, 73)                                # the biggest of them (round 8): a fifth less again, checked side by side
 GLASS = (66, 66)                                # full of fine reflections or sparks (round 9): a third less than LARGE, same look at twice the size
-GLASS_STRIPS = tuple(f'fx-{n}' for n in ('vaelric-ult-eclipse', 'vaelric-ult-burial', 'elira-ult-rise', 'elira-ult-hold', 'elira-ult-leave'))
+GLASS_STRIPS = tuple(f'fx-{n}' for n in ('vaelric-ult-eclipse', 'vaelric-ult-burial', 'elira-ult-rise', 'elira-ult-hold', 'elira-ult-leave',
+                                        'goblin-king-', 'elder-treant-', 'hollow-maw-', 'oblivion-',     # the skills of the bosses: a fight loads them with the whole team
+                                        'alpha-howl-', 'alpha-mantle', 'alpha-claw', 'sicklehorn-', 'sentinel-', 'furnace-draw', 'furnace-blast', 'furnace-slag', 'aegis-', 'jade-', 'solar-'))
 LARGE_STRIPS = tuple(f'fx-{n}' for n in ('aren-ult-oath', 'aren-ult-judgement', 'aren-ult-cuts', 'yuezheng-s1-call', 'yuezheng-s1-guard', 'linxue-s1-school', 'mirelle-ult-gather', 'mirelle-ult-rise-',
                                          'mirelle-ult-hold', 'mirelle-ult-shatter-', 'han-ult-gather', 'han-ult-peaks', 'han-ult-ward', 'fei-ult-phoenix', 'kael-ult-oath', 'kael-ult-cross',
                                          'tangxun-ult-halo', 'tangxun-ult-tempest', 'tangxun-ult-snare',
@@ -140,6 +148,79 @@ def write_sheet_heads(dump):
         f.write('\n'.join(lines) + '\n')
 
 
+def trim(job):
+    """visible rectangle (x, y, w, h inside the frame) of every frame, two base-64 digits per number"""
+    url, cols, rows, count = job
+    with Image.open(os.path.join(SRC, url)) as im:
+        alpha = np.asarray(im.convert('RGBA'))[..., 3] > 2
+    h, w = alpha.shape
+    fw, fh = w / cols, h / rows
+    out = []
+    for i in range(count):
+        x0, y0 = math.floor(i % cols * fw), math.floor(i // cols * fh)
+        x1, y1 = min(w, math.ceil((i % cols + 1) * fw)), min(h, math.ceil((i // cols + 1) * fh))
+        cell = alpha[y0:y1, x0:x1]
+        ys, xs = np.flatnonzero(cell.any(1)), np.flatnonzero(cell.any(0))
+        if not len(ys):
+            box = (0, 0, 0, 0)
+        else:
+            left, top = max(0, int(xs[0]) - MARGIN), max(0, int(ys[0]) - MARGIN)
+            box = (left, top, min(x1 - x0, int(xs[-1]) + 1 + MARGIN) - left, min(y1 - y0, int(ys[-1]) + 1 + MARGIN) - top)
+        assert max(box) < 4096, url
+        out.append(''.join(DIGITS[n >> 6] + DIGITS[n & 63] for n in box))
+    return ''.join(out)
+
+
+def write_trims(dump, pool):
+    """read back from the files the game loads, so grid and pixels always belong together"""
+    jobs, files = [], []
+    for file, info in sorted(dump.items()):
+        meta_path = os.path.join(OUT, os.path.splitext(file)[0] + '.json')
+        if not os.path.exists(meta_path):
+            continue
+        with open(meta_path) as f:
+            meta = json.load(f)
+        lay = meta['layout']
+        cols, rows, count = ((lay['cols'], lay['rows'], lay['strip']) if lay else (info['strip'], 1, info['strip'])) if info['kind'] == 'fx' \
+            else (info['cols'], info['rows'], info['cols'] * info['rows'])
+        files.append(file)
+        jobs.append((meta['url'], cols, rows, count))
+    boxes = pool.map(trim, jobs, chunksize=4)
+    lines = ['// GENERATED by tools/sprites/optimize.py (npm run sprites:optimize) — do not edit.',
+             '// Visible rectangle of every frame of the optimised files: x, y, w, h inside the frame, two base-64 digits each',
+             '// (0-9 A-Z a-z - _), frames in grid order. Decoded by battle/render/sprite-pack.ts.',
+             'export const SPRITE_TRIM: Record<string, string> = {']
+    lines += [f"  '{file}': '{box}'," for file, box in zip(files, boxes)]
+    lines.append('};')
+    with open(TRIM, 'w') as f:
+        f.write('\n'.join(lines) + '\n')
+
+
+def write_stills(dump):
+    """first idle frame of every monster: menus show one without loading its whole battle sheet (`smallArt`)"""
+    out = os.path.join(ROOT, 'public', 'small', 'sprites')
+    os.makedirs(out, exist_ok=True)
+    made = set()
+    for file, info in dump.items():
+        source = os.path.join(SRC, file)
+        if info['kind'] != 'sheet' or not file.startswith('enemy-') or info.get('idle') is None or not os.path.exists(source):
+            continue
+        w, h, y = info['cellW'], info['cellH'], info['idle'] * info['cellH']
+        with Image.open(source) as im:
+            frame = im.convert('RGBA').crop((0, y, w, y + h))
+        made.add(os.path.splitext(file)[0] + '.webp')
+        frame.save(os.path.join(out, os.path.splitext(file)[0] + '.webp'), 'WEBP', lossless=True, method=6)
+    for old in set(os.listdir(out)) - made:
+        os.remove(os.path.join(out, old))
+    print(f'{len(made)} monster stills')
+
+
+def version(url):
+    """part of the address: a browser may keep a sheet for good, and a new one is fetched at once"""
+    with open(os.path.join(SRC, url), 'rb') as f:
+        return hashlib.sha1(f.read()).hexdigest()[:8]
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     force = '--force' in sys.argv
@@ -147,6 +228,11 @@ def main():
         dump = json.load(f)
     write_sheet_heads(dump)
     if '--heads-only' in sys.argv:
+        return
+    write_stills(dump)
+    if '--trims-only' in sys.argv:
+        with Pool(max(1, (os.cpu_count() or 2))) as pool:
+            write_trims(dump, pool)
         return
     os.makedirs(OUT, exist_ok=True)
     jobs = [(file, info, force) for file, info in sorted(dump.items()) if os.path.exists(os.path.join(SRC, file))]
@@ -159,7 +245,7 @@ def main():
             os.remove(os.path.join(OUT, f))
     lines = [
         '// GENERATED by tools/sprites/optimize.py (npm run sprites:optimize) — do not edit.',
-        '// Game URL of each sprite file (public/sprites/<url>) and, for re-packed FX strips, the frame grid.',
+        '// Game URL of each sprite file (public/sprites/<url>, ?v= changes with the content) and, for re-packed FX strips, the frame grid.',
         'export interface SpriteFile {',
         '  url: string;',
         '  /** FX strip re-packed into a grid: frame i at column i % cols, row ⌊i / cols⌋ */',
@@ -171,10 +257,12 @@ def main():
     ]
     for m in sorted(metas, key=lambda m: m['file']):
         grid = f", cols: {m['layout']['cols']}, rows: {m['layout']['rows']}" if m['layout'] else ''
-        lines.append(f"  '{m['file']}': {{ url: '{m['url']}'{grid} }},")
+        lines.append(f"  '{m['file']}': {{ url: '{m['url']}?v={version(m['url'])}'{grid} }},")
     lines.append('};')
     with open(ATLAS, 'w') as f:
         f.write('\n'.join(lines) + '\n')
+    with Pool(max(1, (os.cpu_count() or 2))) as pool:
+        write_trims(dump, pool)
     before = sum(m['before'] for m in metas)
     after = sum(m['after'] for m in metas)
     print(f'{len(metas)} files · {before / 1048576:.1f} MB → {after / 1048576:.1f} MB ({(1 - after / before) * 100:.0f}% smaller)')
