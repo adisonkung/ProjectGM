@@ -1,4 +1,8 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Cloudflare asset limit · Codex · 2026-12-25
+
+Last confirmed master before integration was `7dbd6469e82769f6c5919636e49e97807628faa8`. This release includes smooth loading and boss effects through `ff09ae37`. Angular skips copying `public/sprites/fx-solar-eclipse-total-back.png` to the build because its 26,247,458 bytes exceed the Workers per-file limit. Keep the source for the sprite pipeline. The game loads the optimized WebP through `SPRITE_ATLAS` with 4 columns and 11 rows. Recheck this mapping after regenerating the sheet.
+
 ## The nine skills of the ascension guardians with Blender models — Claude, 2026-12-25
 
 Branch `wip/claude-vfx-blender-boss-3`, on top of the unmerged `wip/claude-vfx-boss-drafts-3`. [Before / after clips, captures and rebuild steps](docs/reviews/vfx-blender-boss-3/README.md). Pending visual review; not merged.
