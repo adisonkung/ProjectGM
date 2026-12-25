@@ -18,8 +18,8 @@ Current slot order is S1 Guard → S2 ground Judgement → S3 Light Lance; Break
 - Pounce chooses the highest-ATK living **back-row** hero in range, falling back to the highest-ATK available hero. The ordinary tank/taunt target does not silently replace this declared skill target.
 - A native green warning follows the chosen hero for the **1.2-second crouch**. At takeoff, the engine commits a free destination for the full 3×2 body. A fixed warning then identifies the landing for the **0.6-second flight**. Moving the hero after takeoff cannot redirect the leap.
 - Existing landing damage is physical ×1.3 in radius 2. Target shielding, protection fields, spread formation and the existing Backline Guard affix remain answers. No movement command is required to survive the warning.
-- Roar now winds up for **1.6 seconds**, with its charge visuals retimed. It retains its ×1 physical front-area hit and 0.8-second stun. It is **not Breakable**, separating it from the other two guardians' burst-interrupt checks.
-- First Roar is at 6 seconds; first Pounce at 10 seconds. A completed Roar brings Pounce's cooldown forward to 1.8 seconds if it is enabled. Roar's recovery and Pounce's windup leave a defensive response window after the stun expires; it is not an unavoidable stun-to-instant-kill sequence.
+- Roar now winds up for **1.6 seconds**, with its charge visuals retimed. Since 2026-12-25 (user) it hurts nobody: he gains `jade_fury` (ATK ×1.15, 6 s) and every living hero, wherever they stand, gets `jade_dread` (ATK ×0.95, DEF ×0.9, 5 s, cleansable). Values are provisional. It is **not Breakable**, separating it from the other two guardians' burst-interrupt checks.
+- First Roar is at 6 seconds; first Pounce at 10 seconds. A completed Roar brings Pounce's cooldown forward to 1.8 seconds if it is enabled. Roar's recovery and Pounce's windup leave a window to cleanse, shield or heal before the stronger Pounce lands.
 - A disabled skill (`Infinity` cooldown in fixtures/special encounters) stays disabled. Other monster skills do not acquire combos.
 
 ## Solar — fair marks and sustained party pressure

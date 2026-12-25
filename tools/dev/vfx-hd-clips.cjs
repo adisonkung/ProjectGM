@@ -112,7 +112,7 @@ const SETS = { hd: [
   ['aegis-lance', 'monster=aegis_sentinel&bg=ascension-aegis', 'm2', 4, 6.8, 'ผู้พิทักษ์ตราปฐม · ทวนแสงทะลวงแนว', [900, 2000, 2900, 3150, 3900, 5000], [-104, -34, 1.5]],
   ['jade-stomp', 'monster=jadecrest_guardian&bg=ascension-jadecrest', 'm0', 3, 3.0, 'พยัคฆ์พิทักษ์หยก · อุ้งเท้าสะเทือนปฐพี', [500, 1000, 1320, 1420, 1650, 2000], [-130, -10, 1.3]],
   ['jade-pounce', 'monster=jadecrest_guardian&bg=ascension-jadecrest', 'm1', 4, 3.8, 'พยัคฆ์พิทักษ์หยก · กระโดดตะปบหยก', [700, 1350, 1600, 1840, 2000, 2400], [-20, -36, 1.55]],
-  ['jade-roar', 'monster=jadecrest_guardian&bg=ascension-jadecrest', 'm2', 3, 3.8, 'พยัคฆ์พิทักษ์หยก · คำรามพิทักษ์หยก', [600, 1300, 1620, 1750, 2000, 2500], [-120, -20, 1.35]],
+  ['jade-roar', 'monster=jadecrest_guardian&bg=ascension-jadecrest', 'm2', 4, 8.4, 'พยัคฆ์พิทักษ์หยก · คำรามพิทักษ์หยก', [500, 1300, 1580, 1720, 2100, 4200], [-90, -56, 1.6]],
   ['solar-seals', 'monster=solar_oculus&bg=ascension-solar', 'm0', 4, 4.4, 'ดวงเนตรสุริยคราส · ตราประทับแสง', [700, 1700, 2600, 2760, 2950, 3400], [-60, -10, 1.4]],
   ['solar-sweep', 'monster=solar_oculus&bg=ascension-solar', 'm1', 4, 6.4, 'ดวงเนตรสุริยคราส · กวาดวงแหวน', [800, 1700, 2150, 2400, 3100, 4050], [-80, -38, 1.5]],
   ['solar-eclipse', 'monster=solar_oculus&bg=ascension-solar', 'm2', 4, 6.6, 'ดวงเนตรสุริยคราส · สุริยคราสพิพากษา', [900, 2000, 2900, 3150, 3950, 4900], [-30, -36, 1.6]],

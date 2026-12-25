@@ -18,20 +18,20 @@ export const JADECREST_SKILLS: Record<string, MonsterSkillDefinition> = {
     conditions: [{ type: 'ENEMY_WITHIN', range: 10 }], recovery: .8, interruptRecovery: .3,
     hitFx: 'jc-contact', // Native target/landing warnings replace the old target-centred mock rectangle.
   },
+  /** No damage of its own (user, 2026-12-25): he works himself up and frightens every hero, wherever they stand. Values provisional. */
   jadecrest_roar: {
-    id: 'jadecrest_roar', name: 'คำรามพิทักษ์หยก', label: 'JADE GUARDIAN ROAR', type: 'ATTACK',
+    id: 'jadecrest_roar', name: 'คำรามพิทักษ์หยก', label: 'JADE GUARDIAN ROAR', type: 'BUFF',
     castTime: 1.6, cooldown: 14, firstCastDelay: 6, interruptible: false,
-    brokenStatus: 'broken', interruptPriority: 'HIGH', range: 3,
+    brokenStatus: 'broken', interruptPriority: 'HIGH',
     followUp:{skill:'jadecrest_pounce',delay:1.8},
-    clip: 'roar', target: { type: 'CURRENT_TARGET' },
-    effects: [{ type: 'DAMAGE', mul: 1, area: 'FRONT_RECT_2X3', center: 'BODY_FRONT' },
-      { type: 'APPLY_STATUS', status: 'stun', to: 'HIT', duration: .8 }],
-    conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: 1.7, interruptRecovery: 0,
-    mockFx: { color: '#92efc1', area: 'FRONT_RECT_2X3' }, hitFx: 'jc-contact',
+    clip: 'roar', target: { type: 'SELF' },
+    effects: [{ type: 'APPLY_STATUS', status: 'jade_fury', to: 'SELF' },
+      { type: 'APPLY_STATUS', status: 'jade_dread', to: 'ALL_HEROES' }],
+    conditions: [{ type: 'SELF_LACKS_STATUS', status: 'jade_fury' }], recovery: 1.7, interruptRecovery: 0,
   },
 };
 export const JADECREST_GUARDIAN: MonsterDefinition = {
-  id: 'jadecrest_guardian', name: 'พยัคฆ์พิทักษ์หยก', rank: 'BOSS', role: 'BOSS DUEL / STOMP / POUNCE',
+  id: 'jadecrest_guardian', name: 'พยัคฆ์พิทักษ์หยก', rank: 'BOSS', role: 'BOSS DUEL / STOMP / POUNCE / FURY',
   tags: ['beast', 'ascension'], displayClass: 'fighter', immune: ['KNOCKBACK', 'STUN'],
   // Retain the outgoing second guardian's base HP/ATK/DEF and tier multipliers; no balance pass.
   stats: { maxHp: 20000, attack: 100, defense: 24, moveSpeed: 2.4, attackRange: 1.5, preferredRange: 1.3,

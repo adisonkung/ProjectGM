@@ -2,7 +2,8 @@
 Aegis Guard — nine shields of his own make fall out of the sky, one after another, and stand round him as a rampart; a curtain of light
 goes up from their rims for as long as the guard holds. Gate Judgement — the marked floor is a pair of doors; light leaks out of their
 seam while he raises the spear, then they fly open and a gate of light stands up out of them. Light Lance — a lance as long as a street
-is put together round his spear, piece by piece (what is still missing is the time left to break it), and goes through all three lanes."""
+is put together round his spear, piece by piece (what is still missing is the time left to break it); then it is fired as one dead straight beam
+as high as he is, through all three lanes."""
 import math
 import random
 
@@ -482,7 +483,7 @@ def forge(ts, px=1.25):
     lf = [(r.uniform(0, 3), r.uniform(60, 190), r.uniform(0, TAU), r.uniform(0, 2.6), r.uniform(.3, .55), r.uniform(.6, 1.6)) for _ in range(150)]
     sp = [Spray(60, 30 + i, (70, 330), (.18, .5), size=(.25, .9), grav=120) for i in range(3)]
     for t in ts:
-        B, L = HD(620, 420, 90, 330, px), HD(620, 420, 90, 330, px)
+        B, L = HD(650, 420, 90, 330, px), HD(650, 420, 90, 330, px)
         k = smooth(clamp(t / 2.6))
         last = smooth(prog(t, 2.45, 2.95))
         sh = np.exp(-(((B.X - LX) / 210) ** 2 + (B.Y / 26) ** 2))              # its shadow on the floor
@@ -524,110 +525,138 @@ def forge(ts, px=1.25):
                 it.append((*f(max(0, z - .08)), *f(z), w, math.sin(math.pi * min(1, z * 1.1)) * .8 * (.4 + .6 * k)))
         sparks(L, it, AZURE, 1.3)
         tx = LX + 232 - 26 * last ** 2
-        if al[2] > .9:
-            q = smooth(prog(t, 2.35, 2.95))
-            L.add(heat(np.exp(-(((L.X - tx) / 16) ** 2 + ((L.Y - TY) / 16) ** 2)) * 1.4 * q, AZURE))
-            flare(L, tx, TY, 90 + 130 * last, .7 * q + .9 * last, AZURE, (0, math.pi / 2))
+        if al[2] > .9:                                                        # the whole shot is held in one point
+            q = smooth(prog(t, 2.30, 2.92))
+            vortex(L, tx, TY, 34 + 40 * q, .9 * q, t * 1.6, AZURE, 6, 4, 2.6, 1.0, .10, 1.0)
+            for i in range(3):
+                z = (t * 2.6 + i / 3) % 1
+                hoop(L, tx, TY, 14 + 96 * (1 - z), 7, 1.0 * math.sin(math.pi * z) * q, t, SUN if i == 1 else AZURE, 5 + i, .34)
+            L.add(heat(np.exp(-(((L.X - tx) ** 2 + (L.Y - TY) ** 2) / (12 + 16 * q) ** 2)) * 2.2 * q, AZURE))
+            flare(L, tx, TY, 120 + 170 * last, .8 * q + 1.0 * last, AZURE, (0, math.pi / 2))
         yield B, L
 
 
-LEN, CY = 720, -4                                                            # the beam: from his spear to the edge of the board, middle of the three lanes
+LEN, BIG, CORE = 720, 204, 68                                               # the beam: from the point of his spear to the edge of the board; half height of all of it and of the white in it
 
 
-def fan(x):
-    """middle and half height of the shaft of light x px in front of the spear's point: it bends down to the three lanes and opens without a corner"""
-    s = 1 - np.log1p(np.exp((1 - np.asarray(x) / 330) * 5)) / 5.0067            # a straight line that levels out softly
-    s = np.clip(s, 0, 1)
-    return -26 + (TY - CY + 26) * (1 - s), 16 + 102 * s ** .82
+def bell(x):
+    """half height of the beam x px in front of the spear: it is dead straight, only the first hand's breadth of it opens"""
+    x = np.maximum(np.asarray(x, np.float32), 0)
+    return BIG * ((1 - np.exp(-(x + 5) / 34)) + .10 * np.exp(-((x - 120) / 62) ** 2))
 
 
-def river(ts, px=1.25):
-    """origin = the point of the spear, on the middle lane; 2.4 s"""
+def river(ts, px=1.0):
+    """origin = the point of the spear; 2.4 s: a level beam as high as his whole body, wide enough for the three lanes"""
     r = random.Random(8)
-    st = [(r.uniform(0, 1), r.gauss(0, .42), r.uniform(1.6, 3.0), r.uniform(50, 190), r.uniform(.5, 1.7)) for _ in range(130)]
-    dust = [(r.uniform(60, LEN), r.choice((-1, 1)), r.uniform(0, 1), r.uniform(.3, .6), r.uniform(14, 34), r.random()) for _ in range(54)]
+    st = [(r.uniform(0, 1), r.choice((-1, 1)) * r.uniform(.40, 1.0), r.uniform(1.7, 3.2), r.uniform(60, 240), r.uniform(.4, 1.5)) for _ in range(120)]
+    gl = [(r.uniform(0, 1), r.choice((-1, 1)) * r.uniform(.34, .92), r.uniform(.8, 1.5), r.uniform(18, 44), r.uniform(0, TAU)) for _ in range(20)]
+    dust = [(r.uniform(40, LEN), r.uniform(0, 1), r.uniform(.3, .6), r.uniform(16, 38), r.random(), r.uniform(-10, 44)) for _ in range(46)]
     for t in ts:
-        B, L = HD(LEN, 420, 0, 230, px), HD(LEN, 420, 0, 230, px)
+        B, L = HD(LEN, 500, 0, 250, px), HD(LEN, 500, 0, 250, px)
         B.open_x = L.open_x = True
-        head = LEN * 1.15 * clamp(t / .17)
-        fade = 1 - smooth(prog(t, 2.0, 2.38))
-        thin = 1 - .92 * smooth(prog(t, 1.85, 2.38))
+        head = LEN * 1.15 * clamp(t / .15)
+        fade = 1 - smooth(prog(t, 2.12, 2.38))
+        thin = (1 - .93 * smooth(prog(t, 1.95, 2.36))) * (1 + .13 * math.exp(-t * 7))
         beat = .5 + .5 * math.sin(t * 26)
-        pulse = 1 + .10 * beat + .9 * math.exp(-t * 6)
-        on = sstep(head + 6, head - 50, B.X) * sstep(-2, 10, B.X)
-        mid, hh = fan(B.X)
-        rush = B.X / 1300 - t * 1.5                                           # everything in it runs along it
-        lick = sample('cloud', rush * 2.2, B.Y / 260 + .3, 7) - .5            # its edge is torn by its own speed
-        hh = hh * thin * (1 + .16 * lick * sstep(0, 160, B.X) + .03 * beat)
-        q = (B.Y - mid) / hh
+        pulse = 1 + .08 * beat + .8 * math.exp(-t * 6)
+        on = sstep(head + 6, head - 50, B.X) * sstep(-1, 7, B.X)
+        rush = B.X / 1300 - t * 1.6                                           # everything in it runs along it
+        lick = sample('cloud', rush * 2.0, B.Y / 300 + .3, 7) - .5            # its edge is torn by its own speed
+        h0 = bell(B.X) * thin
+        hh = h0 * (1 + .13 * lick * sstep(20, 160, B.X) + .02 * beat)
+        q = B.Y / hh
         aq = np.abs(q)
-        n1, n2 = sample('ridge', rush, q * .20 + .1, 5), sample('ridge', rush * 1.9, q * .42 + .5, 6)
-        c = sample('cloud', rush * 1.3, q * .22, 7)
-        wide = sstep(40, 260, B.X)
-        core = np.exp(-(q / (.34 + .04 * beat)) ** 2)
-        soft = sstep(1.04, .60, aq)
-        floor = np.exp(-((B.Y + 0) / 92) ** 6) * sstep(120, 420, B.X)         # the lanes under it burn blue
-        B.add(heat(on * fade * floor * .13 * (.7 + .5 * c), AZURE))
-        B.cover(soft * on * fade, DEEP * .7, .80)
-        B.add(heat(on * fade * pulse * soft * (.10 + .34 * c + 1.1 * n1 ** 1.8 + .8 * n2 ** 2.3) * (1.10 - .5 * aq), AZURE))
-        B.add(heat(on * fade * pulse * (4.2 * core * (.55 + .7 * n1) + .75 * np.exp(-(q / .66) ** 2)), AZURE))
-        B.add(heat(on * fade * np.exp(-np.maximum(aq - .85, 0) * hh / 15) * (aq > .85) * .42, AZURE))
-        L.add(heat(on * fade * pulse * (2.6 * np.exp(-(q / .15) ** 2) * (.5 + .8 * n1) + 1.0 * np.clip(n2 - .62, 0, 1) ** 1.2 * 2.2 * sstep(1, .7, aq)), AZURE))
-        for s in (-1, 1):                                                     # two threads of gold wound tightly round the white of it
-            ph = B.X / 46 - t * 15 + (0 if s > 0 else math.pi)
-            for A, fr in ((B, False), (L, True)):
-                band = np.exp(-((q - .50 * np.sin(ph)) * hh / (1.3 + .9 * wide)) ** 2) * ((np.cos(ph) >= 0) if fr else (np.cos(ph) < 0))
-                A.add(heat(on * fade * band * (1.7 if fr else .5) * sstep(20, 120, B.X) * (.35 + .9 * np.abs(np.cos(ph))) * (.55 + .7 * c), SUN))
+        n1, n2, n3 = sample('ridge', rush, q * .26 + .1, 5), sample('ridge', rush * 1.8, q * .50 + .5, 6), sample('ridge', rush * .55, q * .9 + .3, 9)
+        c = sample('cloud', rush * 1.3, q * .26, 7)
+        # the air round it, the sheath, the blue body, the white
+        B.add(heat(on * fade * np.exp(-np.maximum(aq - .92, 0) * hh / 20) * (aq > .92) * .34, AZURE))
+        soft = sstep(1.02, .84, aq)
+        B.cover(soft * on * fade, DEEP * (.45 + .55 * c)[..., None], .86)
+        B.add(heat(on * fade * soft * (.10 + .26 * c + .85 * n1 ** 2.0 + .55 * n3 ** 2.4), AZURE))
+        body = sstep(.74, .52, aq + .10 * (c - .5))
+        B.add(heat(on * fade * pulse * body * (.26 + .30 * c + .55 * n1 ** 2.0 + .50 * n2 ** 2.6), AZURE))
+        lip = np.exp(-((aq + .10 * (c - .5) - .66) * hh / 3.2) ** 2)          # where one gives way to the other the light is sharp
+        B.add(heat(on * fade * lip * (.35 + 1.3 * n2) * sstep(10, 90, B.X), AZURE))
+        cw = CORE * thin * np.minimum(h0 / (BIG * thin + 1e-3), 1.1) * (1 + .20 * (sample('cloud', rush * 2.6, np.float32(.4) + np.sign(B.Y) * .3, 4) - .5) + .05 * beat)
+        k = np.abs(B.Y) / cw
+        B.add(heat(on * fade * pulse * (sstep(1.04, .74, k) * (1.75 + 2.6 * n1) + .85 * np.exp(-np.maximum(k - 1, 0) * cw / 13)), AZURE))
+        L.add(heat(on * fade * pulse * 2.4 * np.clip(n2 - .66, 0, 1) * soft * sstep(.9, 1.5, k), AZURE))
+        # two long bands of gold lie along its flanks, a thin thread beside each of them
+        for sd in (-1, 1):
+            for i, (mid, amp, wl, sp, w0) in enumerate(((.78, .13, 760, 3.4, 3.0), (.68, .15, 560, 4.6, 1.2))):
+                a = B.X / wl * TAU - t * sp + (1.3 if sd > 0 else 0) + 2.1 * i
+                yy = sd * (mid + amp * np.sin(a)) * h0
+                w = w0 * (.55 + .55 * np.sin(a * 1.7 + 1) ** 2) * thin
+                d = B.Y - yy
+                m = 1.5 * np.exp(-(d / w) ** 2) + .20 * np.exp(-np.abs(d) / (4 * w))
+                L.add(heat(m * sstep(16, 150, B.X) * on * fade * (.55 + .7 * c) * (1.25 if i == 0 else .9), SUN))
         for i in range(4):                                                    # rings of split air run down it
-            z = (t * 1.55 + i / 4) % 1
+            z = (t * 1.6 + i / 4) % 1
             x = LEN * z ** 1.15
-            if 24 < x < head - 30 and fade > .05:
-                m, h = fan(np.array(x))
-                k = math.sin(math.pi * min(1, z * 1.05)) ** .6 * fade
-                hoop(L, x, float(m), float(h) * thin * (1.12 + .10 * z), 7 + 9 * z, .95 * k, t, AZURE if i % 2 else SUN, 11 + i, .26)
+            if 30 < x < head - 30 and fade > .05:
+                kk = math.sin(math.pi * min(1, z * 1.05)) ** .6 * fade
+                hoop(L, x, 0, float(bell(x)) * thin * (1.04 + .10 * z), 8 + 10 * z, 1.0 * kk, t, AZURE if i % 2 else SUN, 11 + i, .22)
         it = []
         for ph, v, sp, ln, w in st:
-            x = ((ph + t * sp) % 1) * (LEN + 200) - 200
+            x = ((ph + t * sp) % 1) * (LEN + 220) - 220
             if x < head:
-                (m0, h0), (m1, h1) = fan(np.array(max(x, 0))), fan(np.array(x + ln))
-                it.append((max(x, 0), float(m0) + v * float(h0) * thin, x + ln, float(m1) + v * float(h1) * thin, w, .85 * fade))
-        sparks(L, it, AZURE, 1.4)
-        for x, side, b, l, sz, sd in dust:                                    # what it sweeps off the floor
+                a = max(x, 0)
+                it.append((a, v * float(bell(a)) * thin, x + ln, v * float(bell(x + ln)) * thin, w, .62 * fade))
+        sparks(B, it[::2], AZURE, 1.5)
+        sparks(L, it[1::2], AZURE, 1.2)
+        for ph, v, sp, sz, b in gl:                                           # glints of gold and ice drift with it
+            x = ((ph + t * sp) % 1) * LEN
+            if x < head - 20:
+                e = abs(math.sin(t * 9 + b)) * fade * min(1, x / 60)
+                flare(L, x, v * float(bell(x)) * thin, sz, .8 * e, SUN if v > 0 else AZURE, (0, math.pi / 2))
+        F = 166                                                               # the floor lies a spear's height below
+        fl = np.exp(-((B.Y - F + 34) / 58) ** 4) * sstep(20, 180, B.X)
+        B.add(heat(on * fade * fl * .10 * (.6 + .6 * c), AZURE))
+        for x, b, l, sz, sd, dy in dust:                                      # what it sweeps off the floor
             z = ((t + b) % l) / l
-            if x < head and t > .1 and fade > .05:
-                A = L if side > 0 else B
-                g = np.exp(-(((A.X - x - 90 * z) / (sz * (1 + 1.4 * z))) ** 2 + ((A.Y - side * (86 + 16 * z) + 10 * z) / (sz * .42 * (1 + z))) ** 2))
-                n = sample('cloud', A.X / 120 - t * 1.4 + sd, A.Y / 60, 5)
-                A.add(heat(g * np.clip(n * 1.8 - .5, 0, 1) * (1 - z) * min(1, z * 6) * .22 * fade, AZURE))
-        if t < .22:                                                           # the lance itself goes ahead of its light
-            m, h = fan(np.array(min(head, LEN)))
-            mach(L, min(head, LEN) + 20, float(m), 5.2, 300, 1.2, t, AZURE, 4, 9)
-            g = np.exp(-(((L.X - head) / 60) ** 2 + ((L.Y - m) / 24) ** 2))
-            L.add(heat(g * 2.6, AZURE))
+            if x < head and t > .08 and fade > .05:
+                g = np.exp(-(((L.X - x - 110 * z) / (sz * (1 + 1.6 * z))) ** 2 + ((L.Y - F - dy + 16 * z) / (sz * .40 * (1 + z))) ** 2))
+                n = sample('cloud', L.X / 120 - t * 1.6 + sd, L.Y / 60, 5)
+                L.add(heat(g * np.clip(n * 1.8 - .5, 0, 1) * (1 - z) * min(1, z * 6) * .24 * fade, AZURE))
+        if t < .20:                                                           # the lance itself goes ahead of its light
+            mach(L, min(head, LEN) + 20, 0, 5.2, 300, 1.2, t, AZURE, 4, 9)
+            L.add(heat(np.exp(-(((L.X - head) / 70) ** 2 + (L.Y / 40) ** 2)) * 2.6, AZURE))
         yield B, L
 
 
 def recoil(ts, px=1.25):
-    """origin = his feet, 2.4 s: the kick of the shot, the split air round the spear, the last splinters"""
-    sp = Spray(150, 5, (100, 520), (.2, .6), a=(-2.6, 2.6), size=(.3, 1.1), born=(0, .06), grav=60)
+    """origin = his feet, 2.4 s: the kick of the shot, a crown of light at the mouth of the beam, the last splinters"""
+    r = random.Random(4)
+    sp = Spray(170, 5, (120, 560), (.2, .6), a=(-2.8, 2.8), size=(.3, 1.2), born=(0, .06), grav=60)
     ds = T.Dust(22, 5, 60, 100, (12, 26), (.5, 1.1), FL, 24)
+    crown = [(math.pi + (i - 8) / 8 * 2.15 + r.uniform(-.03, .03), r.uniform(.82, 1.0) * (1.0 if i % 2 else .62), r.uniform(15, 20) * (1 if i % 2 else .7), r.uniform(0, TAU)) for i in range(17)]
     for t in ts:
-        B, L = HD(620, 460, 180, 330, px), HD(620, 460, 180, 330, px)
+        B, L = HD(720, 600, 200, 440, px), HD(720, 600, 200, 440, px)
         hit = math.exp(-t * 6)
-        fade = 1 - smooth(prog(t, 1.9, 2.35))
+        fade = 1 - smooth(prog(t, 1.95, 2.35))
+        grow = out3(clamp(t / .12)) * (1 - .55 * smooth(prog(t, 1.95, 2.35)))
         for i in range(3):                                                    # rings of split air stand round the line of fire
             z = clamp((t - .05 * i) / .55)
             if 0 < z < 1:
-                hoop(L, TX - 60 + 52 * i, TY, 26 + (100 - 14 * i) * out3(z), 18 * (1 - z) + 2, 1.6 * (1 - z), t, AZURE if i else SUN, 3 + i, .30)
-        for i in range(2):                                                    # and two go on turning there while it lasts
+                hoop(L, TX - 60 + 52 * i, TY, 30 + (190 - 24 * i) * out3(z), 22 * (1 - z) + 2, 1.7 * (1 - z), t, AZURE if i else SUN, 3 + i, .26)
+        for i in range(3):                                                    # and three go on turning there while it lasts
             b = .5 + .5 * math.sin(t * 13 + i * 2)
-            hoop(B if i else L, TX - 18 - 30 * i, TY, 40 + 16 * i + 3 * b, 7, (.55 + .25 * b) * fade * smooth(clamp(t / .4)), t, SUN, 7 + i, .30)
-        g = np.exp(-(((L.X - TX) / (24 + 12 * hit)) ** 2 + ((L.Y - TY) / (17 + 12 * hit)) ** 2))
-        L.add(heat(g * (1.5 * fade + 2.0 * hit) * (.85 + .15 * math.sin(t * 37)), AZURE))
-        flare(L, TX, TY, 240 * (.45 + .55 * hit), (1.6 * hit + .55) * fade, AZURE, (0, math.pi / 2))
-        rays(L, TX, TY, 170, 1.1 * hit, t, AZURE, 6)
+            hoop(B if i % 2 else L, TX - 8 - 30 * i, TY, (112 - 26 * i + 5 * b) * grow, 9 - 2 * i, (.75 + .25 * b) * fade, t * (1 if i % 2 else -1), SUN if i != 1 else AZURE, 7 + i, .24)
+        dx, dy = L.X - TX - 12, L.Y - TY
+        petals = np.zeros_like(dx)
+        for a, q, w, ph in crown:                                             # petals of light are thrown back from the mouth, straight and pointed
+            ln = 172 * q * grow * (.93 + .07 * math.sin(t * 21 + ph)) * (1 + .30 * hit)
+            u, v = (dx * math.cos(a) + dy * math.sin(a)) / ln, -dx * math.sin(a) + dy * math.cos(a)
+            pw = w * grow * np.clip(u / .34, 0, 1) ** .8 * np.clip((1 - u) / .66, 0, 1) ** 1.15 + 1e-3
+            petals = np.maximum(petals, np.clip((pw - np.abs(v)) * L.k * .5 + .5, 0, 1) * (u > 0) * (u < 1) * (.50 + 1.5 * np.exp(-(v / (pw * .45)) ** 2) + .8 * np.exp(-((np.abs(v) - pw) / 1.2) ** 2)) * (1.15 - .75 * u))
+        L.cover(np.clip(petals * 1.4, 0, 1) * fade, DEEP * .8 + SKY * .3, .55)
+        L.add(heat(petals * (1.05 + 1.0 * hit) * fade, AZURE))
+        g = np.exp(-(((L.X - TX - 10) / (34 + 16 * hit)) ** 2 + ((L.Y - TY) / (44 * grow + 14 * hit + 1)) ** 2))
+        L.add(heat(g * (2.4 * fade + 2.2 * hit) * (.90 + .10 * math.sin(t * 37)), AZURE))
+        flare(L, TX + 8, TY, 330 * (.45 + .55 * hit), (1.7 * hit + .7) * fade, AZURE, (math.pi / 2, 0))
+        rays(L, TX + 8, TY, 230, 1.2 * hit + .22 * fade, t, AZURE, 6)
         if t < .5:
-            shock(B, 0, 4, 60 + 170 * out3(t / .5), 24 * (1 - t / .5) + 3, 1.3 * (1 - t / .5), t, AZURE, FL, 3)
+            shock(B, 0, 4, 60 + 200 * out3(t / .5), 24 * (1 - t / .5) + 3, 1.3 * (1 - t / .5), t, AZURE, FL, 3)
         T.puffs(B, ds.at(t, -10, 0, False, .55), DUST)
         T.puffs(L, ds.at(t, -10, 4, True, .5), DUST)
         sparks(L, sp.at(t, TX, TY), AZURE, 1.8)

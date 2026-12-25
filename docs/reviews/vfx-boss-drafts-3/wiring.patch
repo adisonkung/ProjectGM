@@ -43,7 +43,7 @@ index ea314c23..c3e0abd8 100644
  };
  
 diff --git a/src/app/core/data/jadecrest-guardian.ts b/src/app/core/data/jadecrest-guardian.ts
-index 4a4fe923..680d8a0b 100644
+index 2d396d03..c6ac367b 100644
 --- a/src/app/core/data/jadecrest-guardian.ts
 +++ b/src/app/core/data/jadecrest-guardian.ts
 @@ -8,15 +8,15 @@ export const JADECREST_SKILLS: Record<string, MonsterSkillDefinition> = {
@@ -63,19 +63,10 @@ index 4a4fe923..680d8a0b 100644
 -    hitFx: 'jc-contact', // Native target/landing warnings replace the old target-centred mock rectangle.
 +    hitFx: 'jc12-struck', // Native target/landing warnings replace the old target-centred mock rectangle.
    },
+   /** No damage of its own (user, 2026-12-25): he works himself up and frightens every hero, wherever they stand. Values provisional. */
    jadecrest_roar: {
-     id: 'jadecrest_roar', name: 'คำรามพิทักษ์หยก', label: 'JADE GUARDIAN ROAR', type: 'ATTACK',
-@@ -27,7 +27,7 @@ export const JADECREST_SKILLS: Record<string, MonsterSkillDefinition> = {
-     effects: [{ type: 'DAMAGE', mul: 1, area: 'FRONT_RECT_2X3', center: 'BODY_FRONT' },
-       { type: 'APPLY_STATUS', status: 'stun', to: 'HIT', duration: .8 }],
-     conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: 1.7, interruptRecovery: 0,
--    mockFx: { color: '#92efc1', area: 'FRONT_RECT_2X3' }, hitFx: 'jc-contact',
-+    mockFx: { color: '#92efc1', area: 'FRONT_RECT_2X3', flash: false }, hitFx: 'jc12-struck',
-   },
- };
- export const JADECREST_GUARDIAN: MonsterDefinition = {
 diff --git a/src/app/core/data/jadecrest-presentation.ts b/src/app/core/data/jadecrest-presentation.ts
-index b0504ace..d49c4582 100644
+index b0504ace..a3b4da80 100644
 --- a/src/app/core/data/jadecrest-presentation.ts
 +++ b/src/app/core/data/jadecrest-presentation.ts
 @@ -4,10 +4,7 @@ import type { FxDef, SheetDef } from './sprites';
@@ -90,7 +81,7 @@ index b0504ace..d49c4582 100644
  // Front and rear paws separate as the tiger rears, then converge on the strike.
  // These offsets follow the actor in cell percentages, including when mirrored.
  const pawCharge = (rear: boolean) => ({
-@@ -19,17 +16,17 @@ const pawCharge = (rear: boolean) => ({
+@@ -19,17 +16,18 @@ const pawCharge = (rear: boolean) => ({
  });
  const pawLight: FxDef = { file:'fx-jadecrest-s1-gather.png',frames:36,w:108,h:108,frameMs:1300/36,
    at:'self',fitCells:1.26,attach:true };
@@ -100,7 +91,9 @@ index b0504ace..d49c4582 100644
 -  displayScale: visualScale, pixelated: true, hitFlashStrength: .3, preloadFx: ['jc-contact','jc-pounce-warning'],
 +  displayScale: visualScale, pixelated: true, hitFlashStrength: .3, preloadFx: ['jc-contact','jc12-struck','jc12-target-front'],
    anchors: { mouth: bossPoint([165,-196.8125], anchorRatio), roarCharge: bossPoint([131.25,-150.5625], anchorRatio), jadeCore: bossPoint([-12.5,-150.5625], anchorRatio) },
-   statusFx: { broken: { loop: 'jc-core' } }, deathFx: 'jc-death', attackFx: ['jc-claw'],
+-  statusFx: { broken: { loop: 'jc-core' } }, deathFx: 'jc-death', attackFx: ['jc-claw'],
++  statusFx: { broken: { loop: 'jc-core' }, jade_fury: { start: 'jc12-fury-on-front', loop: 'jc12-fury-front', end: 'jc12-fury-off-front' },
++    jade_dread: { start: 'jc12-dread-on-front', loop: 'jc12-dread-front', end: 'jc12-dread-off-front' } }, deathFx: 'jc-death', attackFx: ['jc-claw'],
    monsterFx: {
 -    stomp: { cast: [...ground,'jc-s1-near','jc-s1-far'], activate: ['jc-s1-paw','jc-s1-front'], tracks: {
 -      ...tracks(1300), 'jc-s1-near': pawCharge(false), 'jc-s1-far': pawCharge(true),
@@ -114,7 +107,7 @@ index b0504ace..d49c4582 100644
          frames: Array.from({length:flightFrames},(_,i)=>[1200+i*600/flightFrames,i] as [number,number]),
          motion: Array.from({length:flightFrames+1},(_,i)=>{
            const u=i/flightFrames;
-@@ -37,13 +34,7 @@ export const JADECREST_PRESENTATION: Partial<SheetDef> = {
+@@ -37,13 +35,7 @@ export const JADECREST_PRESENTATION: Partial<SheetDef> = {
          }),
        },
      } },
@@ -129,7 +122,7 @@ index b0504ace..d49c4582 100644
    },
  };
  export const JADECREST_FX: Record<string,FxDef> = {
-@@ -58,7 +49,7 @@ export const JADECREST_FX: Record<string,FxDef> = {
+@@ -58,7 +50,7 @@ export const JADECREST_FX: Record<string,FxDef> = {
      at:'self',groundFromBodyFront:true,dx:16,dy:25,fitCells:2.15,attach:false },
    'jc-s1-front': { file:'fx-jadecrest-s1-front.png',frames:24,w:384,h:304,frameMs:800/24,
      at:'self',groundArea:'FRONT_RECT_2X3',groundFromBodyFront:true,dy:32,fitCells:4.15,pivot:[.5,224/304],attach:false,layer:'under' },
@@ -208,7 +201,7 @@ index dc1473b0..78eabbc3 100644
   },
  };
 diff --git a/src/app/core/data/sprites.ts b/src/app/core/data/sprites.ts
-index 47f3c16f..395663df 100644
+index 47f3c16f..35cc1222 100644
 --- a/src/app/core/data/sprites.ts
 +++ b/src/app/core/data/sprites.ts
 @@ -1534,22 +1534,15 @@ judgementLight.push([1800, (117.5 - AEGIS_S3_TIP_ANCHOR[0]) * AEGIS_VISUAL_SCALE
@@ -241,7 +234,7 @@ index 47f3c16f..395663df 100644
      } },
    },
  } satisfies Partial<SheetDef>);
-@@ -3481,6 +3474,118 @@ Object.assign(FX, {
+@@ -3481,6 +3474,142 @@ Object.assign(FX, {
      at: 'target', fitCells: 2.52, attach: true, layer: 'under', pivot: [.5, .81], dy: 28.5, blend: 'add' },
  } satisfies Record<string, FxDef>);
  
@@ -275,18 +268,18 @@ index 47f3c16f..395663df 100644
 +    pivot: [0.50492, 0.76105], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_3X2', groundFromBodyFront: true, dy: 27.25, attach: false },
 +  'ae12-tip': { file: 'fx-aegis-doors-tip.png', frames: 36, w: 250, h: 229, frameMs: 1000 / 20,
 +    pivot: [0.5, 0.50655], scale: 4 / 9, bakedBloom: true, at: 'self', anchor: 'judgementTip', attach: true },
-+  'ae12-forge-back': { file: 'fx-aegis-lance-forge-back.png', frames: 54, w: 771, h: 388, frameMs: 1000 / 18,
-+    pivot: [0.14332, 0.86211], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
-+  'ae12-forge-front': { file: 'fx-aegis-lance-forge-front.png', frames: 54, w: 775, h: 396, frameMs: 1000 / 18,
-+    pivot: [0.14516, 1.00126], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
-+  'ae12-river-back': { file: 'fx-aegis-lance-river-back.png', frames: 48, w: 720, h: 325, frameMs: 1000 / 20,
-+    pivot: [0, 0.61846], scale: 2 / 3, bakedBloom: true, at: 'self', dx: 282.5, dy: 27.25, toBoardEdge: true, centerOnLanes: true, attach: true, layer: 'under' },
-+  'ae12-river-front': { file: 'fx-aegis-lance-river-front.png', frames: 48, w: 720, h: 400, frameMs: 1000 / 20,
-+    pivot: [0, 0.55], scale: 2 / 3, bakedBloom: true, at: 'self', dx: 282.5, dy: 27.25, toBoardEdge: true, centerOnLanes: true, attach: true },
-+  'ae12-recoil-back': { file: 'fx-aegis-lance-recoil-back.png', frames: 43, w: 497, h: 425, frameMs: 2400 / 43,
-+    pivot: [0.41247, 0.67176], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
-+  'ae12-recoil-front': { file: 'fx-aegis-lance-recoil-front.png', frames: 43, w: 728, h: 476, frameMs: 2400 / 43,
-+    pivot: [0.29396, 0.78256], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'ae12-forge-back': { file: 'fx-aegis-lance-forge-back.png', frames: 54, w: 806, h: 388, frameMs: 1000 / 18,
++    pivot: [0.1371, 0.86211], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ae12-forge-front': { file: 'fx-aegis-lance-forge-front.png', frames: 54, w: 812, h: 398, frameMs: 1000 / 18,
++    pivot: [0.13855, 0.99874], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'ae12-river-back': { file: 'fx-aegis-lance-river-back.png', frames: 48, w: 720, h: 493, frameMs: 1000 / 20,
++    pivot: [0, 0.49493], scale: 2 / 3, bakedBloom: true, at: 'self', dx: 282.5, dy: -180.25, toBoardEdge: true, attach: true, layer: 'under' },
++  'ae12-river-front': { file: 'fx-aegis-lance-river-front.png', frames: 48, w: 720, h: 476, frameMs: 1000 / 20,
++    pivot: [0, 0.5], scale: 2 / 3, bakedBloom: true, at: 'self', dx: 282.5, dy: -180.25, toBoardEdge: true, attach: true },
++  'ae12-recoil-back': { file: 'fx-aegis-lance-recoil-back.png', frames: 43, w: 556, h: 485, frameMs: 2400 / 43,
++    pivot: [0.40647, 0.67423], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ae12-recoil-front': { file: 'fx-aegis-lance-recoil-front.png', frames: 43, w: 760, h: 620, frameMs: 2400 / 43,
++    pivot: [0.28026, 0.8129], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
 +  'ae12-struck': { file: 'fx-aegis-struck.png', frames: 13, w: 212, h: 203, frameMs: 450 / 13,
 +    pivot: [0.45283, 0.5], scale: 4 / 9, bakedBloom: true, at: 'target', dy: -18 },
 +  'jc12-mark-back': { file: 'fx-jade-paw-mark-back.png', frames: 26, w: 276, h: 281, frameMs: 1000 / 20,
@@ -315,14 +308,38 @@ index 47f3c16f..395663df 100644
 +    pivot: [0.5, 0.74007], scale: 2 / 3, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
 +  'jc12-land-front': { file: 'fx-jade-pounce-land-front.png', frames: 33, w: 767, h: 354, frameMs: 1000 / 22,
 +    pivot: [0.47849, 0.55367], scale: 2 / 3, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
-+  'jc12-breath-back': { file: 'fx-jade-roar-breath-back.png', frames: 32, w: 711, h: 477, frameMs: 1000 / 20,
-+    pivot: [0.27707, 0.83019], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
-+  'jc12-breath-front': { file: 'fx-jade-roar-breath-front.png', frames: 32, w: 547, h: 378, frameMs: 1000 / 20,
-+    pivot: [0.0128, 1.13757], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
-+  'jc12-roar-back': { file: 'fx-jade-roar-wave-back.png', frames: 31, w: 488, h: 482, frameMs: 1300 / 31,
-+    pivot: [-0.22439, 0.64212], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
-+  'jc12-roar-front': { file: 'fx-jade-roar-wave-front.png', frames: 31, w: 554, h: 603, frameMs: 1300 / 31,
-+    pivot: [-0.07852, 0.74212], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'jc12-breath-back': { file: 'fx-jade-roar-gather-back.png', frames: 32, w: 784, h: 469, frameMs: 1000 / 20,
++    pivot: [0.50638, 0.85288], scale: 2 / 3, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'jc12-breath-front': { file: 'fx-jade-roar-gather-front.png', frames: 32, w: 643, h: 369, frameMs: 1000 / 20,
++    pivot: [0.37792, 0.87534], scale: 2 / 3, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'jc12-roar-back': { file: 'fx-jade-roar-call-back.png', frames: 33, w: 1040, h: 527, frameMs: 1000 / 20,
++    pivot: [0.40385, 0.77799], scale: 2 / 3, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'jc12-roar-front': { file: 'fx-jade-roar-call-front.png', frames: 33, w: 862, h: 539, frameMs: 1000 / 20,
++    pivot: [0.28074, 0.76067], scale: 2 / 3, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'jc12-fury-on-back': { file: 'fx-jade-fury-on-back.png', frames: 12, w: 530, h: 470, frameMs: 1000 / 24,
++    pivot: [0.50283, 0.89468], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'jc12-fury-on-front': { file: 'fx-jade-fury-on-front.png', frames: 12, w: 462, h: 421, frameMs: 1000 / 24,
++    pivot: [0.50108, 0.88717], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'jc12-fury-on-back' },
++  'jc12-fury-back': { file: 'fx-jade-fury-back.png', frames: 24, w: 479, h: 452, frameMs: 1000 / 20,
++    pivot: [0.4833, 0.93031], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'jc12-fury-front': { file: 'fx-jade-fury-front.png', frames: 24, w: 463, h: 421, frameMs: 1000 / 20,
++    pivot: [0.5, 0.88717], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'jc12-fury-back' },
++  'jc12-fury-off-back': { file: 'fx-jade-fury-off-back.png', frames: 10, w: 478, h: 426, frameMs: 1000 / 20,
++    pivot: [0.48222, 0.98709], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'jc12-fury-off-front': { file: 'fx-jade-fury-off-front.png', frames: 10, w: 460, h: 418, frameMs: 1000 / 20,
++    pivot: [0.50326, 0.88876], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'jc12-fury-off-back' },
++  'jc12-dread-on-back': { file: 'fx-jade-dread-on-back.png', frames: 12, w: 186, h: 209, frameMs: 1000 / 24,
++    pivot: [0.50269, 0.80622], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'jc12-dread-on-front': { file: 'fx-jade-dread-on-front.png', frames: 12, w: 126, h: 169, frameMs: 1000 / 24,
++    pivot: [0.49603, 0.85503], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'jc12-dread-on-back' },
++  'jc12-dread-back': { file: 'fx-jade-dread-back.png', frames: 18, w: 165, h: 129, frameMs: 1000 / 15,
++    pivot: [0.5, 0.74031], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'jc12-dread-front': { file: 'fx-jade-dread-front.png', frames: 18, w: 117, h: 113, frameMs: 1000 / 15,
++    pivot: [0.5, 0.80973], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'jc12-dread-back' },
++  'jc12-dread-off-back': { file: 'fx-jade-dread-off-back.png', frames: 8, w: 164, h: 117, frameMs: 1000 / 20,
++    pivot: [0.49695, 0.71368], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'jc12-dread-off-front': { file: 'fx-jade-dread-off-front.png', frames: 8, w: 125, h: 104, frameMs: 1000 / 20,
++    pivot: [0.5, 0.77404], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'jc12-dread-off-back' },
 +  'jc12-struck': { file: 'fx-jade-struck.png', frames: 13, w: 204, h: 188, frameMs: 450 / 13,
 +    pivot: [0.45098, 0.49202], scale: 4 / 9, bakedBloom: true, at: 'target', dy: -18 },
 +  'so12-gaze': { file: 'fx-solar-gaze.png', frames: 60, w: 566, h: 558, frameMs: 1000 / 20,

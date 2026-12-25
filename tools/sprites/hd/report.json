@@ -56,67 +56,67 @@
  },
  "aegis-lance-forge-back": {
   "frames": 54,
-  "w": 771,
+  "w": 806,
   "h": 388,
   "frameMs": 55.556,
   "pivot": [
-   0.14332,
+   0.1371,
    0.86211
   ],
   "px": 1.25
  },
  "aegis-lance-forge-front": {
   "frames": 54,
-  "w": 775,
-  "h": 396,
+  "w": 812,
+  "h": 398,
   "frameMs": 55.556,
   "pivot": [
-   0.14516,
-   1.00126
+   0.13855,
+   0.99874
   ],
   "px": 1.25
  },
  "aegis-lance-recoil-back": {
   "frames": 43,
-  "w": 497,
-  "h": 425,
+  "w": 556,
+  "h": 485,
   "frameMs": 55.814,
   "pivot": [
-   0.41247,
-   0.67176
+   0.40647,
+   0.67423
   ],
   "px": 1.25
  },
  "aegis-lance-recoil-front": {
   "frames": 43,
-  "w": 728,
-  "h": 476,
+  "w": 760,
+  "h": 620,
   "frameMs": 55.814,
   "pivot": [
-   0.29396,
-   0.78256
+   0.28026,
+   0.8129
   ],
   "px": 1.25
  },
  "aegis-lance-river-back": {
   "frames": 48,
   "w": 720,
-  "h": 325,
+  "h": 493,
   "frameMs": 50.0,
   "pivot": [
    0.0,
-   0.61846
+   0.49493
   ],
   "px": 1
  },
  "aegis-lance-river-front": {
   "frames": 48,
   "w": 720,
-  "h": 400,
+  "h": 476,
   "frameMs": 50.0,
   "pivot": [
    0.0,
-   0.55
+   0.5
   ],
   "px": 1
  },
@@ -1847,6 +1847,138 @@
   ],
   "px": 1.5
  },
+ "jade-dread-back": {
+  "frames": 18,
+  "w": 165,
+  "h": 129,
+  "frameMs": 66.667,
+  "pivot": [
+   0.5,
+   0.74031
+  ],
+  "px": 1.5
+ },
+ "jade-dread-front": {
+  "frames": 18,
+  "w": 117,
+  "h": 113,
+  "frameMs": 66.667,
+  "pivot": [
+   0.5,
+   0.80973
+  ],
+  "px": 1.5
+ },
+ "jade-dread-off-back": {
+  "frames": 8,
+  "w": 164,
+  "h": 117,
+  "frameMs": 50.0,
+  "pivot": [
+   0.49695,
+   0.71368
+  ],
+  "px": 1.5
+ },
+ "jade-dread-off-front": {
+  "frames": 8,
+  "w": 125,
+  "h": 104,
+  "frameMs": 50.0,
+  "pivot": [
+   0.5,
+   0.77404
+  ],
+  "px": 1.5
+ },
+ "jade-dread-on-back": {
+  "frames": 12,
+  "w": 186,
+  "h": 209,
+  "frameMs": 41.667,
+  "pivot": [
+   0.50269,
+   0.80622
+  ],
+  "px": 1.5
+ },
+ "jade-dread-on-front": {
+  "frames": 12,
+  "w": 126,
+  "h": 169,
+  "frameMs": 41.667,
+  "pivot": [
+   0.49603,
+   0.85503
+  ],
+  "px": 1.5
+ },
+ "jade-fury-back": {
+  "frames": 24,
+  "w": 479,
+  "h": 452,
+  "frameMs": 50.0,
+  "pivot": [
+   0.4833,
+   0.93031
+  ],
+  "px": 1.25
+ },
+ "jade-fury-front": {
+  "frames": 24,
+  "w": 463,
+  "h": 421,
+  "frameMs": 50.0,
+  "pivot": [
+   0.5,
+   0.88717
+  ],
+  "px": 1.25
+ },
+ "jade-fury-off-back": {
+  "frames": 10,
+  "w": 478,
+  "h": 426,
+  "frameMs": 50.0,
+  "pivot": [
+   0.48222,
+   0.98709
+  ],
+  "px": 1.25
+ },
+ "jade-fury-off-front": {
+  "frames": 10,
+  "w": 460,
+  "h": 418,
+  "frameMs": 50.0,
+  "pivot": [
+   0.50326,
+   0.88876
+  ],
+  "px": 1.25
+ },
+ "jade-fury-on-back": {
+  "frames": 12,
+  "w": 530,
+  "h": 470,
+  "frameMs": 41.667,
+  "pivot": [
+   0.50283,
+   0.89468
+  ],
+  "px": 1.25
+ },
+ "jade-fury-on-front": {
+  "frames": 12,
+  "w": 462,
+  "h": 421,
+  "frameMs": 41.667,
+  "pivot": [
+   0.50108,
+   0.88717
+  ],
+  "px": 1.25
+ },
  "jade-paw-glow": {
   "frames": 26,
   "w": 138,
@@ -1979,49 +2111,49 @@
   ],
   "px": 1.25
  },
- "jade-roar-breath-back": {
-  "frames": 32,
-  "w": 711,
-  "h": 477,
+ "jade-roar-call-back": {
+  "frames": 33,
+  "w": 1040,
+  "h": 527,
   "frameMs": 50.0,
   "pivot": [
-   0.27707,
-   0.83019
+   0.40385,
+   0.77799
   ],
-  "px": 1.25
+  "px": 1
  },
- "jade-roar-breath-front": {
-  "frames": 32,
-  "w": 547,
-  "h": 378,
+ "jade-roar-call-front": {
+  "frames": 33,
+  "w": 862,
+  "h": 539,
   "frameMs": 50.0,
   "pivot": [
-   0.0128,
-   1.13757
+   0.28074,
+   0.76067
   ],
-  "px": 1.25
+  "px": 1
  },
- "jade-roar-wave-back": {
-  "frames": 31,
-  "w": 488,
-  "h": 482,
-  "frameMs": 41.935,
+ "jade-roar-gather-back": {
+  "frames": 32,
+  "w": 784,
+  "h": 469,
+  "frameMs": 50.0,
   "pivot": [
-   -0.22439,
-   0.64212
+   0.50638,
+   0.85288
   ],
-  "px": 1.25
+  "px": 1
  },
- "jade-roar-wave-front": {
-  "frames": 31,
-  "w": 554,
-  "h": 603,
-  "frameMs": 41.935,
+ "jade-roar-gather-front": {
+  "frames": 32,
+  "w": 643,
+  "h": 369,
+  "frameMs": 50.0,
   "pivot": [
-   -0.07852,
-   0.74212
+   0.37792,
+   0.87534
   ],
-  "px": 1.25
+  "px": 1
  },
  "jade-struck": {
   "frames": 13,

@@ -9,7 +9,7 @@ import { createBattle } from '../battle-session';
 import { fxLength, fxPlacement, fxPoseAt, groundFxCell } from '../render/fx-clip';
 import { BattleEvent, BattleUnit } from './battle-engine';
 import { footprintBounds, occupiesCell } from './footprint';
-import { hasStatus } from './buffs';
+import { hasStatus, modifier } from './buffs';
 
 function duel(skill: string) {
   const h=HERO_BY_ID['garrick'];
@@ -173,5 +173,24 @@ describe('Jadecrest Guardian integration',()=>{
     (s.e as unknown as{tryInterrupt(a:typeof s.hero,b:typeof s.boss,n:number):void}).tryInterrupt(s.hero,s.boss,100);
     expect(hasStatus(s.boss,'broken')).toBeFalse();expect(s.boss.casting).not.toBeNull();
     s.run(2);expect(s.events.some(e=>e.type==='skillActivated'&&e.skill==='jadecrest_roar')).toBeTrue();
+  });
+  it('roars without hurting anybody: he is stronger for a while and every hero is shaken, however far away',()=>{
+    const s=duel('jadecrest_roar');
+    const activated=()=>s.events.some(e=>e.type==='skillActivated'&&e.skill==='jadecrest_roar');
+    expect(JADECREST_SKILLS['jadecrest_roar'].effects.some(e=>e.type==='DAMAGE')).toBeFalse();
+    s.run(25,()=>s.boss.casting?.def.id==='jadecrest_roar');
+    (s.e as unknown as{relocate(u:BattleUnit,cell:{r:number;c:number},how:'blink'):void}).relocate(s.hero,{r:0,c:0},'blink');
+    s.hero.castLock=s.hero.moveCd=100;
+    const hp=s.hero.hp;
+    s.run(3,activated);
+    expect(activated()).toBeTrue();
+    expect(s.hero.hp).toBe(hp);
+    expect(hasStatus(s.hero,'stun')).toBeFalse();
+    expect(hasStatus(s.hero,'jade_dread')).toBeTrue();expect(hasStatus(s.boss,'jade_fury')).toBeTrue();
+    expect(modifier(s.boss,'attackMultiplier')).toBeGreaterThan(1);
+    expect(modifier(s.hero,'defenseMultiplier')).toBeLessThan(1);
+    // a debuff like any other: the healers may take it away
+    (s.e as unknown as{cleanse(src:BattleUnit,dst:BattleUnit,count:number):number}).cleanse(s.hero,s.hero,1);
+    expect(hasStatus(s.hero,'jade_dread')).toBeFalse();
   });
 });

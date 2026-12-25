@@ -21,7 +21,7 @@ The outgoing second guardian's base HP20,000 / ATK100 / DEF24 and global tier sc
 | Normal claw | contact0.4s | attack1.4s | Physical×1.1 |
 | S1 stomp | 1.3 /0.8s | 13s | Physical×1.2, two columns ahead × three lanes, board-clipped |
 | S2 pounce | 1.8 /0.8s | 16s | commit landing at1.2s, travel0.6s, Physical×1.3 radius2 at landing |
-| S3 roar | 1.05 /1.7s | 14s | Physical×1, forward two-column×three-lane area +0.8s stun; Break100 |
+| S3 roar | 1.6 /1.7s | 14s | No damage: himself ATK×1.15 for 6s, every hero ATK×0.95 / DEF×0.9 for 5s (cleansable). Not breakable |
 
 These are initial integration values, not a declaration that the roster is balanced. Logical hit areas never come from PNG alpha. The current broad body uses the existing 3×2 lower-centre footprint: first spawn root(11,2), no normal chase, returns home2.5s after a pounce. Destination selection checks the whole body for board bounds and occupied/reserved cells. One health bar; targets are hit once.
 

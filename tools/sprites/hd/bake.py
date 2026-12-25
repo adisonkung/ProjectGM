@@ -51,8 +51,8 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'elder-treant-guard', 'elder-treant-guard-off', 'sicklehorn-gore', 'oblivion-maw-warn', 'oblivion-maw', 'oblivion-mere-pour', 'oblivion-mere-rise',
                        'oblivion-mere', 'oblivion-mere-sink', 'sentinel-slam-raise', 'sentinel-slam', 'furnace-blast',
                        'aegis-wall-call', 'aegis-wall-on', 'aegis-wall-hold', 'aegis-wall-off', 'aegis-doors-seal', 'aegis-doors-open', 'aegis-lance-forge', 'aegis-lance-recoil',
-                       'jade-paw-mark', 'jade-paw-slam', 'jade-pounce-trail', 'jade-roar-breath', 'jade-roar-wave', 'solar-gaze', 'solar-lens', 'solar-dial-noon'), 1.25),
-      **dict.fromkeys(('aegis-lance-river', 'jade-pounce-crouch', 'jade-pounce-land', 'solar-rod', 'solar-furrow', 'solar-eclipse-rise', 'solar-eclipse-total'), 1)}
+                       'jade-paw-mark', 'jade-paw-slam', 'jade-pounce-trail', 'jade-fury-on', 'jade-fury', 'jade-fury-off', 'solar-gaze', 'solar-lens', 'solar-dial-noon'), 1.25),
+      **dict.fromkeys(('aegis-lance-river', 'jade-roar-gather', 'jade-roar-call', 'jade-pounce-crouch', 'jade-pounce-land', 'solar-rod', 'solar-furrow', 'solar-eclipse-rise', 'solar-eclipse-total'), 1)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = {**dict.fromkeys(('sylas-ult-lance', 'lysa-s1-staff', 'fei-ult-plume', 'mirelle-atk-shard', 'sylvara-atk-shaft',
                          'sylas-s2-muzzle3', 'fei-s1-loose', 'tangxun-s1-blast', 'nyra-s1-focus'), .8),

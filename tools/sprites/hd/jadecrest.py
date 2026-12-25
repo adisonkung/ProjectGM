@@ -1,11 +1,14 @@
 """Jadecrest Guardian, the white tiger with a mane of jade. Everything of his is jade, bamboo and the wind that follows a tiger.
 Jade Earth Stomp — the marked floor is the print of a paw as wide as three lanes; it is pressed into the stone and four claws of jade
 come up out of its toes. Jade Pounce — he goes up in a whirl of bamboo leaves; where he lands a grove of jade bamboo shoots up in a ring,
-bends away from the blow and is mown down by the wind. Jade Guardian Roar — nine blades of his mane gather round his jaws like the
-mouth of a horn; the roar goes through them as rings of split air and drives them into the ground ahead."""
+bends away from the blow and is mown down by the wind. Jade Guardian Roar — a disc of jade as
+high as a house climbs behind him over the karst peaks and the bamboo of his forest while he draws breath; at the roar it blazes, the grove is
+thrown away from him and the sound runs over the whole floor. His mane burns with jade fire as long as his fury lasts, and every hero who
+heard him carries a ring of heavy jade round the ankles."""
 import math
 import random
 
+import cv2
 import numpy as np
 
 import kit
@@ -428,157 +431,403 @@ def jaws(t):
 
 
 MX, MY = 178, -238                                                           # the open mouth while he roars
-R_ = random.Random(12)
-BLADES = [dict(a=TAU * i / 9 + .2, ln=R_.uniform(78, 104), w=R_.uniform(8, 10.5), s=20 + i, mx=R_.uniform(10, 96), my=R_.uniform(-262, -205), b=.10 + .09 * i) for i in range(9)]
+DX, DY, DR, HOLE = -6, -226, 134, .33                                         # the jade disc behind him: middle, radius, its hole
 
 
-def horn(q, t, r, open_=1.0, spin=0.0):
-    """a blade of the horn: root near the jaws, point forward and outward; the circle is seen from the side"""
-    a = q['a'] + spin
-    y, z = math.cos(a), math.sin(a)
-    root = np.array([14 + 10 * z * .3, y * r * .62])
-    tip = np.array([14 + q['ln'] * (.92 - .18 * open_), y * (r * .62 + q['ln'] * (.42 + .30 * open_))])
-    return root, tip, z
+def dusk(B, k, t, swell=1.0):
+    """evening over the jade mountains: the disc needs the dark"""
+    dx, dy = B.X - DX, B.Y - DY - 40
+    rho, th = np.hypot(dx / 1.42, dy * 1.05), np.arctan2(dy, dx) / TAU
+    n = sample('cloud', th * 2 + t * .04, rho / 300 - t * .05, 4)
+    m = sstep(1.0, .40, rho / (252 * swell) + (n - .5) * .34) * sstep(16, -40, B.Y + 30 * (n - .5))
+    near = np.exp(-(rho / 150) ** 2)
+    B.cover(m * k, DEEP * (.22 + .34 * n[..., None]) + SEA * (.015 + .10 * near)[..., None], .96)
 
 
-def breath(ts, px=1.25):
-    """origin = his feet, 1.6 s: blades break out of his mane and stand round his jaws; the air runs into them"""
+PEAKS = [(-262, 96, 176, 0), (-168, 70, 252, 0), (182, 84, 226, 0), (272, 74, 158, 0), (-222, 62, 128, 1), (-104, 58, 150, 1), (118, 54, 140, 1), (232, 66, 118, 1)]
+
+
+def peaks(B, k, t, up, e):
+    """karst towers, one row behind the other, drawn as if with a wet brush; lit on the side of the disc"""
+    k = k * sstep(356, 236, np.abs(B.X - 4)) * sstep(8, -30, B.Y)            # they are lost in the haze to either side
+    for i, (cx, w, h, row) in enumerate(PEAKS):
+        u = (B.X - cx) / w
+        n = sample('ridge', B.X / 150 + i * .37, np.float32(.2 + i * .13), 5) - .5
+        top = -34 - h * up * np.clip(1 - np.abs(u) ** 2.6, 0, 1) ** .62 * (1 + .22 * n)
+        inside = np.clip((B.Y - top) * B.k * .6 + .5, 0, 1) * (np.abs(u) < 1)
+        dep = np.clip((B.Y - top) / (h + 1), 0, 1)
+        st = sample('ridge', B.X / 40 + i, B.Y / 260 + i * .3, 6)              # gullies run down them
+        foot = sstep(-30, -96, B.Y)
+        body = (hexc('2f6a5c') * (.10 if row else .30))[None, None] * (.55 + .9 * st)[..., None] * (1 - .35 * dep)[..., None]
+        B.cover(inside * k * (.35 + .65 * foot), body, .97)
+        side = (u > 0) if cx < DX else (u < 0)
+        B.add(heat(inside * np.exp(-np.maximum(B.Y - top, 0) / (4 + 9 * st)) * (.10 + .60 * side) * e * k * (.6 if row else .8), GREEN))
+
+
+_BOSS = {}
+
+
+def relief(q):
+    """the face of the disc: a raised lip outside and inside, a gold groove beside each, rows of grain between them. q = canvas px per atlas px"""
+    if q in _BOSS:
+        return _BOSS[q]
+    n = int((DR + 4) * q)
+    v, u = np.mgrid[-n:n + 1, -n:n + 1].astype(np.float32) / q
+    rho, th = np.hypot(u, v), np.arctan2(v, u)
+    lip = sstep(DR, DR - 3, rho) * sstep(DR - 15, DR - 12, rho) + sstep(DR * HOLE + 12, DR * HOLE + 9, rho) * sstep(DR * HOLE, DR * HOLE + 3, rho)
+    h = 3.2 * lip
+    for j in range(5):                                                       # commas of grain, every row set between the last
+        rr = DR * HOLE + 21 + j * 11.2
+        m = round(TAU * rr / 13.5)
+        a = np.mod(th * m / TAU + .5 * (j % 2), 1) - .5
+        d = np.hypot(a * TAU * rr / m, rho - rr)
+        tail = np.hypot((a - .22) * TAU * rr / m, (rho - rr - 2.4) * 1.3)
+        h = h + 2.6 * np.exp(-(d / 3.3) ** 2) + 1.3 * np.exp(-(tail / 2.2) ** 2)
+    N = kit.from_height(cv2.GaussianBlur(h, (0, 0), .5 * q) * q)
+    gold = np.exp(-((rho - (DR - 18)) / 1.2) ** 2) + np.exp(-((rho - (DR * HOLE + 14.5)) / 1.1) ** 2)
+    a = np.clip((DR - rho) * q + .5, 0, 1) * np.clip((rho - DR * HOLE) * q + .5, 0, 1)
+    _BOSS[q] = N, a, gold, h / 4, rho, th
+    return _BOSS[q]
+
+
+def disc(B, y, k, t, e, count, hit=0.0):
+    """a bi of jade as high as a house stands behind him, light comes through it. count = how many of the nine studs on its lip are lit"""
+    N, a, gold, h, rho, th = relief(B.k)
+    n = a.shape[0] // 2
+    cx, cy = int(round((DX + B.ox) * B.k)), int(round((y + B.oy) * B.k))
+    r = np.hypot(B.X - DX, B.Y - y) - DR
+    for w, g in ((6, .95), (26, .42), (80, .17)):
+        B.add(heat(np.exp(-np.maximum(r, 0) / w) * sstep(-2, 1, r) * g * e * k, GREEN))
+    ring_ = np.exp(-((r - 40 - 4 * math.sin(t * 1.4)) / 2.0) ** 2) * (.4 + .6 * sample('cloud', np.arctan2(B.Y - y, B.X - DX) / TAU * 2, np.float32(.3), 4))
+    B.add(heat(ring_ * .34 * e * k, GREEN))
+    y0, y1, x0, x1 = max(cy - n, 0), min(cy + n + 1, B.H), max(cx - n, 0), min(cx + n + 1, B.W)
+    if y1 <= y0 or x1 <= x0:
+        return
+    sl, q = np.s_[y0:y1, x0:x1], np.s_[y0 - cy + n:y1 - cy + n, x0 - cx + n:x1 - cx + n]
+    N, a, gold, h, rho, th = (v[q] for v in (N, a, gold, h, rho, th))
+    # it turns: the light stays where it is
+    key = np.array([-.52, -.60, .62])
+    lam = np.clip(N[..., 0] * key[0] + N[..., 1] * -key[2] + N[..., 2] * key[1], 0, 1)
+    X, Y = B.X[sl] - DX, B.Y[sl] - y
+    vein = sample('cloud', X / 190 + .2, Y / 190 + .6, 3)
+    vein2 = sample('ridge', X / 240 + vein * .5, Y / 210, 7)
+    col = (hexc('3f9a78') * .62)[None, None] * (.45 + .9 * vein)[..., None] + hexc('d9f2e2')[None, None] * .34 * (vein2 ** 2.4)[..., None]
+    col = col * (.22 + 1.45 * lam ** 1.3)[..., None] + hexc('eafff4')[None, None] * (np.clip(lam, 0, 1) ** 14 * .8)[..., None]
+    col = col * (1 - gold[..., None]) + (hexc('d99a2b') * .8)[None, None] * (.5 + 1.1 * lam)[..., None] * gold[..., None]
+    cover(B, sl, a * k, col)
+    thin = np.clip(1 - h, 0, 1)                                                # where it is thin more light comes through
+    B.light[sl] += heat(a * k * e * (.03 + .16 * thin * (.25 + vein) + .30 * vein2 ** 3 + .60 * hit * thin * (.3 + vein)), GREEN)
+    B.light[sl] += heat(a * k * gold * (.35 + .75 * e), SUN)
+    eye = np.exp(-(np.hypot(X, Y) / (DR * HOLE * .92)) ** 4)                   # the hole is where the light is
+    ey2 = sample('ridge', th / TAU * 5 + t * .3, np.hypot(X, Y) / 90 - t * .8, 5)
+    B.cover(np.exp(-(np.hypot(B.X - DX, B.Y - y) / (DR * HOLE)) ** 8) * k, DEEP * .5, .9)
+    B.light[sl] += heat(eye * k * (.10 + e ** 1.8 * (.55 + 1.3 * ey2) + 1.9 * hit), GREEN)
+    for i in range(9):
+        z = clamp(count - i)
+        an = -math.pi / 2 + TAU * i / 9
+        x_, y_ = DX + math.cos(an) * (DR - 7), y + math.sin(an) * (DR - 7)
+        if z > 0:
+            f = math.exp(-max(count - i - .6, 0) * 2.2) * smooth(z)
+            B.add(heat((np.exp(-((B.X - x_) ** 2 + (B.Y - y_) ** 2) / 4.2 ** 2) * (1.5 + 1.2 * f) + np.exp(-np.hypot(B.X - x_, B.Y - y_) / 9) * .30) * k * z, SUN))
+            flare(B, x_, y_, 30 + 60 * f, (.35 + 1.2 * f) * k * z, SUN, (0, math.pi / 2))
+
+
+_g = random.Random(21)
+GROVE = [(x, _g.uniform(-30, -12), h, _g.uniform(5.2, 7.6), 40 + i, _g.uniform(-14, 14)) for i, (x, h) in enumerate(((-318, 214), (-286, 268), (-262, 236), (-236, 300), (-212, 252), (-188, 206), (194, 228), (222, 288), (246, 250), (276, 306), (302, 240), (330, 200)))]
+
+
+def grove(B, t, bow, k, stand, e):
+    """the bamboo of his forest, black before the light. bow = how far it leans away from him"""
+    for x, y, h, w, seed, le in sorted(GROVE, key=lambda q: q[1]):
+        h = h * stand
+        if h < 20:
+            continue
+        s_ = 1 if x > DX else -1
+        r = random.Random(seed)
+        sway = s_ * bow * h * .42 + le + 5 * math.sin(t * 2.2 + seed)
+        k_ = np.linspace(0, 1, 28)
+        p = np.stack([x + sway * k_ ** 1.9, y - h * (k_ - .10 * abs(bow) * k_ ** 3)], 1)
+        with part(B, p, 62) as L:
+            if L is None:
+                continue
+            step = 30
+            joint = np.abs(np.mod(k_ * h / step + .5, 1) - .5) * step
+            ww = w * (1 - .55 * k_) * (1 + .22 * np.exp(-(joint / 2.2) ** 2)) * np.clip((1 - k_) * 12, .15, 1) + .15
+            ok, u, d = L.path(p, w + 2)
+            pw = np.interp(u, k_, ww).astype(np.float32)
+            a = np.clip((pw - np.abs(d)) * L.k + .5, 0, 1) * ok * k * sstep(0, .03, u)
+            v = np.clip(d / pw, -1, 1)
+            L.cover(a, DEEP * .30 + SEA * (.01 + .07 * np.clip(-v * s_, 0, 1))[..., None], .98)
+            L.add(heat(a * np.exp(-((v + s_ * .84) / .17) ** 2) * .62 * e, GREEN))                     # the edge towards the disc
+            jj = np.abs(np.mod(u * h / step + .5, 1) - .5) * step
+            L.add(heat(a * np.exp(-(jj / .9) ** 2) * .20 * e * (.3 + .7 * (v * s_ < 0)), GREEN))
+            for j in range(8):
+                q = r.uniform(.42, 1.0)
+                c = p[min(27, int(q * 27))]
+                sd = r.choice((-1, 1))
+                for m in range(3):
+                    base = (-.30 + .40 * m + .08 * math.sin(t * 5 + seed + m)) * sd + (math.pi if sd < 0 else 0)
+                    base = base * (1 - .55 * min(abs(bow), 1)) + (0 if s_ * (1 if bow > 0 else -1) > 0 else math.pi) * .55 * min(abs(bow), 1)         # the wind combs them
+                    slim(L, float(c[0]), float(c[1]), r.uniform(28, 46), base, DEEP * .34 + SEA * (.02 + .035 * m + .06 * e), k, 1.0)
+
+
+def mist(B, k, t, w=400):
+    n = sample('cloud', B.X / 260 - t * .10, B.Y / 80, 6)
+    q = .8 * sample('cloud', B.X / 110 + t * .06, B.Y / 70, 8)
+    m = np.exp(-((B.Y + 20 - 26 * (n - .5)) / 24) ** 2) * sstep(1.02, .45, np.abs(B.X - 6) / w + .24 * q) * sstep(.10, .55, n + .10) * k
+    B.cover(m, DEEP * .55 + hexc('9fc7b6')[None, None] * (.03 + .20 * n)[..., None], .84)
+
+
+def scene(B, t, k, up, e, count, bow, stand, t0=0.0, hit=0.0, swell=1.0):
+    dusk(B, k, t + t0, swell)
+    peaks(B, k, t + t0, up, e)
+    disc(B, DY + 170 * (1 - up), clamp(k * 1.5), t + t0, e, count, hit)
+    for yy, w, sp in ((-150, 9, .05), (-292, 7, -.06)):                       # clouds draw across it
+        n = sample('cloud', B.X / 300 + (t + t0) * sp + yy * .01, (B.Y - yy) / 100, 9)
+        m = np.exp(-((B.Y - yy - 16 * (n - .5)) / w) ** 2) * sstep(.42, .80, n) * np.exp(-((B.X - DX) / 230) ** 2) * k
+        B.cover(m, DEEP * .6 + hexc('a9d3c1')[None, None] * (.05 + .26 * n ** 1.5)[..., None], .70)
+    grove(B, t + t0, bow, k, stand, e)
+    mist(B, k, t + t0)
+
+
+def floor_(B, k, t, r=230):
+    g = sample('cloud', B.X / 200 - t * .12, B.Y / 70, 6)
+    B.add(heat(np.exp(-((B.X - 10) / r) ** 2 - (B.Y / (r * .36)) ** 2) * (.08 + .30 * g ** 1.4) * sstep(66, 18, B.Y) * k, GREEN))
+
+
+def gather(ts, px=1.0):
+    """origin = his feet, 1.6 s: the disc climbs behind his forest, its nine studs count the breath he draws; wind and light run to his jaws"""
     r = random.Random(6)
-    lf = [(r.uniform(-.95, .95), r.uniform(90, 230), r.uniform(0, 1.35), r.uniform(.26, .46), r.uniform(.6, 1.7)) for _ in range(150)]
-    lv = [(r.uniform(-.9, .9), r.uniform(130, 250), r.uniform(0, 1.1), r.uniform(.45, .7), r.uniform(5, 9), r.randrange(4), r.uniform(0, TAU)) for _ in range(30)]
+    lf = [(r.uniform(-1.1, 1.1), r.uniform(120, 330), r.uniform(0, 1.3), r.uniform(.28, .50), r.uniform(.6, 1.8)) for _ in range(190)]
+    lv = [(r.uniform(-1.0, 1.0), r.uniform(170, 340), r.uniform(0, 1.0), r.uniform(.45, .75), r.uniform(6, 11), r.randrange(4), r.uniform(0, TAU)) for _ in range(46)]
+    fl = [(r.uniform(-250, 260), r.uniform(-20, 50), r.uniform(0, 1.0), r.uniform(.5, .9), r.uniform(-30, 10), r.uniform(.5, 1.5)) for _ in range(90)]
     for t in ts:
-        B, L = HD(620, 460, 180, 380, px), HD(620, 460, 180, 380, px)
-        k = smooth(clamp(t / 1.35))
+        B, L = HD(800, 470, 400, 400, px), HD(800, 470, 400, 400, px)
+        k = smooth(clamp(t / .55))
+        up = out3(clamp((t - .05) / 1.15))
         x, y = jaws(t)
-        last = smooth(prog(t, 1.30, 1.55))
+        last = smooth(prog(t, 1.28, 1.56))
+        e = .34 + .56 * smooth(prog(t, .35, 1.5)) + .25 * last
+        scene(B, t, k, up, e, 9.4 * clamp((t - .30) / 1.18), -.30 * smooth(prog(t, .5, 1.5)) + .03 * math.sin(t * 4), out3(clamp(t / .75)))
+        floor_(B, k, t)
         X, Y = L.X - x, L.Y - y
-        cone = sstep(1.0, .55, np.abs(Y) / np.maximum(20 + X * .62, 1)) * (X > 0) * np.exp(-(np.maximum(X, 0) / 230) ** 2)
-        n = sample('ridge', X / 300 + t * 2.0, Y / np.maximum(60 + X, 20) * .5, 5)
-        B.add(heat(cone * (.05 + .8 * n ** 2) * k, GREEN))
         for i in range(3):                                                    # rings of air swallowed one after the other
             z = (t * 1.7 + i / 3) % 1
-            hoop(B, x + 30 + 170 * (1 - z), y + 34 * (1 - z), 18 + 74 * (1 - z), 6, .8 * math.sin(math.pi * z) * k, t, GREEN, 4 + i, .36)
-        spin = .9 * t * k + 1.2 * last
-        todo = []
-        for q in BLADES:
-            z = clamp((t - q['b']) / .55)
-            if t < q['b']:
-                continue
-            u = smooth(z)
-            ro, ti, dep = horn(q, t, 34 + 12 * k, .25 + .75 * last, spin)
-            c = (np.array([q['mx'], q['my']]) * (1 - u) + np.array([x, y]) * u) + np.array([0, -70 * math.sin(math.pi * u)])
-            tw = (1 - u) * 5.0
-            ca, sa = math.cos(tw), math.sin(tw)
-            rot = lambda p: np.array([p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca])
-            m = (ro + ti) / 2 * (1 - u)
-            todo.append((dep if u > .8 else 1, c + rot(ro - m), c + rot(ti - m), q, z))
-        for dep, a, b, q, z in sorted(todo, key=lambda v: v[0]):
-            needle(B if dep < 0 else L, a, b, q['w'], PAL, GREEN, t * .3, .5 + .4 * k + .8 * last, clamp(z * 5))
-        L.add(heat(np.exp(-((L.X - x - 20) ** 2 + (L.Y - y) ** 2) / (9 + 15 * k) ** 2) * (.5 * k + 1.1 * last), GREEN))
-        vortex(L, x + 22, y, 30 + 30 * k, .75 * k, t * 1.2, GREEN, 6, 3, 2.4, 1.0, .10, 1.0)
+            hoop(L, x + 26 + 190 * (1 - z), y + 20 * (1 - z), 16 + 96 * (1 - z), 7, .85 * math.sin(math.pi * z) * k, t, GREEN if i else MIX, 4 + i, .34, 0, DEEP * .5)
         it = []
         for v, q0, b, l, w in lf:
             z = (t - b) / l
             if 0 < z < 1:
-                f = lambda u: (x + 18 + q0 * (1 - u) ** 1.2, y + v * (24 + q0 * .55) * (1 - u))
+                f = lambda u: (x + 16 + q0 * (1 - u) ** 1.2, y + v * (26 + q0 * .55) * (1 - u))
                 it.append((*f(max(0, z - .10)), *f(z), w, math.sin(math.pi * min(1, z * 1.1)) * .75 * (.4 + .6 * k)))
-        sparks(L, it, GREEN, 1.2)
+        sparks(L, it, GREEN, 1.3)
+        it = []
+        for x0, y0, b, l, bend, w in fl:                                      # over the ground it comes from every side
+            z = (t - b) / l
+            if 0 < z < 1:
+                f = lambda u: (x0 * (1 - u) + (x + 10) * u, y0 * (1 - u) + y * u ** 2.2 + bend * math.sin(math.pi * u))
+                it.append((*f(max(0, z - .08)), *f(z), w, math.sin(math.pi * min(1, z * 1.1)) * .7))
+        sparks(L, it[::2], GREEN, 1.2)
+        sparks(B, it[1::2], GREEN, 1.2)
         for v, q0, b, l, sz, c, tu in lv:
             z = (t - b) / l
             if 0 < z < 1:
-                T.leaf(L, x + 18 + q0 * (1 - z) ** 1.2, y + v * (24 + q0 * .55) * (1 - z), sz * (1 - .5 * z), tu + 6 * z, math.sin(tu + 12 * t), LEAF[c], math.sin(math.pi * z), .25, GREEN)
-        flare(L, x + 22, y, 120 * last + 20, 1.0 * last, GREEN, (0, math.pi / 2))
-        rho = np.hypot(B.X / 170, B.Y / 74)
-        B.add(heat(np.exp(-((rho - 1) * 74 / 3) ** 2) * .5 * k * (.4 + sample('ridge', np.arctan2(B.Y / 74, B.X / 170) / TAU * 3 + t * .4, .2, 5)), GREEN))
+                T.leaf(L, x + 18 + q0 * (1 - z) ** 1.2, y + v * (26 + q0 * .55) * (1 - z), sz * (1 - .5 * z), tu + 6 * z, math.sin(tu + 12 * t), LEAF[c], math.sin(math.pi * z), .25, GREEN)
+        vortex(L, x + 20, y, 26 + 40 * k, .85 * k, t * 1.2, GREEN, 6, 3, 2.4, 1.0, .10, 1.0)
+        L.add(heat(np.exp(-((X - 18) ** 2 + Y ** 2) / (8 + 16 * k + 8 * last) ** 2) * (.6 * k + 1.5 * last), GREEN))
+        flare(L, x + 20, y, 170 * last + 20, 1.2 * last, GREEN, (0, math.pi / 2))
         yield B, L
 
 
-# where the nine blades go in: middle of the marked cells is 160 + 80 px ahead of him
-AX = 240
-STUCK = [(-58, -82), (12, -92), (64, -74), (-64, -4), (4, 6), (70, 2), (-52, 80), (16, 88), (66, 76)]
-
-
-def roar(ts, px=1.25):
-    """origin = his feet, 1.3 s"""
+def call(ts, px=1.0):
+    """the roar. Origin = his feet, 1.65 s: the disc blazes, the bamboo is thrown away from him, the sound goes out in rings through the air and over the whole floor"""
     r = random.Random(3)
-    sp = Spray(200, 5, (160, 640), (.2, .6), a=(-.35, 1.0), size=(.3, 1.1), born=(0, .30), grav=60)
-    ds = [T.Dust(6, 30 + i, 6, 30, (9, 18), (.4, .8), .6, 18) for i in range(9)]
-    db = [Debris(7, 50 + i, (60, 230), (1.6, 5), spread=14, grav=420) for i in range(9)]
-    lv = T.Leaves(80, 4, (260, 760), (5, 10), (.6, 1.1), a=(-.25, .85), spread=(20, 24), born=(0, .34), grav=30, cols=LEAF)
+    sp = Spray(230, 5, (160, 760), (.25, .8), a=(-.7, .9), size=(.3, 1.3), born=(0, .35), grav=40)
+    lv = T.Leaves(130, 4, (240, 860), (6, 12), (.7, 1.3), a=(-.75, .85), spread=(30, 40), born=(0, .45), grav=30, cols=LEAF)
+    l2 = T.Leaves(60, 9, (200, 620), (6, 11), (.7, 1.2), a=(math.pi - .7, math.pi + .5), spread=(60, 60), born=(0, .25), grav=20, cols=LEAF)
+    ds = T.Dust(30, 5, 90, 190, (14, 30), (.6, 1.2), FL, 30)
     for t in ts:
-        B, L = HD(640, 560, 130, 390, px), HD(640, 560, 130, 390, px)
-        hit = math.exp(-t * 6)
-        fade = 1 - smooth(prog(t, .55, .85))
-        gone = smooth(prog(t, .95, 1.28))
-        # the sound itself: a cone from his jaws to the three marked lanes
-        dx, dy = AX + 70 - MX, 0 - MY
-        ln = math.hypot(dx, dy)
-        ca, sa = dx / ln, dy / ln
-        for A, fr in ((B, False), (L, True)):
-            u, v = ((A.X - MX) * ca + (A.Y - MY) * sa) / ln, (-(A.X - MX) * sa + (A.Y - MY) * ca)
-            hh = 16 + 128 * np.maximum(u, 0) ** .9
-            q = v / hh
-            on = sstep(-.02, .05, u) * sstep(1.20, .85, u) * sstep(1.05, .75, np.abs(q))
-            n = sample('ridge', u * .55 - t * 2.4, q * .30 + .2, 5)
-            n2 = sample('ridge', u * 1.1 - t * 3.2, q * .55 + .6, 6)
-            if not fr:
-                A.cover(on * fade * .8, DEEP * .4, .45)
-                A.add(heat(on * fade * (.10 + .95 * n ** 1.7 + .7 * n2 ** 2.2) * (1.1 - .5 * np.clip(u, 0, 1)), GREEN))
-            else:
-                A.add(heat(on * fade * .9 * np.clip(n2 - .6, 0, 1) * 1.6, GREEN))
-        for i in range(7):                                                    # rings of split air, wider and wider
-            z = clamp((t - .085 * i) / .42)
+        B, L = HD(1040, 540, 420, 410, px), HD(1040, 540, 420, 410, px)
+        end = 1 - smooth(prog(t, 1.0, 1.58))
+        hit = math.exp(-t * 4.2)
+        hold = smooth(clamp(t / .08)) * (1 - smooth(prog(t, .75, 1.10)))      # as long as he roars
+        bow = out3(clamp(t / .15)) * (.60 + .30 * math.exp(-t * 2) + .10 * math.sin(t * 23)) * (.15 + .85 * hold) - .30 * math.exp(-t * 14)
+        scene(B, t, end, 1.0, (1.05 + .8 * hit) * (.3 + .7 * end), 9.4 + 3 * t, max(-.36, min(1, bow)), 1.0, 1.6, hit * .8 + .25 * hold, 1 + .10 * out3(clamp(t / .3)))
+        th, rho = np.arctan2(B.Y - DY, B.X - DX) / TAU, np.hypot(B.X - DX, B.Y - DY)          # shafts of green light open like a fan round the disc
+        n = sample('ridge', th * 4 + t * .03, np.float32(.37), 5) * sample('cloud', th * 7 - t * .05, np.float32(.6), 6)
+        fan = sstep(DR - 2, DR + 14, rho) * np.exp(-np.maximum(rho - DR, 0) / (70 + 130 * out3(clamp(t / .3)))) * sstep(.16, .55, n) * np.clip((6 - B.Y) / 40, 0, 1)
+        B.add(heat(fan * (.35 + 1.0 * hit) * end, GREEN))
+        floor_(B, (1.0 + .9 * hit) * end, t + 2, 290)
+        # the voice: a horn of torn air before his jaws, and the rings that leave it
+        u, v = (L.X - MX - 6) / 430, L.Y - MY + 22 * np.clip((L.X - MX) / 430, 0, 2)
+        hh = 14 + 190 * np.maximum(u, 0) ** .82
+        q = v / hh
+        on = sstep(0, .05, u) * sstep(1.05, .45, u) * sstep(1.05, .70, np.abs(q)) * hold
+        n1, n2 = sample('ridge', u * .8 - t * 2.6, q * .30 + .2, 5), sample('ridge', u * 1.7 - t * 3.6, q * .6 + .6, 6)
+        B.cover(on * .55, DEEP * .5, .45)
+        B.add(heat(on * (.10 + .85 * n1 ** 1.7 + .6 * n2 ** 2.2), GREEN))
+        for i in range(8):
+            z = clamp((t - .11 * i) / .62)
             if 0 < z < 1:
-                w = .10 + 1.05 * z
-                hoop(L if i % 2 else B, MX + dx * w, MY + dy * w, 22 + 128 * w ** .9, 26 * (1 - .5 * z), 1.9 * (1 - z) ** .6 * clamp(z * 8), t, GREEN if i else MIX, 3 + i, .34, math.atan2(sa, ca), DEEP * .4)
-        wb = (sample('cloud', B.X / 210, B.Y / 210, 4) - .5) * 60
-        g = np.exp(-(((B.X - AX + wb) / 112) ** 4 + ((B.Y - wb) / 122) ** 4))
-        n = sample('ridge', B.X / 170 - t * .5, B.Y / 130, 8)
-        B.add(heat(g * (.9 * hit * n + (.08 + .75 * n ** 2) * (1 - gone) * clamp(t / .15)), GREEN))
-        for i, ((sx, sy), q) in sorted(enumerate(zip(STUCK, BLADES)), key=lambda v: v[1][0][1]):
-            b = .05 + .035 * (i % 3) + .03 * (i // 3)
-            fl = .13
-            s = t - b
-            gx, gy = AX + sx, sy
-            A = B if sy < -30 else L
-            H, W = q['ln'] * 1.12, q['w'] * 1.15
-            lean = (-.46 + .10 * (i % 3) + .04 * (i // 3))                                    # they stand slanting, as they came
-            if s <= 0:
-                ro, ti, dep = horn(q, 0, 46, 1, 1.44 + 1.2)
-                needle(L, np.array([MX, MY]) + ro, np.array([MX, MY]) + ti, q['w'], PAL, GREEN, t, 1.5)
-                continue
-            if s < fl:
-                u = s / fl
-                c = np.array([MX + 40, MY]) * (1 - u) + np.array([gx, gy - 20]) * u
-                d = np.array([gx - MX - 40, gy - 20 - MY], np.float32)
-                d = d / np.hypot(*d)
-                sparks(L, [(*(c - d * 120), *(c), 5, .8)], GREEN, 1.4)
-                needle(L, c - d * H * .5, c + d * H * .5, W, PAL, GREEN, t, 1.6)
-                continue
-            w = s - fl
-            ring_ = .06 * math.exp(-w * 6) * math.sin(w * 70)
-            top = np.array([gx + math.sin(lean + ring_) * H, gy - math.cos(lean + ring_) * H])
-            cracks(A, gx, gy, 44, clamp(w / .06), (1.2 * math.exp(-w * 5) + .25) * (1 - gone), GREEN, 20 + i, 6, .5, dark=1 - gone, width=2.4)
-            z = clamp(w / .35)
-            if z < 1:
-                shock(A, gx, gy, 8 + 56 * out3(z), 11 * (1 - z) + 2, 1.2 * (1 - z), t, GREEN, .5, 4 + i)
-            with part(A, [top, (gx, gy)], 14) as z_:                          # half of the blade is in the floor
-                if z_ is not None:
-                    keep = (z_.c.copy(), z_.a.copy(), z_.light.copy())
-                    d = np.array([gx, gy]) - top
-                    needle(z_, top, top + d * 1.42, W, PAL, GREEN, t * .3, .5 + 1.5 * math.exp(-w * 5), 1)
-                    m = sstep(gy + 5 + 2 * W * .3, gy + 1, z_.Y) * (sstep(gone * 1.3 - .16, gone * 1.3 + .05, sample('fine', z_.X / 70, z_.Y / 70, 7 + i)) if gone > 0 else 1)
-                    for now, was in zip((z_.c, z_.a, z_.light), keep):
-                        mm = m if now.ndim == 2 else m[..., None]
-                        now[...] = was + (now - was) * mm
-            T.puffs(A, ds[i].at(w, gx, gy, None, .5), DUST)
-            kit.rocks(A, db[i].at(w, gx, gy, gy + 6, (.55, .85), glow=.2), .7, JADE_, (gx, gy, 10), albedo=STONE)
-        L.add(heat(np.exp(-((L.X - MX - 12) ** 2 + (L.Y - MY) ** 2) / (16 + 20 * hit) ** 2) * (2.0 * hit + .6 * fade), GREEN))
-        flare(L, MX + 12, MY, 230, 1.6 * hit, GREEN, (0, math.pi / 2))
-        rays(L, MX + 12, MY, 150, 1.0 * hit, t, GREEN, 6)
+                w = out3(z) * .55 + z * .45
+                hoop(L if i % 2 == 0 else B, MX + 14 + 430 * w, MY - 12 * w, 14 + 182 * w ** .85, 15 * (1 - z) + 5, 1.8 * (1 - z) ** .8 * clamp(z * 9), t, GREEN if i % 3 else MIX, 3 + i, .30, 0, DEEP * .5)
+        for i in range(5):                                                    # and over the floor, wide enough for everybody who stands there
+            z = clamp((t - .02 - .17 * i) / .80)
+            if 0 < z < 1:
+                shock(B, 20, 2, 60 + 520 * out3(z), 34 * (1 - z) + 6, 1.7 * (1 - z) ** 1.1, t, GREEN if i % 2 == 0 else MIX, .30, 5 + i)
+        T.puffs(B, ds.at(t, 20, 0, False, .5), DUST)
+        T.puffs(L, ds.at(t, 20, 4, True, .5), DUST)
+        L.add(heat(np.exp(-((L.X - MX - 10) ** 2 + (L.Y - MY) ** 2) / (15 + 24 * hit) ** 2) * (2.2 * hit + .8 * hold), GREEN))
+        flare(L, MX + 10, MY, 300, 1.6 * hit + .3 * hold, GREEN, (0, math.pi / 2))
+        rays(L, MX + 10, MY, 190, 1.0 * hit, t, GREEN, 6)
         lv.draw(L, t, MX + 20, MY, .25, GREEN)
+        l2.draw(B, t, -40, -150, .2, GREEN)
         sparks(L, sp.at(t, MX + 20, MY), GREEN, 1.6)
         yield B, L
+
+
+# ------------------------------------------------------------------ what the roar leaves: on himself ...
+T0 = 1.2                                                                     # both loops repeat after this
+BACK = [(-150, -168), (-128, -132), (-108, -134), (-87, -146), (-67, -166), (-47, -176), (-27, -186), (-7, -202), (13, -224), (34, -248), (54, -252), (74, -262), (94, -276), (114, -284), (135, -272), (150, -262)]
+_f = random.Random(17)
+TONGUES = [((i + _f.random()) / 40, _f.uniform(40, 84), _f.random(), _f.choice((1, 1, 2)), _f.uniform(6.0, 11.0), _f.uniform(-.3, .3), _f.random() < .22) for i in range(40)]
+
+
+def ridge_of(q):
+    x = -62 + 206 * q
+    return x, float(np.interp(x, [p[0] for p in BACK], [p[1] for p in BACK]))
+
+
+def tongue(q, ph):
+    """one flame of the mane at the phase ph of the loop: rises, is bent back by its own speed"""
+    s, ln, b, f, w, lean, _ = q
+    x, y = ridge_of(s)
+    ln = ln * (.45 + .95 * s)
+    k = np.linspace(0, 1, 30)
+    an = -math.pi / 2 - .75 - .55 * k + lean + (.12 + .50 * k) * np.sin(TAU * (k * .85 - ph * f + b))
+    X, Y = x + np.cumsum(np.cos(an)) * ln / 30, y + 12 + np.cumsum(np.sin(an)) * ln / 30
+    beat = .78 + .22 * math.sin(TAU * (ph * f + b * 2))
+    return np.stack([X, Y], 1), w * beat * np.clip(k / .16, .4, 1) * (1 - k) ** .8 * (1 + .22 * np.sin(k * 8 - TAU * ph * f + b * 9)) + .05
+
+
+def fury(on, off):
+    """his mane burns with jade fire while the buff holds, and the floor under him answers. Origin = his feet"""
+    def fn(ts, px=1.25):
+        r = random.Random(2)
+        mo = [(r.uniform(-150, 170), r.random(), r.uniform(90, 210), r.uniform(.6, 1.7), r.randrange(1, 3), r.uniform(-14, 34)) for _ in range(46)]
+        for t in ts:
+            B, L = HD(500, 440, 250, 390, px), HD(500, 440, 250, 390, px)
+            e = smooth(clamp(t / .35)) if on else 1 - smooth(clamp(t / .5)) if off else 1.0
+            ph = t / T0
+            burst = math.exp(-t * 5) if on else 0
+            g = np.zeros_like(B.X)                                             # a glow along the whole of his back, first of all
+            ok, u, d = B.path([ridge_of(i / 30) for i in range(31)], 60)
+            c = sample('cloud', B.X / 170 + ph, B.Y / 150 + ph, 7)
+            g = np.exp(-(np.abs(d) / 26) ** 1.4) * ok
+            B.cover(g * sstep(.15, .55, c + .15) * e, DEEP * 1.1, .50)
+            B.add(heat(g * (.22 + .5 * c) * e, GREEN))
+            for q in TONGUES:
+                p, w = tongue(q, ph)
+                A = L if q[6] else B
+                m = clamp(e * 1.6 - .6 * q[2])
+                if m <= .02:
+                    continue
+                n = max(4, int(30 * (.35 + .65 * m)))
+                ok_, u_, d_ = A.path(p[:n], float(w.max()) * 1.6 + 9)
+                pw = np.interp(u_, np.linspace(0, 1, n), w[:n] * (.5 + .5 * m) * (1 + .5 * burst)).astype(np.float32) + 1e-3
+                lk = sample('ridge', u_ * .8 - ph * q[3] + q[2], d_ / 40, int(q[2] * 9) + 1)
+                v = np.abs(d_ + 3.2 * (lk - .4)) / pw
+                f_ = np.clip((1.08 - v) * pw * A.k * .45 + .3, 0, 1) * ok_
+                A.cover(f_ * m, DEEP * .8, .60)
+                A.add(heat(f_ * m * ((1 - u_) ** 1.3 * (.55 + .9 * np.exp(-(v / .5) ** 2)) + .30 * (1 - u_) + .75 * np.exp(-((v - .92) / .14) ** 2) * (1 - .6 * u_)) * (.62 + .7 * lk + .9 * burst), GREEN))
+                A.add(heat(np.exp(-np.maximum(np.abs(d_) - pw, 0) / 3.6) * ok_ * (1 - u_) * (.20 + .5 * burst) * m, GREEN))
+            rho, th = np.hypot(B.X / 176, B.Y / 70), np.arctan2(B.Y / 70, B.X / 176) / TAU
+            z = sample('ridge', th * 3 + ph, rho * .5, 4)
+            for A, fr in ((B, False), (L, True)):                             # a ring of light on the floor, cut by three claws on either side
+                half = (A.Y > 0) if fr else (A.Y <= 0)
+                band = np.exp(-((rho - 1) * 70 / 2.0) ** 2) * (.35 + 1.0 * z) + .55 * np.exp(-((rho - .90) * 70 / 1.1) ** 2)
+                A.add(heat(band * half * e * .95, GREEN))
+                A.add(heat(np.exp(-((rho - 1) * 70 / 12) ** 2) * half * e * (.07 + .10 * z), GREEN))
+            it = []
+            for x, b, h, w, mm, y0 in mo:
+                q = (b + ph * mm) % 1
+                yy = y0 - h * q
+                it.append((x + 5 * math.sin(q * 7 + x), yy, x + 5 * math.sin(q * 7.3 + x), yy - 3.0, w, math.sin(math.pi * q) * e))
+            sparks(L, it[::2], GREEN, 1.4)
+            sparks(B, it[1::2], GREEN, 1.4)
+            if on:
+                for i in range(2):
+                    z = clamp((t - .06 * i) / .45)
+                    if 0 < z < 1:
+                        shock(B, 0, 0, 60 + 150 * out3(z), 22 * (1 - z) + 3, 1.6 * (1 - z), t, GREEN, .40, 6 + i)
+            yield B, L
+    return fn
+
+
+# ------------------------------------------------------------------ ... and on every hero who heard it
+CRACKS = [(.7, .5), (2.3, .8), (3.9, .4), (5.2, .7)]
+
+
+def yoke(A, front, y, rx, ry, tk, e, alpha, t, seed=3):
+    """a heavy ring of dark jade round the ankles, gold at its joints, broken light in its cracks"""
+    X, Y = A.X, A.Y - y
+    th = np.arctan2(Y / ry, X / rx)
+    rho = np.hypot(X / rx, Y / ry)
+    d = (rho - 1) * np.hypot(rx * np.cos(th), ry * np.sin(th))
+    half = (np.sin(th) >= 0) if front else (np.sin(th) < 0)
+    w = tk * (1 if front else .82)
+    v = np.clip(d / w, -1, 1)
+    a = np.clip((w - np.abs(d)) * A.k + .5, 0, 1) * half * alpha
+    nz = np.sqrt(np.maximum(1 - v * v, 0))
+    up = np.clip(.45 * nz - .75 * v * np.sign(np.sin(th)) * (1 if front else -1) * (1 if front else 1), -1, 1)
+    n = sample('cloud', th / TAU * 5, v * .2 + .4, seed)
+    col = (hexc('0b4634') * .62)[None, None] * (.35 + .75 * np.clip(up + .35, 0, 1) + .35 * n)[..., None] + hexc('c8ffe9')[None, None] * (np.clip(up, 0, 1) ** 9 * .5)[..., None]
+    joint = np.zeros_like(X)
+    for i in range(4):
+        q = np.abs(np.mod(th - (.25 + i * .5) * math.pi + math.pi, TAU) - math.pi) * rx * .8
+        joint = np.maximum(joint, np.clip(3.0 - q, 0, 1))
+    col = col * (1 - joint[..., None]) + (hexc('e0a030') * .75)[None, None] * (.35 + .9 * np.clip(up + .3, 0, 1))[..., None] * joint[..., None]
+    A.cover(a, col, .98)
+    cr = sum(np.exp(-((np.mod(th - q + math.pi, TAU) - math.pi) * rx * .8 + 2.2 * np.sin(v * 4 + i)) ** 2 / .9) for i, (q, _) in enumerate(CRACKS))
+    A.add(heat(a * (cr * 1.1 + np.exp(-((np.abs(v) - .92) / .10) ** 2) * .45) * e, GREEN))
+
+
+def dread(on, off):
+    """origin = a hero's feet: the ring drops on him; as long as it lies there his strength runs down into the floor"""
+    def fn(ts, px=1.5):
+        r = random.Random(5)
+        dr = [(r.uniform(-24, 24), r.random(), r.uniform(26, 46), r.uniform(.6, 1.5), r.randrange(1, 3), r.random() < .5) for _ in range(20)]
+        db = Debris(9, 7, (40, 120), (1.0, 2.6), spread=26, grav=320)
+        for t in ts:
+            B, L = HD(150, 190, 75, 145, px), HD(150, 190, 75, 145, px)
+            ph = t / T0
+            fall = clamp(t / .16) if on else 1
+            e = clamp(t / .10) if on else 1 - smooth(clamp(t / .4)) if off else 1.0
+            y = -4 - (92 * (1 - fall ** 2.2)) + (2.5 * math.exp(-(t - .16) * 10) * math.sin((t - .16) * 40) if on and t > .16 else 0)
+            rho = np.hypot(B.X / 38, (B.Y + 2) / 16)
+            n = sample('cloud', B.X / 80 + ph, B.Y / 50, 5)
+            B.cover(np.exp(-rho ** 3) * sstep(.1, .5, n + .2) * e * fall, DEEP * .5, .62)              # his shadow has turned green
+            B.add(heat(np.exp(-((rho - 1.12) * 16 / 1.6) ** 2) * (.35 + .8 * sample('ridge', np.arctan2(B.Y / 16, B.X / 38) / TAU * 3 - ph, .3, 4)) * e * fall, GREEN))
+            wide = 1 + (.10 * smooth(clamp(t / .4)) if off else 0)
+            yoke(B, False, y, 33 * wide, 12.5 * wide, 4.0, .7 + .3 * math.sin(TAU * ph), e, t)
+            yoke(L, True, y, 33 * wide, 12.5 * wide, 4.4, .7 + .3 * math.sin(TAU * ph), e, t)
+            for A, fr in ((B, False), (L, True)):
+                it = []
+                for x, b, h, w, mm, f in dr:                                  # it runs down, never up
+                    if f != fr:
+                        continue
+                    q = (b + ph * mm) % 1
+                    yy = -8 - h * (1 - q)
+                    it.append((x, yy - 9 * (1 - q) - 3, x, yy, w, math.sin(math.pi * q) * .8 * e * (fall if on else 1)))
+                sparks(A, it, GREEN, 1.3)
+            if on and t > .15:
+                w = t - .15
+                z = clamp(w / .30)
+                shock(B, 0, 0, 24 + 36 * out3(z), 9 * (1 - z) + 1.5, 1.5 * (1 - z), t, GREEN, .42, 4)
+                kit.rocks(L, db.at(w, 0, -2, 4, (.18, .30), glow=.2), .7, JADE_, (0, -10, 10), albedo=(.06, .20, .15))
+                L.add(heat(np.exp(-((L.X / 34) ** 2 + ((L.Y + 3) / 9) ** 2)) * .9 * math.exp(-w * 14), GREEN))
+            yield B, L
+    return fn
 
 
 def struck(ts, px=1.5):
@@ -600,5 +849,8 @@ def struck(ts, px=1.5):
 JOBS = {
     'jade-paw-mark': job(paw_mark, 1.3, 20), 'jade-paw-slam': job(paw_slam, 1.3, 24), 'jade-paw-glow': job(paw_glow, 1.3, 20, split=False),
     'jade-pounce-crouch': job(crouch, 1.2, 20), 'jade-pounce-mark': job(mark, 1.2, 20), 'jade-pounce-trail': job(trail, .6, 24, split=False), 'jade-pounce-land': job(land, 1.5, 22),
-    'jade-roar-breath': job(breath, 1.6, 20), 'jade-roar-wave': job(roar, 1.3, 24), 'jade-struck': job(struck, .45, 28, split=False),
+    'jade-roar-gather': job(gather, 1.6, 20), 'jade-roar-call': job(call, 1.65, 20),
+    'jade-fury-on': job(fury(True, False), .5, 24), 'jade-fury': job(fury(False, False), T0, 20), 'jade-fury-off': job(fury(False, True), .5, 20),
+    'jade-dread-on': job(dread(True, False), .5, 24), 'jade-dread': job(dread(False, False), T0, 15), 'jade-dread-off': job(dread(False, True), .4, 20),
+    'jade-struck': job(struck, .45, 28, split=False),
 }
