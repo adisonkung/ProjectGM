@@ -19,8 +19,10 @@ MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b
            'b_kunai', 'b_greatsword', 'b_drum', 'b_koi', 'b_frost', 'b_peaks', 'b_phoenix', 'b_rift',
            'b_wyrm', 'b_manor', 'b_lotus', 'b_eclipse', 'b_chapel', 'b_basics',
            'b_roots', 'b_crown', 'b_spore', 'b_void',
-           'b_moon', 'b_grove', 'b_sickle', 'b_maw', 'b_drill', 'b_slag')
+           'b_moon', 'b_grove', 'b_sickle', 'b_maw', 'b_drill', 'b_slag',
+           'b_aegis', 'b_jade', 'b_sun')
 _LOAD = {}
+TONE = {}                                                                     # name: function that grades the colours of a render, picture in, picture out
 
 
 def frame(name, t):
@@ -32,7 +34,8 @@ def frame(name, t):
         z = np.load(f[-1 if os.environ.get('HD_QUICK') else 0])
         _LOAD[name] = z['ts'], z['im'], float(z['px']), z['box']
     ts, im, px, box = _LOAD[name]
-    return im[int(np.abs(ts - t).argmin())].astype(np.float32), px, box
+    im = im[int(np.abs(ts - t).argmin())].astype(np.float32)
+    return TONE[name](im) if name in TONE else im, px, box
 
 
 def lay(L, name, t, alpha=1.0, gain=1.0, dx=0.0, dy=0.0, mask=None, scale=1.0, deep=0.0):
@@ -76,6 +79,13 @@ def shine(L, name, t, gain=1.0, mask=None):
     """a render that is nothing but light: it covers nothing, it only adds"""
     T = type(L)(L.w, L.h, L.ox, L.oy, L.px)
     lay(T, name, t, 1.0, gain, mask=mask)
+    L.add(T.c)
+
+
+def shine_at(L, name, t, gain, dx, dy, mask=None):
+    """shine, moved"""
+    T = type(L)(L.w, L.h, L.ox, L.oy, L.px)
+    lay(T, name, t, 1.0, gain, dx, dy, mask=mask)
     L.add(T.c)
 
 

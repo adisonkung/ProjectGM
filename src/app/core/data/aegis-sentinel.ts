@@ -16,7 +16,7 @@ export const AEGIS_SKILLS: Record<string, MonsterSkillDefinition> = {
     clip: 'lance', target: { type: 'CURRENT_TARGET' },
     effects: [{ type: 'DAMAGE', mul: 1.5, area: 'FRONT_BEAM_3', center: 'SELF', damageType: 'MAGIC' }],
     conditions: [{ type: 'ENEMY_WITHIN', range: 16 }], recovery: 3.25, interruptRecovery: .4,
-    mockFx: { color: '#5ddfff', area: 'FRONT_BEAM_3' }, hitFx: 'ae-s2-impact',
+    mockFx: { color: '#5ddfff', area: 'FRONT_BEAM_3', flash: false }, hitFx: 'ae12-struck',
   },
   aegis_judgement: {
     id: 'aegis_judgement', name: 'คำพิพากษาแห่งประตู', label: 'S2 · GATE JUDGEMENT', type: 'ATTACK',
@@ -24,7 +24,7 @@ export const AEGIS_SKILLS: Record<string, MonsterSkillDefinition> = {
     clip: 'judgement', target: { type: 'SELF' },
     effects: [{ type: 'DAMAGE', mul: 1.2, area: 'FRONT_RECT_3X2', center: 'BODY_FRONT' }],
     conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: .78, interruptRecovery: 0,
-    mockFx: { color: '#efc66d', area: 'FRONT_RECT_3X2' }, hitFx: 'ae-s3-impact',
+    mockFx: { color: '#efc66d', area: 'FRONT_RECT_3X2', flash: false }, hitFx: 'ae12-struck',
   },
 };
 

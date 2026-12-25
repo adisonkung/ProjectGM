@@ -113,7 +113,7 @@ export type BattleEvent =
   /** Event-owned fixed ground warnings/releases; no sprite-frame gameplay checks. */
   | { type: 'monsterGround'; src: number; skill: string; cells: Cell[]; fx: string; durationMs?: number; warning?: boolean; followTarget?: number; retainOnActivate?: boolean; replace?: boolean; flip?: boolean; loop?: boolean }
   | { type: 'barrageImpact'; src: number; cell: Cell; targets: number[] }
-  | { type: 'monsterBeam'; src: number; skill: string; lane: number; fx: string; emitterFx: string; durationMs: number }
+  | { type: 'monsterBeam'; src: number; skill: string; lane: number; fx: string; emitterFx: string; groundFx?: string; durationMs: number }
   /** SKILL_ACTIVATED: the cast reached its activation point (effects applied now). */
   | { type: 'skillActivated'; src: number; skill: string; name: string; targets: number[] }
   /** ร่ายสำเร็จ สกิลออกผล (CAST_COMPLETED) */
@@ -1822,7 +1822,7 @@ export class BattleEngine {
                 const res=DamageResolver.resolve({attacker:u,target:t,multiplier:eff.mul,damageType:eff.damageType??'MAGIC',sourceId:def.id});
                 this.applyDamage(t,res.amount,false,false,u);
               }
-              this.events.push({type:'monsterBeam',src:u.id,skill:def.id,lane,fx:sequence.beamFx,emitterFx:sequence.emitterFx,durationMs:sequence.durationMs});
+              this.events.push({type:'monsterBeam',src:u.id,skill:def.id,lane,fx:sequence.beamFx,emitterFx:sequence.emitterFx,groundFx:sequence.groundFx,durationMs:sequence.durationMs});
             }));
             hits=[];break;
           }

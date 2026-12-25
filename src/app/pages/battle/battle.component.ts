@@ -1694,9 +1694,9 @@ export class BattleComponent implements OnDestroy {
         case 'monsterGround': {
           // The event covers the whole salvo. Never stack one sound per target.
           if (e.cells.length) {
-            if (e.fx === 'so-s1-seal') this.sound.play('solar-mark', this.solarAudio.signal);
-            if (e.fx === 'so-s1-impact') this.sound.play('solar-seal', this.solarAudio.signal);
-            if (e.fx === 'so-s3-impact') this.sound.play('solar-judgement', this.solarAudio.signal);
+            if (e.fx === 'so12-seal-front') this.sound.play('solar-mark', this.solarAudio.signal);
+            if (e.fx === 'so12-noon-front') this.sound.play('solar-seal', this.solarAudio.signal);
+            if (e.fx === 'so12-sentence-front') this.sound.play('solar-judgement', this.solarAudio.signal);
           }
           if(!FX[e.fx])break;
           if (e.replace) {
@@ -1716,7 +1716,7 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'monsterBeam': {
-          if (e.fx === 'so-s2-beam') this.sound.play('solar-beam', this.solarAudio.signal);
+          if (e.fx === 'so12-rod') this.sound.play('solar-beam', this.solarAudio.signal);
           const u=unitOf(e.src),p=posOf(e.src),left=u.actionFacing?.left??true;
           const offset=fxOffset(e.fx,u.sprite);
           const x=p.c+.5+offset[0]/100*(left?-1:1),y=p.r+.5+offset[1]/100;
@@ -1727,6 +1727,11 @@ export class BattleComponent implements OnDestroy {
           fx.push({id:++this.floatId,r:y-.5,c:x-.5,name:e.fx,angle,flip:false,offset:[0,0],
             stretch:Math.hypot(tx-x,ty-y)/fxWidthCells(FX[e.fx]),owner:e.src,managed:true,track});
           fx.push({id:++this.floatId,r:y-.5,c:x-.5,name:e.emitterFx,angle,flip:false,offset:[0,0],owner:e.src,managed:true,track});
+          for (const name of e.groundFx ? fxLayers(e.groundFx) : []) {
+            const d = FX[name], at = fxOffset(name, u.sprite), durationMs = fxDuration(name);
+            fx.push({ id: ++this.floatId, r: e.lane, c: p.c, name, angle: 0, flip: left, offset: at, under: d.layer === 'under', owner: e.src, managed: true,
+              stretch: d.toBoardEdge ? edgeBeamStretch(d, p.c, left, at) : undefined, track: { durationMs, alpha: [[0,1],[durationMs,1]] } });
+          }
           break;
         }
         case 'skillActivated': {

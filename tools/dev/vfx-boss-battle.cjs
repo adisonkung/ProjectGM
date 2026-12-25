@@ -1,11 +1,11 @@
-// The redrawn skills of the bosses (goblinking ... furnace in tools/sprites/hd/) in real fights, tower floors and daily dungeons:
+// The redrawn skills of the bosses (goblinking ... solaroculus in tools/sprites/hd/) in real fights, tower floors and daily dungeons:
 // which layers appeared, page errors, one picture per skill. The waves before the boss are cut short and nobody dies.
-// VFX_URL=http://127.0.0.1:4200 [ONLY=7-pixi,training_5-dom] [SKILLS=alpha_howl,trial_pulse] node tools/dev/vfx-boss-battle.cjs <out dir>
+// VFX_URL=http://127.0.0.1:4200 [ONLY=7-pixi,training_5-dom,aegis-pixi] [SKILLS=alpha_howl,trial_pulse] node tools/dev/vfx-boss-battle.cjs <out dir>
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4200';
 const two = (...names) => names.flatMap(n => [n + '-back', n + '-front']);
-// floor or dungeon: boss, [skill, layers it must show, [layer, ms after it appeared] for the picture]
+// floor or dungeon: boss, [skill, layers it must show, [layer, ms after it appeared] for the picture], how to open the fight when the key does not say it
 const FIGHTS = {
   3: ['alpha_wolf', [['alpha_howl', two('aw11-gather', 'aw11-howl', 'aw11-mantle-on', 'aw11-mantle', 'aw11-mantle-off'), ['aw11-howl-front', 350]], ['charge_claw', ['aw11-claw'], ['aw11-claw', 200]]]],
   7: ['goblin_king', [['crown_quake', two('gk10-quake-charge', 'gk10-quake'), ['gk10-quake-front', 350]], ['crimson_rally', two('gk10-throne', 'gk10-decree', 'gk10-gate'), ['gk10-gate-front', 500]]]],
@@ -17,12 +17,18 @@ const FIGHTS = {
     ['oblivion_root_crush', two('fo11-maw-warn', 'fo11-maw'), ['fo11-maw-front', 300]], ['oblivion_dark_mist', two('fo11-pour', 'fo11-mere-rise', 'fo11-mere', 'fo11-mere-sink'), ['fo11-mere-front', 2500]]]],
   training_5: ['grand_training_sentinel', [['training_slam', two('ts11-raise', 'ts11-slam'), ['ts11-slam-front', 300]], ['trial_pulse', two('ts11-gate', 'ts11-burst', 'ts11-breaker'), ['ts11-breaker-front', 250]]]],
   hunt_5: ['ancient_forge_guardian', [['furnace_breath', two('af11-draw', 'af11-blast', 'af11-slag'), ['af11-blast-front', 350]]]],
+  aegis: ['aegis_sentinel', [['aegis_guard', [...two('ae12-call', 'ae12-wall-on', 'ae12-wall', 'ae12-wall-off'), 'ae12-wall-hit'], ['ae12-wall-front', 1500]], ['aegis_judgement', [...two('ae12-seal', 'ae12-doors'), 'ae12-tip', 'ae12-struck'], ['ae12-doors-front', 350]],
+    ['aegis_lance', [...two('ae12-forge', 'ae12-river', 'ae12-recoil'), 'ae12-struck'], ['ae12-river-front', 900]]], 'farm=ascension_1&boss=aegis_sentinel'],
+  jade: ['jadecrest_guardian', [['jadecrest_stomp', [...two('jc12-mark', 'jc12-slam'), 'jc12-paw-near', 'jc12-paw-far', 'jc12-struck'], ['jc12-slam-front', 300]], ['jadecrest_pounce', [...two('jc12-crouch', 'jc12-target', 'jc12-land'), 'jc12-trail'], ['jc12-land-front', 550]],
+    ['jadecrest_roar', two('jc12-breath', 'jc12-roar', 'jc12-fury-on', 'jc12-fury', 'jc12-fury-off', 'jc12-dread-on', 'jc12-dread', 'jc12-dread-off'), ['jc12-roar-front', 350]]], 'farm=ascension_1&boss=jadecrest_guardian'],
+  solar: ['solar_oculus', [['solar_seals', ['so12-gaze', ...two('so12-seal', 'so12-noon')], ['so12-noon-front', 250]], ['solar_sweep', ['so12-gaze', 'so12-rod', 'so12-lens', ...two('so12-furrow')], ['so12-rod', 250]],
+    ['solar_eclipse', ['so12-gaze', ...two('so12-eclipse', 'so12-total', 'so12-sentence')], ['so12-total-front', 300]]], 'farm=ascension_1&boss=solar_oculus'],
 };
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
   const run = async (floor, render) => {
-    const [boss, skills] = FIGHTS[floor];
+    const [boss, skills, query = isNaN(floor) ? `farm=${floor}` : `floor=${floor}&mode=tower`] = FIGHTS[floor];
     const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -43,7 +49,7 @@ const FIGHTS = {
         localStorage[k] = JSON.stringify(s);
       }
     });
-    await page.goto(`${base}/battle?${isNaN(floor) ? `farm=${floor}` : `floor=${floor}&mode=tower`}&go=1&render=${render}`);
+    await page.goto(`${base}/battle?${query}&go=1&render=${render}`);
     await page.waitForFunction(() => { const e = document.querySelector('app-battle'); return e && ng.getComponent(e).running?.(); }, null, { timeout: 90000 });
     const missing = [], shots = [];
     for (const [skill, want, [key, after]] of skills.filter(s => !process.env.SKILLS || process.env.SKILLS.split(',').includes(s[0]))) {

@@ -78,24 +78,32 @@ describe('Solar Oculus integration',()=>{
   const sheet=SHEETS['enemy-solar-oculus.png'];
   for(const id of SOLAR_OCULUS.skills){
    const def=SOLAR_SKILLS[id],tracks=sheet.monsterFx![def.clip!]!.tracks!;
-   for(const name of ['so-charge','so-s1-orbit']){
+   for(const name of ['so12-gaze']){
     const d=FX[name],track=tracks[name];
     expect(fxPoseAt(d,def.castTime-.01,false,track).frame).toBe(d.frames-1);
     expect(fxPoseAt(d,def.castTime,false,track).done).toBeTrue();
    }
   }
-  for(const name of ['so-s2-beam','so-s2-emitter']){
-   expect(fxLength(FX[name])*1000).toBe(SOLAR_SKILLS['solar_sweep'].laneSweep!.durationMs);
-   expect(FX[name].frames).toBeGreaterThanOrEqual(20);
+  for(const name of ['so12-rod','so12-lens']){
+   expect(fxLength(FX[name])*1000).toBeCloseTo(SOLAR_SKILLS['solar_sweep'].laneSweep!.durationMs,5);
+   expect(FX[name].frames).toBeGreaterThanOrEqual(18);
   }
-  expect(fxLength(FX['so-s1-impact'])).toBeCloseTo(.85);
-  expect(fxLength(FX['so-s3-impact'])).toBeCloseTo(1.05);
+  // The moon has crossed the sun when the cast is over; what follows covers all three pulses.
+  const {count,interval}=SOLAR_SKILLS['solar_eclipse'].damagePulses!;
+  for(const name of ['so12-eclipse-back','so12-eclipse-front'])expect(fxLength(FX[name])).toBeCloseTo(SOLAR_SKILLS['solar_eclipse'].castTime);
+  for(const name of ['so12-total-back','so12-total-front'])expect(fxLength(FX[name])).toBeGreaterThan((count-1)*interval+.5);
+  // Every mark on the ground is drawn in two depths of the same length.
+  for(const name of ['so12-seal','so12-noon','so12-furrow','so12-sentence']){
+   const front=FX[`${name}-front`],back=FX[`${name}-back`];
+   expect(front.pair).toBe(`${name}-back`);expect(back.layer).toBe('under');expect(front.layer).not.toBe('under');
+   expect(fxLength(front)).toBeCloseTo(fxLength(back));expect(front.dy).toBe(back.dy);
+  }
  });
  it('registers the approved eye anchor and fade-only beam without a height-collapse track',()=>{
   const sh=SHEETS['enemy-solar-oculus.png'];expect(sh.displayScale).toBe(1.25);
   const geometry=unitGeometry(sh,100),sourceEyeY=198+(249-255)*(260/336)*.5+16;
   expect(sh.anchors!['eye'][1]).toBeCloseTo(geometry.bottomY+(sourceEyeY-360)*geometry.k-50,0);
   for(const id of SOLAR_OCULUS.skills)expect(castTimeline(SOLAR_SKILLS[id],SOLAR_OCULUS.animation).activation).toBeCloseTo(SOLAR_SKILLS[id].castTime,5);
-  expect(FX['so-s2-beam'].fitRows).toBe(.8);expect(FX['so-s3-ground'].pivot).toEqual(FX['so-s1-seal'].pivot);
+  expect(FX['so12-rod'].pivot).toEqual([0,.5]);expect(FX['so12-rod'].anchor).toBe('eye');
  });
 });

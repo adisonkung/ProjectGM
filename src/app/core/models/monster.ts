@@ -282,8 +282,8 @@ export interface MonsterSkillDefinition {
   damagePulses?: { count: number; interval: number; impactFx: string };
   /** Lock the most populated lane at cast start, then strike one column per interval. */
   laneBarrage?: { interval: number; variants: number };
-  /** Opt-in recovery sequence: one lane at a time, reversing order on alternate completed casts. */
-  laneSweep?: { interval: number; repeatFirst?: boolean; reverseAlternate?: boolean; beamFx: string; emitterFx: string; durationMs: number };
+  /** Opt-in recovery sequence: one lane at a time, reversing order on alternate completed casts. groundFx lies in the struck lane, from the body to the edge of the board. */
+  laneSweep?: { interval: number; repeatFirst?: boolean; reverseAlternate?: boolean; beamFx: string; emitterFx: string; groundFx?: string; durationMs: number };
   cooldown: number;
   /** cooldown after being interrupted (defaults to cooldown) */
   interruptedCooldown?: number;

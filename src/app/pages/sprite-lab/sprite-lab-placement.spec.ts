@@ -32,7 +32,7 @@ describe('expanded sprite lab actors and placement',()=>{
  });
  it('uses native Aegis release effects and cancels pending events when changing actors',fakeAsync(()=>{
   const f=open(),lab=f.componentInstance;lab.selectActor('monster:aegis_sentinel');lab.play('m1');tick(1900);
-  expect(lab.fx().some(f=>f.name==='ae-s3-wave')).toBeTrue();expect(lab.anims()[1]?.castTime).toBe(0);lab.selectActor('bailong');tick(16000);
+  expect(lab.fx().some(f=>f.name==='ae12-doors-front')).toBeTrue();expect(lab.anims()[1]?.castTime).toBe(0);lab.selectActor('bailong');tick(16000);
   expect(lab.fx()).toEqual([]);expect(lab.floats()).toEqual([]);f.destroy();
  }));
  it('gives every boss skill a button (Elder Treant has 4)',()=>{

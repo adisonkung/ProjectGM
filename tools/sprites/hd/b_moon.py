@@ -21,11 +21,8 @@ def _s(kind, x, y, seed):
 
 
 # ------------------------------------------------------------------ the moon
-def moon(quick):
-    """one ball of radius 1 unit = 60 px, lit a little from the left so that its craters stand out"""
-    px = S.scene(140, 140, 70, 70, quick, samples=48, bounces=2, px=2)
-    S.sky(hexc('c8d8ff') * .20, hexc('9ab4ff') * .16, hexc('5a78c8') * .16, 1.0)
-    B.light('SUN', (-62, -62, 46), hexc('fffaf0'), 4.2)
+def rock_ball(quick):
+    """the moon itself, radius 1: seas, craters, rays of bright dust"""
     r = np.random.default_rng(7)
     m = B.Mat('moon')
     k = m.n('ShaderNodeSeparateXYZ', {0: attr(m, 'k').outputs['Vector']})
@@ -73,7 +70,15 @@ def moon(quick):
     a = o.data.attributes.new('k', 'FLOAT_VECTOR', 'POINT')
     a.data.foreach_set('vector', np.stack([.74 - .56 * sea + bright, sea, bright], -1).astype(np.float32).ravel())
     o.data.update()
-    o.matrix_world = Matrix.Scale(60, 4)
+    return o
+
+
+def moon(quick):
+    """one ball of radius 1 unit = 60 px, lit a little from the left so that its craters stand out"""
+    px = S.scene(140, 140, 70, 70, quick, samples=48, bounces=2, px=2)
+    S.sky(hexc('c8d8ff') * .20, hexc('9ab4ff') * .16, hexc('5a78c8') * .16, 1.0)
+    B.light('SUN', (-62, -62, 46), hexc('fffaf0'), 4.2)
+    rock_ball(quick).matrix_world = Matrix.Scale(60, 4)
     ts, im = S.run((0,), lambda t: None, False)
     return ts, px, im
 

@@ -1,4 +1,5 @@
-"""Jadecrest Guardian, the white tiger with a mane of jade. Everything of his is jade, bamboo and the wind that follows a tiger.
+"""Jadecrest Guardian, the white tiger with a mane of jade. Everything of his is jade, bamboo and the wind that follows a tiger. The solids are Blender models
+(b_jade.py).
 Jade Earth Stomp — the marked floor is the print of a paw as wide as three lanes; it is pressed into the stone and four claws of jade
 come up out of its toes. Jade Pounce — he goes up in a whirl of bamboo leaves; where he lands a grove of jade bamboo shoots up in a ring,
 bends away from the blow and is mown down by the wind. Jade Guardian Roar — a disc of jade as
@@ -11,21 +12,30 @@ import random
 import cv2
 import numpy as np
 
+import blend
 import kit
 import titan as T
-from kit import (TAU, arc, Debris, Spray, clamp, cracks, curve, flare, glass, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep, tube, vortex)
-from extra import cover, hoop, window
-from sketch import crystal, needle, part
+from kit import (TAU, arc, Debris, Spray, clamp, cracks, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep, vortex)
+from extra import hoop
 from titan import job
 
 FL = .46
+LOOK = .84                                                                    # how the marked floor is seen: three lanes are as deep as three columns are wide
+PRINTBOX = (300, 280, 140, 142)                                               # frames of the Blender scenes (b_jade.py): width, height, origin
+CLAWBOX = (400, 380, 190, 265)
+RINGBOX = (860, 610, 430, 460)
+SHOOTBOX = (270, 146, 135, 80)
+FORESTBOX = (840, 400, 420, 370)
+PEAKBOX = (800, 330, 400, 310)
+DISCBOX = (330, 330, 165, 165)
+YOKEBOX = (100, 56, 50, 28)
+STILL = .50                                                                   # by then the claws stand still
+BOWS = (-.36, -.32, -.28, -.24, -.20, -.15, -.10, -.05, 0, .06, .15, .28, .42, .56, .70, .85, 1.0, 10.12, 10.28, 10.45, 10.62, 10.80, 10.92)        # poses of the forest: how it leans, then how it grows
 JADE_, SEA, DEEP, MINT, WHITE = hexc('3fe39a'), hexc('0f9a6a'), hexc('03261d'), hexc('d2ffe6'), hexc('fbfffb')
 GOLD, AMBER, UMBER, STRAW = hexc('f4c65a'), hexc('c9831f'), hexc('2e1a06'), hexc('fff0bf')
 GREEN = [(0, JADE_ * 0), (.10, DEEP * .9), (.34, SEA * .45), (.72, SEA * .8 + JADE_ * .45), (1.2, JADE_ * 2.0), (1.9, JADE_ * 2.3 + MINT * 2.0), (3.2, WHITE * 8)]
 SUN = [(0, GOLD * 0), (.10, UMBER * .8), (.34, AMBER * .5), (.72, AMBER * .8 + GOLD * .5), (1.2, GOLD * 2.0), (1.9, GOLD * 2.3 + STRAW * 1.8), (3.2, WHITE * 7)]
 MIX = [(0, MINT * 0), (.12, DEEP * .8), (.40, SEA * .7), (.9, MINT * .9), (1.6, MINT * 1.9), (3.0, WHITE * 6)]
-PAL = (hexc('04382c') * .8, hexc('1c9d78') * .75, hexc('c8ffe9') * .9)
-STONE = (.26, .27, .27)
 DUST = hexc('9aa39a') * .50
 LEAF = (hexc('2f8f4e') * .8, hexc('57b765') * .8, hexc('1c6b45') * .8, hexc('a8c95a') * .7)
 
@@ -60,21 +70,23 @@ def paw(X, Y, grow=1.0):
     return best, who
 
 
-def print_(B, e, press, t, dark=1.0, grow=1.0):
-    """press 0 only its outline .. 1 sunk into the floor"""
-    w = (sample('cloud', B.X / 130, B.Y / 130, 5) - .5) * 9
-    d, who = paw(B.X + w * .6, B.Y + w, grow)
-    ins = sstep(-.5, 1.2, d)
-    wall = np.exp(-(np.maximum(d, 0) / (5 + 6 * press)) ** 1.4) * ins          # the broken edge catches the light on its far side
+def shards(L, items, gain=1.0):
+    """broken jade turning in the air, in the form Debris.at gives it"""
+    for x, y, r, i, pose, al, _ in items:
+        blend.put(L, 'jade-chips', (int(i) % 4) * 12 + int(pose * 12) % 12, x, y, r / 9, i * 1.7, al, gain)
+
+
+def print_(B, e, alpha, t):
+    """his paw, sunk into the floor, jade light at the bottom of it"""
+    if alpha <= .01:
+        return
+    blend.lay(B, 'jade-print', 0, alpha, .75)
     n = sample('cloud', B.X / 110 + t * .10, B.Y / 80 - t * .06, 7)
-    r = sample('ridge', B.X / 120 + .06 * n - t * .10, B.Y / 90 + t * .07, 9)
-    B.cover(ins * press * dark, DEEP * .55, .93)
-    gy = np.gradient(B.blur(ins, 2.2), axis=0) * B.k
-    lip = np.clip(-gy * 9, 0, 1) * press
-    B.cover(lip * dark, np.array(STONE, np.float32) * 1.5, .8)
-    out = np.exp(-((d + 1.0) / 1.5) ** 2) + .35 * np.exp(-((d + 1.0) / 5) ** 2)
-    B.add(heat((out * (1.1 - .45 * press) + ins * press * (.10 + .34 * n + .95 * r ** 2) + wall * press * .35) * e, GREEN))
-    return d
+    r = sample('ridge', B.X / 130 + .06 * n - t * .10, B.Y / 100 + t * .07, 9)
+    blend.shine(B, 'jade-print', 1, .62 * e * alpha, (.45 + .9 * n)[...])
+    w = (sample('cloud', B.X / 130, B.Y / 130, 5) - .5) * 9
+    d, _ = paw(B.X + w * .6, B.Y + w)
+    B.add(heat((sstep(4, 14, d) * .8 * r ** 2.4 + .5 * np.exp(-((d + 1.0) / 1.5) ** 2)) * e * alpha, GREEN))
 
 
 def paw_mark(ts, px=1.25):
@@ -102,8 +114,7 @@ def paw_mark(ts, px=1.25):
                 a = (run - .5 * 0) * TAU - math.pi * .5 - .05 * i
                 q = 90 - 9 * i
                 flare(L, -20 + math.cos(a) * q, math.sin(a) * q, 26, .9, GREEN, (0, math.pi / 2))
-        rk = [(x, y - hh * abs(math.sin((t - b) * 9 + x)) * .5 * k - 2, s, kd, (po + t * .4) % 1, clamp((t - b) * 5), .12) for x, y, b, s, kd, po, hh in st if t > b]
-        kit.rocks(L, rk, .7, JADE_, (0, 0, 10), albedo=STONE)
+        T.rubble(L, [(x, y - hh * abs(math.sin((t - b) * 9 + x)) * .5 * k - 2, s, kd, (po + t * .4) % 1, clamp((t - b) * 5), 0) for x, y, b, s, kd, po, hh in st if t > b], 'stone', .5)
         for a, q0, b, l, sz, c, bend, tu in lf:
             z = (t - b) / l
             if 0 < z < 1:
@@ -117,47 +128,14 @@ CLAWS = [(34, -84, 118, 16, 34), (74, -30, 150, 19, 46), (74, 30, 142, 19, 46), 
 HEEL = [(-70, -42, 74, 12, -30), (-84, 6, 92, 14, -40), (-66, 50, 70, 12, -28), (-30, -8, 58, 10, 10)]
 
 
-def claw(A, x, y, h, w, lean, e, t, seed, gone=0.0):
-    with part(A, [(x - w - 60, y - h - 10), (x + w + 60, y + 14)], 10) as L:
-        if L is not None:
-            hooked(L, x, y, h, w, lean, e, t, seed, gone)
-
-
-def mound(L, x, y, r, alpha, e):
-    """torn soil round the foot of something that broke through the floor"""
-    sl = window(L, (x - 2.4 * r, y - r), (x + 2.4 * r, y + 1.2 * r))
-    if sl is None or alpha <= .02:
-        return
-    X, Y = L.X[sl] - x, L.Y[sl] - y - 1
-    n = sample('ridge', X / 34 + x * .013, Y / 22 + y * .017, 3)
-    d = np.hypot(X / (1.5 * r), Y / (.55 * r)) + (n - .5) * .7
-    a = sstep(1.0, .72, d) * alpha
-    cover(L, sl, a, np.array([.030, .042, .036], np.float32) * (1 + 1.6 * n[..., None]) + MINT * (np.clip(n - .62, 0, 1) * .5 * e)[..., None])
-
-
-def hooked(L, x, y, h, w, lean, e, t, seed, gone=0.0, hook=.42):
-    """a hooked claw of jade standing in the floor, veins of gold in it"""
-    if h < 4:
-        return
-    k = np.linspace(0, 1, 34)
-    p = np.stack([x + lean * (k * .35 + 1.0 * k ** 2.4), y - h * (k - hook * .34 * k ** 3.2)], 1)
-    ww = w * (1 - k) ** .72 * (1 + .12 * np.sin(k * 9 + seed)) * np.clip(k * 9 + .55, 0, 1) + .2
-    al = (lambda u, v: sstep(gone * 1.3 - .16, gone * 1.3 + .05, sample('fine', u * .8 + seed * .3, v * .12, seed) * .7 + .3 * (1 - u))) if gone > 0 else None
-    q = tube(L, p, ww, hexc('148a64') * .52, JADE_, (x + 6, y - 6), .8, seed, .40, 1.3, MINT * .8, al)
-    if q is None:
-        return
-    u, v, a = q
-    mound(L, x, y, w * 1.25, 1 - gone, e)
-    vein = sample('ridge', u * .9 + seed * .21, v * .20 + seed * .4 + u * .3, seed + 2)
-    rim = np.exp(-((np.abs(v) - .93) / .10) ** 2)
-    L.add(heat(a * (rim * .75 + np.exp(-(u / .10) ** 2) * .35 + np.exp(-((v + .28) / .07) ** 2) * .62 + np.exp(-((1 - u) / .10) ** 2) * .9) * e, GREEN))
-    L.add(heat(a * np.clip(vein - .62, 0, 1) ** 1.1 * 3.0 * (.35 + .65 * e), SUN))
+ITEMS = [(q, .04 + .035 * i, i) for i, q in enumerate(CLAWS)] + [(q, .11 + .03 * i, 7 + i) for i, q in enumerate(HEEL)]          # which claw, when it comes, its number
 
 
 def paw_slam(ts, px=1.25):
     """1.3 s: the print goes down, four claws come up out of the toes"""
     sp = Spray(190, 5, (90, 470), (.2, .65), a=(-math.pi, 0), size=(.25, 1.0), born=(0, .14), grav=260, spread=(80, 90))
-    db = Debris(56, 7, (90, 360), (2, 7.5), a=(-math.pi * .95, -math.pi * .05), spread=100, grav=440, born=(0, .10))
+    db = Debris(46, 7, (90, 360), (2, 7.5), a=(-math.pi * .95, -math.pi * .05), spread=100, grav=440, born=(0, .10))
+    ch = Debris(26, 17, (120, 420), (3, 8.5), a=(-math.pi * .9, -math.pi * .1), spread=90, grav=440, born=(.04, .22))
     ds = T.Dust(30, 9, 96, 70, (12, 26), (.5, 1.0), .86, 30)
     lv = T.Leaves(60, 4, (120, 420), (4, 9), (.6, 1.2), a=(-math.pi, 0), spread=(80, 70), born=(0, .14), grav=90, cols=LEAF)
     for t in ts:
@@ -168,21 +146,26 @@ def paw_slam(ts, px=1.25):
         z = clamp(t / .5)
         if z < 1:
             shock(B, 0, 0, 80 + 150 * out3(z), 26 * (1 - z) + 3, 1.5 * (1 - z), t, GREEN, .84, 4)
-        print_(B, (1.0 * (1 - gone) + 1.3 * hit), smooth(clamp(t / .06)) * (1 - gone), t, 1 - gone)
+        print_(B, .9 + 1.3 * hit, smooth(clamp(t / .06)) * (1 - gone), t)
         rays(B, 0, 0, 190, .9 * hit, t, GREEN, 5, .84)
-        items = [(q, .04 + .035 * i, i) for i, q in enumerate(CLAWS)] + [(q, .11 + .03 * i, 7 + i) for i, q in enumerate(HEEL)]
-        for (x, y, h, w, ln), b, i in sorted(items, key=lambda q: q[0][1]):
+        q = min(t, STILL)
+        for A, nm in ((B, 'jade-claws-far'), (L, 'jade-claws-near')):
+            if gone > 0:
+                n = sample('fine', A.X / 70, A.Y / 70, 7) * .6 + .4 * np.clip(1 + (A.Y - 60) / 200, 0, 1)
+                blend.burnt(A, nm, q, 1 - n, gone, GREEN, 1, .80)
+            else:
+                blend.lay(A, nm, q, 1, .80)
+            blend.shine(A, nm, 10 + q, (.40 + 1.5 * math.exp(-t * 5)) * (1 - gone))
+        for (x, y, h, w, ln), b, i in ITEMS:                                  # light where each of them breaks through
             s = t - b
-            if s <= 0:
-                continue
-            up = out3(clamp(s / .12)) * (1 + .10 * math.exp(-s * 9) * math.sin(s * 34)) * (1 - .10 * gone)
-            A = B if y < -20 else L
-            claw(A, x, y + 6, h * up, w * (.5 + .5 * up), ln * up, .45 + 1.4 * math.exp(-s * 6), t, i, gone)
-            g = np.exp(-(((A.X - x) / (w * 2.0)) ** 2 + ((A.Y - y - 6) / (w * .8)) ** 2))
-            A.add(heat(g * (.45 + 1.0 * math.exp(-s * 6)) * (1 - gone), GREEN))
+            if s > 0:
+                A = B if y < -20 else L
+                g = np.exp(-(((A.X - x) / (w * 2.0)) ** 2 + ((A.Y - y - 6) / (w * .8)) ** 2))
+                A.add(heat(g * (.22 + 1.1 * math.exp(-s * 6)) * (1 - gone), GREEN))
         T.puffs(B, ds.at(t - .02, 0, 0, False, .55), DUST)
         T.puffs(L, ds.at(t - .02, 0, 0, True, .55), DUST)
-        kit.rocks(L, db.at(t, 0, 10, 60, (.75, 1.1), glow=.2 * hit), .7, JADE_, (0, 0, 30), albedo=STONE)
+        T.rubble(L, db.at(t, 0, 10, 60, (.75, 1.1)), 'stone', .55)
+        shards(L, ch.at(t, 0, 10, 60, (.75, 1.1)), .8)
         lv.draw(L, t, 0, 0, .2, GREEN)
         sparks(L, sp.at(t, 0, 10, 130), GREEN, 1.6)
         yield B, L
@@ -244,74 +227,6 @@ def crouch(ts, px=1.25):
         yield B, L
 
 
-def slim(L, x, y, ln, a, col, alpha=1.0, light=1.0):
-    """a bamboo leaf: long, narrow, bent by its own weight; (x, y) = where it is joined on"""
-    if alpha <= .02 or ln < 3:
-        return
-    c, s = math.cos(a), math.sin(a)
-    tip = (x + c * ln, y + s * ln)
-    sl = window(L, (min(x, tip[0]) - 6, min(y, tip[1]) - 6), (max(x, tip[0]) + 6, max(y, tip[1]) + 14))
-    if sl is None:
-        return
-    X, Y = L.X[sl] - x, L.Y[sl] - y - .16 * ln * np.clip(((L.X[sl] - x) * c + (L.Y[sl] - y) * s) / ln, 0, 1) ** 2
-    u, v = (X * c + Y * s) / ln, -X * s + Y * c
-    pr = ln * .072 * np.clip(u * 7, 0, 1) ** .6 * np.clip(1 - u, 0, 1) ** .75 + 1e-3
-    m = np.clip((pr - np.abs(v)) * L.k * .8 + .4, 0, 1) * (u > 0) * (u < 1) * alpha
-    cover(L, sl, m, np.asarray(col) * light * (.75 + .5 * (v < 0) + .5 * np.exp(-(v / .5) ** 2))[..., None])
-
-
-def bamboo(A, x, y, h, w, lean, e, t, seed, cut=None, gone=0.0, sway=0.0):
-    with part(A, [(x - 90 + min(0, 1.6 * lean), y - h - 30), (x + 90 + max(0, 1.6 * lean), y + 60)], 30) as L:
-        if L is not None:
-            stalk(L, x, y, h, w, lean, e, t, seed, cut, gone, sway)
-
-
-def stalk(L, x, y, h, w, lean, e, t, seed, cut, gone, sway):
-    """a stalk of jade bamboo: green glass tubes, a ring of gold at every joint, a few leaves. cut = (height share where the wind goes through, time since)"""
-    if h < 6:
-        return
-    r = random.Random(seed)
-    ln = lambda k: x + lean * k ** 1.8 + sway * k ** 1.5
-    tops = [(0.0, 1.0, 0.0, 0.0, 0.0)]
-    if cut and cut[1] > 0:
-        s = cut[1]
-        tops = [(0.0, cut[0], 0, 0, 0), (cut[0], 1.0, 34 * s + 60 * s * s * (1 if lean >= 0 else -1), 60 * s * s + 6 * s, (1.6 if lean >= 0 else -1.6) * s)]
-    for i, (k0, k1, dx, dy, ro) in enumerate(tops):
-        k = np.linspace(k0, k1, 26)
-        p = np.stack([np.array([ln(v) for v in k]), y - h * k], 1)
-        if i == 1:
-            c = p[0].copy()
-            q = p - c
-            p = np.stack([q[:, 0] * math.cos(ro) - q[:, 1] * math.sin(ro), q[:, 0] * math.sin(ro) + q[:, 1] * math.cos(ro)], 1) + c + np.array([dx if lean >= 0 else -abs(dx), dy])
-        step = 34
-        z = k * h / step + r.random()
-        joint = np.abs(np.mod(z + .5, 1) - .5) * step
-        ww = w * (1 - .45 * k) * (1 + .20 * np.exp(-(joint / 2.4) ** 2)) * (np.clip((1 - k) * h / 14, 0, 1) ** .6 if (i == 1 or len(tops) == 1) else 1) + .15
-        g_ = gone if i == 0 else max(gone, clamp(cut[1] / .55))
-        al = (lambda u, v, g_=g_, i=i: sstep(g_ * 1.3 - .16, g_ * 1.3 + .05, sample('fine', u * .7 + seed * .3 + i, v * .1, seed))) if g_ > 0 else None
-        if i == 0:
-            mound(L, x, y, w * 1.9, (1 - g_) * clamp(h / 40), e)
-            al = (lambda u, v, f=al: sstep(.0, 5 / (h * (k1 - k0)), u) * (f(u, v) if f else 1))        # it comes out of the soil, it does not stand on it
-        m = tube(L, p, ww, hexc('22a57c') * .58, JADE_, (0, y - 30), .9, seed, .12, .9, MINT * .5, al)
-        if m is None:
-            continue
-        u, v, a = m
-        kk = k0 + (k1 - k0) * u
-        jj = np.abs(np.mod(kk * h / step + (z[0] - k[0] * h / step) + .5, 1) - .5) * step
-        L.add(heat(a * (np.exp(-((v + .35) / .12) ** 2) * .42 + np.exp(-((np.abs(v) - .92) / .12) ** 2) * .5 + np.exp(-(kk / .07) ** 2) * .22) * e, GREEN))
-        L.add(heat(a * np.exp(-(jj / 1.1) ** 2) * (.5 + .6 * e), SUN))
-        for j in range(5 if h > 150 else 3):                                   # leaves at the joints
-            q = r.uniform(.38, .98)
-            if not k0 <= q <= k1 or g_ > .8:
-                continue
-            c = p[min(25, int((q - k0) / (k1 - k0) * 25))]
-            s_ = r.choice((-1, 1))
-            for m_ in range(4):
-                a_ = (-.35 + .42 * m_ + .10 * math.sin(t * 5 + seed + m_)) * s_ + (math.pi if s_ < 0 else 0)
-                sz = r.uniform(30, 52) * (1 - g_) * min(1, h / 130)
-                slim(L, float(c[0]), float(c[1]), sz, a_, LEAF[(seed + m_ + j) % 3], 1 - g_, 1.15)
-
-
 def ring_of(n, rx, ry, seed, hs, jitter=.10):
     r = random.Random(seed)
     o = []
@@ -324,6 +239,10 @@ def ring_of(n, rx, ry, seed, hs, jitter=.10):
 
 
 SHOOTS = ring_of(15, 104, 46, 3, ((13, 24), (10, 18)))
+
+
+def shoot_state(q, t):
+    return out3(clamp((t - .05 - .18 * q['r']) / .22)) * (1 + .06 * math.sin(t * 20 + q['s']) * clamp((.6 - t) * 9))
 
 
 def mark(ts, px=1.5):
@@ -340,12 +259,8 @@ def mark(ts, px=1.5):
             a = -t * 5.5 + TAU * i / 3
             dth = np.mod(th * TAU - a, TAU)
             B.add(heat(np.exp(-((rho - .82) / .06) ** 2) * np.exp(-dth / .55) * 1.1 * k, GREEN))
-        for q in SHOOTS:
-            up = out3(clamp((t - .05 - .18 * q['r']) / .22)) * (1 + .06 * math.sin(t * 20 + q['s']))
-            h = q['h'] * up
-            A = B if q['y'] < 0 else L
-            if h > 2:
-                crystal(A, (q['x'], q['y']), (q['x'] + 3 * math.cos(q['a']), q['y'] - h), 4.6, PAL, GREEN, t, q['s'], .8, 1, .42)
+        for A, nm in ((B, 'jade-shoots-far'), (L, 'jade-shoots-near')):
+            blend.lay(A, nm, t, 1, .70)
         yield B, L
 
 
@@ -374,14 +289,35 @@ def trail(ts, px=1.25):
         yield (L,)
 
 
-GROVE = ring_of(26, 262, 108, 8, ((190, 292), (78, 124)), .13) + ring_of(12, 318, 128, 19, ((220, 330), (70, 110)), .06)
-GROVE.sort(key=lambda q: q['y'])
+RING = ring_of(26, 262, 108, 8, ((190, 292), (78, 124)), .13) + ring_of(12, 318, 128, 19, ((220, 330), (70, 110)), .06)
+RING.sort(key=lambda q: q['y'])
+
+
+MOWN = .74                                                                    # the wind goes through it
+
+
+def cane_cut(q):
+    return .34 + .30 * q['r']
+
+
+def cane_state(q, t):
+    """how much of a stalk has come up, how far it bends, sways, how bright it is, and what became of its upper half"""
+    s = t - .02 - .12 * q['r']
+    if s <= 0:
+        return 0, 0, 0, 0, None
+    up = out3(clamp(s / .16)) * (1 + .05 * math.exp(-s * 7) * math.sin(s * 30))
+    bend = math.cos(q['a']) * (74 * math.exp(-s * 2.6) * out3(clamp(s / .10)) + 10)
+    c = t - MOWN - .10 * ((q['a'] / TAU + .25) % 1)
+    side = 1 if math.cos(q['a']) >= 0 else -1
+    cut = (cane_cut(q), side * (34 * c + 90 * c * c), 26 * c - 520 * c * c, side * 1.9 * c) if c > 0 else None
+    return up, bend, 4 * math.sin(t * 7 + q['s']) * (1 - math.exp(-t * 6)), math.exp(-s * 6), cut
 
 
 def land(ts, px=1.25):
     """origin = under his body, 1.5 s: the grove shoots up round him, bends from the blow and is mown down"""
     sp = Spray(190, 6, (110, 520), (.2, .65), a=(-math.pi, 0), size=(.25, 1.0), born=(0, .08), grav=240, spread=(150, 30))
-    db = Debris(44, 7, (120, 400), (2, 7), a=(-math.pi * .95, -math.pi * .05), spread=170, grav=440, born=(0, .06))
+    db = Debris(40, 7, (120, 400), (2, 7), a=(-math.pi * .95, -math.pi * .05), spread=170, grav=440, born=(0, .06))
+    ch = Debris(34, 27, (90, 330), (3, 8), a=(-math.pi * .9, -math.pi * .1), spread=240, grav=420, born=(MOWN, MOWN + .16))
     ds = T.Dust(36, 9, 130, 130, (13, 30), (.5, 1.1), .42, 30)
     lv = T.Leaves(120, 4, (160, 560), (5, 11), (.8, 1.5), a=(-math.pi, 0), spread=(210, 60), born=(0, .24), grav=80, cols=LEAF)
     l2 = T.Leaves(90, 14, (40, 260), (5, 10), (.5, .9), a=(-math.pi, 0), spread=(260, 90), born=(.66, .86), grav=110, cols=LEAF)
@@ -398,23 +334,20 @@ def land(ts, px=1.25):
         n = sample('ridge', B.X / 210 + t * .2, B.Y / 100, 5)
         B.add(heat(g * (1.3 * hit + (.10 + .6 * n ** 2) * (1 - gone)), GREEN))
         rays(B, 0, -10, 300, 1.0 * hit, t, GREEN, 5, .55)
-        cutt = t - .74
+        cutt = t - MOWN
         if -.10 < cutt < .34:                                                 # the wind that mows it: one turn round him
             for A, fr in ((B, False), (L, True)):
                 gale(A, 0, -70, 330, 1.5 * math.sin(math.pi * clamp((cutt + .10) / .44)), t * 2.2, fr, .42, 12, 7, 3)
-        for q in GROVE:
-            b = .02 + .12 * q['r']
-            s = t - b
-            if s <= 0:
-                continue
-            up = out3(clamp(s / .16)) * (1 + .05 * math.exp(-s * 7) * math.sin(s * 30))
-            bend = 74 * math.exp(-s * 2.6) * out3(clamp(s / .10)) + 10
-            back = q['y'] < 0
-            c = (.34 + .30 * q['r'], cutt - .10 * ((q['a'] / TAU + .25) % 1))
-            bamboo(B if back else L, q['x'], q['y'], q['h'] * up, q['w'], math.cos(q['a']) * bend, .35 + 1.3 * math.exp(-s * 6), t, q['s'], c, gone, 4 * math.sin(t * 7 + q['s']) * (1 - hit))
+        for A, nm in ((B, 'jade-ring-far'), (L, 'jade-ring-near')):
+            if gone > 0:
+                n = sample('fine', A.X / 80, A.Y / 80, 7) * .8 + .2 * sample('cloud', A.X / 260, A.Y / 200, 8)
+                blend.burnt(A, nm, t, n, gone, GREEN, 1, .62)
+            else:
+                blend.lay(A, nm, t, 1, .62)
         T.puffs(B, ds.at(t - .02, 0, 0, False, .5), DUST)
         T.puffs(L, ds.at(t - .02, 0, 6, True, .5), DUST)
-        kit.rocks(L, db.at(t, 0, 0, 60, (.75, 1.1), glow=.2 * hit), .7, JADE_, (0, 0, 30), albedo=STONE)
+        T.rubble(L, db.at(t, 0, 0, 60, (.75, 1.1)), 'stone', .55)
+        shards(L, ch.at(t, 0, -60, 60, (.6, .9)), .8)
         lv.draw(L, t, 0, -20, .22, GREEN, 120)
         l2.draw(L, t, 0, -50, .22, GREEN, 120)
         sparks(L, sp.at(t, 0, 0, 120), GREEN, 1.6)
@@ -444,31 +377,22 @@ def dusk(B, k, t, swell=1.0):
     B.cover(m * k, DEEP * (.22 + .34 * n[..., None]) + SEA * (.015 + .10 * near)[..., None], .96)
 
 
-PEAKS = [(-262, 96, 176, 0), (-168, 70, 252, 0), (182, 84, 226, 0), (272, 74, 158, 0), (-222, 62, 128, 1), (-104, 58, 150, 1), (118, 54, 140, 1), (232, 66, 118, 1)]
+KARST = [(-318, 30, 142, 130), (-280, 34, 192, 150), (-238, 27, 150, 60), (-196, 36, 262, 140), (-156, 25, 186, 70), (-124, 20, 128, 50), (-222, 22, 104, 40),
+         (110, 20, 122, 50), (142, 27, 188, 80), (182, 36, 240, 140), (222, 25, 160, 60), (258, 33, 204, 150), (300, 28, 138, 120), (204, 20, 98, 40)]      # x, half width, height, how far back
 
 
 def peaks(B, k, t, up, e):
-    """karst towers, one row behind the other, drawn as if with a wet brush; lit on the side of the disc"""
-    k = k * sstep(356, 236, np.abs(B.X - 4)) * sstep(8, -30, B.Y)            # they are lost in the haze to either side
-    for i, (cx, w, h, row) in enumerate(PEAKS):
-        u = (B.X - cx) / w
-        n = sample('ridge', B.X / 150 + i * .37, np.float32(.2 + i * .13), 5) - .5
-        top = -34 - h * up * np.clip(1 - np.abs(u) ** 2.6, 0, 1) ** .62 * (1 + .22 * n)
-        inside = np.clip((B.Y - top) * B.k * .6 + .5, 0, 1) * (np.abs(u) < 1)
-        dep = np.clip((B.Y - top) / (h + 1), 0, 1)
-        st = sample('ridge', B.X / 40 + i, B.Y / 260 + i * .3, 6)              # gullies run down them
-        foot = sstep(-30, -96, B.Y)
-        body = (hexc('2f6a5c') * (.10 if row else .30))[None, None] * (.55 + .9 * st)[..., None] * (1 - .35 * dep)[..., None]
-        B.cover(inside * k * (.35 + .65 * foot), body, .97)
-        side = (u > 0) if cx < DX else (u < 0)
-        B.add(heat(inside * np.exp(-np.maximum(B.Y - top, 0) / (4 + 9 * st)) * (.10 + .60 * side) * e * k * (.6 if row else .8), GREEN))
+    """karst towers in the haze; lit on the side of the disc"""
+    m = sstep(384, 250, np.abs(B.X - 4)) * sstep(6, -26, B.Y)                # they are lost in the haze to either side
+    n = sample('cloud', B.X / 260 - t * .05, B.Y / 90, 5)
+    blend.lay(B, 'jade-peaks', 0, k, .40 + .75 * e, dy=(1 - up) * 210, mask=m * (.45 + .55 * sstep(-20, -120, B.Y + 60 * (n - .5))))
 
 
 _BOSS = {}
 
 
 def relief(q):
-    """the face of the disc: a raised lip outside and inside, a gold groove beside each, rows of grain between them. q = canvas px per atlas px"""
+    """the face of the disc, for the Blender model: a raised lip outside and inside, a gold groove beside each, rows of grain between them. q = points per atlas px"""
     if q in _BOSS:
         return _BOSS[q]
     n = int((DR + 4) * q)
@@ -492,36 +416,21 @@ def relief(q):
 
 def disc(B, y, k, t, e, count, hit=0.0):
     """a bi of jade as high as a house stands behind him, light comes through it. count = how many of the nine studs on its lip are lit"""
-    N, a, gold, h, rho, th = relief(B.k)
-    n = a.shape[0] // 2
-    cx, cy = int(round((DX + B.ox) * B.k)), int(round((y + B.oy) * B.k))
     r = np.hypot(B.X - DX, B.Y - y) - DR
     for w, g in ((6, .95), (26, .42), (80, .17)):
         B.add(heat(np.exp(-np.maximum(r, 0) / w) * sstep(-2, 1, r) * g * e * k, GREEN))
     ring_ = np.exp(-((r - 40 - 4 * math.sin(t * 1.4)) / 2.0) ** 2) * (.4 + .6 * sample('cloud', np.arctan2(B.Y - y, B.X - DX) / TAU * 2, np.float32(.3), 4))
     B.add(heat(ring_ * .34 * e * k, GREEN))
-    y0, y1, x0, x1 = max(cy - n, 0), min(cy + n + 1, B.H), max(cx - n, 0), min(cx + n + 1, B.W)
-    if y1 <= y0 or x1 <= x0:
-        return
-    sl, q = np.s_[y0:y1, x0:x1], np.s_[y0 - cy + n:y1 - cy + n, x0 - cx + n:x1 - cx + n]
-    N, a, gold, h, rho, th = (v[q] for v in (N, a, gold, h, rho, th))
-    # it turns: the light stays where it is
-    key = np.array([-.52, -.60, .62])
-    lam = np.clip(N[..., 0] * key[0] + N[..., 1] * -key[2] + N[..., 2] * key[1], 0, 1)
-    X, Y = B.X[sl] - DX, B.Y[sl] - y
-    vein = sample('cloud', X / 190 + .2, Y / 190 + .6, 3)
-    vein2 = sample('ridge', X / 240 + vein * .5, Y / 210, 7)
-    col = (hexc('3f9a78') * .62)[None, None] * (.45 + .9 * vein)[..., None] + hexc('d9f2e2')[None, None] * .34 * (vein2 ** 2.4)[..., None]
-    col = col * (.22 + 1.45 * lam ** 1.3)[..., None] + hexc('eafff4')[None, None] * (np.clip(lam, 0, 1) ** 14 * .8)[..., None]
-    col = col * (1 - gold[..., None]) + (hexc('d99a2b') * .8)[None, None] * (.5 + 1.1 * lam)[..., None] * gold[..., None]
-    cover(B, sl, a * k, col)
-    thin = np.clip(1 - h, 0, 1)                                                # where it is thin more light comes through
-    B.light[sl] += heat(a * k * e * (.03 + .16 * thin * (.25 + vein) + .30 * vein2 ** 3 + .60 * hit * thin * (.3 + vein)), GREEN)
-    B.light[sl] += heat(a * k * gold * (.35 + .75 * e), SUN)
-    eye = np.exp(-(np.hypot(X, Y) / (DR * HOLE * .92)) ** 4)                   # the hole is where the light is
-    ey2 = sample('ridge', th / TAU * 5 + t * .3, np.hypot(X, Y) / 90 - t * .8, 5)
-    B.cover(np.exp(-(np.hypot(B.X - DX, B.Y - y) / (DR * HOLE)) ** 8) * k, DEEP * .5, .9)
-    B.light[sl] += heat(eye * k * (.10 + e ** 1.8 * (.55 + 1.3 * ey2) + 1.9 * hit), GREEN)
+    X, Y = B.X - DX, B.Y - y
+    rho, th = np.hypot(X, Y), np.arctan2(Y, X)
+    blend.put(B, 'jade-disc', 0, DX, y, 1, 0, k, .62 + .25 * e)
+    blend.put(B, 'jade-disc', 1, DX, y, 1, 0, k, .10 + .34 * e + .95 * hit, only_light=True)
+    sweep = np.exp(-((np.mod(th / TAU - t * .16, 1) - .5) / .07) ** 2)        # a gleam goes round it
+    B.add(heat(sweep * (rho < DR) * (rho > DR * HOLE) * .16 * e * k, GREEN))
+    eye = np.exp(-(rho / (DR * HOLE * .92)) ** 4)                              # the hole is where the light is
+    ey2 = sample('ridge', th / TAU * 5 + t * .3, rho / 90 - t * .8, 5)
+    B.cover(np.exp(-(rho / (DR * HOLE)) ** 8) * k, DEEP * .5, .9)
+    B.add(heat(eye * k * (.10 + e ** 1.8 * (.55 + 1.3 * ey2) + 1.9 * hit), GREEN))
     for i in range(9):
         z = clamp(count - i)
         an = -math.pi / 2 + TAU * i / 9
@@ -533,42 +442,14 @@ def disc(B, y, k, t, e, count, hit=0.0):
 
 
 _g = random.Random(21)
-GROVE = [(x, _g.uniform(-30, -12), h, _g.uniform(5.2, 7.6), 40 + i, _g.uniform(-14, 14)) for i, (x, h) in enumerate(((-318, 214), (-286, 268), (-262, 236), (-236, 300), (-212, 252), (-188, 206), (194, 228), (222, 288), (246, 250), (276, 306), (302, 240), (330, 200)))]
+FOREST = [(x, _g.uniform(-30, -12), h, _g.uniform(5.2, 7.6), 40 + i, _g.uniform(-14, 14)) for i, (x, h) in enumerate(((-318, 214), (-286, 268), (-262, 236), (-236, 300), (-212, 252), (-188, 206), (194, 228), (222, 288), (246, 250), (276, 306), (302, 240), (330, 200)))]
+FOREST += [(x, _g.uniform(-46, -36), h, _g.uniform(3.4, 4.6), 70 + i, _g.uniform(-12, 12)) for i, (x, h) in enumerate(((-340, 190), (-302, 250), (-274, 292), (-248, 244), (-200, 270), (208, 262), (236, 232), (262, 296), (290, 262), (318, 214)))]
 
 
 def grove(B, t, bow, k, stand, e):
     """the bamboo of his forest, black before the light. bow = how far it leans away from him"""
-    for x, y, h, w, seed, le in sorted(GROVE, key=lambda q: q[1]):
-        h = h * stand
-        if h < 20:
-            continue
-        s_ = 1 if x > DX else -1
-        r = random.Random(seed)
-        sway = s_ * bow * h * .42 + le + 5 * math.sin(t * 2.2 + seed)
-        k_ = np.linspace(0, 1, 28)
-        p = np.stack([x + sway * k_ ** 1.9, y - h * (k_ - .10 * abs(bow) * k_ ** 3)], 1)
-        with part(B, p, 62) as L:
-            if L is None:
-                continue
-            step = 30
-            joint = np.abs(np.mod(k_ * h / step + .5, 1) - .5) * step
-            ww = w * (1 - .55 * k_) * (1 + .22 * np.exp(-(joint / 2.2) ** 2)) * np.clip((1 - k_) * 12, .15, 1) + .15
-            ok, u, d = L.path(p, w + 2)
-            pw = np.interp(u, k_, ww).astype(np.float32)
-            a = np.clip((pw - np.abs(d)) * L.k + .5, 0, 1) * ok * k * sstep(0, .03, u)
-            v = np.clip(d / pw, -1, 1)
-            L.cover(a, DEEP * .30 + SEA * (.01 + .07 * np.clip(-v * s_, 0, 1))[..., None], .98)
-            L.add(heat(a * np.exp(-((v + s_ * .84) / .17) ** 2) * .62 * e, GREEN))                     # the edge towards the disc
-            jj = np.abs(np.mod(u * h / step + .5, 1) - .5) * step
-            L.add(heat(a * np.exp(-(jj / .9) ** 2) * .20 * e * (.3 + .7 * (v * s_ < 0)), GREEN))
-            for j in range(8):
-                q = r.uniform(.42, 1.0)
-                c = p[min(27, int(q * 27))]
-                sd = r.choice((-1, 1))
-                for m in range(3):
-                    base = (-.30 + .40 * m + .08 * math.sin(t * 5 + seed + m)) * sd + (math.pi if sd < 0 else 0)
-                    base = base * (1 - .55 * min(abs(bow), 1)) + (0 if s_ * (1 if bow > 0 else -1) > 0 else math.pi) * .55 * min(abs(bow), 1)         # the wind combs them
-                    slim(L, float(c[0]), float(c[1]), r.uniform(28, 46), base, DEEP * .34 + SEA * (.02 + .035 * m + .06 * e), k, 1.0)
+    if stand > .08:
+        blend.lay(B, 'jade-forest', 10 + stand if stand < .96 else bow, k, .55 + .55 * e, mask=sstep(414, 372, np.abs(B.X)))
 
 
 def mist(B, k, t, w=400):
@@ -641,7 +522,6 @@ def gather(ts, px=1.0):
 
 def call(ts, px=1.0):
     """the roar. Origin = his feet, 1.65 s: the disc blazes, the bamboo is thrown away from him, the sound goes out in rings through the air and over the whole floor"""
-    r = random.Random(3)
     sp = Spray(230, 5, (160, 760), (.25, .8), a=(-.7, .9), size=(.3, 1.3), born=(0, .35), grav=40)
     lv = T.Leaves(130, 4, (240, 860), (6, 12), (.7, 1.3), a=(-.75, .85), spread=(30, 40), born=(0, .45), grav=30, cols=LEAF)
     l2 = T.Leaves(60, 9, (200, 620), (6, 11), (.7, 1.2), a=(math.pi - .7, math.pi + .5), spread=(60, 60), born=(0, .25), grav=20, cols=LEAF)
@@ -716,7 +596,7 @@ def fury(on, off):
         r = random.Random(2)
         mo = [(r.uniform(-150, 170), r.random(), r.uniform(90, 210), r.uniform(.6, 1.7), r.randrange(1, 3), r.uniform(-14, 34)) for _ in range(46)]
         for t in ts:
-            B, L = HD(500, 440, 250, 390, px), HD(500, 440, 250, 390, px)
+            B, L = HD(500, 490, 250, 390, px), HD(500, 490, 250, 390, px)
             e = smooth(clamp(t / .35)) if on else 1 - smooth(clamp(t / .5)) if off else 1.0
             ph = t / T0
             burst = math.exp(-t * 5) if on else 0
@@ -765,31 +645,10 @@ def fury(on, off):
 
 
 # ------------------------------------------------------------------ ... and on every hero who heard it
-CRACKS = [(.7, .5), (2.3, .8), (3.9, .4), (5.2, .7)]
-
-
-def yoke(A, front, y, rx, ry, tk, e, alpha, t, seed=3):
-    """a heavy ring of dark jade round the ankles, gold at its joints, broken light in its cracks"""
-    X, Y = A.X, A.Y - y
-    th = np.arctan2(Y / ry, X / rx)
-    rho = np.hypot(X / rx, Y / ry)
-    d = (rho - 1) * np.hypot(rx * np.cos(th), ry * np.sin(th))
-    half = (np.sin(th) >= 0) if front else (np.sin(th) < 0)
-    w = tk * (1 if front else .82)
-    v = np.clip(d / w, -1, 1)
-    a = np.clip((w - np.abs(d)) * A.k + .5, 0, 1) * half * alpha
-    nz = np.sqrt(np.maximum(1 - v * v, 0))
-    up = np.clip(.45 * nz - .75 * v * np.sign(np.sin(th)) * (1 if front else -1) * (1 if front else 1), -1, 1)
-    n = sample('cloud', th / TAU * 5, v * .2 + .4, seed)
-    col = (hexc('0b4634') * .62)[None, None] * (.35 + .75 * np.clip(up + .35, 0, 1) + .35 * n)[..., None] + hexc('c8ffe9')[None, None] * (np.clip(up, 0, 1) ** 9 * .5)[..., None]
-    joint = np.zeros_like(X)
-    for i in range(4):
-        q = np.abs(np.mod(th - (.25 + i * .5) * math.pi + math.pi, TAU) - math.pi) * rx * .8
-        joint = np.maximum(joint, np.clip(3.0 - q, 0, 1))
-    col = col * (1 - joint[..., None]) + (hexc('e0a030') * .75)[None, None] * (.35 + .9 * np.clip(up + .3, 0, 1))[..., None] * joint[..., None]
-    A.cover(a, col, .98)
-    cr = sum(np.exp(-((np.mod(th - q + math.pi, TAU) - math.pi) * rx * .8 + 2.2 * np.sin(v * 4 + i)) ** 2 / .9) for i, (q, _) in enumerate(CRACKS))
-    A.add(heat(a * (cr * 1.1 + np.exp(-((np.abs(v) - .92) / .10) ** 2) * .45) * e, GREEN))
+def yoke(A, near, y, wide, e, alpha, t):
+    """a heavy ring of dark jade round the ankles, gold at its joints, light in its grooves"""
+    blend.put(A, 'jade-yoke', near, 0, y, wide, 0, alpha, .80)
+    blend.put(A, 'jade-yoke', 10 + near, 0, y, wide, 0, alpha, .75 * e, only_light=True)
 
 
 def dread(on, off):
@@ -809,8 +668,8 @@ def dread(on, off):
             B.cover(np.exp(-rho ** 3) * sstep(.1, .5, n + .2) * e * fall, DEEP * .5, .62)              # his shadow has turned green
             B.add(heat(np.exp(-((rho - 1.12) * 16 / 1.6) ** 2) * (.35 + .8 * sample('ridge', np.arctan2(B.Y / 16, B.X / 38) / TAU * 3 - ph, .3, 4)) * e * fall, GREEN))
             wide = 1 + (.10 * smooth(clamp(t / .4)) if off else 0)
-            yoke(B, False, y, 33 * wide, 12.5 * wide, 4.0, .7 + .3 * math.sin(TAU * ph), e, t)
-            yoke(L, True, y, 33 * wide, 12.5 * wide, 4.4, .7 + .3 * math.sin(TAU * ph), e, t)
+            yoke(B, 0, y, wide, .7 + .3 * math.sin(TAU * ph), e, t)
+            yoke(L, 1, y, wide, .7 + .3 * math.sin(TAU * ph), e, t)
             for A, fr in ((B, False), (L, True)):
                 it = []
                 for x, b, h, w, mm, f in dr:                                  # it runs down, never up
@@ -824,7 +683,7 @@ def dread(on, off):
                 w = t - .15
                 z = clamp(w / .30)
                 shock(B, 0, 0, 24 + 36 * out3(z), 9 * (1 - z) + 1.5, 1.5 * (1 - z), t, GREEN, .42, 4)
-                kit.rocks(L, db.at(w, 0, -2, 4, (.18, .30), glow=.2), .7, JADE_, (0, -10, 10), albedo=(.06, .20, .15))
+                shards(L, db.at(w, 0, -2, 4, (.18, .30)), .8)
                 L.add(heat(np.exp(-((L.X / 34) ** 2 + ((L.Y + 3) / 9) ** 2)) * .9 * math.exp(-w * 14), GREEN))
             yield B, L
     return fn
@@ -848,8 +707,8 @@ def struck(ts, px=1.5):
 
 JOBS = {
     'jade-paw-mark': job(paw_mark, 1.3, 20), 'jade-paw-slam': job(paw_slam, 1.3, 24), 'jade-paw-glow': job(paw_glow, 1.3, 20, split=False),
-    'jade-pounce-crouch': job(crouch, 1.2, 20), 'jade-pounce-mark': job(mark, 1.2, 20), 'jade-pounce-trail': job(trail, .6, 24, split=False), 'jade-pounce-land': job(land, 1.5, 22),
-    'jade-roar-gather': job(gather, 1.6, 20), 'jade-roar-call': job(call, 1.65, 20),
+    'jade-pounce-crouch': job(crouch, 1.2, 20), 'jade-pounce-mark': job(mark, 1.2, 20), 'jade-pounce-trail': job(trail, .6, 24, split=False), 'jade-pounce-land': job(land, 1.5, 20),
+    'jade-roar-gather': job(gather, 1.6, 15), 'jade-roar-call': job(call, 1.65, 20),
     'jade-fury-on': job(fury(True, False), .5, 24), 'jade-fury': job(fury(False, False), T0, 20), 'jade-fury-off': job(fury(False, True), .5, 20),
     'jade-dread-on': job(dread(True, False), .5, 24), 'jade-dread': job(dread(False, False), T0, 15), 'jade-dread-off': job(dread(False, True), .4, 20),
     'jade-struck': job(struck, .45, 28, split=False),

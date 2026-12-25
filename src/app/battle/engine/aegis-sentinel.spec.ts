@@ -13,7 +13,7 @@ import { clipTimeline } from '../render/unit-clip';
 import { BattleEvent } from './battle-engine';
 import { hasStatus } from './buffs';
 import { resolveArea } from './area';
-import { edgeBeamStretch, fxPlacement, fxPivot, groundFxCell, fxPoseAt } from '../render/fx-clip';
+import { edgeBeamStretch, fxLength, fxPlacement, groundFxCell, fxPoseAt } from '../render/fx-clip';
 
 function duel(skill: string) {
   const h = HERO_BY_ID['bailong'];
@@ -59,22 +59,19 @@ describe('Aegis Sentinel integration', () => {
     expect(s.boss.casting).toBeNull();
   });
 
-  it('keeps charge on the feet and centres the enlarged impact on the contact-frame spear tip', () => {
-    const body={r:2,c:11},cell=50,d=FX['ae-s3-ground-charge'];
-    const point=groundFxCell(d,body,body,true);
-    for(let frame=0;frame<d.frames;frame++){
-      const at=fxPlacement(d,cell,point.c*cell,point.r*cell,true,0);
-      const top=at.y-fxPivot(d,frame)[1]*at.height;
-      expect(top+204/320*at.height).toBeCloseTo((2+.5+.2725)*cell,6);
-    }
-    const impact=FX['ae-s3-wave'],sprite='enemy-aegis-sentinel.png',g=unitGeometry(SHEETS[sprite],cell);
-    // Authored release frame12: atlas point264,252. Test both facing directions at both viewport scales.
+  it('lays the doors on the marked ground for the whole cast and opens them in the same cells', () => {
+    const body={r:2,c:11},cell=50;
     for(const left of [true,false]){
-      const at=fxPlacement(impact,cell,10*cell,2*cell,left,0,fxOffset('ae-s3-wave',sprite));
-      expect(at.x).toBeCloseTo(10.5*cell+(264-170)*g.k*(left?-1:1),6);
-      expect(at.y).toBeCloseTo(2*cell+g.bottomY+(252-280)*g.k,6);
-      expect(at.width).toBeCloseTo(4.2*cell);expect(at.height).toBeCloseTo(2.8*cell);
-      expect(impact.layer).toBe('under');expect(impact.attach).toBeFalse();
+      // front of a 4 x 2 body anchored at c 2, as the battle page and the lab hand it over
+      const front={r:body.r,c:body.c+(left?-1:1)};
+      const spots=['ae12-seal-back','ae12-seal-front','ae12-doors-back','ae12-doors-front'].map(name=>{
+        const d=FX[name],point=groundFxCell(d,front,front,left),at=fxPlacement(d,cell,point.c*cell,point.r*cell,left,0);
+        expect(d.groundFromBodyFront).withContext(name).toBeTrue();expect(d.attach).withContext(name).toBeFalse();
+        expect(d.layer).withContext(name).toBe(name.endsWith('back')?'under':undefined);
+        return [at.x,at.y];
+      });
+      expect(spots[0]).toEqual([(front.c+(left?-2:2)+.5)*cell,(2+.5+.2725)*cell]);
+      for(const s of spots)expect(s).toEqual(spots[0]);
     }
     const sheet = SHEETS['enemy-aegis-sentinel.png'];
     const binding = sheet.monsterFx!['judgement'];
@@ -83,8 +80,8 @@ describe('Aegis Sentinel integration', () => {
       expect(fxPoseAt(FX[name],1.75,false,track).visible).toBeTrue();
       expect(fxPoseAt(FX[name],1.8,false,track).done).toBeTrue();
     }
-    const track = binding.tracks!['ae-s3-charge'];
-    const upright = fxPoseAt(FX['ae-s3-charge'],.1,false,track),raised = fxPoseAt(FX['ae-s3-charge'],1.14,false,track);
+    const track = binding.tracks!['ae12-tip'];
+    const upright = fxPoseAt(FX['ae12-tip'],.1,false,track),raised = fxPoseAt(FX['ae12-tip'],1.14,false,track);
     expect(upright.dx).toBe(0);
     expect(raised.dx).toBeLessThan(-150); // follows the spear raised behind the boss, not its old fixed position.
     expect(AEGIS_SKILLS['aegis_judgement'].breakRequired).toBeUndefined();
@@ -105,12 +102,11 @@ describe('Aegis Sentinel integration', () => {
   });
 
   it('the shaft reaches either screen edge from its tip anchor without changing vertical size or angle', () => {
-    const def = FX['ae-s2-beam'];
-    const offset: [number,number] = [186,-120];
-    for (const left of [true,false]) for (const cell of [40,80]) {
+    for (const name of ['ae12-river-back','ae12-river-front']) for (const left of [true,false]) for (const cell of [40,80]) {
+      const def = FX[name], offset = fxOffset(name,'enemy-aegis-sentinel.png');
       const at = fxPlacement(def,cell,11*cell,2*cell,left,0,offset,1,edgeBeamStretch(def,11,left,offset));
       expect(at.x + (left ? -at.width : at.width)).toBeCloseTo(left ? 0 : 16*cell,6);
-      expect(at.height).toBe(5*cell);
+      expect(at.height).toBeCloseTo(fxPlacement(def,cell,0,0,left,0).height,6);
       expect(at.rotation).toBe(0);
     }
   });
@@ -135,8 +131,7 @@ describe('Aegis Sentinel integration', () => {
     expect(slam.castTime).toBe(1.8);expect(slam.breakRequired).toBeUndefined();
     expect(beam.castTime).toBe(3);expect(beam.breakRequired).toBe(100);
     expect(beam.onStopped?.removeStatuses).toContain('aegis_guard');expect(beam.brokenStatus).toBe('aegis_exposed');
-    expect(fxPoseAt(FX['ae-s2-charge'],1.1).visible).toBeFalse();
-    expect(fxPoseAt(FX['ae-s2-charge'],1.7).visible).toBeTrue();
+    for(const name of SHEETS['enemy-aegis-sentinel.png'].monsterFx!['lance'].cast!)expect(fxLength(FX[name])).toBeCloseTo(beam.castTime);
   });
   it('all tiers share the three-skill kit and original guardian base stat progression', () => {
     for (const tier of [1,2,3]) {
@@ -208,14 +203,16 @@ describe('Aegis Sentinel integration', () => {
     const playback = new StatusFxPlayback({ spawn: name => { shown.set(++next,name); return next; }, remove: ids => ids.forEach(id => shown.delete(id)) });
     const instance = { target: 2, source: 2, status: 'aegis_guard', sprite: 'enemy-aegis-sentinel.png', at: { r: 1,c: 10 } };
     playback.sync([instance],0);
-    expect([...shown.values()]).toEqual(['ae-s1-in','ae-s1-loop']);
+    expect([...shown.values()]).toEqual(['ae12-wall-on-back','ae12-wall-on-front','ae12-wall-back','ae12-wall-front']);
     playback.sync([instance],.5);
     playback.sync([instance],7); // refreshing the status does not spawn another orbit.
-    expect(next).toBe(2);
-    expect([...shown.values()]).toEqual(['ae-s1-loop']);
-    playback.sync([],8);
+    expect(next).toBe(4);
+    expect([...shown.values()]).toEqual(['ae12-wall-back','ae12-wall-front']);
+    playback.sync([],8); // the wall burns away once the status is gone
+    expect([...shown.values()]).toEqual(['ae12-wall-off-back','ae12-wall-off-front']);
+    playback.sync([],9);
     expect(shown.size).toBe(0);
-    expect(FX['ae-s1-loop'].frames * FX['ae-s1-loop'].frameMs).toBe(2560);
+    expect(FX['ae12-wall-front'].frames * FX['ae12-wall-front'].frameMs).toBe(2400);
     expect(sh.casts!['broken'].frames * sh.casts!['broken'].ms!).toBe(3000);
   });
 });

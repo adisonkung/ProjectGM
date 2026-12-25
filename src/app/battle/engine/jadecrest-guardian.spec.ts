@@ -36,86 +36,65 @@ describe('Jadecrest Guardian integration',()=>{
     }
     expect(MONSTERS['moonblade_ronin@1']).toBeDefined(); // existing saved/review encounters stay valid
   });
-  it('centres the crystal fan under the targets in both directions with a short paw flash in front',()=>{
+  it('presses the paw print into the marked cells and raises the claws in the same place, in both directions',()=>{
     const b=SHEETS['enemy-jadecrest-guardian.png'].monsterFx!['stomp'];
-    expect(b.activate).toEqual(['jc-s1-paw','jc-s1-front']);
-    const fan=FX['jc-s1-front'];
-    expect(fan.groundFromBodyFront).toBeTrue();
-    expect(fan.groundArea).toBe('FRONT_RECT_2X3');
-    expect(fxLength(fan)).toBeCloseTo(.8);
-    expect(fan.frameMs).toBeLessThan(34);
-    expect(fxPoseAt(FX['jc-s1-paw'],.05).frame).toBeGreaterThan(0);
-    expect(fxPoseAt(FX['jc-s1-paw'],.05).visible).toBeTrue();
-    expect(fxPoseAt(FX['jc-s1-paw'],.25).done).toBeTrue();
-    expect(fan.layer).toBe('under');
-    expect(FX['jc-s1-paw'].layer).not.toBe('under');
-    for (const left of [true, false]) {
-      const front={r:2,c:left?8:11};
-      expect(groundFxCell(fan,front,front,left)).toEqual({r:2,c:left?6.5:12.5});
-      expect(fxPlacement(FX['jc-s1-front'],80,0,0,left,0).flip).toBe(left);
-      expect(fxPlacement(FX['jc-s3-wave'],80,0,0,left,0).flip).toBe(left);
+    expect(b.activate).toEqual(['jc12-slam-back','jc12-slam-front']);
+    for(const name of ['jc12-mark-back','jc12-mark-front','jc12-slam-back','jc12-slam-front']){
+      const d=FX[name];
+      expect(d.groundFromBodyFront).withContext(name).toBeTrue();
+      expect(d.groundArea).withContext(name).toBe('FRONT_RECT_2X3');
+      expect(d.attach).withContext(name).toBeFalse();
+      expect(d.layer).withContext(name).toBe(name.endsWith('back')?'under':undefined);
+      for(const left of [true,false]){
+        const front={r:2,c:left?8:11};
+        expect(groundFxCell(d,front,front,left)).toEqual({r:2,c:left?6.5:12.5});
+        expect(fxPlacement(d,80,0,0,left,0).flip).toBe(left);
+      }
     }
+    // the claws are up within a tenth of a second of the blow
+    expect(FX['jc12-slam-front'].frameMs).toBeLessThan(45);
   });
-  it('keeps all three charge rings at the same feet anchor and cancels their flow at activation',()=>{
+  it('ends every charge on the cast clock and keeps the scenery on the ground he stands on',()=>{
     const sh=SHEETS['enemy-jadecrest-guardian.png'];
     for(const [clip,skill] of [['stomp','jadecrest_stomp'],['pounce','jadecrest_pounce'],['roar','jadecrest_roar']]){
       const binding=sh.monsterFx![clip],def=JADECREST_SKILLS[skill];
-      for(const n of ['jc-charge-under','jc-charge-front']){
-        expect(binding.cast).toContain(n);expect(FX[n].dy).toBe(27.25);expect(FX[n].pivot).toEqual([.5,260/384]);
-        const track=binding.tracks![n];expect(fxPoseAt(FX[n],track.durationMs/1000,false,track).done).toBeTrue();
+      for(const n of binding.cast!){
+        const track=binding.tracks?.[n],end=track?track.durationMs/1000:fxLength(FX[n]);
+        expect(end).withContext(n).toBeLessThanOrEqual(def.castTime+1e-6);
+        expect(fxPoseAt(FX[n],def.castTime,false,track).done).withContext(n).toBeTrue();
       }
       expect(castTimeline(def,JADECREST_GUARDIAN.animation).activation).toBe(def.castTime);
     }
-    const trail=sh.monsterFx!['pounce'].tracks!['jc-s2-trail'];
-    expect(fxPoseAt(FX['jc-s2-trail'],1.1,false,trail).visible).toBeFalse();
-    expect(fxPoseAt(FX['jc-s2-trail'],1.35,false,trail).visible).toBeTrue();
-    expect(fxPoseAt(FX['jc-s2-trail'],1.35,false,trail).frame).toBe(6);
-    expect(fxPoseAt(FX['jc-s2-trail'],1.35,false,trail).dy).toBeLessThan(-60);
-    expect(FX['jc-s2-land'].pivot).toEqual(FX['jc-s2-rim'].pivot);
-    expect(FX['jc-s2-land'].dy).toBe(FX['jc-s2-rim'].dy);
-    expect(FX['jc-s3-charge'].anchor).toBe('roarCharge');expect(sh.anchors!['roarCharge'][0]).toBeCloseTo(131.25 * sh.displayScale! / 1.25, 5);
+    for(const n of ['jc12-breath-back','jc12-breath-front','jc12-roar-back','jc12-roar-front']){
+      expect(FX[n].dy).toBe(27.25);expect(FX[n].attach).toBeFalse();
+      expect(fxPlacement(FX[n],80,0,0,true,0).flip).toBeTrue();
+    }
   });
-  it('loops the pounce warning through both phases and retires the trail on landing',()=>{
+  it('loops the pounce warning and drives the wake along the leap until the landing',()=>{
     const binding=SHEETS['enemy-jadecrest-guardian.png'].monsterFx!['pounce'];
-    const trail=binding.tracks!['jc-s2-trail'];
-    const mark=FX['jc-pounce-warning'];
-    expect(mark.file).not.toBe(FX['jc-s2-ripple'].file);
+    const trail=binding.tracks!['jc12-trail'],wake=FX['jc12-trail'];
+    expect(fxPoseAt(wake,1.1,false,trail).visible).toBeFalse();
+    expect(fxPoseAt(wake,1.35,false,trail).visible).toBeTrue();
+    expect(fxPoseAt(wake,1.35,false,trail).frame).toBe(Math.floor(.25*wake.frames));
+    expect(fxPoseAt(wake,1.35,false,trail).dy).toBeLessThan(-60);
+    expect(fxPoseAt(wake,1.5,false,trail).dy).toBeCloseTo(-112.5);
+    expect(fxPoseAt(wake,1.8,false,trail).done).toBeTrue();
+    const mark=FX['jc12-target-front'];
+    expect(mark.pair).toBe('jc12-target-back');
     expect(fxLength(mark)).toBeCloseTo(1.2);
-    // Sample either side of the seam. In seconds, .6 / .025 rounds just below 24.
-    expect(fxPoseAt(mark,.599)).toEqual(jasmine.objectContaining({visible:true,frame:23}));
-    expect(fxPoseAt(mark,.601)).toEqual(jasmine.objectContaining({visible:true,frame:0}));
-    expect(fxPoseAt(FX['jc-s2-trail'],1.5,false,trail).dy).toBeCloseTo(-112.5);
-    expect(fxPoseAt(FX['jc-s2-trail'],1.8,false,trail).done).toBeTrue();
     for(const name of binding.activate!) {
-      expect(fxLength(FX[name])).toBeCloseTo(.8);
-      expect(FX[name].frameMs).toBeLessThanOrEqual(25);
+      expect(fxLength(FX[name])).toBeCloseTo(1.5);
       expect(FX[name].attach).toBeFalse();
       expect(FX[name].dy).toBe(27.25);
     }
-    // The two halves of the painted impact meet along source row 258.
-    const land=FX['jc-s2-land'],rim=FX['jc-s2-rim'];
-    expect(land.pivot![1]*land.h).toBeCloseTo(258);
-    expect(land.fitCells).toBe(rim.fitCells);
-    expect(land.layer).toBe('under');
-    expect(rim.layer).not.toBe('under');
   });
-  it('follows the raised paws and draws the pearl up to the roar on the cast clock',()=>{
-    const fx=SHEETS['enemy-jadecrest-guardian.png'].monsterFx!;
-    const paw=fx['stomp'].tracks!;
-    for(const name of ['jc-s1-near','jc-s1-far']){
+  it('follows the raised paws with jade light on the cast clock',()=>{
+    const paw=SHEETS['enemy-jadecrest-guardian.png'].monsterFx!['stomp'].tracks!;
+    for(const name of ['jc12-paw-near','jc12-paw-far']){
       expect(fxPoseAt(FX[name],.4,false,paw[name]).visible).toBeFalse();
       expect(fxPoseAt(FX[name],.95,false,paw[name]).dy!).toBeLessThan(-250);
       expect(fxPoseAt(FX[name],1.3,false,paw[name]).done).toBeTrue();
     }
-    const charge=FX['jc-s3-charge'],track=fx['roar'].tracks!['jc-s3-charge'];
-    expect(fxPoseAt(charge,1.55,false,track).dy!).toBeLessThan(fxPoseAt(charge,1,false,track).dy!);
-    expect(fxPoseAt(charge,1.6,false,track).done).toBeTrue();
-    const wave=FX['jc-s3-wave'];
-    expect(wave.anchor).toBe('mouth');
-    expect(fxLength(wave)).toBeCloseTo(1.08);
-    expect(wave.frameMs).toBeLessThanOrEqual(25);
-    expect(wave.pivot![0]*wave.w).toBeCloseTo(49);
-    expect(wave.pivot![1]*wave.h).toBeCloseTo(182);
   });
   it('commits a free full-body destination, travels for 0.6 seconds, and damages only on landing',()=>{
     const s=duel('jadecrest_pounce');

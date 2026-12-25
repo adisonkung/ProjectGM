@@ -1,37 +1,34 @@
 import type { FxDef, SheetDef } from './sprites';
 import type { FxTrack } from '../models/fx';
 
+const GAZE_FRAMES = 48;
 // Play the full approach to the iris even during the shorter Sweep cast.
 function charge(durationMs: number): FxTrack {
   return {
     durationMs,
     alpha: [[0,0],[160,1],[durationMs-100,1],[durationMs,0]],
-    frames: Array.from({length:60}, (_,i) => [durationMs*i/60,i]),
+    frames: Array.from({length:GAZE_FRAMES}, (_,i) => [durationMs*i/GAZE_FRAMES,i]),
   };
 }
 function eyeCharge(durationMs: number) {
   return {
-    cast: ['so-charge','so-s1-orbit'],
-    tracks: {'so-charge':charge(durationMs),'so-s1-orbit':charge(durationMs)},
+    cast: ['so12-gaze'],
+    tracks: {'so12-gaze':charge(durationMs)},
   };
 }
 const eclipse = eyeCharge(3000);
 
 export const SOLAR_PRESENTATION:Partial<SheetDef>={
  displayScale:1.25,pixelated:true,hitFlashStrength:.25,anchors:{eye:[11.9,-181.4]},
- attackFx:['so-charge-short'],preloadFx:['so-contact','so-s1-seal','so-s1-impact','so-s2-beam','so-s2-emitter','so-s3-impact'],
+ attackFx:['so-charge-short'],preloadFx:['so-contact','so12-seal-front','so12-noon-front','so12-rod','so12-lens','so12-furrow-front','so12-sentence-front'],
  statusFx:{broken:{loop:'so-core'}},deathFx:'so-death',
  monsterFx:{
   seals:eyeCharge(2700),
   sweep:eyeCharge(2000),
   eclipse:{
-    cast:['so-s3-corona','so-s3-ground',...eclipse.cast],
-    tracks:{
-      ...eclipse.tracks,
-      'so-s3-ground':charge(3000),
-      'so-s3-corona':{durationMs:3000,alpha:[[0,0],[480,1],[2690,1],[3000,0]],
-        scale:[[0,.65],[1050,1],[2640,1.06],[3000,1.22]]},
-    },
+    cast: ['so12-eclipse-back', 'so12-eclipse-front',...eclipse.cast],
+    activate: ['so12-total-back', 'so12-total-front'],
+    tracks: eclipse.tracks,
   },
  },
 };

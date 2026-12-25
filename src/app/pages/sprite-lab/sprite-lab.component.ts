@@ -5,6 +5,7 @@ import { monsterReview } from './monster-review';
 import { Cell } from '../../core/models/unit';
 import { footprintBounds } from '../../battle/engine/footprint';
 import { isBossRank } from '../../core/models/monster';
+import { UnitFootprint } from '../../core/models/unit';
 import { MONSTER_SKILLS, PROJECTILES } from '../../core/data/monsters';
 import { edgeBeamStretch } from '../../battle/render/fx-clip';
 import { GameAccessService } from '../../core/services/game-access.service';
@@ -956,6 +957,15 @@ export class SpriteLabComponent implements OnDestroy {
     if (!track) this.at((fxDuration(name) + 50) / 1000, () => this.fx.update((l) => l.filter((x) => x.id !== f.id)));
   }
 
+  /** where a floor mark of the caster lies: the same cells the engine hits */
+  private markedCell(d: (typeof FX)[string] | undefined, at: { r: number; c: number }, m: { stats: { footprint?: UnitFootprint } }, left: boolean): { r: number; c: number } | undefined {
+    if (!d?.groundArea) return undefined;
+    const origin = d.groundFromBodyFront
+      ? bodyFrontCell({ pos: { r: Math.round(at.r), c: Math.round(at.c) }, footprint: m.stats.footprint }, left)
+      : at;
+    return groundFxCell(d, origin, origin, left);
+  }
+
   private playMonster(action: Action): void {
     this.clear();
     this.last.set(action);
@@ -1081,7 +1091,7 @@ export class SpriteLabComponent implements OnDestroy {
             this.note(sample.t, cast.name + ' · เริ่มร่าย');
             const castBinding = sheet?.monsterFx?.[cast.clip ?? ''];
             for (const name of castBinding?.cast ?? [])
-              this.monsterEffect(name, FX[name]?.groundArea ? groundFxCell(FX[name], actor ?? current, actor ?? current, left) : current, 1, castBinding?.tracks?.[name]);
+              this.monsterEffect(name, this.markedCell(FX[name], actor ?? current, m, left) ?? current, 1, castBinding?.tracks?.[name]);
           } else if (e.type === 'skillActivated') {
             const active = MONSTER_SKILLS[e.skill] ?? def;
             if (!active.untargetableWhileCasting || active.clip)
@@ -1209,6 +1219,7 @@ export class SpriteLabComponent implements OnDestroy {
                 },
               ]);
             }
+            for (const name of e.groundFx ? fxLayers(e.groundFx) : []) this.monsterEffect(name, { r: e.lane, c: current.c }, 1);
           } else if (e.type === 'damage') {
             const u = this.units().find((u) => u.id === id(e.dst));
             if (!u) continue;

@@ -8,15 +8,15 @@ export const JADECREST_SKILLS: Record<string, MonsterSkillDefinition> = {
     clip: 'stomp', target: { type: 'CURRENT_TARGET' },
     effects: [{ type: 'DAMAGE', mul: 1.2, area: 'FRONT_RECT_2X3', center: 'BODY_FRONT' }],
     conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: .8, interruptRecovery: .3,
-    mockFx: { color: '#8df5bb', area: 'FRONT_RECT_2X3' }, hitFx: 'jc-contact',
+    mockFx: { color: '#8df5bb', area: 'FRONT_RECT_2X3', flash: false }, hitFx: 'jc12-struck',
   },
   jadecrest_pounce: {
     id: 'jadecrest_pounce', name: 'กระโดดตะปบหยก', label: 'JADE POUNCE', type: 'ATTACK',
     castTime: 1.8, leapTravel: .6, cooldown: 16, firstCastDelay: 10, interruptible: false, range: 10,
-    clip: 'pounce', target: { type: 'HIGHEST_ATK_HERO', preferBackRow:true }, targetWarningFx:'jc-pounce-warning',
+    clip: 'pounce', target: { type: 'HIGHEST_ATK_HERO', preferBackRow:true }, targetWarningFx:'jc12-target-front',
     effects: [{ type: 'LEAP_BEHIND' }, { type: 'DAMAGE', mul: 1.3, area: 'RADIUS_2', center: 'BODY' }],
     conditions: [{ type: 'ENEMY_WITHIN', range: 10 }], recovery: .8, interruptRecovery: .3,
-    hitFx: 'jc-contact', // Native target/landing warnings replace the old target-centred mock rectangle.
+    hitFx: 'jc12-struck', // Native target/landing warnings replace the old target-centred mock rectangle.
   },
   /** No damage of its own (user, 2026-12-25): he works himself up and frightens every hero, wherever they stand. Values provisional. */
   jadecrest_roar: {

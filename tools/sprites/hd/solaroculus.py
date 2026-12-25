@@ -1,4 +1,4 @@
-"""Solar Oculus, the eye of the eclipse: gold, ivory and red enamel, and the only light it knows is the sun's.
+"""Solar Oculus, the eye of the eclipse: gold, ivory and red enamel, and the only light it knows is the sun's. The solids are Blender models (b_sun.py).
 Solar Seals — a sundial of gold unfolds on every marked cell; its hand of light runs once round while the cast lasts, then the noon falls
 through it. Ring Sweep — a rod of sunlight with golden hoops riding on it, and a furrow of fire down the lane it has cut. Eclipse
 Judgement — a blazing sun stands up behind the eye and the moon slides over it (what is left of the crescent is the time left to break
@@ -8,19 +8,24 @@ import random
 
 import numpy as np
 
+import blend
 import kit
 import titan as T
 from kit import (TAU, Debris, Spray, clamp, cracks, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep, vortex)
 from extra import hoop
-from sketch import screen, solids
 from titan import job
 
 FL = .46
+DIALBOX = (200, 170, 100, 112)                                                # frames of the Blender scenes (b_sun.py): width, height, origin
+HOOPBOX = (70, 176, 35, 88)
+CUTBOX = (760, 90, 0, 46)
+UNFOLD = (.08, .18, .30, .42, .54, .66, .78, .90, 1.0)                        # poses of the dial
+SPINS = 6                                                                     # pictures of an eighth of a turn of a hoop
+SKEW = .30                                                                    # how far a hoop is turned towards the viewer
 GOLD, AMBER, EMBER, UMBER, STRAW, WHITE = hexc('ffc145'), hexc('f08a1c'), hexc('c8341a'), hexc('2e0c04'), hexc('ffedb8'), hexc('fffdf6')
 SUN = [(0, GOLD * 0), (.10, UMBER * .9), (.32, EMBER * .45 + AMBER * .15), (.70, AMBER * .95), (1.2, GOLD * 2.2), (1.9, GOLD * 2.5 + STRAW * 2.0), (3.2, WHITE * 8)]
 PEARL = [(0, STRAW * 0), (.12, hexc('3a3148') * .5), (.40, hexc('c9b8d8') * .45), (.9, hexc('fff1dc') * 1.0), (1.6, STRAW * 2.2), (3.0, WHITE * 7)]
 NIGHT = hexc('0a0714')
-BRASS, LAPIS, ENAMEL = hexc('c07f1c') * .62, hexc('1b2350') * .55, hexc('8e1a14') * .50
 DUST = hexc('a99a84') * .50
 
 
@@ -28,47 +33,30 @@ class HD(kit.HD):
     burn = (.16, .13, .08)
 
 
-def clamp01(v):
-    return np.clip(v, 0, 1)
-
-
 # ------------------------------------------------------------------ the dial
 DR, H12 = 70, 12
 
 
-def dial(L, k, hand, e, t, seed=1, gone=0.0, alpha=1.0, hot=0.0):
-    """a sundial lying in the board's perspective: k = how far it has unfolded; hand 0..1 = how much of the hour ring is alight"""
-    if k <= .02:
+TIP = 1.32                                                                    # a dial tips a little towards the viewer
+
+
+def dial(L, k, hand, e, t, gone=0.0, hot=0.0):
+    """a sundial lying on the floor: k = how far it has unfolded; hand 0..1 = how much of the ring of hours is alight; hot = noon on its gold"""
+    if k <= .04:
         return
-    R = DR * k
-    f = []
-    P = lambda r, a, z: (r * math.cos(a), r * math.sin(a) * SQ, z)
-    n = 36
-    A = [TAU * i / n for i in range(n + 1)]
-    for a0, a1 in zip(A, A[1:]):                                              # rim, foot, a groove, the plate
-        f.append(([P(R, a0, 0), P(R, a1, 0), P(R, a1, 6), P(R, a0, 6)], BRASS * .8, None))
-        f.append(([P(R, a0, 6), P(R, a1, 6), P(R * .93, a1, 8), P(R * .93, a0, 8)], BRASS * 1.4, GOLD * .3 * hot))
-        f.append(([P(R * .93, a0, 8), P(R * .93, a1, 8), P(R * .89, a1, 6), P(R * .89, a0, 6)], BRASS * .7, None))
-    for i in range(H12):                                                      # twelve hours: blue and red enamel
-        a0, a1 = TAU * i / H12, TAU * (i + 1) / H12
-        q = [P(R * .88, a0 + (a1 - a0) * j / 4, 6) for j in range(5)] + [P(R * .56, a1 - (a1 - a0) * j / 4, 6) for j in range(5)]
-        on = clamp((hand * H12 - ((i + .5) % H12)) * 2) if hand < 1 else 1
-        f.append((q, (LAPIS if i % 2 else ENAMEL) * 1.25, (GOLD * .34 + AMBER * .30) * on * e))
-        f.append(([P(R * .54, a0 + (a1 - a0) * j / 4, 7) for j in range(5)] + [P(R * .20, a1 - (a1 - a0) * j / 4, 7) for j in range(5)], BRASS * (1.15 if i % 2 else .95), None))
-    for i in range(4):                                                        # rays that stand out over the rim
-        a = TAU * i / 4 + TAU / 8
-        f.append(([P(R * 1.02, a - .13, 5), P(R * 1.24, a, 4), P(R * 1.02, a + .13, 5)], BRASS * 1.5, GOLD * .2 * hot))
-    mask = (lambda X, Y: sstep(gone * 1.25 - .14, gone * 1.25 + .04, sample('fine', X / 70, Y / 70, 4 + seed))) if gone > 0 else None
-    kw = dict(key=(-.6, -.5, .62), kcol=(1.9, 1.75, 1.45), amb=(.36, .36, .50), rim=(3.0, 2.5, 1.5), alpha=alpha, mask=mask, seed=3 + seed, grain=.22)
-    solids(L, f, **kw)
-    h = 44 * k                                                                # the gnomon: a blade of gold with a window in it
-    G = [([(-R * .34, 1.6, 7), (R * .30, 1.6, 7), (-R * .30, 1.0, 7 + h)][::-1], BRASS * 1.1, None), ([(-R * .34, -1.6, 7), (R * .30, -1.6, 7), (-R * .30, -1.0, 7 + h)], BRASS * 1.6, GOLD * .35 * hot),
-         ([(-R * .27, -1.8, 12), (R * .08, -1.8, 12), (-R * .25, -1.8, 7 + h * .62)], ENAMEL * .7, AMBER * .7 * e), ([(R * .30, -1.6, 7), (R * .30, 1.6, 7), (-R * .30, 1.0, 7 + h), (-R * .30, -1.0, 7 + h)], BRASS * 2.0, None)]
-    return G, kw
-
-
-SQ = 1.0                                                                      # depth is squeezed by the view already (screen(): .34); a dial tips a little towards the viewer
-TIP = 1.32
+    pose, size = min(k, 1.0), max(1.0, k)
+    if gone > 0:
+        blend.burnt(L, 'solar-dial', pose, sample('fine', L.X / 70, L.Y / 70, 5), gone, SUN, 1, .52)
+        if gone >= .95:
+            return
+    else:
+        blend.lay(L, 'solar-dial', pose, 1, .52, scale=size)
+    if pose > .85:
+        d = np.mod(hand - np.mod(np.arctan2(-L.Y / (.34 * TIP), L.X), TAU) / TAU, 1)
+        on = sstep(0, .012, hand - d) if hand < 1 else 1.0
+        blend.shine(L, 'solar-dial', 10, .34 * e * (1 - gone), on * np.ones_like(L.X))
+    if hot > .02:
+        blend.shine(L, 'solar-dial', 11, .34 * hot * (1 - gone))
 
 
 def hand_light(B, hand, e, k, t):
@@ -79,7 +67,7 @@ def hand_light(B, hand, e, k, t):
     on = (d < hand) if hand < 1 else np.ones_like(d, bool)
     ring = np.exp(-((rho - .72) / .11) ** 2)
     n = sample('ridge', th * 3 + t * .1, rho * .5, 5)
-    B.add(heat(ring * on * (.10 + .30 * n) * e, SUN))
+    B.add(heat(ring * on * (.01 + .10 * n) * e, SUN))
     if hand < 1:
         B.add(heat(np.exp(-d * TAU * rho * 9) * (rho < .90) * (rho > .14) * 1.5 * e, SUN))
 
@@ -111,11 +99,8 @@ def seal(ts, px=1.5):
         B.cover(sh * k, NIGHT * .4, .55)
         rho = np.hypot(B.X / (DR * 1.30), B.Y / (DR * .60))
         B.add(heat(np.exp(-((rho - 1) * 30) ** 2 / 3.0) * (.5 + .5 * q) * k, SUN))
-        with tipped():
-            G, kw = dial(B, k, hand, .5 + .9 * q, t, 1, 0, 1, math.exp(-t * 4) + q) or (None, None)
-            hand_light(B, hand, 1.0 + .5 * q, k, t)
-            if G:
-                solids(B, G, **kw)
+        dial(B, k, hand, .55 + .45 * q, t, 0, .8 * math.exp(-t * 5) + .7 * q)
+        hand_light(B, hand, 1.0 + .5 * q, k, t)
         if t < .5:
             shock(B, 0, 0, 20 + 70 * out3(t / .5), 12 * (1 - t / .5) + 2, 1.1 * (1 - t / .5), t, SUN, FL, 3)
         beam = np.exp(-(L.X / (1.2 + 9 * q)) ** 2) * sstep(4, -8, L.Y) * sstep(-250, -120, L.Y)     # a thread of light from above, wider and wider
@@ -158,10 +143,8 @@ def noon(ts, px=1.5):
         sh = np.exp(-((B.X / (DR * 1.25)) ** 4 + (B.Y / (DR * .52)) ** 4))
         B.cover(sh * (1 - gone), NIGHT * .4, .55)
         cracks(B, 0, 0, 104, clamp(t / .08), (1.2 * hit + .2) * (1 - gone), SUN, 5, 9, FL, dark=1 - gone, width=2.8)
-        with tipped():
-            G, kw = dial(B, 1.0, 1.0, 1.0 + 1.6 * hit, t, 1, gone, 1, 1.2 * hit + .2)
-            hand_light(B, 1.0, (1.0 + 1.8 * hit) * (1 - gone), 1, t)
-            solids(B, G, **kw)
+        dial(B, 1.0, 1.0, .9 + 1.0 * hit, t, gone, 1.0 * body + 1.0 * hit + .2)
+        hand_light(B, 1.0, (.8 + 1.8 * hit) * (1 - gone), 1, t)
         for i in range(2):
             z = clamp((t - .06 * i) / .45)
             if 0 < z < 1:
@@ -183,7 +166,7 @@ def noon(ts, px=1.5):
         rays(L, 0, -6, 120, 1.2 * hit, t, SUN, 4, .8)
         T.puffs(L, ds.at(t - .02, 0, 4, True, .5), DUST)
         T.puffs(B, ds.at(t - .02, 0, 0, False, .5), DUST)
-        kit.rocks(L, db.at(t, 0, 0, 12, (.6, .95), glow=.3 * hit), .7, GOLD, (0, 0, 30), albedo=(.24, .22, .24))
+        T.rubble(L, db.at(t, 0, 0, 12, (.6, .95)), 'stone', .7)
         sparks(L, sp.at(t, 0, 0, 24), SUN, 1.8)
         yield B, L
 
@@ -197,7 +180,6 @@ def gaze(ts, px=1.25):
         L = HD(480, 480, 240, 240, px)
         k = smooth(clamp(t / 2.6))
         rho, th = np.hypot(L.X, L.Y), np.arctan2(L.Y, L.X)
-        ann = sstep(26, 60, rho)                                              # the eye stays in sight
         vortex(L, 0, 0, 190, .50 * k, t * .55, SUN, 5, 4, 3.0, 1.0, .20, 1.0)
         for i in range(3):
             z = (t / 1.0 + i / 3) % 1
@@ -219,6 +201,14 @@ def gaze(ts, px=1.25):
 BL = 900
 
 
+def band(L, x, r, near, t, i=0, alpha=1.0, hot=0.0):
+    """one half of a golden hoop that stands across the ray"""
+    q = near * 100 + int((t * 1.4 + i * .37) * SPINS) % SPINS
+    blend.put(L, 'solar-hoop', q, x, 0, r / 60, 0, alpha, .40)
+    if hot > .02:
+        blend.put(L, 'solar-hoop', q, x, 0, r / 60, 0, alpha, .28 * hot, only_light=True)
+
+
 def rod(ts, px=1.25):
     """origin = the iris, .65 s, laid along the line to the lane's far end: a rod of sunlight, hoops of gold ride on it"""
     r = random.Random(5)
@@ -234,6 +224,11 @@ def rod(ts, px=1.25):
         q = L.Y / (w * env)
         n1 = sample('ridge', L.X / 900 - t * 4.2, q * .22, 5)
         n2 = sample('ridge', L.X / 420 - t * 6.0, q * .5 + .3, 6)
+        H = [((k + .3) / 7 * BL + t * 1500) % BL for k in range(7)]          # the hoops: their far halves first
+        size = lambda k, x: w * (2.0 + .25 * math.sin(k)) * min(1, .5 + x / 200)
+        for k, x in enumerate(H):
+            if x < head:
+                band(L, x, size(k, x), 0, t, k, clamp(fade * 1.6 - .5), .6)
         L.cover(sstep(1.9, 1.0, np.abs(q)) * on * fade, UMBER * .7, .62)
         i = np.exp(-(q / .26) ** 2) * 2.6 + sstep(1.12, .85, np.abs(q)) * (.35 + 1.2 * n1 ** 1.6 + .8 * n2 ** 2.2) + np.exp(-((np.abs(q) - 1) / .10) ** 2) * .8
         i = i + np.where(np.abs(q) > 1, np.exp(-(np.abs(q) - 1) * w / 7), 0) * .40
@@ -243,10 +238,9 @@ def rod(ts, px=1.25):
             amp = 1.55 + .35 * math.sin(s * 2 + t * 9)
             b = np.exp(-((q - amp * np.sin(ph)) * w * env / 1.7) ** 2) * (np.cos(ph) > -.2) * sstep(30, 130, L.X)
             L.add(heat(b * on * fade * .9 * (.4 + n1), SUN))
-        for k in range(7):                                                    # the hoops
-            x = ((k + .3) / 7 * BL + t * 1500) % BL
+        for k, x in enumerate(H):
             if x < head:
-                hoop(L, x, 0, w * (2.0 + .25 * math.sin(k)) * min(1, .5 + x / 200), 7, 1.5 * fade, t, SUN, 3 + k, .30)
+                band(L, x, size(k, x), 1, t, k, clamp(fade * 1.6 - .5), .5)
         it = []
         for ph, v, sp, ln, ww in st:
             x = ((ph + t * sp) % 1) * BL
@@ -265,7 +259,13 @@ def lens(ts, px=1.25):
         fade = 1 - smooth(prog(t, .42, .64))
         for i, (x, rr) in enumerate(((26, 66), (58, 50), (88, 37))):          # three lenses of gold line up before the eye
             z = clamp((t - .02 * i) / .10)
-            hoop(L, x * out3(z), 0, rr * (1 + .5 * hit), 9, 1.5 * fade, t, SUN, 3 + i, .30)
+            R = rr * (.55 + .45 * out3(z)) * (1 + .25 * hit)
+            for near in (0, 1):
+                if near:                                                      # glass in the gold: the light swells in it
+                    g = np.hypot((L.X - x * out3(z)) / SKEW, L.Y) / R
+                    n = sample('ridge', L.Y / 90 + i * .3, (L.X - x) / 60 - t * 1.4, 7 + i)
+                    L.add(heat((g < .92) * (.10 + .34 * n ** 1.6 + .5 * np.exp(-((g - .88) / .05) ** 2)) * fade, SUN))
+                band(L, x * out3(z), R, near, t, i, smooth(clamp(z * 2)) * clamp(fade * 1.6 - .5), .4 + 1.0 * hit)
         L.add(heat(np.exp(-((L.X / 34) ** 2 + (L.Y / 27) ** 2)) * (1.7 * fade + 1.6 * hit), SUN))
         rays(L, 0, 0, 170, 1.0 * hit + .28 * fade, t, SUN, 6)
         flare(L, 0, 0, 260 * (.5 + .5 * fade), (1.2 + 1.2 * hit) * fade, SUN, (0, math.pi / 2))
@@ -274,6 +274,12 @@ def lens(ts, px=1.25):
 
 
 FW = 760
+
+
+def course(x):
+    """the way of the cut over the lane, and its half width"""
+    c = lambda a, b, sd: sample('cloud', np.asarray(a, np.float32), np.full_like(np.asarray(a, np.float32), b), sd)
+    return (c(x / 260, .3, 4) - .5) * 13, (4 + 9 * c(x / 130, .2, 6)) * (.25 + .75 * sstep(0, 150, x))
 
 
 def furrow(ts, px=1.25):
@@ -288,17 +294,16 @@ def furrow(ts, px=1.25):
         cool = smooth(prog(t, .25, 1.0))
         gone = smooth(prog(t, .85, 1.28))
         on = sstep(head, head - 30, B.X) * sstep(0, 130, B.X) ** 1.3
-        wob = (sample('cloud', B.X / 260, .3, 4) - .5) * 13
-        n = sample('cloud', B.X / 130, .2, 6)
+        wob, hw = course(B.X)
         d = np.abs(B.Y - wob)
-        hw = (4 + 9 * n) * (1 - .5 * gone) * (.25 + .75 * sstep(0, 150, B.X))
-        B.cover(np.exp(-(d / (hw * 2.1)) ** 2) * on * (1 - gone), np.array([.02, .012, .012], np.float32), .88)
-        cr = sample('ridge', B.X / 100, B.Y / 60, 7)
-        B.cover(np.clip(cr - .72, 0, 1) * 4 * np.exp(-(d / 30) ** 2) * on * (1 - gone), np.array([.02, .012, .012], np.float32), .8)
-        lava = np.exp(-(d / hw) ** 2)
-        m = sample('cloud', B.X / 90 - t * .3, B.Y / 40, 8)
-        B.add(heat(lava * on * (1.3 * (1 - cool) + .8 * (1 - gone)) * (.25 + .9 * m), SUN))
-        B.add(heat(np.clip(cr - .74, 0, 1) * 5 * np.exp(-(d / 26) ** 2) * on * (1 - cool) * 1.2, SUN))
+        hw = hw * (1 - .5 * gone)
+        if gone > 0:
+            blend.burnt(B, 'solar-cut', 0, sample('fine', B.X / 80, B.Y / 60, 6), gone, SUN, 1, .62, mask=on, rim=.8)
+        else:
+            blend.lay(B, 'solar-cut', 0, 1, .62, mask=on)
+        m = sample('cloud', B.X / 120 - t * .5, B.Y / 50, 8)
+        blend.shine(B, 'solar-cut', 1, (.50 + 1.2 * (1 - cool)) * (1 - gone), on * (.45 + 1.1 * m))
+        B.add(heat(np.exp(-(d / hw) ** 2) * on * 1.3 * (1 - cool) * (.25 + .9 * m), SUN))
         B.add(heat(np.exp(-(d / 34) ** 2) * on * .34 * (1 - cool), SUN))
         for x, h, w, b, l, sd in sorted(tg, key=lambda q: q[5]):
             z = (t - .10 * x / FW - b) / l
@@ -343,23 +348,13 @@ def corona(B, e, t, open_=1.0, seed=5):
 
 
 def moon(B, x, y, a=1.0, shine=0.0):
-    """the dark face of the moon: seas and craters in earthlight"""
-    X, Y = (B.X - x) / RM, (B.Y - y) / RM
-    rho = np.hypot(X, Y)
-    m = clamp01((1 - rho) * RM * B.k * .7 + .5)
-    z = np.sqrt(np.maximum(1 - rho ** 2, 0))
-    sea = sample('cloud', X * .33 + .2, Y * .33 + .4, 21)
-    f = sample('fine', X * .5, Y * .5, 22)
-    g = 0
-    for cx, cy, cr in ((-.35, -.30, .13), (.28, .42, .16), (.10, -.52, .09), (-.52, .32, .10), (.52, -.18, .11), (-.08, .12, .07), (.62, .30, .06), (-.20, .62, .08), (-.68, -.12, .07)):
-        d = np.hypot(X - cx, Y - cy) / cr
-        lx = ((X - cx) * -.6 + (Y - cy) * -.7) / cr
-        g = g + np.exp(-((d - 1) / .16) ** 2) * (.5 + .5 * np.clip(lx, -1, 1)) - .5 * np.exp(-(d / .8) ** 4) * (.5 - .5 * np.clip(lx, -1, 1))
-    v = (.55 + .55 * f + .8 * np.clip(g, -1, 1.2)) * (.55 + .45 * (sea > .5)) * (.35 + .65 * z)
-    col = hexc('4a4058')[None, None] * .16 * v[..., None]
-    B.cover(m, col.astype(np.float32), a)
+    """the dark face of the moon in the light the earth sends back. a may be a number or a picture"""
+    if np.max(a) <= .01:
+        return
+    m = a * np.ones_like(B.X)
+    blend.lay(B, 'solar-moon', 0, 1.0, .9, dx=x, dy=y, mask=m)
     if shine:
-        B.add(heat(np.exp(-((1 - rho) * RM / 9) ** 2) * m * shine, PEARL))
+        blend.shine_at(B, 'solar-moon', 1, .8 * shine, x, y, m)
 
 
 def rise(ts, px=1.25):
@@ -374,13 +369,12 @@ def rise(ts, px=1.25):
         R = RS * (.72 + .28 * up)
         X, Y = B.X / R, B.Y / R
         rho, th = np.hypot(X, Y), np.arctan2(Y, X) / TAU
-        disc = clamp01((1 - rho) * R * B.k * .7 + .5)
+        disc = np.clip((1 - rho) * R * B.k * .7 + .5, 0, 1)
         g1 = sample('cloud', X * .55 + t * .03, Y * .55 - t * .02, 11)
         g2 = sample('ridge', X * .7 - t * .03, Y * .7 + t * .04, 12)
         gr = sample('fine', X * 1.1 + t * .05, Y * 1.1, 13)
         limb = np.sqrt(np.maximum(1 - rho ** 2, 0))
-        cov = np.hypot(B.X - x, B.Y - y) < RM                                 # light the moon already hides
-        vis = 1 - clamp01((RM - np.hypot(B.X - x, B.Y - y)) * B.k * .7 + .5)
+        vis = 1 - np.clip((RM - np.hypot(B.X - x, B.Y - y)) * B.k * .7 + .5, 0, 1)
         B.cover(disc * up, EMBER * .6, 1)
         B.add(heat(disc * vis * up * (.35 + .55 * limb + .75 * g2 ** 1.6 + .45 * g1 + .25 * gr), SUN))
         # the fire round its rim, where the moon does not stand
@@ -424,7 +418,7 @@ def total(ts, px=1.25):
         n = sample('ridge', np.arctan2(B.Y, B.X) / TAU * 4, rho * .3 - t * .3, 8)
         B.add(heat(np.exp(-np.maximum(rho - 1, 0) / .06) * (rho > .985) * n * 1.5 * k, SUN))
         a = 1 - smooth(prog(t, 2.15, 2.65))
-        moon(B, 0, 0, a, (.16 + .5 * beat) * a)
+        moon(B, 0, 0, a, .16 + .5 * beat)
         L.add(heat(np.exp(-(np.hypot(L.X, L.Y) / (20 + 16 * beat)) ** 2) * (.6 + 1.7 * beat) * k, SUN))
         flare(L, 0, 0, 300 * (.35 + .65 * beat), (.4 + 1.5 * beat) * k, SUN, (0, math.pi / 2))
         yield B, L
@@ -469,7 +463,7 @@ def sentence(ts, px=1.5):
 
 
 JOBS = {
-    'solar-dial-seal': job(seal, 1.9, 20), 'solar-dial-noon': job(noon, 1.1, 24), 'solar-gaze': job(gaze, 3.0, 20, split=False, sym=True),
+    'solar-dial-seal': job(seal, 1.9, 20), 'solar-dial-noon': job(noon, 1.1, 24), 'solar-gaze': job(gaze, 3.0, 16, split=False, sym=True),
     'solar-rod': job(rod, .65, 28, split=False, open=True), 'solar-lens': job(lens, .65, 28, split=False), 'solar-furrow': job(furrow, 1.3, 22, open=True),
-    'solar-eclipse-rise': job(rise, 3.0, 15), 'solar-eclipse-total': job(total, 2.7, 18), 'solar-sentence': job(sentence, .95, 24),
+    'solar-eclipse-rise': job(rise, 3.0, 15), 'solar-eclipse-total': job(total, 2.7, 16), 'solar-sentence': job(sentence, .95, 24),
 }
