@@ -1,4 +1,18 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Summon opening on phones — Claude, 2026-12-25
+
+Branch `fix/summon-book-mobile` from `origin/master` at `d49fcc61aa23fdb6993051e1940efe3ee75ec79f`. [Numbers, before / after and checks](docs/reviews/summon-phone/README.md). Pending review; not merged.
+
+User: "ฝาก optimize หน้าเปิดกาชาให้ที ตอนนี้ในมือถือ text ไม่ตรงสมุดและกระตุกมาก".
+
+- **Text off the book:** the tap prompt was placed with `getBoundingClientRect()` (screen pixels) inside a page that phones show at about 60 % (`html { zoom }`). It is now placed in percent of the screen. Do not mix screen pixels into `style.left/top` in scaled pages.
+- **Stutter:** `book-quality.ts` (pure, tested) decides how much is drawn: only the visible part of the 16:9 frame (`camera.setViewOffset`), about one megapixel on phones (was 4.3), no depth of field pass there (the two paintings blur themselves, `softness`), and `FramePace` steps down further when frames stay above 22 ms. The hall is only built for its reflection and then leaves the scene; the open-book parts that never show are gone; the floating books are 5 draws each instead of 19. Shaders compile in the background and every picture is uploaded while the page loads; card faces are painted before the book shows.
+- **After a pull** the same room is kept (`BookSceneHandle.rest()`), it was built again each time. A lost graphics context builds it again, or shows the running pull in the 2D scene.
+- **Also on phones:** the whole book stays in view in the close shot, the bottom lines have a soft shade, the key art of a 3★ hero no longer loses the face.
+- CPU slowed 4×, 844 × 390: script per frame 28 → 7 ms, full-screen work 18.5 → 3.5 megapixels, worst frame 479 → 26 ms, next pull ready 4.8 → 0.3 s. Computers keep their picture and get the same savings. Measured in an emulated phone without a real GPU; a check on a real phone is still open. Rates, costs, pity, timeline and art unchanged.
+
+Both typechecks, 1,526 Karma tests and the production build (931.9 kB initial) pass.
+
 ## Cloudflare asset limit · Codex · 2026-12-25
 
 Last confirmed master before integration was `7dbd6469e82769f6c5919636e49e97807628faa8`. This release includes smooth loading and boss effects through `ff09ae37`. Angular skips copying `public/sprites/fx-solar-eclipse-total-back.png` to the build because its 26,247,458 bytes exceed the Workers per-file limit. Keep the source for the sprite pipeline. The game loads the optimized WebP through `SPRITE_ATLAS` with 4 columns and 11 rows. Recheck this mapping after regenerating the sheet.

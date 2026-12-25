@@ -33,9 +33,9 @@ async function state(page){return page.evaluate(()=>{const s=JSON.parse(localSto
    await page.getByRole('button',{name:/^ข้าม/}).click();await page.locator('.summary .back').waitFor({timeout:60000});
    await page.screenshot({path:`${root}/summary-${width}.png`});assert.deepEqual(await state(page),after);
    await page.locator('.summary .back').click();await page.waitForFunction(()=>!ng.getComponent(document.querySelector('app-gacha')).playing());
-   // Returning prepares the next pull without spending again; leaving destroys that scene.
+   // Returning keeps the room for the next pull without spending again; leaving destroys that scene.
    await page.waitForFunction(()=>!ng.getComponent(document.querySelector('app-summon-book')).loading(),{},{timeout:180000});
-   assert.deepEqual(await state(page),after);assert(await page.evaluate(()=>!window.__preparedBookCanvas.isConnected));
+   assert.deepEqual(await state(page),after);assert(await page.evaluate(()=>window.__preparedBookCanvas.isConnected),'the same room waits for the next pull');
    await page.goto(base+'/account');assert.equal(await page.locator('app-summon-book canvas').count(),0);assert.deepEqual(errors,[]);
    report.push({width,height,preparedMs,firstArtRequestMs:requests[0].at-entry,preConfirmRequests,confirmToOpenMs,confirmToRoomMs,bookRequestsAtEnd:requests.length,free,reusedCanvas:true,pausedWhileHidden:true,unchargedBeforeConfirm:true,singleTransaction:true,repreparedAfterReturn:true,cleanupOnExit:true,errors});
    console.log('PASS',width,JSON.stringify(report.at(-1)));await context.close();
