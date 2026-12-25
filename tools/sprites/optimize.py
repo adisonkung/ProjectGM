@@ -41,7 +41,8 @@ LIGHT = (84, 75)                                # quality, alpha quality of the 
 LARGE = (78, 73)                                # the biggest of them (round 8): a fifth less again, checked side by side
 GLASS = (66, 66)                                # full of fine reflections or sparks (round 9): a third less than LARGE, same look at twice the size
 GLASS_STRIPS = tuple(f'fx-{n}' for n in ('vaelric-ult-eclipse', 'vaelric-ult-burial', 'elira-ult-rise', 'elira-ult-hold', 'elira-ult-leave',
-                                        'goblin-king-', 'elder-treant-', 'hollow-maw-', 'oblivion-'))   # the skills of the tower bosses: a fight loads them with the whole team
+                                        'goblin-king-', 'elder-treant-', 'hollow-maw-', 'oblivion-',     # the skills of the bosses: a fight loads them with the whole team
+                                        'alpha-howl-', 'alpha-mantle', 'alpha-claw', 'sicklehorn-', 'sentinel-', 'furnace-draw', 'furnace-blast', 'furnace-slag'))
 LARGE_STRIPS = tuple(f'fx-{n}' for n in ('aren-ult-oath', 'aren-ult-judgement', 'aren-ult-cuts', 'yuezheng-s1-call', 'yuezheng-s1-guard', 'linxue-s1-school', 'mirelle-ult-gather', 'mirelle-ult-rise-',
                                          'mirelle-ult-hold', 'mirelle-ult-shatter-', 'han-ult-gather', 'han-ult-peaks', 'han-ult-ward', 'fei-ult-phoenix', 'kael-ult-oath', 'kael-ult-cross',
                                          'tangxun-ult-halo', 'tangxun-ult-tempest', 'tangxun-ult-snare',

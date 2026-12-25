@@ -1081,7 +1081,7 @@ export class SpriteLabComponent implements OnDestroy {
             this.note(sample.t, cast.name + ' · เริ่มร่าย');
             const castBinding = sheet?.monsterFx?.[cast.clip ?? ''];
             for (const name of castBinding?.cast ?? [])
-              this.monsterEffect(name, current, 1, castBinding?.tracks?.[name]);
+              this.monsterEffect(name, FX[name]?.groundArea ? groundFxCell(FX[name], actor ?? current, actor ?? current, left) : current, 1, castBinding?.tracks?.[name]);
           } else if (e.type === 'skillActivated') {
             const active = MONSTER_SKILLS[e.skill] ?? def;
             if (!active.untargetableWhileCasting || active.clip)
@@ -1136,8 +1136,8 @@ export class SpriteLabComponent implements OnDestroy {
             );
           } else if (e.type === 'groundWave') {
             const durationMs = e.duration * 1000;
-            this.monsterEffect(
-              e.fx,
+            for (const layer of fxLayers(e.fx)) this.monsterEffect(
+              layer,
               e.at,
               1,
               {

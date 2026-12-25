@@ -1685,8 +1685,8 @@ export class BattleComponent implements OnDestroy {
         }
         case 'groundWave': {
           const p = posOf(e.src), durationMs = e.duration * 1000;
-          fx.push({ id: ++this.floatId, r: p.r, c: p.c, name: e.fx, angle: 0, flip: e.left,
-            owner: e.src, managed: true, retainOnActivate: true, under: true, offset: fxOffset(e.fx),
+          for (const name of fxLayers(e.fx)) fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, flip: e.left,
+            owner: e.src, managed: true, retainOnActivate: true, under: !FX[e.fx].pair || FX[name].layer === 'under', offset: fxOffset(name),
             track: { durationMs, alpha: [[0,1],[durationMs-80,1],[durationMs,0]],
               motion: [[0,0,0],[durationMs,e.speed*e.duration*100,0]] } });
           break;

@@ -18,7 +18,8 @@ CACHE = os.environ.get('HD_CACHE', os.path.join(tempfile.gettempdir(), 'eldervan
 MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b_thorn', 'b_ice', 'b_flora', 'b_glass', 'b_hearth', 'b_gore', 'b_curse', 'b_guard', 'b_city', 'b_swarm', 'b_silk',
            'b_kunai', 'b_greatsword', 'b_drum', 'b_koi', 'b_frost', 'b_peaks', 'b_phoenix', 'b_rift',
            'b_wyrm', 'b_manor', 'b_lotus', 'b_eclipse', 'b_chapel', 'b_basics',
-           'b_roots', 'b_crown', 'b_spore', 'b_void')
+           'b_roots', 'b_crown', 'b_spore', 'b_void',
+           'b_moon', 'b_grove', 'b_sickle', 'b_maw', 'b_drill', 'b_slag')
 _LOAD = {}
 
 
@@ -56,18 +57,18 @@ def lay(L, name, t, alpha=1.0, gain=1.0, dx=0.0, dy=0.0, mask=None, scale=1.0, d
     L.a = L.a * (1 - a[..., 0]) + a[..., 0]
 
 
-def burnt(L, name, t, n, gone, stops, alpha=1.0, gain=1.0, dy=0.0, mask=None, rim=1.5):
+def burnt(L, name, t, n, gone, stops, alpha=1.0, gain=1.0, dy=0.0, mask=None, rim=1.5, dx=0.0):
     """a render that burns away: n = noise 0..1 in the order it goes, gone 0..1; what is just going glows"""
     from kit import heat, sstep
     m = np.ones_like(L.X) if mask is None else mask
     if gone <= 0:
-        return lay(L, name, t, alpha, gain, dy=dy, mask=m)
+        return lay(L, name, t, alpha, gain, dx, dy, mask=m)
     if gone >= .99:
         return
     k = gone * 1.35 - .05
     T = type(L)(L.w, L.h, L.ox, L.oy, L.px)
-    lay(T, name, t, dy=dy, mask=m * np.exp(-((n - k) / .05) ** 2) * (gone < .97))
-    lay(L, name, t, alpha, gain, dy=dy, mask=m * sstep(k - .08, k + .07, n))
+    lay(T, name, t, dx=dx, dy=dy, mask=m * np.exp(-((n - k) / .05) ** 2) * (gone < .97))
+    lay(L, name, t, alpha, gain, dx, dy, mask=m * sstep(k - .08, k + .07, n))
     L.add(heat(np.clip(T.a, 0, 1) * rim * alpha, stops))
 
 
@@ -78,12 +79,15 @@ def shine(L, name, t, gain=1.0, mask=None):
     L.add(T.c)
 
 
-def put(L, name, t, x, y, scale=1.0, turn=0.0, alpha=1.0, gain=1.0):
-    """a small render laid down at (x, y), turned and scaled; only touches the window it covers"""
+def put(L, name, t, x, y, scale=1.0, turn=0.0, alpha=1.0, gain=1.0, mirror=False, floor=None, only_light=False):
+    """a small render laid down at (x, y), turned and scaled; only touches the window it covers.
+    mirror: upside down, as water shows it; floor: the line below which the ground hides it; only_light: it covers nothing"""
     import cv2
     if alpha <= .01 or scale <= .02:
         return
     im, px, (w, h, ox, oy) = frame(name, t)
+    if mirror:
+        im, oy = im[::-1].copy(), h - oy
     k = scale * L.k / px
     if k < 1:
         q = cv2.resize(im, (max(1, round(im.shape[1] * k)), max(1, round(im.shape[0] * k))), interpolation=cv2.INTER_AREA)
@@ -102,6 +106,11 @@ def put(L, name, t, x, y, scale=1.0, turn=0.0, alpha=1.0, gain=1.0):
     M[:, 2] -= (x0, y0)
     im = np.maximum(cv2.warpAffine(im, M, (int(x1 - x0), int(y1 - y0)), flags=cv2.INTER_LINEAR), 0)
     sl = np.s_[y0:y1, x0:x1]
+    if floor is not None:
+        im = im * np.clip((floor - L.Y[y0:y1, 0]) * L.k + .5, 0, 1)[:, None, None]
+    if only_light:
+        L.light[sl] += np.minimum(im[..., :3], 12) * alpha * gain
+        return
     a = np.clip(im[..., 3:4], 0, 1) * alpha
     L.light[sl] *= 1 - a
     L.c[sl] = L.c[sl] * (1 - a) + np.minimum(im[..., :3], 12) * alpha * gain

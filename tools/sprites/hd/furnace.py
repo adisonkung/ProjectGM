@@ -8,7 +8,8 @@ import numpy as np
 
 from forge import COAL, HD, LAVA, MAROON, RED
 from kit import TAU, clamp, flare, heat, out3, prog, sample, smooth, sparks, sstep
-from titan import job
+from blend import lay
+from titan import job, rubble
 
 DROP = 64                                                                    # the lane he stands in runs this far below his mouth
 
@@ -82,6 +83,7 @@ def blast(ts, px=1.25):
     Balls of fire leave his mouth in a fan, swell, tear into tongues and roll up into smoke"""
     r = random.Random(5)
     ir = [(r.uniform(-1, 1), r.uniform(.75, 1.5), r.random(), r.uniform(.6, 2.6), r.uniform(-1, 1)) for _ in range(110)]
+    lu = [(r.uniform(-.95, .95), r.uniform(.8, 1.3), r.random(), r.uniform(2.4, 6.5), r.uniform(-1, 1), r.randrange(3), r.random(), r.uniform(1.5, 4)) for _ in range(34)]
     END, N = .56, 210
     pf = [(END * (i + r.random()) / N, r.gauss(0, .55), r.uniform(.82, 1.18), r.uniform(.75, 1.25), r.uniform(-1, 1), r.uniform(0, 40), r.uniform(.8, 1.1)) for i in range(N)]
     way = lambda z: W_ * 1.12 * (1 - (1 - z) ** 1.5)                         # fast out of the mouth, slower where it spreads
@@ -125,9 +127,25 @@ def blast(ts, px=1.25):
                 continue
             it.append((x - 12 * s, mid(x) + a * wide(x) * 1.06 + 26 * g * z - 1.6 * g, x, mid(x) + a * wide(x) * 1.06 + 26 * g * z, wd * .28, (.5 + .5 * abs(a)) * clamp(z * 9)))
         sparks(L, it, LAVA, 2.0)
+        pc = []
+        for a, s, b, rr, g, kd, po, sp in lu:                                # and lumps of slag, turning over
+            z = (t * 1.35 * s + b) % 1
+            x = z * W_ * 1.02
+            if front - 14 > x > tail and t > .02:
+                pc.append((x, mid(x) + a * wide(x) * .92 + 30 * g * z + 26 * z * z, rr * (.6 + .6 * z), kd, (po + sp * z) % 1, clamp(z * 7), 0))
+        rubble(L, pc[::2], 'slag', 1.3)
+        rubble(B, pc[1::2], 'slag', 1.2)
         m = math.exp(-((t - .05) / .06) ** 2) + .6 * (t < END)
         L.add(heat(np.exp(-((X / 30) ** 2 + (Y / 11) ** 2)) * 1.4 * m, LAVA))
         yield B, L
+
+
+PR, POOLBOX = 62, (190, 150, 95, 108)
+
+
+def pool_state(t):
+    """how far it has spread, how far it has gone cold"""
+    return out3(clamp(t / .16)), smooth(prog(t, .95, 1.8))
 
 
 def slag(ts, px=1.5):
@@ -138,22 +156,13 @@ def slag(ts, px=1.5):
     bb = [(r.uniform(-36, 36), r.uniform(-10, 12), r.uniform(.1, 1.5), r.uniform(5, 9)) for _ in range(9)]
     for t in ts:
         B, L = HD(190, 150, 95, 108, px), HD(190, 150, 95, 108, px)
-        k = out3(clamp(t / .16))
-        cool = smooth(prog(t, .95, 1.8))
+        k, cool = pool_state(t)
         X, Y = B.X, B.Y
-        th = np.arctan2(Y / .40, X) / TAU
-        n = sample('cloud', th * 3, np.float32(.3), 5) - .5
-        rho = np.hypot(X, Y / .40) / (62 * k) + .30 * n
-        a = np.clip((1 - rho) * 9, 0, 1)
-        crust = sample('ridge', X / 120 + .2, Y / 62, 3)
-        plate = sstep(.52 + .12 * cool, .26, crust) * sstep(.35 - .5 * cool, .75, rho + .25)
-        hot = (1 - .60 * cool)
-        B.cover(np.exp(-(np.hypot(X, Y / .40) / 78) ** 4) * k, COAL * .8, .60)
-        B.cover(a, MAROON * .5, .96)
-        B.add(heat(a * (.55 + .85 * crust + .35 * np.exp(-(rho / .5) ** 2)) * hot * (1 - .92 * plate) * (1 + .10 * math.sin(t * 11)), LAVA))
-        g = sample('fine', X / 60, Y / 30, 6)
-        B.cover(a * plate, COAL * 1.6 + MAROON * (.10 * g)[..., None], .93)
-        B.add(heat(np.exp(-((rho - 1.0) * 22 / 3) ** 2) * k * .5 * hot, LAVA))
+        out = 1 - smooth(prog(t, 1.52, 1.79))
+        hot = 1 - .60 * cool
+        B.cover(np.exp(-(np.hypot(X, Y / .42) / 80) ** 4) * k, COAL * .8, .55 * out)
+        B.add(heat(np.exp(-(np.hypot(X, Y / .42) / 74) ** 4) * k * .30 * hot * out, LAVA))
+        lay(B, 'furnace-pool', t, out)
         for x, y, b, s in bb:                                                # bubbles
             q = (t - b) / .26
             if 0 < q < 1:
@@ -161,7 +170,7 @@ def slag(ts, px=1.5):
                 B.add(heat(np.exp(-((d - s * q) / 1.2) ** 2) * (1 - q) * 1.4 * hot, LAVA))
         for i, (x, y, h, p, m) in enumerate(fl):                             # low flames
             A = B if y < 3 else L
-            e = k * (1 - cool) ** .6
+            e = k * (1 - cool) ** .6 * clamp((t - .1) * 8)
             hh = h * (.7 + .3 * math.sin((t * m + p) * TAU)) * e + .1
             v = np.clip((y - A.Y) / hh, 0, 1.3)
             sway = 4 * v * np.sin(v * 4 - t * 9 + i)

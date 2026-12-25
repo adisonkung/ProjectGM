@@ -115,7 +115,7 @@ describe('battle preload list', () => {
     const grove = battleSpriteFiles(stageMonsterSprites(STAGES[9]));
     expect(camp).toEqual(jasmine.arrayContaining(['enemy-fa-goblin-king.png', 'fx-goblin-king-gate-front.png', 'fx-goblin-king-gate-back.png',
       'fx-goblin-king-throne-back.png', 'fx-goblin-king-quake-front.png', 'fx-fa-thorn-fury.png', 'fx-fa-briar-ward.png']));
-    expect(grove).toEqual(jasmine.arrayContaining(['enemy-fa-elder-treant.png', 'fx-fa-call-summon.png',
+    expect(grove).toEqual(jasmine.arrayContaining(['enemy-fa-elder-treant.png', 'fx-elder-treant-bud-front.png', 'fx-elder-treant-bud-back.png', 'fx-elder-treant-ring-back.png', 'fx-elder-treant-guard-front.png',
       'fx-elder-treant-slam-front.png', 'fx-elder-treant-splinter.png', 'fx-elder-treant-hold-back.png', 'fx-elder-treant-hold-front.png',
       'fx-fa-lantern-spore.png', 'fx-fa-spore-burst.png', 'fx-fa-spore-motes.png']));
     expect([...camp, ...grove].some(f => f.startsWith('fx-fo-'))).toBeFalse();
@@ -129,14 +129,14 @@ describe('battle preload list', () => {
       expect(layers[2].height - layers[3].top).toBe(10);
     }
     const files = (floor: number) => battleSpriteFiles(stageMonsterSprites(STAGES[floor - 1]));
-    expect(files(13)).toEqual(jasmine.arrayContaining(['fx-fa-snare.png', 'fx-fa-moon-charge.png', 'fx-fa-blister.png', 'fx-fa-gore.png']));
+    expect(files(13)).toEqual(jasmine.arrayContaining(['fx-sicklehorn-moonrise-back.png', 'fx-sicklehorn-snare-back.png', 'fx-sicklehorn-snare-front.png', 'fx-fa-blister.png', 'fx-sicklehorn-gore-front.png']));
     expect(files(17)).toEqual(jasmine.arrayContaining(['fx-hollow-maw-bellow-back.png', 'fx-hollow-maw-breath-front.png', 'fx-fa-fever.png',
       'fx-hollow-maw-rend-front.png', 'fx-hollow-maw-spore-back.png', 'fx-hollow-maw-spore-front.png']));
   });
   it('loads Forest Oblivion and its effects for the final floor', () => {
     const files = battleSpriteFiles(stageMonsterSprites(STAGES[19]));
     expect(files).toContain(MONSTERS['forest_oblivion'].animation.sheet!);
-    expect(files.some(f => f.startsWith('fx-fo-'))).toBeTrue();
+    expect(files).toEqual(jasmine.arrayContaining(['fx-oblivion-maw-back.png', 'fx-oblivion-maw-front.png', 'fx-oblivion-mere-back.png', 'fx-oblivion-mere-front.png']));
   });
   it('a hero sheet brings its skill VFX and impact strips; unknown sheets are skipped', () => {
     const files = battleSpriteFiles(['hero-kael.png', 'no-such-sheet.png', undefined]);

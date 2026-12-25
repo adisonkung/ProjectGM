@@ -32,7 +32,7 @@ def run(ts, update, quick=False, step=1):
     out = []
     ts = list(ts)
     if quick:
-        ts = [ts[i] for i in np.unique(np.linspace(0, len(ts) - 1, 6).astype(int))]
+        ts = [ts[i] for i in np.unique(np.linspace(0, len(ts) - 1, int(os.environ.get("HD_QUICK_N", "6"))).astype(int))]
     for t in ts:
         update(t)
         out.append(B.render())

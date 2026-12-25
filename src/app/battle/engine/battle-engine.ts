@@ -2053,7 +2053,7 @@ export class BattleEngine {
     }
     if (!placements.length) return;
     this.events.push({ type: 'monsterGround', src: u.id, skill, cells: placements.map(p => p.cell),
-      fx: arrival.fx, durationMs: arrival.delay * 1000, retainOnActivate: true });
+      fx: arrival.fx, durationMs: (arrival.play ?? arrival.delay) * 1000, retainOnActivate: true });
     const wave = this.flow.waveIndex;
     this.pending.push({ at: this.time + arrival.delay, fn: () => {
       for (const { cell } of placements) this.grid.release(cell);

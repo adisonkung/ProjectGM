@@ -49,8 +49,8 @@ describe('expanded sprite lab actors and placement',()=>{
  it('shows Call of the Forest arrivals at both cells before the units appear',fakeAsync(()=>{
   const f=open(),lab=f.componentInstance;lab.selectActor('monster:elder_treant');
   lab.play(`m${MONSTERS['elder_treant'].skills.indexOf('call_of_the_forest')}` as never);tick(400);
-  expect(lab.fx().some(x=>x.name==='fa-call-charge')).toBeTrue();tick(2800);
-  expect(lab.fx().filter(x=>x.name==='fa-call-summon').length).toBe(2);
+  expect(lab.fx().some(x=>x.name==='et11-ring-front')).toBeTrue();tick(2800);
+  expect(lab.fx().filter(x=>x.name==='et11-bud-front').length).toBe(2);
   expect(lab.units().some(u=>u.id>=200)).toBeFalse();tick(550);
   expect(lab.units().filter(u=>u.id>=200).map(u=>u.sprite).sort()).toEqual([MONSTERS['forest_wolf'].animation.sheet,MONSTERS['mushroom_creature'].animation.sheet].sort());
   expect(lab.placeable().every(u=>u.id<200)).toBeTrue();lab.reset();expect(lab.units().some(u=>u.id>=200)).toBeFalse();f.destroy();

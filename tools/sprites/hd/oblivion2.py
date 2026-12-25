@@ -8,17 +8,15 @@ import random
 import numpy as np
 
 import kit
-import standin as S
 import titan as T
+from blend import lay, put
 from kit import (TAU, Debris, Fluid, Sim, Spray, clamp, flare, heat, hexc, lightning, out3, prog, rays, sample, shock, smoke, smooth, sparks, sstep)
-from titan import job
+from titan import job, rubble
 
 FL = .46
 CYAN, ICE, VIOLET, PLUM, VOID, ROSE = hexc('35d6ff'), hexc('d8fbff'), hexc('8a3cff'), hexc('2c0a5a'), hexc('05020c'), hexc('ff5ad0')
 CORE = [(0, VIOLET * 0), (.10, PLUM * .8), (.32, VIOLET * .62), (.68, VIOLET * .75 + CYAN * .9), (1.15, CYAN * 2.4), (1.9, CYAN * 2.6 + ICE * 2.2), (3.2, ICE * 8)]
 ROT = [(0, VIOLET * 0), (.10, PLUM * .8), (.34, VIOLET * .7), (.75, VIOLET * 1.5 + ROSE * .35), (1.2, VIOLET * 1.4 + CYAN * 1.6), (1.9, CYAN * 2.4 + ICE * 2), (3.2, ICE * 8)]
-BARK, TIP = hexc('5c4668') * .85, hexc('c8b8d2') * .9
-KW = dict(kcol=(1.8, 1.8, 2.3), amb=(.36, .36, .58))
 
 
 class HD(kit.HD):
@@ -44,28 +42,48 @@ def rim(L, t=0.0):
     return np.hypot(L.X / RX, L.Y / RY) + .10 * n + .035 * (sample('fine', L.X / 150, L.Y / 150, 6) - .5)
 
 
-def fang(A, f, up, shut, t, e, gone=0.0):
-    """a root sharpened like a tooth: up out of the rim, and over to the middle as the mouth shuts"""
-    if up <= .04:
-        return
+TEETH = []                                                                   # a second row, small, deeper in
+for _i in range(24):
+    _a = TAU * (_i + .5) / 24 + _r.uniform(-.05, .05)
+    TEETH.append(dict(x=math.cos(_a) * RX * .86, y=math.sin(_a) * RY * .86, a=_a, h=_r.uniform(24, 40) * (1 - .3 * max(0, math.sin(_a))), w=_r.uniform(4.0, 5.6), i=30 + _i))
+UP, NF = math.sqrt(1 - FL * FL), 60
+MAWBOX = (480, 400, 240, 232)
+
+
+def fang_state(f, t, warn):
+    """how far it is out, how far shut, how much light is in it, how far it has gone back down"""
+    small = f['h'] < 50
+    if warn:
+        u = smooth(clamp((t - .55 - .025 * (f['i'] % 7)) / .75))
+        return (.20 if not small else .55 * u + .001) * (u if not small else 1) + (0 if small else .012 * math.sin(t * 40 + f['i']) * u), 0.0, .5 * smooth(clamp(t / 1.3)), 0.0
+    q = smooth(prog(t, .50 + .012 * (f['i'] % 7), 1.05))
+    hit = math.exp(-max(0, t - .16) * 7) * (t > .15)
+    if small:
+        return .55 + .45 * out3(clamp(t / .10)), .4 * smooth(clamp((t - .07) / .10)), (.7 + 1.3 * hit) * (1 - q), q
+    shut = min(1.06, smooth(clamp((t - .07) / .10)) * (1 + .06 * math.exp(-((t - .20) / .03) ** 2)))
+    return .20 + .80 * out3(clamp(t / .08)), shut * (1 - .35 * q), (.7 + 1.3 * hit) * (1 - q), q
+
+
+def fang3(f, up, shut, sink=0.0):
+    """a root sharpened like a tooth: up out of the rim, and over to the middle as the mouth shuts. World points and radii"""
     c, s = math.cos(f['a']), math.sin(f['a'])
     h = f['h'] * up
-    # open it leans outwards, shut its point lies over the middle
-    ox, oy = c * (16 + 6 * math.sin(f['i'])), s * 7
-    ix, iy = -c * RX * .80, -s * RY * .46
-    k = np.linspace(0, 1, 26)
-    lean = (ox * (1 - shut) + ix * shut)
-    leany = (oy * (1 - shut) + iy * shut)
-    zz = h * (1 - .30 * shut)
-    p = np.stack([f['x'] + c * 5 * np.sin(math.pi * k) + lean * k ** (1.5 + .5 * shut), f['y'] + 4 + leany * k ** 1.6 - zz * k ** (1 - .22 * shut)], 1)
-    w = f['w'] * (1 - k) ** .70 * (1.0 + .10 * np.sin(k * 15 + f['i'])) + .4
-    y0 = f['y']
-    S.bark(A, p, w, BARK, seed=50 + f['i'], foot=y0, reach=54, under=VIOLET * (.9 + 1.8 * e), stops=CORE, sap=.8 * e, run=t * .8, knots=.20, rough=1.25, twist=4, below=y0 + 5, gone=gone, **KW)
-    m = int(26 * .60)                                                        # the point is worn down to bone
-    S.bark(A, p[m:], w[m:] * 1.02, TIP, seed=90 + f['i'], foot=y0, reach=54, under=VIOLET * (.5 + 1.2 * e), rough=.35, twist=9, gone=gone, kcol=(1.5, 1.5, 1.8), amb=(.40, .40, .55))
-    for j, sg in ((9, -1), (14, 1)):                                         # hooks on its flanks
-        an = math.atan2(p[j + 1, 1] - p[j, 1], p[j + 1, 0] - p[j, 0])
-        S.thorn(A, p[j, 0] + math.cos(an + sg * 1.57) * w[j] * .7, p[j, 1] + math.sin(an + sg * 1.57) * w[j] * .7, 11 * up, an + sg * 1.0, w[j] * .36, BARK * .8, TIP, 1 - gone, y0 + 4)
+    big = f['h'] > 50
+    ox, oy = c * (16 + 6 * math.sin(f['i'])) * (1 if big else -.6), s * 7 * (1 if big else -1)          # open it leans outwards, shut its point lies over the middle
+    ix, iy = -c * RX * (.80 if big else .34), -s * RY * (.46 if big else .22)
+    k = np.linspace(0, 1, NF)
+    gx = c * 5 * np.sin(math.pi * k) + (ox * (1 - shut) + ix * shut) * up * k ** (1.5 + .5 * shut)
+    gy = (oy * (1 - shut) + iy * shut) * up * k ** 1.6
+    z = h * (1 - .30 * shut) * k ** (1 - .22 * shut) - 7 - f['h'] * 1.05 * sink
+    w = f['w'] * (1.10 - .10 * k) * np.clip(1 - k, 0, 1) ** .70 * (1 + .07 * np.sin(k * 15 + f['i'])) * (.55 + .45 * min(1, up)) + .15
+    return np.stack([f['x'] + gx, -(f['y'] + gy) / FL, z / UP], 1), w
+
+
+def lip_state(t, warn):
+    """how far the crust has broken inwards, how far the ground has shut again, the light in its cracks"""
+    if warn:
+        return smooth(clamp((t - .30) / 1.0)), 0.0, 1.4 * smooth(clamp(t / 1.3))
+    return 1.0, smooth(prog(t, .72, 1.12)), 1.2 + 3 * math.exp(-max(0, t - .16) * 6) * (t > .15)
 
 
 def pit(B, k, t, e, close=0.0):
@@ -104,10 +122,11 @@ def warn(ts, px=1.25):
         head = np.exp(-(((d - run) * 300) / 14) ** 2) * np.exp(-((r - 1) * RX / 6) ** 2) * (run < 1.02)
         B.add(heat(head * 1.7, CORE))
         B.add(heat(np.exp(-(r / .7) ** 2) * (.05 + .12 * k) * sample('cloud', B.X / 160 + t * .2, B.Y / 160, 8), ROT))
-        for f in sorted(FANGS, key=lambda f: f['y']):
-            u = smooth(clamp((t - .55 - .025 * (f['i'] % 7)) / .75))
-            fang(B if f['y'] < 6 else L, f, .20 * u + .015 * math.sin(t * 40 + f['i']) * u, 0, t, .5 * k)
-        kit.rocks(L, [(x * (1 - .1 * k), y - hh * clamp((t - b) / .8) ** 1.4, s, kd, (po + t * .5) % 1, clamp((t - b) * 5), .3) for x, y, b, s, kd, po, hh in ch if t > b], .4, CYAN, (0, 0, 20), albedo=(.10, .09, .12))
+        if t > .25:                                                          # the crust breaks along the crack and hangs into the dark
+            al = smooth(clamp((t - .25) / .25))
+            lay(B, 'oblivion-mouth-far', 100 + t, al, .60, mask=sstep(run + .02, run - .06, d))
+            lay(L, 'oblivion-mouth-near', 100 + t, al, .60, mask=sstep(run + .02, run - .06, d))
+        rubble(L, [(x * (1 - .1 * k), y - hh * clamp((t - b) / .8) ** 1.4, s, kd, (po + t * .5) % 1, clamp((t - b) * 5), .3) for x, y, b, s, kd, po, hh in ch if t > b], 'rot')
         yield B, L
 
 
@@ -118,15 +137,14 @@ def bite(ts, px=1.25):
     ds = T.Dust(26, 6, 96, 90, (12, 26), (.5, .95), .9, 22)
     for t in ts:
         B, L = HD(480, 400, 240, 232, px), HD(480, 400, 240, 232, px)
-        up = .20 + .80 * out3(clamp(t / .08))
-        shut = smooth(clamp((t - .07) / .10)) * (1 + .06 * math.exp(-((t - .20) / .03) ** 2))
         hit = math.exp(-max(0, t - .16) * 7) * (t > .15)
         gone = smooth(prog(t, .62, 1.12))
         e = .7 + 1.3 * hit
         pit(B, 1.0, t, e * (1 - gone), smooth(prog(t, .70, 1.12)))
-        for f in sorted(FANGS, key=lambda f: f['y']):
-            q = smooth(prog(t, .50 + .012 * (f['i'] % 7), 1.05))
-            fang(B if f['y'] < 6 else L, f, up * (1 - .45 * q), min(1.06, shut) * (1 - .35 * q), t, e * (1 - q), smooth(prog(q, .25, 1)))
+        out = 1 - smooth(prog(t, .95, 1.18))
+        lit = .60 + .40 * clamp(t / .06) * (1 - smooth(prog(t, .74, .98)))       # the stones are darker than the teeth
+        lay(B, 'oblivion-mouth-far', t, out, lit)
+        lay(L, 'oblivion-mouth-near', t, out, lit)
         if t > .12:
             m = (0, -46)
             L.add(heat(np.exp(-(((L.X - m[0]) / 62) ** 2 + ((L.Y - m[1]) / 54) ** 2)) * .55 * hit, CORE))
@@ -141,7 +159,7 @@ def bite(ts, px=1.25):
                 a, b = rg.sample(FANGS, 2)
                 lightning(L, (a['x'] * .5, a['y'] * .5 - 60), (b['x'] * .5, b['y'] * .5 - 50), rg, 14, .9 * hit, CORE, 1.1, 1)
         T.puffs(B, [(x, y * 1.0, r, a * .55, k, tu) for x, y, r, a, k, tu in ds.at(t - .14, 0, 0)], hexc('4a4058') * .55)
-        kit.rocks(L, [q for y, d in db for q in d.at(t, 0, y, y + 12, (.65, 1.0), glow=.4 * hit)], .5, CYAN, (0, -30, 30), albedo=(.11, .09, .12))
+        rubble(L, [q for y, d in db for q in d.at(t, 0, y, y + 12, (.65, 1.0))], 'rot')
         sparks(L, sp.at(t, 0, -40, 110), CORE, 1.8)
         yield B, L
 
@@ -152,28 +170,27 @@ TREES = [(-112, -40, 118, 5.2, -.10, 1), (-62, -66, 150, 6.4, .06, 2), (4, -78, 
 TL = 3.0
 
 
-def birch(A, tr, up, t, gone=0.0):
-    """a drowned birch: pale, broken off, two or three dead boughs"""
-    x, y, h, w, lean, sd = tr
-    if up <= .03:
+BIRCHBOX = (190, 210, 95, 194)
+
+
+def birch(A, i, up, alpha=1.0, t=0.0):
+    """a drowned birch and what the black water gives back of it"""
+    x, y, h = TREES[i][:3]
+    if up <= .03 or alpha <= .02:
         return
-    rg = random.Random(sd)
-    k = np.linspace(0, 1, 30)
-    hh = h * up
-    p = np.stack([x + math.sin(lean) * hh * k + 4 * np.sin(k * 4 + sd), y + 3 - math.cos(lean) * hh * k], 1)
-    ww = w * (1 - .62 * k) * np.clip((1.02 - k) * 9, 0, 1) ** .5
-    kw = dict(kcol=(1.5, 1.55, 2.0), amb=(.42, .44, .62), under=CYAN * .5, foot=y, reach=30, gone=gone, rough=.5, twist=1.2)
-    for j in range(7):
-        at = rg.uniform(.34, .95)
-        m = int(at * 29)
-        sg = 1 if (j + sd) % 2 else -1
-        ln = h * rg.uniform(.14, .36) * up
-        a = -math.pi / 2 + lean + sg * rg.uniform(.6, 1.05)
-        q = np.linspace(0, 1, 16)
-        an = a - sg * .55 * q + .25 * np.sin(q * 9 + j)
-        pp = p[m] + np.cumsum(np.stack([np.cos(an), np.sin(an)], 1), 0) * ln / 16
-        S.bark(A, pp, ww[m] * .52 * (1 - q) ** .7 + .25, hexc('8d8799') * .50, seed=sd * 5 + j, below=y + 3, **kw)
-    S.bark(A, p, ww, hexc('a39cae') * .50, seed=sd, below=y + 3 + 0 * k[0], **kw)
+    m = np.clip((y + 2 - A.Y) * A.k * .5 + .5, 0, 1)
+    T = HD(A.w, A.h, A.ox, A.oy, A.px)
+    put(T, 'oblivion-birches', i, x + 1.6 * math.sin(t * 2 + i), y - (1 - up) * h, 1, 0, .34 * alpha, .8, mirror=True)
+    q = T.a * (1 - m) * A.void_on
+    A.c = A.c * (1 - q[..., None]) + T.c * ((1 - m) * A.void_on)[..., None]
+    T = HD(A.w, A.h, A.ox, A.oy, A.px)
+    put(T, 'oblivion-birches', i, x, y + (1 - up) * h, 1, 0, alpha)
+    q = T.a * m
+    A.light *= 1 - q[..., None]
+    A.c = A.c * (1 - q[..., None]) + T.c * m[..., None]
+    A.a = A.a * (1 - q) + q
+    w = np.exp(-(((A.X - x) / (TREES[i][3] * 2.2)) ** 2 + ((A.Y - y - 1) / 2.2) ** 2))          # a line of light where it stands in the water
+    A.add(heat(w * .5 * up * alpha, CORE))
 
 
 def mere(mode):
@@ -210,9 +227,10 @@ def mere(mode):
             if on and t < .5:
                 z = clamp(t / .5)
                 shock(B, 0, 0, MX * out3(z), 26 * (1 - z) + 3, 1.7 * (1 - z), t, CORE, MY / MX, 4)
-            for tr in TREES:
+            B.void_on, L.void_on = a, np.zeros_like(a)
+            for i, tr in enumerate(TREES):
                 u = out3(clamp((t - .22 - .05 * tr[5]) / .40)) if on else 1.0
-                birch(B if tr[1] < 10 else L, tr, u * (1 - .35 * (1 - k) * off), t, 1 - al if off else 0)
+                birch(B if tr[1] < 10 else L, i, u * (1 - .55 * (1 - k) * off), al, ph * TAU / 2)
             # mist: rolls over the far bank and lies thin in front
             for A, y0, hgt, dens, sd in ((B, -40, 46, .62, 11), (L, 66, 26, .62, 14)):
                 v = (A.Y - y0) / hgt

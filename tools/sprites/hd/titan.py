@@ -1,10 +1,11 @@
-"""What the skills of the tower bosses share: leaves in the wind, dust that rolls out, and the pace of a strip. Their solids are Blender models (b_roots, b_crown, b_spore, b_void)."""
+"""What the skills of the tower bosses share: leaves in the wind, dust that rolls out, and the pace of a strip. Their solids are Blender models (b_roots, b_crown, b_spore, b_void, b_grove, b_sickle, b_maw, b_drill, b_slag)."""
 import math
 import random
 
 import cv2
 import numpy as np
 
+from blend import put
 from extra import cover, window
 from kit import TAU, clamp, from_height, heat, relit, sample, sstep
 
@@ -62,13 +63,18 @@ class Leaves:
             leaf(L, px, py, sz, ro + sp * s, math.sin(tu + ts * s), self.cols[c], clamp(q * 10) * clamp((1 - q) * 3), glow, stops)
 
 
-# ------------------------------------------------------------------ slabs of ground
+# ------------------------------------------------------------------ what flies and falls
+KINDS = ('soil', 'stone', 'rot', 'slag')
 
 
-# ------------------------------------------------------------------ mushrooms
+def rubble(L, items, kind, gain=1.0):
+    """broken pieces turning in the air, in the form Debris.at gives them: [(x, y, radius, kind, pose 0..1, alpha, glow)]"""
+    k = KINDS.index(kind) * 36
+    for x, y, r, i, pose, al, _ in items:
+        put(L, 'boss-rubble', k + (int(i) % 3) * 12 + int(pose * 12) % 12, x, y, r / 8, i * 1.7, al, gain)
 
 
-# ------------------------------------------------------------------ cloth and dust
+# ------------------------------------------------------------------ dust
 
 
 _P = {}

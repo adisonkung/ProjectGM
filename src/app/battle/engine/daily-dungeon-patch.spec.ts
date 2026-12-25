@@ -73,7 +73,7 @@ describe('Daily dungeon Patch 1',()=>{
   });
   it('preloads every staged VFX, ground wave and separate projectile before dungeon entry',()=>{
     const files=battleSpriteFiles(FARM_DUNGEONS.filter(d=>d.type==='TRAINING'||d.type==='EQUIPMENT').flatMap(d=>stageMonsterSprites(d.stage)));
-    for(const name of ['trial-pulse-charge','trial-pulse-wave','furnace-charge','furnace-main','furnace-residual','forge-core-call','forge-core-call-rock','forge-core-blast','forge-core-blast-fire','relic-bolt']){
+    for(const name of ['ts11-gate-back','ts11-gate-front','ts11-burst-back','ts11-slam-back','ts11-slam-front','ts11-breaker-back','ts11-breaker-front','af11-draw-front','af11-blast-back','af11-blast-front','af11-slag-back','af11-slag-front','forge-core-call','forge-core-call-rock','forge-core-blast','forge-core-blast-fire','relic-bolt']){
       expect(files).withContext(name).toContain(FX[name].file);
     }
   });
@@ -122,9 +122,9 @@ describe('Daily dungeon Patch 1',()=>{
     const after=f.heroes.map(h=>h.hp);expect(after[0]).toBeLessThan(f.heroes[0].maxHp);
     const heroCells=f.heroes.map(h=>({...h.pos})); f.heroes.forEach((h,i)=>f.place(h,0,i));
     f.run(3);expect(f.heroes.map(h=>h.hp)).toEqual(after);expect(f.e.fields.active.length).toBe(0);
-    const main=f.log.find(e=>e.type==='monsterGround'&&e.fx==='furnace-main')!;
+    const main=f.log.find(e=>e.type==='monsterGround'&&e.fx==='af11-blast-front')!;
     const hit=f.log.find(e=>e.type==='skillActivated')!;expect(hit.t-main.t).toBeCloseTo(.3,4);
-    const residual=f.log.find(e=>e.type==='monsterGround'&&e.fx==='furnace-residual');
+    const residual=f.log.find(e=>e.type==='monsterGround'&&e.fx==='af11-slag-front');
     if(residual?.type!=='monsterGround')throw new Error('Missing Furnace Breath residual');
     expect(residual.cells.length).toBe(1);expect(heroCells).toContain(residual.cells[0]);
     expect(residual.loop).toBeTrue();expect(residual.durationMs).toBe(1800);
@@ -164,7 +164,7 @@ describe('Daily dungeon Patch 1',()=>{
       else (f.e as any).tryInterrupt(f.heroes[0],f.caster);
       f.run(3);
       expect(f.log.some(e=>e.type==='skillActivated')).toBeFalse();expect(f.heroes.every(h=>h.hp===h.maxHp)).toBeTrue();
-      expect(f.log.some(e=>e.type==='monsterGround'&&e.fx==='furnace-residual')).toBeFalse();
+      expect(f.log.some(e=>e.type==='monsterGround'&&e.fx==='af11-slag-front')).toBeFalse();
     }
   });
 });

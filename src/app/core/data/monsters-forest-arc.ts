@@ -41,12 +41,12 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   /** readable 2 s pack-command cast; completed = wolves ATK +25 % / attack speed +20 % (spec proposed) */
   alpha_howl: {
     id: 'alpha_howl', name: 'เสียงหอนจ่าฝูง', label: 'ALPHA HOWL', type: 'BUFF',
-    clip: 'howl', fx: { id: 'fa-howl', activationFrame: 1, frameMs: 70 },
+    clip: 'howl',
     castTime: 2, cooldown: 12, interruptedCooldown: 12, interruptible: true, interruptPriority: 'HIGH',
     firstCastDelay: 2.25,
     target: { type: 'ALLIES_WITH_TAG', tag: 'wolf', includeSelf: true },
     effects: [{ type: 'APPLY_BUFF', buffId: 'alpha_pack_command' }],
-    mockFx: { color: '#ffd76a', area: 'ALL_ALLIES' },
+    mockFx: { color: '#ffd76a', area: 'ALL_ALLIES', flash: false },
     // a normal Forest Wolf must still be alive — kill the pack and the Howl stops
     conditions: [
       { type: 'ALLY_DEFINITION_ALIVE', monsterId: 'forest_wolf', min: 1 },
@@ -57,11 +57,11 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   /** telegraphed strong claw (interrupt eligibility TBD → not interruptible, the Howl stays the lesson) */
   charge_claw: {
     id: 'charge_claw', name: 'ตะปบพุ่ง', label: 'CHARGE-CLAW', type: 'ATTACK',
-    clip: 'claw', hitFx: 'fa-claw',
+    clip: 'claw', hitFx: 'aw11-claw',
     castTime: 0.8, cooldown: 9, interruptible: false, range: 2, firstCastDelay: 5,
     target: { type: 'CURRENT_TARGET' },
     effects: [{ type: 'DAMAGE', mul: 1.8, area: 'SINGLE', center: 'TARGET' }],
-    mockFx: { color: '#ffb36a', area: 'SINGLE' },
+    mockFx: { color: '#ffb36a', area: 'SINGLE', flash: false },
     conditions: [{ type: 'ENEMY_WITHIN', range: 2 }], recovery: 0.3, interruptRecovery: 0.4,
   },
 
@@ -193,11 +193,11 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   /** summon pool (spec candidates): Forest Wolf + Mushroom Creature, at most 2 alive */
   call_of_the_forest: {
     id: 'call_of_the_forest', name: 'เสียงเรียกแห่งพงไพร', label: 'CALL OF THE FOREST', type: 'SUMMON',
-    clip: 'call', fx: { id: 'fa-call-charge', activationFrame: 33, frameMs: 94 },
+    clip: 'call',
     castTime: 3, cooldown: 12, interruptible: true, interruptPriority: 'CRITICAL', firstCastDelay: 5,
     target: { type: 'SELF' },
-    effects: [{ type: 'SUMMON', monsters: [{ id: 'forest_wolf', count: 1 }, { id: 'mushroom_creature', count: 1 }], maxActive: 2, arrival: { fx: 'fa-call-summon', delay: 0.64, settle: 0.55 } }],
-    mockFx: { color: '#5ec8e0', area: 'RADIUS_2' },
+    effects: [{ type: 'SUMMON', monsters: [{ id: 'forest_wolf', count: 1 }, { id: 'mushroom_creature', count: 1 }], maxActive: 2, arrival: { fx: 'et11-bud-front', delay: 0.64, play: 1.5, settle: 0.55 } }],
+    mockFx: { color: '#5ec8e0', area: 'RADIUS_2', flash: false },
     conditions: [{ type: 'SUMMON_SLOTS_FREE' }], recovery: 0.4, interruptRecovery: 0.6,
   },
   bark_guard: {
@@ -206,7 +206,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     castTime: 1, cooldown: 15, interruptible: false,
     target: { type: 'SELF' },
     effects: [{ type: 'APPLY_STATUS', status: 'bark_guard', to: 'SELF' }],
-    mockFx: { color: '#c89a5a', area: 'SINGLE' },
+    mockFx: { color: '#c89a5a', area: 'SINGLE', flash: false },
     conditions: [{ type: 'SELF_BELOW', pct: 0.85 }, { type: 'SELF_LACKS_STATUS', status: 'bark_guard' }], recovery: 0.3, interruptRecovery: 0,
   },
 
@@ -223,7 +223,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   },
   mycelium_snare: {
     id: 'mycelium_snare', name: 'บ่วงรากจันทรา', label: 'MOON SNARE', type: 'ATTACK',
-    clip: 'snare', hitFx: 'cf-snare', castTime: 1.8, cooldown: 10, firstCastDelay: 2,
+    clip: 'snare', castTime: 1.8, cooldown: 10, firstCastDelay: 2,
     interruptible: true, interruptPriority: 'HIGH',
     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true, maxTargets: 2 },
     effects: [
@@ -263,14 +263,14 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   /** heavy frontal ground punish: 2 × 3 cells in front, knocks the heroes hit back one cell */
   oblivion_root_crush: {
     id: 'oblivion_root_crush', name: 'รากสูญสิ้นบดขยี้', label: 'OBLIVION ROOT CRUSH', type: 'ATTACK',
-    clip: 'crush', hitFx: 'fo-crush-hit',
+    clip: 'crush',
     castTime: 1.4, cooldown: 8, interruptible: false, range: 3, firstCastDelay: 3,
     target: { type: 'CURRENT_TARGET' },
     effects: [
       { type: 'DAMAGE', mul: 1.9, area: 'FRONT_RECT_2X3', center: 'SELF' },
       { type: 'KNOCKBACK', cells: 1 },
     ],
-    mockFx: { color: '#8b1a1a', area: 'FRONT_RECT_2X3' },
+    mockFx: { color: '#8b1a1a', area: 'FRONT_RECT_2X3', flash: false },
     conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: 0.5, interruptRecovery: 0.6,
   },
   /** warned cells (locked 0.5 s into the cast) → roots erupt: damage + Slow + a short Root on whoever stands there */
@@ -310,7 +310,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     castTime: 1.5, cooldown: 16, interruptible: false, firstCastDelay: 9,
     target: { type: 'HERO_CLUSTER', area: 'RECT_3X2', min: 2 },
     effects: [{ type: 'FIELD', field: OBLIVION_MIST(7) }],
-    mockFx: { color: '#4b3a6b', area: 'RECT_3X2' },
+    mockFx: { color: '#4b3a6b', area: 'RECT_3X2', flash: false },
     conditions: [], recovery: 0.3, interruptRecovery: 0,
   },
   /** Phase 2: longer-lasting mist, any cluster of one */
@@ -320,7 +320,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     castTime: 1.5, cooldown: 16, interruptible: false,
     target: { type: 'HERO_CLUSTER', area: 'RECT_3X2', min: 1 },
     effects: [{ type: 'FIELD', field: OBLIVION_MIST(10) }],
-    mockFx: { color: '#4b3a6b', area: 'RECT_3X2' },
+    mockFx: { color: '#4b3a6b', area: 'RECT_3X2', flash: false },
     conditions: [], recovery: 0.3, interruptRecovery: 0,
   },
   /**

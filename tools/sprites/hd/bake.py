@@ -62,6 +62,7 @@ SIZE = {**dict.fromkeys(('sylas-ult-lance', 'lysa-s1-staff', 'fei-ult-plume', 'm
         'fei-s2-draw': .45, 'fei-s2-shot': .4, 'fei-s2-pierce': .65}
 # slow ground light needs fewer frames: seconds per frame, over the same length
 STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24,
+        'alpha-howl-gather': 1 / 15, 'alpha-howl-call': 1 / 20, 'sicklehorn-moonrise': 1 / 15,
         # big solids that mostly stand still
         **dict.fromkeys(('han-ult-peaks', 'han-ult-gather', 'fei-ult-phoenix', 'yuezheng-s1-call', 'aren-ult-oath', 'aren-ult-judgement', 'tangxun-ult-snare',
                          'mirelle-ult-gather', 'mirelle-ult-rise', 'mirelle-ult-shatter',
