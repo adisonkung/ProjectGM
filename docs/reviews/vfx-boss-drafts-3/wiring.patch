@@ -1,0 +1,460 @@
+diff --git a/src/app/battle/engine/battle-engine.ts b/src/app/battle/engine/battle-engine.ts
+index ba611792..14fb8440 100644
+--- a/src/app/battle/engine/battle-engine.ts
++++ b/src/app/battle/engine/battle-engine.ts
+@@ -113,7 +113,7 @@ export type BattleEvent =
+   /** Event-owned fixed ground warnings/releases; no sprite-frame gameplay checks. */
+   | { type: 'monsterGround'; src: number; skill: string; cells: Cell[]; fx: string; durationMs?: number; warning?: boolean; followTarget?: number; retainOnActivate?: boolean; replace?: boolean; flip?: boolean; loop?: boolean }
+   | { type: 'barrageImpact'; src: number; cell: Cell; targets: number[] }
+-  | { type: 'monsterBeam'; src: number; skill: string; lane: number; fx: string; emitterFx: string; durationMs: number }
++  | { type: 'monsterBeam'; src: number; skill: string; lane: number; fx: string; emitterFx: string; groundFx?: string; durationMs: number }
+   /** SKILL_ACTIVATED: the cast reached its activation point (effects applied now). */
+   | { type: 'skillActivated'; src: number; skill: string; name: string; targets: number[] }
+   /** ร่ายสำเร็จ สกิลออกผล (CAST_COMPLETED) */
+@@ -1822,7 +1822,7 @@ export class BattleEngine {
+                 const res=DamageResolver.resolve({attacker:u,target:t,multiplier:eff.mul,damageType:eff.damageType??'MAGIC',sourceId:def.id});
+                 this.applyDamage(t,res.amount,false,false,u);
+               }
+-              this.events.push({type:'monsterBeam',src:u.id,skill:def.id,lane,fx:sequence.beamFx,emitterFx:sequence.emitterFx,durationMs:sequence.durationMs});
++              this.events.push({type:'monsterBeam',src:u.id,skill:def.id,lane,fx:sequence.beamFx,emitterFx:sequence.emitterFx,groundFx:sequence.groundFx,durationMs:sequence.durationMs});
+             }));
+             hits=[];break;
+           }
+diff --git a/src/app/core/data/aegis-sentinel.ts b/src/app/core/data/aegis-sentinel.ts
+index ea314c23..c3e0abd8 100644
+--- a/src/app/core/data/aegis-sentinel.ts
++++ b/src/app/core/data/aegis-sentinel.ts
+@@ -16,7 +16,7 @@ export const AEGIS_SKILLS: Record<string, MonsterSkillDefinition> = {
+     clip: 'lance', target: { type: 'CURRENT_TARGET' },
+     effects: [{ type: 'DAMAGE', mul: 1.5, area: 'FRONT_BEAM_3', center: 'SELF', damageType: 'MAGIC' }],
+     conditions: [{ type: 'ENEMY_WITHIN', range: 16 }], recovery: 3.25, interruptRecovery: .4,
+-    mockFx: { color: '#5ddfff', area: 'FRONT_BEAM_3' }, hitFx: 'ae-s2-impact',
++    mockFx: { color: '#5ddfff', area: 'FRONT_BEAM_3', flash: false }, hitFx: 'ae12-struck',
+   },
+   aegis_judgement: {
+     id: 'aegis_judgement', name: 'คำพิพากษาแห่งประตู', label: 'S2 · GATE JUDGEMENT', type: 'ATTACK',
+@@ -24,7 +24,7 @@ export const AEGIS_SKILLS: Record<string, MonsterSkillDefinition> = {
+     clip: 'judgement', target: { type: 'SELF' },
+     effects: [{ type: 'DAMAGE', mul: 1.2, area: 'FRONT_RECT_3X2', center: 'BODY_FRONT' }],
+     conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: .78, interruptRecovery: 0,
+-    mockFx: { color: '#efc66d', area: 'FRONT_RECT_3X2' }, hitFx: 'ae-s3-impact',
++    mockFx: { color: '#efc66d', area: 'FRONT_RECT_3X2', flash: false }, hitFx: 'ae12-struck',
+   },
+ };
+ 
+diff --git a/src/app/core/data/jadecrest-guardian.ts b/src/app/core/data/jadecrest-guardian.ts
+index 4a4fe923..680d8a0b 100644
+--- a/src/app/core/data/jadecrest-guardian.ts
++++ b/src/app/core/data/jadecrest-guardian.ts
+@@ -8,15 +8,15 @@ export const JADECREST_SKILLS: Record<string, MonsterSkillDefinition> = {
+     clip: 'stomp', target: { type: 'CURRENT_TARGET' },
+     effects: [{ type: 'DAMAGE', mul: 1.2, area: 'FRONT_RECT_2X3', center: 'BODY_FRONT' }],
+     conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: .8, interruptRecovery: .3,
+-    mockFx: { color: '#8df5bb', area: 'FRONT_RECT_2X3' }, hitFx: 'jc-contact',
++    mockFx: { color: '#8df5bb', area: 'FRONT_RECT_2X3', flash: false }, hitFx: 'jc12-struck',
+   },
+   jadecrest_pounce: {
+     id: 'jadecrest_pounce', name: 'กระโดดตะปบหยก', label: 'JADE POUNCE', type: 'ATTACK',
+     castTime: 1.8, leapTravel: .6, cooldown: 16, firstCastDelay: 10, interruptible: false, range: 10,
+-    clip: 'pounce', target: { type: 'HIGHEST_ATK_HERO', preferBackRow:true }, targetWarningFx:'jc-pounce-warning',
++    clip: 'pounce', target: { type: 'HIGHEST_ATK_HERO', preferBackRow:true }, targetWarningFx:'jc12-target-front',
+     effects: [{ type: 'LEAP_BEHIND' }, { type: 'DAMAGE', mul: 1.3, area: 'RADIUS_2', center: 'BODY' }],
+     conditions: [{ type: 'ENEMY_WITHIN', range: 10 }], recovery: .8, interruptRecovery: .3,
+-    hitFx: 'jc-contact', // Native target/landing warnings replace the old target-centred mock rectangle.
++    hitFx: 'jc12-struck', // Native target/landing warnings replace the old target-centred mock rectangle.
+   },
+   jadecrest_roar: {
+     id: 'jadecrest_roar', name: 'คำรามพิทักษ์หยก', label: 'JADE GUARDIAN ROAR', type: 'ATTACK',
+@@ -27,7 +27,7 @@ export const JADECREST_SKILLS: Record<string, MonsterSkillDefinition> = {
+     effects: [{ type: 'DAMAGE', mul: 1, area: 'FRONT_RECT_2X3', center: 'BODY_FRONT' },
+       { type: 'APPLY_STATUS', status: 'stun', to: 'HIT', duration: .8 }],
+     conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: 1.7, interruptRecovery: 0,
+-    mockFx: { color: '#92efc1', area: 'FRONT_RECT_2X3' }, hitFx: 'jc-contact',
++    mockFx: { color: '#92efc1', area: 'FRONT_RECT_2X3', flash: false }, hitFx: 'jc12-struck',
+   },
+ };
+ export const JADECREST_GUARDIAN: MonsterDefinition = {
+diff --git a/src/app/core/data/jadecrest-presentation.ts b/src/app/core/data/jadecrest-presentation.ts
+index b0504ace..d49c4582 100644
+--- a/src/app/core/data/jadecrest-presentation.ts
++++ b/src/app/core/data/jadecrest-presentation.ts
+@@ -4,10 +4,7 @@ import type { FxDef, SheetDef } from './sprites';
+ 
+ const visualScale = approvedMonsterScale('enemy-jadecrest-guardian.png');
+ const anchorRatio = visualScale / 1.25;
+-const ground = ['jc-charge-under', 'jc-charge-front'];
+-const tracks = (durationMs: number) => Object.fromEntries(ground.map(n => [n, {
+-  durationMs, alpha: [[0,0],[120,1],[durationMs-90,1],[durationMs,0]] as [number,number][],
+-}]));
++const crouch = { durationMs: 1200, alpha: [[0,0],[120,1],[1110,1],[1200,0]] as [number,number][] };
+ // Front and rear paws separate as the tiger rears, then converge on the strike.
+ // These offsets follow the actor in cell percentages, including when mirrored.
+ const pawCharge = (rear: boolean) => ({
+@@ -19,17 +16,17 @@ const pawCharge = (rear: boolean) => ({
+ });
+ const pawLight: FxDef = { file:'fx-jadecrest-s1-gather.png',frames:36,w:108,h:108,frameMs:1300/36,
+   at:'self',fitCells:1.26,attach:true };
+-const flightFrames = 24;
++const flightFrames = 14;
+ export const JADECREST_PRESENTATION: Partial<SheetDef> = {
+-  displayScale: visualScale, pixelated: true, hitFlashStrength: .3, preloadFx: ['jc-contact','jc-pounce-warning'],
++  displayScale: visualScale, pixelated: true, hitFlashStrength: .3, preloadFx: ['jc-contact','jc12-struck','jc12-target-front'],
+   anchors: { mouth: bossPoint([165,-196.8125], anchorRatio), roarCharge: bossPoint([131.25,-150.5625], anchorRatio), jadeCore: bossPoint([-12.5,-150.5625], anchorRatio) },
+   statusFx: { broken: { loop: 'jc-core' } }, deathFx: 'jc-death', attackFx: ['jc-claw'],
+   monsterFx: {
+-    stomp: { cast: [...ground,'jc-s1-near','jc-s1-far'], activate: ['jc-s1-paw','jc-s1-front'], tracks: {
+-      ...tracks(1300), 'jc-s1-near': pawCharge(false), 'jc-s1-far': pawCharge(true),
++    stomp: { cast: ['jc12-mark-back', 'jc12-mark-front','jc12-paw-near','jc12-paw-far'], activate: ['jc12-slam-back', 'jc12-slam-front'], tracks: {
++      'jc12-paw-near': pawCharge(false), 'jc12-paw-far': pawCharge(true),
+     } },
+-    pounce: { cast: [...ground,'jc-s2-trail'], activate: ['jc-s2-land','jc-s2-rim','jc-s2-ripple'], tracks: {
+-      ...tracks(1200), 'jc-s2-trail': { durationMs: 1800, alpha: [[0,0],[1200,0],[1260,1],[1720,1],[1800,0]],
++    pounce: { cast: ['jc12-crouch-back', 'jc12-crouch-front','jc12-trail'], activate: ['jc12-land-back', 'jc12-land-front'], tracks: {
++      'jc12-crouch-back': crouch, 'jc12-crouch-front': crouch, 'jc12-trail': { durationMs: 1800, alpha: [[0,0],[1200,0],[1260,1],[1720,1],[1800,0]],
+         frames: Array.from({length:flightFrames},(_,i)=>[1200+i*600/flightFrames,i] as [number,number]),
+         motion: Array.from({length:flightFrames+1},(_,i)=>{
+           const u=i/flightFrames;
+@@ -37,13 +34,7 @@ export const JADECREST_PRESENTATION: Partial<SheetDef> = {
+         }),
+       },
+     } },
+-    roar: { cast: [...ground,'jc-s3-charge'], activate: ['jc-s3-wave'], tracks: {
+-      ...tracks(1600), 'jc-s3-charge': {
+-        durationMs:1600,alpha:[[0,0],[180,1],[1600,1]],
+-        motion:[[0,26,-10],[600,40,37],[1100,61,53],[1350,69,41],[1510,85,-21],[1600,54,-60]],
+-        scale:[[0,.52],[1180,.98],[1450,1.09],[1600,.63]],
+-      },
+-    } },
++    roar: { cast: ['jc12-breath-back', 'jc12-breath-front'], activate: ['jc12-roar-back', 'jc12-roar-front'] },
+   },
+ };
+ export const JADECREST_FX: Record<string,FxDef> = {
+@@ -58,7 +49,7 @@ export const JADECREST_FX: Record<string,FxDef> = {
+     at:'self',groundFromBodyFront:true,dx:16,dy:25,fitCells:2.15,attach:false },
+   'jc-s1-front': { file:'fx-jadecrest-s1-front.png',frames:24,w:384,h:304,frameMs:800/24,
+     at:'self',groundArea:'FRONT_RECT_2X3',groundFromBodyFront:true,dy:32,fitCells:4.15,pivot:[.5,224/304],attach:false,layer:'under' },
+-  'jc-s2-trail': { file:'fx-jadecrest-s2-trail.png',frames:flightFrames,w:320,h:170,frameMs:600/flightFrames,
++  'jc-s2-trail': { file:'fx-jadecrest-s2-trail.png',frames:24,w:320,h:170,frameMs:25,
+     at:'self',fitCells:4.1,pivot:[.95,.5],dy:bossPoint([0,-113.0625],anchorRatio)[1],attach:true,followFacing:true,layer:'under' },
+   'jc-s2-land': { file:'fx-jadecrest-s2-land.png',frames:32,w:480,h:360,frameMs:25,
+     at:'self',fitCells:9.35,pivot:[.5,258/360],dy:27.25,attach:false,layer:'under' },
+diff --git a/src/app/core/data/solar-oculus.ts b/src/app/core/data/solar-oculus.ts
+index 88496b14..a5e983a5 100644
+--- a/src/app/core/data/solar-oculus.ts
++++ b/src/app/core/data/solar-oculus.ts
+@@ -6,7 +6,7 @@ export const SOLAR_SKILLS: Record<string, MonsterSkillDefinition> = {
+     id:'solar_seals',name:'ตราประทับแสง',label:'SOLAR SEALS',type:'ATTACK',clip:'seals',
+     castTime:2.7,cooldown:13,firstCastDelay:3,interruptible:false,range:16,
+     target:{type:'ALL_HEROES'},conditions:[{type:'ENEMY_WITHIN',range:16}],
+-    groundTargets:{count:2,selection:'ROTATING_THREAT',lockAfter:.8,markFx:'so-s1-seal',impactFx:'so-s1-impact'},
++    groundTargets:{count:2,selection:'ROTATING_THREAT',lockAfter:.8,markFx:'so12-seal-front',impactFx:'so12-noon-front'},
+     effects:[{type:'DAMAGE',mul:1.2,area:'ALL_ENEMIES',center:'TARGET',damageType:'MAGIC'}],
+     recovery:1.02,interruptRecovery:.3,
+   },
+@@ -14,7 +14,7 @@ export const SOLAR_SKILLS: Record<string, MonsterSkillDefinition> = {
+     id:'solar_sweep',name:'กวาดวงแหวน',label:'RING SWEEP',type:'ATTACK',clip:'sweep',
+     castTime:2,cooldown:16,firstCastDelay:7,interruptible:false,range:16,
+     target:{type:'ALL_HEROES'},conditions:[{type:'ENEMY_WITHIN',range:16}],
+-    laneSweep:{interval:.95,repeatFirst:true,reverseAlternate:true,beamFx:'so-s2-beam',emitterFx:'so-s2-emitter',durationMs:650},
++    laneSweep:{interval:.95,repeatFirst:true,reverseAlternate:true,beamFx:'so12-rod',emitterFx:'so12-lens',groundFx:'so12-furrow-front',durationMs:650},
+     effects:[{type:'DAMAGE',mul:1.2,area:'ALL_ENEMIES',center:'SELF',damageType:'MAGIC'}],
+     recovery:3.6,interruptRecovery:.3,
+   },
+@@ -22,7 +22,7 @@ export const SOLAR_SKILLS: Record<string, MonsterSkillDefinition> = {
+     id:'solar_eclipse',name:'สุริยคราสพิพากษา',label:'ECLIPSE JUDGEMENT',type:'ATTACK',clip:'eclipse',
+     castTime:3,cooldown:18,firstCastDelay:14,interruptible:false,interruptPriority:'CRITICAL',breakRequired:100,brokenStatus:'broken',range:16,
+     target:{type:'ALL_HEROES'},conditions:[{type:'ENEMY_WITHIN',range:16}],
+-    damagePulses:{count:3,interval:.8,impactFx:'so-s3-impact'},
++    damagePulses:{count:3,interval:.8,impactFx:'so12-sentence-front'},
+     effects:[{type:'DAMAGE',mul:.65,area:'ALL_ENEMIES',center:'SELF',damageType:'MAGIC'}],
+     recovery:2.8,interruptRecovery:0,
+   },
+diff --git a/src/app/core/data/solar-presentation.ts b/src/app/core/data/solar-presentation.ts
+index dc1473b0..78eabbc3 100644
+--- a/src/app/core/data/solar-presentation.ts
++++ b/src/app/core/data/solar-presentation.ts
+@@ -11,27 +11,23 @@ function charge(durationMs: number): FxTrack {
+ }
+ function eyeCharge(durationMs: number) {
+   return {
+-    cast: ['so-charge','so-s1-orbit'],
+-    tracks: {'so-charge':charge(durationMs),'so-s1-orbit':charge(durationMs)},
++    cast: ['so12-gaze'],
++    tracks: {'so12-gaze':charge(durationMs)},
+   };
+ }
+ const eclipse = eyeCharge(3000);
+ 
+ export const SOLAR_PRESENTATION:Partial<SheetDef>={
+  displayScale:1.25,pixelated:true,hitFlashStrength:.25,anchors:{eye:[11.9,-181.4]},
+- attackFx:['so-charge-short'],preloadFx:['so-contact','so-s1-seal','so-s1-impact','so-s2-beam','so-s2-emitter','so-s3-impact'],
++ attackFx:['so-charge-short'],preloadFx:['so-contact','so12-seal-front','so12-noon-front','so12-rod','so12-lens','so12-furrow-front','so12-sentence-front'],
+  statusFx:{broken:{loop:'so-core'}},deathFx:'so-death',
+  monsterFx:{
+   seals:eyeCharge(2700),
+   sweep:eyeCharge(2000),
+   eclipse:{
+-    cast:['so-s3-corona','so-s3-ground',...eclipse.cast],
+-    tracks:{
+-      ...eclipse.tracks,
+-      'so-s3-ground':charge(3000),
+-      'so-s3-corona':{durationMs:3000,alpha:[[0,0],[480,1],[2690,1],[3000,0]],
+-        scale:[[0,.65],[1050,1],[2640,1.06],[3000,1.22]]},
+-    },
++    cast: ['so12-eclipse-back', 'so12-eclipse-front',...eclipse.cast],
++    activate: ['so12-total-back', 'so12-total-front'],
++    tracks: eclipse.tracks,
+   },
+  },
+ };
+diff --git a/src/app/core/data/sprites.ts b/src/app/core/data/sprites.ts
+index 47f3c16f..395663df 100644
+--- a/src/app/core/data/sprites.ts
++++ b/src/app/core/data/sprites.ts
+@@ -1534,22 +1534,15 @@ judgementLight.push([1800, (117.5 - AEGIS_S3_TIP_ANCHOR[0]) * AEGIS_VISUAL_SCALE
+ // Aegis: all tiers share one source-pixel sheet, status-owned barrier and core effects.
+ Object.assign(SHEETS['enemy-aegis-sentinel.png'], {
+   displayScale:AEGIS_VISUAL_SCALE,pixelated: true, hitFlashStrength: .35,
+-  attackFx: ['ae-attack-thrust'], preloadFx: ['ae-s2-impact', 'ae-s3-impact'],
++  attackFx: ['ae-attack-thrust'], preloadFx: ['ae12-struck'],
+   anchors: { weaponTip: bossPoint([186,-110],AEGIS_VISUAL_SCALE), judgementTip: bossPoint(AEGIS_S3_TIP_ANCHOR,AEGIS_VISUAL_SCALE), judgementImpact: bossPoint([117.5,11],AEGIS_VISUAL_SCALE), shieldCore: bossPoint([0,-44],AEGIS_VISUAL_SCALE) },
+-  statusFx: { aegis_guard: { start: 'ae-s1-in', loop: 'ae-s1-loop' }, broken: { loop: 'ae-core' }, aegis_exposed: {loop:'ae-core'} },
+-  damageFx: { aegis_guard: 'ae-s1-hit' }, deathFx: 'ae-death',
++  statusFx: { aegis_guard: { start: 'ae12-wall-on-front', loop: 'ae12-wall-front', end: 'ae12-wall-off-front' }, broken: { loop: 'ae-core' }, aegis_exposed: {loop:'ae-core'} },
++  damageFx: { aegis_guard: 'ae12-wall-hit' }, deathFx: 'ae-death',
+   monsterFx: {
+-    guard: { cast: ['ae-s1-prayer'], tracks: {
+-      'ae-s1-prayer': { durationMs: 2500, alpha: [[0,0],[160,1]] },
+-    } },
+-    // Existing ae-s2 keys are Light Lance (slot 3), ae-s3 keys are Judgement (slot 2).
+-    lance: { cast: ['ae-astrolabe', 'ae-s2-charge'], activate: ['ae-s2-muzzle', 'ae-s2-beam'], tracks: {
+-      'ae-astrolabe': { durationMs: 3000, alpha: [[0,0],[240,.95],[2580,.95],[3000,0]] },
+-      // The delayed tip uses the strip clock. A track here would retire it before release.
+-    } },
+-    judgement: { cast: ['ae-s3-ground-charge','ae-s3-charge'], activate: ['ae-s3-wave', 'ae-judgement-gate'], tracks: {
+-      'ae-s3-charge': { durationMs: 1800, alpha: [[0,0],[72,.8],[600,1],[1800,1]], motion: judgementLight },
+-      'ae-s3-ground-charge': { durationMs: 1800, alpha: [[0,0],[108,1],[1800,1]] },
++    guard: { cast: ['ae12-call-back', 'ae12-call-front'] },
++    lance: { cast: ['ae12-forge-back', 'ae12-forge-front'], activate: ['ae12-recoil-back', 'ae12-river-back', 'ae12-river-front', 'ae12-recoil-front'] },
++    judgement: { cast: ['ae12-seal-back', 'ae12-seal-front', 'ae12-tip'], activate: ['ae12-doors-back', 'ae12-doors-front'], tracks: {
++      'ae12-tip': { durationMs: 1800, alpha: [[0,0],[72,.8],[600,1],[1800,1]], motion: judgementLight },
+     } },
+   },
+ } satisfies Partial<SheetDef>);
+@@ -3481,6 +3474,118 @@ Object.assign(FX, {
+     at: 'target', fitCells: 2.52, attach: true, layer: 'under', pivot: [.5, .81], dy: 28.5, blend: 'add' },
+ } satisfies Record<string, FxDef>);
+ 
++// Boss skills with real light, round 12 (tools/sprites/hd/): the three ascension guardians
++Object.assign(FX, {
++  'ae12-call-back': { file: 'fx-aegis-wall-call-back.png', frames: 50, w: 540, h: 671, frameMs: 1000 / 20,
++    pivot: [0.49907, 0.81967], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ae12-call-front': { file: 'fx-aegis-wall-call-front.png', frames: 50, w: 493, h: 653, frameMs: 1000 / 20,
++    pivot: [0.50203, 0.84227], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'ae12-wall-on-back': { file: 'fx-aegis-wall-on-back.png', frames: 12, w: 723, h: 617, frameMs: 1000 / 24,
++    pivot: [0.5, 0.78444], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ae12-wall-on-front': { file: 'fx-aegis-wall-on-front.png', frames: 12, w: 486, h: 322, frameMs: 1000 / 24,
++    pivot: [0.54012, 0.72981], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, pair: 'ae12-wall-on-back' },
++  'ae12-wall-back': { file: 'fx-aegis-wall-hold-back.png', frames: 24, w: 452, h: 571, frameMs: 1000 / 10,
++    pivot: [0.49889, 0.83713], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ae12-wall-front': { file: 'fx-aegis-wall-hold-front.png', frames: 24, w: 445, h: 395, frameMs: 1000 / 10,
++    pivot: [0.50449, 0.79747], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, pair: 'ae12-wall-back' },
++  'ae12-wall-off-back': { file: 'fx-aegis-wall-off-back.png', frames: 16, w: 452, h: 586, frameMs: 1000 / 20,
++    pivot: [0.50111, 0.8413], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ae12-wall-off-front': { file: 'fx-aegis-wall-off-front.png', frames: 16, w: 448, h: 329, frameMs: 1000 / 20,
++    pivot: [0.49888, 0.75684], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, pair: 'ae12-wall-off-back' },
++  'ae12-wall-hit': { file: 'fx-aegis-wall-hit.png', frames: 11, w: 168, h: 185, frameMs: 400 / 11,
++    pivot: [0.42262, 0.46216], scale: 4 / 9, bakedBloom: true, at: 'self', dx: 165, dy: -40, attach: true },
++  'ae12-seal-back': { file: 'fx-aegis-doors-seal-back.png', frames: 32, w: 323, h: 214, frameMs: 1800 / 32,
++    pivot: [0.5, 0.74299], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_3X2', groundFromBodyFront: true, dy: 27.25, attach: false, layer: 'under' },
++  'ae12-seal-front': { file: 'fx-aegis-doors-seal-front.png', frames: 32, w: 154, h: 398, frameMs: 1800 / 32,
++    pivot: [0.52273, 0.89698], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_3X2', groundFromBodyFront: true, dy: 27.25, attach: false },
++  'ae12-doors-back': { file: 'fx-aegis-doors-open-back.png', frames: 31, w: 615, h: 701, frameMs: 1300 / 31,
++    pivot: [0.49919, 0.8067], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_3X2', groundFromBodyFront: true, dy: 27.25, attach: false, layer: 'under' },
++  'ae12-doors-front': { file: 'fx-aegis-doors-open-front.png', frames: 31, w: 610, h: 362, frameMs: 1300 / 31,
++    pivot: [0.50492, 0.76105], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_3X2', groundFromBodyFront: true, dy: 27.25, attach: false },
++  'ae12-tip': { file: 'fx-aegis-doors-tip.png', frames: 36, w: 250, h: 229, frameMs: 1000 / 20,
++    pivot: [0.5, 0.50655], scale: 4 / 9, bakedBloom: true, at: 'self', anchor: 'judgementTip', attach: true },
++  'ae12-forge-back': { file: 'fx-aegis-lance-forge-back.png', frames: 54, w: 771, h: 388, frameMs: 1000 / 18,
++    pivot: [0.14332, 0.86211], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ae12-forge-front': { file: 'fx-aegis-lance-forge-front.png', frames: 54, w: 775, h: 396, frameMs: 1000 / 18,
++    pivot: [0.14516, 1.00126], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'ae12-river-back': { file: 'fx-aegis-lance-river-back.png', frames: 48, w: 720, h: 325, frameMs: 1000 / 20,
++    pivot: [0, 0.61846], scale: 2 / 3, bakedBloom: true, at: 'self', dx: 282.5, dy: 27.25, toBoardEdge: true, centerOnLanes: true, attach: true, layer: 'under' },
++  'ae12-river-front': { file: 'fx-aegis-lance-river-front.png', frames: 48, w: 720, h: 400, frameMs: 1000 / 20,
++    pivot: [0, 0.55], scale: 2 / 3, bakedBloom: true, at: 'self', dx: 282.5, dy: 27.25, toBoardEdge: true, centerOnLanes: true, attach: true },
++  'ae12-recoil-back': { file: 'fx-aegis-lance-recoil-back.png', frames: 43, w: 497, h: 425, frameMs: 2400 / 43,
++    pivot: [0.41247, 0.67176], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ae12-recoil-front': { file: 'fx-aegis-lance-recoil-front.png', frames: 43, w: 728, h: 476, frameMs: 2400 / 43,
++    pivot: [0.29396, 0.78256], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'ae12-struck': { file: 'fx-aegis-struck.png', frames: 13, w: 212, h: 203, frameMs: 450 / 13,
++    pivot: [0.45283, 0.5], scale: 4 / 9, bakedBloom: true, at: 'target', dy: -18 },
++  'jc12-mark-back': { file: 'fx-jade-paw-mark-back.png', frames: 26, w: 276, h: 281, frameMs: 1000 / 20,
++    pivot: [0.53623, 0.50178], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_2X3', groundFromBodyFront: true, dy: 27.25, attach: false, layer: 'under' },
++  'jc12-mark-front': { file: 'fx-jade-paw-mark-front.png', frames: 26, w: 383, h: 287, frameMs: 1000 / 20,
++    pivot: [0.50131, 0.49826], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_2X3', groundFromBodyFront: true, dy: 27.25, attach: false },
++  'jc12-slam-back': { file: 'fx-jade-paw-slam-back.png', frames: 31, w: 560, h: 475, frameMs: 1300 / 31,
++    pivot: [0.47946, 0.51789], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_2X3', groundFromBodyFront: true, dy: 27.25, attach: false, layer: 'under' },
++  'jc12-slam-front': { file: 'fx-jade-paw-slam-front.png', frames: 31, w: 548, h: 359, frameMs: 1300 / 31,
++    pivot: [0.46077, 0.51253], scale: 8 / 15, bakedBloom: true, at: 'self', groundArea: 'FRONT_RECT_2X3', groundFromBodyFront: true, dy: 27.25, attach: false },
++  'jc12-paw-near': { file: 'fx-jade-paw-glow.png', frames: 26, w: 138, h: 149, frameMs: 1000 / 20,
++    pivot: [0.47101, 0.48993], scale: 4 / 9, bakedBloom: true, at: 'self', attach: true },
++  'jc12-paw-far': { file: 'fx-jade-paw-glow.png', frames: 26, w: 138, h: 149, frameMs: 1000 / 20,
++    pivot: [0.47101, 0.48993], scale: 4 / 9, bakedBloom: true, at: 'self', attach: true },
++  'jc12-crouch-back': { file: 'fx-jade-pounce-crouch-back.png', frames: 24, w: 501, h: 275, frameMs: 1000 / 20,
++    pivot: [0.51297, 0.62182], scale: 2 / 3, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'jc12-crouch-front': { file: 'fx-jade-pounce-crouch-front.png', frames: 24, w: 481, h: 189, frameMs: 1000 / 20,
++    pivot: [0.51559, 0.48677], scale: 2 / 3, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'jc12-target-back': { file: 'fx-jade-pounce-mark-back.png', frames: 24, w: 370, h: 201, frameMs: 1000 / 20,
++    pivot: [0.5, 0.57214], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'jc12-target-front': { file: 'fx-jade-pounce-mark-front.png', frames: 24, w: 327, h: 95, frameMs: 1000 / 20,
++    pivot: [0.49235, 0.18947], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, pair: 'jc12-target-back' },
++  'jc12-trail': { file: 'fx-jade-pounce-trail.png', frames: 14, w: 636, h: 236, frameMs: 600 / 14,
++    pivot: [0.84277, 0.50212], scale: 8 / 15, bakedBloom: true, at: 'self', dy: -113, attach: true, followFacing: true, layer: 'under' },
++  'jc12-land-back': { file: 'fx-jade-pounce-land-back.png', frames: 33, w: 800, h: 554, frameMs: 1000 / 22,
++    pivot: [0.5, 0.74007], scale: 2 / 3, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'jc12-land-front': { file: 'fx-jade-pounce-land-front.png', frames: 33, w: 767, h: 354, frameMs: 1000 / 22,
++    pivot: [0.47849, 0.55367], scale: 2 / 3, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'jc12-breath-back': { file: 'fx-jade-roar-breath-back.png', frames: 32, w: 711, h: 477, frameMs: 1000 / 20,
++    pivot: [0.27707, 0.83019], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'jc12-breath-front': { file: 'fx-jade-roar-breath-front.png', frames: 32, w: 547, h: 378, frameMs: 1000 / 20,
++    pivot: [0.0128, 1.13757], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'jc12-roar-back': { file: 'fx-jade-roar-wave-back.png', frames: 31, w: 488, h: 482, frameMs: 1300 / 31,
++    pivot: [-0.22439, 0.64212], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'jc12-roar-front': { file: 'fx-jade-roar-wave-front.png', frames: 31, w: 554, h: 603, frameMs: 1300 / 31,
++    pivot: [-0.07852, 0.74212], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'jc12-struck': { file: 'fx-jade-struck.png', frames: 13, w: 204, h: 188, frameMs: 450 / 13,
++    pivot: [0.45098, 0.49202], scale: 4 / 9, bakedBloom: true, at: 'target', dy: -18 },
++  'so12-gaze': { file: 'fx-solar-gaze.png', frames: 60, w: 566, h: 558, frameMs: 1000 / 20,
++    pivot: [0.5, 0.5], scale: 8 / 15, bakedBloom: true, at: 'self', anchor: 'eye', attach: true },
++  'so12-seal-back': { file: 'fx-solar-dial-seal-back.png', frames: 38, w: 337, h: 154, frameMs: 1000 / 20,
++    pivot: [0.5, 0.51299], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'so12-seal-front': { file: 'fx-solar-dial-seal-front.png', frames: 38, w: 173, h: 363, frameMs: 1000 / 20,
++    pivot: [0.48844, 0.91185], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, pair: 'so12-seal-back' },
++  'so12-noon-back': { file: 'fx-solar-dial-noon-back.png', frames: 26, w: 358, h: 513, frameMs: 1100 / 26,
++    pivot: [0.5007, 0.83723], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'so12-noon-front': { file: 'fx-solar-dial-noon-front.png', frames: 26, w: 380, h: 517, frameMs: 1100 / 26,
++    pivot: [0.50329, 0.82882], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, pair: 'so12-noon-back' },
++  'so12-rod': { file: 'fx-solar-rod.png', frames: 18, w: 900, h: 146, frameMs: 650 / 18,
++    pivot: [0, 0.5], bakedBloom: true, at: 'self', anchor: 'eye', fitCells: 11.25, attach: false },
++  'so12-lens': { file: 'fx-solar-lens.png', frames: 18, w: 474, h: 391, frameMs: 650 / 18,
++    pivot: [0.46097, 0.51023], scale: 8 / 15, bakedBloom: true, at: 'self', anchor: 'eye', attach: false },
++  'so12-furrow-back': { file: 'fx-solar-furrow-back.png', frames: 29, w: 760, h: 154, frameMs: 1300 / 29,
++    pivot: [0, 0.68831], scale: 2 / 3, bakedBloom: true, at: 'self', dx: 150, dy: 27.25, toBoardEdge: true, attach: false, layer: 'under' },
++  'so12-furrow-front': { file: 'fx-solar-furrow-front.png', frames: 29, w: 760, h: 124, frameMs: 1300 / 29,
++    pivot: [0, 0.82258], scale: 2 / 3, bakedBloom: true, at: 'self', dx: 150, dy: 27.25, toBoardEdge: true, attach: false, pair: 'so12-furrow-back' },
++  'so12-eclipse-back': { file: 'fx-solar-eclipse-rise-back.png', frames: 45, w: 760, h: 700, frameMs: 1000 / 15,
++    pivot: [0.5, 0.5], scale: 2 / 3, bakedBloom: true, at: 'self', anchor: 'eye', attach: true, layer: 'under' },
++  'so12-eclipse-front': { file: 'fx-solar-eclipse-rise-front.png', frames: 45, w: 354, h: 203, frameMs: 1000 / 15,
++    pivot: [0.92655, 0.18719], scale: 2 / 3, bakedBloom: true, at: 'self', anchor: 'eye', attach: true },
++  'so12-total-back': { file: 'fx-solar-eclipse-total-back.png', frames: 49, w: 856, h: 760, frameMs: 2700 / 49,
++    pivot: [0.5, 0.5], scale: 2 / 3, bakedBloom: true, at: 'self', anchor: 'eye', attach: true, layer: 'under' },
++  'so12-total-front': { file: 'fx-solar-eclipse-total-front.png', frames: 49, w: 452, h: 460, frameMs: 2700 / 49,
++    pivot: [0.49115, 0.4913], scale: 2 / 3, bakedBloom: true, at: 'self', anchor: 'eye', attach: true },
++  'so12-sentence-back': { file: 'fx-solar-sentence-back.png', frames: 23, w: 289, h: 483, frameMs: 950 / 23,
++    pivot: [0.5, 0.86128], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'so12-sentence-front': { file: 'fx-solar-sentence-front.png', frames: 23, w: 269, h: 472, frameMs: 950 / 23,
++    pivot: [0.54461, 0.87924], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, pair: 'so12-sentence-back' },
++} satisfies Record<string, FxDef>);
++
+ // Boss skills with real light, round 11 (tools/sprites/hd/): the skills round 10 left
+ Object.assign(FX, {
+   'aw11-gather-back': { file: 'fx-alpha-howl-gather-back.png', frames: 30, w: 596, h: 425, frameMs: 1000 / 15,
+diff --git a/src/app/core/models/monster.ts b/src/app/core/models/monster.ts
+index 24eda465..e132970e 100644
+--- a/src/app/core/models/monster.ts
++++ b/src/app/core/models/monster.ts
+@@ -282,8 +282,8 @@ export interface MonsterSkillDefinition {
+   damagePulses?: { count: number; interval: number; impactFx: string };
+   /** Lock the most populated lane at cast start, then strike one column per interval. */
+   laneBarrage?: { interval: number; variants: number };
+-  /** Opt-in recovery sequence: one lane at a time, reversing order on alternate completed casts. */
+-  laneSweep?: { interval: number; repeatFirst?: boolean; reverseAlternate?: boolean; beamFx: string; emitterFx: string; durationMs: number };
++  /** Opt-in recovery sequence: one lane at a time, reversing order on alternate completed casts. groundFx lies in the struck lane, from the body to the edge of the board. */
++  laneSweep?: { interval: number; repeatFirst?: boolean; reverseAlternate?: boolean; beamFx: string; emitterFx: string; groundFx?: string; durationMs: number };
+   cooldown: number;
+   /** cooldown after being interrupted (defaults to cooldown) */
+   interruptedCooldown?: number;
+diff --git a/src/app/pages/battle/battle.component.ts b/src/app/pages/battle/battle.component.ts
+index 7df23ca9..b8a3ee3a 100644
+--- a/src/app/pages/battle/battle.component.ts
++++ b/src/app/pages/battle/battle.component.ts
+@@ -1694,9 +1694,9 @@ export class BattleComponent implements OnDestroy {
+         case 'monsterGround': {
+           // The event covers the whole salvo. Never stack one sound per target.
+           if (e.cells.length) {
+-            if (e.fx === 'so-s1-seal') this.sound.play('solar-mark', this.solarAudio.signal);
+-            if (e.fx === 'so-s1-impact') this.sound.play('solar-seal', this.solarAudio.signal);
+-            if (e.fx === 'so-s3-impact') this.sound.play('solar-judgement', this.solarAudio.signal);
++            if (e.fx === 'so12-seal-front') this.sound.play('solar-mark', this.solarAudio.signal);
++            if (e.fx === 'so12-noon-front') this.sound.play('solar-seal', this.solarAudio.signal);
++            if (e.fx === 'so12-sentence-front') this.sound.play('solar-judgement', this.solarAudio.signal);
+           }
+           if(!FX[e.fx])break;
+           if (e.replace) {
+@@ -1716,7 +1716,7 @@ export class BattleComponent implements OnDestroy {
+           break;
+         }
+         case 'monsterBeam': {
+-          if (e.fx === 'so-s2-beam') this.sound.play('solar-beam', this.solarAudio.signal);
++          if (e.fx === 'so12-rod') this.sound.play('solar-beam', this.solarAudio.signal);
+           const u=unitOf(e.src),p=posOf(e.src),left=u.actionFacing?.left??true;
+           const offset=fxOffset(e.fx,u.sprite);
+           const x=p.c+.5+offset[0]/100*(left?-1:1),y=p.r+.5+offset[1]/100;
+@@ -1727,6 +1727,11 @@ export class BattleComponent implements OnDestroy {
+           fx.push({id:++this.floatId,r:y-.5,c:x-.5,name:e.fx,angle,flip:false,offset:[0,0],
+             stretch:Math.hypot(tx-x,ty-y)/fxWidthCells(FX[e.fx]),owner:e.src,managed:true,track});
+           fx.push({id:++this.floatId,r:y-.5,c:x-.5,name:e.emitterFx,angle,flip:false,offset:[0,0],owner:e.src,managed:true,track});
++          for (const name of e.groundFx ? fxLayers(e.groundFx) : []) {
++            const d = FX[name], at = fxOffset(name, u.sprite), durationMs = fxDuration(name);
++            fx.push({ id: ++this.floatId, r: e.lane, c: p.c, name, angle: 0, flip: left, offset: at, under: d.layer === 'under', owner: e.src, managed: true,
++              stretch: d.toBoardEdge ? edgeBeamStretch(d, p.c, left, at) : undefined, track: { durationMs, alpha: [[0,1],[durationMs,1]] } });
++          }
+           break;
+         }
+         case 'skillActivated': {
+diff --git a/src/app/pages/sprite-lab/sprite-lab.component.ts b/src/app/pages/sprite-lab/sprite-lab.component.ts
+index 75e57142..edbbf499 100644
+--- a/src/app/pages/sprite-lab/sprite-lab.component.ts
++++ b/src/app/pages/sprite-lab/sprite-lab.component.ts
+@@ -5,6 +5,7 @@ import { monsterReview } from './monster-review';
+ import { Cell } from '../../core/models/unit';
+ import { footprintBounds } from '../../battle/engine/footprint';
+ import { isBossRank } from '../../core/models/monster';
++import { UnitFootprint } from '../../core/models/unit';
+ import { MONSTER_SKILLS, PROJECTILES } from '../../core/data/monsters';
+ import { edgeBeamStretch } from '../../battle/render/fx-clip';
+ import { GameAccessService } from '../../core/services/game-access.service';
+@@ -956,6 +957,15 @@ export class SpriteLabComponent implements OnDestroy {
+     if (!track) this.at((fxDuration(name) + 50) / 1000, () => this.fx.update((l) => l.filter((x) => x.id !== f.id)));
+   }
+ 
++  /** where a floor mark of the caster lies: the same cells the engine hits */
++  private markedCell(d: (typeof FX)[string] | undefined, at: { r: number; c: number }, m: { stats: { footprint?: UnitFootprint } }, left: boolean): { r: number; c: number } | undefined {
++    if (!d?.groundArea) return undefined;
++    const origin = d.groundFromBodyFront
++      ? bodyFrontCell({ pos: { r: Math.round(at.r), c: Math.round(at.c) }, footprint: m.stats.footprint }, left)
++      : at;
++    return groundFxCell(d, origin, origin, left);
++  }
++
+   private playMonster(action: Action): void {
+     this.clear();
+     this.last.set(action);
+@@ -1081,7 +1091,7 @@ export class SpriteLabComponent implements OnDestroy {
+             this.note(sample.t, cast.name + ' · เริ่มร่าย');
+             const castBinding = sheet?.monsterFx?.[cast.clip ?? ''];
+             for (const name of castBinding?.cast ?? [])
+-              this.monsterEffect(name, FX[name]?.groundArea ? groundFxCell(FX[name], actor ?? current, actor ?? current, left) : current, 1, castBinding?.tracks?.[name]);
++              this.monsterEffect(name, this.markedCell(FX[name], actor ?? current, m, left) ?? current, 1, castBinding?.tracks?.[name]);
+           } else if (e.type === 'skillActivated') {
+             const active = MONSTER_SKILLS[e.skill] ?? def;
+             if (!active.untargetableWhileCasting || active.clip)
+@@ -1209,6 +1219,7 @@ export class SpriteLabComponent implements OnDestroy {
+                 },
+               ]);
+             }
++            for (const name of e.groundFx ? fxLayers(e.groundFx) : []) this.monsterEffect(name, { r: e.lane, c: current.c }, 1);
+           } else if (e.type === 'damage') {
+             const u = this.units().find((u) => u.id === id(e.dst));
+             if (!u) continue;

@@ -29,7 +29,7 @@ MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'syl
            'arenult', 'yuezheng1', 'linxue1', 'mirelleult', 'hanult', 'feiult', 'kaelult', 'tangxunult',
            'elirault', 'mordult', 'vaelricult', 'linxueult', 'bailongult', 'basics',
            'goblinking', 'eldertreant', 'hollowmaw', 'oblivion',
-           'alphawolf', 'treantwild', 'sicklehorn', 'oblivion2', 'sentinel', 'furnace')
+           'alphawolf', 'treantwild', 'sicklehorn', 'oblivion2', 'sentinel', 'furnace', 'aegis', 'jadecrest', 'solaroculus')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
@@ -49,7 +49,10 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'hollow-maw-rend', 'oblivion-pulse-gather', 'oblivion-pulse-tide', 'oblivion-pulse-burst',
                        'alpha-howl-gather', 'alpha-howl-call', 'elder-treant-ring', 'elder-treant-ring-open', 'elder-treant-guard-gather', 'elder-treant-guard-on',
                        'elder-treant-guard', 'elder-treant-guard-off', 'sicklehorn-gore', 'oblivion-maw-warn', 'oblivion-maw', 'oblivion-mere-pour', 'oblivion-mere-rise',
-                       'oblivion-mere', 'oblivion-mere-sink', 'sentinel-slam-raise', 'sentinel-slam', 'furnace-blast'), 1.25)}
+                       'oblivion-mere', 'oblivion-mere-sink', 'sentinel-slam-raise', 'sentinel-slam', 'furnace-blast',
+                       'aegis-wall-call', 'aegis-wall-on', 'aegis-wall-hold', 'aegis-wall-off', 'aegis-doors-seal', 'aegis-doors-open', 'aegis-lance-forge', 'aegis-lance-recoil',
+                       'jade-paw-mark', 'jade-paw-slam', 'jade-pounce-trail', 'jade-roar-breath', 'jade-roar-wave', 'solar-gaze', 'solar-lens', 'solar-dial-noon'), 1.25),
+      **dict.fromkeys(('aegis-lance-river', 'jade-pounce-crouch', 'jade-pounce-land', 'solar-rod', 'solar-furrow', 'solar-eclipse-rise', 'solar-eclipse-total'), 1)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = {**dict.fromkeys(('sylas-ult-lance', 'lysa-s1-staff', 'fei-ult-plume', 'mirelle-atk-shard', 'sylvara-atk-shaft',
                          'sylas-s2-muzzle3', 'fei-s1-loose', 'tangxun-s1-blast', 'nyra-s1-focus'), .8),

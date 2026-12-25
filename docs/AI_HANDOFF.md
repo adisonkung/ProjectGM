@@ -1,4 +1,10 @@
 # Current Development State
+## Code drafts for the nine skills of the ascension guardians — Claude, 2026-12-25
+
+Branch `wip/claude-vfx-boss-drafts-3`, on top of the unmerged `wip/claude-vfx-blender-boss-2`. [Old / draft clips and wiring patch](reviews/vfx-boss-drafts-3/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.
+
+User: "สกิลบอสมีสกิลไหนที่ปรับได้ไหม ทำเหมือนเดิม วาดด้วย code ให้เห็นภาพก่อน ค่อยสร้างด้วย blender ให้พรีเมี่ยมเหมือน วีดีโอ ref". Aegis Sentinel Guard (nine tower shields form a rampart), Gate Judgement (doors in the floor, a gothic gate of light) and Light Lance (a giant lance built in three pieces counts the cast, then a white-hot shaft over three lanes), Jadecrest Guardian Stomp (paw print pressed into the stone, claws of jade), Pounce (grove of jade bamboo) and Roar (nine blades from the mane), Solar Oculus Seals (sundials, noon strikes), Sweep (rod of sunlight, the struck lane burns) and Eclipse (sun and moon behind the eye, totality with three pulses). New modules in `tools/sprites/hd/`: `aegis`, `jadecrest`, `solaroculus`. The drafts weigh 52 MB. With these every boss skill outside the Regulus raid has a new design.
+
 ## The last eleven boss skills with Blender models — Claude, 2026-12-25
 
 Branch `wip/claude-vfx-blender-boss-2`, on top of the unmerged `wip/claude-vfx-boss-drafts-2`. [Before / after clips, captures and rebuild steps](reviews/vfx-blender-boss-2/README.md). Pending visual review; not merged.

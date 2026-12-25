@@ -1,7 +1,7 @@
 // The eleven HDR skill effects (tools/sprites/hd/) in the real sprite lab, stepped on a frozen page clock (30 fps, exact times).
 // Stills:  node tools/dev/vfx-hd-clips.cjs stills <url> <out dir>          one sheet of key frames per skill
 // Clips:   node tools/dev/vfx-hd-clips.cjs clips <before url> <after url> <out dir>   (two dev servers) side by side
-// VFX_RENDER=dom, SET=hd|round3|round4|…|boss|boss2|all, ONLY=raven-s2,kael-s1
+// VFX_RENDER=dom, SET=hd|round3|round4|…|boss|boss2|boss3|all, ONLY=raven-s2,kael-s1
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -106,6 +106,16 @@ const SETS = { hd: [
   ['sentinel-slam', 'monster=grand_training_sentinel&bg=training-ground', 'm0', 2, 3.2, 'หุ่นฝึกผู้พิทักษ์ · ทุบลานฝึก', [600, 1150, 1290, 1400, 1700, 2000], [-34, 0, 1.32]],
   ['sentinel-pulse', 'monster=grand_training_sentinel&bg=training-ground', 'm1', 3, 3.0, 'หุ่นฝึกผู้พิทักษ์ · คลื่นทดสอบ', [400, 800, 980, 1080, 1250, 1500], [-20, -10, 1.4]],
   ['furnace-breath', 'monster=ancient_forge_guardian&bg=equipment-hunt', 'm0', 3, 4.2, 'ผู้พิทักษ์เตาหลอม · ลมหายใจเตาหลอม', [500, 780, 900, 1050, 1350, 2200], [-74, 0, 1.4]],
+], boss3: [ // SET=boss3: the nine skills of the three ascension guardians
+  ['aegis-guard', 'monster=aegis_sentinel&bg=ascension-aegis', 'm0', 3, 5.0, 'ผู้พิทักษ์ตราปฐม · ตั้งโล่พิทักษ์', [600, 1500, 2400, 2650, 3000, 4200], [-40, -28, 1.25]],
+  ['aegis-judgement', 'monster=aegis_sentinel&bg=ascension-aegis', 'm1', 3, 3.6, 'ผู้พิทักษ์ตราปฐม · คำพิพากษาแห่งประตู', [600, 1300, 1780, 1880, 2050, 2400], [-132, -44, 1.4]],
+  ['aegis-lance', 'monster=aegis_sentinel&bg=ascension-aegis', 'm2', 4, 6.8, 'ผู้พิทักษ์ตราปฐม · ทวนแสงทะลวงแนว', [900, 2000, 2900, 3150, 3900, 5000], [-104, -34, 1.5]],
+  ['jade-stomp', 'monster=jadecrest_guardian&bg=ascension-jadecrest', 'm0', 3, 3.0, 'พยัคฆ์พิทักษ์หยก · อุ้งเท้าสะเทือนปฐพี', [500, 1000, 1320, 1420, 1650, 2000], [-130, -10, 1.3]],
+  ['jade-pounce', 'monster=jadecrest_guardian&bg=ascension-jadecrest', 'm1', 4, 3.8, 'พยัคฆ์พิทักษ์หยก · กระโดดตะปบหยก', [700, 1350, 1600, 1840, 2000, 2400], [-20, -36, 1.55]],
+  ['jade-roar', 'monster=jadecrest_guardian&bg=ascension-jadecrest', 'm2', 3, 3.8, 'พยัคฆ์พิทักษ์หยก · คำรามพิทักษ์หยก', [600, 1300, 1620, 1750, 2000, 2500], [-120, -20, 1.35]],
+  ['solar-seals', 'monster=solar_oculus&bg=ascension-solar', 'm0', 4, 4.4, 'ดวงเนตรสุริยคราส · ตราประทับแสง', [700, 1700, 2600, 2760, 2950, 3400], [-60, -10, 1.4]],
+  ['solar-sweep', 'monster=solar_oculus&bg=ascension-solar', 'm1', 4, 6.4, 'ดวงเนตรสุริยคราส · กวาดวงแหวน', [800, 1700, 2150, 2400, 3100, 4050], [-80, -38, 1.5]],
+  ['solar-eclipse', 'monster=solar_oculus&bg=ascension-solar', 'm2', 4, 6.6, 'ดวงเนตรสุริยคราส · สุริยคราสพิพากษา', [900, 2000, 2900, 3150, 3950, 4900], [-30, -36, 1.6]],
 ] };
 // the lab's dummies never hit back: the burst of a paid Blood Debt is started by hand at this time (ms)
 const BURST = { 'draeven-s1': [2300, /^dr7?-s1-(loop|debt)/, [['dr7-s1-reprisal-back', 'dr7-s1-reprisal-front'], ['dr-s1-eruption']]] };

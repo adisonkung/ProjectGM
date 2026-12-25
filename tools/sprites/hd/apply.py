@@ -11,7 +11,7 @@ num = lambda v: re.sub(r'\.?0+$', '', f'{v:.5f}') if '.' in f'{v:.5f}' else str(
 f = f'{ROOT}/src/app/core/data/sprites.ts'
 s = open(f).read()
 done = set()
-SCALE = {2: '1 / 3', 1.5: '4 / 9', 1.25: '8 / 15'}
+SCALE = {2: '1 / 3', 1.5: '4 / 9', 1.25: '8 / 15', 1: '2 / 3'}
 
 
 def ms(v, frames):
@@ -37,7 +37,7 @@ def entry(m):
         txt = re.sub(r'pivot: \[[^\]]*\]', f"pivot: [{num(r['pivot'][0])}, {num(r['pivot'][1])}]", txt)
     if 'overshoot' in txt or 'angle0' in txt:
         txt = re.sub(r'scale: [^,]+,', f"scale: {num(round(1 / (1.3 * r['px']), 4))},", txt)
-    elif 'span: true' not in txt:
+    elif 'span: true' not in txt and 'scale:' in txt:                        # a strip sized in cells has none
         k = re.search(r'scale: ([^,]+),', txt).group(1)
         rel = {'tx3-s1-bite2': .81, 'tx3-s1-bite3': .72, 'mf4-s1-bloom': .8, 'ny4-s1-geode': .8}.get(m.group(1), 1)   # second and third body hit; an S1 stays below the Ultimate
         new = SCALE[r['px']] if rel == 1 else num(round(rel / (1.5 * r['px']), 4))
