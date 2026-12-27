@@ -12,7 +12,6 @@ export const welcomeGuard: CanActivateFn = () => (inject(AccountService).needsNa
 /** every page is lazy-loaded: the initial bundle holds only the shell + shared services (keeps it under the size budget) */
 const GAME_ROUTES: Routes = [
   { path: 'echo-lab', loadComponent: () => import('./pages/echo-lab/echo-lab.component').then(m => m.EchoLabComponent), title: 'Echo Preview · Eldervane', data: { rare: true } },
-  { path: '', pathMatch: 'full', redirectTo: 'home' },
   { path: 'account', loadComponent: () => import('./pages/account/account.component').then(m => m.AccountComponent), title: 'บัญชี & ย้ายเซฟ · Eldervane' },
   { path: 'home', loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent), title: 'หน้าหลัก · Eldervane' },
   { path: 'island', loadComponent: () => import('./pages/island/island.component').then(m => m.IslandComponent), title: 'เกาะลอยฟ้า · Eldervane' },
@@ -38,6 +37,7 @@ const GAME_ROUTES: Routes = [
 ];
 
 export const routes: Routes = [
+  { path: '', pathMatch: 'full', canActivate: [pageCurtain], loadComponent: () => import('./pages/title/title.component').then(m => m.TitleComponent), title: 'Eldervane · เอลเดอร์เวย์น', data: { titleScreen: true, rare: true } },
   { path: 'welcome', canActivate: [welcomeGuard, pageCurtain], loadComponent: () => import('./pages/welcome/welcome.component').then(m => m.WelcomeComponent), title: 'ยินดีต้อนรับ · Eldervane' },
   { path: '', canActivateChild: [islandNamedGuard, pageCurtain], children: GAME_ROUTES },
 ];

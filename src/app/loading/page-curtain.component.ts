@@ -5,7 +5,7 @@ import { PageLoader } from './page-loader.service';
 @Component({
   selector: 'app-page-curtain',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class]': 'loader.phase()', '[class.quiet]': 'loader.quiet()' },
+  host: { '[class]': 'loader.phase()', '[class.quiet]': 'loader.quiet()', '[class.arrival]': 'loader.enteringGame()' },
   template: `
     @if (loader.phase() !== 'open' && !loader.quiet()) {
       <div class="stage" role="status" aria-live="polite">
@@ -14,6 +14,14 @@ import { PageLoader } from './page-loader.service';
           <strong>เปิดหน้านี้ไม่สำเร็จ</strong>
           <p>เช็กอินเทอร์เน็ต แล้วลองอีกครั้ง</p>
           <button type="button" (click)="loader.retry()">โหลดใหม่</button>
+        } @else if (loader.enteringGame()) {
+          <div class="brand">ELDERVANE<span>เอลเดอร์เวย์น</span></div>
+          <div class="runway" [style.--position]="percent() + '%'">
+            <div class="pair" aria-hidden="true"><i class="lysa"></i><i class="aren"></i></div>
+            <div class="caption">{{ percent() === 100 ? 'โหลดทรัพยากรครบแล้ว' : 'กำลังโหลดทรัพยากร' }}<b>{{ percent() }}%</b></div>
+            <div class="track" role="progressbar" aria-label="กำลังโหลดเกม" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percent()"><i></i></div>
+            <small>{{ loader.title() }}</small>
+          </div>
         } @else {
           <div class="seal" aria-hidden="true"><i class="ring"></i><i class="ring inner"></i><i class="spark"></i></div>
           <strong>{{ loader.title() || 'Eldervane' }}</strong>
@@ -29,5 +37,5 @@ import { PageLoader } from './page-loader.service';
 })
 export class PageCurtainComponent {
   readonly loader = inject(PageLoader);
-  readonly percent = computed(() => Math.round(this.loader.progress() * 100));
+  readonly percent = computed(() => Math.floor(this.loader.progress() * 100));
 }

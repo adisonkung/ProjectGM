@@ -64,8 +64,8 @@ export class AppComponent {
   readonly loader = inject(PageLoader);
   /** which header a page has is known with its first address: nothing to load for the wrong one before that */
   readonly placed = computed(() => this.url() !== '');
-  /** the first-launch naming screen shows no game chrome */
-  readonly bare = computed(() => this.url().startsWith('/welcome'));
+  readonly titleScreen = computed(() => /^\/([?#]|$)/.test(this.url()));
+  readonly bare = computed(() => this.titleScreen() || this.url().startsWith('/welcome'));
   readonly active = computed(() => {
     const u = this.url().split(/[?#]/)[0];
     return this.nav().find(n => n.match.some(m => u === m || u.startsWith(m + '/')))?.path ?? null;
@@ -89,7 +89,7 @@ export class AppComponent {
   /** Guild (user 2026-12-03): own header like the missions page. */
   readonly guildPage = computed(() => /^\/guild([?#]|$)/.test(this.url()));
   private readonly sealChrome = computed(() => this.armorySealPage() || this.forgeAnvilPage() || this.towerClimbPage() || this.dungeonCodexPage() || this.missionsPage() || this.guildPage());
-  readonly immersive = computed(() => this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
+  readonly immersive = computed(() => this.titleScreen() || this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
   /** These exact routes draw their own headers (the account page keeps the shared app bar). */
   readonly ownChrome = computed(() => this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
 

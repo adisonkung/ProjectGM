@@ -1,0 +1,28 @@
+<div class="scene" [class.leaving]="leaving()" [style.--fade]="fadeMs + 'ms'">
+  <button class="start" type="button" data-sfx="none" aria-label="Eldervane — แตะเพื่อเริ่มเกม"
+    [disabled]="leaving()" (click)="start()" (pointermove)="point($event)">
+    <canvas #canvas aria-hidden="true"></canvas>
+    @if (fallback()) {
+      <span class="still"><img src="/ui/branding/eldervane-wordmark-champagne.webp" alt="Eldervane"><b>แตะเพื่อเริ่มเกม</b></span>
+    }
+  </button>
+  @if (ready() && !leaving()) {
+    <div class="controls" data-sfx="none">
+      <button type="button" aria-label="เพลงหน้าเริ่มเกม" [attr.aria-pressed]="playing()" (click)="toggleMusic()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3Z"/>
+          @if (playing()) { <path d="M16 9q3 3 0 6m2-10q7 7 0 14"/> }
+          @else { <path d="m16 10 5 5m0-5-5 5"/> }
+        </svg>
+      </button>
+      @if (viewport.fullscreenAvailable) {
+        <button type="button" aria-label="เล่นเต็มจอ" [attr.aria-pressed]="fullscreen()" (click)="toggleFullscreen()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @if (fullscreen()) { <path d="M10 4v6H4m10-6v6h6m0 4h-6v6M4 14h6v6"/> }
+            @else { <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/> }
+          </svg>
+        </button>
+      }
+    </div>
+  }
+</div>

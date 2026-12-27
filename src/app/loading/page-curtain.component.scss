@@ -42,3 +42,32 @@ button { all: unset; box-sizing: border-box; cursor: pointer; padding: 10px 30px
   :host, :host(.closing) { transition-duration: 1ms; }
   .ring, .ring.inner, .spark { animation: none; }
 }
+
+// The same running pair as battle entry, only on the way in from the title.
+:host(.arrival) { background: #030304; zoom: calc(1 / var(--game-scale, 1)); }
+:host(.arrival) .stage { font: 600 13px/1.5 'Eldervane Summon Sans', sans-serif; animation: none; }
+.brand { position: absolute; top: 37%; left: 0; width: 100%; letter-spacing: .4em; text-indent: .4em; color: #a9a2a0; font: 22px/1.4 Georgia, serif; }
+.brand span, .runway small { display: block; margin-top: 14px; letter-spacing: .08em; color: #969196; font: 600 12px/1.5 'Eldervane Summon Sans', sans-serif; }
+.runway { position: absolute; bottom: max(8%, env(safe-area-inset-bottom)); left: 15%; width: 70%; }
+.caption { display: flex; justify-content: space-between; margin-bottom: 10px; color: #b4b2ad; }
+.caption b { color: #d1b986; font-variant-numeric: tabular-nums; }
+.track { height: 3px; background: #242225; }
+.track i { display: block; width: var(--position); height: 100%; background: linear-gradient(90deg, #7f755c, #e4d5b4); transition: width .65s ease-in-out; }
+.pair { position: absolute; bottom: calc(100% + 6px); left: clamp(52px, var(--position), 100% - 26px); transition: left .65s ease-in-out; }
+.pair i {
+  position: absolute; bottom: 0; width: 78px; height: 52px; background: 0 0 / 1248px 52px no-repeat;
+  filter: brightness(0) drop-shadow(0 -1px 0 #aaa499bd) drop-shadow(0 0 4px #8f877a76);
+  animation: stride .72s steps(16) infinite;
+}
+.pair .aren { left: -39px; background-image: url('/ui/battle-entry/aren-run.webp'); }
+.pair .lysa { left: -97px; background-image: url('/ui/battle-entry/lysa-run.webp'); animation-delay: -.27s; }
+@keyframes stride { to { background-position-x: -1248px; } }
+@media (max-height: 460px) {
+  .brand { top: 16%; font-size: 18px; }
+  .brand span, .runway small { margin-top: 5px; }
+  .runway { width: 76%; left: 12%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pair i { animation: none; }
+  .pair, .track i { transition: none; }
+}
