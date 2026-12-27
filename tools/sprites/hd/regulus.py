@@ -3,7 +3,8 @@
 The seal of a sentence is a ring of swords cut into the floor, every point toward the condemned: molten metal runs into them one after
 the other while he speaks, so the last sword counts the last moment. Gold for the one he names (Royal Lance), ruby for everybody
 (Treasury Rain). What happens when the weapons land is in regulushit.py. His scene paints these strips on its own canvases
-(regulus-scene.ts), the pictures of gates, weapons and throne stay.
+(regulus-scene.ts), the pictures of gates, weapons and throne stay. What is solid here is modelled in b_regalia.py and b_vault.py and laid
+between the light with blend.lay().
 """
 import math
 import random
@@ -11,9 +12,10 @@ import random
 import cv2
 import numpy as np
 
+import blend
 import kit
 import titan as T
-from kit import TAU, Spray, clamp, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep
+from kit import TAU, Spray, clamp, flare, heat, hexc, out3, rays, sample, smooth, sparks, sstep
 
 FL = .37                                                                      # how flat a circle lies on the marble
 NIGHT = hexc('14060a') * .35
@@ -24,6 +26,36 @@ FIRE = ((0, (0, 0, 0)), (.16, hexc('48020c') * .9), (.42, hexc('c4121c') * 1.25)
 
 class HD(kit.HD):
     burn = (.12, .09, .03)
+
+
+# ------------------------------------------------------------------ measures the models in b_regalia.py and b_vault.py share
+SEAL = dict(verdict=dict(n=12, r=88, h=74), doom=dict(n=8, r=62, h=60))
+SEAL_POSES = [(i + .5) / 30 for i in range(30)]
+BASE_R, BASE_T, BASEBOX = 78, 2.4, (210, 120, 105, 74)
+AUR_R, AURBOX = 104, (400, 400, 200, 200)
+TILE = 160                                                                    # two cells of the lane
+HALF = 37                                                                     # half as high as the lane
+LANEBOX = (TILE + 60, 2 * HALF + 40, 30, HALF + 20)
+
+
+def sealbox(kind):
+    r, h = SEAL[kind]['r'], SEAL[kind]['h']
+    return 2.5 * r, 1.0 * r + 1.5 * h, 1.25 * r, .5 * r + 1.45 * h
+
+
+def night(low, high, cool=(1, 1, 1), warm=(1, 1, 1), cap=0.0):
+    """grades a render for his dark hall: the shadows and the marble sink and turn blue, what shines stays; cap holds the brightest glints down"""
+    def f(im):
+        v = im[..., :3].max(-1, keepdims=True)
+        k = sstep(.10, .85, v)
+        im = im.copy()
+        im[..., :3] *= (low * np.array(cool, np.float32) * (1 - k) + high * np.array(warm, np.float32) * k) / (1 + cap * v)
+        return im
+    return f
+
+
+blend.TONE.update({**dict.fromkeys(('regulus-verdict', 'regulus-doom'), night(.42, .92, (1, 1, 1), (1, .90, .74))), 'regulus-base': night(.40, .74, (1, 1, 1), (1, .88, .72)), 'regulus-lane': night(.30, .62, (.95, .92, 1.15), (1, .80, .56), .80), 'regulus-aureole': night(.52, .86, (1, .92, .84), (1, .84, .58), .30),
+                   **{f'regulus-breach-{k}': night(.36, 1.0, (.86, .92, 1.45)) for k in ('lance', 'doom', 'cut', 'stake')}, 'regulus-rubble': night(.45, .9, (.9, .95, 1.4))})
 
 
 # ------------------------------------------------------------------ the seal, cut once
@@ -112,38 +144,34 @@ def curtain(L, r, h, e, t, stops, near, seed=1):
     L.add(heat(i * e * sstep(0, .08, q), stops))
 
 
-def sentence(ts, px, n, r, stops, h):
+def sentence(ts, px, kind, stops):
     """origin = the ground under the one he means; ts 0..1 = how far the cast has come"""
+    n, r, h = (SEAL[kind][k] for k in 'nrh')
     M = seal(n)
     rnd = random.Random(n)
     mote = [(rnd.uniform(0, TAU), rnd.random(), rnd.uniform(.7, 1.05), rnd.uniform(.5, 1.0), rnd.uniform(.5, 1.6)) for _ in range(46)]
     for p in ts:
-        B, L = (HD(2.5 * r, 1.0 * r + 1.5 * h, 1.25 * r, .5 * r + 1.45 * h, px) for _ in range(2))
+        B, L = (HD(*sealbox(kind), px) for _ in range(2))
         t = p * 2.4
         come = smooth(clamp(p / .10))
         last = .62 * sstep(.86, 1.0, p)
         rho, th = np.hypot(B.X, B.Y / FL) / r, np.mod(np.arctan2(B.Y / FL, B.X) + math.pi / 2, TAU) / TAU
-        ring, body, edge = (floor(B, m, r) for m in M)
-        # the marble darkens, the grooves are cut
-        B.cover(sstep(1.16, .72, rho) * .66 * come, NIGHT)
-        B.cover(np.maximum(ring, edge) * .8 * come, NIGHT * .4)
-        flow = .55 + .9 * sample('cloud', B.X / 150 + t * .10, B.Y / 60, 4)
-        run = sstep(0, .04, clamp(p / .16) * 1.06 - th)                       # the ring closes first
-        done = (p - .12) / .76 * n                                            # swords filled so far
-        idx = np.mod(np.round(th * n - n / 4 + n / 4), n)
-        u = np.clip(done - idx, 0, 1)                                         # each from the pommel to its point
-        fill = sstep(-.06, .04, rho - (.78 - .66 * u)) * (u > 0)
-        hot = np.exp(-((rho - (.78 - .66 * u)) / .07) ** 2) * (u > 0) * (u < 1)
-        fresh = np.exp(-np.maximum(done - idx - 1, 0) * 1.3) * (u >= 1)
-        B.add(heat((ring * (.62 + .35 * p + 1.3 * last) * run + edge * .30 * come) * flow * 1.25, stops))
-        B.add(heat(body * (fill * (.50 + .55 * fresh + 1.5 * last) + 2.2 * hot) * flow * 1.15 + edge * fill * (.8 + 1.4 * last), stops))
-        glow = cv2.GaussianBlur((ring * run * .5 + body * fill).astype(np.float32), (0, 0), 4.0 * B.k)
-        B.add(heat(glow * (.55 + .5 * p + .9 * last), stops))
-        B.add(heat(np.exp(-(rho / .26) ** 2) * (.10 + .55 * p ** 2 + 1.3 * last), stops))
-        e = come * (.30 + .55 * p + .9 * last)
-        curtain(B, r * .99, h * (.45 + .55 * p + .5 * last), e * .9, t, stops, False, 3)
-        curtain(L, r * .99, h * (.30 + .45 * p + .4 * last), e * .55, t, stops, True, 5)
-        for a, b, rr, s, w in mote:                                           # sparks rise out of the grooves
+        ring, body, _ = (floor(B, m, r) for m in M)
+        B.cover(np.exp(-(np.maximum(rho - .96, 0) / .13) ** 2) * .62 * come, NIGHT)   # it lies heavy on the marble
+        curtain(B, r * .97, h * (.45 + .55 * p + .5 * last), come * (.26 + .50 * p + .8 * last), t, stops, False, 3)
+        blend.lay(B, f'regulus-{kind}', p, sstep(0, .035, p), 1.0)
+        run = sstep(0, .04, clamp(p / .16) * 1.06 - th)                       # light runs round the rim first
+        done = (p - .12) / .76 * n
+        u = np.clip(done - np.mod(np.round(th * n), n), 0, 1)                 # and stands for a moment where a sword wakes
+        fresh = np.exp(-np.maximum(done - np.mod(np.round(th * n), n) - .5, 0) * 1.6) * (u > 0)
+        glow = cv2.GaussianBlur((ring * run).astype(np.float32), (0, 0), 3.0 * B.k)
+        B.add(heat(glow * (.22 + .22 * p + 1.0 * last) + 1.4 * glow * np.exp(-((th - clamp(p / .16) * 1.02) / .05) ** 2) * (p < .17), stops))
+        pool = cv2.GaussianBlur(body.astype(np.float32), (0, 0), 5.0 * B.k)
+        B.add(heat(pool * (.55 * fresh * u + .12 * u + .32 * last), stops))
+        B.add(heat(np.exp(-(rho / .24) ** 2) * (.05 + .30 * p ** 2 + .5 * last), stops))
+        blend.lay(L, f'regulus-{kind}', 10 + p, sstep(.05, .10, p), 1.0)
+        curtain(L, r * .97, h * (.30 + .45 * p + .4 * last), come * (.10 + .24 * p + .5 * last), t, stops, True, 5)
+        for a, b, rr, s, w in mote:                                           # sparks rise out of it
             q = (b + t * s * .55) % 1
             X, Y = math.cos(a) * r * rr, math.sin(a) * r * rr * FL
             y = Y - (12 + h * .95 * s) * q
@@ -166,19 +194,27 @@ def base(ts, px, stops, T0):
     """the ring a stone of the pact stands in: turns slowly, a loop"""
     M = seal(12, False)
     for t in ts:
-        L = HD(210, 120, 105, 74, px)
+        L = HD(*BASEBOX, px)
         ph = t / T0
-        r = 78
+        r = BASE_R
         rho = np.hypot(L.X, L.Y / FL) / r
-        ring = floor(L, M[0], r, TAU / 12 * ph)                               # letters may differ at the seam: too small to tell
-        inner = floor(L, M[0], r * .62, -TAU / 12 * ph)
         n = sample('cloud', L.X / 160 + ph, L.Y / 60, 3)
-        L.cover(sstep(1.16, .6, rho) * .62, NIGHT)
-        L.add(heat((ring * .92 + inner * .62) * (.35 + 1.0 * n), stops))
-        g = cv2.GaussianBlur((ring + inner).astype(np.float32), (0, 0), 3.2 * L.k)
-        L.add(heat(g * .62 * (.8 + .25 * math.sin(TAU * ph)), stops))
-        L.add(heat(np.exp(-(rho / .42) ** 2) * (.30 + .08 * math.sin(TAU * ph)), stops))
-        curtain(L, r * .60, 34, .55, ph, stops, False, 2)
+        L.cover(np.exp(-(np.maximum(rho - .95, 0) / .14) ** 2) * .60, NIGHT)
+        curtain(L, r * .97, 26, .42, ph, stops, False, 4)
+        blend.lay(L, 'regulus-base', t)
+        ring = floor(L, M[0], r, TAU / 12 * ph)
+        g = cv2.GaussianBlur(ring.astype(np.float32), (0, 0), 3.4 * L.k)
+        L.add(heat(g * (.16 + .34 * n) * (.9 + .25 * math.sin(TAU * ph)), stops))
+        L.add(heat(np.exp(-(rho / .40) ** 2) * (.36 + .08 * math.sin(TAU * ph)), stops))
+        curtain(L, r * .58, 34, .55, ph, stops, False, 2)
+        yield L
+
+
+def aureole(ts, px):
+    """the mane of gilded locks behind his throne and behind the great gate: one picture, his scene turns it"""
+    for t in ts:
+        L = HD(*AURBOX, px)
+        blend.lay(L, 'regulus-aureole', 0)
         yield L
 
 
@@ -299,73 +335,37 @@ def trail(ts, px, stops, T0):
 
 
 # ------------------------------------------------------------------ the lane he condemns
-TILE = 160                                                                    # two cells
-HALF = 37                                                                     # half as high as the lane
-
-
-def _runway():
-    """swords inlaid in the marble, one in every cell, their points the way the weapons will come"""
-    k = 8
-    w, h = TILE * k, 2 * HALF * k
-    body, edge, rail = (np.zeros((h, 3 * w), np.uint8) for _ in range(3))
-    for c in range(-1, 7):
-        x0, y0 = c * 80 * k, h // 2
-        P = lambda u, v: (x0 + u * k, y0 + v * k)
-        q = np.round(np.array([P(5, 0), P(17, 4.4), P(52, 4.4), P(51, 11), P(55, 12.5), P(58, 2.4), P(70, 2.4), P(75, 0),
-                               P(70, -2.4), P(58, -2.4), P(55, -12.5), P(51, -11), P(52, -4.4), P(17, -4.4)]) * 16).astype(np.int32)
-        cv2.fillPoly(body, [q], 255, cv2.LINE_AA, 4)
-        cv2.polylines(edge, [q], True, 255, int(1.5 * k), cv2.LINE_AA, 4)
-        cv2.line(edge, tuple(int(v) for v in P(14, 0)), tuple(int(v) for v in P(50, 0)), 255, int(.9 * k), cv2.LINE_AA)
-    for s in (-1, 1):
-        for y, t in ((HALF - 2, 1.5), (HALF - 5, .7), (HALF - 13, .7)):
-            cv2.line(rail, (0, int(h / 2 + s * y * k)), (3 * w, int(h / 2 + s * y * k)), 255, max(1, int(t * k)), cv2.LINE_AA)
-        rnd = random.Random(5 if s > 0 else 9)                                # the letters of the sentence between two lines
-        glyphs = [[(rnd.choice((0, .5, 1)), rnd.choice((0, .5, 1)), rnd.choice((0, .5, 1)), rnd.choice((0, .5, 1))) for _ in range(3)] for _ in range(TILE // 8)]
-        for c in range(3):
-            for i, g in enumerate(glyphs):
-                X, Y = c * TILE + i * 8 + 1.6, s * (HALF - 9)
-                for x1, y1, x2, y2 in g:
-                    cv2.line(rail, tuple(int(q) for q in ((X + 4.6 * x1) * k, h / 2 + (Y + 5.2 * (y1 - .5)) * k)),
-                             tuple(int(q) for q in ((X + 4.6 * x2) * k, h / 2 + (Y + 5.2 * (y2 - .5)) * k)), 210, int(.75 * k), cv2.LINE_AA)
-    return k, [cv2.GaussianBlur(m, (0, 0), k * .35).astype(np.float32) / 255 for m in (body, edge, rail)]
-
-
 def runway(ts, px, T0):
-    """origin = left end of the tile, middle of the lane: molten ruby under a grille of gold. Repeats to the side and in time"""
-    k, M = _runway()
+    """origin = left end of the tile, middle of the lane: framed plates of marble with a golden sword in every cell, molten ruby between them.
+    Repeats to the side and in time"""
     for t in ts:
-        L = HD(TILE + 60, 2 * HALF + 40, 30, HALF + 20, px)
+        L, G, W = (HD(*LANEBOX, px) for _ in range(3))
         ph = t / T0
-        body, edge, rail = (cv2.remap(m, ((L.X + TILE) * k).astype(np.float32), ((L.Y + HALF) * k).astype(np.float32), cv2.INTER_LINEAR,
-                                      borderMode=cv2.BORDER_CONSTANT) for m in M)
-        v = np.abs(L.Y) / HALF
-        ins = sstep(1.0, .93, v)
+        blend.lay(L, 'regulus-lane', 0)
+        blend.shine(G, 'regulus-lane', 1)
+        blend.shine(W, 'regulus-lane', 2)
+        melt, sw = np.clip(G.light.max(-1) / .6, 0, 1), np.clip(W.light.max(-1) * 2.6, 0, 1.4)
+        L.cover(melt * .85, NIGHT + hexc('30040c') * .5)
         x = L.X / TILE
         a = sample('cloud', x + ph, L.Y / 170 + .1, 6)
         b = sample('ridge', x * 2 + ph, L.Y / 120 + .2 * a, 7)
-        slabs = np.minimum(np.abs((x * 4) % 1 - .5) * 2, 1)                    # joints of the marble plates stay visible
-        heatmap = (.05 + .34 * a * b + .62 * b ** 2.6) * (.45 + .75 * v ** 2)  # hottest along both borders, the middle keeps the stone
         wave = np.exp(-(((x * 2 + ph * 2) % 1 - .5) / .26) ** 2)               # light runs along the row, sword after sword
-        L.cover(ins * .80, NIGHT + hexc('3a0614') * (.25 + .5 * a)[..., None])
-        L.cover(ins * np.exp(-((1 - slabs) / .02) ** 2) * .6, NIGHT * .3)
-        L.add(heat(ins * heatmap * (1 - body * .8), RUBY))
-        worn = .45 + .85 * sample('fine', x * 2, L.Y / 200, 12)
-        pool = cv2.GaussianBlur(body, (0, 0), 6 * L.k)
-        L.add(heat(pool * (.16 + .55 * wave) * ins, RUBY))
-        L.cover(np.maximum(cv2.GaussianBlur(edge, (0, 0), .7 * L.k) * 1.4, body * .5) * ins * .8, NIGHT * .3)
-        L.add(heat(body * (.10 + 1.0 * wave) * worn + edge * (.30 + .75 * wave) * worn, GOLD))
-        L.add(heat(rail * worn * (.42 + .35 * a), GOLD))
-        L.add(heat(cv2.GaussianBlur(rail, (0, 0), 2.2 * L.k) * .55 * (.5 + a), RUBY))
-        L.add(heat(np.where(v > 1, np.exp(-(v - 1) * HALF / 4), 0) * (.22 + .5 * b), RUBY))
+        L.add(heat(melt * (.12 + .30 * a + 1.15 * b ** 2), RUBY))
+        L.add(heat(cv2.GaussianBlur(melt.astype(np.float32), (0, 0), 5 * L.k) * (.16 + .34 * a), RUBY))
+        L.add(heat(sw * (.07 + .66 * wave), GOLD))
+        L.add(heat(cv2.GaussianBlur(sw.astype(np.float32), (0, 0), 4 * L.k) * .40 * wave, GOLD))
+        v = np.abs(L.Y) / HALF
+        L.add(heat(np.where(v > 1, np.exp(-(v - 1) * HALF / 4), 0) * (.16 + .4 * b), RUBY))
         yield L
 
 
 JOBS = {
-    'regulus-verdict': T.job(lambda ts, px: sentence(ts, px, 12, 88, GOLD, 74), 1.0, 30),
-    'regulus-doom': T.job(lambda ts, px: sentence(ts, px, 8, 62, RUBY, 60), 1.0, 30),
+    'regulus-verdict': T.job(lambda ts, px: sentence(ts, px, 'verdict', GOLD), 1.0, 30),
+    'regulus-doom': T.job(lambda ts, px: sentence(ts, px, 'doom', RUBY), 1.0, 30),
     'regulus-base-ruby': T.job(lambda ts, px: base(ts, px, RUBY, 2.4), 2.4, 12, split=False),
     'regulus-base-gold': T.job(lambda ts, px: base(ts, px, GOLD, 2.4), 2.4, 12, split=False),
     'regulus-corona': T.job(lambda ts, px: corona(ts, px, 1.6), 1.6, 15, split=False),
+    'regulus-aureole': T.job(aureole, .1, 10, split=False),
     'regulus-muzzle': T.job(muzzle, .42, 30, split=False),
     'regulus-trail-gold': T.job(lambda ts, px: trail(ts, px, GOLD, .5), .5, 20, split=False),
     'regulus-trail-ruby': T.job(lambda ts, px: trail(ts, px, FIRE, .5), .5, 20, split=False),

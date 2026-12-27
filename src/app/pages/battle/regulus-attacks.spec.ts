@@ -34,7 +34,7 @@ describe('Regulus attacks', () => {
   });
 
   it('has every strip packed, with the rectangles of its frames', () => {
-    expect(REGULUS_STRIPS.length).toBe(23);
+    expect(REGULUS_STRIPS.length).toBe(24);
     for (const name of REGULUS_STRIPS) {
       expect(SPRITE_ATLAS[FX[name].file]).withContext(name).toBeDefined();
       expect(SPRITE_TRIM[FX[name].file].length).withContext(name).toBe(FX[name].frames * 8);

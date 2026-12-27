@@ -1,7 +1,7 @@
 import type { LaneBarrage } from '../../battle/engine/battle-engine';
 import { land } from './regulus-attacks';
 import { clamp, Context, ease, glow, mix, Point, portal, tau, weapon } from './regulus-fx';
-import { CELL, ribbon, runway, strip } from './regulus-strips';
+import { CELL, ribbon, runway, strip, stripFrame } from './regulus-strips';
 
 const FLIGHT = .58;
 /** His gates close here and the great gate opens. */
@@ -90,6 +90,8 @@ export function skyBarrage(
     const r = (187 + 6 * Math.sin(t * 5) + 4 * pulse) * open;
     // the mane of fire stands out from behind its rim
     strip(g, 'rg14-corona', center.x, center.y, age, { scale: r / 156, alpha: open, loop: true });
+    // and between its points a second, golden one that turns the other way
+    stripFrame(g, 'rg14-aureole', 0, center.x, center.y, { scale: r / 187 * 1.02, turn: -age * .30 });
     g.save();
     g.translate(center.x, center.y);
     g.rotate(age * .41);

@@ -20,7 +20,7 @@ MODULES = ('b_gems', 'b_ground', 'b_arms', 'b_wings', 'b_beasts', 'b_relics', 'b
            'b_wyrm', 'b_manor', 'b_lotus', 'b_eclipse', 'b_chapel', 'b_basics',
            'b_roots', 'b_crown', 'b_spore', 'b_void',
            'b_moon', 'b_grove', 'b_sickle', 'b_maw', 'b_drill', 'b_slag',
-           'b_aegis', 'b_jade', 'b_sun')
+           'b_aegis', 'b_jade', 'b_sun', 'b_regalia', 'b_vault')
 _LOAD = {}
 TONE = {}                                                                     # name: function that grades the colours of a render, picture in, picture out
 

@@ -58,8 +58,8 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'shaman-nails', 'shaman-pin', 'shaman-pinned', 'shaman-free', 'shaman-chant', 'shaman-mantle-on', 'shaman-mantle', 'shaman-mantle-off',
                        'witch-pour', 'witch-spin', 'examiner-scroll'), 1.25),
       # the canvases of the weekly boss are 1672 px across sixteen cells
-      **dict.fromkeys(('regulus-verdict', 'regulus-doom', 'regulus-base-ruby', 'regulus-base-gold', 'regulus-runway', 'regulus-cut', 'regulus-trail-gold', 'regulus-trail-ruby'), 1.25),
-      **dict.fromkeys(('regulus-corona', 'regulus-muzzle', 'regulus-lance-fall', 'regulus-doom-fall', 'regulus-stake', 'regulus-break-ruby', 'regulus-break-gold'), 1), 'regulus-awaken': .75,
+      **dict.fromkeys(('regulus-verdict', 'regulus-doom', 'regulus-base-ruby', 'regulus-base-gold', 'regulus-runway', 'regulus-cut', 'regulus-trail-gold', 'regulus-trail-ruby', 'regulus-doom-fall', 'regulus-stake'), 1.25),
+      **dict.fromkeys(('regulus-corona', 'regulus-muzzle', 'regulus-lance-fall', 'regulus-break-ruby', 'regulus-break-gold'), 1), 'regulus-awaken': .75,
       # nearly all light
       **dict.fromkeys(('shaman-chorus', 'examiner-decree', 'goblin-king-fury-on', 'hollow-maw-fever-on'), 1),
       # the guardians are drawn half again as big as their own pixels; everything round them is as sharp as they are

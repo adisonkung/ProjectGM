@@ -1,21 +1,31 @@
 """Regulus, second part: what happens where his weapons land, the end of a stone of the pact, and the moment he rises in earnest.
 
-The weapons themselves are the painted ones of the game; the scene plants them into these impacts. See regulus.py for the seals."""
+The weapons themselves are the painted ones of the game; the scene plants them into these impacts. See regulus.py for the seals. The slabs of marble,
+the thorns of ruby, the coins and jewels are modelled in b_vault.py and b_regalia.py."""
 import math
 import random
 
-import cv2
 import numpy as np
 
+import blend
 import titan as T
-from extra import cover
-from kit import TAU, Debris, Spray, clamp, cracks, flare, heat, hexc, out3, prog, rays, rocks, sample, shock, smooth, sparks, spike, sstep, vortex
+from kit import TAU, Debris, Spray, clamp, cracks, flare, heat, hexc, out3, prog, rays, sample, shock, smooth, sparks, sstep, vortex
 from regulus import FIRE, FL, GOLD, HD, NIGHT, RUBY, licks, window
 
-MARBLE = (.050, .046, .072)
 DUST = hexc('3a3048') * .9
 LIT = (1.1, .92, .74)
-KEY = {id(GOLD): hexc('ffb040') * .9, id(RUBY): hexc('ff3a40') * .9, id(FIRE): hexc('ff7030') * .9}
+
+# how the marble breaks (models in b_vault.py): rings of slabs = (how many, how far out, size, thickness, lean, rise), splinters round the wound, when they sink back
+BREACH = {
+    'lance': dict(job='regulus-lance-fall', box=(480, 420, 240, 340), seed=4, glow='gold', lamp=8e5, spires=8, tall=38, hole=29, sink=(.78, 1.12),
+                  rings=((7, 48, 28, 10, .62, 9), (10, 88, 29, 8, .40, 5), (13, 126, 24, 6, .20, 1.5))),
+    'doom': dict(job='regulus-doom-fall', box=(330, 330, 165, 258), seed=8, glow='ruby', lamp=2.8e5, sink=(.52, .82),
+                 rings=((7, 40, 20, 7, .55, 6), (10, 72, 19, 5.5, .28, 2))),
+    'cut': dict(job='regulus-cut', box=(250, 210, 125, 156), seed=2, glow='gold', lamp=1.2e5, sink=(.32, .54), px=1.5,
+                rings=((6, 21, 12, 5, .55, 4), (8, 40, 11, 4, .26, 1))),
+    'stake': dict(job='regulus-stake', box=(270, 310, 135, 262), seed=5, glow='fire', lamp=2.4e5, spires=6, tall=17, hole=15, sink=(.46, .74),
+                  rings=((7, 28, 16, 6.5, .60, 6), (9, 54, 15, 5, .30, 2))),
+}
 
 
 def scorch(B, r, e, q=1.0):
@@ -54,30 +64,35 @@ class Blaze:
         licks(L, items, t * 1.6, stops, 1.0, gain)
 
 
-def coin(L, x, y, r, turn, face, alpha, light=1.0):
-    """a gold piece, spinning"""
-    sl = window(L, x, y, r + 2)
-    if sl is None or alpha <= .02:
+def rubble(L, items, gain=1.0):
+    """pieces of his marble in the air, in the form Debris.at gives them"""
+    for x, y, r, i, pose, al, _ in items:
+        blend.put(L, 'regulus-rubble', (int(i) % 3) * 12 + int(pose * 12) % 12, x, y, r / 7.2, i * 1.7, al, gain)
+
+
+def coin(L, x, y, r, turn, face, alpha, light=1.0, kind=0):
+    """a gold piece, spinning; kind 1..4 a cut stone instead"""
+    if alpha <= .02:
         return
-    c, s = math.cos(turn), math.sin(turn)
-    X, Y = L.X[sl] - x, L.Y[sl] - y
-    u, v = X * c + Y * s, (-X * s + Y * c) / max(.16, abs(math.cos(face)))
-    rho = np.hypot(u, v) / r
-    m = np.clip((1 - rho) * r * L.k * .8 + .5, 0, 1) * alpha
-    rim = np.exp(-((rho - .82) / .12) ** 2)
-    glint = max(0, math.cos(face * 2 + turn)) ** 6
-    col = hexc('b06a10') * (.55 + .5 * np.clip(-v / r + .3, 0, 1))[..., None] + hexc('ffd870') * (rim * .8 + .9 * glint)[..., None]
-    cover(L, sl, m, col * light)
+    q = face / math.pi % 1
+    if kind:
+        blend.put(L, 'regulus-jewel', (kind - 1) * 12 + int(q * 12) % 12, x, y, r / 7.0, turn, alpha, light * 1.2)
+    else:
+        blend.put(L, 'regulus-coin', int(q * 16) % 16, x, y, r / 8, turn, alpha, light)
+    glint = max(0, math.cos(face * 2 + turn)) ** 8
     if glint > .3:
-        L.light[sl] += heat(np.exp(-(rho * 1.1) ** 2) * glint * alpha * .9, GOLD)
+        sl = window(L, x, y, r * 2.2)
+        if sl is not None:
+            u, v = np.abs(L.X[sl] - x) / r, np.abs(L.Y[sl] - y) / r
+            L.light[sl] += heat((np.exp(-(u / .12 + v / 1.1)) + np.exp(-(v / .12 + u / 1.1)) + np.exp(-(u * u + v * v) / .10)) * glint * alpha * 1.1, GOLD)
 
 
 class Coins:
     """the treasury pours out"""
 
-    def __init__(self, n, seed, speed, life=(.7, 1.15), a=(-math.pi + .15, -.15), size=(2.6, 4.6), grav=330, spread=30, born=(0, .06)):
+    def __init__(self, n, seed, speed, life=(.7, 1.15), a=(-math.pi + .15, -.15), size=(2.8, 5.0), grav=330, spread=30, born=(0, .06), jewels=6):
         r = random.Random(seed)
-        self.g = grav
+        self.g, self.j = grav, jewels                                         # every so many a cut stone
         self.p = [(r.uniform(*a), r.uniform(*speed), r.uniform(*size), r.uniform(*life), r.uniform(*born), r.uniform(-spread, spread), r.uniform(0, TAU), r.uniform(9, 24),
                    r.uniform(0, TAU), r.uniform(-5, 5)) for _ in range(n)]
 
@@ -88,7 +103,7 @@ class Coins:
                 continue
             s = t - bo
             d = v * (1 - math.exp(-1.6 * s)) / 1.6
-            coin(L, x + dx * .4 + math.cos(a) * d, y + math.sin(a) * d + self.g * s * s, sz, tu + ts * s, f + fs * s, clamp(q * 14) * clamp((1 - q) * 4), light)
+            coin(L, x + dx * .4 + math.cos(a) * d, y + math.sin(a) * d + self.g * s * s, sz, tu + ts * s, f + fs * s, clamp(q * 14) * clamp((1 - q) * 4), light, 1 + i // self.j % 4 if self.j and i % self.j == 2 else 0)
 
 
 # ------------------------------------------------------------------ the Royal Lance
@@ -96,13 +111,13 @@ def lance_fall(ts, px):
     """origin = the floor under the one it was meant for. The lance goes through the marble; fire and gold come up"""
     r = random.Random(5)
     fz = Blaze(17, 4, (120, 235), (15, 27), 1.30, -.10, 20)
-    deb = Debris(34, 7, (170, 520), (4.5, 13), (-math.pi + .15, -.15), 430, .95, 44)
+    deb = Debris(34, 7, (170, 520), (4.0, 11), (-math.pi + .15, -.15), 430, .95, 44)
     sp = Spray(190, 9, (130, 640), (.30, .95), a=(-math.pi - .1, .1), size=(.25, 1.0), born=(0, .09), grav=300, flat=1.0, spread=(14, 3))
     dst = T.Dust(44, 6, 26, 150, (16, 34), (.6, 1.1), FL, 26)
     cn = Coins(26, 3, (230, 520))
     pillar = [(r.uniform(-24, 24), r.uniform(.6, 1.0), r.uniform(1.0, 4.6), r.uniform(0, .05), r.uniform(.5, 1)) for _ in range(20)]
     for t in ts:
-        B, L = HD(480, 420, 240, 340, px), HD(480, 420, 240, 340, px)
+        B, L = (HD(*BREACH['lance']['box'], px) for _ in range(2))
         hit = math.exp(-t / .085)
         dead = 1 - smooth(prog(t, .72, 1.10))
         scorch(B, 118, clamp(t / .05) * dead)
@@ -112,7 +127,11 @@ def lance_fall(ts, px):
             z = clamp((t - b) / .52)
             if 0 < z < 1:
                 shock(B, 0, 0, 24 + g * out3(z), 27 * (1 - z) + 3, 2.1 * s * (1 - z) ** 1.35, t, GOLD, FL, 3)
-        T.puffs(B, dst.at(t, front=False, alpha=.66), DUST, LIT, glow=.30 * math.exp(-t / .3) + .05, stops=GOLD)
+        burn = sample('cloud', B.X / 130, B.Y / 130, 9) * .7 + sample('fine', B.X / 200, B.Y / 200, 5) * .3
+        gone = prog(t, .52, 1.0)                                              # the swords of the seal, thrown aside
+        blend.burnt(B, 'regulus-fling', t, burn, gone, GOLD)
+        blend.lay(B, 'regulus-breach-lance', t, 1 - smooth(prog(t, 1.02, 1.15)))
+        T.puffs(B, dst.at(t, front=False, alpha=.60), DUST, LIT, glow=.30 * math.exp(-t / .3) + .05, stops=GOLD)
         u = clamp(t / .07)                                                    # light shoots up along the shaft
         k = math.exp(-max(0, t - .05) / .15)
         for x, h, w, b, e in pillar:
@@ -122,7 +141,9 @@ def lance_fall(ts, px):
         fz.draw(B, t, GOLD, .74, 0, 1.0)
         rays(B, 0, -16, 200, 2.0 * hit, t * .8, GOLD, 6, inner=.05, n=1.2)
         cn.draw(B, t, 0, -6, 1.1, 0)
-        rocks(L, deb.at(t, 0, -4, 16, (.70, 1.0), .35 * math.exp(-t / .25)), .55, KEY[id(GOLD)] * (1.6 * math.exp(-t / .3) + .25), (0, -8, 30), hexc('ffb84a') * .16, MARBLE)
+        blend.lay(L, 'regulus-breach-lance', 10 + t, 1 - smooth(prog(t, 1.02, 1.15)))
+        blend.burnt(L, 'regulus-fling', 10 + t, burn, gone, GOLD)
+        rubble(L, deb.at(t, 0, -4, 16, (.70, 1.0)), 1 + 1.6 * math.exp(-t / .2))
         fz.draw(L, t, GOLD, .60, 1, .9)
         cn.draw(L, t, 0, -6, 1.1, 1)
         T.puffs(L, dst.at(t, front=True, alpha=.50), DUST, LIT, glow=.26 * math.exp(-t / .3) + .04, stops=GOLD)
@@ -132,24 +153,15 @@ def lance_fall(ts, px):
 
 
 # ------------------------------------------------------------------ the Treasury Rain
-THORN = (hexc('8c0a22') * .75, RUBY)
-
-
 def doom_fall(ts, px):
     """origin = the floor under each of them. The ruby of the vault breaks through the marble in thorns, sword light rains into it"""
     r = random.Random(11)
-    th = []
-    for i in range(11):
-        a = TAU * (i + r.uniform(-.25, .25)) / 11
-        d = r.uniform(.45, 1.0)
-        th.append((math.cos(a) * 62 * d, math.sin(a) * 62 * d * FL, r.uniform(46, 92) * (1.15 - .4 * d), r.uniform(6.5, 11), math.cos(a) * 34 + r.uniform(-8, 8), r.uniform(0, .05), i))
-    th.sort(key=lambda q: q[1])
     fz = Blaze(11, 8, (80, 165), (11, 19), 1.05, -.05, 14)
     sp = Spray(120, 4, (100, 470), (.25, .75), a=(-math.pi, 0), size=(.25, .85), born=(0, .10), grav=250, flat=1.0, spread=(26, 5))
     dst = T.Dust(24, 9, 22, 86, (11, 22), (.5, .85), FL, 16)
     fall = [(r.uniform(-56, 56), r.uniform(-.07, .12), r.uniform(.5, 1.3), r.uniform(90, 180)) for _ in range(24)]
     for t in ts:
-        B, L = HD(330, 330, 165, 258, px), HD(330, 330, 165, 258, px)
+        B, L = (HD(*BREACH['doom']['box'], px) for _ in range(2))
         hit = math.exp(-t / .07)
         dead = 1 - smooth(prog(t, .50, .82))
         scorch(B, 86, clamp(t / .05) * dead)
@@ -158,7 +170,8 @@ def doom_fall(ts, px):
         z = clamp(t / .42)
         if z < 1:
             shock(B, 0, 0, 18 + 118 * out3(z), 20 * (1 - z) + 2.5, 2.0 * (1 - z) ** 1.35, t, RUBY, FL, 7)
-        T.puffs(B, dst.at(t, front=False, alpha=.55), hexc('44202e') * .9, LIT, glow=.28 * math.exp(-t / .3) + .05, stops=RUBY)
+        blend.lay(B, 'regulus-breach-doom', t, 1 - smooth(prog(t, .74, .85)))
+        T.puffs(B, dst.at(t, front=False, alpha=.50), hexc('44202e') * .9, LIT, glow=.28 * math.exp(-t / .3) + .05, stops=RUBY)
         fz.draw(B, t, FIRE, .56)
         rays(B, 0, -14, 140, 1.7 * hit, t * .8, FIRE, 4, inner=.06)
         it = []
@@ -170,14 +183,11 @@ def doom_fall(ts, px):
                 k = [i / 7 for i in range(8)]
                 it += [(x + .42 * (y1 - y0) * (1 - a), y0 + (y1 - y0) * a, x + .42 * (y1 - y0) * (1 - b_), y0 + (y1 - y0) * b_, w * (.3 + .7 * b_), b_ ** 1.6 * clamp(1.6 - q)) for a, b_ in zip(k, k[1:])]
         sparks(B, it, GOLD, 2.3)
-        for x, y, h, w, lean, b, i in th:
-            u = clamp((t - b) / .09)
-            if u <= 0:
-                continue
-            gone = prog(t, .40 + .02 * (i % 4), .74)
-            C = B if y < 2 else L
-            grow = out3(u) * (1 + .10 * math.sin(math.pi * clamp(t / .22)))
-            spike(C, x, y + 3, h * grow, w * (.55 + .45 * u), lean * grow, t * .4 + i, i, THORN, 1.35 + 2.2 * math.exp(-(t - b) / .08), gone)
+        burn = sample('cloud', B.X / 110, B.Y / 110, 9) * .75 + sample('fine', B.X / 180, B.Y / 180, 5) * .25
+        gone = prog(t, .46, .82)
+        blend.burnt(B, 'regulus-thorns', t, burn, gone, FIRE, rim=1.5)
+        blend.lay(L, 'regulus-breach-doom', 10 + t, 1 - smooth(prog(t, .74, .85)))
+        blend.burnt(L, 'regulus-thorns', 10 + t, burn, gone, FIRE, rim=1.5)
         T.puffs(L, dst.at(t, front=True, alpha=.36), hexc('44202e') * .9, LIT, glow=.22 * math.exp(-t / .3) + .04, stops=RUBY)
         flare(L, 0, -24, 150, 3.6 * hit, FIRE, (0, math.pi / 2))
         sparks(L, sp.at(t, 0, -10, 20), GOLD, 1.8)
@@ -191,7 +201,7 @@ def cut(ts, px):
     deb = Debris(9, 4, (110, 270), (2.6, 6), (-math.pi, -.5), 420, .95, 12)
     dst = T.Dust(12, 3, 10, 50, (8, 15), (.35, .55), FL, 8)
     for t in ts:
-        B, L = HD(250, 210, 125, 156, px), HD(250, 210, 125, 156, px)
+        B, L = (HD(*BREACH['cut']['box'], px) for _ in range(2))
         hit = math.exp(-t / .055)
         dead = 1 - smooth(prog(t, .30, .54))
         scorch(B, 44, clamp(t / .04) * dead)
@@ -199,9 +209,11 @@ def cut(ts, px):
         z = clamp(t / .30)
         if z < 1:
             shock(B, 0, 0, 9 + 64 * out3(z), 12 * (1 - z) + 2, 1.8 * (1 - z) ** 1.3, t, GOLD, FL, 5)
-        T.puffs(B, dst.at(t, front=False, alpha=.5), DUST, LIT, glow=.25 * math.exp(-t / .2), stops=GOLD)
+        blend.lay(B, 'regulus-breach-cut', t, 1 - smooth(prog(t, .48, .56)))
+        T.puffs(B, dst.at(t, front=False, alpha=.45), DUST, LIT, glow=.25 * math.exp(-t / .2), stops=GOLD)
         rays(B, 0, -20, 92, 1.7 * hit, t * .9, GOLD, 3, inner=.06)
-        rocks(L, deb.at(t, 0, -4, 8, (.34, .5)), .5, KEY[id(GOLD)] * (1.4 * math.exp(-t / .2) + .2), (0, -8, 24), None, MARBLE)
+        blend.lay(L, 'regulus-breach-cut', 10 + t, 1 - smooth(prog(t, .48, .56)))
+        rubble(L, deb.at(t, 0, -4, 8, (.34, .5)), 1 + 1.4 * math.exp(-t / .15))
         flare(L, 0, -24, 112, 3.8 * hit, GOLD, (.52, .52 + math.pi / 2))
         sparks(L, sp.at(t, 0, -20, 14), GOLD, 1.9)
         yield B, L
@@ -213,7 +225,7 @@ def stake(ts, px):
     sp = Spray(80, 8, (110, 460), (.22, .62), a=(-math.pi - .1, .1), size=(.25, .85), born=(0, .07), grav=290, flat=1.0, spread=(9, 3))
     deb = Debris(12, 9, (130, 360), (3.4, 8.5), (-math.pi + .2, -.2), 430, .95, 22)
     for t in ts:
-        B, L = HD(270, 310, 135, 262, px), HD(270, 310, 135, 262, px)
+        B, L = (HD(*BREACH['stake']['box'], px) for _ in range(2))
         hit = math.exp(-t / .06)
         dead = 1 - smooth(prog(t, .46, .74))
         scorch(B, 58, clamp(t / .04) * dead)
@@ -222,9 +234,11 @@ def stake(ts, px):
         z = clamp(t / .34)
         if z < 1:
             shock(B, 0, 0, 10 + 74 * out3(z), 14 * (1 - z) + 2, 1.7 * (1 - z) ** 1.3, t, GOLD, FL, 6)
+        blend.lay(B, 'regulus-breach-stake', t, 1 - smooth(prog(t, .66, .76)))
         fz.draw(B, t, FIRE, .58)
         rays(B, 0, -12, 112, 1.6 * hit, t * .9, GOLD, 8, inner=.06)
-        rocks(L, deb.at(t, 0, -3, 9, (.46, .68), .5 * math.exp(-t / .25)), .5, KEY[id(FIRE)] * (1.5 * math.exp(-t / .25) + .25), (0, -8, 26), None, MARBLE)
+        blend.lay(L, 'regulus-breach-stake', 10 + t, 1 - smooth(prog(t, .66, .76)))
+        rubble(L, deb.at(t, 0, -3, 9, (.46, .68)), 1 + 1.6 * math.exp(-t / .18))
         flare(L, 0, -14, 120, 3.6 * hit, GOLD, (0, math.pi / 2))
         sparks(L, sp.at(t, 0, -8, 16), GOLD, 1.8)
         yield B, L
@@ -232,43 +246,34 @@ def stake(ts, px):
 
 # ------------------------------------------------------------------ a stone of the pact breaks
 class Shards:
-    """cut stone in the air: flat pieces with two facets that catch the light as they turn"""
+    """broken pieces of a cut stone, turning: they catch the light by themselves"""
 
     def __init__(self, n, seed, speed, size, life=(.55, 1.0), grav=300):
         r = random.Random(seed)
         self.g = grav
-        self.p = []
-        for _ in range(n):
-            k = r.choice((3, 4, 4, 5))
-            a0 = r.uniform(0, TAU)
-            sz = r.uniform(*size) * r.choice((.5, .75, 1, 1))
-            poly = [(math.cos(a0 + TAU * i / k) * sz * r.uniform(.5, 1.1) * .62, math.sin(a0 + TAU * i / k) * sz * r.uniform(.7, 1.25)) for i in range(k)]
-            self.p.append((r.uniform(0, TAU), r.uniform(*speed), poly, r.uniform(*life), r.uniform(-14, 14), r.uniform(-52, 46), r.uniform(-7, 7), r.uniform(0, TAU), r.uniform(5, 13)))
+        self.p = [(r.uniform(0, TAU), r.uniform(*speed), r.uniform(*size) * r.choice((.5, .7, 1, 1.15)), r.uniform(*life), r.uniform(-14, 14), r.uniform(-52, 46), r.uniform(-6, 6), r.random(), r.uniform(.8, 2.2),
+                   r.uniform(0, TAU)) for _ in range(n)]
 
-    def draw(self, L, t, y, cols, stops, part):
-        """cols = (shade, body, light)"""
-        for i, (a, v, poly, lf, dx, dy, sp, f, fs) in enumerate(self.p):
+    def draw(self, L, t, y, stone, stops, part):
+        for i, (a, v, sz, lf, dx, dy, sp, f, fs, tu) in enumerate(self.p):
             q = t / lf
             if not 0 <= q < 1 or i % 2 != part:
                 continue
             d = v * (1 - math.exp(-2.4 * t)) / 2.4
             X, Y = dx + math.cos(a) * d, y + dy + math.sin(a) * d * .85 + self.g * t * t
-            c, s, fc = math.cos(sp * t), math.sin(sp * t), math.cos(f + fs * t)
-            pts = [(X + (px * fc) * c - py * s, Y + (px * fc) * s + py * c) for px, py in poly]
-            al = clamp((1 - q) * 4)
-            m = L.poly(pts)
-            half = L.poly(pts[:3] if len(pts) > 3 else [pts[0], pts[1], ((pts[1][0] + pts[2][0]) / 2, (pts[1][1] + pts[2][1]) / 2)])
-            sh = abs(fc)
-            L.cover(m, cols[1] * (.35 + .75 * sh), al)
-            L.cover(half * m, cols[2] * (.25 + 1.0 * sh ** 3) + cols[1] * .5, al * .9)
-            e = np.clip(L.blur(m, .6) - .5 * m, 0, 1) * m
-            L.add(heat((e * 1.6 + half * m * max(0, fc) ** 8 * 1.8) * al, stops))
+            pose, al = (f + fs * t) % 1, clamp((1 - q) * 4)
+            blend.put(L, 'regulus-jewel', 48 + stone * 36 + i % 3 * 12 + int(pose * 12), X, Y, sz / 8.5, tu + sp * t, al, 1.15 + 3.2 * math.exp(-t / .09))
+            glint = max(0, math.cos(TAU * pose * 2 + tu)) ** 10
+            sl = window(L, X, Y, sz * 1.8) if glint > .3 else None
+            if sl is not None:
+                u, v_ = np.abs(L.X[sl] - X) / sz, np.abs(L.Y[sl] - Y) / sz
+                L.light[sl] += heat((np.exp(-(u / .07 + v_ / .7)) + np.exp(-(v_ / .07 + u / .7))) * glint * al * 1.5, stops)
 
 
-def shatter(ts, px, stops, cols):
+def shatter(ts, px, stops, stone):
     """origin = the floor under the stone, its heart 52 px above"""
     H = -52
-    sh = Shards(74, 5, (90, 430), (5, 15))
+    sh = Shards(92, 5, (90, 430), (5, 15))
     sp = Spray(150, 7, (90, 520), (.25, .85), size=(.25, .9), born=(0, .06), grav=170, flat=.95, spread=(10, 34))
     dst = T.Dust(20, 4, 16, 84, (10, 20), (.5, .9), FL, 14)
     for t in ts:
@@ -287,8 +292,8 @@ def shatter(ts, px, stops, cols):
         T.puffs(B, dst.at(t, front=False, alpha=.45), DUST, LIT, glow=.3 * math.exp(-t / .3), stops=stops)
         wisp = sample('ridge', B.X / 210 + .1 * sample('cloud', B.X / 160, B.Y / 160 + t, 3), B.Y / 260 + t * .8, 6)
         B.add(heat(np.exp(-(((B.X) / (30 + 60 * t)) ** 2 + ((B.Y - H + 90 * t) / (64 + 40 * t)) ** 2)) * wisp ** 1.6 * 1.4 * g * math.exp(-t * 1.6), stops))
-        sh.draw(B, t, H, cols, stops, 0)
-        sh.draw(L, t, H, cols, stops, 1)
+        sh.draw(B, t, H, stone, stops, 0)
+        sh.draw(L, t, H, stone, stops, 1)
         flare(B, 0, H, 190, 3.0 * hit, stops, (0, math.pi / 2))
         sparks(L, sp.at(t, 0, H, 30), stops, 1.9)
         yield L
@@ -299,7 +304,7 @@ def awaken(ts, px):
     """origin = his heart. The seal on his power goes, the treasury with it; the mane of fire (regulus-corona) grows out of this"""
     r = random.Random(2)
     mane = [(TAU * (i + r.uniform(-.3, .3)) / 34, r.uniform(150, 300), r.uniform(20, 38), r.uniform(.3, .8), r.random(), r.uniform(0, .05)) for i in range(34)]
-    cn = Coins(74, 8, (300, 860), (.8, 1.2), (-math.pi + .05, -.05), (3.4, 6.4), 380, 150, (.04, .16))
+    cn = Coins(74, 8, (300, 860), (.8, 1.2), (-math.pi + .05, -.05), (4.2, 8.4), 380, 150, (.04, .16), 4)
     sp = Spray(260, 3, (180, 980), (.35, 1.15), size=(.4, 1.5), born=(0, .10), grav=120, flat=.9)
     inn = [(r.uniform(0, TAU), r.uniform(150, 330), r.uniform(-.24, -.05), r.uniform(.5, 1.6)) for _ in range(150)]
     GO = .22
@@ -349,7 +354,7 @@ JOBS = {
     'regulus-doom-fall': T.job(doom_fall, .85, 20),
     'regulus-cut': T.job(cut, .56, 25),
     'regulus-stake': T.job(stake, .76, 20),
-    'regulus-break-ruby': T.job(lambda ts, px: shatter(ts, px, RUBY, (hexc('200008'), hexc('a00c28') * 1.0, hexc('ff7a80'))), 1.0, 20, split=False),
-    'regulus-break-gold': T.job(lambda ts, px: shatter(ts, px, GOLD, (hexc('201004'), hexc('b8741a') * 1.0, hexc('ffe6a0'))), 1.0, 20, split=False),
+    'regulus-break-ruby': T.job(lambda ts, px: shatter(ts, px, RUBY, 0), 1.0, 20, split=False),
+    'regulus-break-gold': T.job(lambda ts, px: shatter(ts, px, GOLD, 1), 1.0, 20, split=False),
     'regulus-awaken': T.job(awaken, 1.3, 18),
 }

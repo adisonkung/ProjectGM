@@ -3,7 +3,7 @@ import { Component, ElementRef, NgZone, OnDestroy, afterNextRender, inject, inpu
 import type { BoardComponent, UnitView } from '../../battle/board/board.component';
 import { FEET, Landing, armLength, flightPath, land, launch, rainShots, recall, sentence, Shot } from './regulus-attacks';
 import { barrageLength, skyBarrage } from './regulus-barrage';
-import { keepStrips, loadStrips, strip } from './regulus-strips';
+import { keepStrips, loadStrips, strip, stripFrame } from './regulus-strips';
 import { visualGameClock } from '../../battle/render/visual-clock';
 import { clamp, Context, ease, glow, mix, Point, portal, tau, Volley, weapon } from './regulus-fx';
 
@@ -183,7 +183,6 @@ export class RegulusScene implements OnDestroy {
   private frame = 0;
   private resize?: ResizeObserver;
   private strikesDirty = false;
-  private readonly halos = new Map<string, HTMLCanvasElement>();
   constructor() {
     const zone = inject(NgZone);
     void loadStrips();
@@ -349,7 +348,7 @@ export class RegulusScene implements OnDestroy {
           glow(fg, p.x + Math.cos(a) * 43, p.y + 30 - 183 * q, 4 + 5 * Math.sin(q * Math.PI), '#ffba28', Math.sin(q * Math.PI));
         }
       }
-      strip(g, `rg14-base-${metal}`, p.x, p.y + 44, t, { loop: true, scale: .80, alpha: .82 });
+      strip(g, `rg14-base-${metal}`, p.x, p.y + 44, t, { loop: true, scale: .80 });
       const age = t - this.hurtAt();
       if (stone.id === this.struckSeal() && age >= 0 && age < 0.32) {
         this.strikesDirty = true;
@@ -495,47 +494,14 @@ export class RegulusScene implements OnDestroy {
     g.restore();
   }
 
-  // The rings and 48 shadowed ornaments rotate as one rigid piece.
-  private halo(hue: string): HTMLCanvasElement {
-    const cached = this.halos.get(hue);
-    if (cached) return cached;
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 400;
-    const g = canvas.getContext('2d')!;
-    g.translate(200, 200);
-    g.strokeStyle = hue;
-    g.shadowColor = hue;
-    g.shadowBlur = 10;
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(0, 0, 136, 0, tau);
-    g.moveTo(146, 0);
-    g.arc(0, 0, 146, 0, tau);
-    g.stroke();
-    g.fillStyle = '#ffda8b';
-    for (let i = 0; i < 48; i++) {
-      g.rotate(tau / 48);
-      g.beginPath();
-      g.moveTo(140, -3);
-      g.lineTo(i % 4 ? 152 : 181, 0);
-      g.lineTo(140, 3);
-      g.fill();
-    }
-    this.halos.set(hue, canvas);
-    return canvas;
-  }
-
   private court(g: Context, t: number, base: number, x: number, phase: boolean, mane: number) {
     const hue = phase ? '#ff204d' : '#ffc65d';
     const haloY = base - 145;
     glow(g, x, haloY, 290, hue, phase ? .24 : .5);
     // awake, he wears the fire of the vault like a lion's mane
     if (mane > 0) strip(g, 'rg14-corona', x, haloY, t, { scale: 1.06 * (.55 + .45 * mane), alpha: .92 * mane, loop: true });
-    g.save();
-    g.translate(x, haloY);
-    g.rotate(t * .075);
-    g.drawImage(this.halo(hue), -200, -200);
-    g.restore();
+    // the golden mane, a little larger once he stands up
+    stripFrame(g, 'rg14-aureole', 0, x, haloY, { scale: 1 + .10 * mane, turn: t * .075 });
     g.drawImage(this.dais, x - 239, base - 51, 478, 207);
     glow(g, x, base + 58, 33 + 5 * Math.sin(t * 3), '#ff1439', .82);
     // Gold motes feed the winged platform from its ground anchors.

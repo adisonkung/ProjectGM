@@ -1,7 +1,15 @@
 # Current Development State
+## Regulus with Blender models — Claude, 2026-12-27
+
+Branch `wip/claude-vfx-regulus-blender`, on top of the unmerged `wip/claude-vfx-regulus-drafts`. [Draft / Blender clips, fight pictures, weight and rebuild steps](reviews/vfx-regulus-blender/README.md). In the game on this branch, pending visual review; not merged.
+
+User: "สร้าง Blender เฉพาะของ regulus". What is solid in the drafts is modelled, fire and light stay drawn by code, the painted hall, throne, gates and weapons stay. Royal Lance (seal of black marble and gold, twelve swords that wake one after the other, rise and point at the condemned; slabs of veined marble, the swords are thrown aside), Treasury Rain (blades and crystals of ruby), Imperial Barrage (framed marble plates with a golden sword per cell, rope of gold along the edges, a second golden mane behind the great gate), awakening (coins with a sun, cut stones), the two stones (gilded rings, broken facets) and a lion's mane of gilded locks behind the throne instead of the drawn ring.
+
+New Blender scenes `b_regalia`, `b_vault` in `tools/sprites/hd/`; `night()` in `regulus.py` grades their renders for the dark hall. New FX key `rg14-aureole` (one picture, `regulus-scene.ts` and `regulus-barrage.ts` turn it with `stripFrame`), the other `rg14-*` keep their names. Rebuild: `blend.py regulus` (needs bpy), `bake.py`, `apply.py`, optimizer. The strips weigh 8.8 MB (drafts 9.0), 119 MB in memory (113). Cast times, targets, damage and the moment of every hit are unchanged. Both typechecks, 1,537 Karma tests and the production build pass; fought to the end in Pixi, DOM and at phone size. Not tried on a real phone.
+
 ## Regulus redrawn — Claude, 2026-12-27
 
-Branch `wip/claude-vfx-regulus-drafts`, on top of the unmerged `wip/claude-vfx-monster-drafts`. [Old / new clips, fight pictures, weight and rebuild steps](reviews/vfx-regulus-drafts/README.md). Drawn by code, no Blender. In the game on this branch, pending visual review; not merged.
+Branch `wip/claude-vfx-regulus-drafts`, on top of the unmerged `wip/claude-vfx-monster-drafts`. [Old / new clips, fight pictures, weight and rebuild steps](reviews/vfx-regulus-drafts/README.md). Superseded by the section above: the solids are Blender models now.
 
 User: "ต่อไป", after the monsters. The painted hall, throne, gates, weapons and great gate stay; everything that shines is new. Royal Lance (golden seal of twelve swords under the condemned, they fill with molten metal and count the cast; a longer lance that stays in the floor), Treasury Rain (the seal in ruby under every hero, twenty weapons instead of eight, thorns of ruby), Imperial Barrage (the gates turn into comets that meet in the great gate, a lane of runes with a sword in every cell, a jet of fire per weapon), basic attack, the awakening (the treasury bursts open, a lion's mane of fire for the rest of the fight) and the two stones (rings of runes, cut gems when they break).
 
