@@ -68,7 +68,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   // ---- Mist Wraith (spec §5): Phase / Mist Shift → Spectral Slash. Defense rule chosen: UNTARGETABLE (one rule only)
   mist_shift: {
     id: 'mist_shift', name: 'ร่างหมอกเคลื่อน', label: 'MIST SHIFT', type: 'MOVEMENT',
-    fx: { id: 'fa-phase', activationFrame: 8, frameMs: 100 },
+    fx: { id: 'mw13-fade-front', activationFrame: 9, frameMs: 100 },
     castTime: 0.8, cooldown: 10, interruptible: false, untargetableWhileCasting: true, firstCastDelay: 3,
     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true },
     effects: [{ type: 'LEAP_BEHIND', motion: 'blink' }],
@@ -78,33 +78,33 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   },
   spectral_slash: {
     id: 'spectral_slash', name: 'ฟันวิญญาณ', label: 'SPECTRAL SLASH', type: 'ATTACK',
-    clip: 'slash', hitFx: 'fa-x-slash',
+    clip: 'slash', hitFx: 'mw13-reap-front',
     castTime: 0.6, cooldown: 7, interruptible: false, range: 2,
     target: { type: 'CURRENT_TARGET' },
     effects: [{ type: 'DAMAGE', mul: 1.8, area: 'SINGLE', center: 'TARGET' }],
-    mockFx: { color: '#9cc4ff', area: 'SINGLE' },
+    mockFx: { color: '#9cc4ff', area: 'SINGLE', flash: false },
     conditions: [{ type: 'ENEMY_WITHIN', range: 2 }], recovery: 0.3, interruptRecovery: 0.3,
   },
 
   // ---- Dark Shaman (spec §5): two interruptible casts — effects only on completion
   weakening_hex: {
     id: 'weakening_hex', name: 'คำสาปอ่อนแรง', label: 'WEAKENING HEX', type: 'ATTACK',
-    clip: 'hex', hitFx: 'fa-curse',
+    clip: 'hex',
     castTime: 1.8, cooldown: 11, interruptible: true, interruptPriority: 'HIGH', firstCastDelay: 3,
     // the shaman shoots the nearest frontline hero — that is who it curses
     target: { type: 'CURRENT_TARGET' },
     effects: [{ type: 'APPLY_STATUS', status: 'weakened', to: 'TARGET' }],
-    mockFx: { color: '#8a5ad6', area: 'SINGLE' },
+    mockFx: { color: '#8a5ad6', area: 'SINGLE', flash: false },
     conditions: [{ type: 'HEROES_NEED_STATUS', status: 'weakened', refreshBelow: 1 }], recovery: 0.3, interruptRecovery: 0.6,
   },
   dark_chant: {
     id: 'dark_chant', name: 'บทสวดมืด', label: 'DARK CHANT', type: 'BUFF',
-    clip: 'chant', hitFx: 'fa-dark-chant',
+    clip: 'chant',
     castTime: 2, cooldown: 14, interruptible: true, interruptPriority: 'HIGH', firstCastDelay: 5,
     // whole wave (local vs wave = TBD)
     target: { type: 'ALL_ALLIES' },
     effects: [{ type: 'APPLY_BUFF', buffId: 'dark_chant_buff' }],
-    mockFx: { color: '#c78cff', area: 'ALL_ALLIES' },
+    mockFx: { color: '#c78cff', area: 'ALL_ALLIES', flash: false },
     // only with eligible allies (another Forest Arc monster alive)
     conditions: [{ type: 'ALLY_TAG_ALIVE', tag: 'forest_arc', min: 1 }, { type: 'TARGETS_NEED_BUFF', buffId: 'dark_chant_buff', refreshBelow: 1 }],
     recovery: 0.3, interruptRecovery: 0.6,
@@ -121,16 +121,16 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
       { type: 'APPLY_STATUS', status: 'black_fog', to: 'AREA', area: 'SQUARE_2', center: 'TARGET' },
       { type: 'FIELD', field: { area: 'SQUARE_2', duration: 3, interval: 4, effects: [] } },
     ],
-    mockFx: { color: '#4b3a6b', area: 'SQUARE_2' },
+    mockFx: { color: '#4b3a6b', area: 'SQUARE_2', flash: false },
     conditions: [], recovery: 0.3, interruptRecovery: 0.6,
   },
   veil_curse: {
     id: 'veil_curse', name: 'คำสาปม่านหมอก', label: 'VEIL CURSE', type: 'ATTACK',
-    clip: 'veil', hitFx: 'fa-veil-curse',
+    clip: 'veil',
     castTime: 2.2, cooldown: 13, interruptible: true, interruptPriority: 'HIGH', firstCastDelay: 6,
     target: { type: 'HIGHEST_ATK_HERO' },
     effects: [{ type: 'APPLY_STATUS', status: 'veil_curse', to: 'TARGET' }],
-    mockFx: { color: '#a06bff', area: 'SINGLE' },
+    mockFx: { color: '#a06bff', area: 'SINGLE', flash: false },
     conditions: [{ type: 'HEROES_NEED_STATUS', status: 'veil_curse', refreshBelow: 1 }], recovery: 0.3, interruptRecovery: 0.6,
   },
 
@@ -158,7 +158,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
     conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: 0.2, interruptRecovery: 0.3,
   },
   spore_burst: {
-    id: 'spore_burst', name: 'ละอองเห็ดเรืองแสง', label: 'SPORE BURST', type: 'ATTACK', clip: 'bloom', hitFx: 'fa-spore-burst',
+    id: 'spore_burst', name: 'ละอองเห็ดเรืองแสง', label: 'SPORE BURST', type: 'ATTACK', clip: 'bloom', hitFx: 'ss13-burst-front',
     castTime: 1.5, cooldown: 8, firstCastDelay: 2, interruptible: true, interruptPriority: 'MEDIUM',
     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true },
     effects: [
@@ -213,7 +213,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
   // F11 teaches the healing penalty before the F17 roar can spread it to the party.
   blister_bite: {
     id: 'blister_bite', name: 'เขี้ยวสปอร์', label: 'BLISTER BITE', type: 'ATTACK',
-    clip: 'venom', hitFx: 'cf-blister', castTime: .75, cooldown: 8, firstCastDelay: 1,
+    clip: 'venom', hitFx: 'bb13-bite-front', castTime: .75, cooldown: 8, firstCastDelay: 1,
     interruptible: false, range: 1.6, target: { type: 'CURRENT_TARGET' },
     effects: [
       { type: 'DAMAGE', mul: 1.15, area: 'SINGLE', center: 'TARGET' },

@@ -1128,7 +1128,9 @@ export class SpriteLabComponent implements OnDestroy {
             if (e.type !== 'FIELD_PULSED') this.note(sample.t, e.type);
           } else if (e.type === 'fx' && id(e.src) === 1) {
             // cast FX (Alpha Howl, Mist Shift, Call of the Forest charge …) — the engine starts it so its activation frame lands on SKILL_ACTIVATE
-            this.monsterEffect(e.name, current, 1);
+            for (const layer of fxLayers(e.name)) this.monsterEffect(layer, current, 1);
+          } else if (e.type === 'blink' && id(e.src) === 1) {
+            for (const layer of fxLayers(sheet?.blinkFx ?? '')) this.monsterEffect(layer, current, 1);
           } else if (e.type === 'buff') {
             const target = this.units().find((u) => u.id === id(e.dst));
             const name = appliedStatusFx(

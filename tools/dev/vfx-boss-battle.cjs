@@ -15,6 +15,16 @@ const FIGHTS = {
   17: ['hollow_maw', [['blight_bellow', two('hm10-breath', 'hm10-bellow', 'hm10-spore'), ['hm10-bellow-front', 450]], ['blood_rend', two('hm10-claw', 'hm10-rend'), ['hm10-rend-front', 450]]]],
   20: ['forest_oblivion', [['oblivion_pulse', two('fo10-pulse-gather', 'fo10-pulse-tide', 'fo10-pulse-burst'), ['fo10-pulse-tide-front', 200]], ['oblivion_root_eruption', ['fo10-root-mark', ...two('fo10-root-spire')], ['fo10-root-spire-front', 350]],
     ['oblivion_root_crush', two('fo11-maw-warn', 'fo11-maw'), ['fo11-maw-front', 300]], ['oblivion_dark_mist', two('fo11-pour', 'fo11-mere-rise', 'fo11-mere', 'fo11-mere-sink'), ['fo11-mere-front', 2500]]]],
+  // monsters of the tower floors; 'phase:<status>' = drop the boss below half and look at the rage it falls into
+  rage_king: ['goblin_king', [['phase:thorn_fury', two('gk13-fury-on', 'gk13-fury'), ['gk13-fury-front', 1800]]], 'floor=7&mode=tower'],
+  rage_maw: ['hollow_maw', [['phase:scarlet_fever', two('hm13-fever-on', 'hm13-fever'), ['hm13-fever-front', 1800]]], 'floor=17&mode=tower'],
+  guard: ['briar_guard', [['briar_stance', ['bg13-ward-on', 'bg13-ward', 'bg13-ward-off', 'bg13-ward-hit'], ['bg13-ward', 1200]]], 'floor=7&mode=tower'],
+  seer: ['spore_seer', [['spore_burst', [...two('ss13-lantern', 'ss13-burst', 'ss13-haze'), 'proj:ss13-shot'], ['ss13-burst-front', 250]]], 'floor=8&mode=tower'],
+  beetle: ['blister_beetle', [['blister_bite', ['bb13-venom', ...two('bb13-bite', 'bb13-blight')], ['bb13-bite-front', 200]]], 'floor=11&mode=tower'],
+  wraith: ['mist_wraith', [['mist_shift', two('mw13-fade', 'mw13-arrive'), ['mw13-arrive-front', 250]], ['spectral_slash', ['mw13-scythe', ...two('mw13-reap')], ['mw13-scythe', 450]]], 'floor=12&mode=tower'],
+  shaman: ['dark_shaman', [['weakening_hex', two('ds13-nails', 'ds13-pin-on', 'ds13-pin', 'ds13-pin-off'), ['ds13-pin-front', 1500]], ['dark_chant', two('ds13-chant', 'ds13-chorus', 'ds13-mantle-on', 'ds13-mantle', 'ds13-mantle-off'), ['ds13-chorus-front', 250]]], 'floor=14&mode=tower'],
+  witch: ['mist_witch', [['black_fog', two('wt13-pour', 'wt13-fog-rise', 'wt13-fog', 'wt13-fog-sink'), ['wt13-fog-front', 1800]], ['veil_curse', two('wt13-spin', 'wt13-web-on', 'wt13-web', 'wt13-web-off'), ['wt13-web-front', 1500]]], 'floor=15&mode=tower'],
+  examiner: ['spirit_examiner', [['training_chant', two('se13-scroll', 'se13-decree', 'se13-band-on', 'se13-band', 'se13-band-off'), ['se13-decree-front', 250]]], 'farm=training_3'],
   training_5: ['grand_training_sentinel', [['training_slam', two('ts11-raise', 'ts11-slam'), ['ts11-slam-front', 300]], ['trial_pulse', two('ts11-gate', 'ts11-burst', 'ts11-breaker'), ['ts11-breaker-front', 250]]]],
   hunt_5: ['ancient_forge_guardian', [['furnace_breath', two('af11-draw', 'af11-blast', 'af11-slag'), ['af11-blast-front', 350]]]],
   aegis: ['aegis_sentinel', [['aegis_guard', [...two('ae12-call', 'ae12-wall-on', 'ae12-wall', 'ae12-wall-off'), 'ae12-wall-hit'], ['ae12-wall-front', 1500]], ['aegis_judgement', [...two('ae12-seal', 'ae12-doors'), 'ae12-tip', 'ae12-struck'], ['ae12-doors-front', 350]],
@@ -32,7 +42,7 @@ const FIGHTS = {
     const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(base);
+    await page.goto(`${base}/welcome`);  // the root is the title screen
     await page.waitForURL('**/welcome');
     await page.locator('#isle-name').fill('VfxReview');
     await page.waitForTimeout(500);
@@ -61,14 +71,14 @@ const FIGHTS = {
           const is = u => u.monster?.definitionId.split('@')[0] === boss;
           for (const u of units) {
             if (u.heroId) { if (u.alive) { u.hp = u.maxHp; u.mana = 0; u.cd1 = u.cd2 = 9; } }
-            else if (u.alive && is(u)) u.hp = u.maxHp;
+            else if (u.alive && is(u)) u.hp = skill.startsWith('phase:') ? Math.min(u.hp, u.maxHp * .45) : u.maxHp;
             else if (u.alive && !units.some(b => b.alive && is(b))) u.hp = Math.min(u.hp, 1);
           }
           const b = units.find(u => u.alive && is(u));
           if (b) for (const s of b.castSkills) if (s.def.id !== skill) s.cd = Math.max(s.cd, 5);        // one skill at a time
-          if (b && go && !b.casting) { b.castSkills.find(x => x.def.id === skill).cd = 0; c.engine.requestMonsterSkill(b.id, skill); }
+          if (b && go && !b.casting && !skill.startsWith('phase:')) { b.castSkills.find(x => x.def.id === skill).cd = 0; c.engine.requestMonsterSkill(b.id, skill); }
           const shown = f => { const e = dom && document.querySelector(`.fx-wrap[data-fx="${f.id}"] .fx`); return !dom || (e && +getComputedStyle(e).opacity > .02); };
-          return [...c.fx().filter(shown).map(f => f.name), ...(b ? ['boss'] : [])];
+          return [...c.fx().filter(shown).map(f => f.name), ...c.projectiles().map(p => 'proj:' + p.name), ...(b ? ['boss'] : [])];
         }, [boss, skill, !want.some(n => seen[n]), render === 'dom']);
         if (names.includes('boss') && !met) { met = true; end = Date.now() + 60000; }                             // the minute starts when the boss is there
         for (const n of names) seen[n] = 1;

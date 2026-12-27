@@ -52,7 +52,13 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'elder-treant-guard', 'elder-treant-guard-off', 'sicklehorn-gore', 'oblivion-maw-warn', 'oblivion-maw', 'oblivion-mere-pour', 'oblivion-mere-rise',
                        'oblivion-mere', 'oblivion-mere-sink', 'sentinel-slam-raise', 'sentinel-slam', 'furnace-blast',
                        'goblin-king-fury-on', 'goblin-king-fury', 'hollow-maw-fever-on', 'hollow-maw-fever', 'witch-fog-rise', 'witch-fog', 'witch-fog-sink',
-                       'shaman-chorus', 'examiner-decree'), 1.25),
+                       # monsters stand in groups of three or four: no sharper than they are themselves
+                       'briar-ward-on', 'briar-ward', 'briar-ward-off', 'briar-ward-hit', 'spore-seer-lantern', 'spore-seer-burst', 'spore-seer-haze',
+                       'beetle-venom', 'beetle-bite', 'beetle-blight', 'wraith-fade', 'wraith-arrive', 'wraith-scythe', 'wraith-reap',
+                       'shaman-nails', 'shaman-pin', 'shaman-pinned', 'shaman-free', 'shaman-chant', 'shaman-mantle-on', 'shaman-mantle', 'shaman-mantle-off',
+                       'witch-pour', 'witch-spin', 'examiner-scroll'), 1.25),
+      # nearly all light
+      **dict.fromkeys(('shaman-chorus', 'examiner-decree', 'goblin-king-fury-on', 'hollow-maw-fever-on'), 1),
       # the guardians are drawn half again as big as their own pixels; everything round them is as sharp as they are
       **dict.fromkeys(('aegis-wall-call', 'aegis-wall-on', 'aegis-wall-hold', 'aegis-wall-off', 'aegis-doors-seal', 'aegis-doors-open', 'aegis-lance-forge', 'aegis-lance-recoil',
                        'jade-paw-mark', 'jade-paw-slam', 'jade-pounce-trail', 'jade-fury-on', 'jade-fury', 'jade-fury-off', 'solar-gaze', 'solar-lens', 'solar-dial-noon',
@@ -70,6 +76,9 @@ SIZE = {**dict.fromkeys(('sylas-ult-lance', 'lysa-s1-staff', 'fei-ult-plume', 'm
 # slow ground light needs fewer frames: seconds per frame, over the same length
 STEP = {'raven-ult-crater': 1 / 15, 'forge-core-call-ground': 1 / 15, 'forge-core-blast-ground': 1 / 15, 'forge-core-blast': 1 / 24, 'sylas-ult-rings': 1 / 24,
         'alpha-howl-gather': 1 / 15, 'alpha-howl-call': 1 / 20, 'sicklehorn-moonrise': 1 / 15,
+        **dict.fromkeys(('goblin-king-fury', 'hollow-maw-fever', 'shaman-chant', 'spore-seer-lantern', 'spore-seer-burst', 'examiner-scroll'), 1 / 15),
+        **dict.fromkeys(('goblin-king-fury-on', 'hollow-maw-fever-on', 'wraith-fade', 'wraith-arrive', 'beetle-bite'), 1 / 20),
+        **dict.fromkeys(('witch-fog', 'shaman-pinned', 'shaman-mantle', 'spore-seer-haze', 'beetle-blight', 'examiner-band'), 1 / 12), 'shaman-nails': 1 / 16,
         # big solids that mostly stand still
         **dict.fromkeys(('han-ult-peaks', 'han-ult-gather', 'fei-ult-phoenix', 'yuezheng-s1-call', 'aren-ult-oath', 'aren-ult-judgement', 'tangxun-ult-snare',
                          'mirelle-ult-gather', 'mirelle-ult-rise', 'mirelle-ult-shatter',

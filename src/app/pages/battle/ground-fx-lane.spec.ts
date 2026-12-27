@@ -57,6 +57,20 @@ describe('ground-placed skill FX stay on the logical lane', () => {
     expect(placed('kl3-s1-sunder')[0]).toEqual(jasmine.objectContaining({ follow: foe.id, lockAfterMs: 0 }));
   });
 
+  it('an engine-started cast effect draws both depth layers and stops with the cast; a blink plays the arrival where the unit lands', () => {
+    const { foe } = leaning();
+    foe.sprite = 'enemy-fa-mist-wraith.png';
+    host().handleEvents([{ type: 'fx', src: foe.id, name: 'mw13-fade-front' }]);
+    expect(host().fx().map(f => [f.name, !!f.under])).toEqual([['mw13-fade-back', true], ['mw13-fade-front', false]]);
+    host().handleEvents([{ type: 'fxStop', src: foe.id, name: 'mw13-fade-front' }]);
+    expect(host().fx()).toEqual([]);
+    foe.pos = { r: 2, c: 5 };
+    foe.x = 5;
+    foe.y = 2;
+    host().handleEvents([{ type: 'blink', src: foe.id }]);
+    expect(host().fx().map(f => [f.name, f.r, f.c])).toEqual([['mw13-arrive-back', 2, 5], ['mw13-arrive-front', 2, 5]]);
+  });
+
   it('anchors an unaddressed Mo Ye strike to the cast target and prioritizes actual hits at impact', () => {
     const { hero, foe } = leaning();
     hero.sprite = 'hero-moye.png';

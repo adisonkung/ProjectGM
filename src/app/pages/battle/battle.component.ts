@@ -261,7 +261,7 @@ export class BattleComponent implements OnDestroy {
   /** combat debug overlay (dev builds only): ?debug=1 or key D */
   readonly debug = signal(false);
   /** running cast FX per unit (removed on fxStop) */
-  private castFx = new Map<number, number>();
+  private castFx = new Map<number, number[]>();
   private guardHitAt = new Map<number, number>();
   private beamReleases = new Map<number, {at:number;left:boolean}>();
   /** Original target for clip events without dst and floor marks placed after a target dies. */
@@ -1507,6 +1507,10 @@ export class BattleComponent implements OnDestroy {
           // a clip that draws its own vanish / reappear (AnimDef.opacity) → no board blink-in fade on top of it
           if (animOf(unitOf(e.src).sprite, anims[e.src]?.anim ?? 'idle')?.opacity) this.ownFade.add(e.src);
           else this.ownFade.delete(e.src);
+          for (const name of fxLayers(SHEETS[unitOf(e.src).sprite ?? '']?.blinkFx ?? '')) if (FX[name]) {
+            const p = posOf(e.src);
+            fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, flip: !!this.facing.get(e.src), under: FX[name].layer === 'under', offset: fxOffset(name) });
+          }
           break;
         case 'damage': {
           if (this.raid && unitOf(e.dst).boss && this.engine.fightTime - this.hurtAt() > .75) {
@@ -1672,14 +1676,15 @@ export class BattleComponent implements OnDestroy {
         case 'fx': {
           // cast FX (e.g. Alpha Howl) — started by the engine so its activation frame lands on SKILL_ACTIVATE
           const p = posOf(e.src);
-          const f: FxView = { id: ++this.floatId, r: p.r, c: p.c, name: e.name, angle: 0, flip: !!this.facing.get(e.src) };
-          this.castFx.set(e.src, f.id);
-          fx.push(f);
+          const layers = fxLayers(e.name).map((name): FxView => ({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, flip: !!this.facing.get(e.src),
+            under: FX[name]?.layer === 'under', offset: fxOffset(name) }));
+          this.castFx.set(e.src, layers.map(f => f.id));
+          fx.push(...layers);
           break;
         }
         case 'fxStop': {
-          const id = this.castFx.get(e.src);
-          if (id != null) this.fx.update(l => l.filter(x => x.id !== id));
+          const ids = this.castFx.get(e.src);
+          if (ids) this.fx.update(l => l.filter(x => !ids.includes(x.id)));
           this.castFx.delete(e.src);
           break;
         }

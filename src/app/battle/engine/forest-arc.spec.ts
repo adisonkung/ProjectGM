@@ -391,6 +391,40 @@ describe('Forest Arc — mechanics', () => {
     for (const n of [hand.start!, hand.loop!, hand.end!]) expect(FX[FX[n].pair!].layer).withContext(n).toBe('under');
   });
 
+  it('the monsters’ cast effects last as long as their casts, and every status loop starts when its opening ends', () => {
+    const casts: [string, string, string][] = [
+      ['enemy-fa-spore-seer.png', 'bloom', 'spore_burst'], ['enemy-fa-blister-beetle.png', 'venom', 'blister_bite'],
+      ['enemy-fa-mist-wraith.png', 'slash', 'spectral_slash'],
+      ['enemy-fa-dark-shaman.png', 'hex', 'weakening_hex'], ['enemy-fa-dark-shaman.png', 'chant', 'dark_chant'],
+      ['enemy-fa-mist-witch.png', 'fog', 'black_fog'], ['enemy-fa-mist-witch.png', 'veil', 'veil_curse'],
+      ['enemy-spirit-examiner.png', 'chant', 'training_chant'],
+    ];
+    for (const [sheet, clip, skill] of casts) {
+      const at = MONSTER_SKILLS[skill].castTime! * 1000;
+      expect(MONSTER_SKILLS[skill].clip).withContext(skill).toBe(clip);
+      for (const n of SHEETS[sheet].monsterFx![clip].cast!) expect(fxDuration(n)).withContext(n).toBeCloseTo(at, -1);
+      expect(MONSTER_SKILLS[skill].mockFx ? MONSTER_SKILLS[skill].mockFx!.flash : false).withContext(skill + ': no placeholder over the release').toBeFalse();
+    }
+    const states: [string, string, boolean][] = [
+      ['enemy-fa-goblin-king.png', 'thorn_fury', false], ['enemy-fa-hollow-maw.png', 'scarlet_fever', false], ['enemy-fa-briar-guard.png', 'briar_stance', true],
+      ['enemy-fa-dark-shaman.png', 'weakened', true], ['enemy-fa-dark-shaman.png', 'dark_chant_buff', true],
+      ['enemy-fa-mist-witch.png', 'veil_curse', true], ['enemy-spirit-examiner.png', 'rally_haste', true],
+    ];
+    for (const [sheet, status, ends] of states) {
+      const cue = SHEETS[sheet].statusFx![status];
+      expect(FX[cue.loop].delayMs).withContext(status).toBeCloseTo(fxDuration(cue.start!), -1);
+      expect(!!cue.end).withContext(status).toBe(ends);
+      for (const n of [cue.start!, cue.loop, ...(cue.end ? [cue.end] : [])]) {
+        expect(FX[n].attach).withContext(n).toBeTrue();
+        if (FX[n].pair) expect(FX[FX[n].pair!].layer).withContext(n).toBe('under');
+      }
+    }
+    // Mist Shift: gone when the blink comes, and gathered again before the slash is over
+    const fade = MONSTER_SKILLS['mist_shift'];
+    expect(fxDuration(fade.fx!.id)).toBeCloseTo(fade.castTime! * 1000 + 20, -1);
+    expect(FX[SHEETS['enemy-fa-mist-wraith.png'].blinkFx!].pair).toBe('mw13-arrive-back');
+  });
+
   it('Heavy Root Slam hits the existing 3×3 centred one cell in front of the Treant', () => {
     const b = battle([H('aurel', 0, 1, TOUGH), H('sylvie', 4, 0, TOUGH), H('bron', 4, 2, TOUGH)], [mon('elder_treant', 0, 1)]);
     b.lockHeroes();

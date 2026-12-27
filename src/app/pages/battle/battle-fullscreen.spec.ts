@@ -114,10 +114,10 @@ describe('battle preload list', () => {
     const camp = battleSpriteFiles(stageMonsterSprites(STAGES[6]));
     const grove = battleSpriteFiles(stageMonsterSprites(STAGES[9]));
     expect(camp).toEqual(jasmine.arrayContaining(['enemy-fa-goblin-king.png', 'fx-goblin-king-gate-front.png', 'fx-goblin-king-gate-back.png',
-      'fx-goblin-king-throne-back.png', 'fx-goblin-king-quake-front.png', 'fx-fa-thorn-fury.png', 'fx-fa-briar-ward.png']));
+      'fx-goblin-king-throne-back.png', 'fx-goblin-king-quake-front.png', 'fx-goblin-king-fury-on-back.png', 'fx-goblin-king-fury-front.png', 'fx-briar-ward.png', 'fx-briar-ward-hit.png']));
     expect(grove).toEqual(jasmine.arrayContaining(['enemy-fa-elder-treant.png', 'fx-elder-treant-bud-front.png', 'fx-elder-treant-bud-back.png', 'fx-elder-treant-ring-back.png', 'fx-elder-treant-guard-front.png',
       'fx-elder-treant-slam-front.png', 'fx-elder-treant-splinter.png', 'fx-elder-treant-hold-back.png', 'fx-elder-treant-hold-front.png',
-      'fx-fa-lantern-spore.png', 'fx-fa-spore-burst.png', 'fx-fa-spore-motes.png']));
+      'fx-spore-seer-shot.png', 'fx-spore-seer-burst-back.png', 'fx-spore-seer-burst-front.png', 'fx-spore-seer-lantern-front.png', 'fx-spore-seer-haze-back.png']));
     expect([...camp, ...grove].some(f => f.startsWith('fx-fo-'))).toBeFalse();
   });
   it('loads the four scrolling layers and the new monsters’ effects on the correct floors', () => {
@@ -129,9 +129,11 @@ describe('battle preload list', () => {
       expect(layers[2].height - layers[3].top).toBe(10);
     }
     const files = (floor: number) => battleSpriteFiles(stageMonsterSprites(STAGES[floor - 1]));
-    expect(files(13)).toEqual(jasmine.arrayContaining(['fx-sicklehorn-moonrise-back.png', 'fx-sicklehorn-snare-back.png', 'fx-sicklehorn-snare-front.png', 'fx-fa-blister.png', 'fx-sicklehorn-gore-front.png']));
-    expect(files(17)).toEqual(jasmine.arrayContaining(['fx-hollow-maw-bellow-back.png', 'fx-hollow-maw-breath-front.png', 'fx-fa-fever.png',
+    expect(files(13)).toEqual(jasmine.arrayContaining(['fx-sicklehorn-moonrise-back.png', 'fx-sicklehorn-snare-back.png', 'fx-sicklehorn-snare-front.png', 'fx-beetle-bite-back.png', 'fx-beetle-venom.png', 'fx-beetle-blight-front.png', 'fx-wraith-fade-back.png', 'fx-wraith-fade-front.png', 'fx-wraith-arrive-back.png', 'fx-wraith-arrive-front.png', 'fx-wraith-reap-front.png', 'fx-sicklehorn-gore-front.png']));
+    expect(files(17)).toEqual(jasmine.arrayContaining(['fx-hollow-maw-bellow-back.png', 'fx-hollow-maw-breath-front.png', 'fx-hollow-maw-fever-on-front.png', 'fx-hollow-maw-fever-back.png',
       'fx-hollow-maw-rend-front.png', 'fx-hollow-maw-spore-back.png', 'fx-hollow-maw-spore-front.png']));
+    expect(files(16)).toEqual(jasmine.arrayContaining(['fx-shaman-nails-back.png', 'fx-shaman-pinned-front.png', 'fx-shaman-chorus-front.png', 'fx-shaman-mantle-back.png',
+      'fx-witch-pour-front.png', 'fx-witch-fog-back.png', 'fx-witch-fog-sink-front.png', 'fx-witch-spin-front.png', 'fx-witch-web-front.png']));
   });
   it('loads Forest Oblivion and its effects for the final floor', () => {
     const files = battleSpriteFiles(stageMonsterSprites(STAGES[19]));

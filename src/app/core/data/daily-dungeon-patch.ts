@@ -66,7 +66,7 @@ export function dailyPatchSkills(old: Record<string, MonsterSkillDefinition>): R
   const v = DAILY_PATCH_TBD;
   return {
     training_chant: { ...old['rally_whistle'], id: 'training_chant', name: 'Training Chant', label: 'TRAINING CHANT', type: 'BUFF',
-      clip: 'chant', fx: undefined, target: { type: 'ALL_ALLIES' }, effects: [{ type: 'APPLY_BUFF', buffId: 'rally_haste', monstersOnly: true }] },
+      clip: 'chant', fx: undefined, mockFx: { ...old['rally_whistle'].mockFx!, flash: false }, target: { type: 'ALL_ALLIES' }, effects: [{ type: 'APPLY_BUFF', buffId: 'rally_haste', monstersOnly: true }] },
     training_slam: { ...FARM_SKILLS['sentinel_slam'], id: 'training_slam', name: 'Training Slam', label: 'TRAINING SLAM', clip: 'slam',
       mockFx: { color: '#7fe8ff', area: 'FRONT_BACK_RECT_2X3', flash: false },
       effects: [{ type: 'DAMAGE', mul: 1.5, area: 'FRONT_BACK_RECT_2X3', center: 'SELF', damageType: 'PHYSICAL' }] },
