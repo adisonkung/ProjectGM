@@ -1,4 +1,14 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Regulus redrawn — Claude, 2026-12-27
+
+Branch `wip/claude-vfx-regulus-drafts`, on top of the unmerged `wip/claude-vfx-monster-drafts`. [Old / new clips, fight pictures, weight and rebuild steps](docs/reviews/vfx-regulus-drafts/README.md). Drawn by code, no Blender. In the game on this branch, pending visual review; not merged.
+
+User: "ต่อไป", after the monsters. The painted hall, throne, gates, weapons and great gate stay; everything that shines is new. Royal Lance (golden seal of twelve swords under the condemned, they fill with molten metal and count the cast; a longer lance that stays in the floor), Treasury Rain (the seal in ruby under every hero, twenty weapons instead of eight, thorns of ruby), Imperial Barrage (the gates turn into comets that meet in the great gate, a lane of runes with a sword in every cell, a jet of fire per weapon), basic attack, the awakening (the treasury bursts open, a lion's mane of fire for the rest of the fight) and the two stones (rings of runes, cut gems when they break).
+
+His scene paints on its own canvases, not on the effect layer: strips `rg14-*` in `sprites.ts`, opened and drawn by `pages/battle/regulus-strips.ts` (keeps only the visible rectangle of every frame, loaded before the fight starts); `regulus-attacks.ts` = seals, flights, impacts, planted weapons; `regulus-barrage.ts` = the barrage. New modules `regulus`, `regulushit` in `tools/sprites/hd/`; `bake.py` knows tiles that repeat to the side. Cast times, targets, damage and the moment of every hit are unchanged. The fight downloads 9.0 MB more, 113 MB of pictures in memory. Both typechecks, 1,537 Karma tests and the production build pass; fought to the end in Pixi and DOM (`tools/dev/vfx-regulus-battle.cjs`; `vfx-regulus.cjs` records one attack frame by frame). Not tried on a real phone.
+
+Still with old effects: 18 hero basic attacks and the 12 artifact effects. `ng serve` and `ng test` fill `.angular/cache` (29 GB once): delete it when the disk runs full.
+
 ## Two boss rages and seven monsters redrawn — Claude, 2026-12-27
 
 Branch `wip/claude-vfx-monster-drafts` from `origin/master` at `9ee00f2b`. [Old / new clips, fight pictures, weight and rebuild steps](docs/reviews/vfx-monster-drafts/README.md). In the game on this branch, pending visual review; not merged.

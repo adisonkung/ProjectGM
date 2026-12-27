@@ -1,6 +1,7 @@
 import { GameViewport, currentViewport } from '../../core/game-viewport';
 import { Volley } from './regulus-fx';
 import { RegulusScene } from './regulus-scene';
+import { loadStrips, REGULUS_STRIPS } from './regulus-strips';
 import { RAIDS, RAID_LIMIT, RAID_WINDUP, raidStage } from '../../core/data/regulus';
 import { raidWins } from '../../core/rules/regulus';
 import { relicArt, relicFxName, RELICS } from '../../core/data/artifacts';
@@ -408,7 +409,7 @@ export class BattleComponent implements OnDestroy {
       return load ? (url: string) => load(fileOf.get(url)!) : null;
     } : undefined;
     // the stage art, and every team member's cut-in (its key art when the hero has none)
-    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/dais.webp','regulus/eclipse.webp','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
+    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/dais.webp','regulus/eclipse.webp','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp', ...REGULUS_STRIPS.map(n => spriteUrl(FX[n].file))] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
       ...team.flatMap(u => { const a = heroArt(u.heroId!), cutin = ULTIMATE_CUTINS[u.heroId!]; return [cutin ? undefined : a?.banner, a?.portrait, cutin?.file, ...(cutin?.layers ?? [])]; })]
       .filter((f): f is string => !!f).map(f => '/' + f).concat(Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
@@ -427,6 +428,7 @@ export class BattleComponent implements OnDestroy {
         if (!current()) return;
         const board = this.battleBoard();
         if (!board) throw new Error('Battle board is not mounted');
+        if (this.raid) await loadStrips();
         const renderer = await board.prepareBattle(files, token);
         if (!current()) return;
         if (renderer === 'dom' && this.renderer() === 'pixi') {

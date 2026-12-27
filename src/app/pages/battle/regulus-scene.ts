@@ -1,25 +1,11 @@
 import { Component, ElementRef, NgZone, OnDestroy, afterNextRender, inject, input, viewChild } from '@angular/core';
 
 import type { BoardComponent, UnitView } from '../../battle/board/board.component';
-import { skyBarrage } from './regulus-barrage';
+import { FEET, Landing, armLength, flightPath, land, launch, rainShots, recall, sentence, Shot } from './regulus-attacks';
+import { barrageLength, skyBarrage } from './regulus-barrage';
+import { keepStrips, loadStrips, strip } from './regulus-strips';
 import { visualGameClock } from '../../battle/render/visual-clock';
-import {
-  burst,
-  recall,
-  surge,
-  clamp,
-  Context,
-  ease,
-  glow,
-  launch,
-  mix,
-  Point,
-  portal,
-  tau,
-  Volley,
-  warning,
-  weapon,
-} from './regulus-fx';
+import { clamp, Context, ease, glow, mix, Point, portal, tau, Volley, weapon } from './regulus-fx';
 
 // Keep the original four gates in place as the outer four unlock.
 const gates = [
@@ -187,7 +173,12 @@ export class RegulusScene implements OnDestroy {
   private readonly arms = load('arms.webp');
 
   private deathAt?: number;
-  private contact?: { volley: Volley; points: Point[] };
+  /** what each volley flies at: fixed for good the moment it lands */
+  private contact?: { volley: Volley; points: Point[]; shots: Shot[] };
+  private landings: Landing[] = [];
+  /** the seals last seen, so that they fade instead of vanishing */
+  private sealed?: { points: Point[]; progress: number; rain: boolean; at: number };
+  private readonly dropStrips = keepStrips();
   readonly fade = (elapsed: number) => clamp(Math.min(elapsed, 1.5 - elapsed) * 5);
   private frame = 0;
   private resize?: ResizeObserver;
@@ -195,6 +186,7 @@ export class RegulusScene implements OnDestroy {
   private readonly halos = new Map<string, HTMLCanvasElement>();
   constructor() {
     const zone = inject(NgZone);
+    void loadStrips();
     afterNextRender(() =>
       zone.runOutsideAngular(() => {
         const canvas = this.art().nativeElement;
@@ -248,6 +240,7 @@ export class RegulusScene implements OnDestroy {
   ngOnDestroy() {
     this.resize?.disconnect();
     cancelAnimationFrame(this.frame);
+    this.dropStrips();
   }
 
   private point(u: UnitView): Point {
@@ -267,12 +260,14 @@ export class RegulusScene implements OnDestroy {
     const size = Math.min(323, base - height * .088 - 29);
     const kingX = 1410,
       kingY = base - size * 0.96;
-    this.vault(g, t, height, !!phase);
-    this.court(g, t, base, kingX, !!phase);
     const waking = this.phaseAt() >= 0 && death < 0;
-    const flash = waking ? Math.max(0, 1 - Math.abs(elapsed - 1.74) * 1.8) : 0;
+    const heart = base - size * 0.43;
+    this.vault(g, t, height, !!phase);
+    // the burst goes off behind his platform
+    if (waking) strip(g, 'rg14-awaken-back', kingX, heart, elapsed - 1.5);
+    this.court(g, t, base, kingX, !!phase, waking ? ease((elapsed - 1.78) / .55) : 0);
     if (waking) {
-      glow(g, kingX, base - size * 0.51, size * 0.72, '#ef0037', 0.48 + flash);
+      glow(g, kingX, base - size * 0.51, size * 0.72, '#ef0037', 0.26 * ease((elapsed - 1.5) / .4));
       this.aura(g, t, size, kingX, kingY, false);
     }
     let row = phase,
@@ -296,7 +291,7 @@ export class RegulusScene implements OnDestroy {
         if (!stone.seal || this.shattered.has(stone.id)) continue;
         const p = this.point(stone);
         this.strikesDirty = true;
-        burst(fg, p.x, p.y - 31, death / 730, 168, '#ffd247');
+        strip(fg, 'rg14-break-gold', p.x, p.y + 44, death / 1000);
       }
       return;
     }
@@ -322,89 +317,43 @@ export class RegulusScene implements OnDestroy {
         glow(g, 0, 0, 37, '#ff1425', 0.85);
         g.restore();
       }
-      const release = (elapsed - 1.5) / 1.12;
-      burst(g, kingX, base - size * 0.43, release, 540, '#ff4922');
-      if (release >= 0 && release < 1) {
-        this.strikesDirty = true;
-        burst(fg, kingX, base - size * 0.43, release, 330, '#ff9b2f');
-        g.save();
-        g.translate(kingX, base);
-        g.scale(1, 0.24);
-        g.strokeStyle = '#ffd879';
-        g.shadowBlur = 25;
-        g.shadowColor = '#ff3723';
-        g.globalAlpha = (1 - release) ** 2;
-        g.lineWidth = 13;
-        g.beginPath();
-        g.arc(0, 0, 1200 * release, 0, tau);
-        g.stroke();
-        g.restore();
-      }
+      this.strikesDirty ||= elapsed < 3;
+      strip(fg, 'rg14-awaken-front', kingX, heart, elapsed - 1.5);
     }
     const units = this.board().units();
-    if (this.phaseAt() < 0 && t < .1) this.shattered.clear();
+    if (this.phaseAt() < 0 && t < .1) {
+      this.shattered.clear();
+      this.landings = [];
+      this.sealed = undefined;
+    }
     for (const stone of units) {
       if (!stone.seal) continue;
       const p = this.point(stone);
-      const ring = stone.seal.energy ? '#ffbb26' : '#ff2947';
+      const metal = stone.seal.energy ? 'gold' : 'ruby';
       if (!stone.seal.remaining || (stone.seal.energy && elapsed < 1.25)) {
         if (!this.shattered.has(stone.id)) this.shattered.set(stone.id, t);
-        const progress = (t - this.shattered.get(stone.id)!) / .72;
-        if (progress < 1) {
+        const age = t - this.shattered.get(stone.id)!;
+        if (age < 1.05) {
           this.strikesDirty = true;
-          burst(fg, p.x, p.y - 31, progress, 155, ring);
-          fg.save();
-          fg.globalAlpha = 1 - progress * progress;
-          for (let i = 0; i < 22; i++) {
-            const dx = Math.sin(i * 2.4) * (48 + 48 * (i % 3));
-            const dy = (i % 7) * 32;
-            fg.save();
-            fg.translate(p.x + progress * dx, p.y - 28 - dy * progress + 250 * progress ** 2);
-            fg.rotate(i + 8 * progress);
-            fg.fillStyle = ['#431925', '#ffc951', ring][i % 3];
-            fg.beginPath();
-            fg.moveTo(0, -12);
-            fg.lineTo(5, 4);
-            fg.lineTo(-4, 8);
-            fg.fill();
-            fg.restore();
-          }
-          fg.restore();
+          strip(fg, `rg14-break-${metal}`, p.x, p.y + 44, age);
         }
         continue;
       }
       this.shattered.delete(stone.id);
       if (stone.seal.energy) {
         this.strikesDirty = true;
-        burst(fg, p.x, p.y - 31, (elapsed - 1.5) / .72, 115, '#ffc333');
+        strip(fg, 'rg14-muzzle', p.x, p.y - 31, elapsed - 1.62, { scale: 1.5 });
         for (let i = 0; i < 20; i++) {
           const q = (i * .618 + t * .43) % 1;
           const a = i * 2.4 + q * 5;
           glow(fg, p.x + Math.cos(a) * 43, p.y + 30 - 183 * q, 4 + 5 * Math.sin(q * Math.PI), '#ffba28', Math.sin(q * Math.PI));
         }
       }
-      g.save();
-      g.translate(p.x, p.y + 44);
-      g.scale(1, 0.28);
-      glow(g, 0, 0, 130, ring, 0.72 + 0.18 * Math.sin(t * 3));
-      g.rotate(t * 0.45);
-      g.strokeStyle = ring;
-      g.lineWidth = 3;
-      for (const r of [75, 86]) {
-        g.beginPath();
-        g.arc(0, 0, r, 0, tau);
-        g.stroke();
-      }
-      g.fillStyle = '#ffda84';
-      for (let j = 0; j < 24; j++) {
-        g.rotate(tau / 24);
-        g.fillRect(75, -1, j % 3 ? 5 : 16, 3);
-      }
-      g.restore();
+      strip(g, `rg14-base-${metal}`, p.x, p.y + 44, t, { loop: true, scale: .80, alpha: .82 });
       const age = t - this.hurtAt();
       if (stone.id === this.struckSeal() && age >= 0 && age < 0.32) {
         this.strikesDirty = true;
-        burst(fg, p.x, p.y - 28, age / 0.32, 65, ring);
+        strip(fg, 'rg14-muzzle', p.x, p.y - 28, age, { scale: .62, alpha: .85 });
       }
     }
     const v = this.volley();
@@ -413,23 +362,25 @@ export class RegulusScene implements OnDestroy {
     const cast = this.cast();
     const delta = v ? (!v.hits && cast && v.kind !== 'blade' ? v.duration * cast.pct / 100 : t - v.start) : 0;
     if (v?.barrage) {
-      const elapsedSinceHit = delta - v.duration;
-      const end = (v.barrage.weapons.length - 1) * v.barrage.interval + .96;
-      if (elapsedSinceHit < end) {
+      if (delta - v.duration < barrageLength(v.barrage)) {
         this.strikesDirty = true;
         skyBarrage(g, fg, this.eclipse, this.gate, this.arms, gates.slice(0, phase ? 8 : 4),
           v.barrage, delta, v.duration, t, height, this.sky(), !!phase);
+        this.drawLandings(g, fg, t);
         return;
       }
     }
     const active = v && !v.barrage && delta >= 0 && delta < v.duration + 0.46 ? v : null;
     const rain = active?.kind === 'rain',
       lance = active?.kind === 'lance';
+    const count = phase ? 8 : 4;
+    const focus = lance ? 1 : Math.floor((active?.start ?? 0) * 3) % count;
+    const homes = gates.slice(0, count).map(([x, level], i): Point => ({ x, y: height * level + Math.sin(t * 1.7 + i) * 6 }));
     // Resolve contacts once. A fallen target shouldn't redirect a projectile to the next living ally.
-    let targets: Point[] = [];
+    let targets: Point[] = [], shots: Shot[] = [];
     if (active) {
       this.strikesDirty = true;
-      if (this.contact?.volley === active) targets = this.contact.points;
+      if (this.contact?.volley === active) ({ points: targets, shots } = this.contact);
       else {
         targets = units
           .filter(
@@ -438,51 +389,80 @@ export class RegulusScene implements OnDestroy {
               (active.hits ? active.hits.includes(u.id) : rain ? u.alive : u.id === active.target),
           )
           .map((u) => this.point(u));
-        if (delta >= active.duration) this.contact = { volley: active, points: targets };
+        shots = rain ? rainShots(targets, count, active.start)
+          : targets.slice(0, 1).map(p => ({ gate: focus, to: lance ? { x: p.x, y: p.y + FEET } : p, offset: 0 }));
+        if (delta >= active.duration) {
+          this.contact = { volley: active, points: targets, shots };
+          this.arrive(active, targets, shots, homes, active.start + delta);
+        }
       }
     } else this.contact = undefined;
     const progress = active ? clamp(delta / active.duration) : 0;
-    if (active && active.kind !== 'blade' && progress < 1) {
-      for (const p of targets) warning(g, p, progress, rain);
+    if (active && active.kind !== 'blade' && progress < 1) this.sealed = { points: targets, progress, rain, at: t };
+    const fading = this.sealed ? clamp((t - this.sealed.at) / .26) : 1;
+    if (this.sealed && fading < 1 && t >= this.sealed.at) {
+      this.strikesDirty = true;
+      const { points, progress, rain } = this.sealed;
+      for (const p of points) sentence(g, fg, p, progress, rain, ease(progress * 12) * (1 - fading));
     }
-    const count = phase ? 8 : 4;
-    const focus = lance ? 1 : Math.floor((active?.start ?? 0) * 3) % count;
-    const origins: Point[] = [];
     const clock = active ? active.start + delta : t;
-    if (active && (rain || lance)) surge(g, targets, progress, t, rain, delta - active.duration);
-    for (let i = 0; i < count; i++) {
-      const [x, level, k] = gates[i];
-      const spawn = i < 4 ? 1 : ease((elapsed - 1.5 - (i - 4) * 0.09) / 0.45);
-      const origin = { x, y: height * level + Math.sin(t * 1.7 + i) * 6 };
-      origins.push(origin);
-      if (!spawn) continue;
+    homes.forEach((origin, i) => {
+      const [x, , k] = gates[i];
+      const spawn = i < 4 ? 1 : ease((elapsed - 1.72 - (i - 4) * 0.09) / 0.34);
+      if (i > 3 && waking) strip(g, 'rg14-muzzle', x, origin.y, elapsed - 1.68 - (i - 4) * .09, { scale: .8 });
+      if (!spawn) return;
       const aim = targets.length && (rain || i === focus) ? targets[i % targets.length] : null;
       const charge = aim && active ? ease(delta / 0.31) * ease((active.duration + 0.35 - delta) / 0.55) : 0;
       const fired = active && targets.length > 0 && active.kind === 'blade' && i === focus;
       const afterHit = active ? delta - active.duration : 0;
       // The actual weapon exits; its empty gate collapses and reopens before the recall.
       const gateScale = fired ? 1 - .85 * ease((afterHit + .43) / .36) + .85 * ease(afterHit / .23) : 1;
-      const radius = (53 + Math.sin(t * 2 + i) * 2 + charge * 9) * spawn * gateScale;
+      // The gate of the lance keeps growing while he passes sentence.
+      const swell = lance && i === focus ? 34 * charge * (.35 + .65 * progress) : 9 * charge;
+      const radius = (53 + Math.sin(t * 2 + i) * 2 + swell) * spawn * gateScale;
+      if (lance && i === focus) strip(g, 'rg14-corona', x, origin.y, t, { scale: (radius - 6) / 131, alpha: charge * (.35 + .65 * progress), loop: true });
       portal(g, this.gate, x, origin.y, radius, t * (i % 2 ? -1 : 1) + i, charge, !!phase || rain);
+      if (active) strip(g, 'rg14-muzzle', x, origin.y, aim ? afterHit + (rain ? .80 - (i % 8) * .03 : lance ? .60 : .50) : -1, { scale: lance ? 1.45 : rain ? .85 : .72 });
       if (fired && afterHit >= -.52) {
         if (afterHit >= 0) recall(g, fg, this.arms, k, origin, targets[0], afterHit);
-        continue;
+        return;
       }
+      if (lance && i === focus && afterHit >= -.62 && afterHit < .3) return;
       const dx = mix(-.58, aim ? (aim.x - x) / Math.max(1, aim.y - origin.y) : 0, charge);
       const a = Math.atan2(1, dx) + Math.sin(t * 1.45 + i) * .062;
-      const length = (107 + charge * 15) * spawn;
+      const length = (107 + charge * (lance ? 62 * progress + 15 : 15)) * spawn;
       const d = length * (.57 - .15 * charge);
       weapon(g, this.arms, k, { x: x + Math.cos(a) * d, y: origin.y + Math.sin(a) * d },
         Math.cos(a), Math.sin(a), length, charge);
-    }
-    if (!active || !targets.length) return;
-    if (rain) {
-      for (let i = 0; i < Math.max(targets.length, count); i++) {
-        const gate = i % count;
-        launch(fg, this.arms, gates[gate][2], origins[gate], targets[i % targets.length], active, clock, i * 0.044);
-      }
-    } else launch(fg, this.arms, gates[focus][2], origins[focus], targets[0], active, clock, 0);
+    });
+    if (active) for (const shot of shots) launch(fg, this.arms, gates[shot.gate][2], homes[shot.gate], shot, active, clock);
+    this.drawLandings(g, fg, t);
   }
+
+  /** The volley has hit: from here on its impacts live by themselves, whatever he does next. */
+  private arrive(v: Volley, targets: Point[], shots: Shot[], homes: Point[], now: number): void {
+    const at = v.start + v.duration;
+    if (now - at > .5) return;
+    if (v.kind === 'blade') {
+      for (const p of targets.slice(0, 1)) this.landings.push({ name: 'cut', x: p.x, y: p.y + FEET, at });
+      return;
+    }
+    shots.forEach((shot, i) => {
+      const own = i < targets.length, end = flightPath(v.kind, homes[shot.gate], shot.to).slope(1);
+      const size = Math.hypot(end.x, end.y) || 1;
+      this.landings.push({
+        name: v.kind === 'lance' ? 'lance-fall' : own ? 'doom-fall' : 'cut', x: shot.to.x, y: shot.to.y, at: at + shot.offset,
+        scale: own ? 1 : .72,
+        arm: { k: gates[shot.gate][2], dx: end.x / size, dy: end.y / size, length: armLength(v.kind) * (own ? 1 : .84), hold: v.kind === 'lance' ? .62 : .26 + shot.offset },
+      });
+    });
+  }
+  private drawLandings(g: Context, fg: Context, t: number): void {
+    if (!this.landings.length) return;
+    this.strikesDirty = true;
+    this.landings = this.landings.filter(l => land(g, fg, this.arms, l, t));
+  }
+
   private vault(g: Context, t: number, height: number, phase: boolean) {
     const floor = (this.sky() + 2.32) * 104.5;
     const yScale = floor / 498;
@@ -545,10 +525,12 @@ export class RegulusScene implements OnDestroy {
     return canvas;
   }
 
-  private court(g: Context, t: number, base: number, x: number, phase: boolean) {
+  private court(g: Context, t: number, base: number, x: number, phase: boolean, mane: number) {
     const hue = phase ? '#ff204d' : '#ffc65d';
     const haloY = base - 145;
-    glow(g, x, haloY, 290, hue, .5);
+    glow(g, x, haloY, 290, hue, phase ? .24 : .5);
+    // awake, he wears the fire of the vault like a lion's mane
+    if (mane > 0) strip(g, 'rg14-corona', x, haloY, t, { scale: 1.06 * (.55 + .45 * mane), alpha: .92 * mane, loop: true });
     g.save();
     g.translate(x, haloY);
     g.rotate(t * .075);
@@ -573,33 +555,9 @@ export class RegulusScene implements OnDestroy {
     g.save();
     g.translate(x, y);
     g.scale(size / 256, size / 256);
-    // Two tapered currents pass behind the throne on the far half of their orbits.
-    for (let strand = 0; strand < 2; strand++) {
-      g.save();
-      g.globalCompositeOperation = 'lighter';
-      g.lineCap = 'round';
-      for (let step = 0; step < 36; step++) {
-        const q = step / 36,
-          angle = t * 2.45 + strand * Math.PI - q * 2.6;
-        if (Math.sin(angle) > 0 !== front) continue;
-        const path = (a: number) =>
-          [Math.cos(a) * 105, 154 + Math.sin(a) * 26 + Math.cos(a) * 21 + strand * 19] as const;
-        g.beginPath();
-        g.moveTo(...path(angle));
-        g.lineTo(...path(angle - 0.079));
-        g.globalAlpha = (1 - q) * 0.62;
-        g.lineWidth = 9 * (1 - q);
-        g.strokeStyle = '#ad001a';
-        g.stroke();
-        g.lineWidth = 2.3 * (1 - q);
-        g.strokeStyle = '#ff652e';
-        g.stroke();
-        if (!step) glow(g, ...path(angle), 19, '#ff3915');
-      }
-      g.restore();
-    }
     for (let i = 0; i < 76; i++) {
-      const rise = (t * 0.33 + i * 0.618) % 1;
+      // not the golden ratio again: together with the golden angle below every ember would sit on one line
+      const rise = (t * (0.26 + 0.035 * (i % 5)) + i * 0.7548) % 1;
       const a = t * 1.65 + i * 2.4 + rise * 4;
       if (Math.sin(a) > 0 !== front) continue;
       const px = Math.cos(a) * (98 - 26 * rise),

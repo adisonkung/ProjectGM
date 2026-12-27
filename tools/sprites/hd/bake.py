@@ -30,7 +30,7 @@ MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'syl
            'elirault', 'mordult', 'vaelricult', 'linxueult', 'bailongult', 'basics',
            'goblinking', 'eldertreant', 'hollowmaw', 'oblivion',
            'alphawolf', 'treantwild', 'sicklehorn', 'oblivion2', 'sentinel', 'furnace', 'aegis', 'jadecrest', 'solaroculus',
-           'kingfury', 'mawfever', 'briarguard', 'sporeseer', 'blisterbeetle', 'mistwraith', 'darkshaman', 'mistwitch', 'examiner')
+           'kingfury', 'mawfever', 'briarguard', 'sporeseer', 'blisterbeetle', 'mistwraith', 'darkshaman', 'mistwitch', 'examiner', 'regulus', 'regulushit')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
@@ -57,6 +57,9 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'beetle-venom', 'beetle-bite', 'beetle-blight', 'wraith-fade', 'wraith-arrive', 'wraith-scythe', 'wraith-reap',
                        'shaman-nails', 'shaman-pin', 'shaman-pinned', 'shaman-free', 'shaman-chant', 'shaman-mantle-on', 'shaman-mantle', 'shaman-mantle-off',
                        'witch-pour', 'witch-spin', 'examiner-scroll'), 1.25),
+      # the canvases of the weekly boss are 1672 px across sixteen cells
+      **dict.fromkeys(('regulus-verdict', 'regulus-doom', 'regulus-base-ruby', 'regulus-base-gold', 'regulus-runway', 'regulus-cut', 'regulus-trail-gold', 'regulus-trail-ruby'), 1.25),
+      **dict.fromkeys(('regulus-corona', 'regulus-muzzle', 'regulus-lance-fall', 'regulus-doom-fall', 'regulus-stake', 'regulus-break-ruby', 'regulus-break-gold'), 1), 'regulus-awaken': .75,
       # nearly all light
       **dict.fromkeys(('shaman-chorus', 'examiner-decree', 'goblin-king-fury-on', 'hollow-maw-fever-on'), 1),
       # the guardians are drawn half again as big as their own pixels; everything round them is as sharp as they are
@@ -99,6 +102,8 @@ def pack(name, got, job, px):
     x0, x1, y0, y1 = max(0, xs[0] - 2), min(W, xs[-1] + 3), max(0, ys[0] - 2), min(H, ys[-1] + 3)
     if job.get('span'):                            # exactly tip -> target, mirrored: a tether is drawn from the target back
         x0, x1 = int(ox), int(ox + SPAN * px)
+    if job.get('tile'):                            # repeats to the side: exactly one period, from the origin on
+        x0, x1 = int(round(ox)), int(round(ox + job['tile'] * px))
     if job.get('sym') or job.get('span'):          # origin in the exact middle of the frame
         r = int(math.ceil(max(oy - y0, y1 - oy)))
         y0, y1 = int(oy - r), int(oy + r)
@@ -113,7 +118,7 @@ def pack(name, got, job, px):
     n, h, w = ims.shape[:3]
     f = max(3, int(4 * px))
     ex, ey = (np.clip(np.minimum(np.arange(s) + .5, np.arange(s)[::-1] + .5) / f, 0, 1) for s in (w, h))
-    if job.get('span'):
+    if job.get('span') or job.get('tile'):
         ex[:] = 1
     ims[..., 3] = (ims[..., 3] * (ex[None, :] * ey[:, None])[None]).astype(np.uint8)
     # two bits less colour halve the canonical PNGs, invisible under the dither
@@ -144,7 +149,7 @@ def run(args):
     for L in job['fn'](list(job['ts']), px=k):
         L = L if isinstance(L, (list, tuple)) else (L,)
         for q in L:
-            q.open_x = bool(job.get('span') or job.get('open'))
+            q.open_x = bool(job.get('span') or job.get('open') or job.get('tile'))
         frames.append([(q.image(), q.ox * k, q.oy * k) for q in L])
     res = {}
     names = [f'{name}-back', f'{name}-front'] if job.get('split') else [name]

@@ -11,7 +11,7 @@ num = lambda v: re.sub(r'\.?0+$', '', f'{v:.5f}') if '.' in f'{v:.5f}' else str(
 f = f'{ROOT}/src/app/core/data/sprites.ts'
 s = open(f).read()
 done = set()
-SCALE = {2: '1 / 3', 1.5: '4 / 9', 1.25: '8 / 15', 1: '2 / 3'}
+SCALE = {2: '1 / 3', 1.5: '4 / 9', 1.25: '8 / 15', 1: '2 / 3', .75: '8 / 9'}
 
 
 def ms(v, frames):
