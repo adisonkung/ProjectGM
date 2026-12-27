@@ -23,8 +23,8 @@ describe('Mordrienne Vale (3★ Mage, Phase A)', () => {
     expect(HERO_BY_ID['mordrienne']).toEqual(jasmine.objectContaining({ cls: 'mage', star: 3, sprite: 'hero-mordrienne.png' }));
     expect(HERO_ART['mordrienne']).toEqual(jasmine.objectContaining({ portrait: 'portraits/mordrienne.webp',
       banner: 'banners/mordrienne.webp' }));
-    expect(sh.projectile).toEqual({ attack: 'mo-hex-bolt', skill: 'mo5-s1-skull' });
-    expect(FX['mo-hex-bolt'].file).toBe('fx-mordrienne-hex-bolt.png');
+    expect(sh.projectile).toEqual({ attack: 'mo15-atk-ember', skill: 'mo5-s1-skull' });
+    expect(FX['mo15-atk-ember'].muzzle).toEqual(FX['mo5-s1-skull'].muzzle);
   });
 
   it('timings: one release per clip; S2 places the hex before the activation; the Ult holds the charge 0.5 s before the slam', () => {
@@ -63,6 +63,7 @@ describe('Mordrienne Vale (3★ Mage, Phase A)', () => {
     // the muzzle mirrors with the facing
     expect(projectileOrigin('mo5-s1-skull', { x: 3, y: 4 }, 8)).toEqual({ x: 3 + 0.9125, y: 4 - 0.385 });
     expect(projectileOrigin('mo5-s1-skull', { x: 8, y: 4 }, 3)).toEqual({ x: 8 - 0.9125, y: 4 - 0.385 });
+    // without one the shot leaves the middle of the cell
     expect(projectileOrigin('mo-hex-bolt', { x: 3, y: 4 }, 8)).toEqual({ x: 3, y: 4 });
   });
 

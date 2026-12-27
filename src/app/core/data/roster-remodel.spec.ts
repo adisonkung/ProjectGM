@@ -312,8 +312,8 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, painted motions)', () 
       .toEqual([[0, 16], [1, 16], [2, 14], [3, 24], [4, 17], [5, 14], [6, 31], [7, 63]]);
     expect(animEvents('hero-tangxun.png', 'attack').find(x => x.event === 'DAMAGE')!.t).toBeCloseTo(0.222, 3);
     expect(clipClock(a.attack!).total).toBeLessThan(0.65);
-    expect(sh.projectile!.attack).toBe('tangxun-knife');
-    expect(FX['tangxun-knife'].angle0).toBe(0);
+    expect(sh.projectile!.attack).toBe('tx15-atk-knife');
+    expect(FX['tx15-atk-knife'].angle0).toBe(0);
     expect(HERO_BY_ID['tangxun']).toEqual(jasmine.objectContaining({ name: 'ถังซวิ่น', cls: 'archer', star: 3, sprite: 'hero-tangxun.png' }));
     expect(HERO_ART['tangxun']).toEqual(jasmine.objectContaining({ portrait: 'portraits/tangxun.webp', banner: 'banners/tangxun.webp' }));
   });
@@ -345,7 +345,7 @@ describe('Tang Xun (3★ ranged hidden-weapon specialist, painted motions)', () 
     expect(SHEETS['hero-tangxun.png'].projectile!.skill).toBe('tx3-s1-drill');
     expect(FX['tx3-s1-drill'].overshoot).toBeGreaterThanOrEqual(2);
     // user 2026-12-09: the knives leave his hand (not his belly), and S1 charges jade energy in the hand, then flashes
-    for (const p of ['tangxun-knife', 'tx3-s1-drill', 'tx3-s2-nail', 'tx3-s2-cutter']) expect(FX[p].muzzle![1]).toBeLessThan(-40);
+    for (const p of ['tx15-atk-knife', 'tx3-s1-drill', 'tx3-s2-nail', 'tx3-s2-cutter']) expect(FX[p].muzzle![1]).toBeLessThan(-40);
     expect(fxFor('hero-tangxun.png', 'skill', { on: 'event', event: 'ANTICIPATION_PEAK' })).toEqual(['tx3-s1-coil']);
     expect(fxFor('hero-tangxun.png', 'skill', { on: 'event', event: 'PROJECTILE_SPAWN' })).toEqual(['tx3-s1-blast']);
     const dmg = kitOf('tangxun', 'archer').skill.effects[0] as { pierceDelays?: number[] };
@@ -408,9 +408,8 @@ describe('Lin Xue (3★ Healer / Support, painted rework)', () => {
     expect((['idle', 'walk', 'hurt', 'die'] as const).map(k => a[k]!.frames)).toEqual([18, 27, 14, 27]);
     const dmg = animEvents('hero-linxue.png', 'attack').find(x => x.event === 'DAMAGE')!.t;
     expect(dmg).toBeCloseTo(0.25, 1);
-    expect(FX['linxue-lotus'].muzzle).toBeDefined();
-    expect(sh.projectile!.attack).toBe('linxue-lotus');
-    expect(FX['linxue-lotus'].noRotate).toBeTrue();
+    expect(sh.projectile!.attack).toBe('lx15-atk-bud');
+    expect(FX['lx15-atk-bud'].muzzle).toBeDefined();
     expect(HERO_BY_ID['linxue']).toEqual(jasmine.objectContaining({ name: 'หลินเสวี่ย', cls: 'healer', star: 3, sprite: 'hero-linxue.png' }));
     expect(HERO_ART['linxue']).toEqual(jasmine.objectContaining({
       portrait: 'portraits/linxue.webp', s1: 'skills/linxue-s1.webp', s2: 'skills/linxue-s2.webp', ult: 'skills/linxue-ult.webp',
@@ -551,7 +550,7 @@ describe('Elira painted rework', () => {
     expect(fxFor('hero-elira.png', 'skill', { on: 'impact' })).toEqual(['el6-s1-lantern-back', 'el6-s1-lantern-front']);
     expect(HERO_ART['elira']).toEqual({ portrait: 'portraits/elira.webp', s1: 'skills/elira-s1.webp',
       s2: 'skills/elira-s2.webp', ult: 'skills/elira-ult.webp', banner: 'banners/elira.webp' });
-    expect(sh.projectile!.attack).toBe('el-basic-light');
+    expect(sh.projectile!.attack).toBe('el15-atk-star');
   });
 });
 

@@ -87,7 +87,7 @@ describe('Sylas Veyrn (3★ Archer) — data / timeline', () => {
 
   it('projectiles: Dusk Bolt from the crossbow tip · S2 two rapid bolts then the Final Piercing Shot (per shot)', () => {
     expect([projectileOf(SPRITE, 'attack'), projectileOf(SPRITE, 'skill'), projectileOf(SPRITE, 'ult')])
-      .toEqual(['sy-bolt', 'sy5-s1-moonbolt', 'sy-ult-lance']);
+      .toEqual(['sy15-atk-bolt', 'sy5-s1-moonbolt', 'sy-ult-lance']);
     expect([0, 1, 2, 5].map(i => projectileOf(SPRITE, 'skill2', i))).toEqual(['sy4-s2-bolt', 'sy4-s2-bolt', 'sy4-s2-final', 'sy4-s2-final']);
     expect(projectileOf('hero-mordrienne.png', 'skill', 2)).toBe('mo5-s1-skull');
     expect(FX['sy4-s2-final'].overshoot).toBeGreaterThan(0);

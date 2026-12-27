@@ -30,7 +30,8 @@ MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'syl
            'elirault', 'mordult', 'vaelricult', 'linxueult', 'bailongult', 'basics',
            'goblinking', 'eldertreant', 'hollowmaw', 'oblivion',
            'alphawolf', 'treantwild', 'sicklehorn', 'oblivion2', 'sentinel', 'furnace', 'aegis', 'jadecrest', 'solaroculus',
-           'kingfury', 'mawfever', 'briarguard', 'sporeseer', 'blisterbeetle', 'mistwraith', 'darkshaman', 'mistwitch', 'examiner', 'regulus', 'regulushit')
+           'kingfury', 'mawfever', 'briarguard', 'sporeseer', 'blisterbeetle', 'mistwraith', 'darkshaman', 'mistwitch', 'examiner', 'regulus', 'regulushit',
+           'basicmelee', 'basicshot')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
@@ -68,7 +69,9 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'aegis-lance-river', 'jade-roar-gather', 'jade-roar-call', 'jade-pounce-crouch', 'jade-pounce-land', 'solar-rod', 'solar-furrow', 'solar-eclipse-rise', 'solar-eclipse-total'), 1)}
 # drawn smaller than designed (user 2026-12-22: "ลดขนาด projectile ลงนิดนึง"): every shot, and the shape at the hand or bow it leaves from
 SIZE = {**dict.fromkeys(('sylas-ult-lance', 'lysa-s1-staff', 'fei-ult-plume', 'mirelle-atk-shard', 'sylvara-atk-shaft',
-                         'sylas-s2-muzzle3', 'fei-s1-loose', 'tangxun-s1-blast', 'nyra-s1-focus'), .8),
+                         'sylas-s2-muzzle3', 'fei-s1-loose', 'tangxun-s1-blast', 'nyra-s1-focus',
+                         'sylas-atk-bolt', 'mordrienne-atk-ember', 'lucien-atk-bead', 'elira-atk-star', 'tangxun-atk-knife', 'linxue-atk-bud',
+                         'lysa-atk-spark', 'fei-atk-arrow', 'nyra-atk-splinter'), .8),
         # the shots of every S1 and S2 a quarter smaller again (user 2026-12-24)
         **dict.fromkeys(('sylas-s1-moonbolt', 'sylas-s1-eclipse', 'sylas-s2-final3', 'mordrienne-s1-skull', 'mordrienne-s1-gather', 'sylvara-s1-thorn', 'sylvara-s1-nock',
                          'mirelle-s1-spear', 'mirelle-s1-gather', 'nyra-s1-comet', 'fei-s1-swallow',

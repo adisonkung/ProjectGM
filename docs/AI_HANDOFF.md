@@ -1,4 +1,14 @@
 # Current Development State
+## Basic attacks of eighteen heroes redrawn — Claude, 2026-12-27
+
+Branch `wip/claude-vfx-basic-attacks`, on top of the unmerged `wip/claude-vfx-regulus-blender`. [Before / after clips, fight pictures, weight and rebuild steps](reviews/vfx-basic-attacks/README.md). In the game on this branch, pending visual review; not merged.
+
+User: "ต่อเลย", after Regulus. Small, over in under half a second, in the colours of each hero's skills. Melee, one stroke on the way of the weapon (`attackFx`): Bai Long (water round the spear), Yue Zheng (flower of flame), Mo Ye (crimson silk, crossed by the short blade, petals), Garrick (rings of a struck bell), Kael (arc that catches fire), Vaelric (black ink, one hair-thin line), Draeven (drops of blood off the sword), Aren (gold and gold dust), Raven (axe into the ground, glowing cracks). Ranged, a flash, a shot and a hit each (`attackFx`, `projectile.attack`, its `hitFx`): Sylas, Mordrienne, Lucien (bead of the rosary, cross of light), Elira (star, sunflower of light), Tang Xun, Lin Xue (lotus bud that opens), Lysa (laurel wreath), Fei, Nyra.
+
+New modules `basicmelee`, `basicshot` in `tools/sprites/hd/`, drawn by code; the small solids are renders of earlier rounds. New FX keys `bl15-*` … `ny15-*`; the old ones stay defined but unbound. The shots of Elira and Mordrienne now leave the staff and the wand (`muzzle`), before they came out of the body. `core/data/basic-attacks.spec.ts` checks every hero: the flash plays across the hit, the shot leaves where the flash is. All 36 strips weigh 2.2 MB. No combat values or timings changed. Both typechecks, 1,569 Karma tests and the production build pass; every layer appears in real fights in Pixi and DOM (`tools/dev/vfx-basics-battle.cjs`). Not tried on a real phone.
+
+With these every attack of the 21 heroes has been redrawn. Still open from the same list: the 12 artifact effects.
+
 ## Regulus with Blender models — Claude, 2026-12-27
 
 Branch `wip/claude-vfx-regulus-blender`, on top of the unmerged `wip/claude-vfx-regulus-drafts`. [Draft / Blender clips, fight pictures, weight and rebuild steps](reviews/vfx-regulus-blender/README.md). In the game on this branch, pending visual review; not merged.

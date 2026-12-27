@@ -56,11 +56,11 @@ describe('Raven — Axe Strike · Crimson Double Cleave · Crimson Sweep · Exec
       s1: 'skills/raven-s1.webp', s2: 'skills/raven-s2.webp', ult: 'skills/raven-ult.webp' }));
   });
 
-  it('Axe Strike: one hit, one DAMAGE frame, slash + small impact, no status', () => {
+  it('Axe Strike: one hit, one DAMAGE frame, one stroke with its impact, no status', () => {
     expect(kit().attack.repeat).toBeUndefined();
     expect(kit().attack.effects.every(f => f.type === 'DAMAGE')).toBeTrue();
     expect(animTiming(SPRITE, 'attack').hits.length).toBe(1);
-    expect(SHEETS[SPRITE].attackFx).toEqual(['rv-atk-slash', 'rv-atk-hit']);
+    expect(SHEETS[SPRITE].attackFx).toEqual(['rv15-atk-chop']);
   });
 
   it('S1 Crimson Double Cleave: exactly two damage events on the same target, configurable weights, no third hit', () => {

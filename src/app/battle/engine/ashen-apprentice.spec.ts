@@ -69,9 +69,9 @@ describe('Nyra — Arcane Bolt · Amethyst Rush · Amethyst Eruption · Arcane C
 
   it('Arcane Bolt: one projectile from the crystal (muzzle = crystal anchor), one DAMAGE frame', () => {
     expect(animTiming(SPRITE, 'attack').hits.length).toBe(1);
-    expect(SHEETS[SPRITE].projectile?.attack).toBe('ny-bolt');
+    expect(SHEETS[SPRITE].projectile?.attack).toBe('ny15-atk-splinter');
     const [cx, cy] = SHEETS[SPRITE].anchors!['crystal'];
-    expect(FX['ny-bolt'].muzzle).toEqual([cx, cy + 8]);
+    expect(FX['ny15-atk-splinter'].muzzle).toEqual([cx, cy + 8]);
     expect(FX['ny4-s1-comet'].muzzle).toEqual([cx, cy + 8]);
     expect(FX['ny-crystal'].dx).toBe(cx);
     expect(FX['ny-crystal'].dy).toBe(cy);
@@ -149,7 +149,7 @@ describe('Nyra — Arcane Bolt · Amethyst Rush · Amethyst Eruption · Arcane C
 
   it('VFX: every bound FX exists and is preloaded; layers on their events', () => {
     const names = sheetFxNames(SHEETS[SPRITE]);
-    for (const n of ['ny-crystal', 'ny-warp-out', 'ny-warp-in', 'ny-bolt', 'ny4-s1-comet', ...Object.values(SHEETS[SPRITE].fx!).flat()]) {
+    for (const n of ['ny-crystal', 'ny-warp-out', 'ny-warp-in', 'ny15-atk-splinter', 'ny4-s1-comet', ...Object.values(SHEETS[SPRITE].fx!).flat()]) {
       expect(FX[n]).withContext(n).toBeDefined();
       expect(names).withContext(n).toContain(n);
     }
