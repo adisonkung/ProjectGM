@@ -1,7 +1,7 @@
 // The eleven HDR skill effects (tools/sprites/hd/) in the real sprite lab, stepped on a frozen page clock (30 fps, exact times).
 // Stills:  node tools/dev/vfx-hd-clips.cjs stills <url> <out dir>          one sheet of key frames per skill
 // Clips:   node tools/dev/vfx-hd-clips.cjs clips <before url> <after url> <out dir>   (two dev servers) side by side
-// VFX_RENDER=dom, SET=hd|round3|round4|…|boss|boss2|boss3|all, ONLY=raven-s2,kael-s1
+// VFX_RENDER=dom, SET=hd|round3|round4|…|boss|boss2|boss3|mon|basics|relic|all, ONLY=raven-s2,kael-s1
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -148,6 +148,19 @@ const SETS = { hd: [
   ['witch-fog', 'monster=mist_witch&bg=heart-1', 'm0', 4, 6.0, 'แม่มดหมอก · หมอกดำ', [500, 1200, 1700, 2100, 3000, 4000], [-100, -30, 1.4]],
   ['witch-veil', 'monster=mist_witch&bg=heart-1', 'm1', 4, 6.4, 'แม่มดหมอก · คำสาปม่านหมอก', [600, 1500, 2100, 2350, 3000, 4500], [-96, -40, 1.4]],
   ['examiner-chant', 'monster=spirit_examiner&bg=training-ground', 'm0', 4, 5.6, 'วิญญาณผู้คุมสอบ · บทสวดฝึกฝน', [500, 1200, 1900, 2060, 2300, 3600], [-60, -40, 1.45]],
+], relic: [ // SET=relic: the twelve artifact procs, played by themselves ('relic:<kind>:<on the target?>'); both versions are in the game, one server is enough
+  ['relic-dragon-pearl', 'hero=fei&enemy=alpha_wolf&bg=misty-1', 'relic:dragon_pearl:1', 2, 1.5, 'ไข่มุกมังกรเพลิง', [80, 140, 190, 260, 360, 480], [-2, -18, .74]],
+  ['relic-thunder-eye', 'hero=kael&enemy=alpha_wolf&bg=twilight-1', 'relic:thunder_eye:1', 2, 1.5, 'ดวงตาเทพอัสนี', [20, 60, 130, 250, 380, 520], [-2, -18, .74]],
+  ['relic-night-fang', 'hero=vaelric&enemy=forest_slime&bg=forest-1', 'relic:night_fang:1', 2, 1.5, 'เขี้ยวรัตติกาล', [20, 50, 90, 170, 260, 380], [-2, -18, .74]],
+  ['relic-crimson-thorn', 'hero=garrick&enemy=alpha_wolf&bg=misty-1', 'relic:crimson_thorn:1', 2, 1.5, 'กุหลาบหนามโลหิต', [20, 70, 150, 260, 400, 560], [-2, -18, .74]],
+  ['relic-eternal-aegis', 'hero=garrick&enemy=dummy&bg=forest-1', 'relic:eternal_aegis:0', 4, 1.5, 'โล่พิทักษ์นิรันดร์', [60, 120, 220, 400, 640, 820], [-112, -18, .74]],
+  ['relic-jade-heart', 'hero=yuezheng&enemy=dummy&bg=misty-1', 'relic:jade_heart:0', 4, 1.5, 'หัวใจขุนเขาหยก', [100, 250, 320, 480, 620, 820], [-112, -18, .74]],
+  ['relic-jade-lotus', 'hero=linxue&enemy=dummy&bg=twilight-1', 'relic:jade_lotus:0', 4, 1.5, 'บัวทิพย์คืนชีพ', [100, 250, 420, 540, 640, 850], [-112, -18, .74]],
+  ['relic-dawn-bell', 'hero=elira&enemy=dummy&bg=misty-1', 'relic:dawn_bell:0', 4, 1.5, 'ระฆังรุ่งอรุณ', [80, 150, 280, 460, 620, 800], [-112, -18, .74]],
+  ['relic-soul-lantern', 'hero=aren&enemy=dummy&bg=heart-1', 'relic:soul_lantern:0', 4, 1.5, 'โคมชำระวิญญาณ', [80, 220, 360, 470, 600, 760], [-112, -18, .74]],
+  ['relic-fate-hourglass', 'hero=mordrienne&enemy=dummy&bg=twilight-1', 'relic:fate_hourglass:0', 4, 1.5, 'นาฬิกาทรายแห่งชะตา', [80, 220, 400, 560, 680, 800], [-112, -18, .74]],
+  ['relic-star-core', 'hero=sylas&enemy=dummy&bg=heart-1', 'relic:star_core:0', 4, 1.5, 'แก่นดาวสลาย', [80, 180, 250, 330, 440, 600], [-112, -18, .74]],
+  ['relic-moon-chalice', 'hero=draeven&enemy=dummy&bg=misty-1', 'relic:moon_chalice:0', 4, 1.5, 'จอกจันทราโลหิต', [80, 220, 360, 490, 640, 800], [-112, -18, .74]],
 ] };
 // the lab's dummies never hit back: the burst of a paid Blood Debt is started by hand at this time (ms)
 const BURST = { 'draeven-s1': [2300, /^dr7?-s1-(loop|debt)/, [['dr7-s1-reprisal-back', 'dr7-s1-reprisal-front'], ['dr-s1-eruption']]] };
@@ -160,7 +173,7 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
-  const shoot = async (base, [name, query, kind, distance, secs, , stills, off = [0, 0]]) => {
+  const shoot = async (base, [name, query, kind, distance, secs, , stills, off = [0, 0]], old = false) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1.75 });
     const page = await ctx.newPage();
     const errors = [];
@@ -184,9 +197,13 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
     let held = 0;
     const hold = dt => page.evaluate(([status, t]) => { const c = ng.getComponent(document.querySelector('app-sprite-lab')), me = c.units()[0];
       c.statusVisuals.sync([{ target: me.id, source: me.id, status, sprite: me.sprite, at: { r: me.r, c: me.c } }], t); }, [phase, held += dt]);
-    const start = () => phase ? hold(0) : name === 'forge' && typeof action === 'number' ? page.evaluate(i => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.speed.set(1); c.loop.set(false); document.querySelectorAll('app-sprite-lab button')[i].click(); }, action) : play();
+    const relic = String(kind).startsWith('relic:') ? kind.split(':') : null;
+    const proc = () => page.evaluate(([, k, foe, old]) => { const c = ng.getComponent(document.querySelector('app-sprite-lab')), at = c.units()[+foe], id = k.replace('_', '-');
+      const add = name => c.monsterEffect(name, at, undefined, undefined, { flip: false, follow: k === 'dragon_pearl' ? undefined : at.id });
+      if (old) add(`relic-${id}`); else { add(`rl16-${id}-back`); add(`rl16-${id}`); } }, [...relic, old]);
+    const start = () => relic ? proc() : phase ? hold(0) : name === 'forge' && typeof action === 'number' ? page.evaluate(i => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.speed.set(1); c.loop.set(false); document.querySelectorAll('app-sprite-lab button')[i].click(); }, action) : play();
     await start();
-    await page.waitForTimeout(phase ? 2500 : ['lysa-ult', 'elder-treant-roots', 'oblivion-mist', 'treant-guard'].includes(name) ? 11500 : 4200);
+    await page.waitForTimeout(phase || relic ? 2500 : ['lysa-ult', 'elder-treant-roots', 'oblivion-mist', 'treant-guard'].includes(name) ? 11500 : 4200);
     const monster = query.startsWith('monster=') && name !== 'forge';
     if (monster) await page.evaluate(() => ng.getComponent(document.querySelector('app-sprite-lab')).reset());
     else if (name !== 'forge') // a knockback in the warm-up leaves the target a cell further: back to the starting cells
@@ -226,7 +243,7 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
       await run(['-i', `${d}/%03d.jpg`, '-vf', `scale=630:-1,tile=${Math.ceil(c[6].length / 2)}x2`, '-frames:v', '1', `${out}/${c[0]}-${render}.jpg`]);
       fs.rmSync(d, { recursive: true });
     } else {
-      const [a, b] = await Promise.all([shoot(args[0], c), shoot(args[1], c)]);
+      const [a, b] = await Promise.all([shoot(args[0], c, true), shoot(args[1], c)]);
       const label = (t, color) => `drawtext=fontfile=${FONT}:text='${t}':x=14:y=12:fontsize=22:fontcolor=${color}`;
       const pad = 'scale=630:454:flags=lanczos,pad=634:500:2:46:color=0x0f0c0e';
       await run(['-framerate', '30', '-i', `${a}/%03d.jpg`, '-framerate', '30', '-i', `${b}/%03d.jpg`, '-filter_complex',

@@ -1,4 +1,4 @@
-import { KINDS, relicFxName } from './artifacts';
+import { KINDS } from './artifacts';
 import type { RelicKind } from '../models/artifact';
 import { approvedMonsterScale } from './monster-display-sizes';
 import { DAILY_PATCH_FX } from './daily-dungeon-presentation';
@@ -1586,8 +1586,7 @@ Object.assign(SHEETS['enemy-aegis-sentinel.png'].anims.die!, {
 } satisfies Partial<AnimDef>);
 
 
-// The target is the recipient of the proc. Only the pearl lands at a fixed point on the ground.
-// Each strip is baked by tools/sprites/relics.cjs. Offsets are in hundredths of a board cell.
+// The artifact effects before 2026-12-27 (tools/sprites/relics.cjs), kept but no longer bound: `relicFxName` points at 'rl16-*'.
 const relicTiming: Record<RelicKind, [fitCells: number, frameMs: number, dy: number]> = {
   dragon_pearl: [2.65, 31, -9],
   thunder_eye: [2.45, 26, -6],
@@ -1604,7 +1603,7 @@ const relicTiming: Record<RelicKind, [fitCells: number, frameMs: number, dy: num
 };
 const relicBursts: Record<string, FxDef> = {};
 for (const kind of KINDS) {
-  const name = relicFxName(kind);
+  const name = 'relic-' + kind.replace('_', '-');
   const [fitCells, frameMs, dy] = relicTiming[kind];
   relicBursts[name] = {
     file: 'fx-' + name + '.png', frames: 24, w: 200, h: 200, frameMs, fitCells, dy,
@@ -1613,6 +1612,27 @@ for (const kind of KINDS) {
 }
 
 export const FX: Record<string, FxDef> = {
+  // Artifacts (user 2026-12-27, tools/sprites/hd: relics.py, small models from b_charms.py). At the feet of the one the proc happens to; the
+  // pearl stays where it fell, everything else goes with them.
+  'rl16-dragon-pearl-back': { file: 'fx-artifact-pearl-back.png', frames: 21, w: 376, h: 132, frameMs: 1000 / 30, pivot: [0.5, 0.54545], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: false, layer: 'under', bakedBloom: true },
+  'rl16-dragon-pearl': { file: 'fx-artifact-pearl-front.png', frames: 21, w: 348, h: 356, frameMs: 1000 / 30, pivot: [0.51437, 0.84551], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: false, pair: 'rl16-dragon-pearl-back', bakedBloom: true },
+  'rl16-thunder-eye-back': { file: 'fx-artifact-eye-back.png', frames: 20, w: 252, h: 94, frameMs: 1000 / 30, pivot: [0.50198, 0.53191], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, layer: 'under', bakedBloom: true },
+  'rl16-thunder-eye': { file: 'fx-artifact-eye-front.png', frames: 20, w: 283, h: 326, frameMs: 1000 / 30, pivot: [0.5, 0.84969], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, pair: 'rl16-thunder-eye-back', bakedBloom: true },
+  'rl16-night-fang': { file: 'fx-artifact-fang.png', frames: 17, w: 253, h: 324, frameMs: 1000 / 30, pivot: [0.50593, 0.80247], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, bakedBloom: true },
+  'rl16-crimson-thorn-back': { file: 'fx-artifact-thorn-back.png', frames: 22, w: 104, h: 81, frameMs: 1000 / 30, pivot: [0.51442, 1.2963], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, layer: 'under', bakedBloom: true },
+  'rl16-crimson-thorn': { file: 'fx-artifact-thorn-front.png', frames: 22, w: 229, h: 199, frameMs: 1000 / 30, pivot: [0.5, 0.75879], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, pair: 'rl16-crimson-thorn-back', bakedBloom: true },
+  'rl16-eternal-aegis-back': { file: 'fx-artifact-aegis-back.png', frames: 29, w: 254, h: 256, frameMs: 1000 / 30, pivot: [0.50197, 0.79688], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, layer: 'under', bakedBloom: true },
+  'rl16-eternal-aegis': { file: 'fx-artifact-aegis-front.png', frames: 29, w: 285, h: 280, frameMs: 1000 / 30, pivot: [0.5, 0.85714], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, pair: 'rl16-eternal-aegis-back', bakedBloom: true },
+  'rl16-jade-heart-back': { file: 'fx-artifact-heart-back.png', frames: 30, w: 356, h: 168, frameMs: 1000 / 30, pivot: [0.5, 0.67857], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, layer: 'under', bakedBloom: true },
+  'rl16-jade-heart': { file: 'fx-artifact-heart-front.png', frames: 30, w: 304, h: 203, frameMs: 1000 / 30, pivot: [0.5, 0.75369], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, pair: 'rl16-jade-heart-back', bakedBloom: true },
+  'rl16-jade-lotus-back': { file: 'fx-artifact-lotus-back.png', frames: 30, w: 261, h: 225, frameMs: 1000 / 30, pivot: [0.5, 0.79556], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, layer: 'under', bakedBloom: true },
+  'rl16-jade-lotus': { file: 'fx-artifact-lotus-front.png', frames: 30, w: 255, h: 256, frameMs: 1000 / 30, pivot: [0.5, 0.82812], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, pair: 'rl16-jade-lotus-back', bakedBloom: true },
+  'rl16-dawn-bell-back': { file: 'fx-artifact-toll-back.png', frames: 31, w: 217, h: 266, frameMs: 1000 / 30, pivot: [0.5, 0.94361], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, layer: 'under', bakedBloom: true },
+  'rl16-dawn-bell': { file: 'fx-artifact-toll-front.png', frames: 31, w: 257, h: 287, frameMs: 1000 / 30, pivot: [0.49611, 0.8676], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, pair: 'rl16-dawn-bell-back', bakedBloom: true },
+  'rl16-soul-lantern': { file: 'fx-artifact-lamp.png', frames: 32, w: 256, h: 320, frameMs: 1000 / 30, pivot: [0.50195, 0.87188], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, bakedBloom: true },
+  'rl16-fate-hourglass': { file: 'fx-artifact-glass.png', frames: 28, w: 237, h: 266, frameMs: 1000 / 30, pivot: [0.5, 0.9812], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, bakedBloom: true },
+  'rl16-star-core': { file: 'fx-artifact-star.png', frames: 23, w: 283, h: 295, frameMs: 1000 / 30, pivot: [0.49647, 0.95593], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, bakedBloom: true },
+  'rl16-moon-chalice': { file: 'fx-artifact-cup.png', frames: 31, w: 265, h: 310, frameMs: 1000 / 30, pivot: [0.5, 0.90968], scale: 4 / 9, at: 'target', on: 'impact', dy: 27.25, attach: true, bakedBloom: true },
   // Round 6 (user 2026-12-22, tools/sprites/hd: solids from Blender). Sizes and pivots come from apply.py
   'el6-s1-wick': { file: 'fx-elira-s1-wick.png', frames: 17, w: 160, h: 130, frameMs: 1000 / 30,
     pivot: [0.5, 0.52308], scale: 4 / 9, at: 'self', on: 'vfx', orient: 'flip', dx: 30, dy: -62.75, attach: true, bakedBloom: true },

@@ -4,7 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BattleComponent } from './battle.component';
 import { artworkViewport, fullscreenViewport } from './battle-viewport';
 import { KINDS, relicFxName } from '../../core/data/artifacts';
-import { FX, fxAttached } from '../../core/data/sprites';
+import { FX, fxAttached, fxLayers } from '../../core/data/sprites';
 import { BACKGROUNDS } from '../../core/data/backgrounds';
 import { BattleEngine, BattleEvent } from '../../battle/engine/battle-engine';
 import { battleSpriteFiles, stageMonsterSprites } from '../../battle/render/battle-assets';
@@ -97,10 +97,16 @@ describe('battle preload list', () => {
       expect(clip.at).toBe('target');
       expect(fxAttached(name)).toBe(kind !== 'dragon_pearl');
       const additions = battleSpriteFiles([], [undefined, kind, kind]).filter(file => !base.has(file));
-      expect(additions).toEqual([clip.file]);
-      files.add(clip.file);
+      // both depth layers of an effect that has them, and nothing of the other artifacts
+      const layers = fxLayers(name).map(n => FX[n]);
+      expect(additions.sort()).toEqual(layers.map(d => d.file).sort());
+      for (const d of layers) {
+        expect(d.attach).withContext(d.file).toBe(clip.attach);
+        expect(d.frames * d.frameMs).withContext(d.file).toBeLessThanOrEqual(1100);
+        files.add(d.file);
+      }
     }
-    expect(files.size).toBe(KINDS.length);
+    expect(files.size).toBe(19);
   });
 
   it('collects every wave monster of a stage and what they summon', () => {

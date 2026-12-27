@@ -31,7 +31,7 @@ MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'syl
            'goblinking', 'eldertreant', 'hollowmaw', 'oblivion',
            'alphawolf', 'treantwild', 'sicklehorn', 'oblivion2', 'sentinel', 'furnace', 'aegis', 'jadecrest', 'solaroculus',
            'kingfury', 'mawfever', 'briarguard', 'sporeseer', 'blisterbeetle', 'mistwraith', 'darkshaman', 'mistwitch', 'examiner', 'regulus', 'regulushit',
-           'basicmelee', 'basicshot')
+           'basicmelee', 'basicshot', 'relics')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',

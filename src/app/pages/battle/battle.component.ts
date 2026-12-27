@@ -1537,9 +1537,10 @@ export class BattleComponent implements OnDestroy {
           break;
         }
         case 'artifact': {
-          const name = relicFxName(e.kind);
-          fx.push({ id: ++this.floatId, ...posOf(e.dst), name, angle: 0, offset: fxOffset(name),
-            follow: fxAttached(name) ? e.dst : undefined });
+          for (const name of fxLayers(relicFxName(e.kind))) {
+            fx.push({ id: ++this.floatId, ...posOf(e.dst), name, angle: 0, offset: fxOffset(name),
+              under: FX[name].layer === 'under', follow: fxAttached(name) ? e.dst : undefined });
+          }
           break;
         }
         case 'shield': {

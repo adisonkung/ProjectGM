@@ -1410,10 +1410,10 @@ export class SpriteLabComponent implements OnDestroy {
               if (e.kind === 'star_core' || e.kind === 'moon_chalice') this.detail.set('เกจ ' + Math.round(mana));
             }
             this.note(sample.t, RELICS[e.kind].passive + ' → ' + target.name);
-            const name = relicFxName(e.kind);
-            this.monsterEffect(name, target, undefined, undefined, {
-              follow: fxAttached(name) ? target.id : undefined,
-            });
+            for (const name of fxLayers(relicFxName(e.kind)))
+              this.monsterEffect(name, target, undefined, undefined, {
+                follow: fxAttached(name) ? target.id : undefined,
+              });
           } else if (e.type === 'attack') {
             const attacker = id(e.src);
             if (attacker !== HERO_ID) this.set(attacker, 'attack', { force: true });

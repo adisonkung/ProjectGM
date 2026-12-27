@@ -1,4 +1,14 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## The twelve artifact effects redrawn — Claude, 2026-12-27
+
+Branch `wip/claude-vfx-artifacts`, on top of the unmerged `wip/claude-vfx-basic-attacks`. [Before / after clips, fight pictures, weight and rebuild steps](docs/reviews/vfx-artifacts/README.md). In the game on this branch, pending visual review; not merged.
+
+User: "ต่อเลย", after the basic attacks. What plays when a worn artifact sets off its passive: Dragon Pearl (molten pearl with a mane of fire), Thunder Eye (gold-set eye, three strikes), Night Fang (one sweeping fang), Crimson Thorn (briars, a dark rose), Eternal Aegis (winged shield), Jade Heart (jade peaks, two heartbeats), Jade Lotus (dew that rises and falls back), Dawn Bell (rings twice), Soul Lantern (draws the smoke out of him), Fate Hourglass (clock that runs backwards), Star Core (splinters become a star), Moon Chalice (threads of blood under a red crescent).
+
+New module `relics` and Blender scenes `b_charms` in `tools/sprites/hd/`. `relicFxName(kind)` now gives `rl16-<kind>`; seven of them have a paired layer behind the body, so use `fxLayers(relicFxName(kind))` as the battle page and the sprite lab do. The old `relic-*` strips stay defined but unbound. Triggers, values, cooldowns and the moment of every hit are unchanged. The strips weigh 6.2 MB (old 3.6), a fight loads only the worn ones. Both typechecks, 1,569 Karma tests and the production build (936 kB initial) pass; every layer appears in real fights in Pixi and DOM (`tools/dev/vfx-relics-battle.cjs`; a save that wears an artifact needs `nextItemId` above its id, or it is refused). Not tried on a real phone.
+
+With these every hero, boss, monster and artifact effect of that list has been redrawn.
+
 ## Basic attacks of eighteen heroes redrawn — Claude, 2026-12-27
 
 Branch `wip/claude-vfx-basic-attacks`, on top of the unmerged `wip/claude-vfx-regulus-blender`. [Before / after clips, fight pictures, weight and rebuild steps](docs/reviews/vfx-basic-attacks/README.md). In the game on this branch, pending visual review; not merged.
