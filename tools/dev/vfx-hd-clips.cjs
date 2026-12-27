@@ -116,6 +116,19 @@ const SETS = { hd: [
   ['solar-seals', 'monster=solar_oculus&bg=ascension-solar', 'm0', 4, 4.4, 'ดวงเนตรสุริยคราส · ตราประทับแสง', [700, 1700, 2600, 2760, 2950, 3400], [-60, -10, 1.4]],
   ['solar-sweep', 'monster=solar_oculus&bg=ascension-solar', 'm1', 4, 6.4, 'ดวงเนตรสุริยคราส · กวาดวงแหวน', [800, 1700, 2150, 2400, 3100, 4050], [-80, -38, 1.5]],
   ['solar-eclipse', 'monster=solar_oculus&bg=ascension-solar', 'm2', 4, 6.6, 'ดวงเนตรสุริยคราส · สุริยคราสพิพากษา', [900, 2000, 2900, 3150, 3950, 4900], [-30, -36, 1.6]],
+], mon: [ // SET=mon: the rage of two tower bosses and the skills of seven monsters ('phase:<status>' holds a phase status for the length of the clip)
+  ['king-fury', 'monster=goblin_king&bg=misty-1', 'phase:thorn_fury', 3, 4.4, 'ราชาก็อบลิน · พิโรธราชาหนาม', [150, 400, 800, 1300, 2200, 3200], [-30, -34, 1.2]],
+  ['maw-fever', 'monster=hollow_maw&bg=heart-1', 'phase:scarlet_fever', 3, 4.4, 'อสูรหมีเขี้ยวโลหิต · ไข้โลหิต', [150, 450, 850, 1300, 2200, 3200], [-30, -40, 1.25]],
+  ['briar-ward', 'monster=briar_guard&bg=misty-1', 'm0', 2, 4.6, 'องครักษ์พุ่มหนาม · โล่พุ่มหนาม', [400, 700, 900, 1700, 2700, 3700], [-20, 0, .95]],
+  ['seer-burst', 'monster=spore_seer&bg=misty-1', 'm0', 4, 5.0, 'จอมเวทเห็ด · ละอองเห็ดเรืองแสง', [600, 1200, 1600, 1800, 2200, 3300], [-96, -14, 1.25]],
+  ['seer-shot', 'monster=spore_seer&bg=misty-1', 'attack', 4, 2.0, 'จอมเวทเห็ด · โจมตีปกติ', [200, 400, 500, 600, 750, 900], [-96, -10, 1.2]],
+  ['beetle-bite', 'monster=blister_beetle&bg=heart-1', 'm0', 1, 4.6, 'ด้วงพุพอง · เขี้ยวสปอร์', [450, 720, 830, 1000, 1400, 2600], [-40, -4, 1]],
+  ['wraith-shift', 'monster=mist_wraith&bg=heart-1', 'm0', 4, 3.6, 'วิญญาณหมอก · ร่างหมอกเคลื่อน + ฟันวิญญาณ', [300, 700, 950, 1300, 1700, 1900], [-110, -14, 1.35]],
+  ['shaman-hex', 'monster=dark_shaman&bg=heart-1', 'm0', 4, 6.4, 'หมอผีมืด · สาปอ่อนแรง', [500, 1100, 1700, 1950, 2400, 4000], [-90, -34, 1.35]],
+  ['shaman-chant', 'monster=dark_shaman&bg=heart-1', 'm1', 4, 5.4, 'หมอผีมืด · บทสวดมืด', [500, 1200, 1900, 2060, 2300, 3600], [-60, -34, 1.4]],
+  ['witch-fog', 'monster=mist_witch&bg=heart-1', 'm0', 4, 6.0, 'แม่มดหมอก · หมอกดำ', [500, 1200, 1700, 2100, 3000, 4000], [-100, -30, 1.4]],
+  ['witch-veil', 'monster=mist_witch&bg=heart-1', 'm1', 4, 6.4, 'แม่มดหมอก · คำสาปม่านหมอก', [600, 1500, 2100, 2350, 3000, 4500], [-96, -40, 1.4]],
+  ['examiner-chant', 'monster=spirit_examiner&bg=training-ground', 'm0', 4, 5.6, 'วิญญาณผู้คุมสอบ · บทสวดฝึกฝน', [500, 1200, 1900, 2060, 2300, 3600], [-60, -40, 1.45]],
 ] };
 // the lab's dummies never hit back: the burst of a paid Blood Debt is started by hand at this time (ms)
 const BURST = { 'draeven-s1': [2300, /^dr7?-s1-(loop|debt)/, [['dr7-s1-reprisal-back', 'dr7-s1-reprisal-front'], ['dr-s1-eruption']]] };
@@ -134,7 +147,7 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.clock.install();                   // from the start: swapping clocks later sends the board's motion filter backwards
-    await page.goto(base);
+    await page.goto(`${base}/welcome`);  // the root is the title screen
     await page.waitForURL('**/welcome');
     await page.locator('#isle-name').fill('VfxReview');
     await page.waitForTimeout(400);
@@ -147,9 +160,14 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
       const m = c.actions?.().find?.(x => x.id === a || x.skill === a); c.play(m?.id ?? a); }, action);
     let action = kind;
     if (name === 'forge') action = await page.evaluate(k => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); const b = [...document.querySelectorAll('app-sprite-lab button')].findIndex(x => /DETONATION/i.test(x.textContent)); return window.__core = b < 0 ? k : b; }, kind);
-    const start = () => name === 'forge' && typeof action === 'number' ? page.evaluate(i => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.speed.set(1); c.loop.set(false); document.querySelectorAll('app-sprite-lab button')[i].click(); }, action) : play();
+    // a phase has no button in the lab: hold its status on the monster, stepped with the page clock
+    const phase = String(kind).startsWith('phase:') ? kind.slice(6) : null;
+    let held = 0;
+    const hold = dt => page.evaluate(([status, t]) => { const c = ng.getComponent(document.querySelector('app-sprite-lab')), me = c.units()[0];
+      c.statusVisuals.sync([{ target: me.id, source: me.id, status, sprite: me.sprite, at: { r: me.r, c: me.c } }], t); }, [phase, held += dt]);
+    const start = () => phase ? hold(0) : name === 'forge' && typeof action === 'number' ? page.evaluate(i => { const c = ng.getComponent(document.querySelector('app-sprite-lab')); c.speed.set(1); c.loop.set(false); document.querySelectorAll('app-sprite-lab button')[i].click(); }, action) : play();
     await start();
-    await page.waitForTimeout(['lysa-ult', 'elder-treant-roots', 'oblivion-mist', 'treant-guard'].includes(name) ? 11500 : 4200);
+    await page.waitForTimeout(phase ? 2500 : ['lysa-ult', 'elder-treant-roots', 'oblivion-mist', 'treant-guard'].includes(name) ? 11500 : 4200);
     const monster = query.startsWith('monster=') && name !== 'forge';
     if (monster) await page.evaluate(() => ng.getComponent(document.querySelector('app-sprite-lab')).reset());
     else if (name !== 'forge') // a knockback in the warm-up leaves the target a cell further: back to the starting cells
@@ -171,10 +189,11 @@ const run = a => new Promise((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', .
       await page.clock.runFor(200);
       await start();
       let t = 0;
-      for (const [i, at] of stills.entries()) { while (t < at) { const d = Math.min(33, at - t); await page.clock.runFor(d); if (BURST[name] && t < BURST[name][0] && t + d >= BURST[name][0]) await burst(); t += d; } await shot(i); }
+      for (const [i, at] of stills.entries()) { while (t < at) { const d = Math.min(33, at - t); await page.clock.runFor(d); if (phase) await hold(d / 1000); if (BURST[name] && t < BURST[name][0] && t + d >= BURST[name][0]) await burst(); t += d; } await shot(i); }
     } else for (let i = 0; i < Math.round(secs * 30); i++) {
       if (i === 6) await start();
       await page.clock.runFor(i % 3 ? 33 : 34);
+      if (phase && i >= 6) await hold(1 / 30);
       if (BURST[name] && i === 6 + Math.round(BURST[name][0] * .03)) await burst();
       await shot(i);
     }

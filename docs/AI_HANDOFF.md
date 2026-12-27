@@ -1,4 +1,12 @@
 # Current Development State
+## Code drafts for two boss rages and seven monsters — Claude, 2026-12-27
+
+Branch `wip/claude-vfx-monster-drafts` from `origin/master` at `9ee00f2b`. [Old / draft clips and wiring patch](reviews/vfx-monster-drafts/README.md). Drafts only: the game itself is unchanged; the user picks which get Blender models.
+
+User: "pull code ให้ล่าสุดและลองดูที่ยังเหลือ บอสหรือฮีโร่ตัวไหนที่ยังไม่ได้ปรับ vfx ไหม", then "ร่างบอสกับมอนสเตอร์". Goblin King Thorn Fury (briars whip together over him and lie down as a wreath, burning crown) and Hollow Maw Scarlet Fever (vessels in the floor beat like a heart), Briar Guard Briar Stance (woven thorn ring), Spore Seer Spore Burst and basic shot (glowing mushroom cap that counts the cast), Blister Beetle Blister Bite (two chitin jaws), Mist Wraith Mist Shift (comes apart into mist, gathers again at the landing) and Spectral Slash (scythe of moonlight), Dark Shaman Weakening Hex (three bone nails count the cast and nail the hero's shadow to the floor) and Dark Chant (five violet fires, burning horns on the allies), Mist Witch Black Fog (marsh with reeds and lanterns) and Veil Curse (spider web spun ring by ring), Spirit Examiner Training Chant (scroll that writes itself). New modules in `tools/sprites/hd/`: `kingfury`, `mawfever`, `briarguard`, `sporeseer`, `blisterbeetle`, `mistwraith`, `darkshaman`, `mistwitch`, `examiner`, `vapor`; `standin` is back for the drafts. The drafts weigh 18 MB. The wiring patch also holds `SheetDef.blinkFx` (an effect where a unit appears after a blink) and depth layers for the engine's `fx` event.
+
+Still with old effects after these: the weekly Regulus fight, 18 hero basic attacks and the 12 artifact effects. `tools/dev/vfx-hd-clips.cjs` now starts at `/welcome`, because the root is the title screen.
+
 ## Mobile summon integration · Codex · 2026-12-27
 
 The shared master at `e26539bac045d00b369bad77629e8c4862b88c46` includes the Aren opening. This merge adds `fix/summon-book-mobile` at `68f306f9fe354ee66765389b5ce116fc628e037b` alongside it. The summon changes live under `pages/gacha/summon-book` and the opening still uses the existing page loader.

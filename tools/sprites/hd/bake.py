@@ -29,7 +29,8 @@ MODULES = ('raven', 'ravenult', 'kael', 'yuezheng', 'tangxun1', 'tangxun2', 'syl
            'arenult', 'yuezheng1', 'linxue1', 'mirelleult', 'hanult', 'feiult', 'kaelult', 'tangxunult',
            'elirault', 'mordult', 'vaelricult', 'linxueult', 'bailongult', 'basics',
            'goblinking', 'eldertreant', 'hollowmaw', 'oblivion',
-           'alphawolf', 'treantwild', 'sicklehorn', 'oblivion2', 'sentinel', 'furnace', 'aegis', 'jadecrest', 'solaroculus')
+           'alphawolf', 'treantwild', 'sicklehorn', 'oblivion2', 'sentinel', 'furnace', 'aegis', 'jadecrest', 'solaroculus',
+           'kingfury', 'mawfever', 'briarguard', 'sporeseer', 'blisterbeetle', 'mistwraith', 'darkshaman', 'mistwitch', 'examiner')
 SPAN = 320
 # drawn px per atlas px: 2 where thin lines matter, less for wide glows, so the textures of a full team stay a sane size
 PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill', 'tangxun-s2-nail', 'tangxun-s2-cutter', 'tangxun-s2-chain-a', 'tangxun-s2-chain-b',
@@ -49,7 +50,9 @@ PX = {**dict.fromkeys(('tangxun-s1-coil', 'tangxun-s1-blast', 'tangxun-s1-drill'
                        'hollow-maw-rend', 'oblivion-pulse-gather', 'oblivion-pulse-tide', 'oblivion-pulse-burst',
                        'alpha-howl-gather', 'alpha-howl-call', 'elder-treant-ring', 'elder-treant-ring-open', 'elder-treant-guard-gather', 'elder-treant-guard-on',
                        'elder-treant-guard', 'elder-treant-guard-off', 'sicklehorn-gore', 'oblivion-maw-warn', 'oblivion-maw', 'oblivion-mere-pour', 'oblivion-mere-rise',
-                       'oblivion-mere', 'oblivion-mere-sink', 'sentinel-slam-raise', 'sentinel-slam', 'furnace-blast'), 1.25),
+                       'oblivion-mere', 'oblivion-mere-sink', 'sentinel-slam-raise', 'sentinel-slam', 'furnace-blast',
+                       'goblin-king-fury-on', 'goblin-king-fury', 'hollow-maw-fever-on', 'hollow-maw-fever', 'witch-fog-rise', 'witch-fog', 'witch-fog-sink',
+                       'shaman-chorus', 'examiner-decree'), 1.25),
       # the guardians are drawn half again as big as their own pixels; everything round them is as sharp as they are
       **dict.fromkeys(('aegis-wall-call', 'aegis-wall-on', 'aegis-wall-hold', 'aegis-wall-off', 'aegis-doors-seal', 'aegis-doors-open', 'aegis-lance-forge', 'aegis-lance-recoil',
                        'jade-paw-mark', 'jade-paw-slam', 'jade-pounce-trail', 'jade-fury-on', 'jade-fury', 'jade-fury-off', 'solar-gaze', 'solar-lens', 'solar-dial-noon',

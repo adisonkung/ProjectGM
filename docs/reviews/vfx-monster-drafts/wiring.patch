@@ -1,0 +1,394 @@
+diff --git a/src/app/battle/render/battle-assets.ts b/src/app/battle/render/battle-assets.ts
+index e76cae4a..831cd7ab 100644
+--- a/src/app/battle/render/battle-assets.ts
++++ b/src/app/battle/render/battle-assets.ts
+@@ -10,7 +10,7 @@ import { StageDef, wavesOf } from '../../core/models/stage';
+  * cues, death / contact sparks). Shared by the Pixi texture warm-up and the pre-battle loading screen.
+  */
+ export function sheetFxNames(def: SheetDef): string[] {
+-  return [...(def.preloadFx ?? []), def.deathFx, def.shieldFx, ...Object.values(def.damageFx ?? {}),
++  return [...(def.preloadFx ?? []), def.deathFx, def.shieldFx, def.blinkFx, ...Object.values(def.damageFx ?? {}),
+     ...Object.values(def.monsterFx ?? {}).flatMap(f => [...(f.cast ?? []), ...(f.activate ?? [])]),
+     ...Object.values(def.fx ?? {}).flat(), ...(def.attackFx ?? []), ...Object.values(def.projectile ?? {}).flat(),
+     ...Object.values(def.motionFx ?? {}).flatMap(f => [f.start, f.loop]),
+diff --git a/src/app/core/data/monsters-forest-arc.ts b/src/app/core/data/monsters-forest-arc.ts
+index fb18f0a7..9b0fb814 100644
+--- a/src/app/core/data/monsters-forest-arc.ts
++++ b/src/app/core/data/monsters-forest-arc.ts
+@@ -68,7 +68,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   // ---- Mist Wraith (spec §5): Phase / Mist Shift → Spectral Slash. Defense rule chosen: UNTARGETABLE (one rule only)
+   mist_shift: {
+     id: 'mist_shift', name: 'ร่างหมอกเคลื่อน', label: 'MIST SHIFT', type: 'MOVEMENT',
+-    fx: { id: 'fa-phase', activationFrame: 8, frameMs: 100 },
++    fx: { id: 'mw13-fade-front', activationFrame: 9, frameMs: 100 },
+     castTime: 0.8, cooldown: 10, interruptible: false, untargetableWhileCasting: true, firstCastDelay: 3,
+     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true },
+     effects: [{ type: 'LEAP_BEHIND', motion: 'blink' }],
+@@ -78,7 +78,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   },
+   spectral_slash: {
+     id: 'spectral_slash', name: 'ฟันวิญญาณ', label: 'SPECTRAL SLASH', type: 'ATTACK',
+-    clip: 'slash', hitFx: 'fa-x-slash',
++    clip: 'slash', hitFx: 'mw13-reap-front',
+     castTime: 0.6, cooldown: 7, interruptible: false, range: 2,
+     target: { type: 'CURRENT_TARGET' },
+     effects: [{ type: 'DAMAGE', mul: 1.8, area: 'SINGLE', center: 'TARGET' }],
+@@ -89,7 +89,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   // ---- Dark Shaman (spec §5): two interruptible casts — effects only on completion
+   weakening_hex: {
+     id: 'weakening_hex', name: 'คำสาปอ่อนแรง', label: 'WEAKENING HEX', type: 'ATTACK',
+-    clip: 'hex', hitFx: 'fa-curse',
++    clip: 'hex',
+     castTime: 1.8, cooldown: 11, interruptible: true, interruptPriority: 'HIGH', firstCastDelay: 3,
+     // the shaman shoots the nearest frontline hero — that is who it curses
+     target: { type: 'CURRENT_TARGET' },
+@@ -99,7 +99,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   },
+   dark_chant: {
+     id: 'dark_chant', name: 'บทสวดมืด', label: 'DARK CHANT', type: 'BUFF',
+-    clip: 'chant', hitFx: 'fa-dark-chant',
++    clip: 'chant',
+     castTime: 2, cooldown: 14, interruptible: true, interruptPriority: 'HIGH', firstCastDelay: 5,
+     // whole wave (local vs wave = TBD)
+     target: { type: 'ALL_ALLIES' },
+@@ -126,7 +126,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   },
+   veil_curse: {
+     id: 'veil_curse', name: 'คำสาปม่านหมอก', label: 'VEIL CURSE', type: 'ATTACK',
+-    clip: 'veil', hitFx: 'fa-veil-curse',
++    clip: 'veil',
+     castTime: 2.2, cooldown: 13, interruptible: true, interruptPriority: 'HIGH', firstCastDelay: 6,
+     target: { type: 'HIGHEST_ATK_HERO' },
+     effects: [{ type: 'APPLY_STATUS', status: 'veil_curse', to: 'TARGET' }],
+@@ -158,7 +158,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+     conditions: [{ type: 'ENEMY_WITHIN', range: 3 }], recovery: 0.2, interruptRecovery: 0.3,
+   },
+   spore_burst: {
+-    id: 'spore_burst', name: 'ละอองเห็ดเรืองแสง', label: 'SPORE BURST', type: 'ATTACK', clip: 'bloom', hitFx: 'fa-spore-burst',
++    id: 'spore_burst', name: 'ละอองเห็ดเรืองแสง', label: 'SPORE BURST', type: 'ATTACK', clip: 'bloom', hitFx: 'ss13-burst-front',
+     castTime: 1.5, cooldown: 8, firstCastDelay: 2, interruptible: true, interruptPriority: 'MEDIUM',
+     target: { type: 'HERO_PRIORITY', classes: ['healer', 'mage', 'archer'], backRowOnly: true },
+     effects: [
+@@ -213,7 +213,7 @@ export const FOREST_ARC_SKILLS: Record<string, MonsterSkillDefinition> = {
+   // F11 teaches the healing penalty before the F17 roar can spread it to the party.
+   blister_bite: {
+     id: 'blister_bite', name: 'เขี้ยวสปอร์', label: 'BLISTER BITE', type: 'ATTACK',
+-    clip: 'venom', hitFx: 'cf-blister', castTime: .75, cooldown: 8, firstCastDelay: 1,
++    clip: 'venom', hitFx: 'bb13-bite-front', castTime: .75, cooldown: 8, firstCastDelay: 1,
+     interruptible: false, range: 1.6, target: { type: 'CURRENT_TARGET' },
+     effects: [
+       { type: 'DAMAGE', mul: 1.15, area: 'SINGLE', center: 'TARGET' },
+diff --git a/src/app/core/data/monsters.ts b/src/app/core/data/monsters.ts
+index 3a611af5..831df887 100644
+--- a/src/app/core/data/monsters.ts
++++ b/src/app/core/data/monsters.ts
+@@ -43,7 +43,7 @@ export const BUFFS: Record<string, BuffDefinition> = {
+ // ------------------------------------------------------------------ projectiles
+ 
+ export const PROJECTILES: Record<string, ProjectileDefinition> = {
+-  lantern_spore: { id: 'lantern_spore', speed: 8, damageMultiplier: 1, damageType: 'MAGIC', collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET', fx: 'fa-lantern-spore' },
++  lantern_spore: { id: 'lantern_spore', speed: 8, damageMultiplier: 1, damageType: 'MAGIC', collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET', fx: 'ss13-shot' },
+   spore_shot: { id: 'spore_shot', speed: 8, damageMultiplier: 1, damageType: 'MAGIC', collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET', fx: 'magic-bolt' },
+   spirit_bolt: { id: 'spirit_bolt', speed: 10, damageMultiplier: 1, damageType: 'MAGIC', collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET', fx: 'magic-bolt' },
+   hex_bolt: { id: 'hex_bolt', speed: 9, damageMultiplier: 1, damageType: 'MAGIC', collisionRadius: 0.25, maxLifetime: 2.5, hits: 'TARGET', fx: 'magic-bolt' },
+diff --git a/src/app/core/data/sprites.ts b/src/app/core/data/sprites.ts
+index 46127237..81a0273a 100644
+--- a/src/app/core/data/sprites.ts
++++ b/src/app/core/data/sprites.ts
+@@ -145,6 +145,8 @@ export interface SheetDef {
+   appliedStatusFx?: Record<string, string>;
+   /** One-shot burst on the holder when this caster's retaliation status erupts (`retaliateStart`), keyed by status id. */
+   retaliateFx?: Record<string, string>;
++  /** One-shot where this unit appears again after a blink (`blink` event). */
++  blinkFx?: string;
+   /** FX on this unit when it revives itself (HeroKit.emergencyRevive) — played at its position on the `revive` event */
+   selfReviveFx?: string[];
+   /** Persistent status visuals, owned by real status presence rather than fixed VFX duration. */
+@@ -1433,9 +1435,9 @@ SHEETS['enemy-grand-training-sentinel.png'].monsterFx = {
+   stomp: { cast: ['ts11-gate-back', 'ts11-gate-front'], activate: ['ts11-burst-back', 'ts11-burst-front'] },
+ };
+ SHEETS['enemy-spirit-examiner.png'].monsterFx = {
+-  chant: { cast: ['training-chant-staff'] },
++  chant: { cast: ['se13-scroll-back', 'se13-scroll-front'], activate: ['se13-decree-back', 'se13-decree-front'] },
+ };
+-SHEETS['enemy-spirit-examiner.png'].appliedStatusFx = { rally_haste: 'training-chant-buff' };
++SHEETS['enemy-spirit-examiner.png'].statusFx = { rally_haste: { start: 'se13-band-on-front', loop: 'se13-band-front', end: 'se13-band-off-front' } };
+ SHEETS['enemy-ancient-forge-guardian.png'].monsterFx = {
+   core: { cast: ['forge-core-body-charge', 'forge-core-vent-rear', 'forge-core-vent-mid', 'forge-core-vent-front'] },
+ };
+@@ -1457,18 +1459,20 @@ Object.assign(SHEETS['enemy-fa-goblin-king.png'], {
+     quake: { cast: ['gk10-quake-charge-back', 'gk10-quake-charge-front'], activate: ['gk10-quake-back', 'gk10-quake-front'] },
+     rally: { cast: ['gk10-throne-back', 'gk10-throne-front'], activate: ['gk10-decree-back', 'gk10-decree-front'] },
+   },
+-  statusFx: { thorn_fury: { start: 'fa-royal-banner', loop: 'fa-thorn-fury' } },
++  statusFx: { thorn_fury: { start: 'gk13-fury-on-front', loop: 'gk13-fury-front' } },
+   preloadFx: ['gk10-gate-front'],
+ } satisfies Partial<SheetDef>);
+ Object.assign(SHEETS['enemy-fa-briar-guard.png'], {
+-  pixelated: true, statusFx: { briar_stance: { loop: 'fa-briar-ward' } },
++  pixelated: true, statusFx: { briar_stance: { start: 'bg13-ward-on', loop: 'bg13-ward', end: 'bg13-ward-off' } },
++  damageFx: { briar_stance: 'bg13-ward-hit' },
+ } satisfies Partial<SheetDef>);
+ Object.assign(SHEETS['enemy-fa-spore-seer.png'], {
+-  pixelated: true, monsterFx: { bloom: { cast: ['fa-spore-motes'] } }, preloadFx: ['fa-spore-burst'],
++  pixelated: true, monsterFx: { bloom: { cast: ['ss13-lantern-back', 'ss13-lantern-front'] } },
++  statusFx: { spore_haze: { loop: 'ss13-haze-front' } },
+ } satisfies Partial<SheetDef>);
+ // Infected forest. Cast-bound motes are cancelled on interrupt. Contact strips follow actual hit recipients.
+ Object.assign(SHEETS['enemy-fa-blister-beetle.png'], {
+-  pixelated: true, preloadFx: ['cf-blister'],
++  pixelated: true, monsterFx: { venom: { cast: ['bb13-venom'] } }, statusFx: { blight: { loop: 'bb13-blight-front' } },
+ } satisfies Partial<SheetDef>);
+ Object.assign(SHEETS['enemy-fa-sicklehorn.png'], {
+   pixelated: true, statusFx: { root: { start: 'sh11-snare-on-front', loop: 'sh11-snare-front', end: 'sh11-snare-off-front' } },
+@@ -1478,7 +1482,7 @@ Object.assign(SHEETS['enemy-fa-hollow-maw.png'], {
+   pixelated: true, preloadFx: ['hm10-spore-front'],
+   monsterFx: { bellow: { cast: ['hm10-breath-back', 'hm10-breath-front'], activate: ['hm10-bellow-back', 'hm10-bellow-front'] },
+     rend: { cast: ['hm10-claw-back', 'hm10-claw-front'], activate: ['hm10-rend-back', 'hm10-rend-front'] } },
+-  statusFx: { scarlet_fever: { start: 'cf-bellow', loop: 'cf-fever' } },
++  statusFx: { scarlet_fever: { start: 'hm13-fever-on-front', loop: 'hm13-fever-front' } },
+ } satisfies Partial<SheetDef>);
+ // The Enraged Forest burst and aura both belong to the phase status.
+ Object.assign(SHEETS['enemy-fa-elder-treant.png'], {
+@@ -1492,7 +1496,20 @@ Object.assign(SHEETS['enemy-fa-elder-treant.png'], {
+     call: { cast: ['et11-ring-back', 'et11-ring-front'], activate: ['et11-ring-open-back', 'et11-ring-open-front'] }, bark: { cast: ['et11-guard-gather-back', 'et11-guard-gather-front'] } },
+   preloadFx: ['et11-bud-front', 'et10-splinter'],
+ } satisfies Partial<SheetDef>);
+-SHEETS['enemy-fa-mist-witch.png'].fieldFx = { start: 'fa-black-fog', loop: 'fa-black-fog-loop', loopAfterStart: true };
++Object.assign(SHEETS['enemy-fa-mist-wraith.png'], {
++  monsterFx: { slash: { cast: ['mw13-scythe'] } }, blinkFx: 'mw13-arrive-front',
++} satisfies Partial<SheetDef>);
++Object.assign(SHEETS['enemy-fa-dark-shaman.png'], {
++  monsterFx: { hex: { cast: ['ds13-nails-back', 'ds13-nails-front'] },
++    chant: { cast: ['ds13-chant-back', 'ds13-chant-front'], activate: ['ds13-chorus-back', 'ds13-chorus-front'] } },
++  statusFx: { weakened: { start: 'ds13-pin-on-front', loop: 'ds13-pin-front', end: 'ds13-pin-off-front' },
++    dark_chant_buff: { start: 'ds13-mantle-on-front', loop: 'ds13-mantle-front', end: 'ds13-mantle-off-front' } },
++} satisfies Partial<SheetDef>);
++Object.assign(SHEETS['enemy-fa-mist-witch.png'], {
++  monsterFx: { fog: { cast: ['wt13-pour-back', 'wt13-pour-front'] }, veil: { cast: ['wt13-spin-back', 'wt13-spin-front'] } },
++  fieldFx: { start: 'wt13-fog-rise-front', loop: 'wt13-fog-front', end: 'wt13-fog-sink-front', loopAfterStart: true },
++  statusFx: { veil_curse: { start: 'wt13-web-on-front', loop: 'wt13-web-front', end: 'wt13-web-off-front' } },
++} satisfies Partial<SheetDef>);
+ // Forest Oblivion (user forest_oblivion.zip 2026-11-08): the Core / phase / death states own their VFX; skill casts bind
+ // theirs through monsterFx (Pulse charge on the Core during the cast → wave on release; Root Crush ground impact on
+ // release). Root Eruption warning / roots come from `groundTargets`, the Dark Mist zone from `fieldFx` (Formation, then
+@@ -3454,6 +3471,159 @@ Object.assign(FX, {
+   'fa-lantern-spore': { file: 'fx-fa-lantern-spore.png', frames: 8, w: 52, h: 32, frameMs: 65,
+     at: 'target', scale: .7, angle0: 0 },
+ } satisfies Record<string, FxDef>);
++// Rage forms and monster skills (tools/sprites/hd: kingfury, mawfever, briarguard, sporeseer, blisterbeetle, mistwraith, darkshaman, mistwitch, examiner)
++Object.assign(FX, {
++  'gk13-fury-on-back': { file: 'fx-goblin-king-fury-on-back.png', frames: 29, w: 529, h: 392, frameMs: 1200 / 29,
++    pivot: [0.50189, 0.8074], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'gk13-fury-on-front': { file: 'fx-goblin-king-fury-on-front.png', frames: 29, w: 542, h: 366, frameMs: 1200 / 29,
++    pivot: [0.51199, 0.78005], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'gk13-fury-on-back' },
++  'gk13-fury-back': { file: 'fx-goblin-king-fury-back.png', frames: 32, w: 352, h: 302, frameMs: 1000 / 20,
++    pivot: [0.49787, 0.78311], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 1200, attach: true, layer: 'under' },
++  'gk13-fury-front': { file: 'fx-goblin-king-fury-front.png', frames: 32, w: 288, h: 297, frameMs: 1000 / 20,
++    pivot: [0.50087, 0.78956], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 1200, attach: true, pair: 'gk13-fury-back' },
++  'hm13-fever-on-back': { file: 'fx-hollow-maw-fever-on-back.png', frames: 30, w: 581, h: 439, frameMs: 1000 / 24,
++    pivot: [0.5, 0.76993], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'hm13-fever-on-front': { file: 'fx-hollow-maw-fever-on-front.png', frames: 30, w: 586, h: 429, frameMs: 1000 / 24,
++    pivot: [0.50085, 0.76457], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'hm13-fever-on-back' },
++  'hm13-fever-back': { file: 'fx-hollow-maw-fever-back.png', frames: 32, w: 428, h: 358, frameMs: 1000 / 20,
++    pivot: [0.50117, 0.75559], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 1250, attach: true, layer: 'under' },
++  'hm13-fever-front': { file: 'fx-hollow-maw-fever-front.png', frames: 32, w: 246, h: 214, frameMs: 1000 / 20,
++    pivot: [0.61585, 1.46028], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 1250, attach: true, pair: 'hm13-fever-back' },
++  'bg13-ward-on': { file: 'fx-briar-ward-on.png', frames: 14, w: 172, h: 180, frameMs: 450 / 14,
++    pivot: [0.30233, 0.82222], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true },
++  'bg13-ward': { file: 'fx-briar-ward.png', frames: 30, w: 141, h: 177, frameMs: 1000 / 20,
++    pivot: [0.24113, 0.83616], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 450, attach: true },
++  'bg13-ward-off': { file: 'fx-briar-ward-off.png', frames: 14, w: 179, h: 208, frameMs: 450 / 14,
++    pivot: [0.22905, 0.72596], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true },
++  'bg13-ward-hit': { file: 'fx-briar-ward-hit.png', frames: 10, w: 137, h: 181, frameMs: 340 / 10,
++    pivot: [0.18248, 0.79006], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'ss13-lantern-back': { file: 'fx-spore-seer-lantern-back.png', frames: 30, w: 280, h: 93, frameMs: 1000 / 20,
++    pivot: [0.48036, 0.60753], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ss13-lantern-front': { file: 'fx-spore-seer-lantern-front.png', frames: 30, w: 369, h: 275, frameMs: 1000 / 20,
++    pivot: [0.48103, 0.91818], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'ss13-burst-back': { file: 'fx-spore-seer-burst-back.png', frames: 26, w: 357, h: 334, frameMs: 1100 / 26,
++    pivot: [0.5098, 0.8009], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: false, layer: 'under' },
++  'ss13-burst-front': { file: 'fx-spore-seer-burst-front.png', frames: 26, w: 315, h: 335, frameMs: 1100 / 26,
++    pivot: [0.49524, 0.79851], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: false, pair: 'ss13-burst-back' },
++  'ss13-haze-back': { file: 'fx-spore-seer-haze-back.png', frames: 24, w: 146, h: 142, frameMs: 1000 / 15,
++    pivot: [0.49658, 0.80282], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 500, attach: true, layer: 'under' },
++  'ss13-haze-front': { file: 'fx-spore-seer-haze-front.png', frames: 24, w: 128, h: 162, frameMs: 1000 / 15,
++    pivot: [0.48047, 0.90123], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 500, attach: true, pair: 'ss13-haze-back' },
++  'ss13-shot': { file: 'fx-spore-seer-shot.png', frames: 8, w: 288, h: 74, frameMs: 50,
++    scale: 0.5128, at: 'target', angle0: 0, bakedBloom: true },
++  'bb13-venom': { file: 'fx-beetle-venom.png', frames: 18, w: 209, h: 185, frameMs: 1000 / 24,
++    pivot: [0.46411, 0.87027], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'bb13-bite-back': { file: 'fx-beetle-bite-back.png', frames: 26, w: 302, h: 276, frameMs: 1100 / 26,
++    pivot: [0.49172, 0.77174], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: false, layer: 'under' },
++  'bb13-bite-front': { file: 'fx-beetle-bite-front.png', frames: 26, w: 311, h: 246, frameMs: 1100 / 26,
++    pivot: [0.5, 0.71545], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: false, pair: 'bb13-bite-back' },
++  'bb13-blight-back': { file: 'fx-beetle-blight-back.png', frames: 21, w: 96, h: 148, frameMs: 1000 / 15,
++    pivot: [0.45833, 0.85135], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 500, attach: true, layer: 'under' },
++  'bb13-blight-front': { file: 'fx-beetle-blight-front.png', frames: 21, w: 73, h: 143, frameMs: 1000 / 15,
++    pivot: [0.53425, 0.98601], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 500, attach: true, pair: 'bb13-blight-back' },
++  'mw13-fade-back': { file: 'fx-wraith-fade-back.png', frames: 20, w: 242, h: 242, frameMs: 820 / 20,
++    pivot: [0.5124, 0.77893], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'mw13-fade-front': { file: 'fx-wraith-fade-front.png', frames: 20, w: 244, h: 245, frameMs: 820 / 20,
++    pivot: [0.5, 0.79388], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false, pair: 'mw13-fade-back' },
++  'mw13-arrive-back': { file: 'fx-wraith-arrive-back.png', frames: 15, w: 275, h: 257, frameMs: 640 / 15,
++    pivot: [0.50545, 0.77626], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'mw13-arrive-front': { file: 'fx-wraith-arrive-front.png', frames: 15, w: 276, h: 251, frameMs: 640 / 15,
++    pivot: [0.50725, 0.79084], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false, pair: 'mw13-arrive-back' },
++  'mw13-scythe': { file: 'fx-wraith-scythe.png', frames: 14, w: 234, h: 193, frameMs: 600 / 14,
++    pivot: [0.34615, 0.98964], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'mw13-reap-back': { file: 'fx-wraith-reap-back.png', frames: 26, w: 264, h: 250, frameMs: 920 / 26,
++    pivot: [0.47348, 0.792], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: false, layer: 'under' },
++  'mw13-reap-front': { file: 'fx-wraith-reap-front.png', frames: 26, w: 259, h: 286, frameMs: 920 / 26,
++    pivot: [0.42471, 0.74476], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: false, pair: 'mw13-reap-back' },
++  'ds13-nails-back': { file: 'fx-shaman-nails-back.png', frames: 36, w: 239, h: 285, frameMs: 1000 / 20,
++    pivot: [0.45188, 0.87018], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'ds13-nails-front': { file: 'fx-shaman-nails-front.png', frames: 36, w: 329, h: 294, frameMs: 1000 / 20,
++    pivot: [0.43161, 0.94218], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'ds13-pin-on-back': { file: 'fx-shaman-pin-back.png', frames: 16, w: 198, h: 241, frameMs: 550 / 16,
++    pivot: [0.81818, 0.85892], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'ds13-pin-on-front': { file: 'fx-shaman-pin-front.png', frames: 16, w: 342, h: 249, frameMs: 550 / 16,
++    pivot: [0.70175, 0.81526], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'ds13-pin-on-back' },
++  'ds13-pin-back': { file: 'fx-shaman-pinned-back.png', frames: 24, w: 204, h: 121, frameMs: 1000 / 15,
++    pivot: [0.81863, 0.79339], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 550, attach: true, layer: 'under' },
++  'ds13-pin-front': { file: 'fx-shaman-pinned-front.png', frames: 24, w: 205, h: 143, frameMs: 1000 / 15,
++    pivot: [0.77561, 0.72028], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 550, attach: true, pair: 'ds13-pin-back' },
++  'ds13-pin-off-back': { file: 'fx-shaman-free-back.png', frames: 12, w: 199, h: 158, frameMs: 1000 / 24,
++    pivot: [0.8191, 0.85443], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'ds13-pin-off-front': { file: 'fx-shaman-free-front.png', frames: 12, w: 259, h: 140, frameMs: 1000 / 24,
++    pivot: [0.6139, 0.72143], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'ds13-pin-off-back' },
++  'ds13-chant-back': { file: 'fx-shaman-chant-back.png', frames: 36, w: 266, h: 233, frameMs: 1000 / 18,
++    pivot: [0.5, 0.76824], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'ds13-chant-front': { file: 'fx-shaman-chant-front.png', frames: 36, w: 306, h: 235, frameMs: 1000 / 18,
++    pivot: [0.49673, 0.74468], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'ds13-chorus-back': { file: 'fx-shaman-chorus-back.png', frames: 22, w: 386, h: 340, frameMs: 900 / 22,
++    pivot: [0.49806, 0.80735], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'ds13-chorus-front': { file: 'fx-shaman-chorus-front.png', frames: 22, w: 389, h: 316, frameMs: 900 / 22,
++    pivot: [0.50193, 0.78956], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'ds13-mantle-on-back': { file: 'fx-shaman-mantle-on-back.png', frames: 8, w: 152, h: 168, frameMs: 350 / 8,
++    pivot: [0.50329, 0.82143], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'ds13-mantle-on-front': { file: 'fx-shaman-mantle-on-front.png', frames: 8, w: 184, h: 188, frameMs: 350 / 8,
++    pivot: [0.50272, 0.81383], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'ds13-mantle-on-back' },
++  'ds13-mantle-back': { file: 'fx-shaman-mantle-back.png', frames: 21, w: 157, h: 170, frameMs: 1000 / 15,
++    pivot: [0.5, 0.81765], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 350, attach: true, layer: 'under' },
++  'ds13-mantle-front': { file: 'fx-shaman-mantle-front.png', frames: 21, w: 115, h: 128, frameMs: 1000 / 15,
++    pivot: [0.52609, 0.96875], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 350, attach: true, pair: 'ds13-mantle-back' },
++  'ds13-mantle-off-back': { file: 'fx-shaman-mantle-off-back.png', frames: 10, w: 151, h: 167, frameMs: 1000 / 25,
++    pivot: [0.49338, 0.82036], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'ds13-mantle-off-front': { file: 'fx-shaman-mantle-off-front.png', frames: 10, w: 111, h: 125, frameMs: 1000 / 25,
++    pivot: [0.53604, 0.976], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'ds13-mantle-off-back' },
++  'wt13-pour-back': { file: 'fx-witch-pour-back.png', frames: 27, w: 278, h: 218, frameMs: 1000 / 18,
++    pivot: [0.47122, 0.74771], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'wt13-pour-front': { file: 'fx-witch-pour-front.png', frames: 27, w: 237, h: 200, frameMs: 1000 / 18,
++    pivot: [0.48945, 0.82], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'wt13-fog-rise-back': { file: 'fx-witch-fog-rise-back.png', frames: 12, w: 298, h: 209, frameMs: 1000 / 20,
++    pivot: [0.5, 0.59569], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'wt13-fog-rise-front': { file: 'fx-witch-fog-rise-front.png', frames: 12, w: 278, h: 158, frameMs: 1000 / 20,
++    pivot: [0.5, 0.49684], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, pair: 'wt13-fog-rise-back' },
++  'wt13-fog-back': { file: 'fx-witch-fog-back.png', frames: 25, w: 300, h: 217, frameMs: 1800 / 25,
++    pivot: [0.5, 0.56452], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'wt13-fog-front': { file: 'fx-witch-fog-front.png', frames: 25, w: 278, h: 160, frameMs: 1800 / 25,
++    pivot: [0.5, 0.50313], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, pair: 'wt13-fog-back' },
++  'wt13-fog-sink-back': { file: 'fx-witch-fog-sink-back.png', frames: 11, w: 298, h: 214, frameMs: 600 / 11,
++    pivot: [0.5, 0.56776], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, layer: 'under' },
++  'wt13-fog-sink-front': { file: 'fx-witch-fog-sink-front.png', frames: 11, w: 278, h: 157, frameMs: 600 / 11,
++    pivot: [0.5, 0.49363], scale: 8 / 15, bakedBloom: true, at: 'target', dy: 27.25, pair: 'wt13-fog-sink-back' },
++  'wt13-spin-back': { file: 'fx-witch-spin-back.png', frames: 35, w: 174, h: 181, frameMs: 2200 / 35,
++    pivot: [0.22414, 1.35912], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true, layer: 'under' },
++  'wt13-spin-front': { file: 'fx-witch-spin-front.png', frames: 35, w: 197, h: 165, frameMs: 2200 / 35,
++    pivot: [0.24873, 1.53333], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: true },
++  'wt13-web-on-back': { file: 'fx-witch-web-on-back.png', frames: 14, w: 253, h: 268, frameMs: 1000 / 28,
++    pivot: [0.49605, 0.8041], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'wt13-web-on-front': { file: 'fx-witch-web-on-front.png', frames: 14, w: 203, h: 211, frameMs: 1000 / 28,
++    pivot: [0.5, 0.8128], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'wt13-web-on-back' },
++  'wt13-web-back': { file: 'fx-witch-web-back.png', frames: 22, w: 191, h: 218, frameMs: 1800 / 22,
++    pivot: [0.5, 0.81422], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 500, attach: true, layer: 'under' },
++  'wt13-web-front': { file: 'fx-witch-web-front.png', frames: 22, w: 168, h: 168, frameMs: 1800 / 22,
++    pivot: [0.49702, 0.8006], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 500, attach: true, pair: 'wt13-web-back' },
++  'wt13-web-off-back': { file: 'fx-witch-web-off-back.png', frames: 12, w: 194, h: 220, frameMs: 550 / 12,
++    pivot: [0.50258, 0.78864], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'wt13-web-off-front': { file: 'fx-witch-web-off-front.png', frames: 12, w: 168, h: 187, frameMs: 550 / 12,
++    pivot: [0.49702, 0.82086], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'wt13-web-off-back' },
++  'se13-scroll-back': { file: 'fx-examiner-scroll-back.png', frames: 36, w: 295, h: 184, frameMs: 1000 / 18,
++    pivot: [0.52203, 0.74457], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'se13-scroll-front': { file: 'fx-examiner-scroll-front.png', frames: 36, w: 329, h: 288, frameMs: 1000 / 18,
++    pivot: [0.46809, 0.96528], scale: 4 / 9, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'se13-decree-back': { file: 'fx-examiner-decree-back.png', frames: 20, w: 410, h: 331, frameMs: 820 / 20,
++    pivot: [0.49756, 0.78776], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false, layer: 'under' },
++  'se13-decree-front': { file: 'fx-examiner-decree-front.png', frames: 20, w: 408, h: 325, frameMs: 820 / 20,
++    pivot: [0.4951, 0.78077], scale: 8 / 15, bakedBloom: true, at: 'self', dy: 27.25, attach: false },
++  'se13-band-on-back': { file: 'fx-examiner-band-on-back.png', frames: 9, w: 123, h: 119, frameMs: 1000 / 25,
++    pivot: [0.5, 0.78151], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'se13-band-on-front': { file: 'fx-examiner-band-on-front.png', frames: 9, w: 175, h: 146, frameMs: 1000 / 25,
++    pivot: [0.5, 0.79452], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'se13-band-on-back' },
++  'se13-band-back': { file: 'fx-examiner-band-back.png', frames: 42, w: 121, h: 147, frameMs: 1000 / 14,
++    pivot: [0.5, 0.82313], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 360, attach: true, layer: 'under' },
++  'se13-band-front': { file: 'fx-examiner-band-front.png', frames: 42, w: 107, h: 125, frameMs: 1000 / 14,
++    pivot: [0.5, 0.848], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, delayMs: 360, attach: true, pair: 'se13-band-back' },
++  'se13-band-off-back': { file: 'fx-examiner-band-off-back.png', frames: 9, w: 122, h: 117, frameMs: 1000 / 25,
++    pivot: [0.5041, 0.77778], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, layer: 'under' },
++  'se13-band-off-front': { file: 'fx-examiner-band-off-front.png', frames: 9, w: 121, h: 109, frameMs: 1000 / 25,
++    pivot: [0.50826, 0.88991], scale: 4 / 9, bakedBloom: true, at: 'target', dy: 27.25, attach: true, pair: 'se13-band-off-back' },
++} satisfies Record<string, FxDef>);
+ 
+ Object.assign(FX, {
+   'cf-blister': { file: 'fx-fa-blister.png', frames: 14, w: 160, h: 160, frameMs: 45,
+diff --git a/src/app/pages/battle/battle.component.ts b/src/app/pages/battle/battle.component.ts
+index b8a3ee3a..d896c6da 100644
+--- a/src/app/pages/battle/battle.component.ts
++++ b/src/app/pages/battle/battle.component.ts
+@@ -261,7 +261,7 @@ export class BattleComponent implements OnDestroy {
+   /** combat debug overlay (dev builds only): ?debug=1 or key D */
+   readonly debug = signal(false);
+   /** running cast FX per unit (removed on fxStop) */
+-  private castFx = new Map<number, number>();
++  private castFx = new Map<number, number[]>();
+   private guardHitAt = new Map<number, number>();
+   private beamReleases = new Map<number, {at:number;left:boolean}>();
+   /** Original target for clip events without dst and floor marks placed after a target dies. */
+@@ -1507,6 +1507,10 @@ export class BattleComponent implements OnDestroy {
+           // a clip that draws its own vanish / reappear (AnimDef.opacity) → no board blink-in fade on top of it
+           if (animOf(unitOf(e.src).sprite, anims[e.src]?.anim ?? 'idle')?.opacity) this.ownFade.add(e.src);
+           else this.ownFade.delete(e.src);
++          for (const name of fxLayers(SHEETS[unitOf(e.src).sprite ?? '']?.blinkFx ?? '')) if (FX[name]) {
++            const p = posOf(e.src);
++            fx.push({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, flip: !!this.facing.get(e.src), under: FX[name].layer === 'under', offset: fxOffset(name) });
++          }
+           break;
+         case 'damage': {
+           if (this.raid && unitOf(e.dst).boss && this.engine.fightTime - this.hurtAt() > .75) {
+@@ -1672,14 +1676,15 @@ export class BattleComponent implements OnDestroy {
+         case 'fx': {
+           // cast FX (e.g. Alpha Howl) — started by the engine so its activation frame lands on SKILL_ACTIVATE
+           const p = posOf(e.src);
+-          const f: FxView = { id: ++this.floatId, r: p.r, c: p.c, name: e.name, angle: 0, flip: !!this.facing.get(e.src) };
+-          this.castFx.set(e.src, f.id);
+-          fx.push(f);
++          const layers = fxLayers(e.name).map((name): FxView => ({ id: ++this.floatId, r: p.r, c: p.c, name, angle: 0, flip: !!this.facing.get(e.src),
++            under: FX[name]?.layer === 'under', offset: fxOffset(name) }));
++          this.castFx.set(e.src, layers.map(f => f.id));
++          fx.push(...layers);
+           break;
+         }
+         case 'fxStop': {
+-          const id = this.castFx.get(e.src);
+-          if (id != null) this.fx.update(l => l.filter(x => x.id !== id));
++          const ids = this.castFx.get(e.src);
++          if (ids) this.fx.update(l => l.filter(x => !ids.includes(x.id)));
+           this.castFx.delete(e.src);
+           break;
+         }
+diff --git a/src/app/pages/sprite-lab/sprite-lab.component.ts b/src/app/pages/sprite-lab/sprite-lab.component.ts
+index edbbf499..743067f8 100644
+--- a/src/app/pages/sprite-lab/sprite-lab.component.ts
++++ b/src/app/pages/sprite-lab/sprite-lab.component.ts
+@@ -1128,7 +1128,9 @@ export class SpriteLabComponent implements OnDestroy {
+             if (e.type !== 'FIELD_PULSED') this.note(sample.t, e.type);
+           } else if (e.type === 'fx' && id(e.src) === 1) {
+             // cast FX (Alpha Howl, Mist Shift, Call of the Forest charge …) — the engine starts it so its activation frame lands on SKILL_ACTIVATE
+-            this.monsterEffect(e.name, current, 1);
++            for (const layer of fxLayers(e.name)) this.monsterEffect(layer, current, 1);
++          } else if (e.type === 'blink' && id(e.src) === 1) {
++            for (const layer of fxLayers(sheet?.blinkFx ?? '')) this.monsterEffect(layer, current, 1);
+           } else if (e.type === 'buff') {
+             const target = this.units().find((u) => u.id === id(e.dst));
+             const name = appliedStatusFx(
