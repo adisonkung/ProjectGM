@@ -1,4 +1,11 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Aren title on desktop and landscape touch screens · Codex · 2026-12-27
+
+- The exact root path loads `pages/title` before the name guard. Opening a deep link still uses the existing guards. Tap during the reveal to skip to the logo. Tap again, press Space or Enter to enter. The music toggle plays the optional preview overture locally. No external account service is involved.
+- The artwork is from the approved Aren preview. The scene reuses the game's wordmark and local serif. `title-scene.ts` draws the moving clouds at 52% speed and `wind-cape.ts` provides an optional WebGL cape. Keep the static fallback operable. Always dispose of the canvas loop, audio and cape on leaving.
+- When the user starts, the camera pose freezes and the scene fades over 1120 ms (280 ms with reduced motion). The shared PageLoader displays the Aren and Lysa runway only for this handoff. The destination is `/welcome` for an unnamed island and `/home` otherwise. Navigation replaces the title in browser history.
+- Check portrait rotation, a short phone in landscape, a 4:3 tablet, desktop, missing art, double tap, the 100% frame and both save states. Use a disposable profile for naming.
+
 ## Cloudflare asset limit · Codex · 2026-12-25
 
 Last confirmed master before integration was `7dbd6469e82769f6c5919636e49e97807628faa8`. This release includes smooth loading and boss effects through `ff09ae37`. Angular skips copying `public/sprites/fx-solar-eclipse-total-back.png` to the build because its 26,247,458 bytes exceed the Workers per-file limit. Keep the source for the sprite pipeline. The game loads the optimized WebP through `SPRITE_ATLAS` with 4 columns and 11 rows. Recheck this mapping after regenerating the sheet.

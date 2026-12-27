@@ -37,6 +37,7 @@ export class PageLoader {
   readonly progress = signal(0);
   readonly title = signal('');
   readonly quiet = signal(false);
+  readonly enteringGame = signal(false);
 
   private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
@@ -76,6 +77,7 @@ export class PageLoader {
     this.holds = [];
     this.title.set(String(route.routeConfig?.title ?? '').split(' · ')[0]);
     this.quiet.set(ownLoader(route));
+    this.enteringGame.set(!!this.page?.data?.['titleScreen'] && !this.quiet());
     this.progress.set(0);
     if (covered) return;
     this.phase.set('closing');
@@ -109,8 +111,14 @@ export class PageLoader {
     this.phase.set('closed');
     await this.zone.runOutsideAngular(() => Promise.race([this.settle(current), wait(PageLoader.PAGE_MS)]));
     if (!current()) return;
+    this.progress.set(1);
+    // Only the title handoff has a runway. Keep the completed frame under cover
+    // until the two runners reach the end, even for a fully cached destination.
+    if (this.enteringGame()) {
+      await wait(matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 850);
+      if (!current()) return;
+    }
     this.zone.run(() => {
-      this.progress.set(1);
       this.phase.set('opening');
       for (const start of this.waiting.splice(0)) start();
     });

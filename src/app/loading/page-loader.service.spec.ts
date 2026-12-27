@@ -14,6 +14,7 @@ import { pageCurtain, PageLoader } from './page-loader.service';
 describe('PageLoader', () => {
   let arrive: (page: typeof TwoPage) => void, refuse: (e: Error) => void;
   const app: Routes = [{ path: '', canActivateChild: [pageCurtain], children: [
+    { path: 'title', component: OnePage, data: { titleScreen: true } },
     { path: 'one', component: OnePage, title: 'หนึ่ง · Eldervane' },
     { path: 'two', loadComponent: () => new Promise((ok, no) => { arrive = ok as typeof arrive; refuse = no; }), title: 'สอง · Eldervane' },
     { path: 'hero/:id', component: HeroPage },
@@ -57,6 +58,24 @@ describe('PageLoader', () => {
     await until(() => loader.phase() === 'open', 'the second page');
     expect(seen).toBeTrue();
     expect(loader.progress()).toBe(1);
+  });
+
+  it('reserves the runners and the completed frame for the title handoff', async () => {
+    const { fixture, loader, router, until } = await setup();
+    await router.navigateByUrl('/title');
+    await until(() => loader.phase() === 'open', 'the title');
+    const going = router.navigateByUrl('/two');
+    await until(() => loader.phase() === 'closed', 'the runway');
+    expect(loader.enteringGame()).toBeTrue();
+    expect(loader.progress()).toBeLessThan(1);
+    expect(fixture.nativeElement.querySelector('.pair .aren')).toBeTruthy();
+    arrive(TwoPage);
+    await going;
+    await until(() => loader.progress() === 1, '100%');
+    expect(loader.covered()).toBeTrue();
+    await until(() => loader.phase() === 'open', 'the destination');
+    await router.navigateByUrl('/one');
+    expect(loader.enteringGame()).toBeFalse();
   });
 
   it('stays out of the way inside one page', async () => {

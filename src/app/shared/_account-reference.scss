@@ -58,6 +58,11 @@ html body .app {
  }
 }
 
+// The shared landscape layout can be only 640 logical pixels tall.
+@media (orientation: landscape) and (max-height: 720px) {
+  html body .app app-welcome .reference-welcome { padding-top: 0; }
+}
+
 @media(prefers-reduced-motion:reduce){html body .app app-welcome *,html body .app app-account *{scroll-behavior:auto;}}
 
 html body .app app-account .dialog-close,html body .app app-welcome .dialog-close{position:absolute;inset:11px 16px auto auto;z-index:3;}

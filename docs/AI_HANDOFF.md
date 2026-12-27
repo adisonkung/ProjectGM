@@ -1,4 +1,10 @@
 # Current Development State
+## Aren title · Codex · 2026-12-27
+
+Last confirmed shared base before integration was `d49fcc61aa23fdb6993051e1940efe3ee75ec79f`. The title on `/` uses the selected Aren scene for desktop, phones and tablets. Keep the landscape guard and direct game links. The title hands off to the existing page loader and uses the real save's island name state. The alternate Claude design prototype is excluded by user request. No save format changes.
+
+Both TypeScript checks passed. The production build in the sparse checkout passed with a 935.12 kB initial bundle. All 1,522 Karma cases passed with extra time for the headless browser and Jasmine on the Cloud runner. Verified the real routes in Chromium from 480×270 through 1440×900, including rotation, slow art, missing art, desktop keyboard input and return visits. The short landscape naming page leaves room for save transfer.
+
 ## Cloudflare asset limit · Codex · 2026-12-25
 
 Last confirmed master before integration was `7dbd6469e82769f6c5919636e49e97807628faa8`. This release includes smooth loading and boss effects through `ff09ae37`. Angular skips copying `public/sprites/fx-solar-eclipse-total-back.png` to the build because its 26,247,458 bytes exceed the Workers per-file limit. Keep the source for the sprite pipeline. The game loads the optimized WebP through `SPRITE_ATLAS` with 4 columns and 11 rows. Recheck this mapping after regenerating the sheet.
