@@ -10,7 +10,7 @@ import { SummonPull, SummonSceneComponent } from '../summon-scene.component';
 import type { BookCard, BookSceneHandle } from './book-scene';
 import { heroIntro } from './hero-intro';
 import { BOOK_ART_DIR } from './book-assets';
-import { preloadBookImages, loadBookImage } from './book-preload';
+import { preloadBookImages, loadBookImage, warmBookPortraits } from './book-preload';
 
 /** share of 3★ pulls that play the blue-then-gold suspense version of the trace */
 export const SUSPENSE_CHANCE = 0.35;
@@ -67,12 +67,10 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
     if (!this.viewReady) return;
     if (this.active()) this.present();
     else if (this.presented || this.closed) {
-      this.generation++;
-      this.handle?.dispose(); this.handle = null;
       this.stage()?.nativeElement.close();
       this.closed = this.presented = this.skipWhenReady = false;
-      this.loading.set(true); this.finished.set(false);
-      if (!this.fallback()) void this.mount();
+      this.finished.set(false);
+      this.handle?.rest(); // the same room waits for the next pull: building it again froze the page for seconds
     }
   }
 
@@ -94,17 +92,29 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
         cards: [], suspense: false, prepared: true, asset: f => BOOK_ART_DIR + f,
         overlay: { cine: q('.cine'), cineQuote: q('.cine-quote'), cineBan: q('.cine-ban'), cineImg: q('.cine-ban img'), cineEp: q('.cine-ep'), cineTh: q('.cine-th'), cineEn: q('.cine-en'), cineTap: q('.cine-tap'), cap: q('.cap'), hint: q('.hint'), summon: q('.summon') },
         onFinished: () => this.finished.set(true),
+        onLost: () => this.lost(generation),
       });
       if (this.destroyed || generation !== this.generation) { handle.dispose(); return; }
       this.handle = handle;
       this.loading.set(false);
       this.present();
+      void warmBookPortraits();
     } catch {
       // no WebGL (or the chunk failed): the 2D scene shows the same results
       if (this.destroyed || generation !== this.generation) return;
       this.stage()?.nativeElement.close();
       this.fallback.set(true);
     }
+  }
+
+  /** A phone may take the graphics memory back, often while the game is in the background. */
+  private lost(generation: number): void {
+    if (this.destroyed || generation !== this.generation) return;
+    this.generation++;
+    this.handle?.dispose(); this.handle = null;
+    if (this.presented) { this.stage()?.nativeElement.close(); this.fallback.set(true); return; } // the 2D scene shows this pull
+    this.loading.set(true);
+    void this.mount();
   }
 
   private present(): void {
@@ -130,8 +140,6 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
   private close(): boolean {
     if (this.closed) return false;
     this.closed = true;
-    this.handle?.dispose();
-    this.handle = null;
     this.stage()?.nativeElement.close();
     return true;
   }

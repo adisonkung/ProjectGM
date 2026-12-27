@@ -1,9 +1,29 @@
 # Current Development State
+## Mobile summon integration · Codex · 2026-12-27
+
+The shared master at `e26539bac045d00b369bad77629e8c4862b88c46` includes the Aren opening. This merge adds `fix/summon-book-mobile` at `68f306f9fe354ee66765389b5ce116fc628e037b` alongside it. The summon changes live under `pages/gacha/summon-book` and the opening still uses the existing page loader.
+
+Both TypeScript checks, the production build in the sparse checkout and all 1,531 Karma tests passed. The standalone summon checks enter at `/welcome` because `/` now opens the title. The preload check uses the current return button and checks the cost in summon seals.
+
 ## Aren title · Codex · 2026-12-27
 
 Last confirmed shared base before integration was `d49fcc61aa23fdb6993051e1940efe3ee75ec79f`. The title on `/` uses the selected Aren scene for desktop, phones and tablets. Keep the landscape guard and direct game links. The title hands off to the existing page loader and uses the real save's island name state. The alternate Claude design prototype is excluded by user request. No save format changes.
 
 Both TypeScript checks passed. The production build in the sparse checkout passed with a 935.12 kB initial bundle. All 1,522 Karma cases passed with extra time for the headless browser and Jasmine on the Cloud runner. Verified the real routes in Chromium from 480×270 through 1440×900, including rotation, slow art, missing art, desktop keyboard input and return visits. The short landscape naming page leaves room for save transfer.
+
+## Summon opening on phones — Claude, 2026-12-25
+
+Branch `fix/summon-book-mobile` from `origin/master` at `d49fcc61aa23fdb6993051e1940efe3ee75ec79f`. [Numbers, before / after and checks](reviews/summon-phone/README.md).
+
+User: "ฝาก optimize หน้าเปิดกาชาให้ที ตอนนี้ในมือถือ text ไม่ตรงสมุดและกระตุกมาก".
+
+- **Text off the book:** the tap prompt was placed with `getBoundingClientRect()` (screen pixels) inside a page that phones show at about 60 % (`html { zoom }`). It is now placed in percent of the screen. Do not mix screen pixels into `style.left/top` in scaled pages.
+- **Stutter:** `book-quality.ts` (pure, tested) decides how much is drawn: only the visible part of the 16:9 frame (`camera.setViewOffset`), about one megapixel on phones (was 4.3), no depth of field pass there (the two paintings blur themselves, `softness`), and `FramePace` steps down further when frames stay above 22 ms. The hall is only built for its reflection and then leaves the scene; the open-book parts that never show are gone; the floating books are 5 draws each instead of 19. Shaders compile in the background and every picture is uploaded while the page loads; card faces are painted before the book shows.
+- **After a pull** the same room is kept (`BookSceneHandle.rest()`), it was built again each time. A lost graphics context builds it again, or shows the running pull in the 2D scene.
+- **Also on phones:** the whole book stays in view in the close shot, the bottom lines have a soft shade, the key art of a 3★ hero no longer loses the face.
+- CPU slowed 4×, 844 × 390: script per frame 28 → 7 ms, full-screen work 18.5 → 3.5 megapixels, worst frame 479 → 26 ms, next pull ready 4.8 → 0.3 s. Computers keep their picture and get the same savings. Measured in an emulated phone without a real GPU; a check on a real phone is still open. Rates, costs, pity, timeline and art unchanged.
+
+Both typechecks, 1,526 Karma tests and the production build (931.9 kB initial) pass.
 
 ## Cloudflare asset limit · Codex · 2026-12-25
 

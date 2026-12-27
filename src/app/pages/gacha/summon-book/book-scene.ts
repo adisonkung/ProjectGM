@@ -11,27 +11,32 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { Reflector } from 'three/addons/objects/Reflector.js';
 import { BOOK_ART as ART_KEYS } from './book-assets';
-import { BOOK_PORTRAITS, loadBookImage } from './book-preload';
+import { loadBookImage } from './book-preload';
 import { drawBookCardNames, preloadBookCardType } from './book-card-type';
 import { HERO_STAR_LIT } from '../../../shared/hero-star-art';
+import { currentViewport } from '../../../core/game-viewport';
+import { BOOK_LEVELS, bookScale, bookView, FramePace, startLevel, stepBack } from './book-quality';
 
 /** one card of the pull, already resolved to display data */
 export interface BookCard { star: number; id: string; th: string; en: string; cls: string; epithet: string; quote: string; portrait: string; banner?: string }
 /** DOM overlay the component owns (gold-card intro, caption, hint) */
 export interface BookOverlay { cine: HTMLElement; cineQuote: HTMLElement; cineBan: HTMLElement; cineImg: HTMLImageElement; cineEp: HTMLElement; cineTh: HTMLElement; cineEn: HTMLElement; cineTap: HTMLElement; cap: HTMLElement; hint: HTMLElement; summon: HTMLElement }
-export interface BookSceneOptions { cards: BookCard[]; suspense: boolean; prepared?: boolean; overlay: BookOverlay; asset: (key: string) => string; onFinished: () => void }
-export interface BookSceneHandle { dispose(): void; present(cards: BookCard[], suspense: boolean): void; /** jump to the end: every card face up, summary showing */ skip(): void }
+export interface BookSceneOptions { cards: BookCard[]; suspense: boolean; prepared?: boolean; overlay: BookOverlay; asset: (key: string) => string; onFinished: () => void; /** the graphics context is gone (a phone took its memory back): build the scene again */ onLost?: () => void }
+export interface BookSceneHandle { dispose(): void; present(cards: BookCard[], suspense: boolean): void; /** stop, and wait as the closed book for the next pull */ rest(): void; /** jump to the end: every card face up, summary showing */ skip(): void }
 /** textures the animatic declared but never shows: they share one 1 px image */
 const BLANK_KEYS = ['bhCharge', 'bhLoop', 'coverInsideHd', 'pageAHd', 'pageBHd', 'pageCHd', 'pageBlankHd', 'astrolabeCore', 'astrolabeInner', 'astrolabeMiddle', 'astrolabeOuter', 'balconyRail', 'domeCeiling', 'floorMarble', 'fxCandleFlame', 'fxPageWisp', 'goldTrim', 'ledgeTrim', 'marbleWhite', 'oculusSky', 'pillarWood', 'shelfWall', 'shelfWallAlt'];
 
 export async function mountBookScene(host: HTMLElement, opts: BookSceneOptions): Promise<BookSceneHandle> {
 let disposed = false, raf = 0, running = !opts.prepared;
-const IMG = { ...Object.fromEntries(Object.entries(ART_KEYS).map(([k, f]) => [k, opts.asset(f)])), ...Object.fromEntries(BLANK_KEYS.map(k => [k, opts.asset('blank.webp')])), ...Object.fromEntries(Object.entries(BOOK_PORTRAITS).map(([id, url]) => ['por_' + id, url])) };
-for (const c of opts.cards) IMG['por_' + c.id] = c.portrait;
+const IMG = { ...Object.fromEntries(Object.entries(ART_KEYS).map(([k, f]) => [k, opts.asset(f)])), ...Object.fromEntries(BLANK_KEYS.map(k => [k, opts.asset('blank.webp')])) };
+const screenSize = () => { const v = currentViewport(); return [v.width * v.scale, v.height * v.scale]; };
+const touch = matchMedia('(pointer: coarse)').matches, LEVEL0 = startLevel(...screenSize(), touch), phone = LEVEL0 >= 2;
+const breathe = () => new Promise(r => setTimeout(r)); // the page's loading screen keeps moving while the room is built
+const half = im => { const c = document.createElement('canvas'); c.width = im.naturalWidth >> 1; c.height = im.naturalHeight >> 1; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); return c; };
+const HALF = phone ? ['coverFrontHd', 'bookCovers', 'bookSpines', 'bookBack', 'bookSpine', 'lSky'] : [];
 // Decode before allocating WebGL, then reuse the route-entry image objects without a second loader/request.
-const decoded = await Promise.all(Object.entries(IMG).map(async ([key, url]) => [key, await loadBookImage(url)]));
+const decoded = await Promise.all(Object.entries(IMG).map(async ([key, url]) => { const im = await loadBookImage(url); return [key, HALF.includes(key) ? half(im) : im]; }));
 const starArt = await loadBookImage(HERO_STAR_LIT);
 await preloadBookCardType();
 
@@ -42,6 +47,7 @@ const eoBack = p => { const c = 1.6; return 1 + (c + 1) * Math.pow(p - 1, 3) + c
 const bump = (t, c, w) => { const d = Math.abs(t - c) / w; return d >= 1 ? 0 : (1 - d * d) * (1 - d * d); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
+const put = (a, i, x, y, z) => { a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z; };
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
 // ---------------------------------------------------------------- state + timeline (seconds after the tap)
@@ -63,11 +69,11 @@ const goldIdx = () => S.cards.map((c, i) => c.star === 3 ? i : -1).filter(i => i
 
 // ---------------------------------------------------------------- renderer + passes
 let renderer;
-renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); // throws without WebGL: the component falls back to the 2D scene
-renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); // throws without WebGL: the component falls back to the 2D scene; the screen itself only gets the finished picture, so it needs no antialiasing
+renderer.debug.checkShaderErrors = false; // asking for errors makes every shader compile block the page
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.domElement.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);cursor:pointer;touch-action:manipulation'; host.prepend(renderer.domElement);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; // once per frame, not once per pass
+renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation'; host.prepend(renderer.domElement);
 const bg = new THREE.Scene(), fg = new THREE.Scene(), auraScene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, 16 / 9, .05, 300);
 const pmrem = new THREE.PMREMGenerator(renderer); fg.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
@@ -75,13 +81,13 @@ const composer = new EffectComposer(renderer);
 const bgPass = new RenderPass(bg, camera), fgPass = new RenderPass(fg, camera); fgPass.clear = false; fgPass.clearDepth = true;
 const bloom = new UnrealBloomPass(new THREE.Vector2(1280, 720), .55, .5, 1.02);
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uFlash: { value: 0 }, uTime: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uDark: { value: 0 }, uFlash: { value: 0 }, uTime: { value: 0 }, uView: { value: new THREE.Vector4(0, 0, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark, uFlash, uTime; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uDark, uFlash, uTime; uniform vec4 uView; varying vec2 vUv;
     float rnd(vec2 c){ return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = vUv - .5; float r = length(d * vec2(1.6, 1.));
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 f = uView.xy + vUv * uView.zw, d = f - .5; float r = length(d * vec2(1.6, 1.));
       c.rgb *= 1. - smoothstep(.5, 1.15, r) * .5; c.rgb *= 1. - uDark * smoothstep(.1, .75, r);
-      c.rgb += uFlash; c.rgb += (rnd(vUv * vec2(1280., 720.) + uTime) - .5) * .03; gl_FragColor = c; }` });
+      c.rgb += uFlash; c.rgb += (rnd(f * vec2(1280., 720.) + uTime) - .5) * ${phone ? '.014' : '.03'}; gl_FragColor = c; }` });
 const bokeh = new BokehPass(fg, camera, { focus: 4, aperture: .001, maxblur: .007 }), fxHide = [];
 { const r = bokeh.render.bind(bokeh); bokeh.render = (...a) => { const v = fxHide.map(o => o.visible); fxHide.forEach(o => o.visible = false); r(...a); fxHide.forEach((o, i) => o.visible = v[i]); }; }
 // The aura has a transparent card-shaped centre. Draw it after DOF: BokehPass's override material
@@ -94,7 +100,6 @@ const T = {};
 for (const [k, image] of decoded) { const t = new THREE.Texture(image); t.needsUpdate = true; t.colorSpace = k === 'glyphs' ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); T[k] = t; }
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 const glowTex = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.2, 'rgba(255,255,255,.6)'); r.addColorStop(.5, 'rgba(255,255,255,.15)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
-const darkTex = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(4,2,12,1)'); r.addColorStop(.45, 'rgba(6,3,16,.85)'); r.addColorStop(1, 'rgba(6,3,16,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
 const shaftTex = canvasTex(64, 256, (g, w, h) => { const l = g.createLinearGradient(0, 0, w, 0); l.addColorStop(0, 'rgba(255,240,220,0)'); l.addColorStop(.5, 'rgba(255,240,220,1)'); l.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, 0, w, h); });
 const sheenTex = canvasTex(256, 256, (g) => { const l = g.createLinearGradient(0, 256, 256, 0); [[0, 'rgba(255,255,255,0)'], [.42, 'rgba(255,120,200,0)'], [.47, 'rgba(255,150,220,.8)'], [.5, 'rgba(255,240,160,.9)'], [.53, 'rgba(140,230,255,.8)'], [.58, 'rgba(160,140,255,0)'], [1, 'rgba(255,255,255,0)']].forEach(([s, c]) => l.addColorStop(s, c)); g.fillStyle = l; g.fillRect(0, 0, 256, 256); });
 sheenTex.wrapS = sheenTex.wrapT = THREE.RepeatWrapping;
@@ -108,7 +113,8 @@ function alphaBoxes(tex, cols, rows) { // the bounding box of the painted part i
   const im = tex.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height, out = [];
   for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) { let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-    for (let y = Math.floor(r * H / rows); y < (r + 1) * H / rows; y += 2) for (let x = Math.floor(q * W / cols); x < (q + 1) * W / cols; x += 2) if (d[(y * W + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    for (let y = Math.floor(r * H / rows); y < (r + 1) * H / rows; y += 2) { let a = Math.floor(q * W / cols), b = a; const row = y * W; while (b + 2 < (q + 1) * W / cols) b += 2;
+      while (a <= b && d[(row + a) * 4 + 3] <= 60) a += 2; if (a > b) continue; while (d[(row + b) * 4 + 3] <= 60) b -= 2; if (a < x0) x0 = a; if (b > x1) x1 = b; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     out.push([(x0 + 3) / W, (y0 + 3) / H, (x1 - 2) / W, (y1 - 2) / H]); }
   return out;
 }
@@ -149,8 +155,6 @@ const outerT = tx('marbleWhite', { rx: 7, ry: 7 });
 const floorOut = new THREE.Mesh(new THREE.RingGeometry(3.39, 10.6, 128, 1), new THREE.MeshStandardMaterial({ map: outerT, color: 0x7a6c88, roughness: .3, metalness: .05, envMapIntensity: .5, transparent: true, opacity: .46, depthWrite: false }));
 { const uv = floorOut.geometry.attributes.uv, pos = floorOut.geometry.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 21 + .5, pos.getY(i) / 21 + .5); } // planar uvs, so the tiling does not swirl
 floorOut.rotation.x = -Math.PI / 2; floorOut.position.y = FLOOR; room.add(floorOut);
-// a real mirror under the polished marble: shelves, candles and the lectern reflect in the floor
-const mirror = new Reflector(new THREE.CircleGeometry(10.6, 96), { textureWidth: 1024, textureHeight: 576, color: 0x8a8090, clipBias: .003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = FLOOR - .004; room.add(mirror);
 // the lectern: turned white marble with gold rings, a slab on top for the stand
 const marbleT = tx('marbleWhite', { rx: 2, ry: 1 });
 const lathe = new THREE.LatheGeometry([[0, 0], [1.1, 0], [1.1, .12], [.95, .17], [.95, .27], [.7, .34], [.48, .46], [.36, .6], [.3, .74], [.27, .86], [.3, .96], [.42, 1.0], [.58, 1.06], [.7, .98 + .02]].map(([r, y]) => new THREE.Vector2(r, y)), 96);
@@ -176,6 +180,7 @@ for (let k = 0; k < NT; k++) for (let q = 0; q < 12; q++) {
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(.035, .04, .22, 10), new THREE.MeshStandardMaterial({ color: 0xe8dcc4, emissive: 0x5a3a20, emissiveIntensity: .6 })); stick.position.set(f.position.x, y - .26, f.position.z); room.add(stick);
   wallFlames.push({ f, t, h, k, ph: hash(k * 31 + q) * 8 });
 }
+await breathe();
 // floating books, built from the supplied covers and spines
 const coverBoxes = alphaBoxes(T.bookCovers, 4, 2), spineBoxes = alphaBoxes(T.bookSpines, 8, 1);
 const edgeH = T.pageEdgeHd.clone(); edgeH.needsUpdate = true; const edgeR = T.pageEdgeHd.clone(); edgeR.center.set(.5, .5); edgeR.rotation = Math.PI / 2; edgeR.needsUpdate = true;
@@ -183,62 +188,30 @@ const pageSide = [new THREE.MeshStandardMaterial({ map: edgeR, color: 0xf0d8a0, 
 const bookKinds = coverBoxes.map((b, i) => { const cv = new THREE.MeshStandardMaterial({ map: tx('bookCovers', { box: b }), roughness: .5, metalness: .2, envMapIntensity: .8 }), sp = new THREE.MeshStandardMaterial({ map: tx('bookSpines', { box: spineBoxes[i] }), roughness: .5, metalness: .2, envMapIntensity: .8 });
   return [pageSide[0], sp, pageSide[1], pageSide[1], cv, cv]; });
 const flyGeo = new THREE.BoxGeometry(.34, .5, .085);
-const FBW = .34, FBH = .5, FBT = .17, FBC = .018, fbPages = new THREE.BoxGeometry(FBW - .02, FBH - .03, FBT - 2 * FBC), fbBoard = new THREE.BoxGeometry(FBW, FBH, FBC), fbSpine = new THREE.CylinderGeometry(FBT / 2, FBT / 2, FBH, 16, 1, false, Math.PI, Math.PI);
-function makeFlyBook(k) { const g = new THREE.Group(), [pe0, sp, pe1, , cv] = bookKinds[k], dark = new THREE.MeshStandardMaterial({ color: 0x2a1a14, roughness: .6 });
-  const pages = new THREE.Mesh(fbPages, [pe0, dark, pe1, pe1, dark, dark]); pages.position.x = .01; g.add(pages);
-  for (const z of [1, -1]) { const b = new THREE.Mesh(fbBoard, [dark, dark, dark, dark, cv, cv]); b.position.z = z * (FBT / 2 - FBC / 2); g.add(b); }
-  const spn = new THREE.Mesh(fbSpine, sp); spn.rotation.y = -Math.PI / 2; spn.position.x = -FBW / 2; g.add(spn); return g; }
+const FBW = .34, FBH = .5, FBT = .17, FBC = .018;
+const flyDark = new THREE.MeshStandardMaterial({ color: 0x2a1a14, roughness: .6 });
+const flyShape = (() => { // [geometry, position, turn, the material slot of every face group (null = never seen: it lies inside the book)]
+  const parts = [[new THREE.BoxGeometry(FBW - .02, FBH - .03, FBT - 2 * FBC), V(.01, 0, 0), 0, ['edgeR', null, 'edgeH', 'edgeH', null, null]],
+    ...[1, -1].map(z => [new THREE.BoxGeometry(FBW, FBH, FBC), V(0, 0, z * (FBT / 2 - FBC / 2)), 0, ['dark', 'dark', 'dark', 'dark', 'cover', 'cover']]),
+    [new THREE.CylinderGeometry(FBT / 2, FBT / 2, FBH, 16, 1, false, Math.PI, Math.PI), V(-FBW / 2, 0, 0), -Math.PI / 2, ['spine', 'spine', 'spine']]], slots = {};
+  for (const [g0, at, turn, names] of parts) { const g = g0.toNonIndexed().rotateY(turn).translate(at.x, at.y, at.z);
+    for (const { start, count, materialIndex } of g.groups) { const slot = names[materialIndex]; if (!slot) continue; const o = slots[slot] ??= { position: [], normal: [], uv: [] };
+      for (const k in o) { const a = g.attributes[k], w = a.itemSize; for (let i = start * w; i < (start + count) * w; i++) o[k].push(a.array[i]); } } }
+  return Object.entries(slots).map(([slot, o]) => { const g = new THREE.BufferGeometry(); for (const k in o) g.setAttribute(k, new THREE.Float32BufferAttribute(o[k], k === 'uv' ? 2 : 3)); return [slot, g]; }); })();
+function makeFlyBook(k) { const [pe0, sp, pe1, , cv] = bookKinds[k], by = { edgeR: pe0, edgeH: pe1, dark: flyDark, cover: cv, spine: sp }, g = new THREE.Group(); for (const [slot, geo] of flyShape) g.add(new THREE.Mesh(geo, by[slot])); return g; }
 const FLY = Array.from({ length: 16 }, (_, i) => { const m = new THREE.Mesh(flyGeo, bookKinds[i % 8]); room.add(m);
   return { m, a: hash(i + 50) * TAU, r: 3.2 + hash(i + 51) * 3.4, y: .2 + hash(i + 52) * 4.2, sp: (.05 + hash(i + 53) * .06) * (i % 3 ? 1 : -1), tilt: hash(i + 54), open: 0 }; });
-// light wisps pulled from the shelves into the book while it charges
-const wispT = T.fxPageWisp, WISPS = Array.from({ length: 18 }, (_, i) => { const t = wispT.clone(); t.repeat.set(1 / 4, 1 / 2); t.needsUpdate = true;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, color: new THREE.Color(1.4, 1.6, 2.2) })); s.visible = false; room.add(s);
-  const a = hash(i + 80) * TAU, k = Math.floor(hash(i + 81) * 3); return { s, t, from: V(Math.sin(a) * (Rk(k) - .3), FLOOR + k * TIER + 1.2 + hash(i + 82), Math.cos(a) * (Rk(k) - .3)), ph: i / 18 }; });
-function updateArchive(T2, dt, u, ink, hole) {
-  const ch = u == null ? 0 : seg(u, ...TL.charge) * (u < TL.burst ? 1 : 0), boom = u == null ? 0 : bump(u, TL.burst + .2, .6);
-  const storm = u == null ? 0 : seg(u, TL.burst, TL.flip[0] + .3) * (1 - seg(u, TL.flip[1] - .2, TL.write[0] + .4));
-  const w = u == null ? 0 : seg(u, ...TL.write), lift = u == null ? 0 : seg(u, TL.lift[0], TL.cut + .6);
-  AR[0].rotation.set(.35, T2 * .12 * (1 + 6 * storm + 3 * ch), 0); AR[1].rotation.set(T2 * .09 * (1 + 6 * storm + 3 * ch), .6, .2); AR[2].rotation.set(.9, .3, T2 * .16 * (1 + 6 * storm + 3 * ch));
-  astro.position.y = 3.7 + Math.sin(T2 * .4) * .08; astroGlow.material.opacity = .35 + .5 * ch + .6 * lift; astroGlow.material.color.copy(u != null && u > TL.write[0] ? ink : BLUE).multiplyScalar(.45);
-  tiers.forEach((t, k) => { const lit = clamp(w * 1.4 - k / NT * .9), e = .34 * (1 - .6 * ch) + 1.1 * lit * (1 - seg(u ?? 0, TL.lift[1], TL.cut)) + .5 * boom;
-    t.mats.forEach(m => { m.emissiveIntensity = e; m.emissive.setRGB(1, .8, .58).lerp(ink, clamp(lit * .55)); }); });
-  wallFlames.forEach(o => { const fr = Math.floor(T2 * 10 + o.ph) % 8; o.t.offset.set((fr % 4) / 4, fr < 4 ? .5 : 0); const lean = ch * .8; o.f.material.rotation = -lean * Math.sign(o.f.position.x) * .5; o.f.material.opacity = o.h.material.opacity = 1 - .5 * ch; });
-  FLY.forEach((b, i) => { const sp = b.sp * (1 + 14 * storm) + (b.sp > 0 ? 1 : -1) * .2 * boom; b.a += sp * dt * 6; const r = b.r * (1 - .35 * storm) + 1.5 * boom, y = b.y * (1 - .4 * storm) + .4 * storm + Math.sin(T2 * .6 + i) * .15;
-    const front = clamp(Math.cos(b.a) * 2 - 1) * (1 - storm); b.m.position.set(Math.sin(b.a) * r, y + front * 2.4, Math.cos(b.a) * r * .85 - .6 - front * 1.5); b.m.rotation.set(Math.sin(T2 * .3 + i) * .4 + b.tilt, b.a + Math.PI / 2 + storm * T2 * 3, Math.sin(T2 * .4 + i * 2) * .3 + storm * .8); });
-  WISPS.forEach(o => { const vis = false; o.s.visible = vis; if (!vis) return; const q = (T2 * .55 + o.ph) % 1, e = eio(q), p = o.from.clone().lerp(hole, e); p.y += Math.sin(q * Math.PI) * 1.4;
-    o.s.position.copy(p); const fr = Math.floor(T2 * 12 + o.ph * 8) % 8; o.t.offset.set((fr % 4) / 4, fr < 4 ? .5 : 0); o.s.scale.set(.9 * (1 - .6 * e), .45 * (1 - .6 * e), 1); o.s.material.opacity = ch * Math.sin(q * Math.PI);
-    const a = camera.position.clone(); const sa = o.from.clone().project(camera), sb = hole.clone().project(camera); o.s.material.rotation = Math.atan2(sb.y - sa.y, sb.x - sa.x); });
-  moon.intensity = 1.1 + 2.5 * lift; skyMat.color.setRGB(1.1, 1.1, 1.25).multiplyScalar(1 + 1.6 * lift);
-}
-
 // ---------------------------------------------------------------- lights (foreground only; the paintings are unlit)
 const key = new THREE.DirectionalLight(0xffd6a8, 1.45); key.position.set(-2.5, 5.5, 5); key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: .5, far: 20 }); key.shadow.bias = -.0006; key.shadow.normalBias = .02;
+key.shadow.mapSize.setScalar(phone ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: .5, far: 20 }); key.shadow.bias = -.0006; key.shadow.normalBias = .02;
 const rim = new THREE.DirectionalLight(0xb48cff, .55); rim.position.set(2.5, 3, -4);
 const hemi = new THREE.HemisphereLight(0x9c8cd8, 0x3a2430, .55);
 const bookLight = new THREE.PointLight(0x9ccaff, 0, 7, 1);
 fg.add(key, key.target, rim, hemi, bookLight);
 
 // ---------------------------------------------------------------- the book (real geometry, leaning back on a gold stand)
-const PW = 1.3, PH = 1.82, TH = .26, NSEG = 22, CW = PW * 1.03, CH = PH * 1.03, CT = .034; // page size, cover board size and thickness
+const PW = 1.3, PH = 1.82, TH = .26, CW = PW * 1.03, CH = PH * 1.03, CT = .034; // page size, cover board size and thickness
 const book = new THREE.Group(); book.position.set(0, -.2, -.15); book.rotation.x = -.62; fg.add(book); key.target = book;
-const std = (map, o = {}) => new THREE.MeshStandardMaterial({ map, color: 0xd6ccbc, roughness: .9, metalness: 0, envMapIntensity: .3, ...o });
-function mirrored(t) { const c = t.clone(); c.wrapS = THREE.RepeatWrapping; c.repeat.x = -1; c.offset.x = 1; c.needsUpdate = true; return c; }
-function leaf(front, back, o = {}) { // a sheet hinged at the spine (local x = 0), bent per vertex column
-  const g = new THREE.PlaneGeometry(PW * (o.scale || 1), PH * (o.scale || 1), NSEG, 1); g.translate(PW * (o.scale || 1) / 2, 0, 0);
-  const f = new THREE.Mesh(g, std(front, o.mat)), b = new THREE.Mesh(g, std(mirrored(back), { ...o.mat, side: THREE.BackSide }));
-  f.castShadow = b.castShadow = true; f.receiveShadow = b.receiveShadow = true;
-  const grp = new THREE.Group(); grp.add(f, b); book.add(grp);
-  const pos = g.attributes.position, w = PW * (o.scale || 1), ds = w / NSEG;
-  return { grp, f, b, set(th, curl = 0, lift = 0) {
-    let x = 0, z = 0;
-    for (let i = 0; i <= NSEG; i++) {
-      if (i) { const s = (i - .5) / NSEG, a = th + curl * Math.sin(th) * (s - .35) * 1.5; x += Math.cos(a) * ds; z += Math.sin(a) * ds; }
-      for (const row of [0, 1]) { const k = row * (NSEG + 1) + i; pos.setX(k, x); pos.setZ(k, z + lift); }
-    }
-    pos.needsUpdate = true; g.computeVertexNormals();
-  } };
-}
 // premium materials: painted gold on the cover becomes real metal, leather gets grain and a soft sheen
 function pbrFrom(tex, grain) { // gold paint -> metal + gloss, leather -> rough; brightness -> relief
   const im = tex.image, w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
@@ -261,12 +234,6 @@ const gilt = (map) => new THREE.MeshStandardMaterial({ map, color: 0xf2cf86, met
 const hidden = new THREE.MeshBasicMaterial({ visible: false });
 function block() { const m = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 1), [gilt(edgeV), gilt(edgeV), gilt(T.pageEdgeHd), gilt(T.pageEdgeHd), hidden, leatherMat]); m.castShadow = m.receiveShadow = true; book.add(m); return m; }
 const pageZ = (ax) => .035 * Math.pow(Math.sin(Math.PI * clamp(ax / PW)), .7) - .055 * Math.max(0, 1 - ax / .32) ** 2; // an open page arcs up from its outer edge and dives into the gutter
-function pageTop(map, side) { // the top sheet of a page block: flat, dipping into the gutter, shaded near the spine
-  const g = new THREE.PlaneGeometry(PW, PH, 40, 1); g.translate(side * PW / 2, 0, 0); const pos = g.attributes.position, col = [];
-  for (let k = 0; k < pos.count; k++) { const ax = Math.abs(pos.getX(k)), q = Math.max(0, 1 - ax / .36); pos.setZ(k, pageZ(ax)); const sh = (1 - .62 * q * q) * (1 - .14 * Math.pow(ax / PW, 6)); col.push(sh, sh, sh); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, vertexColors: true, color: 0xd6ccbc, roughness: .85, envMapIntensity: .3 })); m.receiveShadow = true; book.add(m); return m;
-}
 const backMat = new THREE.MeshStandardMaterial({ map: T.bookBack, roughness: .55, metalness: .25, envMapIntensity: 1 }), backCover = new THREE.Mesh(new RoundedBoxGeometry(CW, CH, CT, 3, .01), [leatherMat, leatherMat, leatherMat, leatherMat, leatherMat, backMat]); backCover.position.set(CW / 2, 0, -CT / 2); backCover.castShadow = true; book.add(backCover);
 // a rounded spine with raised bands and gold fillets
 const spineGrp = new THREE.Group(); book.add(spineGrp);
@@ -278,6 +245,7 @@ const SPZ = TH / 2; spineGrp.position.z = SPZ;
   // the painted spine carries its own raised bands
   for (const y of [-.86, .86]) ring(y * CH / 2, .007, fineGold);
 }
+await breathe();
 // the front cover: a thick rigid board hinged at the spine, with real metal corners, a raised star and a sapphire
 const pbr = pbrFrom(T.coverFrontHd, .1);
 const coverFront = new THREE.MeshPhysicalMaterial({ map: T.coverFrontHd, roughnessMap: pbr.rm, metalnessMap: pbr.rm, roughness: 1, metalness: 1, bumpMap: pbr.bump, bumpScale: 2.2, sheen: .45, sheenColor: new THREE.Color(0x9a5040), sheenRoughness: .5, clearcoat: .05, clearcoatRoughness: .6, envMapIntensity: 1.5 });
@@ -307,6 +275,7 @@ coverGrp.children.forEach(c => { if (c !== coverBoard) c.visible = false; }); //
 const capGem = new THREE.Mesh(new THREE.SphereGeometry(.05, 32, 20), new THREE.MeshPhysicalMaterial({ color: 0x1b2f8a, emissive: 0x4a72ff, emissiveIntensity: 0, roughness: .04, metalness: .1, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 2.2 }));
 capGem.scale.z = .6; capGem.position.set(EM.x, EM.y, CT + .058); capGem.visible = false; coverGrp.add(capGem);
 
+await breathe();
 // gold light that runs along the cover's engraved lines, from the central star outwards
 const traceTex = (() => {
   const im = T.coverFrontHd.image, W2 = im.width, H2 = im.height, c = document.createElement('canvas'); c.width = W2; c.height = H2; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, W2, H2);
@@ -326,22 +295,21 @@ const traceMat = new THREE.ShaderMaterial({ uniforms: { map: { value: traceTex }
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform sampler2D map; uniform float prog, flash, fade, sw, time; uniform vec3 colA, colB; varying vec2 vUv;
     void main(){ vec4 t = texture2D(map, vUv); float m = t.r, d = t.g; float lit = 1. - smoothstep(prog - .004, prog + .002, d); float head = exp(-abs(d - prog) * 55.) * step(.001, prog) * (1. - step(.999, prog));
-      vec3 col = mix(colA, colB, 1. - smoothstep(sw - .02, sw, d)); float mm = smoothstep(.22, .55, m); vec3 base = col / max(col.r, max(col.g, col.b));
+      vec3 col = mix(colA, colB, 1. - smoothstep(sw - .02, sw, d)); ${phone ? `vec2 px = dFdx(vUv) * .25, py = dFdy(vUv) * .25;
+      float mm = .25 * (smoothstep(.22, .55, texture2D(map, vUv + px * 1.2 + py * .5).r) + smoothstep(.22, .55, texture2D(map, vUv - px * .5 + py * 1.2).r) + smoothstep(.22, .55, texture2D(map, vUv - px * 1.2 - py * .5).r) + smoothstep(.22, .55, texture2D(map, vUv + px * .5 - py * 1.2).r));` : 'float mm = smoothstep(.22, .55, m);'} vec3 base = col / max(col.r, max(col.g, col.b));
       float front = exp(-abs(d - prog) * 140.) * step(.001, prog) * (1. - step(.999, prog)); float shimmer = .92 + .08 * sin(time * 5. - d * 60.);
       vec3 c = base * mm * (lit * 1.18 * shimmer + front * .55) * fade + col * mm * flash * 1.25 * fade; gl_FragColor = vec4(c, 1.); }`,
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
 const tracePlane = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), traceMat); tracePlane.position.set(CW / 2, 0, CT + .0015); tracePlane.renderOrder = 4; coverGrp.add(tracePlane);
 
+await breathe();
 // a satin ribbon marker hanging out of the pages over the stand's lip
 { const pts = [V(.16, -PH / 2 + .06, TH * .62), V(.16, -PH / 2 - .01, TH * .7), V(.165, -PH / 2 - .05, .108), V(.17, -PH / 2 - .1, .09), V(.18, -PH / 2 - .2, .04), V(.19, -PH / 2 - .34, -.04)], cv = new THREE.CatmullRomCurve3(pts), N = 40, Wd = .05, P = [], I = [], UV = [];
   for (let k = 0; k <= N; k++) { const t = k / N, c = cv.getPoint(t); P.push(c.x - Wd / 2, c.y, c.z, c.x + Wd / 2, c.y, c.z); UV.push(0, t, 1, t); if (k < N) { const a = k * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
   const last = cv.getPoint(1); P.push(last.x, last.y - .035, last.z - .02); const tipI = (N + 1) * 2; I.push(N * 2 + 1, N * 2, tipI); UV.push(.5, 1);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
   const rib = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: 0x8e1424, roughness: .35, sheen: 1, sheenColor: new THREE.Color(0xff8a8a), sheenRoughness: .3, side: THREE.DoubleSide, envMapIntensity: .8 })); rib.castShadow = true; rib.visible = false; /* old open-book marker: the closed floating book has none */ book.add(rib); }
-const rightBlock = block(), leftBlock = block(); leftBlock.visible = false;
-const rightTop = pageTop(T.pageAHd, 1), leftTop = pageTop(T.pageBlankHd, -1); leftTop.visible = false;
-const pageTex = [T.pageAHd, T.pageBHd, T.pageCHd];
-const flips = Array.from({ length: 7 }, (_, k) => { const l = leaf(pageTex[k % 3], pageTex[(k + 1) % 3]); l.grp.visible = false; return l; });
+const rightBlock = block(); rightBlock.scale.z = TH; rightBlock.position.set(PW / 2, 0, TH / 2); coverGrp.position.z = TH + .004; // the book stays closed in this flow
 const lip = new THREE.Mesh(new THREE.CylinderGeometry(.042, .042, PW * 2.24, 24), goldMat); lip.rotation.z = Math.PI / 2; lip.position.set(0, -PH / 2 - .04, .05); lip.castShadow = true; book.add(lip);
 for (const sx of [-1, 1]) {
   const curve = new THREE.CatmullRomCurve3([V(sx * PW * 1.1, -PH / 2 - .04, .05), V(sx * PW * 1.16, -PH * .22, -.1), V(sx * PW * 1.02, PH * .08, -.14), V(sx * PW * .8, PH * .04, -.12), V(sx * PW * .84, -PH * .1, -.1), V(sx * PW * .96, -PH * .06, -.1)]);
@@ -364,11 +332,13 @@ plate.position.set(0, -1.0 + (.627 - .5) * PLATE_H, PLATE_Z); plate.renderOrder 
 // scene A is the single master painting; only the living parts move, inside the picture itself:
 // the candle flames sway and flicker (the painted pixels are displaced, not drawn over), the sky drifts inside the oculus,
 // and a soft shimmer moves through the painted moonlight
+const SOFT = `uniform float blur; vec3 soft(sampler2D m, vec2 uv){ if (blur < .0004) return texture2D(m, uv).rgb;
+  vec2 r = vec2(blur, blur * 1.777) * .3; float l = max(0., log2(blur * 480.)); return (texture2D(m, uv + vec2(r.x, r.y * .4), l).rgb + texture2D(m, uv + vec2(-r.x * .4, r.y), l).rgb + texture2D(m, uv - vec2(r.x, r.y * .4), l).rgb + texture2D(m, uv + vec2(r.x * .4, -r.y), l).rgb) * .25; }`, softness = { value: 0 }; // width of the blur as a part of the picture, like the depth of field pass
 const CANDLE_PX = [[223, 1118, 1], [282, 1078, 1.1], [333, 1163, .8], [360, 1140, .9], [421, 1262, .6], [446, 1237, .6], [472, 1262, .6], [3193, 1143, 1], [3268, 1082, 1.1], [3331, 1125, .9], [3010, 1262, .6], [3034, 1236, .6], [3059, 1262, .6]];
 const skyTex = T.lSky.clone(); skyTex.wrapS = skyTex.wrapT = THREE.MirroredRepeatWrapping; skyTex.needsUpdate = true;
-plate.material = new THREE.ShaderMaterial({ uniforms: { map: { value: T.plateA }, sky: { value: skyTex }, time: { value: 0 }, cand: { value: CANDLE_PX.map(([x, y, k]) => new THREE.Vector4(x / 3344, 1 - y / 1882, 15 * k / 3344, 30 * k / 1882)) } },
+plate.material = new THREE.ShaderMaterial({ uniforms: { map: { value: T.plateA }, blur: softness, sky: { value: skyTex }, time: { value: 0 }, cand: { value: CANDLE_PX.map(([x, y, k]) => new THREE.Vector4(x / 3344, 1 - y / 1882, 15 * k / 3344, 30 * k / 1882)) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D map, sky; uniform float time; uniform vec4 cand[13]; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D map, sky; uniform float time; uniform vec4 cand[13]; varying vec2 vUv; ${SOFT}
     float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main(){
       vec2 uv = vUv, duv = vec2(0.); float flick = 0., glow = 0.;
@@ -377,7 +347,7 @@ plate.material = new THREE.ShaderMaterial({ uniforms: { map: { value: T.plateA }
         float f = exp(-dot(q, q) * 1.6), up = clamp(q.y + .8, 0., 2.);
         duv.x += f * c.z * .22 * n * up; duv.y += f * c.w * .07 * sin(time * 10.7 + fi * 3.);
         flick += f * (.5 + .5 * n); glow += exp(-dot(q, q) * .045) * (.6 + .4 * n); }
-      vec3 col = texture2D(map, uv - duv).rgb * vec3(.92, .92, .95);
+      vec3 col = soft(map, uv - duv) * vec3(.92, .92, .95);
       col *= 1. + flick * .22; col += vec3(1., .55, .22) * glow * .025;
       vec2 o = (uv - vec2(.5036, 1.0531)) / vec2(.163, .186); float m = 1. - smoothstep(.9, .985, length(o));
       vec2 su = vec2(uv.x * 2.4 + time * .0045, uv.y * 1.6 + sin(time * .04) * .02); vec2 cell = floor(uv * vec2(900., 500.));
@@ -398,11 +368,13 @@ plate.material = new THREE.ShaderMaterial({ uniforms: { map: { value: T.plateA }
 const updatePlate = T2 => { plate.material.uniforms.time.value = T2; };
 // scene C (low angle up the tower) as one painting for now, kept in front of the camera
 const flareB = flare.material.map, flareG = (() => { const t = T.fxFlareG.clone(); t.repeat.set(1 / 4, 1 / 3); t.needsUpdate = true; return t; })(); fg.add(flare);
-const plateCFore = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { map: { value: T.plateC } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+const plateCFore = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { map: { value: T.plateC }, blur: softness }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D map; varying vec2 vUv; void main(){ vec2 e = (vec2(vUv.x, 1. - vUv.y) - vec2(.5, 1.35)) / vec2(.51, .5); float a = 1. - smoothstep(.985, 1.0, length(e));
-    gl_FragColor = vec4(texture2D(map, vUv).rgb * vec3(.95, .95, 1.), a); }` })); plateCFore.renderOrder = 26; plateCFore.visible = false; fg.add(plateCFore); // the dais face, in front of the pillar
-const plateC = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: T.plateC, toneMapped: false, fog: false, depthWrite: false, color: new THREE.Color(.95, .95, 1) })); plateC.renderOrder = -30; plateC.visible = false; fg.add(plateC);
+  fragmentShader: `uniform sampler2D map; varying vec2 vUv; ${SOFT} void main(){ vec2 e = (vec2(vUv.x, 1. - vUv.y) - vec2(.5, 1.35)) / vec2(.51, .5); float a = 1. - smoothstep(.985, 1.0, length(e));
+    gl_FragColor = vec4(soft(map, vUv) * vec3(.95, .95, 1.), a); }` })); plateCFore.renderOrder = 26; plateCFore.visible = false; fg.add(plateCFore); // the dais face, in front of the pillar
+const plateC = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { map: { value: T.plateC }, blur: softness }, depthWrite: false, toneMapped: false,
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform sampler2D map; varying vec2 vUv; ${SOFT} void main(){ gl_FragColor = vec4(soft(map, vUv) * vec3(.95, .95, 1.), 1.); }` })); plateC.renderOrder = -30; plateC.visible = false; fg.add(plateC);
 const SILVER = new THREE.Color(.72, .78, .95);
 const circleMat = k => new THREE.MeshBasicMaterial({ map: T[k], color: SILVER.clone(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
 function mkCircle(k, size, y, ratio) { // a flat ellipse facing the camera, squashed like the dais top in the painting; the circle spins inside it
@@ -416,7 +388,6 @@ function updateFloatBooks(T2, on, push, spin = 1) { FB.forEach(b => { b.m.visibl
   b.a = (b.a ?? b.a0) + .016 * b.sp * spin; const a = b.a, k = 1 + .6 * push, x = Math.cos(a) * b.rx * k, y = b.cy + Math.sin(a) * b.ry + x * b.tilt * .25 + .8 * push;
   b.m.position.set(x, y, b.lane); // each book keeps its own depth lane behind the main book, so they never pass through each other
   b.m.rotation.set(.18 * Math.sin(T2 * 1.3 + b.flap), .5 * Math.sin(a) * Math.sign(b.sp), .3 * Math.sin(a + b.flap) + b.tilt); }); } // covers mostly toward the camera, swinging as they travel
-const bokehTex = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 62); r.addColorStop(0, 'rgba(255,255,255,.55)'); r.addColorStop(.72, 'rgba(255,255,255,.7)'); r.addColorStop(.88, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.beginPath(); g.arc(64, 64, 62, 0, TAU); g.fill(); });
 function dustLayer(n, z0, z1, size, map, warm, seed) { const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const pts = new THREE.Points(g, new THREE.PointsMaterial({ size, map, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); pts.frustumCulled = false; pts.renderOrder = 55; fg.add(pts);
   const P = Array.from({ length: n }, (_, i) => ({ x: (hash(i + seed) - .5), y: hash(i + seed + 1), z: z0 + hash(i + seed + 2) * (z1 - z0), s: .5 + hash(i + seed + 3), ph: hash(i + seed + 4) * TAU }));
@@ -426,8 +397,8 @@ const sparkTex = canvasTex(64, 64, (g) => { g.translate(32, 32); const r = g.cre
 const DUST = [dustLayer(110, -1.2, 1.5, .028, glowTex, [1, .85, .6], 400), dustLayer(55, 1.5, 6, .045, glowTex, [1, .82, .55], 600), dustLayer(22, 6, 10.5, .1, sparkTex, [1, .8, .5], 800)];
 function updateDust(T2, on) { DUST.forEach((L, li) => { L.pts.visible = on; if (!on) return; const span = 7 - li * 1.5;
   L.P.forEach((q, i) => { const w = (CAM_Z - q.z) * .55 + 1.5, y = -2.2 + ((q.y * span + T2 * (.05 + .04 * li) * q.s) % span);
-    L.pos.set([q.x * w * 2 + Math.sin(T2 * .3 * q.s + q.ph) * .2, y, q.z], i * 3); const k = (li === 2 ? .7 * Math.max(0, Math.sin(T2 * .9 + q.ph * 3)) ** 3 : .5 * (.55 + .45 * Math.sin(T2 * 1.1 + q.ph)));
-    L.col.set([L.warm[0] * k, L.warm[1] * k, L.warm[2] * k], i * 3); });
+    put(L.pos, i, q.x * w * 2 + Math.sin(T2 * .3 * q.s + q.ph) * .2, y, q.z); const k = (li === 2 ? .7 * Math.max(0, Math.sin(T2 * .9 + q.ph * 3)) ** 3 : .5 * (.55 + .45 * Math.sin(T2 * 1.1 + q.ph)));
+    put(L.col, i, L.warm[0] * k, L.warm[1] * k, L.warm[2] * k); });
   L.g.attributes.position.needsUpdate = true; L.g.attributes.color.needsUpdate = true; }); }
 function updateCircles(T2, u, dt) {
   const up3 = S.up && S.top === 3, fc = S.top === 3 ? GOLD : BLUE; let col = SILVER, a = .95, glowA = .12, spin = 1, out = 0;
@@ -458,46 +429,16 @@ const CANDLES = Array.from({ length: 18 }, (_, k) => {
   const halo = addSprite(body, glowTex, new THREE.Color(.9, .52, .22), .75, .75, { opacity: .45 }); halo.position.y = h / 2 + .05;
   return { body, fl, halo, y: body.position.y, h }; });
 const warm = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb06a, .35, 5, 1.5); fg.add(l); return l; });
-const crystalMat = new THREE.MeshStandardMaterial({ color: 0xd4e2ff, emissive: 0x2a3d96, emissiveIntensity: .8, metalness: .3, roughness: .06, flatShading: true, envMapIntensity: 1.8 });
-const CRYS = Array.from({ length: 0 }, (_, k) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), crystalMat); m.scale.set(.09 + hash(k) * .06, .28 + hash(k + 5) * .2, .09 + hash(k) * .06); props.add(m);
-  return { m, gl: addSprite(props, glowTex, new THREE.Color(.35, .55, 1.4), .9, .9, { opacity: .4 }), a: k / 8 * TAU + hash(k) * .5, r: 2.6 + hash(k + 9) * 1.8, y: .3 + hash(k + 19) * 2.2 }; });
 // big soft motes close to the lens (left out of the depth render, so the depth of field turns them into round bokeh)
 const NB = 46, bPos = new Float32Array(NB * 3), bCol = new Float32Array(NB * 3), bGeo = new THREE.BufferGeometry(); bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3)); bGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3));
 const bokehMotes = new THREE.Points(bGeo, new THREE.PointsMaterial({ size: .32, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); bokehMotes.frustumCulled = false; bokehMotes.renderOrder = 50; props.add(bokehMotes);
 // light shafts that hang in the air between the windows and the altar, always turned toward the camera around their own axis
 const SHAFTS = [[V(-1.6, TOP, -1.2), V(-.5, FLOOR, -.2), 2.6], [V(1.8, TOP, -.4), V(.7, FLOOR, -.3), 1.9], [V(.2, TOP, 1.6), V(.1, FLOOR, .3), 1.5]].map(([a, b, w], k) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shaftTex, color: new THREE.Color(1, .92, .8), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: .1, side: THREE.DoubleSide })); m.renderOrder = 3; props.add(m); return { m, a, b, w, k }; });
-function orientShaft(sh) { const d = sh.b.clone().sub(sh.a), len = d.length(); d.normalize(); const mid = sh.a.clone().add(sh.b).multiplyScalar(.5), toCam = camera.position.clone().sub(mid);
-  const x = new THREE.Vector3().crossVectors(d, toCam).normalize(), z = new THREE.Vector3().crossVectors(x, d).normalize(); sh.m.position.copy(mid); sh.m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, d, z)); sh.m.scale.set(sh.w, len, 1); }
-function updateProps(T2, dt, inkCol, glowAmt) {
-  CANDLES.forEach((c, k) => { c.body.position.y = c.y + Math.sin(T2 * .7 + k * 1.7) * .06; const f = .85 + .15 * Math.sin(T2 * 11 + k * 3) * Math.sin(T2 * 7.3 + k); c.fl.scale.set(.14 * f, .28 * (2 - f), 1); c.halo.material.opacity = .32 + .14 * f; });
-  warm.forEach((l, i) => { const c = CANDLES[i * 5]; l.position.copy(c.body.position); l.intensity = .3 + .08 * Math.sin(T2 * 9 + i * 2); });
-  CRYS.forEach((c, k) => { const a = c.a + T2 * .11, front = clamp(Math.sin(a) * 2 - .6); c.m.position.set(Math.cos(a) * c.r, c.y + Math.sin(T2 * .8 + k) * .12 + front * 2.2, Math.sin(a) * c.r * .75 - .7); c.m.rotation.y += dt * .6; c.m.rotation.z = Math.sin(T2 * .5 + k) * .2; c.gl.position.copy(c.m.position); });
-  for (let i = 0; i < NB; i++) { const near = i < NB / 2, x = (hash(i) - .5) * (near ? 5 : 9) + Math.sin(T2 * .15 + i) * .3, y = -1.2 + ((hash(i + 7) * 4 + T2 * .05 * (.5 + hash(i + 3))) % 4), z = near ? 1.6 + hash(i + 11) * 1.4 : 6 + hash(i + 13) * 5;
-    bPos.set([x, y, z], i * 3); const k = (.12 + .1 * Math.sin(T2 * .9 + i * 2)); bCol.set([k * 1.1, k * .85, k * .6], i * 3); }
-  bGeo.attributes.position.needsUpdate = true; bGeo.attributes.color.needsUpdate = true;
-  SHAFTS.forEach(sh => { orientShaft(sh); sh.m.material.opacity = .075 + .035 * Math.sin(T2 * .6 + sh.k * 2.1); });
-  ring.rotation.z = T2 * .03; ring.material.opacity = .26 + .8 * glowAmt; ring.material.color.setRGB(1, .8, .5).lerp(inkCol, clamp(glowAmt)).multiplyScalar(1 + glowAmt);
-}
+const updateWarm = T2 => warm.forEach((l, i) => { const k = i * 5, c = CANDLES[k]; l.position.set(c.body.position.x, c.y + Math.sin(T2 * .7 + k * 1.7) * .06, c.body.position.z); l.intensity = .3 + .08 * Math.sin(T2 * 9 + i * 2); });
 
-// glyphs: tiles of the supplied rune sheet, written top to bottom in glowing ink
-const glyphMat = (k, halo) => new THREE.ShaderMaterial({
-  uniforms: { map: { value: T.glyphs }, tile: { value: new THREE.Vector2((k % 5) / 5, 1 - (Math.floor(k / 5) + 1) / 5) }, prog: { value: 0 }, opac: { value: 1 }, flare: { value: 0 }, col: { value: BLUE.clone() } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D map; uniform vec2 tile; uniform float prog, opac, flare; uniform vec3 col; varying vec2 vUv;
-    void main(){ vec2 g = ${halo ? '(vUv - .5) * 1.3 + .5' : 'vUv'}; vec2 uv = tile + (vec2(.1) + clamp(g, 0., 1.) * .8) / 5.;
-      float l = ${halo ? 'texture2D(map, uv, 2.2).r * 1.5' : 'texture2D(map, uv).r'};
-      float y = 1. - g.y; float rev = 1. - smoothstep(prog - .03, prog + .01, y); float tip = exp(-abs(y - prog) * 26.) * step(prog, .995);
-      ${halo ? 'gl_FragColor = vec4(col * l * (rev * (.32 + flare * 1.3) + tip * 1.2) * opac / max(1., max(col.r, col.b) * .55), 1.);'
-             : 'float a = clamp(l * (rev + tip * .6) * opac, 0., 1.); gl_FragColor = vec4(mix(col * .22, col * 1.1, tip + flare * .6), a);'} }`,
-  transparent: true, depthWrite: false, toneMapped: false, blending: halo ? THREE.AdditiveBlending : THREE.NormalBlending });
-const NG = 140, GP = NG / 2, glyphs = [];
-for (let i = 0; i < NG; i++) {
-  const page = i < GP ? -1 : 1, j = i % GP, col = j % 7, row = Math.floor(j / 7), sz = .118;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), glyphMat((i * 7) % 25, false)), h = new THREE.Mesh(new THREE.PlaneGeometry(sz * 1.3, sz * 1.3), glyphMat((i * 7) % 25, true));
-  const gx = page < 0 ? -(.16 + (6 - col) * .163) : (.16 + col * .163); m.position.set(gx, .74 - row * .164, TH * .5 + .004 + pageZ(Math.abs(gx))); h.position.copy(m.position); h.position.z += .001;
-  m.visible = h.visible = false; m.renderOrder = 5; h.renderOrder = 6; m.userData.halo = h; book.add(m, h); glyphs.push(m);
-}
+// where the light lifts off the cover: 140 points, two pages of ten rows
+const LIFT_AT = Array.from({ length: 140 }, (_, i) => { const j = i % 70, col = j % 7, gx = i < 70 ? -(.16 + (6 - col) * .163) : .16 + col * .163; return V(gx, .74 - Math.floor(j / 7) * .164, TH * .5 + .004 + pageZ(Math.abs(gx))); });
 
 // ---------------------------------------------------------------- VFX: painted sprite sheets as additive billboards
 class Sheet { constructor(tex, cols, rows, gain = 1.6, center = [.5, .5]) { this.t = tex.clone(); this.t.repeat.set(1 / cols, 1 / rows); this.t.needsUpdate = true; this.c = cols; this.r = rows;
@@ -505,13 +446,12 @@ class Sheet { constructor(tex, cols, rows, gain = 1.6, center = [.5, .5]) { this
   set(f, a, pos, w, h) { const n = this.c * this.r, k = clamp(Math.floor(f), 0, n - 1); this.t.offset.set((k % this.c) / this.c, 1 - (Math.floor(k / this.c) + 1) / this.r); this.s.material.opacity = a; this.s.visible = a > .01; if (pos) this.s.position.copy(pos); if (w) this.s.scale.set(w, h || w, 1); } }
 const glowSprite = (color, order = 19, blend = THREE.AdditiveBlending, map = glowTex) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, blending: blend, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); s.renderOrder = order; s.visible = false; fg.add(s); return s; };
 const burstB = new Sheet(T.fxBurstB, 4, 3, 1.25, [.5, .32]), burstG = new Sheet(T.fxBurstG, 4, 3, 1.25, [.5, .32]), upFlare = new Sheet(T.fxUpgrade, 4, 3, .75);
-const bhCharge = new Sheet(T.bhCharge, 4, 3, 1.6), bhLoop = new Sheet(T.bhLoop, 4, 2, 1.6), burst = new Sheet(T.burst, 4, 3, 1.25); burst.s.material.color.setRGB(1.7, 1.25, .55); // the opening burst is gold
 const pillarB = new Sheet(T.pillarBlue, 4, 2, 1.3, [.5, .02]), pillarG = new Sheet(T.pillarGold, 4, 2, 1.3, [.5, .02]);
 const raysTex = canvasTex(512, 512, (g, w, h) => { g.translate(w / 2, h / 2); for (let k = 0; k < 36; k++) { const a = k / 36 * TAU + (hash(k) - .5) * .12, len = 150 + hash(k + 40) * 106, wd = .025 + hash(k + 80) * .05;
   const gr = g.createLinearGradient(0, 0, Math.cos(a) * len, Math.sin(a) * len); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, len, a - wd, a + wd); g.closePath(); g.fill(); } });
 const rays = glowSprite(new THREE.Color(1, 1, 1), 17, THREE.AdditiveBlending, raysTex), halo = glowSprite(new THREE.Color(1, 1, 1), 16);
 const sheetTex = (k, c, r) => { const t = T[k].clone(); t.repeat.set(1 / c, 1 / r); t.needsUpdate = true; return t; }, raysB = sheetTex('fxRaysB', 4, 2), raysG = sheetTex('fxRaysG', 4, 2);
-const dark = glowSprite(new THREE.Color(1, 1, 1), 18, THREE.NormalBlending, darkTex), coreGlow = glowSprite(new THREE.Color(.6, .9, 2), 21), liftGlow = glowSprite(new THREE.Color(1, 1, 1), 21);
+const liftGlow = glowSprite(new THREE.Color(1, 1, 1), 21);
 
 // ---------------------------------------------------------------- particles (real depth, additive)
 class Particles { constructor(max, size, order = 30, depthTest = true) { this.max = max; this.p = []; this.pos = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
@@ -521,9 +461,9 @@ class Particles { constructor(max, size, order = 30, depthTest = true) { this.ma
   emit(n, at, color, o = {}) { for (let i = 0; i < n && this.p.length < this.max; i++) { const a = rnd() * TAU, b = (rnd() - .5) * Math.PI, sp = (o.speed ?? 1) * (.3 + rnd() * .9), d = o.dir;
       const v = d ? V(d.x + (rnd() - .5) * (o.spread ?? .6), d.y + (rnd() - .5) * (o.spread ?? .6), d.z + (rnd() - .5) * (o.spread ?? .6)).normalize().multiplyScalar(sp) : V(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)).multiplyScalar(sp);
       this.p.push({ x: at.x, y: at.y, z: at.z, v, life: 0, max: (o.life ?? .9) * (.6 + rnd() * .7), c: color, g: o.grav ?? 0, drag: o.drag ?? 1.4 }); } }
-  step(dt) { let n = 0; this.p = this.p.filter(p => (p.life += dt) < p.max);
+  step(dt) { let n = 0; this.points.visible = this.p.length > 0; if (!this.p.length) return; this.p = this.p.filter(p => (p.life += dt) < p.max);
     for (const p of this.p) { const d = Math.exp(-p.drag * dt); p.v.multiplyScalar(d); p.v.y += p.g * dt; p.x += p.v.x * dt; p.y += p.v.y * dt; p.z += p.v.z * dt;
-      const f = 1 - p.life / p.max; this.pos.set([p.x, p.y, p.z], n * 3); this.col.set([p.c.r * f, p.c.g * f, p.c.b * f], n * 3); n++; }
+      const f = 1 - p.life / p.max; put(this.pos, n, p.x, p.y, p.z); put(this.col, n, p.c.r * f, p.c.g * f, p.c.b * f); n++; }
     this.g.setDrawRange(0, n); this.g.attributes.position.needsUpdate = true; this.g.attributes.color.needsUpdate = true; }
   clear() { this.p = []; } }
 const sparks = new Particles(700, .05), embers = new Particles(300, .065, 31, false);
@@ -531,10 +471,6 @@ const sparks = new Particles(700, .05), embers = new Particles(300, .065, 31, fa
 const MOTES = 320, mPos = new Float32Array(MOTES * 3), mCol = new Float32Array(MOTES * 3), mSeed = Array.from({ length: MOTES }, (_, i) => [hash(i) * 14 - 7, hash(i + 99) * 7 - 3.2, hash(i + 199) * 9 - 3.5, hash(i + 299)]);
 const mGeo = new THREE.BufferGeometry(); mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3)); mGeo.setAttribute('color', new THREE.BufferAttribute(mCol, 3));
 const motes = new THREE.Points(mGeo, new THREE.PointsMaterial({ size: .045, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); motes.frustumCulled = false; motes.renderOrder = 29; fg.add(motes);
-// inflow streak field for the charge
-const INF = 220, iPos = new Float32Array(INF * 3), iCol = new Float32Array(INF * 3), iGeo = new THREE.BufferGeometry(); iGeo.setAttribute('position', new THREE.BufferAttribute(iPos, 3)); iGeo.setAttribute('color', new THREE.BufferAttribute(iCol, 3));
-const inflow = new THREE.Points(iGeo, new THREE.PointsMaterial({ size: .045, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false })); inflow.frustumCulled = false; inflow.renderOrder = 22; inflow.visible = false; fg.add(inflow);
-
 // ---------------------------------------------------------------- cards (shot 2)
 const cardGeo = new THREE.PlaneGeometry(1, 1.5);
 const cardMask = canvasTex(200, 300, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 200, 300); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(0, 0, 200, 300, 11); g.fill(); }); cardMask.colorSpace = THREE.NoColorSpace;
@@ -546,10 +482,12 @@ const cardLight = new THREE.PointLight(0xfff0d8, 0, 14, 1.2); fg.add(cardLight);
 const faceMat = () => new THREE.MeshBasicMaterial({ map: T.card, alphaMap: cardMask, transparent: true, toneMapped: false });
 // the card face: the hero's portrait in a frame whose colour tells the rarity, stars and name below
 const RAR = { 1: { a: '#a3a9b2', b: '#6d737c', t: '#c9ced6', glow: 'rgba(160,170,190,.0)' }, 2: { a: '#b9c4d2', b: '#4a5260', t: '#e4ebf3', glow: 'rgba(170,200,235,.18)' }, 3: { a: '#ffe3a3', b: '#b07a28', t: '#ffe7b0', glow: 'rgba(255,200,110,.32)' } };
-function cardFace(hero, star) { return canvasTex(800, 1200, (g, W, H) => { const { id, th, en, cls } = hero, im = T['por_' + id].image, R = RAR[star], gold = star === 3;
+const FACE = phone ? .6 : 1, faces = new Map(); // one face per hero
+function cardFace(hero, star) { return canvasTex(800 * FACE, 1200 * FACE, g => { const W = 800, H = 1200, { id, th, en, cls } = hero, im = portraits.get(id), R = RAR[star], gold = star === 3;
+  g.scale(FACE, FACE);
   g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 44); g.clip();
   g.fillStyle = '#0b0a10'; g.fillRect(0, 0, W, H);
-  const s = Math.max(W / im.width, (H * .86) / im.height); g.drawImage(im, W / 2 - im.width * s / 2, -H * .02, im.width * s, im.height * s); // full-bleed portrait
+  if (im) { const s = Math.max(W / im.width, (H * .86) / im.height); g.drawImage(im, W / 2 - im.width * s / 2, -H * .02, im.width * s, im.height * s); } // full-bleed portrait
   const fade = g.createLinearGradient(0, H * .5, 0, H); fade.addColorStop(0, 'rgba(8,7,12,0)'); fade.addColorStop(.45, 'rgba(8,7,12,.82)'); fade.addColorStop(1, 'rgba(8,7,12,.98)'); g.fillStyle = fade; g.fillRect(0, H * .5, W, H * .5);
   const top = g.createLinearGradient(0, 0, 0, H * .16); top.addColorStop(0, 'rgba(8,7,12,.65)'); top.addColorStop(1, 'rgba(8,7,12,0)'); g.fillStyle = top; g.fillRect(0, 0, W, H * .16);
   if (gold) { const gl = g.createRadialGradient(W / 2, H * .82, 10, W / 2, H * .82, W * .7); gl.addColorStop(0, 'rgba(255,190,90,.22)'); gl.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = gl; g.fillRect(0, H * .55, W, H * .45); }
@@ -573,6 +511,8 @@ function cardFace(hero, star) { return canvasTex(800, 1200, (g, W, H) => { const
   if (gold) { g.lineWidth = 2; g.globalAlpha = .7; g.beginPath(); g.roundRect(26, 26, W - 52, H - 52, 30); g.stroke(); g.globalAlpha = 1; }
   if (gold) for (const [cx, cy, sx, sy] of [[26, 26, 1, 1], [W - 26, 26, -1, 1], [26, H - 26, 1, -1], [W - 26, H - 26, -1, -1]]) { g.save(); g.translate(cx, cy); g.scale(sx, sy); g.fillStyle = fr; g.beginPath(); g.moveTo(0, 0); g.lineTo(70, 0); g.quadraticCurveTo(26, 6, 0, 70); g.closePath(); g.fill(); g.fillStyle = '#fff1c4'; g.beginPath(); g.arc(18, 18, 6, 0, Math.PI * 2); g.fill(); g.restore(); }
   }); }
+const portraits = new Map();
+function faceOf(card) { const key = card.hero.id + card.star; let t = faces.get(key); if (!t) { faces.set(key, t = cardFace(card.hero, card.star)); t.userData.full = portraits.has(card.hero.id) || !card.hero.portrait; renderer.initTexture(t); } return t; }
 // a living aura for the gold card: dark smoke with gold fire licking up around the edges
 const auraMat = () => new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, amt: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -615,7 +555,7 @@ const SHOT = { wide: [V(0, .15, CAM_Z), V(0, .02, PLATE_Z)], close: [V(0, .05, 4
 const mixShot = (a, b, p) => [a[0].clone().lerp(b[0], p), a[1].clone().lerp(b[1], p)];
 function shot1Camera(T2, u) {
   const p = u == null ? 0 : eio(seg(u, 0, 1.05));
-  let [pos, look] = mixShot(SHOT.wide, SHOT.close, p); pos.x += Math.sin(T2 * .13) * .42 * (1 - p) + Math.sin(p * Math.PI) * .5; pos.y += Math.sin(T2 * .09) * .2 * (1 - p); pos.z -= (.5 + .5 * Math.sin(T2 * .07 - 1.4)) * .7 * (1 - p); // drift and push in, never back past the painting's edge
+  let [pos, look] = mixShot(SHOT.wide, [SHOT.close[0].clone().sub(SHOT.close[1]).multiplyScalar(back).add(SHOT.close[1]), SHOT.close[1]], p); pos.x += Math.sin(T2 * .13) * .42 * (1 - p) + Math.sin(p * Math.PI) * .5; pos.y += Math.sin(T2 * .09) * .2 * (1 - p); pos.z -= (.5 + .5 * Math.sin(T2 * .07 - 1.4)) * .7 * (1 - p); // drift and push in, never back past the painting's edge
   if (u != null) {
     const ch = seg(u, ...TL.charge), push = .06 * eio(ch) * (1 - seg(u, TL.burst, TL.burst + .25));
     pos.lerp(look, push);
@@ -633,36 +573,28 @@ function shot1Camera(T2, u) {
 
 // ---------------------------------------------------------------- per-frame update
 const tmp = V(0, 0, 0);
+// depth of field: the pass on computers; on phones the painting behind (dist away, part = how much of it the screen shows) softens itself by the same amount
+let back = 1, wider = 1;
+function focus(at, aperture, dist, part) { bokeh.uniforms.focus.value = at; bokeh.uniforms.aperture.value = aperture * wider; bokeh.uniforms.maxblur.value = .007 * wider;
+  softness.value = bokeh.enabled ? 0 : Math.min(.007, Math.abs(dist - at) * aperture) * part; }
 const coverCentre = () => book.localToWorld(V(PW * .5, 0, TH + CT + .01));
 function setPillar(base, h, w, a, T2) { const gold = S.top === 3; (gold ? pillarB : pillarG).set(0, 0); (gold ? pillarG : pillarB).set(Math.floor(T2 * 12) % 8, a, base, w, h); }
 function updateShot1(T2, u, dt) {
-  hall.visible = true; low.visible = false; lowFg.visible = false; props.visible = false; book.visible = true; // the painting carries the room: no floating 3D candles or code-drawn shafts on top shadowCatch.visible = false; motes.visible = true; cardLight.intensity = 0;
-  const close = shot1Camera(T2, u); hallFg.visible = false; plate.visible = true; plateC.visible = plateCFore.visible = false; updatePlate(T2); ringPivot.visible = false;
+  const close = shot1Camera(T2, u); // the painting carries the room
+  book.visible = shadowCatch.visible = motes.visible = plate.visible = true; plateC.visible = plateCFore.visible = false; updatePlate(T2);
   { const k = u == null ? 1 : 1 - eio(seg(u, 0, 1.0)), sh = u == null ? 0 : Math.max(eio(seg(u, ...TL.shake)) * (u < TL.burst + .25 ? 1 : 0), S.up && S.top === 3 ? .55 * seg(u, TS - HOLD, TS) * (u < TS + .1 ? 1 : 0) : 0), up = u == null ? 0 : .14 * eio(seg(u, TL.shake[0], TL.burst));
     pivot.position.set((rnd() - .5) * .06 * sh * sh, FLOAT_Y + .06 * Math.sin(T2 * 1.1) * (.3 + .7 * k) + up + (rnd() - .5) * .05 * sh * sh, -.15);
     pivot.rotation.set(-.14 + .03 * Math.sin(T2 * .8) * k + (rnd() - .5) * .035 * sh, .4 * Math.sin(T2 * .33) * k, .02 * Math.sin(T2 * .6) * k + (rnd() - .5) * .06 * sh); } [pillarB, pillarG].forEach(s => { s.s.material.depthTest = false; s.s.material.color.setScalar(1.3); });
-  const focusAt = book.localToWorld(V(u != null && u > TL.burst ? 0 : PW * .5, 0, 0)); bokeh.uniforms.focus.value = camera.position.distanceTo(focusAt); bokeh.uniforms.aperture.value = lerp(.00015, .0017, close);
-  // book state
-  const open = u == null ? 0 : eo3(seg(u, ...TL.open)), f = u == null ? 0 : seg(u, ...TL.flip);
-  const rightT = TH * (1 - .5 * eio(f)), leftT = TH * .5 * eio(f) * (open > .99 ? 1 : 0);
-  rightBlock.scale.z = rightT; rightBlock.position.set(PW / 2, 0, rightT / 2); rightTop.position.z = rightT + .001; rightTop.scale.z = Math.max(.001, open); rightTop.material.map = f >= 1 ? T.pageBlankHd : T.pageAHd;
-  leftBlock.visible = leftTop.visible = leftT > .002; leftBlock.scale.z = Math.max(.001, leftT); leftBlock.position.set(-PW / 2, 0, leftT / 2); leftTop.position.z = leftT + .001;
-  spineGrp.rotation.y = -open * Math.PI / 2; spineGrp.position.z = lerp(SPZ, -.02, open); spineGrp.scale.x = lerp(1, .6, open); // the spine swings under the gutter as the book opens
-  coverGrp.rotation.y = -open * Math.PI; coverGrp.position.z = lerp(rightT + .004, 0, open);
-  capGem.material.emissiveIntensity = u == null ? 0 : 1.6 * eio(seg(u, ...TL.charge)) * (u < TL.burst ? 1 : 0) + .6 * (u > TL.burst ? 1 : 0);
-  flips.forEach((l, k) => { const st = k / flips.length, p = clamp((eio(f) - st * .8) / .2); l.grp.visible = u != null && f > 0 && f < 1 && p > 0 && p < 1; if (l.grp.visible) l.set(eio(p) * Math.PI, Math.sin(p * Math.PI) * 1.2, TH * .5 + .006 + k * .001); });
+  const focusAt = book.localToWorld(V(u != null && u > TL.burst ? 0 : PW * .5, 0, 0)); const plateD = camera.position.z - PLATE_Z;
+  focus(camera.position.distanceTo(focusAt), lerp(.00015, .0017, close), plateD, 2 * plateD * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 16 / 9 / (PLATE_W * 1.08));
   // light from the book
   const cc = coverCentre(); let bl = 0, blc = BLUE;
   if (u != null) {
-    const ch = seg(u, ...TL.charge), pre = u < TL.burst;
-    // charge: a black hole on the cover, light streaming in
-    const toCam = camera.position.clone().sub(cc).normalize(), hole = cc.clone().add(toCam.multiplyScalar(.12)), sz = lerp(1.5, 1.3, ch);
-    dark.visible = false; dark.position.copy(hole); dark.scale.setScalar(lerp(.6, .55, ch)); dark.material.opacity = .9 * ch;
-    bhCharge.set(0, 0); bhLoop.set(0, 0); inflow.visible = false;
+    const pre = u < TL.burst;
     const UPG = S.up && S.top === 3, FC = S.top === 3 ? GOLD : BLUE, C0 = UPG ? BLUE : FC, swp = UPG ? eo3(seg(u, TS, TS + .7)) * 1.05 : 0, TC = UPG && u > TS ? GOLD : C0;
-    const tq = seg(u, ...TL.trace), tr = traceProg(u), hold = UPG ? seg(u, TS - HOLD, TS - .05) * (u < TS ? 1 : 0) : 0;
+    const tr = traceProg(u), hold = UPG ? seg(u, TS - HOLD, TS - .05) * (u < TS ? 1 : 0) : 0;
     const tf = .9 * eio(seg(u, ...TL.shake)) + .8 * bump(u, TL.burst - .05, .2) + .22 * hold + (UPG ? .3 * bump(u, TS + .05, .2) : 0);
-    Object.assign(traceMat.uniforms, {}); traceMat.uniforms.prog.value = tr; traceMat.uniforms.flash.value = tf; traceMat.uniforms.fade.value = 1 - seg(u, TL.burst + .1, TL.burst + .5); traceMat.uniforms.time.value = T2;
+    traceMat.uniforms.prog.value = tr; traceMat.uniforms.flash.value = tf; traceMat.uniforms.fade.value = 1 - seg(u, TL.burst + .1, TL.burst + .5); traceMat.uniforms.time.value = T2;
     traceMat.uniforms.colA.value.copy(C0); traceMat.uniforms.colB.value.copy(GOLD); traceMat.uniforms.sw.value = UPG ? swp : (S.top === 3 ? 2 : -1);
     // light motes lifting off the cover while the seal awakens, rays wheeling behind the book
     if (pre && u > TL.shake[0] && rnd() < .3 + 1.6 * seg(u, ...TL.shake)) embers.emit(1, book.localToWorld(V(PW * (.1 + rnd() * .8), (rnd() - .5) * PH * .9, TH + CT + .02)), TC, { dir: V(0, 1, .4), speed: .5 + seg(u, ...TL.shake), spread: .5, life: 1.1, drag: .4, grav: .15 });
@@ -672,40 +604,26 @@ function updateShot1(T2, u, dt) {
     halo.visible = rk > .01 || hp > .01; halo.position.copy(cc); halo.scale.setScalar(2.4 + 1.6 * rk + 2.2 * hp); halo.material.color.copy(TC).multiplyScalar(.28 * rk).add(GOLD.clone().multiplyScalar(.16 * hp));
     if (UPG && u > TS && once('upgrade')) { const at = book.localToWorld(V(PW * .5, CH * (.5 - .472) - 0, TH + CT + .02)); sparks.emit(260, at, GOLD, { speed: 3, life: 1, drag: 1.2 }); embers.emit(70, at, GOLD, { speed: 1.4, life: 1.3, grav: .3 }); }
     if (u > TL.burst && once('clasp')) sparks.emit(60, coverGrp.localToWorld(V(CW * .955, CH * (.5 - .472), CT + .02)), FC, { speed: 1.6, life: .7 });
-    if (inflow.visible) for (let k = 0; k < INF; k++) { const q = (T2 * (.8 + hash(k) * .7) + hash(k + 7)) % 1, r = .25 + Math.pow(1 - q, 1.5) * 2.6, a = hash(k + 9) * TAU + q * 5.5, y = (hash(k + 40) - .5) * 1.6 * (1 - q);
-      iPos.set([hole.x + Math.cos(a) * r, hole.y + y + Math.sin(a) * r * .55, hole.z + Math.sin(a) * r * .4], k * 3); const c = k % 7 ? BLUE : GOLD, f2 = q * ch * .9; iCol.set([c.r * f2, c.g * f2, c.b * f2], k * 3); }
-    iGeo.attributes.position.needsUpdate = true; iGeo.attributes.color.needsUpdate = true;
     grade.uniforms.uDark.value = .55 * eio(seg(u, 0, TL.trace[1])) * (1 - seg(u, TL.burst, TL.burst + .3));
     // burst
-    const bF = seg(u, TL.burst, TL.burst + .75), bM = UPG ? seg(u, TS, TS + .7) : 0;
-    burst.set(0, 0); const sbF = seg(u, TL.burst, TL.burst + .9), sb = S.top === 3 ? burstG : burstB; (S.top === 3 ? burstB : burstG).set(0, 0); sb.set(sbF * 12, sbF > 0 && sbF < 1 ? 1 : 0, cc.clone().add(V(0, -.45, .1)), 6.4);
+    const sbF = seg(u, TL.burst, TL.burst + .9), sb = S.top === 3 ? burstG : burstB; (S.top === 3 ? burstB : burstG).set(0, 0); sb.set(sbF * 12, sbF > 0 && sbF < 1 ? 1 : 0, cc.clone().add(V(0, -.45, .1)), 6.4);
     const uf = UPG ? seg(u, TS - .12, TS + .8) : 0; upFlare.set(uf * 12, uf > 0 && uf < 1 ? 1 : 0, cc.clone().add(V(0, 0, .12)), 3.6); // the painted burst is blue-white; tinting it gold needs extra red or it turns green
     if (u > TL.burst && once('burst')) { sparks.emit(340, cc, FC, { speed: 3.6, life: 1.1, drag: 1.1 }); sparks.emit(140, cc, new THREE.Color(1.3, 1.2, 1.1), { speed: 2.2, life: .8 }); embers.emit(80, cc, FC, { speed: 1.8, life: 1.5, grav: .5 }); }
-    // wind through the pages
-    if (f > 0 && f < 1) sparks.emit(3, book.localToWorld(V(PW * (.4 + rnd() * .6), (rnd() - .5) * PH, TH + .05)), new THREE.Color(1.2, 1.5, 2), { dir: V(-1, .3, .2), speed: 2.4, spread: .5, life: .5, drag: .4 });
-    // glowing ink
-    const w = seg(u, ...TL.write), gm = S.top === 3 ? eio(seg(u, TL.gold, TL.gold + .35)) : 0, flare = bump(u, TL.lift[0] + .12, .2), fade = 1 - seg(u, TL.lift[0] + .15, TL.lift[1]);
-    const ink = BLUE.clone().lerp(GOLD, gm);
-    glyphs.forEach((m, i) => { const p = clamp(w * (GP * .4 + 1) - (i % GP) * .4); m.visible = m.userData.halo.visible = u > TL.write[0] && p > 0 && fade > .01;
-      for (const un of [m.material.uniforms, m.userData.halo.material.uniforms]) { un.prog.value = p; un.opac.value = fade; un.flare.value = flare; un.col.value.copy(ink); }
-      if (p >= 1 && i % 4 === 0 && once('g' + i)) embers.emit(2, m.getWorldPosition(tmp), ink, { dir: V(0, 1, .3), speed: .4, spread: .4, life: .9, drag: .5, grav: .2 }); });
-    if (S.top === 3 && u > TL.gold && once('goldturn')) glyphs.forEach(m => embers.emit(2, m.getWorldPosition(tmp), GOLD, { speed: .6, life: .7 }));
     // the light lifts off the letters into a pillar
     const lf = seg(u, ...TL.lift), bm = seg(u, TL.lift[0] + .15, TL.cut);
-    if (lf > 0 && once('lift')) glyphs.forEach(m => embers.emit(2, m.getWorldPosition(tmp), ink.clone().multiplyScalar(.55), { dir: V(0, 1, 0), speed: 1.6, spread: .25, life: 1, drag: .3 }));
+    if (lf > 0 && once('lift')) LIFT_AT.forEach(at => embers.emit(2, book.localToWorld(tmp.copy(at)), BLUE.clone().multiplyScalar(.55), { dir: V(0, 1, 0), speed: 1.6, spread: .25, life: 1, drag: .3 }));
     const base = cc.clone(); setPillar(base, 9 * eo3(bm), 2.4, bm, T2);
     liftGlow.visible = bm > 0; liftGlow.position.copy(base); liftGlow.scale.setScalar(2.5 * bm); liftGlow.material.color.copy(S.top === 3 ? GOLD : BLUE).multiplyScalar(.25); liftGlow.material.opacity = bm;
     // how much light the book throws on itself
-    bl = 1.6 * eio(seg(u, ...TL.shake)) * (pre ? 1 : 0) + 2.2 * bump(u, TL.burst + .05, .35) + .35 * (f > 0 && f < 1 ? 1 : 0) + (u > TL.write[0] ? .35 + .5 * w + 1.4 * flare : 0) + 1.2 * bm;
+    bl = 1.6 * eio(seg(u, ...TL.shake)) * (pre ? 1 : 0) + 2.2 * bump(u, TL.burst + .05, .35) + 1.2 * bm;
     blc = pre ? TC : FC;
     grade.uniforms.uFlash.value = .45 * bump(u, TL.burst + .03, .16) + (UPG ? .06 * bump(u, TS + .03, .14) : 0) + 1.1 * bump(u, TL.cut, .22);
-    coreGlow.visible = false; coreGlow.position.copy(hole); coreGlow.scale.setScalar(.9 * ch); coreGlow.material.opacity = .25 * ch;
-  } else { traceMat.uniforms.fade.value = 0; rays.visible = halo.visible = false; [burstB, burstG, upFlare].forEach(s => s.set(0, 0)); [bhCharge, bhLoop, burst, pillarB, pillarG].forEach(s => s.set(0, 0)); dark.visible = coreGlow.visible = liftGlow.visible = inflow.visible = false; glyphs.forEach(m => m.visible = m.userData.halo.visible = false); grade.uniforms.uDark.value = 0; grade.uniforms.uFlash.value = 0; }
-  updateArchive(T2, dt, u, blc, cc); flare.visible = false; updateCircles(T2, u, dt); updateDust(T2, true); updateFloatBooks(T2, true, u == null ? 0 : eo3(seg(u, TL.burst, TL.burst + .6)), 1 + (u == null ? 0 : 2.5 * eio(seg(u, ...TL.shake)) + 1.2 * clamp(seg(u, ...TL.trace) * 2)));
-  updateProps(T2, dt, blc, u == null ? 0 : clamp(1.2 * seg(u, ...TL.charge) + bump(u, TL.burst + .1, .5) + (u > TL.write[0] ? .5 : 0) + seg(u, ...TL.lift)));
+  } else { traceMat.uniforms.fade.value = 0; rays.visible = halo.visible = false; [burstB, burstG, upFlare, pillarB, pillarG].forEach(s => s.set(0, 0)); liftGlow.visible = false; grade.uniforms.uDark.value = 0; grade.uniforms.uFlash.value = 0; }
+  moon.intensity = 1.1 + 2.5 * (u == null ? 0 : seg(u, TL.lift[0], TL.cut + .6)); flare.visible = false; updateCircles(T2, u, dt); updateDust(T2, true); updateFloatBooks(T2, true, u == null ? 0 : eo3(seg(u, TL.burst, TL.burst + .6)), 1 + (u == null ? 0 : 2.5 * eio(seg(u, ...TL.shake)) + 1.2 * clamp(seg(u, ...TL.trace) * 2)));
+  updateWarm(T2);
   bookLight.position.copy(book.localToWorld(V(0, .1, 1.6))); bookLight.color.copy(blc).multiplyScalar(.45); bookLight.intensity = bl;
   // motes
-  for (let i = 0; i < MOTES; i++) { const [x, y, z, s] = mSeed[i]; mPos.set([x + Math.sin(T2 * .2 + i) * .15, -3.2 + ((y + 3.2 + T2 * .06 * (.4 + s)) % 7), z], i * 3); const k = (.35 + .5 * Math.sin(T2 * 1.3 + i)) * .5; mCol.set([1 * k, .85 * k, .62 * k], i * 3); }
+  for (let i = 0; i < MOTES; i++) { const [x, y, z, s] = mSeed[i]; put(mPos, i, x + Math.sin(T2 * .2 + i) * .15, -3.2 + ((y + 3.2 + T2 * .06 * (.4 + s)) % 7), z); const k = (.35 + .5 * Math.sin(T2 * 1.3 + i)) * .5; put(mCol, i, k, .85 * k, .62 * k); }
   mGeo.attributes.position.needsUpdate = true; mGeo.attributes.color.needsUpdate = true;
   cards.forEach(c => { c.m.visible = c.glow.visible = c.orb.visible = false; c.bloom.set(0, 0); });
   return cc;
@@ -713,10 +631,10 @@ function updateShot1(T2, u, dt) {
 const CARD_D = 4; function px2w(px, py) { const h = 2 * CARD_D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), s = h / 720; return camera.localToWorld(V((px - 640) * s, (360 - py) * s, -CARD_D)); }
 function cardSlot(i) { if (S.n === 1) return { x: 640, y: 320, w: 186 }; const r = i < 5 ? 0 : 1, c = i % 5; return { x: 640 + (c - 2) * 178, y: 214 + r * 232, w: 112 }; } // ~66 px between cards so the auras do not merge
 function updateShot2(T2, u, dt) {
-  plate.visible = false; updateFloatBooks(T2, false, 0); updateDust(T2, false); ringPivot.visible = false; pivot.position.set(0, FLOAT_Y, -.15); pivot.rotation.set(-.14, 0, 0); ringO.g.visible = ringI.g.visible = false; rays.visible = halo.visible = false; hall.visible = false; low.visible = false; hallFg.visible = false; lowFg.visible = false; props.visible = false; book.visible = false; shadowCatch.visible = false; motes.visible = true; inflow.visible = false;
-  [bhCharge, bhLoop, burst, burstB, burstG, upFlare].forEach(s => s.set(0, 0)); dark.visible = coreGlow.visible = false; glyphs.forEach(m => m.visible = m.userData.halo.visible = false);
+  plate.visible = false; updateFloatBooks(T2, false, 0); updateDust(T2, false); pivot.position.set(0, FLOAT_Y, -.15); pivot.rotation.set(-.14, 0, 0); ringO.g.visible = ringI.g.visible = false; rays.visible = halo.visible = false; book.visible = shadowCatch.visible = false; motes.visible = true;
+  [burstB, burstG, upFlare].forEach(s => s.set(0, 0));
   const v = u - TL.cut; if (camera.fov !== 58) { camera.fov = 58; camera.updateProjectionMatrix(); }
-  camera.position.set(0, FLOOR + .6, 7.4 - .6 * eo3(seg(v, 0, 3))); camera.lookAt(0, 6.2 + 1.2 * eo3(seg(v, 0, 3)), -1.4); camera.updateMatrixWorld(); bokeh.uniforms.focus.value = CARD_D; bokeh.uniforms.aperture.value = .0005;
+  camera.position.set(0, FLOOR + .6, 7.4 - .6 * eo3(seg(v, 0, 3))); camera.lookAt(0, 6.2 + 1.2 * eo3(seg(v, 0, 3)), -1.4); camera.updateMatrixWorld(); focus(CARD_D, .0005, 30, 1);
   const inkC = S.top === 3 ? GOLD : BLUE; [pillarB, pillarG].forEach(s => s.s.material.depthTest = true);
   const PD = 30, ph = 2 * PD * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (1.08 - .05 * eo3(seg(v, 0, 4))), pw = ph * T.plateC.image.width / T.plateC.image.height;
   plateC.visible = true; plateC.position.copy(camera.localToWorld(V(0, 0, -PD))); plateC.quaternion.copy(camera.quaternion); plateC.scale.set(pw, ph, 1);
@@ -728,7 +646,7 @@ function updateShot2(T2, u, dt) {
   const fade = 1 - seg(u, TL.cards[1], TL.cards[1] + 1.2) * .65, base = inC(.5, .875);
   setPillar(base, ph * 1.35, pw * .34, fade, T2); [pillarB, pillarG].forEach(p => p.s.material.color.setScalar(1.7));
   liftGlow.visible = true; liftGlow.position.copy(base); liftGlow.scale.setScalar(ph * .32); liftGlow.material.color.copy(S.top === 3 ? GOLD : BLUE).multiplyScalar(.2); liftGlow.material.opacity = fade;
-  for (let i = 0; i < MOTES; i++) { const [x, y, z, s] = mSeed[i]; mPos.set([x * 1.2, -4 + ((y + 3.2 + T2 * .15 * (.4 + s)) % 8), z + 2], i * 3); const k = (.3 + .5 * Math.sin(T2 * 1.3 + i)) * .45; mCol.set([k, .8 * k, 1.1 * k], i * 3); }
+  for (let i = 0; i < MOTES; i++) { const [x, y, z, s] = mSeed[i]; put(mPos, i, x * 1.2, -4 + ((y + 3.2 + T2 * .15 * (.4 + s)) % 8), z + 2); const k = (.3 + .5 * Math.sin(T2 * 1.3 + i)) * .45; put(mCol, i, k, .8 * k, 1.1 * k); }
   mGeo.attributes.position.needsUpdate = true; mGeo.attributes.color.needsUpdate = true;
   cards.forEach((c, i) => {
     const card = S.cards[i]; if (!card) { c.m.visible = c.glow.visible = c.orb.visible = false; c.bloom.set(0, 0); return; }
@@ -751,7 +669,7 @@ function updateShot2(T2, u, dt) {
     // The revealed face carries its own frame. Keep it on the slot plane so off-axis cards
     // do not acquire a larger rim on the side farther from the screen centre.
     c.m.userData.body.visible = !opened; c.back.position.z = opened ? 0 : -.010;
-    c.m.userData.body.material = g3 ? rimMat : rimDark; c.m.userData.body.scale.set(g3 ? 1 : .978, g3 ? 1 : .985, 1); /* plain cards: only a thin grey edge shows */ c.face.material.map = g3 ? T.card3 : T.card; if (!card.tex) card.tex = cardFace(card.hero, card.star); c.back.material.map = card.tex; c.face.material.opacity = c.back.material.opacity = Math.min(1, k * 2);
+    c.m.userData.body.material = g3 ? rimMat : rimDark; c.m.userData.body.scale.set(g3 ? 1 : .978, g3 ? 1 : .985, 1); /* plain cards: only a thin grey edge shows */ c.face.material.map = g3 ? T.card3 : T.card; c.back.material.map = card.tex ??= faceOf(card); c.face.material.opacity = c.back.material.opacity = Math.min(1, k * 2);
     c.sheen.visible = false; // no shimmer on the cards
     // Tight dark smoke / clear gold flames follow the card's size and pose, including its landing and flip.
     c.glow.visible = g3 && pop > .02; c.glow.position.copy(at).addScaledVector(camera.getWorldDirection(tmp), .05); c.glow.scale.setScalar(w * (2.4 + 1.6 * pop)); c.glow.material.color.copy(col).multiplyScalar(.5 * pop); c.glow.material.opacity = Math.min(1, k * 2);
@@ -771,15 +689,16 @@ function captionOf(u) {
   for (const [a, b, s0, s1] of list) { const o = w(u, s0, s1); if (o > 0) return [a, b, o]; }
   return ['', '', 0];
 }
-let lastCap = '', shownHero = -1, finished = false;
+let lastCap = '', lastCapO = '', shownHero = -1, finished = false, covered = false; // covered: a gold card's intro hides the whole scene
 function ui(u, cc) {
-  const show = u == null && S.intro > 1.2; summon.hidden = !show;
-  if (show && cc) { const p = cc.clone().project(camera), r = renderer.domElement.getBoundingClientRect(), hr = host.getBoundingClientRect(); summon.style.left = (r.left - hr.left + (p.x + 1) / 2 * r.width) + 'px'; summon.style.top = (r.top - hr.top + (1 - p.y) / 2 * r.height) + 'px'; }
-  const [a, b, o] = captionOf(u); if (a !== lastCap && a) { cap.querySelector('b').textContent = a; cap.querySelector('small').textContent = b; lastCap = a; } cap.style.opacity = o.toFixed(3);
+  const show = u == null && S.intro > 1.2; if (summon.hidden === show) summon.hidden = !show;
+  if (show && cc) { const p = tmp.copy(cc).project(camera); summon.style.left = ((p.x + 1) * 50).toFixed(3) + '%'; summon.style.top = ((1 - p.y) * 50).toFixed(3) + '%'; }
+  const [a, b, o] = captionOf(u), oa = o.toFixed(3); if (a !== lastCap && a) { cap.querySelector('b').textContent = a; cap.querySelector('small').textContent = b; lastCap = a; } if (oa !== lastCapO) cap.style.opacity = lastCapO = oa;
   // the current gold card's intro: black, the hero's line, then the banner with both names
   const k = cineIndex(), gi = k >= 0 ? goldIdx()[k] : -1, cv = u == null || gi < 0 ? -1 : u - (S.goldTaps[k] - S.tap);
   const closed = k >= 0 ? S.cineClosed[k] : null, cineOn = gi >= 0 && cv >= 0 && !(closed != null && S.T - closed > .45);
-  cine.hidden = !cineOn;
+  if (cine.hidden === cineOn) cine.hidden = !cineOn;
+  covered = cineOn && cv >= .5 && closed == null;
   if (cineOn) { const h = S.cards[gi].hero, out = closed != null ? 1 - clamp((S.T - closed) / .45) : 1;
     if (shownHero !== gi) { shownHero = gi; cineQuote.textContent = h.quote; cineQuote.hidden = !h.quote; if (h.banner) cineImg.src = h.banner; else cineImg.removeAttribute('src'); cineTh.textContent = h.th; cineEn.textContent = h.en; cineEp.textContent = h.epithet; }
     cine.style.opacity = (clamp(cv / .5) * out).toFixed(3);
@@ -787,39 +706,77 @@ function ui(u, cc) {
     const ba = clamp((cv - 3.5) / .5); cineBan.style.opacity = ba.toFixed(3); cineImg.style.transform = `scale(${(1.12 - .1 * clamp((cv - 3.5) / 6)).toFixed(4)})`;
     const pa = clamp((cv - 3.9) / .5), pl = cineBan.querySelector('.cine-plate'); pl.style.opacity = pa.toFixed(3); pl.style.transform = `translateX(${(1 - pa) * -40}px)`;
     cineTap.style.opacity = (clamp((cv - 4.8) / .5) * (.6 + .4 * Math.sin(S.T * 3))).toFixed(3); }
-  const gw = goldWaiting(); hint.textContent = gw ? 'แตะเพื่อเปิดการ์ดทอง' : ''; hint.hidden = !gw;
+  const gw = goldWaiting(); if (hint.hidden === gw) { hint.textContent = gw ? 'แตะเพื่อเปิดการ์ดทอง' : ''; hint.hidden = !gw; }
   if (!finished && u != null && u > revealEnd() && !cineOn) { finished = true; opts.onFinished(); }
 }
 
 // ---------------------------------------------------------------- loop + input
-// the canvas keeps the animatic's 16:9 frame and covers the screen (crops the long side), so every shot keeps its framing
-let lastW = 0, lastH = 0;
-function resize() { const W = host.clientWidth || innerWidth, H = host.clientHeight || innerHeight; if (!W || !H || (W === lastW && H === lastH)) return; lastW = W; lastH = H;
-  const w = Math.max(W, H * 16 / 9), h = w * 9 / 16; renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
-  const rw = Math.round(Math.min(w, 1920)), rh = Math.round(rw * 9 / 16); renderer.setSize(rw, rh, false); composer.setSize(rw, rh); bloom.setSize(rw, rh); }
+// the shots keep the animatic's 16:9 frame, which covers the screen; only the part the screen shows is drawn, at the level the device can hold
+let bufW = 0, bufH = 0, level = LEVEL0, sizeTimer = 0;
+const pace = new FramePace(level), POINTS = [];
+fg.traverse(o => { if (o.isPoints) POINTS.push([o.material, o.material.size]); });
+function fit() {
+  const [w, h] = screenSize(), v = bookView(w, h), k = bookScale(w, h, devicePixelRatio, level), bw = Math.round(w * k), bh = Math.round(h * k);
+  back = stepBack(v); wider = v.fullW / v.w; bokeh.enabled = BOOK_LEVELS[level].dof;
+  camera.setViewOffset(v.fullW, v.fullH, v.x, v.y, v.w, v.h); grade.uniforms.uView.value.set(v.x / v.fullW, v.y / v.fullH, v.w / v.fullW, v.h / v.fullH);
+  POINTS.forEach(([m, size]) => { m.size = size * v.fullH / v.h; }); // three sizes points by the height it draws, here a part of the frame
+  if (bw === bufW && bh === bufH) return; bufW = bw; bufH = bh;
+  renderer.setSize(bw, bh, false); composer.setSize(bw, bh);
+  const glow = Math.min(v.fullW, phone ? 1280 : 1920) / v.fullW; bloom.setSize(Math.round(w * glow), Math.round(h * glow));
+}
+const onResize = () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => { if (!disposed) { fit(); if (!running) step(0); } }, 150); }; // a phone's toolbar slides away over many frames
+addEventListener('resize', onResize);
 function step(raw) {
-  resize(); const dt = raw * S.speed; S.T += dt; if (S.tap == null) S.intro += dt;
+  const dt = raw * S.speed; S.T += dt; if (S.tap == null) S.intro += dt;
   const u = S.tap == null ? null : S.T - S.tap;
   const cc = u == null || u < TL.cut ? updateShot1(S.T, u, dt) : (updateShot2(S.T, u, dt), null);
   sparks.step(dt); embers.step(dt); grade.uniforms.uTime.value = S.T % 10;
-  composer.render(dt); ui(u, cc);
+  if (!covered) { renderer.shadowMap.needsUpdate = book.visible; composer.render(dt); }
+  ui(u, cc);
 }
 let last = 0;
-function frame(now) { if (disposed || !running) return; const raw = last ? clamp((now - last) / 1000, 0, .1) : 0; last = Math.max(last, now); step(raw); raf = requestAnimationFrame(frame); }
+function frame(now) { if (disposed || !running) return; raf = requestAnimationFrame(frame);
+  const ms = last ? now - last : 0; if (touch && last && ms < 10) return; last = now; // a 120 Hz phone screen shows every second frame
+  if (ms && !covered) { const l = pace.sample(ms); if (l != null) { level = l; fit(); } }
+  step(clamp(ms / 1000, 0, .1)); }
 function tap() { if (S.tap != null) return; retime(); S.goldTaps = []; S.cineClosed = []; S.tap = S.T; S.once.clear(); makeCards(); }
 function closeCine() { const k = cineIndex(); if (cineActive() && S.T - S.goldTaps[k] > 3.9) S.cineClosed[k] = S.T; }
 const onCanvas = () => { if (S.tap == null) { if (S.intro < 1.2) S.intro = 1.3; else tap(); return; } if (goldWaiting()) S.goldTaps.push(S.T); else closeCine(); };
 const onCine = e => { e.stopPropagation(); closeCine(); };
 const onSummon = e => { e.stopPropagation(); tap(); };
-renderer.domElement.addEventListener('click', onCanvas); cine.addEventListener('click', onCine); summon.addEventListener('click', onSummon);
-fg.traverse(o => { if (o.isSprite || o.isPoints) fxHide.push(o); });
+const onLost = () => { running = false; opts.onLost?.(); }; // three keeps the canvas, but its pictures are gone
+renderer.domElement.addEventListener('webglcontextlost', onLost); renderer.domElement.addEventListener('click', onCanvas); cine.addEventListener('click', onCine); summon.addEventListener('click', onSummon);
 
+// shaders compile side by side in the background; using one that is not ready would freeze the page until it is
+const compile = async (scene, target) => { renderer.setRenderTarget(target); const all = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await Promise.race([all, new Promise(r => setTimeout(r, 8000))]); };
 { // reflections come from the library itself: bake the room once into the environment map
-  const rt = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(.1, 60, rt); cube.position.set(0, .4, 1.2); fg.add(cube);
-  const hide = [book, shadowCatch, mirror, ...cards.map(c => c.m)]; hide.forEach(o => o.userData.v = o.visible); hide.forEach(o => o.visible = false);
-  const fog = fg.fog; fg.fog = null; cube.update(renderer, fg); fg.fog = fog; hide.forEach(o => o.visible = o.userData.v);
-  fg.environment = pmrem.fromCubemap(rt.texture).texture; fg.remove(cube); rt.dispose(); fxHide.push(mirror); }
-// Compile/upload the wide-room frame during route entry, then leave its timeline and render loop paused.
+  const rt = new THREE.WebGLCubeRenderTarget(phone ? 256 : 512, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(.1, 60, rt); cube.position.set(0, .4, 1.2);
+  const hide = [book, shadowCatch, ...cards.map(c => c.m)].map(o => [o, o.parent]); hide.forEach(([o]) => o.removeFromParent());
+  const fog = fg.fog; fg.fog = null; await compile(fg, rt); fg.add(cube); cube.update(renderer, fg); fg.fog = fog; hide.forEach(([o, parent]) => parent.add(o));
+  fg.environment = pmrem.fromCubemap(rt.texture).texture; fg.remove(cube); rt.dispose(); }
+await breathe();
+const freeMat = (m, seen) => { if (!m || seen.has(m)) return; seen.add(m); for (const v of Object.values(m)) if (v && v.isTexture) v.dispose(); if (m.uniforms) for (const un of Object.values(m.uniforms)) if (un.value && un.value.isTexture) un.value.dispose(); m.dispose(); };
+{ // the hall was only needed for its reflection, and parts of the open book never show: out of the scene, or they cost time in every frame
+  const seen = new Set([goldMat, leatherMat, fineGold]);
+  for (const o of [hallFg, props, stand, capGem, ...coverGrp.children.filter(c => !c.visible), ...book.children.filter(c => !c.visible)]) { o.removeFromParent();
+    o.traverse(q => { q.geometry?.dispose(); (Array.isArray(q.material) ? q.material : [q.material]).forEach(m => m && !m.map && freeMat(m, seen)); }); }
+  cards.forEach(c => c.sheen.removeFromParent()); }
+fg.traverse(o => { if (o.isSprite || o.isPoints) fxHide.push(o); });
+fit();
+{ // draw everything once into a few pixels while the page loads: shaders and pictures are then ready when they first show
+  const rt = new THREE.WebGLRenderTarget(64, 36, { type: THREE.HalfFloatType }), was = [];
+  for (const sc of [fg, auraScene]) sc.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+  camera.position.copy(SHOT.wide[0]); camera.lookAt(SHOT.wide[1]);
+  const quads = (...mats) => { const sc = new THREE.Scene(); mats.forEach(m => sc.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m))); return sc; };
+  await Promise.all([compile(fg, rt), compile(auraScene, rt), compile(quads(bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial, grade.material, ...(bokeh.enabled ? [bokeh.materialBokeh] : [])), rt)]);
+  const maps = new Set([traceTex, T.card3, raysB, raysG, flareB, flareG]);
+  for (const sc of [fg, auraScene]) sc.traverse(o => (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m) for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map(q => q.value)]) if (v?.isTexture && v.image && !v.isRenderTargetTexture) maps.add(v); }));
+  for (const t of maps) { renderer.initTexture(t); await breathe(); }
+  renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(rt); renderer.render(fg, camera); renderer.render(auraScene, camera); renderer.setRenderTarget(null); rt.dispose();
+  for (const [o, visible, culled] of was) { o.visible = visible; o.frustumCulled = culled; }
+  }
+await breathe();
+// Draw the wide room during route entry, then leave its timeline and render loop paused.
 step(0);
 if (running) raf = requestAnimationFrame(frame);
 
@@ -831,18 +788,33 @@ function skip() {
   const golds = goldIdx(); S.goldTaps = golds.map(() => S.tap + goldWaitAt() - 1.4); S.cineClosed = golds.map(() => -1e6);
   S.T = S.tap + revealEnd() + .05; sparks.clear(); embers.clear();
 }
+// the pull's portraits, then its card faces: ready before the first frame, a late portrait is painted in when it arrives
+let round = 0;
+async function dress(pulls) {
+  const arrive = pulls.filter(c => c.portrait).map(c => loadBookImage(c.portrait).then(im => { portraits.set(c.id, im); const key = c.id + Math.min(3, c.star), t = faces.get(key);
+    if (t && !t.userData.full) { faces.delete(key); t.dispose(); S.cards.forEach(x => { if (x.hero.id === c.id) x.tex = null; }); } }).catch(() => {}));
+  await Promise.race([Promise.all(arrive), new Promise(r => setTimeout(r, 2500))]);
+  const turn = round; for (const c of pulls) { if (disposed || turn !== round) return; faceOf({ hero: c, star: Math.min(3, c.star) }); await breathe(); }
+}
 return { skip, present(pulls, suspense) {
   if (disposed || running) return;
   opts.cards = pulls; opts.suspense = suspense;
   S.n = pulls.length; S.top = pulls.some(c => c.star >= 3) ? 3 : 2; S.up = S.top === 3 && suspense;
-  running = true; last = 0; raf = requestAnimationFrame(frame);
+  running = true; last = 0; const turn = ++round;
+  void dress(pulls).catch(() => {}).then(() => { if (!disposed && turn === round) raf = requestAnimationFrame(frame); });
+}, rest() {
+  if (disposed) return; round++; running = false; cancelAnimationFrame(raf);
+  Object.assign(S, { T: 0, intro: 0, tap: null, cards: [], goldTaps: [], cineClosed: [] }); S.once.clear(); sparks.clear(); embers.clear();
+  finished = covered = false; shownHero = -1; lastCap = '';
+  cards.forEach(c => { c.back.material.map = T.card; }); faces.forEach(t => t.dispose()); faces.clear(); portraits.clear();
+  cine.hidden = hint.hidden = true; cineImg.removeAttribute('src');
+  step(0);
 }, dispose() {
-  if (disposed) return; disposed = true; cancelAnimationFrame(raf);
+  if (disposed) return; disposed = true; round++; cancelAnimationFrame(raf); clearTimeout(sizeTimer); removeEventListener('resize', onResize); renderer.domElement.removeEventListener('webglcontextlost', onLost);
   renderer.domElement.removeEventListener('click', onCanvas); cine.removeEventListener('click', onCine); summon.removeEventListener('click', onSummon);
   const seen = new Set();
-  const free = m => { if (!m || seen.has(m)) return; seen.add(m); for (const v of Object.values(m)) if (v && v.isTexture) v.dispose(); if (m.uniforms) for (const un of Object.values(m.uniforms)) if (un.value && un.value.isTexture) un.value.dispose(); m.dispose(); };
-  for (const sc of [bg, fg, auraScene]) sc.traverse(o => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(free); });
-  Object.values(T).forEach(t => t.dispose()); mirror.dispose?.(); pmrem.dispose(); composer.dispose?.();
+  for (const sc of [bg, fg, auraScene]) sc.traverse(o => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => freeMat(m, seen)); });
+  Object.values(T).forEach(t => t.dispose()); faces.forEach(t => t.dispose()); pmrem.dispose(); composer.dispose?.();
   renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
 } };
 }

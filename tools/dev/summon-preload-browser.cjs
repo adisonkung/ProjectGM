@@ -1,7 +1,7 @@
 // Isolated saves, real confirmation/buttons, and the native WebGL library. No user save is touched.
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
 const root='docs/reviews/summon-preload',base=process.env.SUMMON_URL||'http://127.0.0.1:4200';
-async function enter(page){await page.goto(base);await page.locator('#isle-name').fill('Preload review');await page.locator('button[type=submit]').click();await page.waitForURL('**/home');await page.waitForTimeout(600);}
+async function enter(page){await page.goto(base+'/welcome');await page.locator('#isle-name').fill('Preload review');await page.locator('button[type=submit]').click();await page.waitForURL('**/home');await page.waitForTimeout(600);}
 async function state(page){return page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('projectgm-save-v1'));return {gems:s.gems,pity:s.pity,heroes:s.heroes,heroMemory:s.heroMemory,inventory:s.inventory};});}
 (async()=>{
  fs.mkdirSync(root,{recursive:true});const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader']});const report=[];
@@ -20,22 +20,26 @@ async function state(page){return page.evaluate(()=>{const s=JSON.parse(localSto
    await page.screenshot({path:`${root}/idle-${width}.png`});
    const preConfirmRequests=requests.length;await page.locator('.summon-button').first().click();
    const free=await page.evaluate(()=>ng.getComponent(document.querySelector('app-gacha')).freeSummons);
-   const price=await page.evaluate(()=>ng.getComponent(document.querySelector('app-gacha')).G.single);
+   const {seal,price}=await page.evaluate(()=>{
+    const gacha=ng.getComponent(document.querySelector('app-gacha'));
+    return {seal:gacha.seals.standard.id,price:gacha.costs.single};
+   });
    const confirmed=Date.now();await page.getByRole('button',{name:/^ยืนยันอัญเชิญ/}).click();
    await page.locator('dialog.book[open]').waitFor({timeout:60000});const confirmToOpenMs=Date.now()-confirmed;
    assert(await page.evaluate(()=>document.querySelector('.book-host canvas')===window.__preparedBookCanvas),'confirmation must reuse the prepared canvas');
    await page.locator('dialog.book[open] .summon').waitFor({timeout:60000});const confirmToRoomMs=Date.now()-confirmed;
    assert.equal(requests.length,preConfirmRequests,'confirmation must not request book art again');
-   const after=await state(page);assert.equal(after.gems,before.gems-(free?0:price));assert(after.pity===0||after.pity===(before.pity||0)+1);
+   const after=await state(page);assert.equal(after.gems,before.gems);
+   assert.equal(after.inventory[seal]??0,(before.inventory[seal]??0)-(free?0:price));assert(after.pity===0||after.pity===(before.pity||0)+1);
    await page.screenshot({path:`${root}/wide-${width}.png`}); console.log('ROOM',width,{preparedMs,confirmToOpenMs,confirmToRoomMs});
    await page.waitForTimeout(1500);await page.locator('dialog.book .summon').click({force:true});
    await page.waitForTimeout(1400);await page.screenshot({path:`${root}/close-${width}.png`});
-   await page.getByRole('button',{name:/^ข้าม/}).click();await page.locator('.summary .back').waitFor({timeout:60000});
+   await page.getByRole('button',{name:/^ข้าม/}).click();await page.locator('.book-return').waitFor({timeout:60000});
    await page.screenshot({path:`${root}/summary-${width}.png`});assert.deepEqual(await state(page),after);
-   await page.locator('.summary .back').click();await page.waitForFunction(()=>!ng.getComponent(document.querySelector('app-gacha')).playing());
-   // Returning prepares the next pull without spending again; leaving destroys that scene.
+   await page.locator('.book-return').click();await page.waitForFunction(()=>!ng.getComponent(document.querySelector('app-gacha')).playing());
+   // Returning keeps the room for the next pull without spending again; leaving destroys that scene.
    await page.waitForFunction(()=>!ng.getComponent(document.querySelector('app-summon-book')).loading(),{},{timeout:180000});
-   assert.deepEqual(await state(page),after);assert(await page.evaluate(()=>!window.__preparedBookCanvas.isConnected));
+   assert.deepEqual(await state(page),after);assert(await page.evaluate(()=>window.__preparedBookCanvas.isConnected),'the same room waits for the next pull');
    await page.goto(base+'/account');assert.equal(await page.locator('app-summon-book canvas').count(),0);assert.deepEqual(errors,[]);
    report.push({width,height,preparedMs,firstArtRequestMs:requests[0].at-entry,preConfirmRequests,confirmToOpenMs,confirmToRoomMs,bookRequestsAtEnd:requests.length,free,reusedCanvas:true,pausedWhileHidden:true,unchargedBeforeConfirm:true,singleTransaction:true,repreparedAfterReturn:true,cleanupOnExit:true,errors});
    console.log('PASS',width,JSON.stringify(report.at(-1)));await context.close();

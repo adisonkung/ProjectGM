@@ -49,4 +49,7 @@
 button:focus-visible { outline: 2px solid #ffe5a5; outline-offset: 3px; }
 @keyframes pulse { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-// short landscape phones: the summary sits below the second card row
+// screens much wider than the key art would lose the hero's face at the top
+@media (min-aspect-ratio: 19/10) { .cine-ban img { object-position: center top; transform-origin: 50% 0; } }
+// phones: the lines at the bottom lie over the bright dais, so they bring their own shade
+@media (max-height: 500px) { .cap, .hint { left: 50%; right: auto; width: max-content; max-width: 94%; transform: translateX(-50%); padding: 10px 70px; background: radial-gradient(closest-side, rgba(10, 7, 18, .72), rgba(10, 7, 18, .45) 55%, rgba(10, 7, 18, 0)); } }

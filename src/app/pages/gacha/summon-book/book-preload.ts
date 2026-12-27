@@ -29,11 +29,18 @@ export function loadBookImage(url: string): Promise<HTMLImageElement> {
 /** Start on route entry. Bound concurrency so loading the room does not crowd out the visible page. */
 export function preloadBookImages(): Promise<void> {
   if (warming) return warming;
-  const urls = [...new Set([BOOK_ART_DIR + BOOK_ART['plateA'], ...Object.values(BOOK_ART).map(f => BOOK_ART_DIR + f), BOOK_ART_DIR + 'blank.webp', HERO_STAR_LIT, ...Object.values(BOOK_PORTRAITS)])];
-  let next = 0;
-  warming = Promise.all([preloadBookCardType(), ...Array.from({ length: 6 }, async () => {
-    while (next < urls.length) await loadBookImage(urls[next++]);
+  const urls = [...new Set([BOOK_ART_DIR + BOOK_ART['plateA'], ...Object.values(BOOK_ART).map(f => BOOK_ART_DIR + f), BOOK_ART_DIR + 'blank.webp', HERO_STAR_LIT])];
   // the key art of an intro loads with the pull that shows it (SummonBookComponent.present), not for the whole roster
-  })]).then(() => undefined).catch(error => { warming = undefined; throw error; });
+  warming = Promise.all([preloadBookCardType(), loadAll(urls, 6)]).then(() => undefined).catch(error => { warming = undefined; throw error; });
   return warming;
+}
+
+async function loadAll(urls: readonly string[], atOnce: number): Promise<void> {
+  let next = 0;
+  await Promise.all(Array.from({ length: atOnce }, async () => { while (next < urls.length) await loadBookImage(urls[next++]); }));
+}
+
+/** The roster's card portraits, quietly after the page has opened: a pull then has its faces at hand (it loads the missing ones itself). */
+export function warmBookPortraits(): Promise<void> {
+  return loadAll(Object.values(BOOK_PORTRAITS), 2).catch(() => undefined);
 }

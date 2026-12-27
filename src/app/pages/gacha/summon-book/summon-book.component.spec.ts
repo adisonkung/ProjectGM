@@ -57,14 +57,14 @@ describe('SummonBookComponent', () => {
     fixture.destroy();
   });
 
-  it('prepares while inactive, presents only real confirmed results, and prepares again after closing', () => {
+  it('prepares while inactive, presents only real confirmed results, and keeps the same room for the next pull', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
     const fixture = TestBed.createComponent(SummonBookComponent), c = fixture.componentInstance;
     const mount = spyOn<any>(c, 'mount').and.stub();
     fixture.componentRef.setInput('active', false);
     fixture.componentRef.setInput('results', []);
     fixture.detectChanges();
-    const scene = jasmine.createSpyObj('prepared scene', ['present', 'dispose', 'skip']);
+    const scene = jasmine.createSpyObj('prepared scene', ['present', 'dispose', 'skip', 'rest']);
     (c as any).handle = scene; c.loading.set(false);
     fixture.detectChanges();
     expect(mount).toHaveBeenCalledTimes(1);
@@ -78,9 +78,48 @@ describe('SummonBookComponent', () => {
     expect(c.stage()!.nativeElement.open).toBeTrue();
     c.back();
     fixture.componentRef.setInput('active', false); fixture.detectChanges();
-    expect(scene.dispose).toHaveBeenCalledTimes(1);
-    expect(mount).toHaveBeenCalledTimes(2);
+    expect(scene.rest).toHaveBeenCalledTimes(1);
+    expect(scene.dispose).not.toHaveBeenCalled();
+    expect(mount).toHaveBeenCalledTimes(1);
+    expect(c.loading()).toBeFalse();
+    expect(c.finished()).toBeFalse();
     expect(c.stage()!.nativeElement.open).toBeFalse();
+    fixture.componentRef.setInput('results', [pull('bailong')]);
+    fixture.componentRef.setInput('active', true); fixture.detectChanges();
+    expect(scene.present).toHaveBeenCalledTimes(2);
     fixture.destroy();
+    expect(scene.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when the phone takes the graphics memory back', () => {
+    const lose = (active: boolean) => {
+      spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+      const fixture = TestBed.createComponent(SummonBookComponent), c = fixture.componentInstance, scene = jasmine.createSpyObj('scene', ['present', 'dispose', 'skip', 'rest']);
+      const mount = spyOn<any>(c, 'mount').and.stub();
+      fixture.componentRef.setInput('active', false);
+      fixture.componentRef.setInput('results', []);
+      fixture.detectChanges();
+      (c as any).handle = scene; c.loading.set(false);
+      if (active) { fixture.componentRef.setInput('results', [pull('kael')]); fixture.componentRef.setInput('active', true); }
+      fixture.detectChanges();
+      (c as any).lost((c as any).generation); fixture.detectChanges();
+      return { fixture, c, scene, mount };
+    };
+
+    it('builds the waiting room again', () => {
+      const { fixture, c, scene, mount } = lose(false);
+      expect(scene.dispose).toHaveBeenCalledTimes(1);
+      expect(mount).toHaveBeenCalledTimes(2);
+      expect(c.loading()).toBeTrue();
+      expect(c.fallback()).toBeFalse();
+      fixture.destroy();
+    });
+
+    it('shows a running pull in the 2D scene', () => {
+      const { fixture, scene } = lose(true);
+      expect(scene.dispose).toHaveBeenCalledTimes(1);
+      expect((fixture.nativeElement as HTMLElement).querySelector('app-summon-scene')).not.toBeNull();
+      fixture.destroy();
+    });
   });
 });
