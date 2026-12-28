@@ -4,6 +4,11 @@
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
+ "ar-might": {
+  "text": "Warrior power up, heavy deep surge of golden fire, thick aura igniting with a low thump, bassy roar of energy, strong and dark, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
  "ar-rise": {
   "text": "Golden energy gathering into a sword, bright hum rising, sparks, wind, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
   "duration_seconds": 1.1,
@@ -38,11 +43,6 @@
   "text": "Long halberd swept in a wide half circle, loud slicing air whoosh from left to right, bright steel edge, spray of water at the end, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
   "duration_seconds": 1.1,
   "prompt_influence": 0.5
- },
- "bow-1": {
-  "text": "Heavy recurve bow shot, realistic: tight leather creak then a dry sharp snap of the string and a fast air rush, no pitch, no twang, no bounce, serious cinematic combat sound, close mic",
-  "duration_seconds": 0.8,
-  "prompt_influence": 0.6
  },
  "bow-3": {
   "text": "Heavy recurve bow shot, realistic: tight leather creak then a dry sharp snap of the string and a fast air rush, no pitch, no twang, no bounce, serious cinematic combat sound, close mic",
@@ -89,9 +89,19 @@
   "duration_seconds": 3.0,
   "prompt_influence": 0.45
  },
- "el-basic": {
-  "text": "Small golden light bolt, soft bright zip and a warm sparkling hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 0.7,
+ "el-bless": {
+  "text": "Soft vibraphone like holy bells, two or three mellow notes ringing together as one chord, a gentle protective blessing, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 2.4,
+  "prompt_influence": 0.5
+ },
+ "el-heal": {
+  "text": "Priest heal spell, soft twinkling holy shimmer, small warm bells glittering gently upward, angelic glow, nostalgic classic online RPG healing, premium fantasy RPG magic sound effect, warm and rounded, soft high end, gentle, never piercing, no melody, no voice",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "el-heal2": {
+  "text": "Priest heal spell, soft twinkling holy shimmer, small warm bells glittering gently upward, angelic glow, nostalgic classic online RPG healing, premium fantasy RPG magic sound effect, warm and rounded, soft high end, gentle, never piercing, no melody, no voice",
+  "duration_seconds": 1.8,
   "prompt_influence": 0.5
  },
  "el-s1": {
@@ -104,9 +114,29 @@
   "duration_seconds": 1.6,
   "prompt_influence": 0.5
  },
+ "el-sanct": {
+  "text": "Holy sanctuary opening, deep soft cathedral bell ringing once, warm angelic glow swelling slowly, tiny gentle bells drifting down, premium fantasy RPG magic sound effect, warm and rounded, soft high end, gentle, never piercing, no melody, no voice",
+  "duration_seconds": 4.0,
+  "prompt_influence": 0.5
+ },
+ "el-spark": {
+  "text": "Small holy light puff with one soft mellow bell ping of medium pitch, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
  "el-ult": {
   "text": "Cathedral of light forming, stained glass chiming into place, distant church bells, radiant holy glow swelling, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
   "duration_seconds": 3.2,
+  "prompt_influence": 0.5
+ },
+ "fe-cry": {
+  "text": "Dragon sized bird of prey roaring screech, guttural raspy shriek falling in pitch, burning wind around it, realistic creature sound, terrifying and majestic, no music",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "fe-cry2": {
+  "text": "Dragon sized bird of prey roaring screech, guttural raspy shriek falling in pitch, burning wind around it, realistic creature sound, terrifying and majestic, no music",
+  "duration_seconds": 1.6,
   "prompt_influence": 0.5
  },
  "fe-draw": {
@@ -114,19 +144,19 @@
   "duration_seconds": 0.8,
   "prompt_influence": 0.5
  },
+ "fe-phoenix": {
+  "text": "Gigantic mythical fire bird, deep powerful dark eagle scream with a low dragon growl underneath, huge burning wings beating slowly, roaring flames, majestic and menacing, epic cinematic action RPG ultimate skill sound effect, massive, deep and powerful, rich low end, no music, no voice, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
  "fe-s2": {
   "text": "Tremendous arrow shot breaking the air, sonic crack, wind tunnel, piercing explosion on the target, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
   "duration_seconds": 1.3,
   "prompt_influence": 0.5
  },
- "fe-ult": {
-  "text": "Five spirit arrows released at once, fierce phoenix shriek, streaking away through the wind, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
-  "duration_seconds": 1.3,
-  "prompt_influence": 0.5
- },
- "fe-ult-rise": {
-  "text": "Majestic phoenix cry with fiery wings sweeping open, bright feathers of flame crackling, wind rising, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 1.6,
+ "fe-volley": {
+  "text": "Five heavy flaming arrows blasted from a great war bow at once, deep punchy release, low fire roar streaking away, epic cinematic action RPG ultimate skill sound effect, massive, deep and powerful, rich low end, no music, no voice, no cartoon",
+  "duration_seconds": 1.5,
   "prompt_influence": 0.5
  },
  "fire-1": {
@@ -164,14 +194,14 @@
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
+ "hn-bell": {
+  "text": "Huge ancient bronze Buddhist temple bell struck once by a heavy wooden log, very deep strike, long vibrating resonance slowly beating and fading, mountain monastery, powerful, no melody, no voice",
+  "duration_seconds": 4.0,
+  "prompt_influence": 0.5
+ },
  "hn-s1": {
   "text": "Iron staff smashing down from above, stone cracking, burst of gravel, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
   "duration_seconds": 1.2,
-  "prompt_influence": 0.5
- },
- "hn-s2": {
-  "text": "Great bronze temple bell struck once, heavy stones lifting off the ground and floating, power settling, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 2.2,
   "prompt_influence": 0.5
  },
  "hn-ult": {
@@ -199,9 +229,34 @@
   "duration_seconds": 0.8,
   "prompt_influence": 0.5
  },
+ "kl-blast": {
+  "text": "Massive fiery explosion very close, hard loud crack at the start, stone and metal debris flying, roaring flames after it, realistic film explosion, full range, clear mids, no music, no voice",
+  "duration_seconds": 3.0,
+  "prompt_influence": 0.5
+ },
+ "kl-braam": {
+  "text": "One gigantic low metallic impact hit with a burst of fire, deep trailer hit, thunderous, epic cinematic action RPG ultimate skill sound effect, massive, deep and powerful, rich low end, no music, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
  "kl-cross": {
   "text": "Burning sword slash tearing upward, flame roar and glowing embers crackling, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
   "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "kl-doom": {
+  "text": "Gigantic flaming greatsword slams into the ground, enormous explosion, deep sub boom, roaring wall of fire rushing forward, earth splitting apart, burning rocks raining down, long powerful tail, epic cinematic action RPG ultimate skill sound effect, massive, deep and powerful, rich low end, no music, no voice, no cartoon",
+  "duration_seconds": 3.4,
+  "prompt_influence": 0.5
+ },
+ "kl-fire": {
+  "text": "Huge wall of fire roaring past, fierce crackling flames, burning wood snapping, wide powerful fire whoosh, realistic, full range, no music, no voice",
+  "duration_seconds": 3.0,
+  "prompt_influence": 0.5
+ },
+ "kl-oath": {
+  "text": "Colossal sword catching fire, deep inhale of flames, roaring blaze swelling louder and louder with low rumbling power, epic cinematic action RPG ultimate skill sound effect, massive, deep and powerful, rich low end, no music, no voice, no cartoon",
+  "duration_seconds": 1.4,
   "prompt_influence": 0.5
  },
  "kl-rise": {
@@ -214,9 +269,19 @@
   "duration_seconds": 2.4,
   "prompt_influence": 0.5
  },
- "lu-basic": {
-  "text": "Black prayer bead shot, dark soft zip with a tiny church bell ping on the hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+ "lu-bead": {
+  "text": "Dark prayer bead shot, soft muffled zip and a small deep bell knock on the hit, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
   "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "lu-bead2": {
+  "text": "Dark prayer bead shot, soft muffled zip and a small deep bell knock on the hit, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "lu-chalice": {
+  "text": "Heavy iron chalice filling with dark holy light, solemn hollow resonance, warm liquid glow pouring down, soothing heal, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 1.8,
   "prompt_influence": 0.5
  },
  "lu-s1": {
@@ -224,14 +289,24 @@
   "duration_seconds": 1.8,
   "prompt_influence": 0.5
  },
- "lu-s2": {
-  "text": "Heavy silk cloth sweeping quickly through the air, prayer beads rattling, soft dark shimmer closing around, airy and clear, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 1.4,
-  "prompt_influence": 0.5
- },
  "lu-ult": {
   "text": "Six great black wings unfolding, deep solemn holy swell, wave of golden light washing outward, feathers falling, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
   "duration_seconds": 3.2,
+  "prompt_influence": 0.5
+ },
+ "lu-veil": {
+  "text": "Heavy velvet cloth sweeping through the air and closing around a body, wooden prayer beads, solemn dark holy glow, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "lu-wings": {
+  "text": "Six huge black feathered wings unfolding slowly, deep solemn holy swell like an organ breath, wave of warm light washing outward, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 3.4,
+  "prompt_influence": 0.5
+ },
+ "lu-wings2": {
+  "text": "Six huge black feathered wings unfolding slowly, deep solemn holy swell like an organ breath, wave of warm light washing outward, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 3.4,
   "prompt_influence": 0.5
  },
  "lx-basic": {
@@ -239,14 +314,29 @@
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
+ "lx-bowl": {
+  "text": "One soft medium pitched brass temple bowl ching, followed by a warm healing glow gently swelling and fading, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.5
+ },
+ "lx-ching": {
+  "text": "One soft clear ching of a small jade bell, then a warm healing shimmer glittering upward and fading slowly, soothing heal spell, premium fantasy RPG magic sound effect, warm and rounded, soft high end, gentle, never piercing, no melody, no voice",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.5
+ },
+ "lx-paper": {
+  "text": "Many origami paper cranes unfolding and fluttering around, crisp real paper rustling and quick paper wing flaps, close microphone foley, dry, delicate, no music, no voice",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "lx-paper2": {
+  "text": "Many origami paper cranes unfolding and fluttering around, crisp real paper rustling and quick paper wing flaps, close microphone foley, dry, delicate, no music, no voice",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
  "lx-rise": {
   "text": "Water swirling upward around a growing flower, soft shimmering light building, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
   "duration_seconds": 1.8,
-  "prompt_influence": 0.5
- },
- "lx-s2": {
-  "text": "Paper cranes fluttering up, a pillar of warm jade light, clear glass chime, a protective dome closing gently, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 2.0,
   "prompt_influence": 0.5
  },
  "lx-ult": {
@@ -254,19 +344,39 @@
   "duration_seconds": 3.0,
   "prompt_influence": 0.5
  },
- "ly-basic": {
-  "text": "Small emerald magic bolt, leafy airy zip and a soft sparkling hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+ "ly-bolt": {
+  "text": "Soft puff of leafy nature magic, mellow low pop, gentle, premium fantasy RPG magic sound effect, warm and rounded, soft high end, gentle, never piercing, no melody, no voice",
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
- "ly-s1": {
-  "text": "Golden laurel leaves spinning into a crown, fresh gentle chimes, light healing breeze, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 1.5,
+ "ly-bolt2": {
+  "text": "Soft puff of leafy nature magic, mellow low pop, gentle, premium fantasy RPG magic sound effect, warm and rounded, soft high end, gentle, never piercing, no melody, no voice",
+  "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
- "ly-s2": {
-  "text": "Rose window of light forming a barrier, crystal petals clicking into place, warm resonant glow, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+ "ly-guard": {
+  "text": "Soft magical shield forming, warm airy whoosh blooming outwards, gentle shimmering chord like glass harmonica, soothing, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 1.9,
+  "prompt_influence": 0.5
+ },
+ "ly-mend": {
+  "text": "Soft healing glow, breath of warm air, mellow wooden chimes and leaves, blooming and fading gently, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
   "duration_seconds": 1.7,
+  "prompt_influence": 0.5
+ },
+ "ly-mend2": {
+  "text": "Soft healing glow, breath of warm air, mellow wooden chimes and leaves, blooming and fading gently, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 1.7,
+  "prompt_influence": 0.5
+ },
+ "ly-petal": {
+  "text": "Soft rustle of many leaves and rose petals swirling gently in a warm breeze, delicate foley, no music, no voice",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "ly-rebirth": {
+  "text": "Life returning, warm pillar of light swelling softly, airy choir like glow opening like wings, calm and hopeful, long gentle fade, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 3.0,
   "prompt_influence": 0.5
  },
  "ly-ult": {
@@ -289,29 +399,49 @@
   "duration_seconds": 2.8,
   "prompt_influence": 0.5
  },
- "mo-basic": {
-  "text": "Small hex bolt, dark hissing zip and an ashen crackle on the hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+ "mo-cast": {
+  "text": "Wizard wand spell cast, quick flick of the wand, sharp magical crack and a bolt of energy shooting away, wizard duel, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
- "mo-s1": {
-  "text": "Burning cursed skull flying fast with a ghostly shriek of flame, bursting into green fire, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 1.3,
-  "prompt_influence": 0.5
- },
- "mo-s2": {
-  "text": "Serpent eye in the ground opens and erupts with cursed green flame, venomous hiss, heavy magical boom, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+ "mo-curse": {
+  "text": "Powerful dark curse fired from a wand, deep crackling bolt of energy roaring across a stone hall and exploding in fire, wizard duel, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
   "duration_seconds": 1.4,
   "prompt_influence": 0.5
  },
- "mo-s2-draw": {
-  "text": "Occult circle scratched into the ground, snake hiss and dry ash whispering in wind, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 1.1,
+ "mo-erupt": {
+  "text": "Dark magic erupting from the ground, deep boom, swirling ghostly fire, crackling energy, echo in a stone hall, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.7,
   "prompt_influence": 0.5
  },
- "mo-ult": {
-  "text": "Haunted manor rising from the ground, iron fence screeching, a giant serpent hissing, green ghost fire roaring up, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 3.2,
+ "mo-hit": {
+  "text": "Dark spell hitting its target, crackling energy impact, electric snap, burst of sparks and a low thump, wizard duel, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "mo-ritual": {
+  "text": "Wand tracing a glowing rune in the air, low magical hum, soft crackling energy, tension rising, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "mo-storm": {
+  "text": "Dark sorceress raising her wand, storm of magic gathering, swirling wind, low thunder, crackling lightning growing stronger and stronger, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.5
+ },
+ "mo-swish": {
+  "text": "Thin wooden wand swished quickly through the air, short sharp cloth and air whip, realistic foley, no music, no voice",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "mo-unleash": {
+  "text": "Enormous dark spell unleashed, thunderclap, spectral fire roaring in a whirl around a stone hall, deep growl of a giant serpent, long dark tail, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 3.6,
+  "prompt_influence": 0.5
+ },
+ "mo-zap": {
+  "text": "Crackling bolt of magical energy fired from a wand, sizzling electric whoosh and a hard snap at the start, wizard duel, realistic film sound, full range, no laser, no music, no voice",
+  "duration_seconds": 1.2,
   "prompt_influence": 0.5
  },
  "my-basic": {
@@ -341,6 +471,31 @@
  },
  "ny-basic": {
   "text": "Small amethyst crystal bolt, glassy arcane zip and a crystalline tick on the hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "ny-break": {
+  "text": "Big thick block of quartz cracking and breaking apart, chunky deep glass crunch, heavy pieces falling, full bodied, no thin tinkling, no music, no voice",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "ny-comet": {
+  "text": "Large heavy crystal charging with a low arcane hum, rushing forward and breaking apart on impact with a deep crunch, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "ny-crash": {
+  "text": "Mountain sized crystal crashing into the ground, colossal deep impact, heavy crystal blocks breaking and tumbling, arcane rumble, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
+  "duration_seconds": 2.8,
+  "prompt_influence": 0.5
+ },
+ "ny-grow": {
+  "text": "Thick crystal pillars pushing up out of the ground one after another, grinding stone, chunky deep glass cracks, arcane hum, no thin tinkling, no music, no voice",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "ny-knock": {
+  "text": "Heavy quartz crystal knocked hard against stone, deep glassy clunk with a short arcane whoosh, thick and solid, no thin tinkling, no music, no voice",
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
@@ -414,14 +569,29 @@
   "duration_seconds": 2.6,
   "prompt_influence": 0.45
  },
- "sw-rain": {
-  "text": "Heavy rain of arrows falling, continuous fast whistles and thuds in the grass, leaves torn, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 3.2,
+ "sw-boom": {
+  "text": "Compact magical explosion, deep round boom with splintering wood and torn leaves, punchy, short rumble, no whistle, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.3,
   "prompt_influence": 0.5
  },
- "sw-s1": {
-  "text": "Powerful thorn arrow shot, whistling wind, a tree bursting out of the ground with cracking wood, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
-  "duration_seconds": 1.4,
+ "sw-burst": {
+  "text": "Small punchy explosion hitting soft earth, short deep thud boom with a little dirt, no whistle, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "sw-burst2": {
+  "text": "Compact magical explosion, deep round boom with splintering wood and torn leaves, punchy, short rumble, no whistle, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "sw-draw": {
+  "text": "Heavy wooden bow bending under huge tension, deep wood creak, low magical energy swelling, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "sw-loose": {
+  "text": "Explosive magic arrow launched, one deep punchy whoomp, heavy air pressure thump, low and round, no whistle, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
  "sw-s2": {
@@ -524,6 +694,16 @@
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
+ "vn-dash": {
+  "text": "Shadow teleport strike, instant deep bass whump, air tearing open and a cold katana slice, heavy, fast and stylish, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "vn-dash2": {
+  "text": "Shadow teleport strike, instant deep bass whump, air tearing open and a cold katana slice, heavy, fast and stylish, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
  "vn-draw": {
   "text": "Katana drawn from its sheath in one lightning strike, steel hiss, a heartbeat of silence, then the cut lands with cracking glass, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
   "duration_seconds": 1.2,
@@ -534,6 +714,11 @@
   "duration_seconds": 1.6,
   "prompt_influence": 0.5
  },
+ "vn-return": {
+  "text": "Huge dark reverse swell, all sound sucked into one point, rising pressure and distorted growl, ends abruptly, epic cinematic action RPG ultimate skill sound effect, massive, deep and powerful, rich low end, no music, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
  "vn-sun": {
   "text": "Dark energy sphere pulsing in the air, eerie whispering wind being pulled in, distorted airy growl, audible harmonics, menacing, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
   "duration_seconds": 2.4,
@@ -542,6 +727,16 @@
  "vn-ult": {
   "text": "Moment of silence, sword clicks into its sheath, then a gigantic dark explosion with swords raining into the ground, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
   "duration_seconds": 2.4,
+  "prompt_influence": 0.5
+ },
+ "vn-void": {
+  "text": "Dimension torn open, enormous reverse suction pulling everything in, reality ripping apart, then a sudden heavy bass drop as a swordsman vanishes into the void, epic cinematic action RPG ultimate skill sound effect, massive, deep and powerful, rich low end, no music, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "vn-void2": {
+  "text": "Dimension torn open, enormous reverse suction pulling everything in, reality ripping apart, then a sudden heavy bass drop as a swordsman vanishes into the void, epic cinematic action RPG ultimate skill sound effect, massive, deep and powerful, rich low end, no music, no voice, no cartoon",
+  "duration_seconds": 1.6,
   "prompt_influence": 0.5
  },
  "yz-basic": {
