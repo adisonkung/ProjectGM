@@ -404,14 +404,24 @@
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
- "mo-curse": {
-  "text": "Powerful dark curse fired from a wand, deep crackling bolt of energy roaring across a stone hall and exploding in fire, wizard duel, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
-  "duration_seconds": 1.4,
+ "mo-dark": {
+  "text": "Dark magic impact, one clean deep boom, then airy green ghost flames whooshing and fading, eerie, no growl, no roar, no animal, no music, no voice",
+  "duration_seconds": 1.6,
   "prompt_influence": 0.5
  },
- "mo-erupt": {
-  "text": "Dark magic erupting from the ground, deep boom, swirling ghostly fire, crackling energy, echo in a stone hall, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
-  "duration_seconds": 1.7,
+ "mo-dark2": {
+  "text": "Dark magic impact, one clean deep boom, then airy green ghost flames whooshing and fading, eerie, no growl, no roar, no animal, no music, no voice",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "mo-hiss": {
+  "text": "Giant snake hissing loudly, long menacing sssss, close up, realistic cobra hiss, no growl, no roar, no music, no voice",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "mo-hiss2": {
+  "text": "Giant snake hissing loudly, long menacing sssss, close up, realistic cobra hiss, no growl, no roar, no music, no voice",
+  "duration_seconds": 1.6,
   "prompt_influence": 0.5
  },
  "mo-hit": {
@@ -419,24 +429,19 @@
   "duration_seconds": 0.8,
   "prompt_influence": 0.5
  },
- "mo-ritual": {
-  "text": "Wand tracing a glowing rune in the air, low magical hum, soft crackling energy, tension rising, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
-  "duration_seconds": 1.2,
+ "mo-rattle": {
+  "text": "Rattlesnake tail rattling, dry fast rattle rising, menacing, close up, realistic, no growl, no music, no voice",
+  "duration_seconds": 1.6,
   "prompt_influence": 0.5
  },
- "mo-storm": {
-  "text": "Dark sorceress raising her wand, storm of magic gathering, swirling wind, low thunder, crackling lightning growing stronger and stronger, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
-  "duration_seconds": 2.2,
+ "mo-strike": {
+  "text": "Quick angry snake strike, short sharp hiss and a snap of the jaws, realistic, no growl, no roar, no music, no voice",
+  "duration_seconds": 1.0,
   "prompt_influence": 0.5
  },
  "mo-swish": {
   "text": "Thin wooden wand swished quickly through the air, short sharp cloth and air whip, realistic foley, no music, no voice",
   "duration_seconds": 0.6,
-  "prompt_influence": 0.5
- },
- "mo-unleash": {
-  "text": "Enormous dark spell unleashed, thunderclap, spectral fire roaring in a whirl around a stone hall, deep growl of a giant serpent, long dark tail, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
-  "duration_seconds": 3.6,
   "prompt_influence": 0.5
  },
  "mo-zap": {
@@ -474,14 +479,19 @@
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
- "ny-break": {
-  "text": "Big thick block of quartz cracking and breaking apart, chunky deep glass crunch, heavy pieces falling, full bodied, no thin tinkling, no music, no voice",
-  "duration_seconds": 1.5,
+ "ny-clink": {
+  "text": "Two thick crystals clinking together, short bright ringing chime, clear resonant crystal tone, medium pitch, glassy and pure, long sparkling ring, no paper, no rustle, no crumple, no music, no voice",
+  "duration_seconds": 0.8,
   "prompt_influence": 0.5
  },
- "ny-comet": {
-  "text": "Large heavy crystal charging with a low arcane hum, rushing forward and breaking apart on impact with a deep crunch, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
-  "duration_seconds": 1.5,
+ "ny-clink2": {
+  "text": "Two thick crystals clinking together, short bright ringing chime, clear resonant crystal tone, medium pitch, glassy and pure, long sparkling ring, no paper, no rustle, no crumple, no music, no voice",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "ny-clink3": {
+  "text": "Two thick crystals clinking together, short bright ringing chime, clear resonant crystal tone, medium pitch, glassy and pure, long sparkling ring, no paper, no rustle, no crumple, no music, no voice",
+  "duration_seconds": 0.8,
   "prompt_influence": 0.5
  },
  "ny-crash": {
@@ -489,29 +499,24 @@
   "duration_seconds": 2.8,
   "prompt_influence": 0.5
  },
- "ny-grow": {
-  "text": "Thick crystal pillars pushing up out of the ground one after another, grinding stone, chunky deep glass cracks, arcane hum, no thin tinkling, no music, no voice",
-  "duration_seconds": 1.4,
-  "prompt_influence": 0.5
- },
  "ny-knock": {
   "text": "Heavy quartz crystal knocked hard against stone, deep glassy clunk with a short arcane whoosh, thick and solid, no thin tinkling, no music, no voice",
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
- "ny-s1": {
-  "text": "Large crystal charging with an arcane hum then rushing forward and shattering on impact, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 1.5,
+ "ny-ring": {
+  "text": "Large quartz crystal struck once with a mallet, clear resonant crystal tone, medium pitch, glassy and pure, long sparkling ring, no paper, no rustle, no crumple, no music, no voice",
+  "duration_seconds": 1.2,
   "prompt_influence": 0.5
  },
- "ny-s2": {
-  "text": "Row of big crystals bursting out of the ground quickly one after another, bright glass cracks and sparkling shards, arcane energy, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 1.3,
+ "ny-ring2": {
+  "text": "Large quartz crystal struck once with a mallet, clear resonant crystal tone, medium pitch, glassy and pure, long sparkling ring, no paper, no rustle, no crumple, no music, no voice",
+  "duration_seconds": 1.2,
   "prompt_influence": 0.5
  },
- "ny-ult": {
-  "text": "Mountain sized crystal crashing into the ground, colossal impact, avalanche of breaking crystal shards, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
-  "duration_seconds": 2.6,
+ "ny-shatter": {
+  "text": "Big crystal shattering into ringing shards, crystal pieces chiming as they fall on stone, clear resonant crystal tone, medium pitch, glassy and pure, long sparkling ring, no paper, no rustle, no crumple, no music, no voice",
+  "duration_seconds": 1.8,
   "prompt_influence": 0.5
  },
  "ny-ult-sky": {
