@@ -399,6 +399,11 @@
   "duration_seconds": 2.8,
   "prompt_influence": 0.5
  },
+ "mo-breath": {
+  "text": "Gigantic python exhaling, deep hollow airy hiss like a slow heavy breath through a cave, dark and low, soft top end, no growl, no roar, no whistle, no music, no voice",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
  "mo-cast": {
   "text": "Wizard wand spell cast, quick flick of the wand, sharp magical crack and a bolt of energy shooting away, wizard duel, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
   "duration_seconds": 0.7,
@@ -419,11 +424,6 @@
   "duration_seconds": 1.6,
   "prompt_influence": 0.5
  },
- "mo-hiss2": {
-  "text": "Giant snake hissing loudly, long menacing sssss, close up, realistic cobra hiss, no growl, no roar, no music, no voice",
-  "duration_seconds": 1.6,
-  "prompt_influence": 0.5
- },
  "mo-hit": {
   "text": "Dark spell hitting its target, crackling energy impact, electric snap, burst of sparks and a low thump, wizard duel, realistic cinematic fantasy film sound effect, serious, deep and powerful, rich low mids, no melody, no voice, no cartoon",
   "duration_seconds": 0.8,
@@ -431,6 +431,11 @@
  },
  "mo-rattle": {
   "text": "Rattlesnake tail rattling, dry fast rattle rising, menacing, close up, realistic, no growl, no music, no voice",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "mo-scales": {
+  "text": "Giant snake body sliding over stone floor, heavy dry scales dragging, slow slither, dark, close, no growl, no music, no voice",
   "duration_seconds": 1.6,
   "prompt_influence": 0.5
  },
@@ -474,16 +479,6 @@
   "duration_seconds": 1.0,
   "prompt_influence": 0.5
  },
- "ny-basic": {
-  "text": "Small amethyst crystal bolt, glassy arcane zip and a crystalline tick on the hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 0.7,
-  "prompt_influence": 0.5
- },
- "ny-clink": {
-  "text": "Two thick crystals clinking together, short bright ringing chime, clear resonant crystal tone, medium pitch, glassy and pure, long sparkling ring, no paper, no rustle, no crumple, no music, no voice",
-  "duration_seconds": 0.8,
-  "prompt_influence": 0.5
- },
  "ny-clink2": {
   "text": "Two thick crystals clinking together, short bright ringing chime, clear resonant crystal tone, medium pitch, glassy and pure, long sparkling ring, no paper, no rustle, no crumple, no music, no voice",
   "duration_seconds": 0.8,
@@ -499,14 +494,29 @@
   "duration_seconds": 2.8,
   "prompt_influence": 0.5
  },
+ "ny-grind": {
+  "text": "Huge ancient rune stone grinding slowly and lifting off the ground, low stone friction, humming with power, solid heavy stone, dry and hard, full middle frequencies, realistic film sound effect, no bell, no ringing, no chime, no glass, no paper, no music, no voice",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "ny-grind2": {
+  "text": "Huge ancient rune stone grinding slowly and lifting off the ground, low stone friction, humming with power, solid heavy stone, dry and hard, full middle frequencies, realistic film sound effect, no bell, no ringing, no chime, no glass, no paper, no music, no voice",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
  "ny-knock": {
   "text": "Heavy quartz crystal knocked hard against stone, deep glassy clunk with a short arcane whoosh, thick and solid, no thin tinkling, no music, no voice",
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
- "ny-ring": {
-  "text": "Large quartz crystal struck once with a mallet, clear resonant crystal tone, medium pitch, glassy and pure, long sparkling ring, no paper, no rustle, no crumple, no music, no voice",
-  "duration_seconds": 1.2,
+ "ny-meteor": {
+  "text": "Gigantic rock monolith crashing into the ground, tremendous hard stone impact, big rocks breaking and tumbling, deep rumble fading, solid heavy stone, dry and hard, full middle frequencies, realistic film sound effect, no bell, no ringing, no chime, no glass, no paper, no music, no voice",
+  "duration_seconds": 2.8,
+  "prompt_influence": 0.5
+ },
+ "ny-meteor2": {
+  "text": "Gigantic rock monolith crashing into the ground, tremendous hard stone impact, big rocks breaking and tumbling, deep rumble fading, solid heavy stone, dry and hard, full middle frequencies, realistic film sound effect, no bell, no ringing, no chime, no glass, no paper, no music, no voice",
+  "duration_seconds": 2.8,
   "prompt_influence": 0.5
  },
  "ny-ring2": {
@@ -514,9 +524,34 @@
   "duration_seconds": 1.2,
   "prompt_influence": 0.5
  },
- "ny-shatter": {
-  "text": "Big crystal shattering into ringing shards, crystal pieces chiming as they fall on stone, clear resonant crystal tone, medium pitch, glassy and pure, long sparkling ring, no paper, no rustle, no crumple, no music, no voice",
-  "duration_seconds": 1.8,
+ "ny-rock": {
+  "text": "Fist sized stone thrown hard against a rock wall, one sharp hard clack and a short crumble, solid heavy stone, dry and hard, full middle frequencies, realistic film sound effect, no bell, no ringing, no chime, no glass, no paper, no music, no voice",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "ny-rock2": {
+  "text": "Fist sized stone thrown hard against a rock wall, one sharp hard clack and a short crumble, solid heavy stone, dry and hard, full middle frequencies, realistic film sound effect, no bell, no ringing, no chime, no glass, no paper, no music, no voice",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "ny-rock3": {
+  "text": "Fist sized stone thrown hard against a rock wall, one sharp hard clack and a short crumble, solid heavy stone, dry and hard, full middle frequencies, realistic film sound effect, no bell, no ringing, no chime, no glass, no paper, no music, no voice",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "ny-spikes": {
+  "text": "Stone spikes bursting up through the ground one after another, hard rock cracks, short heavy rumble, gravel, solid heavy stone, dry and hard, full middle frequencies, realistic film sound effect, no bell, no ringing, no chime, no glass, no paper, no music, no voice",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "ny-spikes2": {
+  "text": "Stone spikes bursting up through the ground one after another, hard rock cracks, short heavy rumble, gravel, solid heavy stone, dry and hard, full middle frequencies, realistic film sound effect, no bell, no ringing, no chime, no glass, no paper, no music, no voice",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "ny-split": {
+  "text": "Big gemstone boulder cracking in half with one loud hard crack, chunks of rock dropping to the floor, solid heavy stone, dry and hard, full middle frequencies, realistic film sound effect, no bell, no ringing, no chime, no glass, no paper, no music, no voice",
+  "duration_seconds": 1.3,
   "prompt_influence": 0.5
  },
  "ny-ult-sky": {

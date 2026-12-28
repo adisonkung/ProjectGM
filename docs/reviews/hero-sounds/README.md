@@ -2,7 +2,7 @@
 
 Branch `wip/claude-hero-sounds`. **Not in the game yet**, the user listens first. User: "สร้างเสียงโจมตีและสกิล ฮีโร่ก่อน".
 
-- 84 actions (basic attack, S1, S2, Ultimate of every hero), built from 154 sounds made with ElevenLabs. Every hit, shot and heal has a sound on it; the times were read from the running game (sprite lab, frozen clock).
+- 84 actions (basic attack, S1, S2, Ultimate of every hero), built from 161 sounds made with ElevenLabs. Every hit, shot and heal has a sound on it; the times were read from the running game (sprite lab, frozen clock).
 - `assets/audio/heroes/*.mp3`: the chosen take of each sound. `tools/audio/heroes/prompts.json`: how each was asked for. `make.py <name>` asks for a new take, `cues.py` says which sound plays when, how loud and how high, `play.py <action> <out.wav>` mixes one action.
 - Approved by the user before this round: sword (Aren S1), burning sword (Kael S1), ice (Mirelle S2), heal (Lin Xue S1), bow version B (Fei S1).
 - `cues.py` also has `TONE`: what is done to a sound before it is mixed (filters, overtones so that deep sounds are heard on a phone speaker, a stone hall behind it), and `hush`, a short step back just before a big hit.
@@ -31,6 +31,13 @@ User: "มอร์เดรียนน์ มันมีเสียงคล
 
 - **Mordrienne S1, S2, Ultimate:** the explosions with a wavering deep band (the growl) are gone. Now one clean dark boom, a rattlesnake while she charges and a big snake that hisses when it lands and dies away; quiet hisses and rattles while the manor of her Ultimate stands.
 - **Nyra, all four:** the "crystal" takes were pure crackle without one ringing line in the spectrogram, the same as paper. Now five real struck crystals, scattered by `shards()` in `cues.py` on the notes of one scale: a few that climb while she charges, up to 24 that fall after the Ultimate. The ringing lines stay between .7 and 2.4 kHz, so it is not shrill again.
+
+## Fourth round
+
+User: "ไนรา เสียงมันเป็นระฆัง crystal ไปไม่เหมือนศิลา", "มอร์เดรียนน์ เสียงปรับมาใหม่แหลมไปหน่อย".
+
+- **Nyra, all four:** solid stone. Rocks that clack, a boulder that splits, spikes that break through the ground, a monolith that crashes, rune stones that grind while she charges. The struck crystals of the round before are only left as short clacks (`gems()`, cut off after a tenth of a second), so nothing rings.
+- **Mordrienne S1, S2, Ultimate:** the snake is now mostly a deep hollow breath, the hiss lies an octave lower behind it. Share of the sound above 2.5 kHz: S2 .64 → .29, Ultimate .71 → .23.
 
 For next time: a spectral flatness at .5–9 kHz above about .3 sounds like paper, glass is below .1.
 

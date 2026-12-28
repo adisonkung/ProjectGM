@@ -70,20 +70,16 @@ CUES.update({
 'basic-fei':bow(0.4,0.7),
 })
 
-# real struck crystals; a cluster of them, thinning out, always on the notes of one scale (E minor pentatonic) so that it rings instead of rattling
-GLASS={'ny-ring':1487,'ny-ring2':832,'ny-clink':1718,'ny-clink2':1150,'ny-clink3':1459}; NOTES=(659,784,988,1175,1319,1568,1760,1976,2349)
-def shards(t,n,span,g=.6,lo=0,hi=9,seed=1,rise=False):
+# gemstones knocking on each other: struck crystals cut off at once (TONE), so they clack like stone and never ring like a bell
+def gems(t,n,span,g=.25,seed=1):
     out=[]; r=seed
-    for k in range(n):
-        r=(r*1103515245+12345)%2**31; u=(r>>8)%1000/1000; f=NOTES[lo+(k*(hi-lo)//n if rise else int(u*(hi-lo)))]
-        near=sorted(GLASS,key=lambda q:abs(f/GLASS[q]-.92))[:3]; q=near[(r>>4)%3]; at=span*(k/n if rise else (k/n)**1.6)+(0 if rise else .03*u)
-        out.append((q,f'!{t+at:.3f}',round(g*(.75+.4*u)*(1 if rise else 1-.65*k/n),3),round(f/GLASS[q],4)))
+    for k in range(n): r=(r*1103515245+12345)%2**31; u=(r>>8)%1000/1000; out.append((('ny-ring2','ny-clink2','ny-clink3')[(r>>4)%3],f'!{t+span*(k/n)**1.4+.03*u:.3f}',round(g*(1-.6*k/n),3),round(.5+.4*u,3)))
     return out
 # after the user's first notes: twelve heroes redone, deeper and softer
 SOFT='highshelf=f=2800:g=-11,lowpass=f=8500'       # takes the sharp edge off a sound that keeps its character
 # sound: (ffmpeg filters, overtones for deep sounds, how much stone hall)
 TONE={
-**{n:(SOFT,) for n in 'ar-s2 el-s1 el-s2 lu-s1 lu-ult lu-chalice lu-veil ly-ult ny-basic ny-warp sw-s2 ly-petal el-heal2'.split()},
+**{n:(SOFT,) for n in 'ar-s2 el-s1 el-s2 lu-s1 lu-ult lu-chalice lu-veil ly-ult ny-warp sw-s2 ly-petal el-heal2'.split()},
 'lx-paper':('highpass=f=420:p=2',),'lx-paper2':('highpass=f=420:p=2,highshelf=f=5000:g=-4',),'lx-ching':('highshelf=f=4500:g=-10',0,.25),'lx-bowl':('',0,.2),
 'kl-oath':('',1.2),'kl-braam':('',2.2,.2),'kl-doom':('',2.6),'kl-blast':('',1.3,.25),'kl-fire':('',1.6),
 'sw-draw':('lowpass=f=4000',),'sw-loose':('lowpass=f=6000',1.6),'sw-boom':('',1.5,.15),'sw-burst':('',2),'sw-burst2':('',1.6),
@@ -92,7 +88,7 @@ TONE={
 'mo-swish':('',1.2),'mo-cast':('highshelf=f=4000:g=-4',0,.35),'mo-hit':('highshelf=f=4000:g=-4',1.3,.3),'mo-zap':('highshelf=f=4000:g=-5',1.2,.3),
 'ar-might':('',1.7,.1),'ly-bolt':('',1.3),'ly-bolt2':('',1.3),'ly-guard':('',1.2,.25),'ly-mend':('highshelf=f=2500:g=-6',0,.3),'ly-mend2':('highshelf=f=2500:g=-8',0,.3),'ly-rebirth':('',0,.3),
 'fe-cry':('highshelf=f=3000:g=-6',0,.35),'fe-cry2':('highshelf=f=2500:g=-8',0,.4),'fe-phoenix':('',1.5),'fe-volley':('',1.5,.15),
-'ny-ring':('highshelf=f=4500:g=-7',0,.3),'ny-ring2':('highshelf=f=4500:g=-7',0,.3),'ny-clink':('highshelf=f=4500:g=-7',0,.3),'ny-clink2':('highshelf=f=4500:g=-7',0,.3),'ny-clink3':('highshelf=f=4500:g=-7',0,.3),'ny-crash':('lowpass=f=600',2.2,.2),'ny-shatter':('highshelf=f=3500:g=-8,lowpass=f=9000',0,.25),'mo-hiss':('afade=t=out:st=0.55:d=1:curve=qsin,highshelf=f=7000:g=-6,equalizer=f=2800:t=o:w=1.5:g=4',0,.3),'mo-hiss2':('highshelf=f=7000:g=-5,equalizer=f=2800:t=o:w=1.5:g=4',0,.3),'mo-rattle':('highshelf=f=7000:g=-6',0,.2),'mo-strike':('highshelf=f=6000:g=-5',0,.3),'mo-dark':('',1.8,.3),'mo-dark2':('',1.8,.3),'hn-bell':('tremolo=f=4.6:d=.3',1.1,.3),
+'ny-crash':('lowpass=f=600',2.2,.2),'mo-dark':('',1.8,.3),'mo-dark2':('',1.8,.3),'ny-ring2':('afade=t=out:st=0.015:d=0.11:curve=qsin,lowpass=f=4500',0,.08),'ny-clink2':('afade=t=out:st=0.015:d=0.11:curve=qsin,lowpass=f=4500',0,.08),'ny-clink3':('afade=t=out:st=0.015:d=0.11:curve=qsin,lowpass=f=4500',0,.08),'ny-rock':('',1.1,.08),'ny-rock2':('',1.1,.08),'ny-rock3':('',1.2,.08),'ny-split':('highshelf=f=4000:g=-4',1.3,.12),'ny-spikes':('highshelf=f=4000:g=-4',1.3,.1),'ny-spikes2':('highshelf=f=4000:g=-4',1.3,.1),'ny-meteor':('highshelf=f=4000:g=-4',1.4,.2),'ny-meteor2':('highshelf=f=4000:g=-4',1.4,.2),'ny-grind':('lowpass=f=2500',1.6),'ny-grind2':('lowpass=f=2500',1.6),'mo-breath':('highpass=f=420:p=2',0,.3),'mo-hiss':('afade=t=out:st=0.55:d=1:curve=qsin,highshelf=f=6000:g=-14,lowpass=f=8000',0,.3),'mo-strike':('highshelf=f=5000:g=-12,lowpass=f=7500',0,.3),'mo-rattle':('highshelf=f=7000:g=-12',0,.2),'mo-scales':('highshelf=f=4500:g=-12',0,.25),'hn-bell':('tremolo=f=4.6:d=.3',1.1,.3),
 'lu-bead':('highpass=f=300',0,.2),'lu-bead2':('highpass=f=300',0,.1),'lu-wings':('',0,.3),'lu-wings2':('',0,.3),
 'ny-knock':('',2),
 }
@@ -114,9 +110,9 @@ CUES.update({
  ('vn-dash','!3.3',.9,.75),('vn-return','!3.7',1.1,.9),('hush',3.72,.09,.08),('vn-cut','!3.82',.9,.8,.18),('vn-ult',3.86,1.05),('slam-2',3.9,1.3),('kl-blast',3.93,1.,.85),('kl-braam',3.92,.8,.8),('vn-glass','!4.08',.6,.85)],
 # a duel with wands
 'basic-mordrienne':[('mo-swish','!.26',.5),('mo-cast','!.32',.85),('mo-hit','!.63',.8)],
-'mordrienne-s1':[('mo-swish','!.25',.6),('mo-cast','!.31',.85,.88),('mo-zap','!.34',.5),('mo-dark2','!.67',1.1,.9),('mo-strike','!.69',.7,.72)],
-'mordrienne-s2':[('mo-swish','!.35',.5),('mo-cast','!.4',.35,.7),('mo-rattle',.42,.42,.62),('hush',1.24,.05,.25),('mo-swish','!1.24',.6),('mo-cast','!1.31',.7,.8),('mo-dark','!1.4',1.2,.85),('mo-hiss',1.36,.65,.66)],
-'mordrienne-ult':[('mo-swish','!.12',.4),('mo-rattle',.1,.4,.6),('mo-hiss2',.95,.55,.72),('mo-zap','!1.1',.3,.8),('mo-zap','!1.6',.4,.9),('hush',2.1,.08,.2),('mo-swish','!2.2',.7,.9),('mo-cast','!2.35',.9,.75),('mo-dark','!2.6',1.35,.72),('mo-dark2','!2.63',.8,.6),('mo-hiss',2.5,.78,.5),('mo-strike','!2.62',.6,.6),('mo-rattle',4.4,.22,.55),('mo-hiss2',5.6,.3,.6),('mo-rattle',7.0,.2,.6),('mo-hiss2',8.45,.4,.62)],
+'mordrienne-s1':[('mo-swish','!.25',.6),('mo-cast','!.31',.8,.8),('mo-zap','!.34',.4,.9),('mo-dark2','!.67',1.15,.9),('mo-strike','!.69',.55,.5),('mo-breath','!.8',.5,1.25)],
+'mordrienne-s2':[('mo-swish','!.35',.5),('mo-cast','!.4',.3,.7),('mo-rattle',.42,.28,.42),('hush',1.24,.05,.25),('mo-swish','!1.24',.6),('mo-cast','!1.31',.65,.75),('mo-dark','!1.4',1.25,.85),('mo-breath','!1.62',.85),('mo-hiss',1.4,.46,.46)],
+'mordrienne-ult':[('mo-swish','!.12',.4),('mo-rattle',.1,.28,.4),('mo-breath',.75,.45,1.1),('mo-zap','!1.1',.25,.75),('mo-zap','!1.6',.35,.8),('hush',2.1,.08,.2),('mo-swish','!2.2',.7,.9),('mo-cast','!2.35',.8,.7),('mo-dark','!2.6',1.4,.72),('mo-dark2','!2.63',.85,.6),('mo-breath','!2.95',1.05,.72),('mo-hiss',2.55,.52,.42),('mo-scales',3.6,.22,.55),('mo-breath',5.2,.28,.9),('mo-scales',6.6,.18,.5),('mo-breath',8.3,.38,.85)],
 'basic-lucien':[('lu-bead2','!.36',.6,1.1),('lu-bead','!.65',.7)],
 'lucien-s1':[('lu-chalice','!.3',.6,.85),('lu-s1',.12,.35,.7),('lu-wings2',.2,.75)],
 'lucien-s2':[('lu-veil','!.6',.95),('lu-wings2',.5,.45,.75),('lu-bead2','!.62',.35,.8)],
@@ -128,8 +124,8 @@ CUES.update({
 'lysa-ult':[('ly-rebirth','!1.2',1.1),('ly-guard','!.77',.7,.944),('ly-ult',.7,.25,.7),('ly-mend','!1.32',.5,.9)],
 'fei-ult':[('fe-phoenix','!.7',.85),('fe-cry','!.62',.8,.72),('fe-draw',.95,.4,.9),('hush',1.52,.05,.35),('bow-3','!1.6',.75,.85),('fe-volley','!1.66',1.2),('fe-cry2','!1.95',.5,.55),('pierce-1','!1.83',.65,.95),('pierce-2','!1.9',.6,.9)],
 'han-s2':[('hn-basic','!.35',.35,.6),('hn-bell','!.37',1.5)],
-'basic-nyra':[('ny-basic','!.37',.2,.7),('ny-clink','!.37',.55,.92),*shards(.64,5,.22,.62,1,7,3),('ny-knock','!.65',.35,1.1)],
-'nyra-s1':[('ny-ult-sky',.05,.35),*shards(.1,5,.45,.42,1,7,5,True),('ny-basic','!.6',.22,.7),('ny-clink3','!.6',.6,.8),('ny-knock','!.81',.7),('ny-shatter','!.82',.4,.6),*shards(.82,12,.6,.75,0,8,7)],
-'nyra-s2':[('ny-warp','!.22',.25,.85),('ny-ult-sky',.3,.35),*[c for k in range(6) for c in (('ny-knock',f'!{.86+.06*k:.2f}',.4,.8+.07*k),*shards(.86+.06*k,2,.03,.75,k//2,k//2+4,11+k))],('ny-shatter','!.98',.4,.62),('ny-crash','!.98',.6),*shards(1.2,7,.5,.42,2,9,23),('ny-warp','!1.2',.15,.9)],
-'nyra-ult':[('ny-ult-sky',.4,.6),*shards(.45,7,.75,.4,0,8,31,True),('ny-warp','!1.38',.25,.85),('ny-ult-sky',1.17,.6,.85),('hush',1.82,.07,.25),('ny-crash','!1.92',1.3),('kl-braam','!1.93',.7),('ny-shatter','!1.93',.65,.5),*shards(1.91,24,1.3,.82,0,9,41),('ny-shatter','!2.2',.3,.62)],
+'basic-nyra':[('ny-rock','!.37',.45,1.2),('ny-rock2','!.65',.9,.95),('ny-rock3','!.68',.5,.8),*gems(.7,2,.1,.2,3)],
+'nyra-s1':[('ny-ult-sky',.05,.35),('ny-grind',.05,.5,1.25),*gems(.15,3,.4,.2,5),('ny-rock3','!.6',.7,.85),('ny-rock2','!.81',.8,.72),('ny-split','!.83',1.15),('ny-knock','!.82',.5),*gems(.95,4,.4,.22,7)],
+'nyra-s2':[('ny-warp','!.22',.2,.8),('ny-ult-sky',.3,.3),('ny-grind',.3,.5,1.1),*[(('ny-rock','ny-rock3','ny-rock2')[k%3],f'!{.87+.055*k:.3f}',.45,.72+.06*k) for k in range(5)],('ny-spikes','!.97',1.1),('ny-spikes2','!1.02',.75,.85),('ny-crash','!.98',.55),*gems(1.15,4,.4,.2,23)],
+'nyra-ult':[('ny-ult-sky',.4,.5),('ny-grind2',.35,.6,1.05),('ny-warp','!1.38',.2,.8),('ny-ult-sky',1.17,.5,.85),('ny-grind',1.1,.7,.85),('hush',1.82,.07,.2),('ny-meteor','!1.92',1.3),('ny-meteor2','!1.97',.9,.75),('ny-crash','!1.92',1.1),('kl-braam','!1.93',.6),('ny-split','!2.25',.5,.75),*gems(2.05,7,.9,.2,41)],
 })
