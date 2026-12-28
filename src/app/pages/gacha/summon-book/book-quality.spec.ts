@@ -1,4 +1,5 @@
-import { BOOK_LEVELS, bookScale, bookView, FramePace, startLevel, stepBack } from './book-quality';
+import type { FramePace } from '../../../shared/frame-pace';
+import { BOOK_LEVELS, bookPace, bookScale, bookView, startLevel, stepBack } from './book-quality';
 
 describe('summon book quality', () => {
   it('covers the screen with a 16:9 frame and draws only what the screen shows', () => {
@@ -33,19 +34,19 @@ describe('summon book quality', () => {
   const run = (pace: FramePace, frames: number, ms: (level: number) => number) => { for (let i = 0; i < frames; i++) pace.sample(ms(pace.level)); };
 
   it('keeps the level while frames are fast and ignores single slow frames', () => {
-    const pace = new FramePace(2);
+    const pace = bookPace(2);
     for (let i = 0; i < 400; i++) pace.sample(i % 9 ? 16.7 : 120);
     expect(pace.level).toBe(2);
   });
 
   it('draws less on a device that cannot keep up, and stops where it can', () => {
-    const pace = new FramePace(2);
+    const pace = bookPace(2);
     run(pace, 400, level => (level === 2 ? 34 : 17));
     expect(pace.level).toBe(3);
   });
 
   it('comes back to the first level when fewer pixels change nothing (30 Hz power saving)', () => {
-    const pace = new FramePace(2);
+    const pace = bookPace(2);
     run(pace, 400, () => 33.3);
     expect(pace.level).toBe(2);
     run(pace, 400, () => 33.3);
@@ -53,7 +54,7 @@ describe('summon book quality', () => {
   });
 
   it('stays at the cheapest level when that helped', () => {
-    const pace = new FramePace(2);
+    const pace = bookPace(2);
     run(pace, 600, level => [0, 0, 90, 60, 40][level]);
     expect(pace.level).toBe(4);
   });

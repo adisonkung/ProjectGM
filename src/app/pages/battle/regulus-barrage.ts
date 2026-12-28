@@ -1,6 +1,7 @@
 import type { LaneBarrage } from '../../battle/engine/battle-engine';
+import type { Cut, Ink } from '../../battle/render/ink';
 import { land } from './regulus-attacks';
-import { clamp, Context, ease, glow, mix, Point, portal, tau, weapon } from './regulus-fx';
+import { clamp, ease, glow, mix, Point, portal, tau, weapon } from './regulus-fx';
 import { CELL, ribbon, runway, strip, stripFrame } from './regulus-strips';
 
 const FLIGHT = .58;
@@ -8,7 +9,7 @@ const FLIGHT = .58;
 const GATHER = .22, OPEN = .52;
 
 /** The row the engine locked, exactly one lane high. It burns down behind the front of the weapons. */
-function lane(g: Context, y: number, age: number, time: number, interval: number, opacity: number): void {
+function lane(g: Ink, y: number, age: number, time: number, interval: number, opacity: number): void {
   const front = 16 - Math.max(0, time / interval + .5);
   for (let j = 0; j < 16; j++) {
     const lit = ease((age - (15 - j) * .022) / .30);
@@ -17,7 +18,7 @@ function lane(g: Context, y: number, age: number, time: number, interval: number
   }
 }
 
-function impale(back: Context, front: Context, arms: HTMLImageElement, k: number, from: Point, p: Point, age: number): void {
+function impale(back: Ink, front: Ink, arms: HTMLImageElement, k: number, from: Point, p: Point, age: number): void {
   if (age < -FLIGHT) return;
   const dx = p.x - from.x, dy = p.y - from.y;
   // A quadratic arc leaves the shared gate. The final tangent always drives the tip down-left.
@@ -33,7 +34,7 @@ function impale(back: Context, front: Context, arms: HTMLImageElement, k: number
   }
   const travel = clamp(1 + age / FLIGHT), q = travel ** 1.5, dir = slope(q);
   front.save();
-  front.globalAlpha *= ease(travel * 6);
+  front.alpha *= ease(travel * 6);
   ribbon(front, k % 2 ? 'rg14-trail-ruby' : 'rg14-trail-gold', path, Math.max(0, q - .40), q, 66, age + 10);
   weapon(front, arms, k, path(q), dir.x, dir.y, length * ease(travel * 2.4), 1);
   front.restore();
@@ -44,7 +45,7 @@ export function barrageLength({ interval, weapons }: LaneBarrage): number {
 }
 
 export function skyBarrage(
-  g: Context, fg: Context, eclipse: HTMLImageElement, gate: HTMLImageElement, arms: HTMLImageElement,
+  g: Ink, fg: Ink, eclipse: Cut, gate: HTMLImageElement, arms: HTMLImageElement,
   gates: number[][], pattern: LaneBarrage, age: number, duration: number, t: number, height: number, sky: number, phase: boolean,
 ): void {
   const { interval, weapons } = pattern;
@@ -54,11 +55,7 @@ export function skyBarrage(
   const floor = (sky + 2.91 + pattern.lane) * CELL;
   const closing = time - last - .16;
   const open = ease((age - OPEN) / .34) * (1 - ease(closing / .42));
-  g.save();
-  g.globalAlpha = ease(age / .6) * (1 - ease(closing / .7)) * .42;
-  g.fillStyle = '#14041c';
-  g.fillRect(0, 0, 1672, height);
-  g.restore();
+  g.wash('#14041c', ease(age / .6) * (1 - ease(closing / .7)) * .42);
   lane(g, floor, age, time, interval, ease(age / .3) * (1 - ease((time - last) / .5)));
 
   // Every gate folds into a comet that is drawn to one point; afterwards they fly home.
@@ -95,7 +92,7 @@ export function skyBarrage(
     g.save();
     g.translate(center.x, center.y);
     g.rotate(age * .41);
-    g.drawImage(eclipse, -r, -r, 2 * r, 2 * r);
+    g.picture(eclipse, -r, -r, 2 * r, 2 * r);
     glow(g, 0, 0, r * (.34 + .42 * pulse), '#ff9234');
     g.restore();
   }

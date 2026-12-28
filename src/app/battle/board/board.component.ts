@@ -17,7 +17,9 @@ import { FxSpriteComponent } from '../fx-sprite/fx-sprite.component';
 import { ProjectileComponent } from '../projectile/projectile.component';
 import { SpriteAnim, UnitSpriteComponent } from '../unit-sprite/unit-sprite.component';
 import { FX, SHEETS } from '../../core/data/sprites';
-import type { PixiBolt, PixiFx, PixiUnit, PixiUnitLayer } from '../render/pixi-units';
+import type { PixiBolt, PixiFx, PixiProp, PixiUnit, PixiUnitLayer } from '../render/pixi-units';
+import type { Cut, ScenePainter } from '../render/ink';
+import { allSealStones, sealStone, sealStoneBox } from '../render/seal-stone';
 import { unitLook } from '../render/unit-look';
 import { BattleLoadToken } from '../render/battle-entry-assets';
 import { PlaybackClocks, UltimatePlayback } from '../render/exclusive-playback';
@@ -333,6 +335,15 @@ export class BoardComponent {
   readonly frozen = input<(() => boolean) | undefined>(undefined);
   readonly ultimate = input<UltimatePlayback | null>(null);
   readonly pixiLive = signal(false);
+  /** A stage that paints itself (Regulus). It goes on the battle canvas; without one the stage uses canvases of its own. */
+  private painter: ScenePainter | null = null;
+  private paintCuts: () => Iterable<Cut> = () => [];
+  setPainter(painter: ScenePainter | null, cuts: () => Iterable<Cut> = () => []): void {
+    this.painter = painter;
+    this.paintCuts = cuts;
+  }
+  /** The battle canvas is there, or on its way under the loading screen. */
+  readonly paintsOnCard = computed(() => this.pixiLive() || this.covered() && this.renderer() === 'pixi');
   foregroundVisual(id: number): boolean { const focus = this.ultimate(); return !!focus && id > focus.afterId; }
   visualZ(id: number, back: number, front: number): number { return this.foregroundVisual(id) ? front : back; }
   private readonly effectClocks = new PlaybackClocks();
@@ -627,7 +638,10 @@ export class BoardComponent {
       if (token.cancelled || this.destroyed) return 'dom';
       if (layer) {
         layer.fit((this.boardEl()?.clientWidth ?? 0) / this.cols);
-        try { await layer.prepareBattle(files, token); }
+        try {
+          await layer.prepareBattle(files, token);
+          if (this.painter) layer.warmScene([...this.paintCuts(), ...allSealStones()]);
+        }
         catch { this.stopPixi(); } // context/upload failure: decode the sheets for DOM before entry can finish
       }
     }
@@ -653,10 +667,22 @@ export class BoardComponent {
     const list: PixiUnit[] = [];
     const now = performance.now();
     const elOf = new Map<number, HTMLElement>();
+    const props: PixiProp[] = [];
     for (const el of els) {
       const id = Number(el.dataset['uid']);
       const u = byId.get(id);
       const s = this.st.get(id);
+      if (u?.seal && s) {
+        // a stone among the fighters: whoever stands in front of it has to cover it
+        const cut = sealStone(u.seal.energy, !u.seal.remaining ? 'spent' : u.broken && u.alive ? 'broken' : 'lit');
+        if (cut) {
+          const o = this.off.get(id);
+          elOf.set(id, el);
+          props.push({ id, cut, z: this.unitZ(u), alpha: this.opacityOf(u, el, now),
+            ...sealStoneBox((s.draw[0] + (o?.cur[0] ?? 0)) / 100 * cell, (s.draw[1] + (o?.cur[1] ?? 0)) / 100 * cell, cell) });
+        }
+        continue;
+      }
       if (!u || !s || !u.sprite || !SHEETS[u.sprite]) continue;
       elOf.set(id, el);
       const o = this.off.get(id);
@@ -714,8 +740,9 @@ export class BoardComponent {
     const bolts: PixiBolt[] = this.projectiles().map(p => ({ id: p.id, name: p.name, from: p.from, to: p.to, flight: p.flight }));
     // the canvas starts `--scenery-extra` above and `--side-bleed` left of the camera layer
     this.pixi.setOrigin(this.sideBleed(), this.sceneryExtraRows() * cell);
-    const out = this.pixi.draw(list, cell, this.vclock, this.idleClock, fx, bolts, this.ultimate());
+    const out = this.pixi.draw(list, cell, this.vclock, this.idleClock, fx, bolts, this.ultimate(), this.painter, props);
     const drawn = out.units;
+    for (const p of props) drawn.add(p.id);
     this.hideDrawn(out.fx, this.fxPxOn, id => `.fx-wrap[data-fx="${id}"]`);
     this.hideDrawn(out.bolts, this.boltPxOn, id => `app-projectile[data-proj="${id}"]`);
     // the DOM sheet of a unit Pixi draws is hidden (bars, cast bar, focus mark … stay DOM)
@@ -802,9 +829,10 @@ export class BoardComponent {
 
   private readonly frame = (): void => {
     const now = performance.now();
-    const dt = Math.min(100, now - (this.lastFrame || now));
+    const gap = now - (this.lastFrame || now), dt = Math.min(100, gap);
     this.lastFrame = now;
     const alphaFn = this.alpha();
+    if (alphaFn && !this.covered() && !this.frozen()?.()) this.pixi?.sample(gap);
     const a = alphaFn ? alphaFn() : 0;
     const follow = 1 - Math.exp(-dt / 55);
     if (!this.frozen()?.()) {

@@ -1,11 +1,12 @@
-import { Component, ElementRef, NgZone, OnDestroy, afterNextRender, inject, input, viewChild } from '@angular/core';
+import { Component, ElementRef, Injector, NgZone, OnDestroy, OnInit, afterNextRender, computed, effect, inject, input, untracked, viewChild } from '@angular/core';
 
 import type { BoardComponent, UnitView } from '../../battle/board/board.component';
 import { FEET, Landing, armLength, flightPath, land, launch, rainShots, recall, sentence, Shot } from './regulus-attacks';
 import { barrageLength, skyBarrage } from './regulus-barrage';
-import { keepStrips, loadStrips, strip, stripFrame } from './regulus-strips';
+import { CELL, flatStrip, keepStrips, loadStrips, strip, stripFrame } from './regulus-strips';
+import { Cut, FlatInk, Ink, ScenePainter, Sheet, wholeCut } from '../../battle/render/ink';
 import { visualGameClock } from '../../battle/render/visual-clock';
-import { clamp, Context, ease, glow, mix, Point, portal, tau, Volley, weapon } from './regulus-fx';
+import { armStamp, clamp, ease, gateCut, glow, mix, Point, portal, Volley, weapon } from './regulus-fx';
 
 // Keep the original four gates in place as the outer four unlock.
 const gates = [
@@ -26,10 +27,12 @@ function load(file: string) {
 
 @Component({
   selector: 'app-regulus-scene',
-  host: { '[style.z-index]': 'showCutin() ? 299 : null' },
+  host: { '[style.z-index]': 'showCutin() ? 299 : null', '[class.awake]': 'awake()' },
   template: `
-    <canvas #art width="1672" height="941" aria-hidden="true"></canvas>
-    <canvas #strikes width="1672" height="941" aria-hidden="true"></canvas>
+    @if (flat()) {
+      <canvas #art width="1672" height="941" aria-hidden="true"></canvas>
+      <canvas #strikes width="1672" height="941" aria-hidden="true"></canvas>
+    }
     @if (showCast() && cast(); as skill) {
       <section [class.rain]="!skill.interruptible" role="status">
         <b>{{ skill.name }}</b>
@@ -74,6 +77,10 @@ function load(file: string) {
         bottom: 0;
         background-size: 100% 212.42%;
         background-position: bottom;
+      }
+      /* once he is awake the hall glows red: part of the picture, so it costs nothing per frame */
+      :host(.awake)::before, :host(.awake)::after {
+        background-image: linear-gradient(#b40d2922, #b40d2922), url(/regulus/hall.webp);
       }
       canvas {
         position: absolute;
@@ -144,7 +151,7 @@ function load(file: string) {
     `,
   ],
 })
-export class RegulusScene implements OnDestroy {
+export class RegulusScene implements OnInit, OnDestroy, ScenePainter {
   readonly board = input.required<BoardComponent>();
   readonly showCast = input(true);
   showCutin() {
@@ -163,8 +170,11 @@ export class RegulusScene implements OnDestroy {
   private readonly shattered = new Map<number, number>();
   readonly defeated = input(false);
   readonly sky = input(0);
-  private readonly art = viewChild.required<ElementRef<HTMLCanvasElement>>('art');
-  private readonly strikes = viewChild.required<ElementRef<HTMLCanvasElement>>('strikes');
+  readonly awake = computed(() => this.phaseAt() >= 0 && this.time() - this.phaseAt() >= 1.5);
+  /** No graphics card: two canvases of his own, behind and in front of the fighters. Else he paints on the battle canvas. */
+  readonly flat = computed(() => !this.board().paintsOnCard());
+  private readonly art = viewChild<ElementRef<HTMLCanvasElement>>('art');
+  private readonly strikes = viewChild<ElementRef<HTMLCanvasElement>>('strikes');
   readonly lanes = ['บน', 'กลาง', 'ล่าง'];
   private readonly gate = load('gate.webp');
   private readonly dais = load('dais.webp');
@@ -180,79 +190,104 @@ export class RegulusScene implements OnDestroy {
   private sealed?: { points: Point[]; progress: number; rain: boolean; at: number };
   private readonly dropStrips = keepStrips();
   readonly fade = (elapsed: number) => clamp(Math.min(elapsed, 1.5 - elapsed) * 5);
-  private frame = 0;
-  private resize?: ResizeObserver;
-  private strikesDirty = false;
+  readonly unit = CELL;
+  private last = -1;
+  private lastHeight = 0;
+  private stale = true;
+  private stopFlat?: () => void;
+  private pictures?: { king: Cut[]; dais: Cut; eclipse: Cut };
+
   constructor() {
-    const zone = inject(NgZone);
-    void loadStrips();
-    afterNextRender(() =>
-      zone.runOutsideAngular(() => {
-        const canvas = this.art().nativeElement;
-        const g = canvas.getContext('2d')!;
-        const fg = this.strikes().nativeElement.getContext('2d')!;
-        // Avoid forcing layout after the board writes transforms. Both layers share the
-        // same design space and never rasterize more than the original authored resolution.
-        let last = -1, height = 0, resized = false;
-        this.resize = new ResizeObserver(([entry]) => {
-          const { width: w, height: h } = entry.contentRect;
-          if (!w || !h) return;
-          height = 1672 * h / w;
-          const dpr = window.devicePixelRatio || 1;
-          for (const ctx of [g, fg]) {
-            ctx.canvas.width = Math.min(1672, Math.ceil(w * dpr));
-            ctx.canvas.height = Math.min(941, Math.ceil(h * dpr));
-            ctx.setTransform(ctx.canvas.width / 1672, 0, 0, ctx.canvas.height / height, 0, 0);
-          }
-          resized = true;
-        });
-        this.resize.observe(canvas);
-        const draw = (now: number) => {
-          this.frame = requestAnimationFrame(draw);
-          if (!this.king.naturalWidth || !this.arms.naturalWidth || !this.gate.naturalWidth || !this.dais.naturalWidth || !this.eclipse.naturalWidth) return;
-          if (this.defeated()) this.deathAt ??= now;
-          else this.deathAt = undefined;
-          if (!height) return;
-          const b = this.board();
-          const t =
-            b.ultimate() && last >= 0
-              ? last
-              : visualGameClock(this.time(), b.alpha()?.() ?? 1, b.gameStep() * b.speed());
-          if (
-            last === t &&
-            !resized &&
-            (this.deathAt === undefined || now - this.deathAt > 1200)
-          )
-            return;
-          last = t;
-          resized = false;
-          g.clearRect(0, 0, 1672, height);
-          // Leave a transparent foreground untouched between attacks. Clear once after the last hit.
-          if (this.strikesDirty) fg.clearRect(0, 0, 1672, height);
-          this.strikesDirty = false;
-          this.paint(g, fg, t, height, this.deathAt === undefined ? -1 : now - this.deathAt);
-        };
-        this.frame = requestAnimationFrame(draw);
-      }),
-    );
+    const zone = inject(NgZone), injector = inject(Injector);
+    effect(() => {
+      const flat = this.flat();
+      untracked(() => {
+        this.stopFlat?.();
+        this.stopFlat = undefined;
+        this.stale = true;
+        if (flat) afterNextRender(() => zone.runOutsideAngular(() => this.startFlat()), { injector });
+      });
+    });
+  }
+  ngOnInit() {
+    this.board().setPainter(this, () => this.cuts());
   }
   ngOnDestroy() {
-    this.resize?.disconnect();
-    cancelAnimationFrame(this.frame);
+    this.board().setPainter(null);
+    this.stopFlat?.();
     this.dropStrips();
+  }
+
+  /** The two canvases of a device without WebGL. */
+  private startFlat(): void {
+    const art = this.art()?.nativeElement, strikes = this.strikes()?.nativeElement;
+    if (!art || !strikes || this.stopFlat) return;
+    void loadStrips();
+    const inks = [art, strikes].map(c => c.getContext('2d')!);
+    // Both layers share the same design space and never rasterize more than the original authored resolution,
+    // nor more than one pixel and a half per pixel of the page.
+    let height = 0, frame = 0;
+    const resize = new ResizeObserver(([entry]) => {
+      const { width: w, height: h } = entry.contentRect;
+      if (!w || !h) return;
+      height = 1672 * h / w;
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      for (const g of inks) {
+        g.canvas.width = Math.min(1672, Math.ceil(w * dpr));
+        g.canvas.height = Math.ceil(g.canvas.width * h / w);
+        g.setTransform(g.canvas.width / 1672, 0, 0, g.canvas.height / height, 0, 0);
+      }
+      this.stale = true;
+    });
+    resize.observe(art);
+    const [back, front] = inks.map(g => new FlatInk(g, flatStrip, () => ({ w: 1672, h: height })));
+    const draw = () => {
+      frame = requestAnimationFrame(draw);
+      if (height) this.paint(back, front, height);
+    };
+    frame = requestAnimationFrame(draw);
+    this.stopFlat = () => { cancelAnimationFrame(frame); resize.disconnect(); };
+  }
+
+  /** His pictures cut up, once they have all arrived. */
+  private open(): typeof this.pictures {
+    if (!this.pictures && [this.king, this.arms, this.gate, this.dais, this.eclipse].every(i => i.naturalWidth)) {
+      this.pictures = { dais: wholeCut(this.dais), eclipse: wholeCut(this.eclipse),
+        king: Array.from({ length: 48 }, (_, i) => ({ image: this.king, x: i % 8 * 256, y: Math.floor(i / 8) * 256, w: 256, h: 256 })) };
+    }
+    return this.pictures;
+  }
+  private cuts(): Cut[] {
+    const p = this.open();
+    return p ? [p.dais, p.eclipse, ...p.king, gateCut(this.gate, false), gateCut(this.gate, true),
+      ...[0, 1, 2, 3].flatMap(k => [armStamp(this.arms, k, false), armStamp(this.arms, k, true)])] : [];
+  }
+
+  paint(back: Ink & Sheet, front: Ink & Sheet, height: number): boolean {
+    const pictures = this.open();
+    if (!pictures) return false;
+    const now = performance.now(), b = this.board();
+    if (this.defeated()) this.deathAt ??= now;
+    else this.deathAt = undefined;
+    const t = b.ultimate() && this.last >= 0 ? this.last : visualGameClock(this.time(), b.alpha()?.() ?? 1, b.gameStep() * b.speed());
+    if (this.lastHeight !== height) this.stale = true;
+    this.lastHeight = height;
+    if (this.last === t && !this.stale && (this.deathAt === undefined || now - this.deathAt > 1200)) return false;
+    this.last = t;
+    this.stale = false;
+    back.clear();
+    front.clear();
+    this.draw(back, front, pictures, t, height, this.deathAt === undefined ? -1 : now - this.deathAt);
+    return true;
   }
 
   private point(u: UnitView): Point {
     const p = this.board().actorCenter(u.id);
     return { x: (p?.x ?? u.c + 0.5) * 104.5, y: ((p?.y ?? u.r + 2.48) + this.sky()) * 104.5 };
   }
-  private paint(g: Context, fg: Context, t: number, height: number, death: number) {
+  private draw(g: Ink, fg: Ink, { king, dais, eclipse }: NonNullable<typeof this.pictures>, t: number, height: number, death: number) {
     const elapsed = t - this.phaseAt(),
       phase = this.phaseAt() >= 0 && elapsed >= 1.5 ? 1 : 0;
-    if (phase) {
-      g.fillStyle = '#b40d2922';
-      g.fillRect(0, 0, 1672, height);
-    }
     // Only the two ground anchors participate in combat. The king and his whole
     // support float as one prop, with a clear gap above both target silhouettes.
     const base = (this.sky() + 1.51) * 104.5 + Math.sin(t * 1.8) * 5;
@@ -264,7 +299,7 @@ export class RegulusScene implements OnDestroy {
     this.vault(g, t, height, !!phase);
     // the burst goes off behind his platform
     if (waking) strip(g, 'rg14-awaken-back', kingX, heart, elapsed - 1.5);
-    this.court(g, t, base, kingX, !!phase, waking ? ease((elapsed - 1.78) / .55) : 0);
+    this.court(g, dais, t, base, kingX, !!phase, waking ? ease((elapsed - 1.78) / .55) : 0);
     if (waking) {
       glow(g, kingX, base - size * 0.51, size * 0.72, '#ef0037', 0.26 * ease((elapsed - 1.5) / .4));
       this.aura(g, t, size, kingX, kingY, false);
@@ -284,12 +319,11 @@ export class RegulusScene implements OnDestroy {
       row = 3 + phase;
       frame = Math.floor((t - this.hurtAt()) / 0.085);
     }
-    g.drawImage(this.king, frame * 256, row * 256, 256, 256, kingX - size / 2, kingY, size, size);
+    g.picture(king[row * 8 + frame], kingX - size / 2, kingY, size, size);
     if (death >= 0) {
       for (const stone of this.board().units()) {
         if (!stone.seal || this.shattered.has(stone.id)) continue;
         const p = this.point(stone);
-        this.strikesDirty = true;
         strip(fg, 'rg14-break-gold', p.x, p.y + 44, death / 1000);
       }
       return;
@@ -316,7 +350,6 @@ export class RegulusScene implements OnDestroy {
         glow(g, 0, 0, 37, '#ff1425', 0.85);
         g.restore();
       }
-      this.strikesDirty ||= elapsed < 3;
       strip(fg, 'rg14-awaken-front', kingX, heart, elapsed - 1.5);
     }
     const units = this.board().units();
@@ -333,14 +366,12 @@ export class RegulusScene implements OnDestroy {
         if (!this.shattered.has(stone.id)) this.shattered.set(stone.id, t);
         const age = t - this.shattered.get(stone.id)!;
         if (age < 1.05) {
-          this.strikesDirty = true;
           strip(fg, `rg14-break-${metal}`, p.x, p.y + 44, age);
         }
         continue;
       }
       this.shattered.delete(stone.id);
       if (stone.seal.energy) {
-        this.strikesDirty = true;
         strip(fg, 'rg14-muzzle', p.x, p.y - 31, elapsed - 1.62, { scale: 1.5 });
         for (let i = 0; i < 20; i++) {
           const q = (i * .618 + t * .43) % 1;
@@ -351,7 +382,6 @@ export class RegulusScene implements OnDestroy {
       strip(g, `rg14-base-${metal}`, p.x, p.y + 44, t, { loop: true, scale: .80 });
       const age = t - this.hurtAt();
       if (stone.id === this.struckSeal() && age >= 0 && age < 0.32) {
-        this.strikesDirty = true;
         strip(fg, 'rg14-muzzle', p.x, p.y - 28, age, { scale: .62, alpha: .85 });
       }
     }
@@ -362,8 +392,7 @@ export class RegulusScene implements OnDestroy {
     const delta = v ? (!v.hits && cast && v.kind !== 'blade' ? v.duration * cast.pct / 100 : t - v.start) : 0;
     if (v?.barrage) {
       if (delta - v.duration < barrageLength(v.barrage)) {
-        this.strikesDirty = true;
-        skyBarrage(g, fg, this.eclipse, this.gate, this.arms, gates.slice(0, phase ? 8 : 4),
+        skyBarrage(g, fg, eclipse, this.gate, this.arms, gates.slice(0, phase ? 8 : 4),
           v.barrage, delta, v.duration, t, height, this.sky(), !!phase);
         this.drawLandings(g, fg, t);
         return;
@@ -378,7 +407,6 @@ export class RegulusScene implements OnDestroy {
     // Resolve contacts once. A fallen target shouldn't redirect a projectile to the next living ally.
     let targets: Point[] = [], shots: Shot[] = [];
     if (active) {
-      this.strikesDirty = true;
       if (this.contact?.volley === active) ({ points: targets, shots } = this.contact);
       else {
         targets = units
@@ -400,7 +428,6 @@ export class RegulusScene implements OnDestroy {
     if (active && active.kind !== 'blade' && progress < 1) this.sealed = { points: targets, progress, rain, at: t };
     const fading = this.sealed ? clamp((t - this.sealed.at) / .26) : 1;
     if (this.sealed && fading < 1 && t >= this.sealed.at) {
-      this.strikesDirty = true;
       const { points, progress, rain } = this.sealed;
       for (const p of points) sentence(g, fg, p, progress, rain, ease(progress * 12) * (1 - fading));
     }
@@ -456,17 +483,14 @@ export class RegulusScene implements OnDestroy {
       });
     });
   }
-  private drawLandings(g: Context, fg: Context, t: number): void {
+  private drawLandings(g: Ink, fg: Ink, t: number): void {
     if (!this.landings.length) return;
-    this.strikesDirty = true;
     this.landings = this.landings.filter(l => land(g, fg, this.arms, l, t));
   }
 
-  private vault(g: Context, t: number, height: number, phase: boolean) {
+  private vault(g: Ink, t: number, height: number, phase: boolean) {
     const floor = (this.sky() + 2.32) * 104.5;
     const yScale = floor / 498;
-    g.save();
-    g.globalCompositeOperation = 'lighter';
     // Furnace light, the ruby lock and their reflections follow the two painted planes.
     const pulse = .45 + .22 * Math.sin(t * (phase ? 4 : 1.8));
     glow(g, 454, 327 * yScale, 85, '#f90032', pulse);
@@ -485,16 +509,11 @@ export class RegulusScene implements OnDestroy {
       const x = spark ? 953 + Math.sin(7 * i + q * 4) * (12 + q * 21)
         : 1096 - q * 223 + Math.sin(5 * i + q) * 73;
       const y = spark ? 335 - 128 * q : 22 + 394 * q;
-      g.globalAlpha = Math.sin(Math.PI * q) * (spark ? .92 : .57);
-      g.fillStyle = spark ? '#ffba45' : '#abcfff';
-      g.beginPath();
-      g.ellipse(x, y * yScale, .75 + .42 * (i % 3), spark ? 2.7 : 1.4, .48, 0, tau);
-      g.fill();
+      g.stamp('mote', x, y * yScale, .75 + .42 * (i % 3), spark ? 2.7 : 1.4, spark ? '#ffba45' : '#abcfff', Math.sin(Math.PI * q) * (spark ? .92 : .57), .48);
     }
-    g.restore();
   }
 
-  private court(g: Context, t: number, base: number, x: number, phase: boolean, mane: number) {
+  private court(g: Ink, dais: Cut, t: number, base: number, x: number, phase: boolean, mane: number) {
     const hue = phase ? '#ff204d' : '#ffc65d';
     const haloY = base - 145;
     glow(g, x, haloY, 290, hue, phase ? .24 : .5);
@@ -502,7 +521,7 @@ export class RegulusScene implements OnDestroy {
     if (mane > 0) strip(g, 'rg14-corona', x, haloY, t, { scale: 1.06 * (.55 + .45 * mane), alpha: .92 * mane, loop: true });
     // the golden mane, a little larger once he stands up
     stripFrame(g, 'rg14-aureole', 0, x, haloY, { scale: 1 + .10 * mane, turn: t * .075 });
-    g.drawImage(this.dais, x - 239, base - 51, 478, 207);
+    g.picture(dais, x - 239, base - 51, 478, 207);
     glow(g, x, base + 58, 33 + 5 * Math.sin(t * 3), '#ff1439', .82);
     // Gold motes feed the winged platform from its ground anchors.
     for (const stone of this.board().units()) {
@@ -517,25 +536,21 @@ export class RegulusScene implements OnDestroy {
       }
     }
   }
-  private aura(g: Context, t: number, size: number, x: number, y: number, front: boolean) {
+  private aura(g: Ink, t: number, size: number, x: number, y: number, front: boolean) {
     g.save();
     g.translate(x, y);
     g.scale(size / 256, size / 256);
-    for (let i = 0; i < 76; i++) {
+    // first all the light, then the embers in it: two draws instead of one for every ember
+    for (const core of [false, true]) for (let i = 0; i < 76; i++) {
       // not the golden ratio again: together with the golden angle below every ember would sit on one line
       const rise = (t * (0.26 + 0.035 * (i % 5)) + i * 0.7548) % 1;
-      const a = t * 1.65 + i * 2.4 + rise * 4;
-      if (Math.sin(a) > 0 !== front) continue;
+      const a = t * 1.65 + i * 2.4 + rise * 4, side = Math.sin(a);
+      if (side > 0 !== front) continue;
       const px = Math.cos(a) * (98 - 26 * rise),
-        py = 222 - rise * 201 + Math.sin(a) * 18;
+        py = 222 - rise * 201 + side * 18;
       const strength = Math.sin(rise * Math.PI);
-      glow(g, px, py, 11, i % 4 ? '#e80029' : '#ff651e', strength * 0.74);
-      g.fillStyle = i % 4 ? '#ff3146' : '#ffea8e';
-      g.globalAlpha = strength;
-      g.beginPath();
-      g.ellipse(px, py, 1.5, 3.4, 0.6 * Math.sin(a), 0, tau);
-      g.fill();
-      g.globalAlpha = 1;
+      if (core) g.stamp('mote', px, py, 1.5, 3.4, i % 4 ? '#ff3146' : '#ffea8e', strength, 0.6 * side, true);
+      else glow(g, px, py, 11, i % 4 ? '#e80029' : '#ff651e', strength * 0.74);
     }
     g.restore();
   }

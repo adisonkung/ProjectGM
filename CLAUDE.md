@@ -1,4 +1,16 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## The Regulus fight without the lag — Claude, 2026-12-28
+
+Branch `fix/regulus-performance` from `origin/master` at `7971be3a` (which contains the four effect sets of 27 December: monsters, Regulus, basic attacks, artifacts). [Causes, numbers, old and new picture](docs/reviews/regulus-performance/README.md). Pending review on a real device; not merged.
+
+User: "Optimize บอสเรกูลัส ที แลคมาก".
+
+- **Cause:** the raid page forced the DOM renderer (`renderer.set('dom')`, since 15 December) while every other fight draws in Pixi, and his scene painted 500 to 600 shapes per frame on two 2D canvases, about 250 of them fresh curves. The notes below that say he was checked in Pixi are wrong, the page always switched to DOM.
+- **Now:** the raid uses the saved renderer. A stage that paints itself implements `ScenePainter` (`battle/render/ink.ts`) and registers with `BoardComponent.setPainter`; it gets two `Ink`s, behind and over the units. `PixiInk` (`pixi-ink.ts`) puts pictures, strip frames, slices and tinted stamps into sprite pools on the battle canvas, `FlatInk` is the 2D canvas for devices without WebGL. **Never build paths or gradients per frame in such a scene: use `stamp()` or bake a `Cut`.** The stones are props among the units (`seal-stone.ts`). The `rg14-*` strips go through `battleSpriteFiles`' list like any other; `regulus-strips.ts` opens them only for the 2D canvases.
+- **Every fight:** `sharpest()` never draws more pixels than the screen has (phones show the page scaled down), and `FramePace` (moved to `shared/frame-pace.ts`, also used by the summon book) lowers the resolution when frames stay above 22 ms, not below 78 px per cell (`sharpness()`). Each step is judged by the frames right before and after it.
+- Attacks, timings, damage and pictures unchanged. Health bars lie above his effects as in other fights; his effects reach into the side margins.
+- Script per frame at phone size with a 4× slower processor: 102–127 → 20–37 ms in the second half, the tower takes 34–39. Pictures in memory about 1,560 → 890 MB. Measured without a graphics card (`tools/dev/battle-perf.cjs`), not a device frame rate. Both typechecks, 1,581 Karma tests and the production build (936 kB initial) pass; fought to the end at two sizes, also with an ultimate, a lost WebGL context and without WebGL. Not tried on a real phone.
+
 ## The twelve artifact effects redrawn — Claude, 2026-12-27
 
 Branch `wip/claude-vfx-artifacts`, on top of the unmerged `wip/claude-vfx-basic-attacks`. [Before / after clips, fight pictures, weight and rebuild steps](docs/reviews/vfx-artifacts/README.md). In the game on this branch, pending visual review; not merged.

@@ -385,7 +385,7 @@ app-projectile.px { display: none; }
 .royal .unit.enemy {
   app-unit-sprite, app-cast-bar, .bars { visibility: hidden; }
   &:has(.shattered) { pointer-events: none; }
-  &.broken .royal-stone { filter: grayscale(.7) brightness(.85); }
+  &.broken:not(.px) .royal-stone { filter: grayscale(.7) brightness(.85); }
 }
 .royal-stone {
   position: absolute;
@@ -402,6 +402,8 @@ app-projectile.px { display: none; }
     filter: grayscale(.8) brightness(.65);
   }
 }
+// drawn on the battle canvas (render/seal-stone.ts), only its bar stays here
+.unit.px .royal-stone { background: none; filter: none; clip-path: none; }
 .stone-bar {
   position: absolute;
   inset: auto -6% -7%;

@@ -1,3 +1,5 @@
+import { FramePace } from '../../../shared/frame-pace';
+
 /** How much the summon book draws. Pure: the scene asks, the numbers are tested. */
 
 /** The shots are composed for a 16:9 frame that covers the screen. Only the part the screen shows is drawn. */
@@ -25,31 +27,5 @@ export function bookScale(w: number, h: number, dpr: number, level: number): num
   return Math.min(sharpest, Math.sqrt(BOOK_LEVELS[level].px / (w * h)));
 }
 
-/** Frames slower than this (ms, median) make the scene draw less. */
-export const SLOW_FRAME = 22;
-const WINDOW = 20, SETTLE = 8;
-/** Watches the frame times and answers with a cheaper level when the device cannot keep up. A display that only refreshes
- * 30 times a second (phones saving power) does not get faster with fewer pixels: then the first level comes back for good. */
-export class FramePace {
-  private readonly times: number[] = [];
-  private settle = SETTLE;
-  private first: { level: number; ms: number } | null = null;
-  private done = false;
-  constructor(public level: number) {}
-  /** the new level when it changes, else null */
-  sample(ms: number): number | null {
-    if (this.done || (this.settle > 0 && this.settle--)) return null;
-    this.times.push(ms);
-    if (this.times.length < WINDOW) return null;
-    const median = this.times.sort((a, b) => a - b)[WINDOW >> 1];
-    this.times.length = 0;
-    if (median <= SLOW_FRAME) return null;
-    if (this.level === BOOK_LEVELS.length - 1) {
-      this.done = true;
-      return this.first && median > this.first.ms * .9 ? (this.level = this.first.level) : null;
-    }
-    this.first ??= { level: this.level, ms: median };
-    this.settle = SETTLE;
-    return ++this.level;
-  }
-}
+/** Steps down through the levels while the device cannot keep up. */
+export const bookPace = (level: number): FramePace => new FramePace(level, BOOK_LEVELS.length - 1);

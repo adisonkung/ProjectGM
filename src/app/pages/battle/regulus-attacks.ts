@@ -1,4 +1,5 @@
-import { clamp, Context, ease, glow, mix, Point, Volley, weapon } from './regulus-fx';
+import type { Ink } from '../../battle/render/ink';
+import { clamp, ease, glow, mix, Point, Volley, weapon } from './regulus-fx';
 import { ribbon, strip, stripAt, stripLength } from './regulus-strips';
 
 /** From the middle of a hero down to the floor he stands on. */
@@ -41,7 +42,7 @@ export function rainShots(targets: Point[], gates: number, seed: number): Shot[]
 }
 
 /** The seal of a sentence under the feet of the condemned: its swords fill one after the other with the cast. */
-export function sentence(back: Context, front: Context, p: Point, progress: number, rain: boolean, alpha: number): void {
+export function sentence(back: Ink, front: Ink, p: Point, progress: number, rain: boolean, alpha: number): void {
   const name = rain ? 'rg14-doom' : 'rg14-verdict';
   stripAt(back, name + '-back', p.x, p.y + FEET, progress, { alpha });
   stripAt(front, name + '-front', p.x, p.y + FEET, progress, { alpha });
@@ -62,7 +63,7 @@ export function flightPath(kind: Volley['kind'], from: Point, to: Point): { path
 }
 
 /** A weapon in the air, fire streaming off it; true once it has landed. */
-export function launch(g: Context, arms: HTMLImageElement, k: number, from: Point, shot: Shot, v: Volley, t: number): boolean {
+export function launch(g: Ink, arms: HTMLImageElement, k: number, from: Point, shot: Shot, v: Volley, t: number): boolean {
   const remaining = v.start + v.duration + shot.offset - t;
   const flight = FLIGHT[v.kind] - (v.kind === 'rain' ? (shot.gate % 8) * .03 : 0);
   if (remaining > flight) return false;
@@ -76,7 +77,7 @@ export function launch(g: Context, arms: HTMLImageElement, k: number, from: Poin
   const away = Math.hypot(tip.x - from.x, tip.y - from.y) + 12;
   const length = blade ? mix(122, 157, ease(f)) : Math.min(armLength(v.kind), away);
   g.save();
-  g.globalAlpha *= blade ? 1 : ease(f * 6);
+  g.alpha *= blade ? 1 : ease(f * 6);
   ribbon(g, v.kind === 'rain' ? 'rg14-trail-ruby' : 'rg14-trail-gold', path, Math.max(0, u - (lance ? .62 : .46)), u, TRAIL[v.kind] * (.5 + .5 * f), t, ease(f * 5));
   weapon(g, arms, k, tip, dir.x, dir.y, length, 1);
   g.restore();
@@ -85,7 +86,7 @@ export function launch(g: Context, arms: HTMLImageElement, k: number, from: Poin
 export const armLength = (kind: Volley['kind']): number => kind === 'lance' ? 372 : 163;
 
 /** The impact, with the weapon standing in the broken marble until it falls to gold dust. */
-export function land(back: Context, front: Context, arms: HTMLImageElement, l: Landing, t: number): boolean {
+export function land(back: Ink, front: Ink, arms: HTMLImageElement, l: Landing, t: number): boolean {
   const age = t - l.at;
   if (age < 0) return true;
   const look = { scale: l.scale, flip: l.flip };
@@ -96,18 +97,16 @@ export function land(back: Context, front: Context, arms: HTMLImageElement, l: L
 }
 
 const DUST = .5;
-export function plant(g: Context, arms: HTMLImageElement, arm: NonNullable<Landing['arm']>, x: number, y: number, age: number): void {
+export function plant(g: Ink, arms: HTMLImageElement, arm: NonNullable<Landing['arm']>, x: number, y: number, age: number): void {
   const going = clamp((age - arm.hold) / DUST);
   if (going >= 1) return;
   const len = Math.hypot(arm.dx, arm.dy) || 1, ux = arm.dx / len, uy = arm.dy / len;
   const shiver = Math.sin(age * 58) * Math.exp(-age * 13) * .045;
   const deep = arm.length * .13 * ease(age / .05);
   g.save();
-  g.beginPath();
-  g.rect(-200, -900, 2100, y + 903);
-  g.clip();                                       // the point is in the floor
+  g.floor(y + 3);                                 // the point is in the floor
   g.save();
-  g.globalAlpha *= 1 - ease(going * 1.5);
+  g.alpha *= 1 - ease(going * 1.5);
   g.translate(x, y);
   g.rotate(shiver);
   weapon(g, arms, arm.k, { x: ux * deep, y: uy * deep }, ux, uy, arm.length, Math.max(0, 1 - age / .22));
@@ -123,18 +122,18 @@ export function plant(g: Context, arms: HTMLImageElement, arm: NonNullable<Landi
 }
 
 /** His blade closes to a slit of light and opens again in the gate it came from. */
-export function recall(g: Context, fg: Context, arms: HTMLImageElement, k: number, home: Point, hit: Point, age: number): void {
+export function recall(g: Ink, fg: Ink, arms: HTMLImageElement, k: number, home: Point, hit: Point, age: number): void {
   const opening = ease((age - .08) / .33);
   strip(g, 'rg14-muzzle', home.x, home.y, age - .16, { scale: .62 });
   if (opening < .9) {
     fg.save();
-    fg.globalAlpha *= 1 - opening;
+    fg.alpha *= 1 - opening;
     weapon(fg, arms, k, hit, -.72, .7, 157 * (1 - .55 * opening), 1 - opening);
     fg.restore();
   }
   if (opening <= 0) return;
   g.save();
-  g.globalAlpha *= opening;
+  g.alpha *= opening;
   weapon(g, arms, k, { x: home.x - 30 * opening, y: home.y + 53 * opening }, -.58, 1, 107 * opening, Math.sin(Math.PI * opening));
   g.restore();
 }

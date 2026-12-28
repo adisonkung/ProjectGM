@@ -398,10 +398,10 @@ export class BattleComponent implements OnDestroy {
     this.loading.set({ id, phase: 'loading', done: 0, total: 0 });
     const token = (this.loadToken = { cancelled: false });
     const t0 = performance.now();
-    const files = battleSpriteFiles(
+    const files = [...battleSpriteFiles(
       [...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())],
       team.map(u => u.mods?.artifact?.kind),
-    );
+    ), ...(this.raid ? REGULUS_STRIPS.map(n => FX[n].file) : [])];
     const sprites = files.map(spriteUrl), fileOf = new Map(files.map(f => [spriteUrl(f), f]));
     const card = this.renderer() === 'pixi' ? async () => {
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); // the board mounts under the loading screen
@@ -409,7 +409,7 @@ export class BattleComponent implements OnDestroy {
       return load ? (url: string) => load(fileOf.get(url)!) : null;
     } : undefined;
     // the stage art, and every team member's cut-in (its key art when the hero has none)
-    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/dais.webp','regulus/eclipse.webp','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp', ...REGULUS_STRIPS.map(n => spriteUrl(FX[n].file))] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
+    const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/dais.webp','regulus/eclipse.webp','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
       ...team.flatMap(u => { const a = heroArt(u.heroId!), cutin = ULTIMATE_CUTINS[u.heroId!]; return [cutin ? undefined : a?.banner, a?.portrait, cutin?.file, ...(cutin?.layers ?? [])]; })]
       .filter((f): f is string => !!f).map(f => '/' + f).concat(Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
@@ -428,7 +428,6 @@ export class BattleComponent implements OnDestroy {
         if (!current()) return;
         const board = this.battleBoard();
         if (!board) throw new Error('Battle board is not mounted');
-        if (this.raid) await loadStrips();
         const renderer = await board.prepareBattle(files, token);
         if (!current()) return;
         if (renderer === 'dom' && this.renderer() === 'pixi') {
@@ -437,6 +436,7 @@ export class BattleComponent implements OnDestroy {
           if (!current()) return;
           if (fallback.failed.length || fallback.loaded !== fallback.total) throw new Error('DOM sheets are not ready');
         }
+        if (this.raid && this.renderer() === 'dom') await loadStrips(); // his own canvases
         await document.fonts.ready;
         if (!current()) return;
         this.loading.update(l => l && { ...l, phase: 'intro' });
@@ -587,7 +587,6 @@ export class BattleComponent implements OnDestroy {
     const farm = qp.get('farm');
     if (this.raid) {
       this.mode.set('farm');
-      this.renderer.set('dom');
       if (raidWins(this.progression.state()) >= RAID_LIMIT) void this.router.navigate(['/regulus']);
     } else if (farm && FARM_BY_ID[farm]) {
       this.farmId.set(farm);

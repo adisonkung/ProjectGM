@@ -16,7 +16,7 @@ import { loadBookImage } from './book-preload';
 import { drawBookCardNames, preloadBookCardType } from './book-card-type';
 import { HERO_STAR_LIT } from '../../../shared/hero-star-art';
 import { currentViewport } from '../../../core/game-viewport';
-import { BOOK_LEVELS, bookScale, bookView, FramePace, startLevel, stepBack } from './book-quality';
+import { BOOK_LEVELS, bookPace, bookScale, bookView, startLevel, stepBack } from './book-quality';
 
 /** one card of the pull, already resolved to display data */
 export interface BookCard { star: number; id: string; th: string; en: string; cls: string; epithet: string; quote: string; portrait: string; banner?: string }
@@ -713,7 +713,7 @@ function ui(u, cc) {
 // ---------------------------------------------------------------- loop + input
 // the shots keep the animatic's 16:9 frame, which covers the screen; only the part the screen shows is drawn, at the level the device can hold
 let bufW = 0, bufH = 0, level = LEVEL0, sizeTimer = 0;
-const pace = new FramePace(level), POINTS = [];
+const pace = bookPace(level), POINTS = [];
 fg.traverse(o => { if (o.isPoints) POINTS.push([o.material, o.material.size]); });
 function fit() {
   const [w, h] = screenSize(), v = bookView(w, h), k = bookScale(w, h, devicePixelRatio, level), bw = Math.round(w * k), bh = Math.round(h * k);

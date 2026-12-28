@@ -15,6 +15,9 @@ import { sheetFxNames, trackedFxFiles } from './battle-assets';
 import { BattleLoadToken } from './battle-entry-assets';
 import { PlaybackClocks, UltimatePlayback } from './exclusive-playback';
 import { ECHO_AURA } from './echo-aura';
+import { Cut, ScenePainter } from './ink';
+import { InkBook, PixiInk } from './pixi-ink';
+import { FramePace } from '../../shared/frame-pace';
 
 let prepareRegistered = false;
 
@@ -69,6 +72,9 @@ export interface PixiBolt {
   flight: number;
 }
 
+/** A still picture that stands among the units (the stones of Regulus): its box in board px, sorted like a unit. */
+export interface PixiProp { id: number; cut: Cut; x: number; y: number; w: number; h: number; z: number; alpha: number }
+
 type Pixi = typeof import('pixi.js');
 type Filters = typeof import('pixi-filters');
 
@@ -102,15 +108,29 @@ interface Pack {
   density: number;
   sources: TextureSource[];
 }
+/** drawing pixels, step by step, when the device cannot keep up (1 = as sharp as the screen) */
+const SHARPNESS = [1, .8, .64, .5];
+/** … but a board cell never gets fewer than the hero sheets are drawn with */
+const LEAST_CELL = 78;
+export function sharpness(best: number, level: number, cell: number): number {
+  return Math.max(best * SHARPNESS[level], cell > 0 ? Math.min(best, LEAST_CELL / cell) : 0);
+}
+/** Drawing pixels per layout pixel: never more than two, never more than the screen has (phones show the page scaled down). */
+export function sharpest(host: HTMLElement): number {
+  const shown = host.clientWidth ? host.getBoundingClientRect().width / host.clientWidth : 1;
+  return Math.min(2, (window.devicePixelRatio || 1) * (shown > 0 ? shown : 1));
+}
 /** images decoded at the same time: a big strip is 60 MB until its frames are copied */
 const DECODING = 3;
 
-/** z bands on the one stage: ground FX < units (≈ 10–90) < FX over them */
+/** z bands on the one stage: a painted scene < ground FX < units (≈ 10–90) < FX over them */
 const Z_UNDER = -100000;
 const Z_OVER = 100000;
 const Z_BOLT = 200000;
 /** particles: above the FX, below the projectiles */
 const Z_PARTICLES = 150000;
+/** what a painted scene throws over everybody: above FX and particles, below the projectiles */
+const Z_SCENE_OVER = 199999;
 /** hit flash length (game s) */
 const FLASH = 0.11;
 
@@ -158,6 +178,9 @@ export class PixiUnitLayer {
   private readonly ultimateParticles: Container;
   private shadeBounds = '';
   private readonly partSprites: Sprite[] = [];
+  /** a stage that paints itself (Regulus): behind the ground FX and over everybody, on this same canvas */
+  private scene?: { book: InkBook; back: PixiInk; front: PixiInk };
+  private readonly props = new Map<number, Sprite>();
   private echoAura?: Texture[][];
   private echoSmokeLoading = false;
   private echoSmokeDisposed = false;
@@ -227,7 +250,7 @@ export class PixiUnitLayer {
         antialias: false,
         autoStart: false,
         sharedTicker: false,
-        resolution: Math.min(2, window.devicePixelRatio || 1),
+        resolution: sharpest(host),
         autoDensity: true,
         preference: 'webgl',
       });
@@ -261,10 +284,17 @@ export class PixiUnitLayer {
     if (this.stage.y !== y) this.stage.y = y;
   }
 
+  private readonly pace = new FramePace(0, SHARPNESS.length - 1);
+  /** `ms` between two shown frames of a running fight: a device that falls behind gets fewer pixels, not fewer effects. */
+  sample(ms: number): void {
+    if (this.pace.sample(ms) !== null) this.resize(this.app.screen.width, this.app.screen.height);
+  }
+
   resize(width: number, height: number): void {
-    const { width: w, height: h } = this.app.screen;
-    if (width > 0 && height > 0 && (Math.abs(width - w) > .5 || Math.abs(height - h) > .5)) {
-      this.app.renderer.resize(width, height);
+    const { width: w, height: h } = this.app.screen, host = this.app.canvas.parentElement;
+    const resolution = sharpness(host ? sharpest(host) : this.app.renderer.resolution, this.pace.level, this.cell);
+    if (width > 0 && height > 0 && (Math.abs(width - w) > .5 || Math.abs(height - h) > .5 || Math.abs(resolution - this.app.renderer.resolution) > .01)) {
+      this.app.renderer.resize(width, height, resolution);
       this.app.canvas.style.width = `${width}px`;
       this.app.canvas.style.height = `${height}px`;
     }
@@ -279,12 +309,14 @@ export class PixiUnitLayer {
     for (const pack of this.packs.values()) this.dropPack(pack); // before the renderer goes: it frees them on the card
     this.packs.clear();
     this.loads.clear();
+    this.scene?.book.destroy();
     this.app.destroy(true, { children: true });
     this.echoOutline?.destroy();
     this.echoSmokeDisposed = true; // Assets owns the two aura strips across battle sessions; only the frame views go.
     this.echoAura?.flat().forEach(t => t.destroy(false));
     for (const t of this.partTex.values()) t.destroy(true);
     this.partTex.clear();
+    this.props.clear();
     this.emitters.length = 0;
     this.sprites.clear();
     this.fxs.clear();
@@ -655,6 +687,8 @@ export class PixiUnitLayer {
     fx: PixiFx[] = [],
     bolts: PixiBolt[] = [],
     focus: UltimatePlayback | null = null,
+    painter: ScenePainter | null = null,
+    props: PixiProp[] = [],
   ): { units: Set<number>; fx: Set<number>; bolts: Set<number> } {
     this.cell = cell;
     this.focus = focus;
@@ -722,9 +756,57 @@ export class PixiUnitLayer {
     const fxDrawn = this.drawFx(fx, cell, now);
     const boltsDrawn = this.drawBolts(bolts, cell, now);
     this.drawParticles(cell, now);
+    this.drawProps(props);
+    this.drawScene(painter, cell);
     this.playback.retain(this.liveClocks);
     this.app.render();
     return { units: drawn, fx: fxDrawn, bolts: boltsDrawn };
+  }
+
+  private openScene(): NonNullable<PixiUnitLayer['scene']> {
+    if (this.scene) return this.scene;
+    const book = new InkBook(this.pixi, (name, frame) => {
+      const file = FX[name]?.file, texture = file ? this.pack(file)?.frames[frame] : undefined;
+      return texture && texture.source !== this.pixi.Texture.EMPTY.source ? texture : null;
+    });
+    const back = new PixiInk(book), front = new PixiInk(book);
+    back.layer.zIndex = Z_UNDER - 1;
+    front.layer.zIndex = Z_SCENE_OVER;
+    this.stage.addChild(back.layer, front.layer);
+    return this.scene = { book, back, front };
+  }
+
+  /** Sends the pictures a scene will use, so that none goes up in the middle of an attack. */
+  warmScene(cuts: Iterable<Cut>): void {
+    const { texture } = this.app.renderer as unknown as { texture: { initSource(source: TextureSource): void } };
+    this.openScene().book.warm(cuts, source => texture.initSource(source));
+  }
+
+  private drawScene(painter: ScenePainter | null, cell: number): void {
+    if (!painter) {
+      if (this.scene) this.scene.back.layer.visible = this.scene.front.layer.visible = false;
+      return;
+    }
+    const { back, front } = this.openScene(), k = cell / painter.unit, { width, height } = this.app.screen;
+    for (const ink of [back, front]) ink.fit(k, -this.stage.x, -this.stage.y, width, height);
+    if (painter.paint(back, front, height / k)) { back.finish(); front.finish(); }
+  }
+
+  private drawProps(list: PixiProp[]): void {
+    if (!list.length && !this.props.size) return;
+    const { book } = this.openScene(), seen = new Set<number>();
+    for (const p of list) {
+      seen.add(p.id);
+      let sprite = this.props.get(p.id);
+      if (!sprite) this.props.set(p.id, sprite = this.stage.addChild(new this.pixi.Sprite()));
+      sprite.texture = book.cut(p.cut);
+      sprite.position.set(p.x, p.y);
+      sprite.scale.set(p.w / p.cut.w, p.h / p.cut.h);
+      sprite.alpha = p.alpha;
+      sprite.zIndex = p.z;
+      sprite.visible = p.alpha > .001;
+    }
+    for (const [id, sprite] of this.props) if (!seen.has(id)) { sprite.destroy(); this.props.delete(id); }
   }
 
   private dropUnit(s: UnitGfx): void {

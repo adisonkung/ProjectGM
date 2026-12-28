@@ -154,6 +154,17 @@ describe('battle preload list', () => {
   });
 });
 
+describe('Regulus fight', () => {
+  it('draws on the graphics card like every other fight', () => {
+    const snapshot = { data: {}, queryParamMap: convertToParamMap({ raid: 'normal', render: 'pixi' }) };
+    TestBed.configureTestingModule({
+      imports: [BattleComponent],
+      providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot } }],
+    });
+    expect(TestBed.createComponent(BattleComponent).componentInstance.renderer()).toBe('pixi');
+  });
+});
+
 describe('Regulus boss plate', () => {
   it('combines both seals and follows the remaining caster in phase two', () => {
     const snapshot = { data: {}, queryParamMap: convertToParamMap({ raid: 'normal' }) };

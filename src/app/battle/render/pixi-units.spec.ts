@@ -10,7 +10,7 @@ describe('PixiUnitLayer canvas', () => {
     Object.assign(layer, {
       destroyed: false, fxs: new Map(), fxPool: [], app: { destroy: jasmine.createSpy('app.destroy') },
       packs: new Map([['sheet', { frames: [frame], sources: [source], scale: 1, density: 0 }]]), loads: new Map(),
-      partTex: new Map(), emitters: [], sprites: new Map(), bolts: new Map(),
+      partTex: new Map(), emitters: [], sprites: new Map(), bolts: new Map(), props: new Map(),
     });
     layer.destroy(); layer.destroy();
     expect(frame.destroy).toHaveBeenCalledTimes(1);
