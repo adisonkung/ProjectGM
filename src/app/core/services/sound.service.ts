@@ -19,6 +19,8 @@ export interface SoundSettings {
   volume: number;
 }
 
+/** the whole game under the volume the player sets (user 2026-12-28: a little quieter, everything) */
+export const TRIM = 0.75;
 export const DEFAULT_SOUND: SoundSettings = { enabled: true, volume: 0.7 };
 const KEY = 'eldervane-sound';
 
@@ -162,7 +164,7 @@ export class SoundService implements OnDestroy {
     try {
       this.ctx = new Ctor();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.volume();
+      this.master.gain.value = this.volume() * TRIM;
       this.master.connect(this.ctx.destination);
     } catch {
       this.ctx = null;
@@ -216,7 +218,7 @@ export class SoundService implements OnDestroy {
 
   private store(s: SoundSettings): void {
     this.state.set(s);
-    if (this.master) this.master.gain.value = s.enabled ? s.volume : 0;
+    if (this.master) this.master.gain.value = s.enabled ? s.volume * TRIM : 0;
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
     } catch {

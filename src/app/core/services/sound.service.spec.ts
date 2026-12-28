@@ -45,8 +45,8 @@ describe('SoundService', () => {
   it('falls back to MP3 when the first format is missing, and to silence when nothing can be read', async () => {
     const asked: string[] = [];
     spyOn(window, 'fetch').and.callFake(async url => { asked.push(String(url)); return new Response(null, { status: 404 }); });
-    expect(await TestBed.inject(SoundService).decode('hero-sfx/x', '?v=1')).toBeNull();
-    expect(asked[asked.length - 1]).toBe('hero-sfx/x.mp3?v=1');
+    expect(await TestBed.inject(SoundService).decode('fight-sfx/x', '?v=1')).toBeNull();
+    expect(asked[asked.length - 1]).toBe('fight-sfx/x.mp3?v=1');
     expect(new Set(asked).size).toBe(asked.length);
   });
 });

@@ -1,14 +1,14 @@
 # Attack and skill sounds of the 21 heroes — Claude, 2026-12-28
 
-Branch `wip/claude-hero-sounds`. User: "สร้างเสียงโจมตีและสกิล ฮีโร่ก่อน", then after four rounds of drafts "ใส่เสียงในเกมเลย". **In the game on this branch**, not merged. [A real fight with its sound](tower-9.mp4), exactly as loud as the game plays it at its default volume.
+Branch `wip/claude-hero-sounds`. User: "สร้างเสียงโจมตีและสกิล ฮีโร่ก่อน", then after four rounds of drafts "ใส่เสียงในเกมเลย". **In the game on this branch**, not merged. [A real fight with its sound](tower-9.mp4). Its sound was mixed by a script and is about 1.5 dB louder than the game was then, 4 dB louder than the game is now; the films of the [tower monsters](../tower-monster-sounds/README.md) are as loud as the game.
 
 ## In the game
 
-- `python3 tools/audio/heroes/export.py` turns `cues.py` into `public/hero-sfx/*.webm|mp3` (tone, overtones and hall baked in, silence cut off) and `core/data/hero-sounds.generated.ts` (what each action plays and when).
+- `python3 tools/audio/export.py` turns `cues.py` into `public/fight-sfx/*.webm|mp3` (tone, overtones and hall baked in, silence cut off) and `core/data/fight-sounds.generated.ts` (what each action plays and when).
 - `battle/sound/action-sounds.ts` schedules, `battle/sound/fight-sound.ts` plays. The battle page and the sprite lab pass on every engine event.
 - **The hit of a shot follows the real flight.** The drafts were timed at one distance in the lab. Cues that belong to a hit start from the moment the engine says it lands, with their loudest point on it. The same for the strikes of Aren's Ultimate, whose clips are drawn at random, and for Draeven's blood burst, which waits for the fifth hit he takes.
 - **Same clock as the picture.** Pause, hit-stop and the cut-in hold the sounds, and while one hero's Ultimate plays the sounds of the others wait and what still rings steps back. At ×2 and ×4 the sounds move closer together, keep their pitch and lose long tails.
-- **Loudness.** User, 28 December: "ปรับเสียงตั้งต้นให้ไม่ต้องดังมากนะ เอาแค่พอได้ยินพอ ไม่งั้นพอเสียงตีกันหลายๆตัว น่าจะดังเกิน". One skill already reaches the limiter, so many heroes together are barely louder than one. At the default volume (70 %), loudest parts: basic attack .024, one skill .058, five skills at once .071, an Ultimate .076, an Ultimate with five skills .077; for comparison a menu tap .011, level up .10. `LEVEL` and `AFTER` in `fight-sound.ts`: `AFTER` makes the whole fight louder or quieter.
+- **Loudness.** User, 28 December: "ปรับเสียงตั้งต้นให้ไม่ต้องดังมากนะ เอาแค่พอได้ยินพอ ไม่งั้นพอเสียงตีกันหลายๆตัว น่าจะดังเกิน". One skill already reaches the limiter, so many heroes together are barely louder than one. At the default volume (70 %), loudest parts: basic attack .024, one skill .058, five skills at once .071, an Ultimate .076, an Ultimate with five skills .077; for comparison a menu tap .011, level up .10. `LEVEL` and `AFTER` in `fight-sound.ts`: `AFTER` makes the whole fight louder or quieter. Since the [tower monsters](../tower-monster-sounds/README.md) everything in the game is a quarter lower than these numbers.
 - **Limits.** Of basic attacks in the same moment the second is lower and the third is not heard; at most three within a third of a second. No basic attack above 26 voices, nothing new above 44 (the busiest fight at ×4 had 29).
 - When a hero falls, what he was about to do is not heard any more, his arrows in the air still land.
 
@@ -21,7 +21,7 @@ Branch `wip/claude-hero-sounds`. User: "สร้างเสียงโจม�
 | Sound switched off | no file loaded, no audio started |
 | Weight of a team | .3 to .7 MB (WebM; MP3 where a browser cannot decode it) |
 
-Repeat with `tools/dev/hero-sounds-battle.cjs`. Not listened to on a real phone.
+Repeat with `tools/dev/fight-sounds-battle.cjs`. Not listened to on a real phone.
 
 ## The sounds
 

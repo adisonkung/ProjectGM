@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { routes } from '../../app.routes';
 import { GameViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
+import { SoundService } from '../../core/services/sound.service';
 import { PageLoader } from '../../loading/page-loader.service';
 import { TitleComponent } from './title.component';
 
@@ -16,6 +17,7 @@ describe('Aren title', () => {
       { provide: Router, useValue: { navigateByUrl } },
       { provide: AccountService, useValue: { needsName: () => needsName } },
       { provide: PageLoader, useValue: { hold: () => {}, opened: () => Promise.resolve() } },
+      { provide: SoundService, useValue: { output: () => null } },
     ] });
     // Even a broken art layer must leave an operable start button.
     spyOn(HTMLImageElement.prototype, 'decode').and.rejectWith(new Error('offline'));

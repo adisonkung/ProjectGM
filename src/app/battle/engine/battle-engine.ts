@@ -101,7 +101,7 @@ export type BattleEvent =
   | { type: 'spawn'; dst: number }
   /** ศัตรูเริ่มร่ายสกิล (มีแถบร่าย) */
   | {
-      type: 'castStart'; src: number; skill: string; label: string; castTime: number; interruptible: boolean; dst?: number;
+      type: 'castStart'; src: number; /** id of the skill */ id?: string; skill: string; label: string; castTime: number; interruptible: boolean; dst?: number;
       /** no cast bar (e.g. Mist Form: the caster turns to mist instead) */
       hidden?: boolean;
       barrage?: LaneBarrage;
@@ -1662,7 +1662,7 @@ export class BattleEngine {
     const hidden = !!mdef?.untargetableWhileCasting;
     if (hidden) this.applyStatus(u, 'untargetable', u, def.castTime + 0.05);
     this.events.push({
-      type: 'castStart', src: u.id, skill: def.name, label: def.label,
+      type: 'castStart', src: u.id, id: def.id, skill: def.name, label: def.label,
       castTime: def.castTime, interruptible: def.interruptible, ...(target ? { dst: target.id } : {}),
       ...(barrage ? { barrage } : {}), ...(hidden ? { hidden } : {}), ...(mdef?.breakRequired ? { breakRequired: mdef.breakRequired } : {}),
     });

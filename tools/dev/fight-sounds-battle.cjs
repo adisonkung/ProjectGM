@@ -1,6 +1,6 @@
-// The hero sounds in real tower fights: records what leaves the game's mixer (WAV) and lists levels, voices, sounds per action, page errors
-// and failed requests. Usage: VFX_URL=http://127.0.0.1:4302 node tools/dev/hero-sounds-battle.cjs <out dir>
-// ONLY=a,b   SPEED=1|2|4   SECS=30   FLOOR=6   RENDER=pixi|dom   SIZE=844x390
+// The sounds of heroes and monsters in real tower fights: records what leaves the game's mixer (WAV) and lists levels, voices, sounds per action, page errors
+// and failed requests. Usage: VFX_URL=http://127.0.0.1:4302 node tools/dev/fight-sounds-battle.cjs <out dir>
+// ONLY=a,b   SPEED=1|2|4   SECS=30   FLOOR=6   RENDER=pixi|dom   SIZE=844x390   BOSS=1 (the waves before the boss fall at once, he loses 2 % per second)
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4302';
@@ -26,7 +26,7 @@ const TAP = () => {
   const run = async key => {
     const ids = TEAMS[key], page = await browser.newPage({ viewport: { width: W, height: H } }), errors = [], lost = [], loaded = new Set();
     page.on('pageerror', e => errors.push(e.message));
-    page.on('response', r => { if (r.status() >= 400) lost.push(r.url()); if (r.url().includes('/hero-sfx/')) loaded.add(r.url()); });
+    page.on('response', r => { if (r.status() >= 400) lost.push(r.url()); if (r.url().includes('/fight-sfx/')) loaded.add(r.url()); });
     await page.addInitScript(TAP);
     await page.goto(`${base}/welcome`);
     await page.locator('#isle-name').fill('SoundReview');
@@ -41,7 +41,7 @@ const TAP = () => {
         if (!g?.heroes || !g.team) continue;
         g.heroes = g.heroes.filter(h => !ids.includes(h.templateId) || g.team.some(t => t.uid === h.uid));
         g.team.forEach((t, i) => { const h = g.heroes.find(x => x.uid === t.uid); if (h && ids[i]) { h.templateId = ids[i]; h.level = 10; h.star = 6; h.gear = {}; } });
-        g.cleared = 10;
+        g.cleared = 19;
         localStorage[k] = JSON.stringify(s);
       }
     }, ids);
@@ -53,17 +53,22 @@ const TAP = () => {
       c.speed.set(speed); c.autoUlt.set(true); c.engine.autoUlt = true; window.__rec.length = 0; window.__starts = 0;
       const play = f.play.bind(f), hear = f.hear.bind(f), begin = f.actions.begin.bind(f.actions);
       f.play = v => { const r = play(v); log.play.push([performance.now() - log.t0, v.file, +v.gain.toFixed(2), +v.delay.toFixed(3), !!r]); log.most = Math.max(log.most, f.actions.voices() + 1); return r; };
-      f.hear = (e, ...r) => { if (e.type === 'attack' || e.type === 'cast') { const u = c.engine.units.find(u => u.id === e.src); if (u?.heroId) { const k = u.heroId + '-' + (e.type === 'attack' ? 'attack' : e.kind); log.acts[k] = (log.acts[k] ?? 0) + 1; const n = f.actions.acts.length; hear(e, ...r); if (f.actions.acts.length > n) log.heard[k] = (log.heard[k] ?? 0) + 1; return; } } hear(e, ...r); };
+      const monster = id => c.engine.units.find(u => u.id === id)?.monster?.definitionId.split('@')[0], hero = id => c.engine.units.find(u => u.id === id)?.heroId;
+      const key = e => e.type === 'attack' ? (hero(e.src) ?? monster(e.src)) + '-attack' : e.type === 'cast' ? hero(e.src) && hero(e.src) + '-' + e.kind : e.type === 'castStart' ? e.id + '-cast'
+        : e.type === 'bossPhase' ? e.phase + '-phase' : e.type === 'broken' ? e.skill + '-broken' : e.type === 'death' ? monster(e.dst) && monster(e.dst) + '-death' : e.type === 'interrupt' ? 'interrupted' : null;
+      f.hear = (e, ...r) => { const k = key(e), n = f.actions.acts.length; if (k) log.acts[k] = (log.acts[k] ?? 0) + 1; hear(e, ...r); if (k && (f.actions.acts.length > n || k === 'interrupted')) log.heard[k] = (log.heard[k] ?? 0) + 1; if (k && !/attack|death/.test(k)) log.play.push([performance.now() - log.t0, '# ' + k, c.engine.time]); };
       const beat = () => { log.frames++; requestAnimationFrame(beat); }; beat();
     }, speed);
     const end = Date.now() + secs * 1000;
-    while (Date.now() < end && !(await page.evaluate(() => { const c = ng.getComponent(document.querySelector('app-battle')); for (const u of c.engine.units) if (u.heroId && u.alive) u.hp = Math.max(u.hp, u.maxHp * .6); return !!c.result(); }))) await page.waitForTimeout(250);
+    while (Date.now() < end && !(await page.evaluate(boss => { const c = ng.getComponent(document.querySelector('app-battle')), units = c.engine.units.filter(u => u.alive); for (const u of units) if (u.heroId) u.hp = Math.max(u.hp, u.maxHp * .6);
+      if (boss) { const b = units.find(u => u.boss); if (b) b.hp = Math.max(1, Math.min(b.hp, b.maxHp * (1 - (window.__fight = (window.__fight ?? 0) + .25) * .02))); else for (const u of units) if (u.monster) u.hp = Math.min(u.hp, 1); }
+      return !!c.result(); }, !!process.env.BOSS))) await page.waitForTimeout(250);
     const r = await page.evaluate(() => {
       const n = window.__rec.reduce((n, a) => n + a.length, 0), all = new Int16Array(n); let i = 0, peak = 0;
       for (const a of window.__rec) for (const v of a) { peak = Math.max(peak, Math.abs(v)); all[i++] = Math.max(-1, Math.min(1, v)) * 32767; }
       const b = new Uint8Array(all.buffer), parts = []; for (let k = 0; k < b.length; k += 32768) parts.push(String.fromCharCode(...b.subarray(k, k + 32768)));
       const log = window.__log, secs = (performance.now() - log.t0) / 1000;
-      return { pcm: btoa(parts.join('')), rate: window.__rate, peak, starts: window.__starts, most: log.most, refused: log.play.filter(p => !p[4]).map(p => p[1]), acts: log.acts, heard: log.heard, fps: log.frames / secs, secs, play: log.play };
+      return { pcm: btoa(parts.join('')), rate: window.__rate, peak, starts: window.__starts, most: log.most, refused: log.play.filter(p => p[1][0] !== '#' && !p[4]).map(p => p[1]), acts: log.acts, heard: log.heard, fps: log.frames / secs, secs, play: log.play };
     });
     const pcm = Buffer.from(r.pcm, 'base64'), h = Buffer.alloc(44);
     h.write('RIFF'); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(r.rate, 24); h.writeUInt32LE(r.rate * 4, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);

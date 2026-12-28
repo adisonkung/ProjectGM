@@ -44,10 +44,10 @@ export function fxFiles(names: Iterable<string>): string[] {
 }
 
 /**
- * Sprite sheets of every monster a stage can field: all waves, reinforcements, survival hordes, and whatever those
- * monsters summon (skills + boss phases), followed transitively.
+ * Every monster a stage can field: all waves, reinforcements, survival hordes, and whatever those monsters summon
+ * (skills + boss phases), followed transitively.
  */
-export function stageMonsterSprites(stage: StageDef): string[] {
+export function stageMonsters(stage: StageDef): string[] {
   const ids: string[] = [];
   for (const w of wavesOf(stage)) {
     ids.push(...w.spawns.map(s => s.monsterId));
@@ -56,20 +56,21 @@ export function stageMonsterSprites(stage: StageDef): string[] {
   for (const g of stage.special?.horde?.groups ?? []) ids.push(...g.map(s => s.monsterId));
   ids.push(...(stage.waves ?? []));
   const seen = new Set<string>();
-  const sprites = new Set<string>();
   while (ids.length) {
     const id = ids.pop()!;
     if (seen.has(id)) continue;
     seen.add(id);
-    const sprite = enemyInfo(id)?.sprite;
-    if (sprite) sprites.add(sprite);
     const def = MONSTERS[id] ?? MONSTERS[id.split('@')[0]];
     if (!def) continue;
     for (const sk of def.skills) for (const e of MONSTER_SKILLS[sk]?.effects ?? []) if (e.type === 'SUMMON') ids.push(...e.monsters.map(m => m.id));
     for (const p of def.phases ?? []) ids.push(...(p.summon ?? []).map(s => s.id));
   }
-  return [...sprites];
+  return [...seen];
 }
+
+/** their sprite sheets */
+export const stageMonsterSprites = (stage: StageDef): string[] =>
+  [...new Set(stageMonsters(stage).map(id => enemyInfo(id)?.sprite).filter((s): s is string => !!s))];
 
 /** Everything the board draws for these units' sheets: the sheets themselves + all their FX / projectile strips. */
 export function battleSpriteFiles(sprites: Iterable<string | undefined>, equipped: Iterable<RelicKind | undefined> = []): string[] {

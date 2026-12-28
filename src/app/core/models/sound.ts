@@ -12,4 +12,6 @@ export interface SoundAction {
   hits?: readonly (readonly SoundCue[])[];
   /** `[at, keep]`: everything so far drops to `keep` just before a big hit; hush n quietens layers 0…n */
   hush?: readonly (readonly [at: number, keep: number])[];
+  /** attacks and falls of monsters: they are heard less often than those of the heroes, a boss always */
+  rank?: 'foe' | 'boss';
 }

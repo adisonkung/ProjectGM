@@ -315,9 +315,12 @@ export class SpriteLabComponent implements OnDestroy {
   private readonly reviewExtras = signal<Map<number, string>>(new Map());
   readonly heroId = signal(this.qp.get('hero') ?? 'bailong');
   readonly hero = computed(() => this.spriteHeroes.find((h) => h.id === this.heroId()) ?? this.spriteHeroes[0]);
-  /** the same sounds as in a fight, loaded for the hero on show */
+  /** the same sounds as in a fight, loaded for the hero or monster on show */
   private readonly fightSound = inject(FightSound);
-  private readonly loadSounds = effect(() => void this.fightSound.prepare(this.actorMonster() ? [] : [this.hero().id]));
+  private readonly loadSounds = effect(() => {
+    const monster = this.actorMonster();
+    void this.fightSound.prepare(monster ? [] : [this.hero().id], monster ? [monster.id] : []);
+  });
   readonly heroName = computed(() => this.actorMonster()?.name ?? this.hero()?.name ?? '');
   readonly heroPortrait = computed(() => heroArt(this.hero()?.id)?.portrait);
   readonly actionLabels: Record<Action, string> = {
@@ -990,6 +993,14 @@ export class SpriteLabComponent implements OnDestroy {
       } else this.set(1, action as SpriteAnim, { force: true });
       const clip = sheet?.anims[action as SpriteAnim],
         duration = clip ? clipClock(clip).total : 1;
+      const speaker = { id: 1, monster: { definitionId: m.id } };
+      if (action === 'attack' || action === 'die') {
+        this.fightSound.hear(action === 'die' ? { type: 'death', dst: 1 } : { type: 'attack', src: 1, dst: 2 }, () => speaker, this.speed());
+        for (let t = 0; t < 3; t += 0.05) this.at(t, () => {
+          this.fightSound.flush(this.speed(), 0.08);
+          this.fightSound.advance(0.05);
+        });
+      }
       if (action === 'attack') {
         for (const name of sheet?.attackFx ?? []) this.monsterEffect(name, me, 1);
         const projectile = PROJECTILES[m.attack.projectileId ?? ''],
@@ -1007,6 +1018,7 @@ export class SpriteLabComponent implements OnDestroy {
               flight: flight * 1000,
             };
             this.projectiles.update((l) => [...l, p]);
+            this.fightSound.hear({ type: 'projectile', src: 1, dst: target.id, kind: 'attack', flight }, () => speaker, this.speed());
             this.at(projectileLife(p.flight) / 1000, () =>
               this.projectiles.update((l) => l.filter((x) => x.id !== p.id)),
             );
@@ -1047,8 +1059,17 @@ export class SpriteLabComponent implements OnDestroy {
     const id = (n: number) => review.ids.get(n),
       binding = sheet?.monsterFx?.[def.clip ?? ''];
     let released: number | undefined;
+    const speaker = (n: number) => {
+      const definitionId = id(n) === 1 ? m.id : review.extras.get(id(n)!);
+      return definitionId ? { id: n, monster: { definitionId } } : undefined;
+    };
+    let heard = 0;
     for (const sample of review.samples)
       this.at(sample.t, () => {
+        this.fightSound.advance(sample.t - heard);
+        heard = sample.t;
+        for (const e of sample.events) this.fightSound.hear(e, speaker, this.speed());
+        this.fightSound.flush(this.speed(), 0.06 / this.speed());
         this.reviewLogicalPositions.set(sample.positions);
         this.fieldVisuals.advance(sample.t);
         const actor = sample.positions[1],

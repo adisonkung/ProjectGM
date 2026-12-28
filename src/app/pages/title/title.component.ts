@@ -2,7 +2,9 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostList
 import { Router } from '@angular/router';
 import { GameViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
+import { SoundService } from '../../core/services/sound.service';
 import { PageLoader } from '../../loading/page-loader.service';
+import { TitleMusic } from './title-music';
 import { createTitleScene } from './title-scene';
 
 async function artwork(url: string): Promise<HTMLImageElement> {
@@ -34,7 +36,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   readonly playing = signal(false);
 
   private scene?: ReturnType<typeof createTitleScene>;
-  private music?: HTMLAudioElement;
+  private readonly music = new TitleMusic(inject(SoundService), () => this.zone.run(() => this.playing.set(this.music.heard)));
   private destroyed = false;
   private active = false;
   private frame = 0;
@@ -43,7 +45,6 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   private pose = 0;
   private readonly pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   private departure?: ReturnType<typeof setTimeout>;
-  private fadeFrame = 0;
 
   ngAfterViewInit(): void {
     this.zone.runOutsideAngular(() => {
@@ -84,10 +85,10 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
     if (!this.active || this.destroyed) return;
     const { width, height } = this.canvas().nativeElement.getBoundingClientRect();
     if (document.hidden || !height || width < height) {
-      this.music?.pause();
+      this.music.pause();
       return;
     }
-    if (this.playing() && !this.leaving() && this.music?.paused) this.resumeMusic();
+    void this.music.play();
     if (!this.scene) return;
     this.scene.resize(width, height);
     this.last = 0;
@@ -125,10 +126,8 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
       return;
     }
     this.leaving.set(true);
-    this.fadeMusic();
     this.departure = setTimeout(() => {
       cancelAnimationFrame(this.frame);
-      this.music?.pause();
       const path = this.account.needsName() ? '/welcome' : '/home';
       // Let the shared guard cover both routes and wait for the actual page assets.
       void this.router.navigateByUrl(path, { replaceUrl: true }).catch(() => false).then(entered => {
@@ -139,33 +138,8 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
     }, this.fadeMs);
   }
 
-  private fadeMusic(): void {
-    const music = this.music;
-    if (!music || music.paused) return;
-    const began = performance.now();
-    const fade = (now: number) => {
-      const f = Math.max(0, Math.min(1, (now - began) / this.fadeMs));
-      music.volume = .64 * (1 - f * f * (3 - 2 * f));
-      if (f < 1) this.fadeFrame = requestAnimationFrame(fade);
-    };
-    this.zone.runOutsideAngular(() => this.fadeFrame = requestAnimationFrame(fade));
-  }
-
   toggleMusic(): void {
-    if (this.playing()) {
-      this.music?.pause();
-      this.playing.set(false);
-    } else {
-      this.music ??= new Audio('/title/overture.mp3');
-      this.music.loop = true;
-      this.music.volume = .64;
-      this.resumeMusic();
-    }
-  }
-
-  private resumeMusic(): void {
-    this.playing.set(true);
-    void this.music?.play().catch(() => this.playing.set(false));
+    this.music.toggle();
   }
 
   @HostListener('document:fullscreenchange')
@@ -181,9 +155,10 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     clearTimeout(this.departure);
-    cancelAnimationFrame(this.fadeFrame);
     cancelAnimationFrame(this.frame);
-    this.music?.pause();
+    // into the game the song stays with the loading screen and fades when the first page opens
+    if (this.leaving()) void this.loader.opened().then(() => this.music.end(1.8));
+    else this.music.end(.4);
     this.scene?.dispose();
   }
 }

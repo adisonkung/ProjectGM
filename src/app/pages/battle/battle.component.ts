@@ -17,7 +17,7 @@ import { bodyFrontCell } from '../../battle/engine/footprint';
 import { artworkViewport, battleViewport, fullscreenViewport } from './battle-viewport';
 import { heroArt } from '../../core/data/hero-art';
 import { spriteUrl } from '../../core/data/sprite-files';
-import { battleSpriteFiles, stageMonsterSprites } from '../../battle/render/battle-assets';
+import { battleSpriteFiles, stageMonsters, stageMonsterSprites } from '../../battle/render/battle-assets';
 import { BattlePreloadService } from '../../battle/render/battle-preload';
 import { BATTLE_ENTRY_ART, BattleEntryState, BattleLoadToken } from '../../battle/render/battle-entry-assets';
 import { BattleEntryComponent } from './battle-entry.component';
@@ -403,7 +403,7 @@ export class BattleComponent implements OnDestroy {
     this.loading.set({ id, phase: 'loading', done: 0, total: 0 });
     const token = (this.loadToken = { cancelled: false });
     const t0 = performance.now();
-    void this.fightSound.prepare(team.map(u => u.heroId!)); // small files: a fight never waits for its sounds
+    void this.fightSound.prepare(team.map(u => u.heroId!), stageMonsters(this.stage())); // small files: a fight never waits for its sounds
     const files = [...battleSpriteFiles(
       [...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())],
       team.map(u => u.mods?.artifact?.kind),
@@ -879,6 +879,12 @@ export class BattleComponent implements OnDestroy {
   /** hit-stop: the engine holds until this real time (performance.now ms) — presentation only, game time just waits */
   private hitStopUntil = 0;
 
+  /** seconds of its cast a unit has behind it (a slowed one takes longer for them) */
+  private readonly castAt = (id: number): number | undefined => {
+    const c = this.engine.units.find(u => u.id === id)?.casting;
+    return c ? c.def.castTime - Math.max(0, c.left) : undefined;
+  };
+
   private tick(): void {
     if (this.suspended()) return;
     if (performance.now() < this.hitStopUntil) return;
@@ -895,7 +901,7 @@ export class BattleComponent implements OnDestroy {
         for (const [id, until] of this.blinkUntil) if (id !== before) this.blinkUntil.set(id, until + TICK);
       }
       this.advanceVisualTasks(TICK * 1000);
-      this.fightSound.advance(TICK, this.ultimate()?.actor);
+      this.fightSound.advance(TICK, this.ultimate()?.actor, this.castAt);
       this.handleEvents(this.engine.drainEvents());
       if (actor == null) {
         this.ultimate.set(null);

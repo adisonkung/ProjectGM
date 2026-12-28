@@ -1,11 +1,15 @@
-import { HERO_SOUNDS } from '../../core/data/hero-sounds.generated';
+import { HERO_SOUNDS, MONSTER_SOUNDS } from '../../core/data/fight-sounds.generated';
+import { MONSTERS, MONSTER_SKILLS, attackWindupOf } from '../../core/data/monsters';
+import { STAGES } from '../../core/data/stages';
 import { castClipTiming } from '../../core/data/sprites';
 import { SoundAction } from '../../core/models/sound';
 import { SHIPPED_HERO_IDS } from '../../../testing/legacy-roster';
 import { HERO_BY_ID } from '../../core/data/heroes';
+import { monsterReview } from '../../pages/sprite-lab/monster-review';
 import { ReviewSlot, skillReview } from '../../pages/sprite-lab/skill-review';
+import { stageMonsters } from '../render/battle-assets';
 import { ActionSounds, SoundOut, VoiceStart } from './action-sounds';
-import { heroSoundFiles } from './fight-sound';
+import { fightSoundFiles, monsterSoundNames } from './fight-sound';
 
 interface Heard extends VoiceStart { at: number; level: number }
 class Recorder implements SoundOut {
@@ -23,6 +27,11 @@ const DEFS: Record<string, SoundAction> = {
   'a-skill': { cues: [['swing', 0.2, 0, 1], ['bang', 0.5, 0.12, 1, 1.5]] },
   'a-ult': { cues: [['rise', 0.1, 0, 1], ['blast', 0.6, 0.3, 1, 1, 0, 1]], hush: [[0.5, 0.2]] },
   'a-attack': { cues: [['bow', 0.1, 0, 1]], hits: [[['thud', 0.02, 0.05, 1]]] },
+  'pulse-cast': { cues: [['drone', 0, 0, 1], ['boom', 2, 0.1, 1]] },
+  'imp-attack': { cues: [['claw', 0.1, 0, 1]], rank: 'foe' },
+  'imp-death': { cues: [['drop', 0.5, 0, 1]], rank: 'foe' },
+  'king-attack': { cues: [['hammer', 0.1, 0, 1]], rank: 'boss' },
+  'king-death': { cues: [['crash', 0.8, 0.1, 1]], rank: 'boss' },
 };
 
 describe('ActionSounds', () => {
@@ -133,6 +142,65 @@ describe('ActionSounds', () => {
     expect(out.heard.filter(h => h.file === 'bow').map(h => +h.gain.toFixed(2))).toEqual([0.8, 0.56]);
     expect(out.heard.filter(h => h.file === 'swing').length).toBe(1);
   });
+
+  it('follows the real cast: a slowed charge is released later, a stopped one breaks off', () => {
+    s.begin(5, 'pulse', 'cast');
+    let done = 0;
+    for (let i = 0; i < 60; i++) {
+      s.flush(1, TICK);
+      out.clock += TICK;
+      done += TICK * 0.8;
+      s.advance(TICK, undefined, () => (done < 2 ? done : undefined));
+    }
+    expect(at('boom').at + 0.1).toBeCloseTo(2.5, 1);
+    out.heard = [];
+    s.begin(5, 'pulse', 'cast');
+    run(1);
+    s.cut(5);
+    run(2);
+    expect(out.heard.map(h => [h.file, h.level])).toEqual([['drone', 0]]);
+    // a hero's action is not a cast: an interrupt that misses changes nothing
+    s.begin(1, 'a', 'skill');
+    s.cut(1);
+    out.heard = [];
+    run(1);
+    expect(out.heard.length).toBe(2);
+  });
+
+  it('holds a long charge while an Ultimate plays, and goes on where it was', () => {
+    s.begin(5, 'pulse', 'cast');
+    run(1);
+    s.begin(1, 'a', 'ult');
+    run(1, 1, 1);
+    expect(at('drone').level).toBe(0);
+    run(1.5);
+    const again = out.heard.filter(h => h.file === 'drone')[1];
+    expect(again.offset).toBeCloseTo(1, 5);
+    expect(again.level).toBe(1);
+    expect(at('boom').at + 0.1).toBeCloseTo(3, 5);
+  });
+
+  it('keeps monsters in the background: two blows at a time beside those of the heroes, a boss always', () => {
+    for (let i = 0; i < 6; i++) s.begin(10 + i, 'imp', 'attack');
+    s.begin(1, 'a', 'attack');
+    s.begin(20, 'king', 'attack');
+    for (let i = 0; i < 6; i++) { s.fall(10 + i); s.begin(10 + i, 'imp', 'death'); }
+    run(1);
+    const n = (file: string) => out.heard.filter(h => h.file === file).length;
+    expect([n('claw'), n('bow'), n('hammer'), n('drop')]).toEqual([0, 1, 1, 2]);
+    for (let i = 0; i < 6; i++) s.begin(10 + i, 'imp', 'attack');
+    run(1);
+    expect(n('claw')).toBe(2);
+  });
+
+  it('lets the last one fall when the stage is over', () => {
+    s.begin(20, 'king', 'attack');
+    s.fall(20);
+    s.begin(20, 'king', 'death');
+    s.settle();
+    run(1);
+    expect(out.heard.map(h => h.file)).toEqual(['crash']);
+  });
 });
 
 describe('hero sounds', () => {
@@ -168,11 +236,67 @@ describe('hero sounds', () => {
   });
 
   it('loads only the sounds of the heroes on the field', () => {
-    const team = heroSoundFiles(['aren', 'fei']);
+    const team = fightSoundFiles(['aren', 'fei']);
     expect(team).toContain('ar-ult');
     expect(team).toContain('pierce-1');
     expect(team).not.toContain('ny-split');
-    expect(heroSoundFiles([])).toEqual([]);
+    expect(fightSoundFiles([])).toEqual([]);
     expect(new Set(team).size).toBe(team.length);
+  });
+});
+
+describe('sounds of the tower', () => {
+  const ids = [...new Set(STAGES.flatMap(stageMonsters))];
+
+  it('every monster is heard when it strikes, on the blow, and when it falls', () => {
+    expect(ids.length).toBeGreaterThan(20);
+    for (const id of ids) {
+      const attack = MONSTER_SOUNDS[`${id}-attack`], m = MONSTERS[id];
+      expect(attack?.cues.length).withContext(id).toBeGreaterThan(0);
+      expect(MONSTER_SOUNDS[`${id}-death`]?.cues.length).withContext(id).toBeGreaterThan(0);
+      expect(!!attack?.hits).withContext(`${id}: a shot lands`).toBe(m.attack.delivery === 'PROJECTILE');
+      const loudest = [...(attack?.cues ?? [])].sort((a, b) => b[3] - a[3])[0];
+      expect(Math.abs((loudest?.[1] ?? 9) - attackWindupOf(m))).withContext(`${id}: on the blow`).toBeLessThan(0.04);
+    }
+  });
+
+  it('every skill has its charge and its release, every phase and broken cast a sound', () => {
+    for (const id of ids) {
+      const m = MONSTERS[id], phases = m.phases ?? [];
+      for (const p of phases) expect(MONSTER_SOUNDS[`${p.id}-phase`]).withContext(p.id).toBeDefined();
+      for (const skill of [...m.skills, ...phases.flatMap(p => Object.values(p.replaceSkills ?? {}))]) {
+        const def = MONSTER_SOUNDS[`${skill}-cast`], cast = MONSTER_SKILLS[skill].castTime;
+        expect(def?.cues.length).withContext(skill).toBeGreaterThan(1);
+        expect(def?.cues.some(c => c[1] - c[2] < 0.5)).withContext(`${skill}: heard from the start`).toBeTrue();
+        expect(def?.cues.some(c => c[1] >= cast - 0.02 && c[1] < cast + 0.7)).withContext(`${skill}: released`).toBeTrue();
+        if (MONSTER_SKILLS[skill].breakRequired) expect(MONSTER_SOUNDS[`${skill}-broken`]).withContext(skill).toBeDefined();
+      }
+    }
+  });
+
+  it('a real cast plays every one of its sounds', () => {
+    for (const id of ids) for (const skill of MONSTERS[id].skills) {
+      const out = new Recorder(), s = new ActionSounds(out, MONSTER_SOUNDS, () => 0.5);
+      const review = monsterReview(id, skill, { r: 1, c: 8 }, [2, 3, 4].map((n, i) => ({ id: n, pos: { r: i, c: 7 } })), true);
+      expect(review.ok).withContext(skill).toBeTrue();
+      const wanted = new Set<string>();
+      for (const sample of review.samples) {
+        s.advance(sample.t - out.clock);
+        out.clock = sample.t;
+        for (const e of sample.events) if (e.type === 'castStart') { wanted.add(e.id!); s.begin(1, e.id, 'cast'); }
+        s.flush(1, TICK);
+      }
+      expect(wanted.has(skill)).withContext(skill).toBeTrue();
+      expect(out.heard.length).withContext(skill).toBe([...wanted].reduce((n, k) => n + MONSTER_SOUNDS[`${k}-cast`].cues.length, 0));
+    }
+  });
+
+  it('loads what a floor can sound by, also of those who are called and of the second phase', () => {
+    const king = fightSoundFiles(monsterSoundNames(stageMonsters(STAGES[6])));
+    expect(king).toContain('gk-horn');
+    expect(king).toContain('gk-fury');
+    expect(king).not.toContain('fo-pulse');
+    const last = fightSoundFiles(monsterSoundNames(stageMonsters(STAGES[19])));
+    for (const f of ['fo-pulse', 'fo-break', 'fo-awake', 'fo-spire', 'boss-fall']) expect(last).toContain(f);
   });
 });

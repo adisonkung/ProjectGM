@@ -1,9 +1,19 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
-## Tower monster and boss sounds, drafts — Claude, 2026-12-28
+## Tower monster and boss sounds, title song, everything quieter — Claude, 2026-12-28
 
-Branch `wip/claude-tower-monster-sounds`, on top of the unmerged `wip/claude-hero-sounds`. [Films and what sounds how](docs/reviews/tower-monster-sounds/README.md). **Drafts only, the game is unchanged; waiting for the user's ear.**
+Branch `wip/claude-tower-monster-sounds`, on top of the unmerged `wip/claude-hero-sounds`. [How it works, films of real fights, checks](docs/reviews/tower-monster-sounds/README.md). In the game on this branch, pending the user's ear on a real device; not merged.
 
-User: "มอนส์เตอกับบอสต้องเพิ่มเสียงป่ะ", then "เอาทีละดัน เริ่มจากหอคอยก่อน". Four bosses (every skill, rage, fall), five leaders, three small skills, and the common monsters, which share quiet sounds by what they are made of. 71 new sounds in `assets/audio/monsters`, prompts in `tools/audio/monsters/prompts.json`, `tools/audio/monsters/tower.py` = which sound plays when. `play.py` and `make.py` of the heroes read both folders. Next, when approved: export and wire them into `battle/sound` (casts that are interrupted must stop their charge), then the daily dungeons one at a time, then Regulus.
+User: "มอนส์เตอกับบอสต้องเพิ่มเสียงป่ะ", "เอาทีละดัน เริ่มจากหอคอยก่อน", then "ปรับเสียงตั้งต้นให้เบากว่านี้อีกนิดทั้งหมดเลยนะ และเอาทั้งหมดเข้าเกมเลย" and "ฝากเอาเพลงนี้ไปใส่หน้าแรก หน้ารอเข้าเกมให้ด้วย".
+
+- **One export for all fight sounds:** `python3 tools/audio/export.py` after any change of `tools/audio/heroes/cues.py` or `tools/audio/monsters/tower.py`. It writes `public/fight-sfx` and `core/data/fight-sounds.generated.ts` (`HERO_SOUNDS`, `MONSTER_SOUNDS`), never edit those by hand. The next dungeon gets a file like `tower.py` and a place in `MONSTERS` there.
+- **Keys of `MONSTER_SOUNDS`:** `<monster>-attack|death`, `<skill>-cast|broken`, `<phase>-phase`. The engine's `castStart` event now carries the skill `id`.
+- **A cast's sounds run on the seconds of the cast** (`advance(…, castAt)`), so they follow a slowed caster; `interrupt`, `castCancel`, `broken` and death cut them. Menus and a hero's Ultimate freeze long charges, which go on afterwards. Common monsters: two attacks and two falls at once at most, bosses are always heard.
+- **Loudness of the whole game:** `TRIM` (.75) in `sound.service.ts`, behind the player's volume. `AFTER` in `fight-sound.ts` is only the fight.
+- **Title page:** `pages/title/title-music.ts` plays the user's song (`assets/audio/title`, export `tools/audio/title_music.py`; `ROLL` and `LENGTH` belong together in both files). First tap where the browser asks for one, on through the loading screen, fades when the first page opens; the choice of the speaker button is kept in `eldervane-title-music`. The preview overture is removed.
+- **If a monster clip or a cast time changes, its cues must move too:** `action-sounds.spec.ts` expects every tower monster, skill and phase, and the blow within .04 s.
+- No combat values, timings or pictures changed. Both typechecks, 1,614 Karma tests and the production build (936.7 kB initial) pass; real fights on floors 3, 7, 10, 17 and 20 in Pixi and DOM (`tools/dev/fight-sounds-battle.cjs`, `BOSS=1` goes to the boss). Not heard on a real phone.
+
+Without sounds still: the monsters of the daily dungeons, Regulus, two ascension guardians and artifacts; one place at a time when the user asks.
 
 ## Hero sounds in the game — Claude, 2026-12-28
 
@@ -11,13 +21,13 @@ Branch `wip/claude-hero-sounds` from `origin/master` at `5b788e41`. [How it work
 
 User: "สร้างเสียงโจมตีและสกิล ฮีโร่ก่อน", four rounds of notes, then "ใส่เสียงในเกมเลย". The 84 actions of the 21 heroes sound in tower, dungeons, Regulus, the Skill Trial (Echoes lower and quieter) and in the sprite lab. Volume and on/off are the existing ones in `/account`.
 
-- **Source of truth:** `tools/audio/heroes/cues.py` (which sound, when, how loud, tone). After any change run `python3 tools/audio/heroes/export.py`; it writes `public/hero-sfx` and `core/data/hero-sounds.generated.ts`. Never edit those by hand. A cue that belongs to a shot or a teleport strike is listed in `HITS` there.
+- **Source of truth:** `tools/audio/heroes/cues.py` (which sound, when, how loud, tone). After any change run `python3 tools/audio/export.py`; it writes `public/fight-sfx` and `core/data/fight-sounds.generated.ts`. Never edit those by hand. A cue that belongs to a shot or a teleport strike is listed in `HITS` there.
 - **In the game:** `battle/sound/action-sounds.ts` (pure, tested) schedules on the clock of the fight, so sounds wait with it (pause, hit-stop, another hero's Ultimate) and close up at ×2 / ×4 without changing pitch. `fight-sound.ts` plays them through its own level and limiter. A page only calls `hear(event)`, `advance`, `flush`.
 - **If the timing of a clip changes, its cues must move too.** `action-sounds.spec.ts` casts every action and expects every sound and every hit.
 - A team loads 0.3 to 0.7 MB while the fight loads, decodes it once and frees it when the page closes. A fight never waits for its sounds. Browsers keep a page silent until the first tap.
-- **Not loud** (user: "เอาแค่พอได้ยินพอ"): one skill already reaches the limiter, so five heroes at once are barely louder than one. `AFTER` in `fight-sound.ts` is the loudness of the whole fight. Basic attacks are quieter, never more than three at once, and lower at ×2 / ×4. Monsters, bosses (except Solar Oculus) and artifacts have no sounds yet, and there is no music; four victory drafts are put aside in `assets/audio/victory-drafts`.
+- **Not loud** (user: "เอาแค่พอได้ยินพอ"): one skill already reaches the limiter, so five heroes at once are barely louder than one. `AFTER` in `fight-sound.ts` is the loudness of the whole fight. Basic attacks are quieter, never more than three at once, and lower at ×2 / ×4. Four victory drafts are put aside in `assets/audio/victory-drafts`.
 - ElevenLabs: the key is a network secret of the environment `ProjectGM` (host `api.elevenlabs.io`), never in the repository. Never ask for "bright" sounds, that made everything thin and sharp; ask for "mostly middle frequencies, smooth dark top end". Commercial use needs a paid plan.
-- No combat values, timings or pictures changed. Both typechecks, 1,603 Karma tests and the production build (936.7 kB initial) pass; real fights in Pixi and DOM, two to the end, also with a menu open and with sound off (`tools/dev/hero-sounds-battle.cjs`). Not heard on a real phone.
+- No combat values, timings or pictures changed. Both typechecks, 1,603 Karma tests and the production build (936.7 kB initial) pass; real fights in Pixi and DOM, two to the end, also with a menu open and with sound off (`tools/dev/fight-sounds-battle.cjs`). Not heard on a real phone.
 
 Both performance branches of 28 December (`fix/regulus-performance`, `fix/battle-performance`) are in `master` at `5b788e41` and deployed; the two sections below were written before that.
 
@@ -100,7 +110,7 @@ The shared master at `e26539bac045d00b369bad77629e8c4862b88c46` includes the Are
 
 ## Aren title on desktop and landscape touch screens · Codex · 2026-12-27
 
-- The exact root path loads `pages/title` before the name guard. Opening a deep link still uses the existing guards. Tap during the reveal to skip to the logo. Tap again, press Space or Enter to enter. The music toggle plays the optional preview overture locally. No external account service is involved.
+- The exact root path loads `pages/title` before the name guard. Opening a deep link still uses the existing guards. Tap during the reveal to skip to the logo. Tap again, press Space or Enter to enter. The music toggle belongs to the song of the page (`title-music.ts`). No external account service is involved.
 - The artwork is from the approved Aren preview. The scene reuses the game's wordmark and local serif. `title-scene.ts` draws the moving clouds at 52% speed and `wind-cape.ts` provides an optional WebGL cape. Keep the static fallback operable. Always dispose of the canvas loop, audio and cape on leaving.
 - When the user starts, the camera pose freezes and the scene fades over 1120 ms (280 ms with reduced motion). The shared PageLoader displays the Aren and Lysa runway only for this handoff. The destination is `/welcome` for an unnamed island and `/home` otherwise. Navigation replaces the title in browser history.
 - Check portrait rotation, a short phone in landscape, a 4:3 tablet, desktop, missing art, double tap, the 100% frame and both save states. Use a disposable profile for naming.
