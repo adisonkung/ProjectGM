@@ -1,11 +1,17 @@
 # Current Development State
-## Hero sounds, drafts — Claude, 2026-12-28
+## Hero sounds in the game — Claude, 2026-12-28
 
-Branch `wip/claude-hero-sounds` from `origin/master` at `5b788e41`. [What is there and how to rebuild it](reviews/hero-sounds/README.md). Drafts only: nothing plays in the game yet, the user listens first.
+Branch `wip/claude-hero-sounds` from `origin/master` at `5b788e41`. [How it works, checks, all rounds of notes](reviews/hero-sounds/README.md). In the game on this branch, pending the user's ear on a real device; not merged.
 
-User: "สร้างเสียงโจมตีและสกิล ฮีโร่ก่อน". 161 ElevenLabs sounds for the 84 hero actions (`assets/audio/heroes`), prompts, timings and mixer in `tools/audio/heroes`. The key is a network secret of the environment `ProjectGM` (host `api.elevenlabs.io`), never in the repository. The victory music is put aside, four drafts are kept in `assets/audio/victory-drafts`.
+User: "สร้างเสียงโจมตีและสกิล ฮีโร่ก่อน", four rounds of notes, then "ใส่เสียงในเกมเลย". The 84 actions of the 21 heroes sound in tower, dungeons, Regulus, the Skill Trial (Echoes lower and quieter) and in the sprite lab. Volume and on/off are the existing ones in `/account`.
 
-Second round the same day, after the user's notes on twelve heroes (too shrill, whistling, funny): 30 actions redone, waiting for the user's ear. Never ask ElevenLabs for "bright" sounds, that made everything thin and sharp; ask for "mostly middle frequencies, smooth dark top end". Rounds three and four: a deep snake instead of a growl for Mordrienne, solid stone for Nyra (neither paper-like crackle nor ringing crystal).
+- **Source of truth:** `tools/audio/heroes/cues.py` (which sound, when, how loud, tone). After any change run `python3 tools/audio/heroes/export.py`; it writes `public/hero-sfx` and `core/data/hero-sounds.generated.ts`. Never edit those by hand. A cue that belongs to a shot or a teleport strike is listed in `HITS` there.
+- **In the game:** `battle/sound/action-sounds.ts` (pure, tested) schedules on the clock of the fight, so sounds wait with it (pause, hit-stop, another hero's Ultimate) and close up at ×2 / ×4 without changing pitch. `fight-sound.ts` plays them through its own level and limiter. A page only calls `hear(event)`, `advance`, `flush`.
+- **If the timing of a clip changes, its cues must move too.** `action-sounds.spec.ts` casts every action and expects every sound and every hit.
+- A team loads 0.3 to 0.7 MB while the fight loads, decodes it once and frees it when the page closes. A fight never waits for its sounds. Browsers keep a page silent until the first tap.
+- **Not loud** (user: "เอาแค่พอได้ยินพอ"): one skill already reaches the limiter, so five heroes at once are barely louder than one. `AFTER` in `fight-sound.ts` is the loudness of the whole fight. Basic attacks are quieter, never more than three at once, and lower at ×2 / ×4. Monsters, bosses (except Solar Oculus) and artifacts have no sounds yet, and there is no music; four victory drafts are put aside in `assets/audio/victory-drafts`.
+- ElevenLabs: the key is a network secret of the environment `ProjectGM` (host `api.elevenlabs.io`), never in the repository. Never ask for "bright" sounds, that made everything thin and sharp; ask for "mostly middle frequencies, smooth dark top end". Commercial use needs a paid plan.
+- No combat values, timings or pictures changed. Both typechecks, 1,603 Karma tests and the production build (936.7 kB initial) pass; real fights in Pixi and DOM, two to the end, also with a menu open and with sound off (`tools/dev/hero-sounds-battle.cjs`). Not heard on a real phone.
 
 Both performance branches of 28 December (`fix/regulus-performance`, `fix/battle-performance`) are in `master` at `5b788e41` and deployed; the two sections below were written before that.
 

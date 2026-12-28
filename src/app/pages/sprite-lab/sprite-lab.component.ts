@@ -14,7 +14,7 @@ import { CitadelIconComponent } from '../../shared/citadel-icon.component';
 import { heroArt } from '../../core/data/hero-art';
 import { CitadelFrameComponent } from '../../shared/citadel-frame.component';
 import { sequenceFx } from '../../battle/render/sequence-fx';
-import { Component, computed, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AnimState, BoardComponent, damageFloat, FloatText, FxView, ProjectileView, UnitView } from '../../battle/board/board.component';
 import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
@@ -34,6 +34,7 @@ import { FieldFxPlayback } from '../../battle/render/field-fx';
 import { StatusFxPlayback } from '../../battle/render/status-fx';
 import { CompanionPlayback } from '../../battle/render/companion';
 import { MotionFxPlayback } from '../../battle/render/motion-fx';
+import { FightSound } from '../../battle/sound/fight-sound';
 import { TRAINING_ALLY, ReviewSlot, skillReview, trialSlot, usesTrainingAllies } from './skill-review';
 import { Relic, RelicKind, RelicStar, RelicStat } from '../../core/models/artifact';
 import { KINDS, RELICS, RELIC_STATS, STATS, relicArt, relicFxName, relicValue } from '../../core/data/artifacts';
@@ -53,6 +54,7 @@ const DUMMY_SPRITE = 'enemy-straw-recruit.png';
 /** Hero actions replay isolated BattleEngine samples on the same board as combat. */
 @Component({
   selector: 'app-sprite-lab',
+  providers: [FightSound],
   imports: [LabHeaderComponent, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, RouterLink],
   templateUrl: './sprite-lab.component.html',
   styles: `
@@ -313,6 +315,9 @@ export class SpriteLabComponent implements OnDestroy {
   private readonly reviewExtras = signal<Map<number, string>>(new Map());
   readonly heroId = signal(this.qp.get('hero') ?? 'bailong');
   readonly hero = computed(() => this.spriteHeroes.find((h) => h.id === this.heroId()) ?? this.spriteHeroes[0]);
+  /** the same sounds as in a fight, loaded for the hero on show */
+  private readonly fightSound = inject(FightSound);
+  private readonly loadSounds = effect(() => void this.fightSound.prepare(this.actorMonster() ? [] : [this.hero().id]));
   readonly heroName = computed(() => this.actorMonster()?.name ?? this.hero()?.name ?? '');
   readonly heroPortrait = computed(() => heroArt(this.hero()?.id)?.portrait);
   readonly actionLabels: Record<Action, string> = {
@@ -1362,8 +1367,14 @@ export class SpriteLabComponent implements OnDestroy {
     if (review.samples[0].vitals[2]?.hpPct === 0) this.set(2, 'die', { force: true });
     if (this.trial() && review.samples.some((s) => s.events.some((e) => e.type === 'attack' && id(e.src) !== HERO_ID)))
       this.set(HERO_ID, 'idle');
+    const speaker = (n: number) => (id(n) === HERO_ID ? { id: n, heroId: this.hero().id, sprite: this.hero().sprite } : undefined);
+    let heard = 0;
     for (const sample of review.samples)
       this.at(sample.t, () => {
+        this.fightSound.advance(sample.t - heard);
+        heard = sample.t;
+        for (const e of sample.events) this.fightSound.hear(e, speaker, this.speed());
+        this.fightSound.flush(this.speed(), 0.06 / this.speed());
         this.reviewStatuses.set(sample.statuses);
         this.reviewLogicalPositions.set(sample.positions);
         this.reviewPositions.set(sample.positions);
@@ -1554,6 +1565,7 @@ export class SpriteLabComponent implements OnDestroy {
   }
 
   private clear(): void {
+    this.fightSound.stop();
     this.trial.set(false);
     this.detail.set('');
     this.feedback.set('');

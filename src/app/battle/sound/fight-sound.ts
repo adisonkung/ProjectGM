@@ -1,0 +1,149 @@
+import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
+import { HERO_SFX_VERSION, HERO_SOUNDS } from '../../core/data/hero-sounds.generated';
+import { castClipTiming } from '../../core/data/sprites';
+import { SoundService } from '../../core/services/sound.service';
+import type { BattleEvent } from '../engine/battle-engine';
+import { ActionSounds, SoundOut, Voice, VoiceStart } from './action-sounds';
+
+/**
+ * How loud a fight is (user 2026-12-28: only just well heard, never too loud when many heroes sound together). `LEVEL` sets how
+ * hard the sounds press on the limiter: one skill already reaches it, so five at once are barely louder than one. `AFTER` is
+ * the loudness of the whole.
+ */
+const LEVEL = 0.6, AFTER = 0.4;
+/** real seconds */
+const PAUSE_FADE = 0.06, CUT_FADE = 0.25;
+
+/** who an event is about; `null` heroId (monsters) has no sounds here */
+export interface Speaker { id: number; heroId?: string; sprite?: string; echo?: unknown }
+
+/** every sound file the actions of these heroes use */
+export function heroSoundFiles(heroes: Iterable<string>): string[] {
+  const of = new Set(heroes), files = new Set<string>();
+  for (const [key, a] of Object.entries(HERO_SOUNDS))
+    if (of.has(key.slice(0, key.lastIndexOf('-')))) for (const c of [...a.cues, ...(a.hits ?? []).flat()]) files.add(c[0]);
+  return [...files];
+}
+
+/**
+ * The sounds of the heroes in a fight (battle page and sprite lab). Presentation only: it listens to the events of the engine,
+ * a missing file or a browser without sound changes nothing. Files are decoded for the heroes on the field and let go after it.
+ */
+@Injectable()
+export class FightSound implements SoundOut, OnDestroy {
+  private readonly sound = inject(SoundService);
+  private readonly zone = inject(NgZone);
+  private readonly actions = new ActionSounds(this, HERO_SOUNDS);
+  private readonly buffers = new Map<string, AudioBuffer | null>();
+  private bus: GainNode | null = null;
+  private wanted = '';
+  /** strikes of the teleport chain a unit is in */
+  private readonly strikes = new Map<number, number>();
+
+  /** loads the sounds of these heroes (none while sound is off) and forgets everyone else's */
+  prepare(heroes: Iterable<string>): Promise<void> {
+    const out = this.sound.output();
+    if (!out) return Promise.resolve();
+    const files = heroSoundFiles(heroes), wanted = (this.wanted = files.join());
+    for (const f of this.buffers.keys()) if (!files.includes(f)) this.buffers.delete(f);
+    return this.zone.runOutsideAngular(() => Promise.all(files.filter(f => !this.buffers.get(f)).map(async f => {
+      const buffer = await this.sound.decode(`hero-sfx/${f}`, `?v=${HERO_SFX_VERSION}`);
+      if (this.wanted === wanted) this.buffers.set(f, buffer);
+    })).then(() => undefined));
+  }
+
+  /** something happened in the fight; `who` = the unit it is about */
+  hear(e: BattleEvent, who: (id: number) => Speaker | undefined, speed: number): void {
+    switch (e.type) {
+      case 'attack':
+      case 'cast': {
+        const u = who(e.src);
+        this.strikes.delete(e.src);
+        if (u?.heroId) this.actions.begin(e.src, u.heroId, e.type === 'attack' ? 'attack' : e.kind, speed, !!u.echo);
+        break;
+      }
+      case 'retaliateStart': {
+        const u = who(e.src);
+        this.actions.begin(e.src, u?.heroId, 'retaliate', speed, !!u?.echo);
+        break;
+      }
+      case 'projectile': this.actions.hit(e.src, e.index ?? 0, e.flight); break;
+      case 'clip': {
+        const n = this.strikes.get(e.src) ?? 0;
+        this.strikes.set(e.src, n + 1);
+        this.actions.hit(e.src, n, castClipTiming(who(e.src)?.sprite, e.clip).hit);
+        break;
+      }
+      case 'death': this.actions.fall(e.dst); break;
+      case 'WAVE_CLEARED':
+      case 'ADVANCE_STARTED':
+      case 'STAGE_CLEARED':
+      case 'STAGE_FAILED': this.actions.settle(); break;
+    }
+  }
+
+  /** game time passed (see ActionSounds) */
+  advance(seconds: number, only?: number): void { this.actions.advance(seconds, only); }
+  flush(speed: number, ahead: number, into = 0, only?: number): void { this.actions.flush(speed, ahead, into, only); }
+  get idle(): boolean { return this.actions.idle; }
+
+  /** the fight stands still behind a menu: fade out, come back where the tails are by then */
+  hold(on: boolean): void {
+    const ctx = this.bus?.context;
+    if (ctx) this.bus!.gain.setTargetAtTime(on ? 0 : LEVEL, ctx.currentTime, PAUSE_FADE);
+  }
+
+  stop(): void { this.actions.stop(); this.strikes.clear(); }
+
+  /** leaving the fight: silence and free memory */
+  ngOnDestroy(): void {
+    this.stop();
+    this.wanted = '';
+    this.buffers.clear();
+    const bus = this.bus;
+    this.bus = null;
+    if (bus) setTimeout(() => bus.disconnect(), 400);
+  }
+
+  // ---------------------------------------------------------------- SoundOut
+  now(): number { return performance.now() / 1000; }
+
+  play(v: VoiceStart): Voice | null {
+    const buffer = this.buffers.get(v.file), out = buffer && this.sound.output();
+    // before the first tap on the page the clock of the speaker stands still: a sound started now would come much later
+    if (!buffer || !out || out.ctx.state !== 'running') return null;
+    const { ctx } = out, left = buffer.duration - v.offset;
+    if (left <= 0.03) return null;
+    this.bus ??= this.makeBus(ctx, out.master);
+    const src = ctx.createBufferSource(), gain = ctx.createGain(), at = ctx.currentTime + v.delay;
+    src.buffer = buffer;
+    src.playbackRate.value = v.rate;
+    // joined in the middle: a short ramp instead of a click
+    if (v.offset > 0) { gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(v.gain, at + 0.008); }
+    else gain.gain.value = v.gain;
+    src.connect(gain).connect(this.bus);
+    src.start(at, v.offset);
+    let ends = at + left / v.rate, level = v.gain;
+    const fade = (share: number, seconds: number, delay = 0): void => {
+      const from = ctx.currentTime + delay;
+      gain.gain.setTargetAtTime((level *= share), from, seconds / 3);
+      if (!share && from + seconds < ends) src.stop((ends = from + seconds));
+    };
+    if (v.length && at + v.length + CUT_FADE < ends) fade(0, CUT_FADE, v.delay + v.length);
+    return { fade, get done() { return ctx.currentTime >= ends; } };
+  }
+
+  /** fight level, then a limiter: five heroes at once never crackle */
+  private makeBus(ctx: AudioContext, master: AudioNode): GainNode {
+    const bus = ctx.createGain(), limit = ctx.createDynamicsCompressor(), after = ctx.createGain();
+    bus.gain.value = LEVEL;
+    after.gain.value = AFTER;
+    limit.threshold.value = -12;
+    limit.knee.value = 8;
+    limit.ratio.value = 6;
+    limit.attack.value = 0.003;
+    limit.release.value = 0.16;
+    bus.connect(limit).connect(after).connect(master);
+    return bus;
+  }
+}

@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
+import { Injectable, NgZone, OnDestroy, computed, inject, signal } from '@angular/core';
 
 /** Encounter stems built by tools/audio/solar_sfx.py. Only UI sounds are data-sfx overrides. */
 const SOLAR_MIX = {
@@ -53,7 +53,7 @@ export function readSoundSettings(raw: string | null): SoundSettings {
  * the whole app, other sounds are played by the code that knows the moment (summon, level up).
  */
 @Injectable({ providedIn: 'root' })
-export class SoundService {
+export class SoundService implements OnDestroy {
   private readonly doc = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
 
@@ -129,6 +129,8 @@ export class SoundService {
   }
 
   private onClick(e: Event): void {
+    // the speaker sleeps until the page is touched, and again after a phone call: any tap wakes it
+    if (this.ctx && this.ctx.state !== 'running' && this.enabled()) void this.ctx.resume().catch(() => undefined);
     const t = e.target instanceof Element ? e.target : null;
     const el = t?.closest(TAPPABLE);
     if (!el || (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return;
@@ -170,15 +172,36 @@ export class SoundService {
 
   private buffer(name: SoundName): Promise<AudioBuffer | null> {
     let p = this.buffers.get(name);
-    if (!p) {
-      const ctx = this.ctx!;
-      p = fetch(`sfx/${name}.${this.format()}`)
-        .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
-        .then(data => ctx.decodeAudioData(data))
-        .catch(() => null);
-      this.buffers.set(name, p);
-    }
+    if (!p) this.buffers.set(name, (p = this.decode(`sfx/${name}`)));
     return p;
+  }
+
+  /** for a mixer of its own (the fight): the running context and the node everything goes through; null while sound is off */
+  output(): { ctx: AudioContext; master: AudioNode } | null {
+    if (!this.enabled() || !this.volume()) return null;
+    const ctx = this.context();
+    return ctx && this.master ? { ctx, master: this.master } : null;
+  }
+
+  /** a sound file (path without its ending), decoded; null when it is missing or cannot be read */
+  async decode(path: string, query = ''): Promise<AudioBuffer | null> {
+    const ctx = this.context();
+    if (!ctx) return null;
+    // some browsers say they play WebM and then cannot decode it here
+    for (const type of new Set([this.format(), 'mp3'])) {
+      try {
+        const r = await fetch(`${path}.${type}${query}`);
+        if (r.ok) return await ctx.decodeAudioData(await r.arrayBuffer());
+      } catch {
+        /* try the next format */
+      }
+    }
+    return null;
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
+    void this.ctx?.close().catch(() => undefined);
   }
 
   /** Opus in WebM where the browser plays it (Chrome, Firefox, newer Safari), MP3 elsewhere */

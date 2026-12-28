@@ -22,6 +22,7 @@ import { BattlePreloadService } from '../../battle/render/battle-preload';
 import { BATTLE_ENTRY_ART, BattleEntryState, BattleLoadToken } from '../../battle/render/battle-entry-assets';
 import { BattleEntryComponent } from './battle-entry.component';
 import { UltimatePlayback } from '../../battle/render/exclusive-playback';
+import { FightSound } from '../../battle/sound/fight-sound';
 import { BattleEmblemComponent } from './battle-emblem.component';
 import { TowerOrnamentComponent } from '../tower/tower-ornament.component';
 import { A11yModule } from '@angular/cdk/a11y';
@@ -89,6 +90,7 @@ import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
   host: { '[class.lab-page]': "mode() === 'lab'" },
+  providers: [FightSound],
   imports: [RegulusScene, LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, NgTemplateOutlet, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
   templateUrl: './battle.component.html',
   styleUrls: ['./battle.component.scss', './battle-slash.scss', './battle-nightmare.scss'],
@@ -101,6 +103,8 @@ export class BattleComponent implements OnDestroy {
 
   private readonly sound = inject(SoundService);
   private solarAudio = new AbortController();
+  /** attack and skill sounds of the heroes, on the clock of the fight */
+  private readonly fightSound = inject(FightSound);
   private readonly team = inject(TeamService);
   readonly progression = inject(ProgressionService);
   /** sandbox (no rewards), a tower run (clear EXP) or a farm dungeon run (?farm=training_1) */
@@ -399,6 +403,7 @@ export class BattleComponent implements OnDestroy {
     this.loading.set({ id, phase: 'loading', done: 0, total: 0 });
     const token = (this.loadToken = { cancelled: false });
     const t0 = performance.now();
+    void this.fightSound.prepare(team.map(u => u.heroId!)); // small files: a fight never waits for its sounds
     const files = [...battleSpriteFiles(
       [...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())],
       team.map(u => u.mods?.artifact?.kind),
@@ -517,7 +522,8 @@ export class BattleComponent implements OnDestroy {
     // a hidden tab / long frame: never fast-forward more than a few ticks at once · paused / hit-stop: time stands
     // still (the board holds its in-between position instead of drifting to the next snapshot)
     const frozen = this.suspended() || now < this.hitStopUntil;
-    if (!frozen) this.acc += Math.min(now - this.lastFrame, 4 * TICK * 1000);
+    const passed = Math.min(now - this.lastFrame, 4 * TICK * 1000);
+    if (!frozen) this.acc += passed;
     this.lastFrame = now;
     const step = TICK * 1000;
     if (this.acc >= step) {
@@ -527,6 +533,12 @@ export class BattleComponent implements OnDestroy {
           this.tick();
         }
       });
+    }
+    // whatever sounds before the next frame, on the same clock as the picture; a blow that just stopped it (hit-stop) sounds now
+    if (!frozen && this.raf) {
+      const ahead = Math.min(0.12, passed * 0.0016 + 0.01);
+      this.fightSound.flush(this.speed(), performance.now() < this.hitStopUntil ? Math.max(0.07, ahead) : ahead,
+        (this.acc / 1000) * this.speed(), this.engine.ultimateActor ?? undefined);
     }
     if (this.raf) this.raf = requestAnimationFrame(this.frame);
   };
@@ -617,6 +629,7 @@ export class BattleComponent implements OnDestroy {
         }));
       });
     }
+    effect(() => this.fightSound.hold(this.suspended()));
     // full-screen fight: the window belongs to the battle (no page scroll, menu bar covered)
     effect(() => { const on = this.fullscreen(); if (typeof document !== 'undefined') document.documentElement.classList.toggle('battle-full', on); });
     // จัดทีมใหม่ระหว่างรอเริ่ม: สร้างการต่อสู้ใหม่ให้ตรงกับตำแหน่งล่าสุด
@@ -662,6 +675,7 @@ export class BattleComponent implements OnDestroy {
     this.struckSeal.set(null);
     this.solarAudio.abort();
     this.solarAudio = new AbortController();
+    this.fightSound.stop();
     this.stopLoop();
     this.cancelLoading();
     clearTimeout(this.cutInTimer);
@@ -881,6 +895,7 @@ export class BattleComponent implements OnDestroy {
         for (const [id, until] of this.blinkUntil) if (id !== before) this.blinkUntil.set(id, until + TICK);
       }
       this.advanceVisualTasks(TICK * 1000);
+      this.fightSound.advance(TICK, this.ultimate()?.actor);
       this.handleEvents(this.engine.drainEvents());
       if (actor == null) {
         this.ultimate.set(null);
@@ -916,8 +931,11 @@ export class BattleComponent implements OnDestroy {
     this.fx.update(list => list.filter(f => f.owner == null && !f.managed));
     const step = 50;
     const pump = setInterval(() => {
-      this.advanceVisualTasks(step * this.speed());
-      if (!this.visualTasks.length) clearInterval(pump);
+      const s = this.speed();
+      this.advanceVisualTasks(step * s);
+      this.fightSound.advance(step * s / 1000);
+      this.fightSound.flush(s, step / 1000);
+      if (!this.visualTasks.length && this.fightSound.idle) clearInterval(pump);
     }, step);
     this.endTimers.push(pump);
     const win = this.engine.result === 'win';
@@ -1391,6 +1409,7 @@ export class BattleComponent implements OnDestroy {
       }
     };
     for (const e of events) {
+      this.fightSound.hear(e, unitOf, this.speed());
       switch (e.type) {
         case 'FIELD_STARTED':
         case 'FIELD_PULSED':
