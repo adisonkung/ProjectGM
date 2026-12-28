@@ -1,4 +1,10 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Tower monster and boss sounds, drafts — Claude, 2026-12-28
+
+Branch `wip/claude-tower-monster-sounds`, on top of the unmerged `wip/claude-hero-sounds`. [Films and what sounds how](docs/reviews/tower-monster-sounds/README.md). **Drafts only, the game is unchanged; waiting for the user's ear.**
+
+User: "มอนส์เตอกับบอสต้องเพิ่มเสียงป่ะ", then "เอาทีละดัน เริ่มจากหอคอยก่อน". Four bosses (every skill, rage, fall), five leaders, three small skills, and the common monsters, which share quiet sounds by what they are made of. 71 new sounds in `assets/audio/monsters`, prompts in `tools/audio/monsters/prompts.json`, `tools/audio/monsters/tower.py` = which sound plays when. `play.py` and `make.py` of the heroes read both folders. Next, when approved: export and wire them into `battle/sound` (casts that are interrupted must stop their charge), then the daily dungeons one at a time, then Regulus.
+
 ## Hero sounds in the game — Claude, 2026-12-28
 
 Branch `wip/claude-hero-sounds` from `origin/master` at `5b788e41`. [How it works, checks, all rounds of notes](docs/reviews/hero-sounds/README.md). In the game on this branch, pending the user's ear on a real device; not merged.

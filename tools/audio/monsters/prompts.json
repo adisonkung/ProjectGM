@@ -1,0 +1,357 @@
+{
+ "aw-claw": {
+  "text": "Big wolf attacking, one short very deep growl and a heavy tearing strike, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "aw-howl": {
+  "text": "One big wolf howling long and deep at night, lonely and powerful, natural forest echo, real animal recording quality, realistic, serious, menacing, mostly middle frequencies, smooth dark top end, no music, no human voice, no cartoon",
+  "duration_seconds": 3.2,
+  "prompt_influence": 0.5
+ },
+ "aw-pack": {
+  "text": "Pack of big wolves growling and snarling together, fierce and hungry, real animal recording quality, realistic, serious, menacing, mostly middle frequencies, smooth dark top end, no music, no human voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "bb-bite": {
+  "text": "Thick hard shell crushed slowly in a vice, deep crunch, then heavy drops falling, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "bb-horn": {
+  "text": "Giant beetle ramming with its hard shell horn, solid chitin knock, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "bg-ward": {
+  "text": "Wall of thorny vines weaving quickly around a wooden shield, creaking, ends with a solid locking thud, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "boss-fall": {
+  "text": "Giant monster collapsing dead, colossal body crashing to the ground, deep boom, dust and rubble settling, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 2.4,
+  "prompt_influence": 0.5
+ },
+ "bt-bite": {
+  "text": "Leathery bat wings flapping fast twice and a small quick bite, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "dn-beast": {
+  "text": "Animal body dropping to the earth, dull thud and a last short breath, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "dn-slime": {
+  "text": "Big slime bursting apart into thick wet drops, low splat, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "dn-wood": {
+  "text": "Small dry tree breaking and collapsing, branches crumbling to the ground, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "et-bark": {
+  "text": "Thick wooden armor plates growing over a giant body, bark locking together with heavy wooden clunks, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "et-bloom": {
+  "text": "Big leathery leaves flapping open, soft heavy thump, warm gust of forest air, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "et-call": {
+  "text": "Ancient forest spirit calling, low resonant hollow wooden drone slowly growing, standing stones humming, leaves swirling, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 3.0,
+  "prompt_influence": 0.5
+ },
+ "et-creak": {
+  "text": "Gigantic ancient tree bending, slow deep groaning of old wood, heavy trunk creaking under strain, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "et-hit": {
+  "text": "Massive tree trunk arm swinging down and smashing, dull deep wooden impact, one cracking branch, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "et-rage": {
+  "text": "Giant tree monster roaring, deep hollow wooden roar like a storm inside a cave, branches breaking, real animal recording quality, realistic, serious, menacing, mostly middle frequencies, smooth dark top end, no music, no human voice, no cartoon",
+  "duration_seconds": 2.6,
+  "prompt_influence": 0.5
+ },
+ "et-roots": {
+  "text": "Tree sized roots breaking out of the earth and pulling tight like thick ship ropes, deep wooden groans and dull soil thumps, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "et-slam": {
+  "text": "Colossal tree roots smashing through the earth, deep ground boom, splintering wood, soil and stones thrown up, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.5
+ },
+ "fo-awake": {
+  "text": "Ancient forest god awakening, gigantic deep distorted roar made of breaking trees and thunder, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 3.2,
+  "prompt_influence": 0.5
+ },
+ "fo-bite": {
+  "text": "Two gigantic stone slabs slammed together with trees crushed between them, one brutal deep crunch, boulders settling, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "fo-break": {
+  "text": "Huge block of thick dark glass cracked in two inside a stone hall, deep fracture, heavy pieces falling, low power hum dying, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "fo-crush": {
+  "text": "Enormous jaws of stone and wood snapping shut, one brutal crushing bite, deep boom, gravel falling, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "fo-drone": {
+  "text": "Dark energy core charging, very low drone slowly rising in power and distortion, air pulled inward, unbearable tension, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 4.0,
+  "prompt_influence": 0.5
+ },
+ "fo-hit": {
+  "text": "Giant claw of roots and stone sweeping and smashing down, heavy wood and rock impact, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 1.1,
+  "prompt_influence": 0.5
+ },
+ "fo-lock": {
+  "text": "Enormous ring of black stone slamming shut and locking, one deep heavy stone clunk with a dark resonance, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "fo-mark": {
+  "text": "Something huge moving under the earth, low rumble, soil cracking, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "fo-maw": {
+  "text": "Jaws of stone opening in the ground, slow grinding of heavy rock, deep rumble, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "fo-mist": {
+  "text": "Black water rising and thick fog pouring over the ground, hollow drowned wind, deep and cold, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 3.0,
+  "prompt_influence": 0.5
+ },
+ "fo-pulse": {
+  "text": "Black sun collapsing and releasing a colossal shockwave of darkness, enormous deep explosion, long rumbling tail, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 3.4,
+  "prompt_influence": 0.5
+ },
+ "fo-shards": {
+  "text": "Giant dark crystal core cracking open, thick glass and stone breaking, power draining away and dying down, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "fo-spire": {
+  "text": "Giant lance of dead roots stabbing up out of the ground, violent wood crack, earth bursting, deep thump, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "gb-blade": {
+  "text": "Crude rusty iron blade chopping into a leather shield, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "gb-bow": {
+  "text": "Small crude wooden bow shot, dry string snap, no twang, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "gk-briar": {
+  "text": "Thick thorny vines twisting and growing very fast, creaking and cracking wood, closing with a solid thud, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "gk-fury": {
+  "text": "Huge ogre warlord roaring, very deep rough guttural beast roar with gravel in the throat, chest shaking, real animal recording quality, realistic, serious, menacing, mostly middle frequencies, smooth dark top end, no music, no human voice, no cartoon",
+  "duration_seconds": 2.4,
+  "prompt_influence": 0.5
+ },
+ "gk-hammer": {
+  "text": "Huge iron war hammer swung with a thick heavy whoosh and crushing into stone and armor, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "gk-horn": {
+  "text": "One long low raw blast of a primitive war horn made from a giant animal horn, calling a goblin army to battle, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.5
+ },
+ "gk-molten": {
+  "text": "Lava pushing up through cracked rock, steady deep fire rumble and grinding stone, pressure rising, no bubbles, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "gk-quake": {
+  "text": "Giant war hammer smashing the ground, a ring of stone spires bursting up, cracking rock, heavy debris raining down, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.5
+ },
+ "hm-bellow": {
+  "text": "Enormous grizzly bear roaring with full force into the camera, rough, raspy, chaotic deep roar, spit and breath, real animal recording quality, realistic, serious, menacing, mostly middle frequencies, smooth dark top end, no music, no human voice, no cartoon",
+  "duration_seconds": 2.8,
+  "prompt_influence": 0.5
+ },
+ "hm-breath": {
+  "text": "Huge sick bear breathing in deeply, wet raspy lungs, low growl swelling louder, real animal recording quality, realistic, serious, menacing, mostly middle frequencies, smooth dark top end, no music, no human voice, no cartoon",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.5
+ },
+ "hm-fever": {
+  "text": "Gigantic heart beating slowly, two deep heavy beats, blood rushing, monstrous bear growling in fever, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 2.8,
+  "prompt_influence": 0.5
+ },
+ "hm-paw": {
+  "text": "Heavy bear paw swipe, thick whoosh and a dull heavy body hit, short low growl, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "hm-rend": {
+  "text": "Giant claws ripping in one huge swipe, heavy air sweep, thick tearing of leather and flesh, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "hm-snarl": {
+  "text": "Huge bear snarling and rearing up, deep throaty growl, ready to strike, real animal recording quality, realistic, serious, menacing, mostly middle frequencies, smooth dark top end, no music, no human voice, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "hm-spore": {
+  "text": "Three thick leathery bags of dust bursting one after the other, dull heavy thumps and rushes of air, no bubbles, no pop, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "ms-bash": {
+  "text": "Big spongy mushroom body bumping hard, dull soft thud with a puff of dust, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "sh-bolt": {
+  "text": "Bolt of dark energy thrown, low airy whoomp with a short crackle, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "sh-burst": {
+  "text": "Small bolt of dark energy bursting on a body, muffled low thump, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "sh-chant": {
+  "text": "Dark tribal throat singing, one very low growling drone with slow deep hide drum hits, evil ritual, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.5
+ },
+ "sh-flame": {
+  "text": "Several torches igniting one after the other, soft deep whooshes of ghostly fire, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "sh-nail": {
+  "text": "One thick bone spike hammered into a wooden floor, dull deep knock, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "sh-rattle": {
+  "text": "Handful of dry animal bones shaken together slowly, hollow dry clatter, dark room, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "sl-hit": {
+  "text": "Heavy wet blob of slime slapping against armor, thick low squelch, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "ss-burst": {
+  "text": "Huge leathery bag of dust bursting, one deep muffled thump, then a long soft rush of dusty air spreading out, no bubbles, no pop, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "ss-shot": {
+  "text": "Leather pouch of dust thrown, soft dull puff of air, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "st-gore": {
+  "text": "Giant stag charging with pounding hooves and ramming with its antlers, brutal bone impact, earth torn up, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "st-hit": {
+  "text": "Heavy antlers thrust into armor, hard hollow bone impact, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "st-horns": {
+  "text": "Big deer antlers knocked and locked together, several dry dull knocks closing in, ends with one heavy thud, no pitch, no ringing, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "st-moon": {
+  "text": "Big stag snorting and scraping its hoof, cold low magical hum rising, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "tr-hit": {
+  "text": "Thick tree branch swinging and hitting, dull wooden knock with a small crack, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "wf-bite": {
+  "text": "Dog jaws snapping shut hard with one short deep growl, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "wr-fade": {
+  "text": "Heavy curtain of cold air sucked away backwards, deep soft reversed gust, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "wr-form": {
+  "text": "Ghost appearing suddenly, quick rush of cold air and a low whump, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "wr-slash": {
+  "text": "Very large scythe swung once, deep heavy air sweep ending in a dull cut, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "wt-cast": {
+  "text": "Witch gathering swamp magic, low swirling air, murky bubbling, ghostly breath, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "wt-curse": {
+  "text": "Dark curse closing around a victim, deep airy whoomp and a long ghostly exhale, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "wt-doom": {
+  "text": "Dark curse closing around a victim, deep airy whoomp and a long ghostly exhale, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "wt-fog": {
+  "text": "Heavy black fog rolling over a marsh, low hollow wind, slow bubbling water, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 2.8,
+  "prompt_influence": 0.5
+ },
+ "wt-web": {
+  "text": "Thick wet ropes stretched tighter and tighter, low slow creaks, something large creeping closer, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.5
+ }
+}
