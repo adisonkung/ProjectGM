@@ -2,7 +2,7 @@
 @use './shared/fantasy-ui' as fantasy;
 .app { margin: 0 auto; }
 // Only pages with the shared fixed header reserve space above their content.
-.app:has(> .bar) { max-width: 1200px; padding: 104px 28px 48px; }
+.app.with-bar { max-width: 1200px; padding: 104px 28px 48px; }
 .app.bare { padding: 16px 24px; }
 main { margin: 0; outline: none; }
 .bar {
@@ -29,7 +29,7 @@ main { margin: 0; outline: none; }
   }
 }
 .shared-toolbar-slot { justify-self: end; min-width: 480px; }
-.app.collection:has(> .bar) { max-width: 1560px; padding: 110px 4% 48px; }
+.app.collection.with-bar { max-width: 1560px; padding: 110px 4% 48px; }
 .app.fight { padding-top: 100px; }
 @media (max-width: 1250px) {
   .bar { padding-inline: 14px; gap: 8px; grid-template-columns: minmax(115px,1fr) auto minmax(158px,1fr); }

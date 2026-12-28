@@ -45,3 +45,24 @@ describe('tight sprite frames', () => {
     }
   });
 });
+
+describe('packFrames on whole blocks', () => {
+  it('never puts two frames into one block of 4 × 4 pixels, and leaves a clear pixel after each', () => {
+    const frames = [{ w: 13, h: 9 }, { w: 4, h: 4 }, { w: 0, h: 0 }, { w: 31, h: 17 }, { w: 7, h: 22 }];
+    const { pages, at } = packFrames(frames, 64, 1, 4);
+    const used = new Set<string>();
+    frames.forEach((f, i) => {
+      const p = at[i];
+      if (!f.w) return expect(p).toBeNull();
+      expect([p!.x % 4, p!.y % 4]).toEqual([0, 0]);
+      expect(p!.x + f.w).toBeLessThan(pages[p!.page].w);
+      expect(p!.y + f.h).toBeLessThan(pages[p!.page].h);
+      for (let y = p!.y >> 2; y <= p!.y + f.h - 1 + 1 >> 2; y++) for (let x = p!.x >> 2; x <= p!.x + f.w >> 2; x++) {
+        const key = `${p!.page}|${x}|${y}`;
+        expect(used.has(key)).withContext(key).toBeFalse();
+        used.add(key);
+      }
+    });
+    for (const p of pages) expect([p.w % 4, p.h % 4]).toEqual([0, 0]);
+  });
+});

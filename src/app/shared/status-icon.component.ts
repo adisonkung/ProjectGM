@@ -14,6 +14,6 @@ export class StatusIconComponent {
   readonly size = input(22);
   readonly remaining = input<number | null>(null);
   readonly art = computed(() => STATUS_ART[this.statusId()]);
-  readonly label = computed(() => (this.art()?.label ?? this.statusId()) + (this.remaining() === null ? '' : ` · ${Math.max(0, this.remaining()!).toFixed(1)} วินาที`));
+  readonly label = computed(() => (this.art()?.label ?? this.statusId()) + (this.remaining() === null ? '' : ` · ${Math.max(0, Math.ceil(this.remaining()!))} วินาที`));
   readonly position = computed(() => { const a = this.art(); return a ? `${a.col * 50}% ${a.row * 50}%` : '50% 50%'; });
 }

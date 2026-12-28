@@ -24,6 +24,8 @@ html.battle-full, html.battle-full body { height: 100%; overflow: hidden; oversc
 // app menu bar / mobile dock step aside; the battle host (an isolated stacking context) rises above the app chrome
 html.battle-full body .app > header.bar { visibility: hidden; .menu { visibility: hidden; } }
 html.battle-full body .app app-battle { z-index: 1000; }
+// the page picture lies under the fight's own ground: nobody sees it, the graphics card drew it every frame
+html.battle-full body .app app-battle:not(.lab-page)::before { display: none; }
 
 // ============================================================ full-screen field
 // (`.fighting.battle-full` outranks the older `.reference-battle` layout rules it replaces while fighting)
@@ -34,6 +36,7 @@ html body .app app-battle .lab.fighting.battle-full {
   // backdrop: the stage art blurred behind the field — fills any sky / side the board itself does not cover
   &::before { content: ''; position: absolute; inset: -40px; background: var(--battle-scene, none) center bottom / cover no-repeat;
     filter: blur(16px) brightness(.42) saturate(.85); pointer-events: none; }
+  &.map-fills::before { display: none; }   // the painted map covers the window
   > header, > .floors, > .status, > .sim, > .lab-simulation, .stage-dbg { display: none; }
 
   .arena { position: absolute; inset: 0; display: block; }

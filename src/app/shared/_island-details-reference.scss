@@ -1,6 +1,6 @@
 @use './antique-ornament' as metal;
 
-html body .app.reference-home:has(.island-detail-overlay) > .bar{pointer-events:none;}
+html body .app.reference-home:where(:not(.fight)):has(.island-detail-overlay) > .bar{pointer-events:none;}
 
 // Sheet16: the approved Home remains behind these independently framed windows.
 html body .app app-island {

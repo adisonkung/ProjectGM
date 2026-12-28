@@ -384,7 +384,7 @@ app-projectile.px { display: none; }
 .unit.px .echo-smoke { display:none; }
 .royal .unit.enemy {
   app-unit-sprite, app-cast-bar, .bars { visibility: hidden; }
-  &:has(.shattered) { pointer-events: none; }
+  &.spent { pointer-events: none; }
   &.broken:not(.px) .royal-stone { filter: grayscale(.7) brightness(.85); }
 }
 .royal-stone {

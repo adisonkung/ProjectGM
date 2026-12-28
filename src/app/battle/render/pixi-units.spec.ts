@@ -1,5 +1,5 @@
 import { FX } from '../../core/data/sprites';
-import { PixiFx, PixiUnitLayer } from './pixi-units';
+import { PixiFx, PixiUnit, PixiUnitLayer } from './pixi-units';
 import { PlaybackClocks } from './exclusive-playback';
 
 /** the Pixi canvas must keep its CSS size on high-DPI screens (bug: 2× sprites shifted on Retina) */
@@ -9,7 +9,7 @@ describe('PixiUnitLayer canvas', () => {
     const frame = { destroy: jasmine.createSpy('frame.destroy') }, source = { destroy: jasmine.createSpy('source.destroy') };
     Object.assign(layer, {
       destroyed: false, fxs: new Map(), fxPool: [], app: { destroy: jasmine.createSpy('app.destroy') },
-      packs: new Map([['sheet', { frames: [frame], sources: [source], scale: 1, density: 0 }]]), loads: new Map(),
+      packs: new Map([['sheet', { frames: [frame], sources: [source], scale: 1, density: 0, bytes: 4, pressed: [] }]]), loads: new Map(),
       partTex: new Map(), emitters: [], sprites: new Map(), bolts: new Map(), props: new Map(),
     });
     layer.destroy(); layer.destroy();
@@ -32,6 +32,55 @@ describe('PixiUnitLayer canvas', () => {
       for (const frame of pack.frames) expect([frame.orig.width, frame.orig.height]).toEqual([def.w, def.h]);
       const kept = pack.sources.reduce((n, s) => n + s.width * s.height, 0);
       expect(kept).toBeLessThan(pack.frames.length * def.w * def.h * .8);
+      layer.destroy();
+    } finally {
+      host.remove();
+    }
+  });
+  it('packs a strip to a quarter on a real card and goes on drawing without a complaint', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const P = WebGL2RenderingContext.prototype, real = P.getParameter;
+    // this test machine has no graphics card: it says so, and packing would be left out
+    spyOn(P, 'getParameter').and.callFake(function (this: WebGL2RenderingContext, k: number) { return k === 0x9246 ? 'Some Card' : real.call(this, k); });
+    try {
+      const layer = await PixiUnitLayer.create(host, 320, 180);
+      if (!layer) return pending('no WebGL in this browser');
+      const inside = layer as unknown as { press: object | null; app: { renderer: { gl: WebGL2RenderingContext } }; packs: Map<string, { bytes: number; sources: { pixelWidth: number; pixelHeight: number }[] }> };
+      if (!inside.press) return pending('no packed pictures in this browser');
+      layer.fit(400);
+      const file = 'fx-fei-s1-plume.png', name = Object.keys(FX).find(n => FX[n].file === file)!;
+      expect(await layer.load(file)).toBeTrue();
+      const pack = inside.packs.get(file)!;
+      expect(pack.bytes).toBe(pack.sources.reduce((n, s) => n + s.pixelWidth * s.pixelHeight, 0));
+      const fx: PixiFx = { id: 1, name, x: 100, y: 60, angle: 0, flip: false, under: false };
+      layer.draw([], 56, 0, 0, [fx]);
+      expect([...layer.draw([], 56, .1, 0, [fx]).fx]).toEqual([1]);
+      expect(inside.app.renderer.gl.getError()).toBe(0);
+      layer.destroy();
+    } finally {
+      host.remove();
+    }
+  });
+  it('dyes the sheet of an Echo once instead of filtering every Echo on every frame', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    try {
+      const layer = await PixiUnitLayer.create(host, 320, 180);
+      if (!layer) return pending('no WebGL in this browser');
+      expect(await layer.load('hero-kael.png')).toBeTrue();
+      const unit: PixiUnit = { id: 3, sheet: 'hero-kael.png', x: 100, y: 60, flip: true, z: 20, alpha: 1, req: { anim: 'idle' } as PixiUnit['req'], key: 0, moving: false, look: { echo: true, rings: ['echo'] } };
+      expect([...layer.draw([unit], 56, 0, 0).units]).toEqual([3]);
+      layer.draw([unit], 56, .1, .1);
+      type Frame = { frame: { width: number }; orig: { width: number; height: number }; source: object };
+      const inside = layer as unknown as { sprites: Map<number, { sprite: { filters: unknown; texture: Frame } }>; packs: Map<string, { frames: Frame[]; echo?: { frames: Frame[] } }> };
+      const { sprite } = inside.sprites.get(3)!, pack = inside.packs.get('hero-kael.png')!;
+      expect(sprite.filters ?? []).toEqual([]);
+      expect(pack.echo!.frames).toContain(sprite.texture);
+      const i = pack.echo!.frames.indexOf(sprite.texture);
+      expect(sprite.texture.source).not.toBe(pack.frames[i].source);
+      expect([sprite.texture.orig.width, sprite.texture.orig.height]).toEqual([pack.frames[i].orig.width, pack.frames[i].orig.height]);
+      expect(sprite.texture.frame.width).toBeGreaterThan(pack.frames[i].frame.width); // room for the outline
       layer.destroy();
     } finally {
       host.remove();

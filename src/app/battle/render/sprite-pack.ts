@@ -22,15 +22,22 @@ export interface PackedSheet {
   at: ({ page: number; x: number; y: number } | null)[];
 }
 
-/** Shelves of equal height, tallest first, on pages no larger than `max` × `max`; `gap` clear pixels between frames. */
-export function packFrames(frames: { w: number; h: number }[], max: number, gap = 1): PackedSheet {
+/**
+ * Shelves of equal height, tallest first, on pages no larger than `max` × `max`; `gap` clear pixels between frames.
+ * `grid` 4 = no block of 4 × 4 pixels holds two frames, and a page is whole blocks (render/card-press.ts).
+ */
+export function packFrames(sizes: { w: number; h: number }[], max: number, gap = 1, grid = 1): PackedSheet {
+  // on a grid the clear pixels are part of the frame's own blocks
+  const whole = (n: number): number => grid > 1 && n > 0 ? Math.ceil((n + gap) / grid) * grid : n;
+  const frames = sizes.map(f => ({ w: whole(f.w), h: whole(f.h) }));
+  if (grid > 1) gap = 0;
   const at: PackedSheet['at'] = frames.map(() => null);
   const order = frames.map((_, i) => i).filter(i => frames[i].w > 0 && frames[i].h > 0)
     .sort((a, b) => frames[b].h - frames[a].h || frames[b].w - frames[a].w || a - b);
   if (!order.length) return { pages: [], at };
   const area = order.reduce((sum, i) => sum + (frames[i].w + gap) * (frames[i].h + gap), 0);
   const widest = Math.max(...order.map(i => frames[i].w));
-  const width = Math.min(max, Math.max(widest, Math.ceil(Math.sqrt(area) * 1.04)));
+  const width = Math.min(max, Math.max(widest, Math.ceil(Math.sqrt(area) * 1.04 / grid) * grid));
   const pages: PackedSheet['pages'] = [{ w: 0, h: 0 }];
   let x = 0, y = 0, shelf = 0;
   for (const i of order) {

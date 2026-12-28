@@ -59,7 +59,7 @@ html body .app app-battle .lab.reference-battle app-placement .battle-layout {
   .zone-headings {left:0;right:0;top:0;span{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;padding:7px 16px;}span:nth-child(2){justify-content:center;border:0;background:none;z-index:1;}span app-icon{color:#a0dcf4;}span:last-child app-icon{color:#f19d8d;} }
 }
 
-html body .app app-battle:has(.reference-battle) {
+html body .app app-battle:not(.lab-page) {
   display:block;position:relative;isolation:isolate;
   &::before {content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#fff7df08,#13263926),url('/ui/eldervane/sanctum.webp') center 42%/cover;}
 }

@@ -83,7 +83,8 @@ export class RingHudComponent {
   modeTag(m: string): string { return m === 'RESERVE' ? 'R' : m === 'MANUAL' ? 'M' : m === 'CONDITIONAL' ? 'C' : ''; }
   modeName(m: string): string { return m === 'RESERVE' ? 'เก็บไว้' : m === 'MANUAL' ? 'กดเอง' : m === 'CONDITIONAL' ? 'ตามเงื่อนไข' : 'AUTO'; }
   secs(cd: number): string { return cd < 1 ? cd.toFixed(1) : String(Math.ceil(cd)); }
-  sweep(cd: number, max: number): number { return max > 0 ? Math.min(100, Math.max(0, (cd / max) * 100)) : 0; }
+  /** whole percents: every new value paints the button again */
+  sweep(cd: number, max: number): number { return max > 0 ? Math.round(Math.min(100, Math.max(0, (cd / max) * 100))) : 0; }
 
   /** Shift-click / right-click = cycle the AI mode instead of using it */
   tapSkill(e: MouseEvent, u: UnitView, slot: 'skill' | 'skill2'): void {

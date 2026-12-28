@@ -20,7 +20,7 @@ html body .app app-battle .reference-lab .lab-simulation{min-width:0;max-width:1
 // Expanded animation review room: visual margins do not add combat lanes.
 html body .app app-sprite-lab .reference-sprite-lab{max-width:1500px;--lab-cell:min(90px,calc((100cqw - 24px)/16));.stage{margin:0 auto;}.hero-picker select{width:300px;}.action-tabs button{font-size:14px;}}
 
-html body .app.fantasy:has(app-sprite-lab){max-width:1560px;padding-inline:18px;}
+html body .app.fantasy:where(:not(.fight)):has(app-sprite-lab){max-width:1560px;padding-inline:18px;}
 html body .app app-sprite-lab .reference-sprite-lab .controls.action-tabs{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));}
 
 html body .app app-sprite-lab .reference-sprite-lab {

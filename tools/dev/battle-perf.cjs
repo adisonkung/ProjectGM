@@ -67,7 +67,7 @@ const [width, height] = (env.SIZE || '1440x860').split('x').map(Number), cpu = +
     const at = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? +s[Math.floor((s.length - 1) * p)].toFixed(1) : 0; };
     const layer = ng.getComponent(document.querySelector('app-board')).pixi;
     return { canvases: [...document.querySelectorAll('canvas')].map(c => `${c.width}x${c.height}`),
-      memoryMB: layer && Math.round([...layer.packs.values()].flatMap(p => p.sources).reduce((n, s) => n + s.pixelWidth * s.pixelHeight * 4, 0) / 1e6),
+      memoryMB: layer && Math.round([...layer.packs.values()].reduce((n, p) => n + p.bytes, 0) / 1e6),
       by: Object.fromEntries(Object.entries(PERF.by).map(([k, s]) => [k, { frames: s.gaps.length, gap: [at(s.gaps, .5), at(s.gaps, .95)], ...Object.fromEntries(Object.entries(s.ms).map(([n, ms]) => [n, [at(ms, .5), at(ms, .95)]])) }])) };
   });
   console.log(`${query} ${width}x${height} × ${env.DPR || 2}, processor ${cpu}× slower · canvases ${r.canvases} · pictures ${r.memoryMB} MB · ms: [median, slowest twentieth]`);

@@ -88,6 +88,7 @@ import { EquipmentArtComponent } from '../../shared/equipment-art.component';
 import { RARITY_NAME } from '../../core/data/equipment';
 @Component({
   selector: 'app-battle',
+  host: { '[class.lab-page]': "mode() === 'lab'" },
   imports: [RegulusScene, LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, NgTemplateOutlet, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
   templateUrl: './battle.component.html',
   styleUrls: ['./battle.component.scss', './battle-slash.scss', './battle-nightmare.scss'],

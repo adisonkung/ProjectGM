@@ -1,6 +1,6 @@
 import { unitGeometry } from './unit-geometry';
 import { FxTrack } from '../../core/models/fx';
-import type { Application, ColorMatrixFilter, Container, Graphics, Sprite, Texture, TextureSource } from 'pixi.js';
+import type { Application, ColorMatrixFilter, Container, Graphics, RenderTexture, Sprite, Texture, TextureSource, WebGLRenderer } from 'pixi.js';
 import { particleDef, ParticleShape } from '../../core/data/particles';
 import { spriteUrl, stripGrid } from '../../core/data/sprite-files';
 import { FX, fxWidthCells, SHEETS, SheetDef } from '../../core/data/sprites';
@@ -9,6 +9,7 @@ import { fxLength, fxPivot, fxPlacement, fxPoseAt, projectilePlacement, projecti
 import { Emitter, particleRng } from './particles';
 import { ClipPose, ClipRequest, UnitClip } from './unit-clip';
 import { frameChunk } from './tex-chunks';
+import { CardPress } from './card-press';
 import { Box, decodeTrim, packFrames, packScale } from './sprite-pack';
 import { LOOK_COLORS, RING_BOX, UnitLook } from './unit-look';
 import { sheetFxNames, trackedFxFiles } from './battle-assets';
@@ -96,6 +97,8 @@ interface UnitGfx {
   motes?: Sprite[];
   rings?: Graphics;
   ringKey?: string;
+  /** the sparks over an Echo's ring */
+  sparks?: Graphics[];
 }
 
 /** One sheet or strip on the graphics card: the visible part of every frame, packed tight (render/sprite-pack.ts). */
@@ -107,7 +110,16 @@ interface Pack {
   /** authored pixels per board cell */
   density: number;
   sources: TextureSource[];
+  /** what it takes on the card */
+  bytes: number;
+  /** the packed pictures behind `sources` (render/card-press.ts) */
+  pressed: WebGLTexture[];
+  /** a hero sheet as its Echo: dyed and outlined once, not by two filters per unit and frame */
+  echo?: { frames: Texture[]; pages: RenderTexture[] };
 }
+/** clear pixels between the frames of a hero sheet: room for an Echo's outline on both sides */
+const SHEET_GAP = 6;
+const ECHO_EDGE = 3;
 /** drawing pixels, step by step, when the device cannot keep up (1 = as sharp as the screen) */
 const SHARPNESS = [1, .8, .64, .5];
 /** … but a board cell never gets fewer than the hero sheets are drawn with */
@@ -168,7 +180,6 @@ export class PixiUnitLayer {
   private readonly crispFx: Container;
   private readonly fxPool: Sprite[] = [];
   private readonly bloom?: AdvancedBloomFilter;
-  private readonly echoOutline?: import('pixi-filters').OutlineFilter;
   private readonly partLayer: Container;
   /** One canvas: world < dimmer < the active Ultimate (including its ground/over/particle layers). */
   private readonly ultimateShade: Graphics;
@@ -192,6 +203,8 @@ export class PixiUnitLayer {
   private cell = 0;
   /** GPU texture size limit (bigger sheets are cut into chunks — render/tex-chunks.ts) */
   private readonly maxTex: number;
+  /** packs the strips to a quarter on the card; null = this card cannot */
+  private readonly press: CardPress | null;
 
   private constructor(
     private readonly pixi: Pixi,
@@ -203,7 +216,6 @@ export class PixiUnitLayer {
     this.overFx.sortableChildren = true;
     this.overFx.zIndex = Z_OVER;
     if (filters) {
-      this.echoOutline = new filters.OutlineFilter({ thickness: 1.5, color: 0xc0287a, alpha: .7, quality: .1 });
       this.bloom = new filters.AdvancedBloomFilter({ threshold: 0.55, bloomScale: 0.9, brightness: 1, blur: 6, quality: 4 });
       this.overFx.filters = [this.bloom];
     }
@@ -235,6 +247,20 @@ export class PixiUnitLayer {
     this.ultimateLayer.addChild(this.ultimateOver, this.ultimateCrisp, this.ultimateParticles);
     const gl = (app.renderer as unknown as { gl?: WebGLRenderingContext }).gl;
     this.maxTex = Math.min(16384, (gl?.getParameter(gl.MAX_TEXTURE_SIZE) as number | undefined) ?? 4096);
+    this.press = gl ? CardPress.create(gl) : null;
+    this.settle();
+  }
+
+  /** After drawing past Pixi: it forgets what it had set, and every picture slot really holds what it then expects. */
+  private settle(): void {
+    const renderer = this.app.renderer as WebGLRenderer, { gl } = renderer;
+    if (!gl) return;
+    renderer.resetState();
+    const { texture } = renderer.texture.getGlSource(this.pixi.Texture.EMPTY.source);
+    for (let i = 0; i < 16; i++) {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+    }
   }
 
   /** null = WebGL unavailable (the board keeps drawing units with the DOM) */
@@ -310,8 +336,8 @@ export class PixiUnitLayer {
     this.packs.clear();
     this.loads.clear();
     this.scene?.book.destroy();
+    this.press?.destroy();
     this.app.destroy(true, { children: true });
-    this.echoOutline?.destroy();
     this.echoSmokeDisposed = true; // Assets owns the two aura strips across battle sessions; only the frame views go.
     this.echoAura?.flat().forEach(t => t.destroy(false));
     for (const t of this.partTex.values()) t.destroy(true);
@@ -399,7 +425,9 @@ export class PixiUnitLayer {
     const scale = packScale(density, this.cellPx());
     const count = sheet ? grid.cols * grid.rows : strip;
     const boxes: Box[] = Array.from({ length: count }, (_, i) => trims[i] ?? { x: 0, y: 0, w: Math.floor(fw), h: Math.floor(fh) });
-    const packed = packFrames(boxes.map(b => ({ w: Math.ceil(b.w * scale), h: Math.ceil(b.h * scale) })), Math.min(4096, this.maxTex));
+    // hero sheets and pixel art stay plain: small, and every pixel of them shows
+    const press = sheet || nearest ? null : this.press;
+    const packed = packFrames(boxes.map(b => ({ w: Math.ceil(b.w * scale), h: Math.ceil(b.h * scale) })), Math.min(4096, this.maxTex), sheet ? SHEET_GAP : 1, press ? 4 : 1);
     const pages = packed.pages.map(p => RenderTexture.create({ width: p.w, height: p.h, resolution: 1, antialias: false,
       scaleMode: nearest ? 'nearest' : 'linear',
       // drawn once from an image that is gone afterwards: the idle collector must never drop it
@@ -448,14 +476,31 @@ export class PixiUnitLayer {
       pages.forEach(p => p.destroy(true));
       throw error;
     }
+    const kept = this.keep(pages, press), { sources } = kept;
     const frames = boxes.map((b, i) => {
       const at = packed.at[i];
       const orig = new Rectangle(0, 0, fw * scale, fh * scale);
-      return at ? new Texture({ source: pages[at.page].source, frame: new Rectangle(at.x, at.y, b.w * scale, b.h * scale), orig,
+      return at ? new Texture({ source: sources[at.page], frame: new Rectangle(at.x, at.y, b.w * scale, b.h * scale), orig,
         trim: new Rectangle(b.x * scale, b.y * scale, b.w * scale, b.h * scale) })
         : new Texture({ source: Texture.EMPTY.source, frame: new Rectangle(0, 0, 1, 1), orig, trim: new Rectangle(0, 0, 1, 1) });
     });
-    return { frames, scale, density, sources: pages.map(p => p.source) };
+    return { frames, scale, density, ...kept };
+  }
+
+  /** The finished pages of a strip as they stay on the card: packed to a quarter where it can. */
+  private keep(pages: RenderTexture[], press: CardPress | null): Pick<Pack, 'sources' | 'bytes' | 'pressed'> {
+    const renderer = this.app.renderer as WebGLRenderer, plain = pages.reduce((n, p) => n + p.source.pixelWidth * p.source.pixelHeight * 4, 0);
+    const pressed: WebGLTexture[] = [];
+    try {
+      if (press) for (const p of pages) pressed.push(press.press(renderer.texture.getGlSource(p.source).texture, p.source.pixelWidth, p.source.pixelHeight));
+    } catch {
+      for (const t of pressed.splice(0)) renderer.gl.deleteTexture(t); // out of memory, a lost card: the plain pages are there
+    }
+    if (press) this.settle();
+    if (!pressed.length) return { sources: pages.map(p => p.source), bytes: plain, pressed };
+    const sources = pages.map((p, i) => new this.pixi.ExternalSource({ resource: pressed[i], renderer, width: p.source.pixelWidth, height: p.source.pixelHeight }));
+    pages.forEach(p => p.destroy(true));
+    return { sources, bytes: plain / 4, pressed };
   }
 
   /** device pixels of one board cell */
@@ -464,8 +509,50 @@ export class PixiUnitLayer {
   }
 
   private dropPack(pack: Pack): void {
+    pack.echo?.frames.forEach(t => t.destroy());
+    pack.echo?.pages.forEach(p => p.destroy(true));
     for (const texture of pack.frames) texture.destroy();
     for (const source of pack.sources) source.destroy();
+    for (const texture of pack.pressed) (this.app.renderer as WebGLRenderer).gl.deleteTexture(texture); // ours, not Pixi's
+  }
+
+  /** The frames of a sheet as an Echo, made the first time one shows (under the loading screen). `k` = sheet px → board px. */
+  private echoFrames(pack: Pack, k: number): Texture[] {
+    if (pack.echo) return pack.echo.frames;
+    const { Rectangle, RenderTexture, Sprite, Texture } = this.pixi;
+    const dye = this.echoDye(), edge = this.filters && new this.filters.OutlineFilter({ thickness: Math.min(ECHO_EDGE, 1.5 / k), color: 0xc0287a, alpha: .7, quality: .1 });
+    const pages = pack.sources.map(source => {
+      const page = RenderTexture.create({ width: source.pixelWidth, height: source.pixelHeight, resolution: 1, antialias: false, autoGarbageCollect: false });
+      const all = new Texture({ source }), sprite = new Sprite(all);
+      sprite.filters = edge ? [dye, edge] : [dye];
+      this.app.renderer.render({ container: sprite, target: page });
+      sprite.filters = null;
+      sprite.destroy();
+      all.destroy();
+      return page;
+    });
+    dye.destroy();
+    edge?.destroy();
+    // each frame with the pixels its outline needs; the box it stands in stays the same
+    const frames = pack.frames.map(t => {
+      const page = pages[pack.sources.indexOf(t.source)];
+      if (!page) return new Texture({ source: t.source, frame: t.frame.clone(), orig: t.orig.clone(), trim: t.trim?.clone() });
+      const x = Math.max(0, t.frame.x - ECHO_EDGE), y = Math.max(0, t.frame.y - ECHO_EDGE);
+      const w = Math.min(page.source.pixelWidth, t.frame.x + t.frame.width + ECHO_EDGE) - x, h = Math.min(page.source.pixelHeight, t.frame.y + t.frame.height + ECHO_EDGE) - y;
+      const trim = t.trim ?? new Rectangle(0, 0, t.frame.width, t.frame.height);
+      return new Texture({ source: page.source, frame: new Rectangle(x, y, w, h), orig: t.orig.clone(), trim: new Rectangle(trim.x + x - t.frame.x, trim.y + y - t.frame.y, w, h) });
+    });
+    pack.echo = { frames, pages };
+    pack.bytes += pages.reduce((n, p) => n + p.source.pixelWidth * p.source.pixelHeight * 4, 0);
+    return frames;
+  }
+
+  /** luminance → dark violet (white robe ≈ #6b47b3, mid tones near black); same read as the DOM .echo-actor filter */
+  private echoDye(): ColorMatrixFilter {
+    const dye = new this.pixi.ColorMatrixFilter();
+    dye.matrix = [0.1316, 0.2583, 0.0502, 0, -0.02, 0.0867, 0.1702, 0.0331, 0, -0.02, 0.2153, 0.4226, 0.0821, 0, -0.01, 0, 0, 0, 1, 0];
+    dye.alpha = .95;
+    return dye;
   }
 
   /** Put these files on the card, drop what an earlier fight left, compile every draw path. No game events. */
@@ -485,7 +572,7 @@ export class PixiUnitLayer {
     const warm = new Container();
     const target = RenderTexture.create({ width: 16, height: 16 });
     // first use of a shader stalls a frame: every filter a unit can get draws once here
-    const looks = [new this.pixi.ColorMatrixFilter(), ...(this.filters ? [new this.filters.GlowFilter({ distance: 10, outerStrength: 2, quality: 0.2 })] : []), ...(this.echoOutline ? [this.echoOutline] : [])];
+    const looks = [new this.pixi.ColorMatrixFilter(), ...(this.filters ? [new this.filters.GlowFilter({ distance: 10, outerStrength: 2, quality: 0.2 })] : [])];
     try {
       for (const pack of this.packs.values()) {
         const sprite = new Sprite(pack.frames[0]);
@@ -502,7 +589,7 @@ export class PixiUnitLayer {
     } finally {
       warm.filters = null;
       warm.destroy({ children: true });
-      looks.forEach(f => f !== this.echoOutline && f.destroy());
+      looks.forEach(f => f.destroy());
       target.destroy(true);
     }
   }
@@ -727,6 +814,7 @@ export class PixiUnitLayer {
       if (!pack) {
         s.smoke?.forEach(p => p.visible = false);
         s.motes?.forEach(p => p.visible = false);
+        s.sparks?.forEach(p => p.visible = false);
         s.sprite.visible = false;
         continue;
       }
@@ -736,7 +824,8 @@ export class PixiUnitLayer {
       const sp = s.sprite;
       const parent = focus?.actor === u.id ? this.ultimateLayer : this.stage;
       if (sp.parent !== parent) parent.addChild(sp);
-      sp.texture = pack.frames[pose.row * def.cols + pose.col] ?? pack.frames[0];
+      const frames = u.look?.echo ? this.echoFrames(pack, k) : pack.frames;
+      sp.texture = frames[pose.row * def.cols + pose.col] ?? frames[0];
       sp.scale.set(k * sx, k);
       sp.position.set(u.x + cell / 2 + pose.dx * k * sx, u.y + geometry.bottomY + pose.dy * k);
       sp.alpha = u.alpha * pose.opacity;
@@ -814,6 +903,7 @@ export class PixiUnitLayer {
     s.rings?.destroy();
     s.smoke?.forEach(p => p.destroy());
     s.motes?.forEach(p => p.destroy());
+    s.sparks?.forEach(p => p.destroy());
   }
 
   /** one white texture per particle shape (tinted per particle) */
@@ -950,21 +1040,18 @@ export class PixiUnitLayer {
     const px = cell / 56; // CSS px at the reference cell size (56 px)
     // broken: darkened sepia (brightness .6 sepia .6 hue −20°) + 2 px jitter every 0.2 s · untargetable: partly grey
     let tone: ColorMatrixFilter | undefined;
-    if (look?.echo || look?.broken || look?.gray) {
+    if (!look?.echo && (look?.broken || look?.gray)) { // an Echo's sheet is dyed already
       tone = s.tone ??= new this.pixi.ColorMatrixFilter();
-      const want = look.echo ? 'echo' : look.broken ? 'broken' : 'gray';
+      const want = look.broken ? 'broken' : 'gray';
       if (s.filterKey?.split('|')[0] !== want) {
         tone.reset();
-        if (look.echo) {
-          // luminance → dark violet (white robe ≈ #6b47b3, mid tones near black); same read as the DOM .echo-actor filter
-          tone.matrix = [0.1316, 0.2583, 0.0502, 0, -0.02, 0.0867, 0.1702, 0.0331, 0, -0.02, 0.2153, 0.4226, 0.0821, 0, -0.01, 0, 0, 0, 1, 0];
-        } else if (look.broken) {
+        if (look.broken) {
           tone.brightness(0.6, false);
           tone.sepia(true);
         } else {
           tone.desaturate();
         }
-        tone.alpha = look.echo ? 0.95 : 0.6;
+        tone.alpha = 0.6;
       }
       if (look.broken && !this.reduced) sp.position.x += (idleNow % 0.2 < 0.1 ? 0 : 2) * px;
     }
@@ -988,9 +1075,9 @@ export class PixiUnitLayer {
       const pulse = look.glowPulse && !this.reduced ? Math.abs(((idleNow / 0.9) % 2) - 1) : 1;
       glow.outerStrength = 1.4 + 1.6 * pulse;
     }
-    const key = `${tone ? (look!.echo ? 'echo' : look!.broken ? 'broken' : 'gray') : ''}|${flash ? 'f' : ''}|${glow ? 'g' : ''}`;
+    const key = `${tone ? (look!.broken ? 'broken' : 'gray') : ''}|${flash ? 'f' : ''}|${glow ? 'g' : ''}`;
     if (key !== s.filterKey) {
-      const list = [tone, flash, glow, ...(look?.echo ? [this.echoOutline] : [])].filter((x): x is NonNullable<typeof x> => !!x);
+      const list = [tone, flash, glow].filter((x): x is NonNullable<typeof x> => !!x);
       sp.filters = list.length ? list : null;
       s.filterKey = key;
     }
@@ -1002,7 +1089,7 @@ export class PixiUnitLayer {
     }
     if (s.rings) {
       const g = s.rings;
-      if (s.ringKey !== rkey || look?.echo) {
+      if (s.ringKey !== rkey) {
         g.clear();
         for (const r of look?.rings ?? []) {
           const b = RING_BOX[r];
@@ -1015,12 +1102,8 @@ export class PixiUnitLayer {
             g.ellipse(0, cy, rx, ry).fill({ color: col, alpha: 0.35 });
             g.ellipse(0, cy, rx, ry).stroke({ color: r === 'aura6' ? LOOK_COLORS.aura6Rim : LOOK_COLORS.aura5Rim, width: 2 * px, alpha: 1 });
           } else {
-            const col = r === 'echo' ? 0xa58ade : r === 'elite' ? LOOK_COLORS.r5 : LOOK_COLORS.gold;
+            const col = r === 'elite' ? LOOK_COLORS.r5 : LOOK_COLORS.gold;
             if (r === 'echo') {
-              for (let i = 0; i < 3; i++) {
-                const rise = this.reduced ? .4 : (idleNow * .35 + i * .31 + u.id * .17) % 1;
-                g.rect((i - 1) * rx * .6, cy - rise * cell * .7, 1.5 * px, 2 * px).fill({ color: col, alpha: .4 * (1 - rise) });
-              }
               g.ellipse(0, cy, rx * 1.3, ry * 1.5).fill({ color: 0x07030c, alpha: .45 });
               g.ellipse(0, cy, rx, ry).stroke({ color: 0xc0287a, width: px, alpha: .45 });
             } else {
@@ -1039,7 +1122,25 @@ export class PixiUnitLayer {
       g.scale.set(aura ? 0.94 + 0.1 * k : 1);
       g.alpha = (aura ? 0.75 + 0.25 * k : 1) * u.alpha;
       g.zIndex = u.z - 0.02;
+      this.drawEchoMotes(s, u, cell, px, idleNow);
     }
+  }
+
+  /** three violet sparks that climb from an Echo's ring */
+  private drawEchoMotes(s: UnitGfx, u: PixiUnit, cell: number, px: number, idleNow: number): void {
+    const on = !!u.look?.rings?.includes('echo');
+    if (!on && !s.sparks) return;
+    s.sparks ??= Array.from({ length: 3 }, () => this.stage.addChild(new this.pixi.Graphics().rect(0, 0, 1.5, 2).fill(0xa58ade)));
+    const box = RING_BOX.echo;
+    s.sparks.forEach((g, i) => {
+      const rise = this.reduced ? .4 : (idleNow * .35 + i * .31 + u.id * .17) % 1;
+      if (g.parent !== s.sprite.parent) s.sprite.parent?.addChild(g);
+      g.visible = on;
+      g.scale.set(px);
+      g.position.set(u.x + cell / 2 + (i - 1) * box.w / 2 * cell * .6, u.y + cell + (box.cy - 1) * cell - rise * cell * .7);
+      g.alpha = .4 * (1 - rise) * u.alpha;
+      g.zIndex = u.z - 0.02;
+    });
   }
 
   get cellSize(): number {

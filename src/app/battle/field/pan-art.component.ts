@@ -3,7 +3,7 @@ import type { ParallaxPlane } from '../../core/data/backgrounds';
 
 /**
  * Cropped tower layers share one cover scale and bottom anchor. A single painting
- * still uses two full-height copies and a feathered ground mask.
+ * is used twice, each copy only as tall as the part of it that shows, with a feathered ground mask.
  * Reads `--shift` (camera, world cells) and `--pan-cell` / `--cell` (px per cell) from its ancestors.
  */
 @Component({
@@ -34,8 +34,11 @@ import type { ParallaxPlane } from '../../core/data/backgrounds';
     }
     :host(.layered) .strip i { width: var(--tile); transform: none; }
     :host(.layered) .sky i:nth-child(even), :host(.layered) .range i:nth-child(even) { transform: scaleX(-1); }
-    :host(:not(.layered)) .ground { -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--cut) * 100% - 2.5%), #000 calc(var(--cut) * 100% + 1.5%));
-      mask-image: linear-gradient(180deg, transparent calc(var(--cut) * 100% - 2.5%), #000 calc(var(--cut) * 100% + 1.5%)); }
+    /* both copies show the same whole-pixel picture, the lower one a whole number of pixels further down */
+    :host(:not(.layered)) .strip { --down: round(down, var(--T) * var(--top), 1px); top: calc((100cqh - var(--T)) * var(--ay) + var(--down)); }
+    :host(:not(.layered)) .strip i { background-size: 100% round(var(--T), 1px); background-position: 0 calc(-1 * var(--down)); }
+    :host(:not(.layered)) .ground { height: calc(var(--T) - var(--down)); }
+    :host(:not(.layered)) .ground { -webkit-mask-image: linear-gradient(180deg, transparent, #000 calc(var(--T) * .04)); mask-image: linear-gradient(180deg, transparent, #000 calc(var(--T) * .04)); }
   `,
   host: { '[class.layered]': '!!planes()', '[style.--ar-w]': 'w()', '[style.--ar-h]': 'h()', '[style.--cut]': 'cut()', '[style.--ay]': 'anchorY()' },
 })
@@ -49,8 +52,9 @@ export class PanArtComponent {
   readonly anchorY = input(1);
   readonly planes = input<readonly ParallaxPlane[]>();
   readonly layers = computed(() => this.planes()?.map(p => ({ ...p, src: '/' + p.file })) ?? [
-    { name: 'sky', k: .45, src: this.src(), top: 0, height: this.h() },
-    { name: 'ground', k: 1, src: this.src(), top: 0, height: this.h() },
+    // the ground fades in from 2.5 % above the horizon to 1.5 % below it
+    { name: 'sky', k: .45, src: this.src(), top: 0, height: this.h() * (this.cut() + .015) },
+    { name: 'ground', k: 1, src: this.src(), top: this.h() * (this.cut() - .025), height: this.h() * (1.025 - this.cut()) },
   ]);
   readonly tiles = computed(() => this.planes() ? [0, 1, 2] : [0, 1, 2, 3, 4]);
 }

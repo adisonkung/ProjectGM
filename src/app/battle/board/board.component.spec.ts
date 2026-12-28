@@ -32,6 +32,18 @@ describe('BoardComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-fx="1"]')).not.toBeNull();
   });
 
+  it('shows an Echo after its entrance, however long the loading screen stood in front of it', () => {
+    const board = component as unknown as { vclock: number; opacityOf(u: UnitView): number };
+    const echo = { id: 5, echo: true, alive: true, side: 'enemy', sprite: 'hero-kael.png' } as UnitView;
+    board.vclock = 0;
+    expect(board.opacityOf(echo)).toBe(0);
+    expect(board.opacityOf(echo)).toBe(0); // the fight has not begun, seconds may pass
+    board.vclock = .3;
+    expect(board.opacityOf(echo)).toBeGreaterThan(.5);
+    board.vclock = 5;
+    expect(board.opacityOf(echo)).toBe(1);
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

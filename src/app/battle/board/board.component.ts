@@ -20,6 +20,7 @@ import { FX, SHEETS } from '../../core/data/sprites';
 import type { PixiBolt, PixiFx, PixiProp, PixiUnit, PixiUnitLayer } from '../render/pixi-units';
 import type { Cut, ScenePainter } from '../render/ink';
 import { allSealStones, sealStone, sealStoneBox } from '../render/seal-stone';
+import { FadeState, unitFade } from '../render/unit-fade';
 import { unitLook } from '../render/unit-look';
 import { BattleLoadToken } from '../render/battle-entry-assets';
 import { PlaybackClocks, UltimatePlayback } from '../render/exclusive-playback';
@@ -466,6 +467,9 @@ export class BoardComponent {
    */
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  /** live lists: no search through the page on every frame */
+  private readonly unitEls = this.host.nativeElement.getElementsByClassName('unit') as HTMLCollectionOf<HTMLElement>;
+  private readonly fxEls = this.host.nativeElement.getElementsByClassName('fx-wrap') as HTMLCollectionOf<HTMLElement>;
   /** Top-left of the rendered cell, including scenery rows, interpolation and formation offsets. */
   drawnCell(id: number) {
     const pos = this.st.get(id)?.draw;
@@ -572,7 +576,10 @@ export class BoardComponent {
     (board.querySelector<HTMLElement>(':scope > .cam') ?? board).appendChild(host);
     this.pixiHost = host;
     // chunk load failure (offline / stale deploy) = stay DOM, like a device without WebGL
-    this.pixiInit = import('../render/pixi-units').then(m => m.PixiUnitLayer.create(host, host.clientWidth, host.clientHeight, () => this.restartPixi(generation))).catch(() => null).then(layer => {
+    // outside Angular: Pixi keeps a clock of its own, and every beat of it would check the whole page again
+    this.pixiInit = this.zone.runOutsideAngular(() => import('../render/pixi-units')
+      .then(m => m.PixiUnitLayer.create(host, host.clientWidth, host.clientHeight, () => this.zone.run(() => this.restartPixi(generation))))
+      .catch(() => null)).then(layer => {
       if (generation === this.pixiGeneration) this.pixiPending = false;
       if (!layer || this.destroyed || generation !== this.pixiGeneration || this.renderer() !== 'pixi') {
         layer?.destroy();
@@ -678,7 +685,7 @@ export class BoardComponent {
         if (cut) {
           const o = this.off.get(id);
           elOf.set(id, el);
-          props.push({ id, cut, z: this.unitZ(u), alpha: this.opacityOf(u, el, now),
+          props.push({ id, cut, z: this.unitZ(u), alpha: this.opacityOf(u),
             ...sealStoneBox((s.draw[0] + (o?.cur[0] ?? 0)) / 100 * cell, (s.draw[1] + (o?.cur[1] ?? 0)) / 100 * cell, cell) });
         }
         continue;
@@ -694,7 +701,7 @@ export class BoardComponent {
         y: ((s.draw[1] + (o?.cur[1] ?? 0)) / 100) * cell,
         flip: !!u.flip,
         z: this.unitZ(u),
-        alpha: this.opacityOf(u, el, now),
+        alpha: this.opacityOf(u),
         req: { anim: a.anim, castTime: a.castTime, castClip: a.castClip, force: a.force },
         key: a.key,
         moving: u.moving === undefined ? undefined : !!u.moving && u.alive,
@@ -756,17 +763,16 @@ export class BoardComponent {
     }
   }
 
-  /**
-   * Reading a style makes the browser settle the whole page first. Only these states fade a unit (board.component.scss),
-   * for at most 0.8 s after they change.
-   */
-  private readonly opacities = new Map<number, { state: string; until: number; value: number }>();
-  private opacityOf(u: UnitView, el: HTMLElement, now: number): number {
-    const state = `${u.alive}|${!!u.reviving}|${!!u.blink && u.blinkFade !== false}|${!!u.untargetable}`;
-    let o = this.opacities.get(u.id);
-    if (!o || o.state !== state) this.opacities.set(u.id, o = { state, until: now + 1200, value: 1 });
-    if (now <= o.until) o.value = Number(getComputedStyle(el).opacity) || 0;
-    return o.value;
+  /** Per unit: the state it is in, for how long on the game clock (a held unit does not go on fading), and what it was before. */
+  private readonly fades = new Map<number, { state: string; age: number; at: number; from: number; value: number }>();
+  private opacityOf(u: UnitView): number {
+    const now: FadeState = { alive: u.alive, reviving: !!u.reviving, blink: !!u.blink && u.blinkFade !== false && !u.echo, echo: !!u.echo, sprite: !!u.sprite, untargetable: !!u.untargetable };
+    const state = `${now.alive}|${now.reviving}|${now.blink}`, focus = this.ultimate();
+    let f = this.fades.get(u.id);
+    if (!f || f.state !== state) this.fades.set(u.id, f = { state, age: 0, at: this.vclock, from: f?.value ?? 1, value: 1 });
+    if (!focus || focus.actor === u.id) f.age += this.vclock - f.at;
+    f.at = this.vclock;
+    return f.value = unitFade(now, f.age, f.from);
   }
 
   /** the DOM copy of what Pixi drew this frame gets `.px` (hidden) — once per id */
@@ -824,7 +830,7 @@ export class BoardComponent {
       }
       s.cur = t;
     }
-    for (const id of [...this.st.keys()]) if (!live.has(id)) (this.st.delete(id), this.off.delete(id), this.drawn.delete(id), this.opacities.delete(id));
+    for (const id of [...this.st.keys()]) if (!live.has(id)) (this.st.delete(id), this.off.delete(id), this.drawn.delete(id), this.fades.delete(id));
   }
 
   private readonly frame = (): void => {
@@ -848,8 +854,8 @@ export class BoardComponent {
       this.idleClock += dt / 1000;
     }
     const ease = 1 - Math.exp(-dt / 90);
-    const els = this.host.nativeElement.querySelectorAll<HTMLElement>('.unit[data-uid]');
-    for (const el of Array.from(els)) {
+    const els = Array.from(this.unitEls);
+    for (const el of els) {
       const id = Number(el.dataset['uid']);
       const s = this.st.get(id);
       if (!s) continue;
@@ -874,7 +880,7 @@ export class BoardComponent {
       const p = this.drawnCell(id);
       return p && { x: p.x * 100, y: p.y * 100 };
     });
-    if (this.pixi) this.drawPixi(Array.from(els));
+    if (this.pixi) this.drawPixi(els);
     let completed: number[] | undefined;
     for (const sprite of this.fxSprites()) {
       const track = sprite.track();
@@ -894,8 +900,7 @@ export class BoardComponent {
     this.effectClocks.retain(new Set(this.fx().map(f => String(f.id))));
     this.syncPlaybackAnimations();
     // attached FX (auras / guards / fields) ride on their unit: same drawn transform as the unit this frame
-    const riders = this.host.nativeElement.querySelectorAll<HTMLElement>('.fx-wrap[data-fx]');
-    for (const el of Array.from(riders)) {
+    for (const el of Array.from(this.fxEls)) {
       if (el.classList.contains('px')) continue;
       const anchor = this.fxAnchors.at(Number(el.dataset['fx']));
       const tf = anchor && (anchor.freezes || anchor.axis) ? `translate(${anchor.x.toFixed(2)}%, ${anchor.y.toFixed(2)}%)`

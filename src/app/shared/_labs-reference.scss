@@ -1,6 +1,6 @@
 // Sheet15. Lab-only presentation; shared engine cells, actions and authored clips stay unchanged.
 html body .app {
- app-battle:has(.reference-lab),app-sprite-lab {
+ app-battle.lab-page,app-sprite-lab {
   display:block;position:relative;isolation:isolate;
   &::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('/ui/eldervane/sanctum.webp') center 38%/cover;}
  }

@@ -1,4 +1,17 @@
 # Current Development State
+## Tower and daily dungeons lighter — Claude, 2026-12-28
+
+Branch `fix/battle-performance`, on top of the unmerged `fix/regulus-performance`. [Causes, numbers, pictures](reviews/battle-performance/README.md). Pending review on a real device; not merged.
+
+User: "Optimize ด่านอื่นๆด้วยนะ ทั้งหอคอยและดันเจี้ยนรายวัน".
+
+- **Memory:** the effect strips of a fight were 750–1,240 MB on the graphics card, now 200–340. `CardPress` (`battle/render/card-press.ts`, no Pixi inside) packs them on the card while the fight loads: BC7, else ASTC 4×4, tested with a small picture first; plain pixels remain where that fails and on emulated cards (SwiftShader). After any own WebGL call `PixiUnitLayer.settle()` must run, or Pixi believes in textures that are no longer bound. `Pack.bytes` = what a file really takes.
+- **Pixi is created outside Angular's zone.** Its scheduler has a `requestAnimationFrame` of its own; inside the zone it checked the whole page on every frame.
+- **Global CSS:** never `+ *` or `~ *` (one such rule restyled the whole battlefield for every damage number that left), and never `:has()` on `.app` or `app-battle` while a fight runs: use a class, or put `:where(:not(.fight))` before it. New classes: `.app.with-bar`, `app-battle.lab-page`, `.lab.map-fills`, `.unit.spent`.
+- `render/unit-fade.ts` computes the fades the canvas needs, the DOM keeps its CSS: change both. An Echo's sheet is dyed and outlined once (`echoFrames`).
+- **Bug fixed that is in `master` since 24 December (`6ac1d176`):** in the Skill Trial the Echoes were invisible when loading took longer than about a second.
+- Page work per frame about a quarter less. Same pictures, timings and damage. Both typechecks, 1,591 Karma tests and the production build (936 kB initial) pass; fought to the end in both formats and without WebGL. Measured without a graphics card, not tried on a real phone.
+
 ## The Regulus fight without the lag — Claude, 2026-12-28
 
 Branch `fix/regulus-performance` from `origin/master` at `7971be3a` (which contains the four effect sets of 27 December: monsters, Regulus, basic attacks, artifacts). [Causes, numbers, old and new picture](reviews/regulus-performance/README.md). Pending review on a real device; not merged.

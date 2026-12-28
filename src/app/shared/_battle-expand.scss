@@ -15,7 +15,7 @@ html body .app app-battle .lab.reference-battle {
 }
 
 // The fitted arena reserves 100px above and 12px below; remove the old lobby's extra scroll space.
-html body .app:has(app-battle .reference-battle.fighting){padding-bottom:12px;}
+html.battle-full body .app{padding-bottom:12px;}
 
 html body .app app-battle .lab.reference-battle .result-card.citadel-surface:not(.win) .facts.defeat-guidance{font-size:20px;line-height:1.65;padding:14px 10px;}
 
