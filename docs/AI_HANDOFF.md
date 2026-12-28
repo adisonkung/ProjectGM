@@ -1,4 +1,12 @@
 # Current Development State
+## Hero sounds, drafts — Claude, 2026-12-28
+
+Branch `wip/claude-hero-sounds` from `origin/master` at `5b788e41`. [What is there and how to rebuild it](reviews/hero-sounds/README.md). Drafts only: nothing plays in the game yet, the user listens first.
+
+User: "สร้างเสียงโจมตีและสกิล ฮีโร่ก่อน". 114 ElevenLabs sounds for the 84 hero actions (`assets/audio/heroes`), prompts, timings and mixer in `tools/audio/heroes`. The key is a network secret of the environment `ProjectGM` (host `api.elevenlabs.io`), never in the repository. The victory music is put aside, four drafts are kept in `assets/audio/victory-drafts`.
+
+Both performance branches of 28 December (`fix/regulus-performance`, `fix/battle-performance`) are in `master` at `5b788e41` and deployed; the two sections below were written before that.
+
 ## Tower and daily dungeons lighter — Claude, 2026-12-28
 
 Branch `fix/battle-performance`, on top of the unmerged `fix/regulus-performance`. [Causes, numbers, pictures](reviews/battle-performance/README.md). Pending review on a real device; not merged.

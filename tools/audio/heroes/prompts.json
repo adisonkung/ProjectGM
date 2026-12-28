@@ -1,0 +1,572 @@
+{
+ "ar-basic": {
+  "text": "Quick clean longsword slash, bright steel ring and a solid hit, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "ar-rise": {
+  "text": "Golden energy gathering into a sword, bright hum rising, sparks, wind, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.1,
+  "prompt_influence": 0.5
+ },
+ "ar-s2": {
+  "text": "Warrior power up, golden flame igniting, ring of swords singing steel, energy burst, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "ar-strike": {
+  "text": "Teleport strike, blink of air then one blazing golden sword slash, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "ar-ult": {
+  "text": "Giant golden sword of light falling from the sky and stabbing the ground, blinding radiant explosion, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.5
+ },
+ "bl-basic": {
+  "text": "Fast spear stab, sharp airy swish, crisp blade puncture with a small splash of water, high and clear, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "bl-s1": {
+  "text": "Water dragon bolt surging forward, fierce rushing torrent with a short dragon growl, ends in a heavy splash impact, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "bl-s2": {
+  "text": "Long halberd swept in a wide half circle, loud slicing air whoosh from left to right, bright steel edge, spray of water at the end, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.1,
+  "prompt_influence": 0.5
+ },
+ "bow-1": {
+  "text": "Heavy recurve bow shot, realistic: tight leather creak then a dry sharp snap of the string and a fast air rush, no pitch, no twang, no bounce, serious cinematic combat sound, close mic",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.6
+ },
+ "bow-3": {
+  "text": "Heavy recurve bow shot, realistic: tight leather creak then a dry sharp snap of the string and a fast air rush, no pitch, no twang, no bounce, serious cinematic combat sound, close mic",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.6
+ },
+ "charge-2": {
+  "text": "Magic energy charging up, swirling water and wind gathering, rising tension, low hum building, ends abruptly at the peak, polished fantasy RPG game sound effect, high quality, no music, no voice",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.45
+ },
+ "dr-basic": {
+  "text": "Heavy two handed sword swing cutting flesh, thick whoosh and a wet brutal hit, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "dr-burst": {
+  "text": "Sharp crystal spikes of blood shooting up all around, quick ripping crunches and a wet splatter, bright and violent, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "dr-gather": {
+  "text": "Thick blood being sucked into a claw, bubbling, pulsing, dark tension rising, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "dr-s1": {
+  "text": "Blood boiling and rising into spears, thick liquid surge with a dark low growl, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "dr-s2": {
+  "text": "Giant claw of blood tearing across, savage ripping slash and a liquid splash, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "dr-ult": {
+  "text": "Huge crimson greatsword slam, bone crushing impact, wave of blood exploding, crown of iron ringing, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.5
+ },
+ "dragon-1": {
+  "text": "Majestic eastern dragon roar, deep and powerful, rushing river water swirling around it, epic and huge, reverberating, polished fantasy RPG game sound effect, high quality, no music, no voice",
+  "duration_seconds": 3.0,
+  "prompt_influence": 0.45
+ },
+ "el-basic": {
+  "text": "Small golden light bolt, soft bright zip and a warm sparkling hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "el-s1": {
+  "text": "Warm lantern light blooming, gentle golden sparkles rising, soft breath of air, comforting heal, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "el-s2": {
+  "text": "Great feathered wings sweeping shut, soft powerful whoosh of feathers, holy crystal barrier forming, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "el-ult": {
+  "text": "Cathedral of light forming, stained glass chiming into place, distant church bells, radiant holy glow swelling, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 3.2,
+  "prompt_influence": 0.5
+ },
+ "fe-draw": {
+  "text": "Giant bow being drawn, wood and string creaking under huge tension, wind sucked in, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "fe-s2": {
+  "text": "Tremendous arrow shot breaking the air, sonic crack, wind tunnel, piercing explosion on the target, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "fe-ult": {
+  "text": "Five spirit arrows released at once, fierce phoenix shriek, streaking away through the wind, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "fe-ult-rise": {
+  "text": "Majestic phoenix cry with fiery wings sweeping open, bright feathers of flame crackling, wind rising, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "fire-1": {
+  "text": "Burning greatsword slash, whoosh of flame bursting from the blade, crackling embers and a heavy deep hit, polished fantasy RPG game sound effect, high quality, no music, no voice",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.45
+ },
+ "gr-basic": {
+  "text": "Heavy war hammer hitting steel armor, massive clang with a short bell like ring, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "gr-s1": {
+  "text": "Three heavy tower shields slammed into the ground one after another, steel locking, low lion growl, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "gr-s2": {
+  "text": "Giant hammer smashing the ground, stone splitting open, rocks bursting, deep bell toll under it, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.7,
+  "prompt_influence": 0.5
+ },
+ "gr-ult": {
+  "text": "Massive castle wall rising out of the earth, stone grinding, iron gate slamming shut, armored knights raising shields, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 3.0,
+  "prompt_influence": 0.5
+ },
+ "heal-1": {
+  "text": "Gentle healing magic, soft water drops and warm glassy chimes rising, a lotus blooming with shimmering light, calm and airy, polished fantasy RPG game sound effect, high quality, no music, no voice",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.45
+ },
+ "hn-basic": {
+  "text": "Quarterstaff striking a wooden shield hard, loud crisp crack, fast swing before it, close microphone, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "hn-s1": {
+  "text": "Iron staff smashing down from above, stone cracking, burst of gravel, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "hn-s2": {
+  "text": "Great bronze temple bell struck once, heavy stones lifting off the ground and floating, power settling, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.5
+ },
+ "hn-ult": {
+  "text": "Granite pillars bursting out of the earth one after another, mountain rumble, rocks crashing, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 3.0,
+  "prompt_influence": 0.5
+ },
+ "ice-1": {
+  "text": "Ice magic spikes erupting from the ground with a glassy crackle, then shattering into sparkling frozen shards, cold shimmer tail, polished fantasy RPG game sound effect, high quality, no music, no voice",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.45
+ },
+ "ice-2": {
+  "text": "Ice magic spikes erupting from the ground with a glassy crackle, then shattering into sparkling frozen shards, cold shimmer tail, polished fantasy RPG game sound effect, high quality, no music, no voice",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.45
+ },
+ "jab-2": {
+  "text": "Fast spear jab, one bright sharp airy swish with a crisp blade slice and a small splash of water at the end, no bass, no tone, martial arts film foley",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.6
+ },
+ "kl-basic": {
+  "text": "Large sword cutting fast, loud bright slicing whoosh, steel bite into armor, few crackling embers, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "kl-cross": {
+  "text": "Burning sword slash tearing upward, flame roar and glowing embers crackling, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "kl-rise": {
+  "text": "Fire roaring and gathering into a giant blade, deep heat rumble, crackling, rising intensity, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "kl-ult": {
+  "text": "Colossal burning blade crashing down, explosion of fire, the ground torn open in a line, molten debris, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 2.4,
+  "prompt_influence": 0.5
+ },
+ "lu-basic": {
+  "text": "Black prayer bead shot, dark soft zip with a tiny church bell ping on the hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "lu-s1": {
+  "text": "Black iron chalice filling with light, dark holy shimmer pouring down, solemn soothing heal, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "lu-s2": {
+  "text": "Heavy silk cloth sweeping quickly through the air, prayer beads rattling, soft dark shimmer closing around, airy and clear, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "lu-ult": {
+  "text": "Six great black wings unfolding, deep solemn holy swell, wave of golden light washing outward, feathers falling, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 3.2,
+  "prompt_influence": 0.5
+ },
+ "lx-basic": {
+  "text": "Small lotus magic bolt, water droplet pop and a soft splash hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "lx-rise": {
+  "text": "Water swirling upward around a growing flower, soft shimmering light building, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "lx-s2": {
+  "text": "Paper cranes fluttering up, a pillar of warm jade light, clear glass chime, a protective dome closing gently, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.5
+ },
+ "lx-ult": {
+  "text": "Giant lotus of light bursting open, wave of healing water washing outward, bright harp like sparkles, divine and warm, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 3.0,
+  "prompt_influence": 0.5
+ },
+ "ly-basic": {
+  "text": "Small emerald magic bolt, leafy airy zip and a soft sparkling hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "ly-s1": {
+  "text": "Golden laurel leaves spinning into a crown, fresh gentle chimes, light healing breeze, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "ly-s2": {
+  "text": "Rose window of light forming a barrier, crystal petals clicking into place, warm resonant glow, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.7,
+  "prompt_influence": 0.5
+ },
+ "ly-ult": {
+  "text": "Pillar of emerald and gold light rising, great wings of light opening, life returning with a bright burst, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 3.0,
+  "prompt_influence": 0.5
+ },
+ "mf-basic": {
+  "text": "Small ice needle shot, crisp glassy zip and a brittle ice crack on the hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "mf-s1": {
+  "text": "Sharp ice shards launched together, cold whistling flight, shattering frost impact, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "mf-ult": {
+  "text": "Giant frozen mirror spreading over the ground, ice cracking and growing in all directions, freezing wind, deep glassy boom, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 2.8,
+  "prompt_influence": 0.5
+ },
+ "mo-basic": {
+  "text": "Small hex bolt, dark hissing zip and an ashen crackle on the hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "mo-s1": {
+  "text": "Burning cursed skull flying fast with a ghostly shriek of flame, bursting into green fire, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "mo-s2": {
+  "text": "Serpent eye in the ground opens and erupts with cursed green flame, venomous hiss, heavy magical boom, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "mo-s2-draw": {
+  "text": "Occult circle scratched into the ground, snake hiss and dry ash whispering in wind, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.1,
+  "prompt_influence": 0.5
+ },
+ "mo-ult": {
+  "text": "Haunted manor rising from the ground, iron fence screeching, a giant serpent hissing, green ghost fire roaring up, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 3.2,
+  "prompt_influence": 0.5
+ },
+ "my-basic": {
+  "text": "Two very quick light dagger slashes, silk tearing swish, sharp thin steel, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "my-blink": {
+  "text": "Assassin vanishing into shadow, quick inward sucking whoosh and a flutter of tiny glass wings, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "my-cut": {
+  "text": "One razor fast curved blade slash through silk, thin steel ring, dark airy tail, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "my-lance": {
+  "text": "Dark blade lance thrust straight through, deep sharp pierce, glass petals shattering and falling, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "my-petals": {
+  "text": "Swarm of petals and glass butterflies swirling together fast, rustling, rising tension, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "ny-basic": {
+  "text": "Small amethyst crystal bolt, glassy arcane zip and a crystalline tick on the hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "ny-s1": {
+  "text": "Large crystal charging with an arcane hum then rushing forward and shattering on impact, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "ny-s2": {
+  "text": "Row of big crystals bursting out of the ground quickly one after another, bright glass cracks and sparkling shards, arcane energy, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "ny-ult": {
+  "text": "Mountain sized crystal crashing into the ground, colossal impact, avalanche of breaking crystal shards, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 2.6,
+  "prompt_influence": 0.5
+ },
+ "ny-ult-sky": {
+  "text": "Arcane gate opening in the sky, deep humming runes, giant crystal grinding out, dread building, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "ny-warp": {
+  "text": "Quick arcane teleport, crystal shimmer folding inward, soft pop, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "pierce-1": {
+  "text": "Arrow piercing armor, hard dry thunk with a burst of cutting wind and tiny splinters, serious cinematic combat impact, no ringing, no comedy",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.6
+ },
+ "pierce-2": {
+  "text": "Arrow piercing armor, hard dry thunk with a burst of cutting wind and tiny splinters, serious cinematic combat impact, no ringing, no comedy",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.6
+ },
+ "rv-basic": {
+  "text": "Heavy battle axe chop, brutal fast whoosh and a cracking split, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "rv-cut": {
+  "text": "Savage axe slash with a crystal crunch, blood red energy ripping, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "rv-leap": {
+  "text": "Heavy warrior leaping high, grunt of wind, cloak flapping, air rushing past, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "rv-s2": {
+  "text": "Wide spinning axe sweep, circling whoosh growing, then a violent crimson burst, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "rv-ult": {
+  "text": "Gigantic axe crashing into stone floor, sharp explosive crack, rocks shattering and flying, debris falling, loud and bright, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.5
+ },
+ "slam-1": {
+  "text": "Colossal ground slam explosion with a huge water burst, deep sub bass boom, rocks cracking and falling debris, polished fantasy RPG game sound effect, high quality, no music, no voice",
+  "duration_seconds": 2.6,
+  "prompt_influence": 0.45
+ },
+ "slam-2": {
+  "text": "Colossal ground slam explosion with a huge water burst, deep sub bass boom, rocks cracking and falling debris, polished fantasy RPG game sound effect, high quality, no music, no voice",
+  "duration_seconds": 2.6,
+  "prompt_influence": 0.45
+ },
+ "sw-rain": {
+  "text": "Heavy rain of arrows falling, continuous fast whistles and thuds in the grass, leaves torn, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 3.2,
+  "prompt_influence": 0.5
+ },
+ "sw-s1": {
+  "text": "Powerful thorn arrow shot, whistling wind, a tree bursting out of the ground with cracking wood, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "sw-s2": {
+  "text": "Thorny vines bursting from the soil and tightening, creaking wood, leaves rustling, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "swift-1": {
+  "text": "Magical wind arrow released at high speed, powerful fast airy whoosh with a sharp cutting edge and a faint bird wing flutter, serious cinematic fantasy combat sound, no voice, no tone",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.6
+ },
+ "swift-3": {
+  "text": "Magical wind arrow released at high speed, powerful fast airy whoosh with a sharp cutting edge and a faint bird wing flutter, serious cinematic fantasy combat sound, no voice, no tone",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.6
+ },
+ "sword-2": {
+  "text": "Single fast sword slash cutting armor, airy whoosh then sharp metallic ring, tight punchy impact, short tail, polished fantasy RPG game sound effect, high quality, no music, no voice",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.45
+ },
+ "sy-aim": {
+  "text": "Targeting runes locking on, rising dark energy charge, tight electric whirr building, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.5,
+  "prompt_influence": 0.5
+ },
+ "sy-basic": {
+  "text": "Hand crossbow shot, tight mechanical snap, fast bolt hiss, sharp thunk, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "sy-pierce": {
+  "text": "Heavy piercing bolt blast going straight through armor, shockwave of dark wind, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "sy-s1": {
+  "text": "Dark energy crossbow bolt fired with a deep electric thump, whistling shadow trail, sharp impact, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.1,
+  "prompt_influence": 0.5
+ },
+ "sy-shot": {
+  "text": "Rapid energy bolt shot from a crossbow, mechanical snap and a short dark zap, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "sy-ult": {
+  "text": "Lance of teal light fired like a cannon, huge crack, then a vortex imploding and exploding, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.5
+ },
+ "twirl-2": {
+  "text": "Wooden staff twirled very fast through the air, bright airy hissing whoosh, high rushing wind, two quick swishes, thin and sharp, no bass, no hum, no tone, martial arts film foley",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.6
+ },
+ "tx-basic": {
+  "text": "Throwing knife flicked from the hand, thin fast hiss, hard metal thunk, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "tx-chain": {
+  "text": "Steel chain shooting out rattling fast and biting into metal, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "tx-coil": {
+  "text": "Energy winding tight around a blade, quick rising jade hum with fine sparks, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "tx-drill": {
+  "text": "Spinning drill knife tearing through the air, piercing screech of wind, brutal piercing hit, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "tx-end": {
+  "text": "A dozen blades converge and strike at once, huge metallic slam and a burst of wind, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "tx-snap": {
+  "text": "Taut steel chain snapping apart with a violent crack, links scattering, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "tx-storm": {
+  "text": "Whirlwind of steel knives circling, wind howling, blades hissing and clinking, growing, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.5
+ },
+ "vn-basic": {
+  "text": "Single katana cut, very fast hair thin slice, cold steel ring, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "vn-cut": {
+  "text": "Dimensional blade cut, razor sharp slice with a dark reverse suction, thin and deadly, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "vn-draw": {
+  "text": "Katana drawn from its sheath in one lightning strike, steel hiss, a heartbeat of silence, then the cut lands with cracking glass, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "vn-glass": {
+  "text": "A huge pane of black glass shattering into hundreds of pieces, falling shards, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "vn-sun": {
+  "text": "Dark energy sphere pulsing in the air, eerie whispering wind being pulled in, distorted airy growl, audible harmonics, menacing, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 2.4,
+  "prompt_influence": 0.5
+ },
+ "vn-ult": {
+  "text": "Moment of silence, sword clicks into its sheath, then a gigantic dark explosion with swords raining into the ground, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 2.4,
+  "prompt_influence": 0.5
+ },
+ "yz-basic": {
+  "text": "Sword slash igniting, crisp steel swish followed by a bright burst of crackling flame, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "yz-s1": {
+  "text": "Two mighty strokes on a giant war drum, a steel shield slammed on stone, banners snapping in the wind, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.7,
+  "prompt_influence": 0.5
+ },
+ "yz-s2": {
+  "text": "Fierce tiger roar and a heavy iron shield ram, blast of flame on the collision, tight punchy modern action RPG combat sound effect, clear bright mids, dry, no music, no voice, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "yz-ult": {
+  "text": "Colossal armored guardian slams down, huge metal and stone impact, fire bursting outward, armor plates locking with clangs, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 2.4,
+  "prompt_influence": 0.5
+ },
+ "yz-ult-rise": {
+  "text": "Embers and wind gathering, armor plates rattling, growing fire roar, tension rising, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ }
+}
