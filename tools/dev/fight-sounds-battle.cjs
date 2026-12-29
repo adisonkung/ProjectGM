@@ -1,12 +1,14 @@
-// The sounds of heroes and monsters in real fights: records what leaves the game's mixer (WAV) and lists levels, voices, sounds per action, page errors
+// The sounds of heroes, monsters and artifacts in real fights: records what leaves the game's mixer (WAV) and lists levels, voices, sounds per action, page errors
 // and failed requests. Usage: VFX_URL=http://127.0.0.1:4302 node tools/dev/fight-sounds-battle.cjs <out dir>
 // ONLY=a,b   SPEED=1|2|4   SECS=30   FLOOR=6   RENDER=pixi|dom   SIZE=844x390   FARM=training_5|hunt_3|ascension_1 (a daily dungeon instead of a floor)   GUARDIAN=aegis_sentinel
-// BOSS=1 (the waves before the boss fall at once, he loses 2 % per second; BOSS=2: 4 %)
+// BOSS=1 (the waves before the boss fall at once, he loses 2 % per second; BOSS=2: 4 %)   RELICS=1 (the heroes wear artifacts)
+// RAID=normal|hard|nightmare (the weekly boss; his four stones break one after the other within SECS)
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4302';
 const [W, H] = (process.env.SIZE || '844x390').split('x').map(Number), speed = +(process.env.SPEED || 1), secs = +(process.env.SECS || 30), render = process.env.RENDER || 'pixi';
 const TEAMS = { a: ['garrick', 'kael', 'aren', 'sylas', 'lysa'], b: ['bailong', 'moye', 'raven', 'fei', 'linxue'], c: ['yuezheng', 'draeven', 'vaelric', 'mordrienne', 'lucien'], d: ['garrick', 'raven', 'tangxun', 'nyra', 'elira'], e: ['han', 'kael', 'mirelle', 'sylvara', 'linxue'] };
+const WORN = { garrick: 'eternal_aegis', kael: 'night_fang', aren: 'thunder_eye', sylas: 'star_core', lysa: 'dawn_bell', bailong: 'dragon_pearl', moye: 'moon_chalice', raven: 'crimson_thorn', fei: 'fate_hourglass', linxue: 'jade_lotus', yuezheng: 'jade_heart', mordrienne: 'soul_lantern' };
 // everything on its way to the speaker is also written down
 const TAP = () => {
   window.__rec = []; window.__starts = 0;
@@ -35,18 +37,18 @@ const TAP = () => {
     await page.locator('button[type=submit]').click();
     await page.waitForURL('**/home');
     await page.waitForTimeout(500);
-    await page.evaluate(ids => {
+    await page.evaluate(([ids, worn]) => {
       for (const k of Object.keys(localStorage)) {
         let s; try { s = JSON.parse(localStorage[k]); } catch { continue; }
         const g = s?.heroes ? s : s?.state;
         if (!g?.heroes || !g.team) continue;
         g.heroes = g.heroes.filter(h => !ids.includes(h.templateId) || g.team.some(t => t.uid === h.uid));
-        g.team.forEach((t, i) => { const h = g.heroes.find(x => x.uid === t.uid); if (h && ids[i]) { h.templateId = ids[i]; h.level = 10; h.star = 6; h.gear = {}; } });
-        g.cleared = 19;
+        g.team.forEach((t, i) => { const h = g.heroes.find(x => x.uid === t.uid); if (h && ids[i]) { h.templateId = ids[i]; h.level = 10; h.star = 6; h.gear = {}; if (worn[ids[i]]) h.artifact = { id: 900 + i, kind: worn[ids[i]], stars: 5, stat: 'atk', level: 0, locked: false, rolls: 0 }; } });
+        g.cleared = 19; g.nextItemId = Math.max(g.nextItemId ?? 0, 1000); // a worn artifact needs a known item number
         localStorage[k] = JSON.stringify(s);
       }
-    }, ids);
-    await page.goto(`${base}/battle?${process.env.FARM ? `farm=${process.env.FARM}&boss=${process.env.GUARDIAN || ''}` : `floor=${process.env.FLOOR || 6}&mode=tower`}&go=1&render=${render}`);
+    }, [ids, process.env.RELICS ? WORN : {}]);
+    await page.goto(`${base}/battle?${process.env.RAID ? `raid=${process.env.RAID}` : process.env.FARM ? `farm=${process.env.FARM}&boss=${process.env.GUARDIAN || ''}` : `floor=${process.env.FLOOR || 6}&mode=tower`}&go=1&render=${render}`);
     await page.mouse.click(W / 2, 4); // browsers keep a page silent until it is touched
     await page.waitForFunction(() => { const e = document.querySelector('app-battle'); return e && ng.getComponent(e).running?.(); }, null, { timeout: 60000 });
     await page.evaluate(speed => {
@@ -56,14 +58,19 @@ const TAP = () => {
       f.play = v => { const r = play(v); log.play.push([performance.now() - log.t0, v.file, +v.gain.toFixed(2), +v.delay.toFixed(3), !!r]); log.most = Math.max(log.most, f.actions.voices() + 1); return r; };
       const monster = id => c.engine.units.find(u => u.id === id)?.monster?.definitionId.split('@')[0], hero = id => c.engine.units.find(u => u.id === id)?.heroId;
       const key = e => e.type === 'attack' ? (hero(e.src) ?? monster(e.src)) + '-attack' : e.type === 'cast' ? hero(e.src) && hero(e.src) + '-' + e.kind : e.type === 'castStart' ? e.id + '-cast'
-        : e.type === 'bossPhase' ? e.phase + '-phase' : e.type === 'broken' ? e.skill + '-broken' : e.type === 'death' ? monster(e.dst) && monster(e.dst) + '-death' : e.type === 'interrupt' ? 'interrupted' : null;
+        : e.type === 'bossPhase' ? e.phase + '-phase' : e.type === 'broken' ? e.skill + '-broken' : e.type === 'death' ? monster(e.dst) && monster(e.dst) + '-death' : e.type === 'interrupt' ? 'interrupted'
+        : e.type === 'artifact' ? e.kind + '-relic' : e.type === 'barrageImpact' ? 'barrage-lands' : e.type === 'stoneBroken' ? (e.core ? 'core' : 'ruby') + '-breaks' : null;
       f.hear = (e, ...r) => { const k = key(e), n = f.actions.acts.length; if (k) log.acts[k] = (log.acts[k] ?? 0) + 1; hear(e, ...r); if (k && (f.actions.acts.length > n || k === 'interrupted')) log.heard[k] = (log.heard[k] ?? 0) + 1; if (k && !/attack|death/.test(k)) log.play.push([performance.now() - log.t0, '# ' + k, c.engine.time]); };
       const beat = () => { log.frames++; requestAnimationFrame(beat); }; beat();
     }, speed);
     const end = Date.now() + secs * 1000;
-    while (Date.now() < end && !(await page.evaluate(boss => { const c = ng.getComponent(document.querySelector('app-battle')), units = c.engine.units.filter(u => u.alive); for (const u of units) if (u.heroId) u.hp = Math.max(u.hp, u.maxHp * .6);
+    while (Date.now() < end && !(await page.evaluate(([boss, raid]) => { const c = ng.getComponent(document.querySelector('app-battle')), units = c.engine.units.filter(u => u.alive); for (const u of units) if (u.heroId) u.hp = Math.max(u.hp, u.maxHp * (u.mods?.artifact?.kind === 'eternal_aegis' ? .3 : .6));
+      if (raid) { // the stone whose turn it is wears down to its breaking point, the next hit breaks it
+        const t = (window.__fight = (window.__fight ?? 0) + .25) / (raid * .85), b = units.find(u => u.boss && u.targetable), core = c.phaseAt() >= 0, all = units.filter(u => u.boss).length;
+        if (b) { const turn = core ? (all === 2 ? 2 : 3) : units.some(u => u.boss && !u.targetable) ? 1 : 0, q = Math.min(1, Math.max(0, t * 4 - turn)); b.hp = Math.min(b.hp, Math.ceil(b.maxHp * ((core ? .5 : 1) - .5 * q)) + 1); }
+        return !!c.result(); }
       if (boss) { const b = units.find(u => u.boss); if (b) b.hp = Math.max(1, Math.min(b.hp, b.maxHp * (1 - (window.__fight = (window.__fight ?? 0) + .25) * .02 * boss))); else for (const u of units) if (u.monster) u.hp = Math.min(u.hp, 1); }
-      return !!c.result(); }, +(process.env.BOSS || 0)))) await page.waitForTimeout(250);
+      return !!c.result(); }, [+(process.env.BOSS || 0), process.env.RAID ? secs : 0]))) await page.waitForTimeout(250);
     const r = await page.evaluate(() => {
       const n = window.__rec.reduce((n, a) => n + a.length, 0), all = new Int16Array(n); let i = 0, peak = 0;
       for (const a of window.__rec) for (const v of a) { peak = Math.max(peak, Math.abs(v)); all[i++] = Math.max(-1, Math.min(1, v)) * 32767; }

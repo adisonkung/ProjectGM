@@ -93,11 +93,15 @@ export type BattleEvent =
   /** ฟื้นคืนชีพ */
   | { type: 'revive'; src: number; dst: number; amount: number }
   /** ได้โล่ (src = ผู้ให้) */
-  | { type: 'artifact'; dst: number; kind: RelicKind }
+  /** the artifact of `src` set off, seen on `dst` */
+  | { type: 'artifact'; src: number; dst: number; kind: RelicKind }
   | { type: 'shield'; src: number; dst: number; amount: number }
   /** ล้างดีบัฟ */
   | { type: 'cleanse'; src: number; dst: number; count: number }
-  | { type: 'death'; dst: number }
+  /** `part`: one of a pair, what they belong to fights on */
+  | { type: 'death'; dst: number; part?: true }
+  /** one of the twin stones broke while the other stands · `core`: already the bare core, it falls for good */
+  | { type: 'stoneBroken'; src: number; core: boolean }
   | { type: 'spawn'; dst: number }
   /** ศัตรูเริ่มร่ายสกิล (มีแถบร่าย) */
   | {
@@ -112,7 +116,7 @@ export type BattleEvent =
   | { type: 'castProgress'; src: number; skill: string; pct: number }
   /** Event-owned fixed ground warnings/releases; no sprite-frame gameplay checks. */
   | { type: 'monsterGround'; src: number; skill: string; cells: Cell[]; fx: string; durationMs?: number; warning?: boolean; followTarget?: number; retainOnActivate?: boolean; replace?: boolean; flip?: boolean; loop?: boolean }
-  | { type: 'barrageImpact'; src: number; cell: Cell; targets: number[] }
+  | { type: 'barrageImpact'; src: number; skill: string; index: number; cell: Cell; targets: number[] }
   | { type: 'monsterBeam'; src: number; skill: string; lane: number; fx: string; emitterFx: string; groundFx?: string; durationMs: number }
   /** SKILL_ACTIVATED: the cast reached its activation point (effects applied now). */
   | { type: 'skillActivated'; src: number; skill: string; name: string; targets: number[] }
@@ -1788,7 +1792,7 @@ export class BattleEngine {
             const phase = u.monster?.phaseIndex;
             const struck = new Set<number>();
             // A released barrage belongs to the throne. Breaking one seal hands it to the other.
-            const impact = (cell: Cell) => {
+            const impact = (cell: Cell, index: number) => {
               const source = this.sealCaster ?? u;
               if (this.result || !source.alive || this.flow.waveIndex !== wave || source.monster?.phaseIndex !== phase) return;
               const targets: number[] = [];
@@ -1800,11 +1804,11 @@ export class BattleEngine {
                   damageType: eff.damageType ?? 'PHYSICAL', sourceId: def.id });
                 this.applyDamage(t, res.amount, false, false, source);
               }
-              this.events.push({ type: 'barrageImpact', src: source.id, cell, targets });
+              this.events.push({ type: 'barrageImpact', src: source.id, skill: def.id, index, cell, targets });
             };
             groundCells?.forEach((cell, i) => {
-              if (i === 0) impact(cell);
-              else this.pending.push({ at: this.time + i * interval, fn: () => impact(cell) });
+              if (i === 0) impact(cell, i);
+              else this.pending.push({ at: this.time + i * interval, fn: () => impact(cell, i) });
             });
             break;
           }
@@ -2351,7 +2355,7 @@ export class BattleEngine {
   private procRelic(u: BattleUnit, kind: RelicKind, dst = u): number {
     if (!u.alive || u.echo || (u.artifactCd ?? 0) > 1e-9 || u.mods?.artifact?.kind !== kind) return 0;
     u.artifactCd = RELICS[kind].cd;
-    this.events.push({ type: 'artifact', kind, dst: dst.id });
+    this.events.push({ type: 'artifact', src: u.id, kind, dst: dst.id });
     return RELICS[kind].value[u.mods.artifact.stars - 3] / 100;
   }
 
@@ -2383,7 +2387,7 @@ export class BattleEngine {
       if (!foes.length) return;
       const ratio = this.procRelic(u, kind, foes[0]);
       for (const foe of foes) {
-        if (foe !== foes[0]) this.events.push({ type: 'artifact', kind, dst: foe.id });
+        if (foe !== foes[0]) this.events.push({ type: 'artifact', src: u.id, kind, dst: foe.id });
         this.relicStrike(u, foe, kind, ratio);
       }
     }
@@ -2591,6 +2595,7 @@ export class BattleEngine {
     }
     seal.targetable = false;
     state.isTargetable = false;
+    this.events.push({ type: 'stoneBroken', src: seal.id, core: seal.hp <= 0 });
     if (seal.id === this.focusTargetId) this.clearFocus('dead');
     if (seal !== this.sealCaster) return;
     this.cancelCast(seal, 'phase');
@@ -2976,7 +2981,7 @@ export class BattleEngine {
       if (dst.boss && !isPlayerUnit(dst) && this.metrics.bossDiedAt == null && (!twin || !this.sealCaster?.alive)) {
         this.metrics.bossDiedAt = this.time;
       }
-      this.events.push({ type: 'death', dst: dst.id });
+      this.events.push({ type: 'death', dst: dst.id, ...(twin && this.sealCaster?.alive ? { part: true } : {}) });
       this.flow.onDeath(dst);
       if (dst.summonedBy != null) this.onSummonDied(dst);
       // links end with their protector; a fallen boss takes its summons with it

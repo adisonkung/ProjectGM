@@ -404,6 +404,111 @@
   "duration_seconds": 0.7,
   "prompt_influence": 0.5
  },
+ "rg-awake": {
+  "text": "Vault of a palace bursting open, colossal explosion of fire and gold, deep shockwave rolling through a marble hall, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 2.8,
+  "prompt_influence": 0.5
+ },
+ "rg-axe": {
+  "text": "One huge battle axe chopping into a stone floor, blunt heavy impact, dull steel, rock splitting, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "rg-burst": {
+  "text": "Magical energy sphere bursting before it is ready, deep implosion, then heavy swords dropping dull on a marble floor, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "rg-coins": {
+  "text": "Avalanche of thousands of heavy gold coins pouring down marble stairs, dense and dull, thick metal, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "rg-core": {
+  "text": "Pillar of golden energy overloading and exploding, deep warm burst, heavy fragments falling, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "rg-cut": {
+  "text": "Enormous royal greatsword slashing deep into plate armor, hard heavy steel impact with a deep thud, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.9,
+  "prompt_influence": 0.5
+ },
+ "rg-decree": {
+  "text": "Massive warm electrical hum climbing slowly and evenly from low to middle pitch, like a huge golden machine waking up in a hall, getting stronger and stronger until the end, without a break, film sound design, no wobble, no pulses, no crackle, no music, no voice",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.5
+ },
+ "rg-eclipse": {
+  "text": "Colossal round gate of fire opening in the sky, one deep overwhelming boom, then a roaring ring of flames, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.5
+ },
+ "rg-fly": {
+  "text": "Huge heavy stone club swung slowly past the listener, very deep thick air whoosh, film sound design, full body in the low mids around 200 to 900 hertz, dark, no hiss, no ringing, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "rg-gate": {
+  "text": "Portal of molten gold opening in the air, deep swirling whoosh of fire swelling up, heavy and round, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "rg-hush": {
+  "text": "Two very slow deep heartbeats under a low dark drone, unbearable tension before an outbreak, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "rg-lance": {
+  "text": "Enormous battering ram smashing through a marble floor, one mighty blow, thick slabs breaking and rolling away, film sound design, full body in the low mids around 200 to 900 hertz, dark, no hiss, no ringing, no music, no voice, no cartoon",
+  "duration_seconds": 2.4,
+  "prompt_influence": 0.5
+ },
+ "rg-lane": {
+  "text": "Line of fire running fast along a stone floor, deep rushing flames igniting one after another, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "rg-rain": {
+  "text": "Twenty heavy swords and axes raining down and stabbing into a marble floor almost at the same moment, deep dense volley of thuds and thick steel, stones breaking, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.5
+ },
+ "rg-roar": {
+  "text": "Real recording of a big male lion roaring close by, raspy guttural chest roar that swells and breaks into grunts, real animal recording quality, realistic, serious, menacing, mostly middle frequencies, smooth dark top end, no music, no human voice, no cartoon",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.5
+ },
+ "rg-ruby": {
+  "text": "Huge furnace of dark energy, thick growling drone climbing slowly and evenly from low to middle pitch, getting stronger and stronger until the end, without a break, film sound design, no wobble, no pulses, no crackle, no music, no voice",
+  "duration_seconds": 3.0,
+  "prompt_influence": 0.5
+ },
+ "rg-salvo": {
+  "text": "Dozens of heavy weapons hurled through the air at once, huge dense rushing wave of whooshes coming closer and closer, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "rg-shatter": {
+  "text": "Boulder of solid ruby as tall as a man bursting apart, thick heavy pieces crashing on a marble floor, deep crack, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
+  "duration_seconds": 1.8,
+  "prompt_influence": 0.5
+ },
+ "rg-shut": {
+  "text": "Huge portal of fire collapsing into itself, deep reverse suction ending in a low thump, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.1,
+  "prompt_influence": 0.5
+ },
+ "rg-stake": {
+  "text": "Heavy iron stake driven deep into thick stone with one mighty blow, blunt crunchy impact, film sound design, full body in the low mids around 200 to 900 hertz, dark, no hiss, no ringing, no music, no voice, no cartoon",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5
+ },
+ "rg-sword": {
+  "text": "One heavy greatsword rising out of its stone socket and locking in place, short low steel scrape and a solid clunk, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
  "rs-fall": {
   "text": "Heavy leather sack full of iron tools thrown on the ground, one dull muffled thud with a short low metal knock, recorded for a serious dark fantasy film, heavy and deep, body in the low mids around 200 to 800 hertz, no hiss, no high crackle, no melody, no music, no voice, no cartoon",
   "duration_seconds": 1.0,

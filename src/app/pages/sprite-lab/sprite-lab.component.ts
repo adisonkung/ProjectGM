@@ -319,7 +319,7 @@ export class SpriteLabComponent implements OnDestroy {
   private readonly fightSound = inject(FightSound);
   private readonly loadSounds = effect(() => {
     const monster = this.actorMonster();
-    void this.fightSound.prepare(monster ? [] : [this.hero().id], monster ? [monster.id] : []);
+    void this.fightSound.prepare(monster ? [] : [this.hero().id, ...(this.artifact() ? [this.artifact()!.kind] : [])], monster ? [monster.id] : []);
   });
   readonly heroName = computed(() => this.actorMonster()?.name ?? this.hero()?.name ?? '');
   readonly heroPortrait = computed(() => heroArt(this.hero()?.id)?.portrait);

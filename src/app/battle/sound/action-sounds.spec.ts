@@ -1,8 +1,9 @@
-import { HERO_SOUNDS, MONSTER_SOUNDS } from '../../core/data/fight-sounds.generated';
+import { HERO_SOUNDS, MONSTER_SOUNDS, RELIC_SOUNDS } from '../../core/data/fight-sounds.generated';
 import { MONSTERS, MONSTER_SKILLS, attackWindupOf } from '../../core/data/monsters';
 import { FARM_DUNGEONS, ascensionDuel } from '../../core/data/economy';
 import { baseMonsterId } from '../../core/data/monsters-dungeon';
 import { STAGES } from '../../core/data/stages';
+import { RAIDS, raidStage } from '../../core/data/regulus';
 import { StageDef } from '../../core/models/stage';
 import { castClipTiming } from '../../core/data/sprites';
 import { SoundAction } from '../../core/models/sound';
@@ -265,6 +266,7 @@ describe('hero sounds', () => {
 const DUELS = [1, 2, 3].flatMap(tier => (['aegis_sentinel', 'jadecrest_guardian'] as const).map(boss => ascensionDuel(tier, boss)));
 const PLACES: [string, StageDef[], number][] = [
   ['the tower', STAGES, 21],
+  ['the weekly boss', RAIDS.map(raidStage), 3],
   ['the daily dungeons', [...FARM_DUNGEONS.filter(d => /^(training|hunt)_/.test(d.id)).map(d => d.stage), ...DUELS], 10],
 ];
 for (const [place, stages, count] of PLACES) describe(`sounds of ${place}`, () => {
@@ -290,7 +292,9 @@ for (const [place, stages, count] of PLACES) describe(`sounds of ${place}`, () =
         const def = MONSTER_SOUNDS[`${skill}-cast`], cast = MONSTER_SKILLS[skill].castTime;
         expect(def?.cues.length).withContext(skill).toBeGreaterThan(1);
         expect(def?.cues.some(c => c[1] - c[2] < 0.5)).withContext(`${skill}: heard from the start`).toBeTrue();
-        expect(def?.cues.some(c => c[1] >= cast - 0.02 && c[1] < cast + 0.7)).withContext(`${skill}: released`).toBeTrue();
+        // a barrage comes down cell by cell: a sound for each weapon that lands
+        if (MONSTER_SKILLS[skill].laneBarrage) expect(def?.hits?.map(h => h.length > 0)).withContext(skill).toEqual(Array(16).fill(true));
+        else expect(def?.cues.some(c => c[1] >= cast - 0.02 && c[1] < cast + 0.7)).withContext(`${skill}: released`).toBeTrue();
         if (MONSTER_SKILLS[skill].breakRequired) expect(MONSTER_SOUNDS[`${skill}-broken`]).withContext(skill).toBeDefined();
       }
     }

@@ -1,0 +1,62 @@
+{
+ "rl-aegis": {
+  "text": "Large holy steel shield planted in front of a hero, warm deep metal impact followed by a soft low hum of protection, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "rl-bell": {
+  "text": "One loud clear stroke on a medium bronze temple bell with a padded wooden mallet, round warm tone near 300 hertz, slow fade, close microphone, no high ringing, no music",
+  "duration_seconds": 1.6,
+  "prompt_influence": 0.5
+ },
+ "rl-bolt": {
+  "text": "One lightning strike right beside you, short deep thunder crack with a thick electric growl, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "rl-cup": {
+  "text": "Thick dark liquid swirling up into a heavy metal goblet, low wet swirl, then a soft dark magical swell, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "rl-dew": {
+  "text": "Gentle healing magic, soft warm breath of air rising and settling, a few round low water drops, tender, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.4,
+  "prompt_influence": 0.5
+ },
+ "rl-fang": {
+  "text": "Huge fang ripping through a body, fast dark whoosh and a deep fleshy bite, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.5
+ },
+ "rl-heart": {
+  "text": "One single deep heartbeat of a stone giant, round blunt thump with a little body, close, film sound design, full body in the low mids around 200 to 900 hertz, dark, no hiss, no ringing, no music, no voice, no cartoon",
+  "duration_seconds": 0.6,
+  "prompt_influence": 0.5
+ },
+ "rl-lamp": {
+  "text": "Ghostly smoke drawn into an old lantern, low airy inhale, then its flame lights up with a soft warm puff, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ },
+ "rl-pearl": {
+  "text": "Small meteor of molten gold crashing down, short deep fiery burst, flames curling away, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "rl-star": {
+  "text": "Magic energy drawn together from all sides, deep soft rushing swell that ends in one round warm pulse, film sound design, full body in the low mids around 200 to 900 hertz, dark, no hiss, no ringing, no music, no voice, no cartoon",
+  "duration_seconds": 1.2,
+  "prompt_influence": 0.5
+ },
+ "rl-thorn": {
+  "text": "Thick living briar whipping tight round a body and long thorns stabbing in, dull leathery creak and stabs, tight punchy realistic action game combat sound effect, dry, close microphone, mostly middle frequencies, smooth dark top end, no music, no voice, no cartoon",
+  "duration_seconds": 1.0,
+  "prompt_influence": 0.5
+ },
+ "rl-time": {
+  "text": "Heavy old tower clock running backwards faster and faster, wooden and brass gears, ending with one soft deep clunk, realistic cinematic dark fantasy film sound effect, serious, mostly middle frequencies, smooth dark top end, no melody, no music, no cartoon",
+  "duration_seconds": 1.3,
+  "prompt_influence": 0.5
+ }
+}

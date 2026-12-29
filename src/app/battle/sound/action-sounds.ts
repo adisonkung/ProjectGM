@@ -3,8 +3,8 @@ import { SoundAction, SoundCue } from '../../core/models/sound';
 /** what a hero does, `cast` = the skill of a monster (named by the skill), or a moment of its own */
 export type SoundSlot = 'attack' | 'skill' | 'skill2' | 'ult' | 'cast' | Moment;
 /** neither replaces what the unit is doing nor ends with it */
-type Moment = 'retaliate' | 'phase' | 'broken' | 'death';
-const MOMENTS: readonly SoundSlot[] = ['retaliate', 'phase', 'broken', 'death'];
+type Moment = 'retaliate' | 'phase' | 'broken' | 'stone' | 'core' | 'strike' | 'relic' | 'death';
+const MOMENTS: readonly SoundSlot[] = ['retaliate', 'phase', 'broken', 'stone', 'core', 'strike', 'relic', 'death'];
 
 export interface VoiceStart {
   file: string;
@@ -57,6 +57,8 @@ interface Act {
 }
 
 const HEROES: Crowd = { gap: 0.07, span: 0.35, max: 3 }, FOES: Crowd = { gap: 0.1, span: 0.45, max: 2 }, FALLS: Crowd = { gap: 0.12, span: 0.5, max: 2 };
+/** artifacts sound on top of the skill that set them off */
+const RELICS: Crowd = { gap: 0.1, span: 0.4, max: 2 };
 /** voices at once: above the first number basic attacks stay silent, above the second everything new */
 const BUSY = 26, FULL = 44;
 /** a sound that comes too late skips its beginning, but never the last bit before its loudest point (seconds) */
@@ -77,6 +79,8 @@ const ECHO = { gain: 0.7, rate: 0.86 };
 export class ActionSounds {
   private acts: Act[] = [];
   private readonly latest = new Map<number, Act>();
+  /** real time of the last part of a skill that came down */
+  private struck = -Infinity;
 
   constructor(
     private readonly out: SoundOut,
@@ -84,18 +88,20 @@ export class ActionSounds {
     private readonly random: () => number = Math.random,
   ) {}
 
-  /** a unit starts an action; `name` = the hero, the monster, its skill or its phase */
+  /** a unit starts an action; `name` = the hero, the monster, its skill, its phase or the artifact it wears */
   begin(src: number, name: string | undefined, slot: SoundSlot, speed = 1, echo = false): void {
     const def = this.defs[`${name}-${slot}`], moment = MOMENTS.includes(slot);
     if (!moment) this.latest.delete(src);
     if (!def) return;
     const now = this.out.now();
+    // an artifact that strikes several foes at once is heard once
+    if (slot === 'relic' && this.acts.some(a => a.src === src && a.def === def && now - a.born < 0.05)) return;
     let gain = 1, rate = 1;
-    const crowd = def.rank === 'boss' ? undefined : slot === 'death' ? FALLS : slot !== 'attack' ? undefined : def.rank ? FOES : HEROES;
+    const crowd = def.rank === 'boss' ? undefined : slot === 'death' ? FALLS : slot === 'relic' ? RELICS : slot !== 'attack' ? undefined : def.rank ? FOES : HEROES;
     if (slot === 'attack' || crowd) {
       const ages = crowd ? this.acts.filter(a => a.crowd === crowd).map(a => now - a.born) : [];
       const near = ages.filter(t => t < crowd!.gap).length;
-      if (near > 1 || (crowd && ages.filter(t => t < crowd.span).length >= crowd.max) || this.voices() > BUSY) return;
+      if (near > 1 || (crowd && ages.filter(t => t < crowd.span).length >= crowd.max) || this.voices() > (slot === 'relic' ? FULL : BUSY)) return;
       // the same blow many times a minute: never twice exactly alike, and quieter when a fast fight packs them together
       gain = (0.7 + 0.2 * this.random()) * (near ? 0.7 : 1) * (speed >= 4 ? 0.65 : speed >= 2 ? 0.82 : 1);
       rate = 0.98 + 0.04 * this.random();
@@ -113,6 +119,15 @@ export class ActionSounds {
     const act = this.latest.get(src), cues = act?.def.hits?.[n];
     if (!act || !cues?.length) return;
     this.acts.push({ ...act, t: 0, voices: [], loose: true, crowd: undefined, due: cues.map(cue => ({ at: cue[1] + seconds, cue })) });
+  }
+
+  /** part `n` of a skill that comes down piece by piece hit the ground: what never lands is never heard */
+  strike(src: number, name: string, n: number): void {
+    const def = this.defs[`${name}-cast`], cues = def?.hits?.[n], born = this.out.now();
+    // at x4 they come faster than an ear can tell apart: some are left out, never the last
+    if (!cues?.length || (n < def.hits!.length - 1 && born - this.struck < 0.045)) return;
+    this.struck = born;
+    this.acts.push({ src, slot: 'strike', def, t: 0, voices: [], gain: 1, rate: 1, born, loose: true, due: cues.map(cue => ({ at: cue[1], cue })) });
   }
 
   /**

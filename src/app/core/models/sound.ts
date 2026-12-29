@@ -8,7 +8,7 @@ export type SoundCue = readonly [file: string, at: number, lead: number, level: 
 
 export interface SoundAction {
   cues: readonly SoundCue[];
-  /** played when hit n lands (shots, strikes of a teleport chain): the moment depends on the fight, not on the clip */
+  /** played when hit n lands (shots, strikes of a teleport chain, the weapons of a barrage): the moment depends on the fight, not on the clip */
   hits?: readonly (readonly SoundCue[])[];
   /** `[at, keep]`: everything so far drops to `keep` just before a big hit; hush n quietens layers 0…n */
   hush?: readonly (readonly [at: number, keep: number])[];

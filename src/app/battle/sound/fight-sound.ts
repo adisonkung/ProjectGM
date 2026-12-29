@@ -1,5 +1,5 @@
 import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
-import { FIGHT_SFX_VERSION, HERO_SOUNDS, MONSTER_SOUNDS } from '../../core/data/fight-sounds.generated';
+import { FIGHT_SFX_VERSION, HERO_SOUNDS, MONSTER_SOUNDS, RELIC_SOUNDS } from '../../core/data/fight-sounds.generated';
 import { MONSTERS } from '../../core/data/monsters';
 import { baseMonsterId } from '../../core/data/monsters-dungeon';
 import { castClipTiming } from '../../core/data/sprites';
@@ -19,7 +19,7 @@ const PAUSE_FADE = 0.06, CUT_FADE = 0.25;
 /** who an event is about */
 export interface Speaker { id: number; heroId?: string; sprite?: string; echo?: unknown; monster?: { definitionId: string } }
 
-const SOUNDS = { ...HERO_SOUNDS, ...MONSTER_SOUNDS };
+const SOUNDS = { ...HERO_SOUNDS, ...MONSTER_SOUNDS, ...RELIC_SOUNDS };
 const nameOf = (u: Speaker | undefined): string | undefined => u?.heroId ?? (u?.monster && baseMonsterId(u.monster.definitionId));
 
 /** everything these monsters can sound by: themselves, their skills and their phases */
@@ -31,7 +31,7 @@ export function monsterSoundNames(ids: Iterable<string>): string[] {
   });
 }
 
-/** every sound file the actions of these heroes, monsters, skills and phases use */
+/** every sound file the actions of these heroes, artifacts, monsters, skills and phases use */
 export function fightSoundFiles(names: Iterable<string>): string[] {
   const of = new Set(names), files = new Set<string>();
   for (const [key, a] of Object.entries(SOUNDS))
@@ -40,7 +40,7 @@ export function fightSoundFiles(names: Iterable<string>): string[] {
 }
 
 /**
- * The sounds of heroes and monsters in a fight (battle page and sprite lab). Presentation only: it listens to the events of the
+ * The sounds of heroes, their artifacts and monsters in a fight (battle page and sprite lab). Presentation only: it listens to the events of the
  * engine, a missing file or a browser without sound changes nothing. Files are decoded for who is in the fight and let go after it.
  */
 @Injectable()
@@ -54,7 +54,7 @@ export class FightSound implements SoundOut, OnDestroy {
   /** strikes of the teleport chain a unit is in */
   private readonly strikes = new Map<number, number>();
 
-  /** loads the sounds of these heroes and monsters (none while sound is off) and forgets everyone else's */
+  /** loads the sounds of these heroes (and the artifacts they wear) and monsters (none while sound is off) and forgets everyone else's */
   prepare(heroes: Iterable<string>, monsters: Iterable<string> = []): Promise<void> {
     const out = this.sound.output();
     if (!out) return Promise.resolve();
@@ -84,6 +84,9 @@ export class FightSound implements SoundOut, OnDestroy {
         this.actions.cut(e.dst);
         this.actions.begin(e.dst, e.skill, 'broken', speed);
         break;
+      case 'barrageImpact': this.actions.strike(e.src, e.skill, e.index); break;
+      case 'stoneBroken': this.actions.begin(e.src, nameOf(who(e.src)), e.core ? 'core' : 'stone', speed); break;
+      case 'artifact': this.actions.begin(e.src, e.kind, 'relic', speed); break;
       case 'bossPhase': this.actions.begin(e.src, e.phase, 'phase', speed); break;
       case 'retaliateStart': {
         const u = who(e.src);
@@ -98,6 +101,7 @@ export class FightSound implements SoundOut, OnDestroy {
         break;
       }
       case 'death':
+        if (e.part) break; // the stone was heard when it broke, and what he has thrown still comes down
         this.actions.fall(e.dst);
         this.actions.begin(e.dst, nameOf(who(e.dst)), 'death', speed);
         break;

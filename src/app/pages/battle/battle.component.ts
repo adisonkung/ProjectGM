@@ -403,7 +403,7 @@ export class BattleComponent implements OnDestroy {
     this.loading.set({ id, phase: 'loading', done: 0, total: 0 });
     const token = (this.loadToken = { cancelled: false });
     const t0 = performance.now();
-    void this.fightSound.prepare(team.map(u => u.heroId!), stageMonsters(this.stage())); // small files: a fight never waits for its sounds
+    void this.fightSound.prepare(team.flatMap(u => [u.heroId!, ...(u.mods?.artifact ? [u.mods.artifact.kind] : [])]), stageMonsters(this.stage())); // small files: a fight never waits for its sounds
     const files = [...battleSpriteFiles(
       [...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())],
       team.map(u => u.mods?.artifact?.kind),

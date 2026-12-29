@@ -2,7 +2,7 @@
 import subprocess as sp,numpy as np,os,sys,functools
 from cues import CUES,TONE
 SR=44100; ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../assets/audio/')
-def path(n): return next(p for p in (f'{ROOT}{d}/{n}.mp3' for d in ('heroes','monsters')) if os.path.exists(p))
+def path(n): return next(p for p in (f'{ROOT}{d}/{n}.mp3' for d in ('heroes','monsters','relics')) if os.path.exists(p))
 WHOOSH=('twirl','swift','jab','spin')
 def hall(a,wet,secs=1.3):      # the room of a stone hall: noise that dies away, without its brightest part
     n=round(secs*SR); r=np.random.default_rng(7).normal(size=(n,2))*np.exp(-np.linspace(0,6.5,n))[:,None]; r=np.apply_along_axis(lambda c:np.convolve(c,np.hanning(15)/8,'same'),0,r); r[:round(.012*SR)]=0

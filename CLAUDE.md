@@ -1,4 +1,16 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Sounds of Regulus and the artifacts — Claude, 2026-12-29
+
+Branch `wip/claude-regulus-artifact-sounds`, on top of the unmerged `wip/claude-dungeon-monster-sounds`. [Films, how it works, checks](docs/reviews/regulus-artifact-sounds/README.md). In the game on this branch, pending the user's ear on a real device; not merged. With these everything in a fight has a sound.
+
+User: "เรกูลัส กับ อาร์ติแฟก ต่อ". Regulus: basic attack, Royal Lance, Treasury Rain (and its break), Imperial Barrage, awakening, ruby and golden stones, his defeat. All twelve artifacts when they set off.
+
+- **Source of truth:** `tools/audio/monsters/regulus.py` and `tools/audio/relics.py`; after a change run `python3 tools/audio/export.py`. Artifacts are `RELIC_SOUNDS` in `fight-sounds.generated.ts`, key `<kind>-relic`; masters in `assets/audio/relics`.
+- **New in the events of the engine, no rule changed:** `artifact.src` (who wears it), `barrageImpact.skill` / `.index`, `stoneBroken` (`core` = a golden one), `death.part` (one of a pair, he fights on: no fall is heard and nothing is cut).
+- **Things that come down piece by piece hang on the event, not on the clock:** `ActionSounds.strike` plays `hits[n]` of the cast when weapon n lands, so a barrage that is cut short falls silent. At ×4 some are left out, never the last.
+- If the drawing of an artifact (`tools/sprites/hd/relics.py`) or a cast time of Regulus changes, its cues must move too.
+- No combat values, timings or pictures changed. Both typechecks, 1,628 Karma tests and the production build (936.7 kB initial) pass; real fights against all three difficulties and on floors 14 and 15, Pixi and DOM, all twelve artifacts heard (`RAID=… RELICS=1 tools/dev/fight-sounds-battle.cjs`), about −26 LUFS like the others. Not heard on a real phone.
+
 ## Sounds of the daily dungeons — Claude, 2026-12-29
 
 Branch `wip/claude-dungeon-monster-sounds`, on top of the unmerged `wip/claude-tower-monster-sounds`. [Films, how it works, checks](docs/reviews/dungeon-monster-sounds/README.md). In the game on this branch, pending the user's ear on a real device; not merged.
@@ -9,8 +21,6 @@ User: "เสียงมอนดันเจี้ยนรายวันต�
 - **`sound.service.ts` plays past the limiter of the fight.** Solar Oculus was therefore more than twice as loud as every other boss (peak .43 against .17); `SOLAR_MIX` is now about a third. New fight sounds belong in `MONSTER_SOUNDS`, not there.
 - **Bug of the tower sounds fixed:** the tail of a cast came up to three seconds late when the same unit cast again at once (`ActionSounds.advance`: the engine moves the new cast before it announces it, so a smaller `castAt` belongs to the next one).
 - No combat values, timings or pictures changed. Both typechecks, 1,620 Karma tests and the production build (936.7 kB initial) pass; real fights in Training III to V, Hunt IV and V and against all three guardians, Pixi and DOM (`FARM=… GUARDIAN=… tools/dev/fight-sounds-battle.cjs`), about −26 LUFS like the tower. Not heard on a real phone.
-
-Without sounds still: Regulus and artifacts.
 
 ## Tower monster and boss sounds, title song, everything quieter — Claude, 2026-12-28
 
