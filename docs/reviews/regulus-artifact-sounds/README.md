@@ -43,7 +43,7 @@ Artifacts are heard many times on top of the skill that sets them off, so they a
 
 Not seen in a real fight: the broken Treasury Rain (no team stopped it).
 
-Not from this work: `HomeBagComponent centers the bag in the viewport` failed once in five full runs. Another test had left the page with a scrollbar (15 px), the order is random; alone and in the next run it passes.
+Not from this work: `HomeBagComponent centers the bag in the viewport` failed once in four full runs. Another test had left the page with a scrollbar (15 px), the order is random; alone and in the next run it passes.
 
 Twelve of the first sounds were asked for again: whooshes that hissed, a bell that was all overtones, steel that rang.
 
