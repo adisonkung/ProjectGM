@@ -67,3 +67,7 @@ For next time: a spectral flatness at .5–9 kHz above about .3 sounds like pape
 Claude cannot hear. The takes were chosen by measurement (loud at once, no single ringing note, audible on a phone speaker), so the ear of the user decides.
 
 Licence: ElevenLabs allows commercial use only for sounds made while a paid plan is active. Check the plan of the account before the game earns money.
+
+## Lin Xue's basic attack, 2026-12-29
+
+[Old, new, alternative](linxue-basic.mp4), on branch `wip/claude-victory-music`. User: "ฝากเปลี่ยนเสียงโจมตีธรรมดา หลินเสวี่ยหน่อย มันเป็นเสียงน้ำและแปลกๆ ขอเป็นอารม วิ้งเบาๆ หรือ ฟริ้งเบาๆ อะ". `lx-basic` (water drop) is gone. New: `lx-wing` as the lotus leaves the staff, `lx-ping` where it lands; about 3 dB quieter and half as sharp as before. Alternative kept as a master only: `lx-fring`. Rebuild: `VSCO=<clone of sgossner/vsco-2-ce> python3 tools/audio/heroes/lotus_bell.py`, then `python3 tools/audio/export.py`. Heard by the mixer in a real fight on floor 6.
