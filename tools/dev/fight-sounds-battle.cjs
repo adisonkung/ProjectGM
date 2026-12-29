@@ -1,6 +1,7 @@
-// The sounds of heroes and monsters in real tower fights: records what leaves the game's mixer (WAV) and lists levels, voices, sounds per action, page errors
+// The sounds of heroes and monsters in real fights: records what leaves the game's mixer (WAV) and lists levels, voices, sounds per action, page errors
 // and failed requests. Usage: VFX_URL=http://127.0.0.1:4302 node tools/dev/fight-sounds-battle.cjs <out dir>
-// ONLY=a,b   SPEED=1|2|4   SECS=30   FLOOR=6   RENDER=pixi|dom   SIZE=844x390   BOSS=1 (the waves before the boss fall at once, he loses 2 % per second)
+// ONLY=a,b   SPEED=1|2|4   SECS=30   FLOOR=6   RENDER=pixi|dom   SIZE=844x390   FARM=training_5|hunt_3|ascension_1 (a daily dungeon instead of a floor)   GUARDIAN=aegis_sentinel
+// BOSS=1 (the waves before the boss fall at once, he loses 2 % per second; BOSS=2: 4 %)
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const out = process.argv[2], base = process.env.VFX_URL || 'http://127.0.0.1:4302';
@@ -45,7 +46,7 @@ const TAP = () => {
         localStorage[k] = JSON.stringify(s);
       }
     }, ids);
-    await page.goto(`${base}/battle?floor=${process.env.FLOOR || 6}&mode=tower&go=1&render=${render}`);
+    await page.goto(`${base}/battle?${process.env.FARM ? `farm=${process.env.FARM}&boss=${process.env.GUARDIAN || ''}` : `floor=${process.env.FLOOR || 6}&mode=tower`}&go=1&render=${render}`);
     await page.mouse.click(W / 2, 4); // browsers keep a page silent until it is touched
     await page.waitForFunction(() => { const e = document.querySelector('app-battle'); return e && ng.getComponent(e).running?.(); }, null, { timeout: 60000 });
     await page.evaluate(speed => {
@@ -61,8 +62,8 @@ const TAP = () => {
     }, speed);
     const end = Date.now() + secs * 1000;
     while (Date.now() < end && !(await page.evaluate(boss => { const c = ng.getComponent(document.querySelector('app-battle')), units = c.engine.units.filter(u => u.alive); for (const u of units) if (u.heroId) u.hp = Math.max(u.hp, u.maxHp * .6);
-      if (boss) { const b = units.find(u => u.boss); if (b) b.hp = Math.max(1, Math.min(b.hp, b.maxHp * (1 - (window.__fight = (window.__fight ?? 0) + .25) * .02))); else for (const u of units) if (u.monster) u.hp = Math.min(u.hp, 1); }
-      return !!c.result(); }, !!process.env.BOSS))) await page.waitForTimeout(250);
+      if (boss) { const b = units.find(u => u.boss); if (b) b.hp = Math.max(1, Math.min(b.hp, b.maxHp * (1 - (window.__fight = (window.__fight ?? 0) + .25) * .02 * boss))); else for (const u of units) if (u.monster) u.hp = Math.min(u.hp, 1); }
+      return !!c.result(); }, +(process.env.BOSS || 0)))) await page.waitForTimeout(250);
     const r = await page.evaluate(() => {
       const n = window.__rec.reduce((n, a) => n + a.length, 0), all = new Int16Array(n); let i = 0, peak = 0;
       for (const a of window.__rec) for (const v of a) { peak = Math.max(peak, Math.abs(v)); all[i++] = Math.max(-1, Math.min(1, v)) * 32767; }

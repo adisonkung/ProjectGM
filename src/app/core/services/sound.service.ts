@@ -1,10 +1,13 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, NgZone, OnDestroy, computed, inject, signal } from '@angular/core';
 
-/** Encounter stems built by tools/audio/solar_sfx.py. Only UI sounds are data-sfx overrides. */
+/**
+ * Encounter stems built by tools/audio/solar_sfx.py. Only UI sounds are data-sfx overrides. They do not pass the limiter of the
+ * fight (battle/sound/fight-sound.ts): these levels make them as loud as the other bosses there.
+ */
 const SOLAR_MIX = {
-  'solar-bolt': .42, 'solar-charge': .40, 'solar-mark': .49, 'solar-seal': .91,
-  'solar-focus': .41, 'solar-beam': .74, 'solar-eclipse': .46, 'solar-judgement': .98, 'solar-break': .8,
+  'solar-bolt': .15, 'solar-charge': .145, 'solar-mark': .175, 'solar-seal': .33,
+  'solar-focus': .15, 'solar-beam': .265, 'solar-eclipse': .165, 'solar-judgement': .35, 'solar-break': .29,
 };
 export type SolarSound = keyof typeof SOLAR_MIX;
 export const SOLAR_SOUNDS = Object.keys(SOLAR_MIX) as SolarSound[];

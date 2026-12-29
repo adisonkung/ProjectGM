@@ -120,8 +120,12 @@ export class ActionSounds {
    * seconds the cast of a unit has behind it: a slowed caster charges longer, and its release still sounds on time.
    */
   advance(seconds: number, only?: number, castAt?: (src: number) => number | undefined): void {
-    for (const a of this.acts)
-      if (only == null || a.src === only) a.t = (a.slot === 'cast' && this.latest.get(a.src) === a ? castAt?.(a.src) : undefined) ?? a.t + seconds;
+    for (const a of this.acts) {
+      if (only != null && a.src !== only) continue;
+      const cast = a.slot === 'cast' && this.latest.get(a.src) === a ? castAt?.(a.src) : undefined;
+      // less than it had already: the unit casts something new that is announced only after this step
+      a.t = cast != null && cast >= a.t ? cast : a.t + seconds;
+    }
   }
 
   /** the fight waits (an Ultimate of `except`, a menu): long charges stop where they are and go on from there */

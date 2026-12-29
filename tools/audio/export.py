@@ -6,11 +6,11 @@ from concurrent.futures import ThreadPoolExecutor
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE+'/heroes',HERE+'/monsters']
 from cues import CUES
 HEROES=dict(CUES)
-import tower
+import tower,dungeons
 import play
 from play import SR,LEVEL
 ROOT=HERE+'/../../'; OUT=ROOT+'public/fight-sfx/'
-MONSTERS=[tower]                        # one module per place in the game
+MONSTERS=[tower,dungeons]                        # one module per place in the game
 SLOT={'s1':'skill','s2':'skill2','ult':'ult'}
 # the cues of an action were timed in the sprite lab. In a fight a shot flies as far as it has to and a teleport strike comes when
 # it comes, so these cues hang on the hit itself: {action: [(when hit n landed in the lab, [which cues])]}

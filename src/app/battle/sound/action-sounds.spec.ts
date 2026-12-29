@@ -1,6 +1,9 @@
 import { HERO_SOUNDS, MONSTER_SOUNDS } from '../../core/data/fight-sounds.generated';
 import { MONSTERS, MONSTER_SKILLS, attackWindupOf } from '../../core/data/monsters';
+import { FARM_DUNGEONS, ascensionDuel } from '../../core/data/economy';
+import { baseMonsterId } from '../../core/data/monsters-dungeon';
 import { STAGES } from '../../core/data/stages';
+import { StageDef } from '../../core/models/stage';
 import { castClipTiming } from '../../core/data/sprites';
 import { SoundAction } from '../../core/models/sound';
 import { SHIPPED_HERO_IDS } from '../../../testing/legacy-roster';
@@ -167,6 +170,20 @@ describe('ActionSounds', () => {
     expect(out.heard.length).toBe(2);
   });
 
+  it('a cast that is over keeps its own time when the next one of the same unit begins', () => {
+    s = new ActionSounds(out, { ...DEFS, 'gate-cast': { cues: [['open', 1, 0, 1], ['shut', 2, 0, 1]] } }, () => 0.5);
+    s.begin(5, 'gate', 'cast');
+    // one second of casting, half a second of rest, then the engine casts again: it moves before it tells
+    for (let i = 1; i <= 60; i++) {
+      s.flush(1, TICK);
+      out.clock += TICK;
+      const t = i * TICK;
+      s.advance(TICK, undefined, () => (t <= 1 ? t : t < 1.5 ? undefined : t - 1.5));
+      if (i === 30) s.begin(5, 'pulse', 'cast');
+    }
+    expect(at('shut').at).toBeCloseTo(2, 1);
+  });
+
   it('holds a long charge while an Ultimate plays, and goes on where it was', () => {
     s.begin(5, 'pulse', 'cast');
     run(1);
@@ -245,11 +262,16 @@ describe('hero sounds', () => {
   });
 });
 
-describe('sounds of the tower', () => {
-  const ids = [...new Set(STAGES.flatMap(stageMonsters))];
+const DUELS = [1, 2, 3].flatMap(tier => (['aegis_sentinel', 'jadecrest_guardian'] as const).map(boss => ascensionDuel(tier, boss)));
+const PLACES: [string, StageDef[], number][] = [
+  ['the tower', STAGES, 21],
+  ['the daily dungeons', [...FARM_DUNGEONS.filter(d => /^(training|hunt)_/.test(d.id)).map(d => d.stage), ...DUELS], 10],
+];
+for (const [place, stages, count] of PLACES) describe(`sounds of ${place}`, () => {
+  const ids = [...new Set(stages.flatMap(stageMonsters).map(baseMonsterId))];
 
   it('every monster is heard when it strikes, on the blow, and when it falls', () => {
-    expect(ids.length).toBeGreaterThan(20);
+    expect(ids.length).toBeGreaterThanOrEqual(count);
     for (const id of ids) {
       const attack = MONSTER_SOUNDS[`${id}-attack`], m = MONSTERS[id];
       expect(attack?.cues.length).withContext(id).toBeGreaterThan(0);
@@ -290,7 +312,9 @@ describe('sounds of the tower', () => {
       expect(out.heard.length).withContext(skill).toBe([...wanted].reduce((n, k) => n + MONSTER_SOUNDS[`${k}-cast`].cues.length, 0));
     }
   });
+});
 
+describe('files of a fight', () => {
   it('loads what a floor can sound by, also of those who are called and of the second phase', () => {
     const king = fightSoundFiles(monsterSoundNames(stageMonsters(STAGES[6])));
     expect(king).toContain('gk-horn');
@@ -298,5 +322,19 @@ describe('sounds of the tower', () => {
     expect(king).not.toContain('fo-pulse');
     const last = fightSoundFiles(monsterSoundNames(stageMonsters(STAGES[19])));
     for (const f of ['fo-pulse', 'fo-break', 'fo-awake', 'fo-spire', 'boss-fall']) expect(last).toContain(f);
+  });
+
+  it('finds the sounds of the variants a dungeon is filled with', () => {
+    const hunt = fightSoundFiles(monsterSoundNames(stageMonsters(FARM_DUNGEONS.find(d => d.id === 'hunt_5')!.stage)));
+    for (const f of ['cg-bite', 'ob-ram', 'rs-shot', 'fg-bomb', 'fg-fall']) expect(hunt).toContain(f);
+    const duel = fightSoundFiles(monsterSoundNames(stageMonsters(ascensionDuel(3, 'aegis_sentinel'))));
+    for (const f of ['ag-shield', 'ag-beam', 'ag-break', 'ag-fall']) expect(duel).toContain(f);
+    expect(duel).not.toContain('jc-roar');
+  });
+
+  it('leaves Solar Oculus to the sounds he has already and only adds his fall', () => {
+    const own = monsterSoundNames(stageMonsters(ascensionDuel(1, 'solar_oculus')));
+    expect(own).toContain('solar_eclipse');
+    expect(Object.keys(MONSTER_SOUNDS).filter(k => own.includes(k.slice(0, k.lastIndexOf('-'))))).toEqual(['solar_oculus-death']);
   });
 });

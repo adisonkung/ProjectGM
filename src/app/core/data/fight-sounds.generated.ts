@@ -2,7 +2,7 @@
 import { SoundAction } from '../models/sound';
 
 /** content of public/fight-sfx, part of every address (browsers keep these files for a week) */
-export const FIGHT_SFX_VERSION = 'cfb6b243b6';
+export const FIGHT_SFX_VERSION = 'ddc8d59973';
 
 /** `<hero>-<attack | skill | skill2 | ult | retaliate>` */
 export const HERO_SOUNDS: Record<string, SoundAction> = {
@@ -171,4 +171,37 @@ export const MONSTER_SOUNDS: Record<string, SoundAction> = {
   'weakening_hex-cast': { cues: [['sh-rattle', .05, 0, .468], ['sh-nail', .2, .017, .297, 1.15], ['sh-nail', .66, .019, .382, 1.07], ['sh-nail', 1.12, .02, .468, .99], ['swift-1', 1.8, .163, .297, .8], ['sh-nail', 1.92, .024, .68, .85], ['sh-nail', 1.99, .027, .68, .75], ['sh-nail', 2.06, .025, .68, .8], ['wt-doom', 1.98, .07, .51]] },
   'young_treant-attack': { cues: [['swift-1', .34, .118, .105, 1.103], ['tr-hit', .4, 0, .422, 1.05]], rank: 'foe' },
   'young_treant-death': { cues: [['dn-wood', .6, 0, .422]], rank: 'foe' },
+  'aegis_guard-cast': { cues: [['ag-light', .05, 0, .45], ['ag-shield', .1, .126, .44, .95], ['ag-shield', .35, .136, .47, .88], ['ag-shield', .6, .12, .5], ['ag-shield', .85, .143, .53, .84], ['ag-shield', 1.1, .13, .56, .92], ['ag-shield', 1.35, .15, .59, .8], ['ag-shield', 1.6, .125, .62, .96], ['ag-shield', 1.85, .141, .65, .85], ['ag-shield', 2.1, .158, .68, .76], ['ag-lock', 2.52, 0, .7, .8, 0, 1], ['ag-wall', 2.48, 0, 1.05, 1, 0, 1]], hush: [[2.42, .4]] },
+  'aegis_judgement-cast': { cues: [['ag-light', .05, 0, .75, 1.1], ['ag-lock', .2, 0, .35, .9], ['ag-lock', 1.15, 0, .4, .75], ['ag-doors', 1.77, 0, 1.25, 1, 0, 1], ['slam-1', 1.83, .341, .6, .85, 0, 1], ['ag-beam', 1.86, 0, .5, 1.15, 0, 1], ['ag-lock', 2.9, 0, .35, .65, 0, 1]], hush: [[1.72, .35]] },
+  'aegis_lance-broken': { cues: [['ag-lock', .06, 0, .8, 1.1], ['ag-break', .12, .26, 1], ['ag-light', .2, 0, .35, .7]] },
+  'aegis_lance-cast': { cues: [['ag-charge', .1, 0, .8, .95], ['ag-lock', .85, 0, .5, .95], ['ag-lock', 1.65, 0, .65, .87], ['ag-lock', 2.45, 0, .8, .8], ['ag-light', 1.7, 0, .5, 1.2], ['ag-beam', 2.98, 0, 1.3, .85, 0, 1], ['kl-blast', 2.97, 0, .7, .8, 0, 1], ['slam-1', 3.03, .362, .5, .8, 0, 1], ['ag-beam', 4.05, 0, .55, .8, 0, 1]], hush: [[2.9, .12]] },
+  'aegis_sentinel-attack': { cues: [['swift-1', .24, .13, .186, .997], ['ag-thrust', .3, .147, .651, .95]], rank: 'boss' },
+  'aegis_sentinel-death': { cues: [['ag-lock', .12, 0, .4, .8], ['ag-light', .3, 0, .25, .95], ['ag-fall', .72, 0, 1], ['boss-fall', .74, .256, .7, .9]], rank: 'boss' },
+  'ancient_forge_guardian-attack': { cues: [['fg-claw', .255, 0, .62]], rank: 'boss' },
+  'ancient_forge_guardian-death': { cues: [['fg-fall', 0, 0, .95], ['boss-fall', .35, .256, 1, .9], ['slam-2', .35, 0, .4, .85]], rank: 'boss' },
+  'cave_gnawer-attack': { cues: [['cg-bite', .255, .01, .395]], rank: 'foe' },
+  'cave_gnawer-death': { cues: [['dn-beast', .4, 0, .369, 1.15]], rank: 'foe' },
+  'forge_core_detonation-cast': { cues: [['fg-roar', .05, 0, .45, .85], ['fg-core', .05, 0, 1], ['fg-draw', .3, 0, .45, 1.2], ['slam-1', 1.03, .341, .6, .85, 0, 1], ['fg-bomb', .98, 0, 1.3, 1, 0, 1], ['gk-molten', 1.8, 0, .25, .75, 0, 1]], hush: [[.95, .3]] },
+  'furnace_breath-cast': { cues: [['fg-roar', .05, 0, .5], ['fg-draw', .1, 0, .95], ['fire-1', .88, .225, .6, .8, 0, 1], ['fg-blast', .79, 0, 1.15, 1, 0, 1], ['slam-2', 1.11, 0, .5, .85, 0, 1], ['gk-molten', 1.75, 0, .3, .8, 0, 1]], hush: [[.76, .4]] },
+  'grand_training_sentinel-attack': { cues: [['swift-1', .2, .13, .186, .997], ['gs-fist', .255, 0, .62, .95]], rank: 'boss' },
+  'grand_training_sentinel-death': { cues: [['gs-lock', .06, .175, .5, .8], ['gs-fall', .05, 0, 1], ['boss-fall', .4, .23, .8]], rank: 'boss' },
+  'jadecrest_guardian-attack': { cues: [['swift-1', .34, .163, .186, .8], ['jc-claw', .4, 0, .682], ['jc-growl', .1, 0, .217, 1.15]], rank: 'boss' },
+  'jadecrest_guardian-death': { cues: [['jc-fall', .35, 0, .9], ['boss-fall', 1.35, .271, 1, .85], ['slam-2', 1.35, 0, .4, .85]], rank: 'boss' },
+  'jadecrest_pounce-cast': { cues: [['jc-growl', .1, 0, .75, .9], ['swift-1', 1.2, .186, .4, .7], ['jc-leap', 1.16, 0, .85], ['jc-land', 1.77, 0, 1.3, 1, 0, 1], ['slam-1', 1.83, .341, .6, .85, 0, 1], ['et-slam', 1.95, .389, .5, .95, 0, 1]], hush: [[1.72, .3]] },
+  'jadecrest_roar-cast': { cues: [['jc-growl', .15, 0, .7, .8], ['jc-gong', .4, 0, .35, .8], ['jc-roar', 1.38, 0, 1.3, 1, 0, 1], ['jc-gong', 1.62, .144, .7, .9, 0, 1], ['fire-1', 1.85, .257, .35, .7, 0, 1], ['wt-doom', 1.8, .082, .45, .85, 0, 1]], hush: [[1.42, .3]] },
+  'jadecrest_stomp-cast': { cues: [['jc-growl', .1, 0, .65], ['jc-leap', .62, .437, .35, .8], ['jc-stomp', 1.33, 0, 1.25, 1, 0, 1], ['slam-2', 1.31, 0, .75, .85, 0, 1], ['fo-spire', 1.45, .032, .5, .95, 0, 1]], hush: [[1.2, .4]] },
+  'ore_beetle-attack': { cues: [['ob-ram', .255, .03, .395]], rank: 'foe' },
+  'ore_beetle-death': { cues: [['ob-ram', .3, .037, .237, .8], ['gs-lock', .34, .175, .264, .8], ['gs-lock', .47, .2, .184, .7]], rank: 'foe' },
+  'relic_scavenger-attack': { cues: [['rs-shot', .13, .01, .343]], hits: [[['pierce-2', .02, .011, .237, .95]]], rank: 'foe' },
+  'relic_scavenger-death': { cues: [['rs-fall', .35, 0, .395]], rank: 'foe' },
+  'solar_oculus-death': { cues: [['ag-light', .05, 0, .4, .8], ['fo-break', .42, 0, .8, .95], ['fo-shards', .5, .035, .25, .85], ['boss-fall', .95, .219, .7, 1.05]], rank: 'boss' },
+  'spirit_examiner-attack': { cues: [['swift-3', .2, .163, .105, .8], ['se-rod', .255, .04, .395]], rank: 'foe' },
+  'spirit_examiner-death': { cues: [['tw-fade', .05, 0, .369, .8], ['se-chant', 0, 0, .158, .8]], rank: 'foe' },
+  'training_chant-cast': { cues: [['se-chant', .05, 0, .68], ['tw-bolt', .05, 0, .297, .8], ['se-seal', 2.03, 0, .68, 1, 0, 1], ['tw-bolt', 2.08, .082, .595, .85, 0, 1]], hush: [[1.92, .5]] },
+  'training_slam-cast': { cues: [['gs-charge', .05, 0, .75], ['gs-lock', .35, .175, .25, .8], ['gs-lock', .72, .187, .3, .75], ['swift-1', 1.08, .186, .4, .7], ['gs-slam', 1.24, .03, 1.25, 1, 0, 1], ['slam-2', 1.21, 0, .7, .9, 0, 1], ['gs-lock', 1.36, .2, .45, .7, 0, 1], ['gs-lock', 1.5, .175, .35, .8, 0, 1]], hush: [[1.14, .4]] },
+  'training_wisp-attack': { cues: [['tw-bolt', .27, .064, .316, 1.1]], hits: [[['tw-pop', .02, 0, .264]]], rank: 'foe' },
+  'training_wisp-death': { cues: [['tw-fade', .05, 0, .343, 1.1]], rank: 'foe' },
+  'trial_pulse-cast': { cues: [['gs-charge', .05, 0, .7, 1.15], ['gs-lock', .24, .147, .28, .95], ['gs-lock', .39, .14, .34], ['gs-lock', .54, .133, .4, 1.05], ['gs-lock', .69, .127, .46, 1.1], ['gs-lock', .9, .175, .6, .8], ['gs-fist', 1.03, 0, .95, .85, 0, 1], ['slam-2', 1.02, 0, .5, .9, 0, 1], ['gs-wave', .98, 0, 1.05, 1, 0, 1]], hush: [[.95, .4]] },
+  'wooden_disciple-attack': { cues: [['swift-3', .2, .118, .132, 1.1], ['wd-hit', .255, .05, .422]], rank: 'foe' },
+  'wooden_disciple-death': { cues: [['wd-fall', .35, .18, .369]], rank: 'foe' },
 };

@@ -1,4 +1,17 @@
 # Current Development State
+## Sounds of the daily dungeons — Claude, 2026-12-29
+
+Branch `wip/claude-dungeon-monster-sounds`, on top of the unmerged `wip/claude-tower-monster-sounds`. [Films, how it works, checks](reviews/dungeon-monster-sounds/README.md). In the game on this branch, pending the user's ear on a real device; not merged.
+
+User: "เสียงมอนดันเจี้ยนรายวันต่อ". Training Ground, Equipment Hunt, Aegis Sentinel and Jadecrest Guardian: attacks, skills, falls, the broken lance. Solar Oculus keeps his own sounds of 13 December and gets a fall. The Skill Trial is fought against the team's Echoes and needs nothing.
+
+- **Source of truth:** `tools/audio/monsters/dungeons.py`, written like `tower.py`; after a change run `python3 tools/audio/export.py`. A new place gets its own file with the same names (`MON`, `GAME`, `HITS`, `cues_of`, `rank`, `level`) and a place in `MONSTERS` in `export.py`, and in `PLACES` of `action-sounds.spec.ts`.
+- **`sound.service.ts` plays past the limiter of the fight.** Solar Oculus was therefore more than twice as loud as every other boss (peak .43 against .17); `SOLAR_MIX` is now about a third. New fight sounds belong in `MONSTER_SOUNDS`, not there.
+- **Bug of the tower sounds fixed:** the tail of a cast came up to three seconds late when the same unit cast again at once (`ActionSounds.advance`: the engine moves the new cast before it announces it, so a smaller `castAt` belongs to the next one).
+- No combat values, timings or pictures changed. Both typechecks, 1,620 Karma tests and the production build (936.7 kB initial) pass; real fights in Training III to V, Hunt IV and V and against all three guardians, Pixi and DOM (`FARM=… GUARDIAN=… tools/dev/fight-sounds-battle.cjs`), about −26 LUFS like the tower. Not heard on a real phone.
+
+Without sounds still: Regulus and artifacts.
+
 ## Tower monster and boss sounds, title song, everything quieter — Claude, 2026-12-28
 
 Branch `wip/claude-tower-monster-sounds`, on top of the unmerged `wip/claude-hero-sounds`. [How it works, films of real fights, checks](reviews/tower-monster-sounds/README.md). In the game on this branch, pending the user's ear on a real device; not merged.
@@ -12,8 +25,6 @@ User: "มอนส์เตอกับบอสต้องเพิ่มเ�
 - **Title page:** `pages/title/title-music.ts` plays the user's song (`assets/audio/title`, export `tools/audio/title_music.py`; `ROLL` and `LENGTH` belong together in both files). First tap where the browser asks for one, on through the loading screen, fades when the first page opens; the choice of the speaker button is kept in `eldervane-title-music`. The preview overture is removed.
 - **If a monster clip or a cast time changes, its cues must move too:** `action-sounds.spec.ts` expects every tower monster, skill and phase, and the blow within .04 s.
 - No combat values, timings or pictures changed. Both typechecks, 1,614 Karma tests and the production build (936.7 kB initial) pass; real fights on floors 3, 7, 10, 17 and 20 in Pixi and DOM (`tools/dev/fight-sounds-battle.cjs`, `BOSS=1` goes to the boss). Not heard on a real phone.
-
-Without sounds still: the monsters of the daily dungeons, Regulus, two ascension guardians and artifacts; one place at a time when the user asks.
 
 ## Hero sounds in the game — Claude, 2026-12-28
 
