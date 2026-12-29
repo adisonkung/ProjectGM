@@ -337,5 +337,29 @@
     }
    ]
   }
+ },
+ "clear-1": {
+  "model_id": "music_v1",
+  "prompt": "Eight second ending of a romantic film score, premium anime fantasy RPG, stage clear. Full string orchestra and four french horns move together as a flowing chorale: five different chords, a new chord about every half second, 100 BPM, C minor, A flat major, F minor, B flat major, then the final C major. Violins carry a short rising singing melody on top, eighth notes. Harp runs up into the last chord, which rings out in a large hall. No drums, no percussion, elegant and noble, original melody.",
+  "music_length_ms": 8000,
+  "force_instrumental": true
+ },
+ "clear-3": {
+  "model_id": "music_v1",
+  "prompt": "Eight second ending of a romantic film score, premium anime fantasy RPG, stage clear. Full string orchestra and four french horns move together as a flowing chorale: five different chords, a new chord about every half second, 100 BPM, C minor, A flat major, F minor, B flat major, then the final C major. Violins carry a short rising singing melody on top, eighth notes. Harp runs up into the last chord, which rings out in a large hall. No drums, no percussion, elegant and noble, original melody.",
+  "music_length_ms": 8000,
+  "force_instrumental": true
+ },
+ "clear-2a": {
+  "model_id": "music_v2_5",
+  "prompt": "Eight second ending of a romantic film score, premium anime fantasy RPG, stage clear. Full string orchestra and four french horns move together as a flowing chorale: five different chords, a new chord about every half second, 100 BPM, C minor, A flat major, F minor, B flat major, then the final C major. Violins carry a short rising singing melody on top, eighth notes. Harp runs up into the last chord, which rings out in a large hall. No drums, no percussion, elegant and noble, original melody.",
+  "music_length_ms": 8000,
+  "force_instrumental": true
+ },
+ "clear-2b": {
+  "text": "Orchestral stage clear jingle of an anime fantasy RPG: strings and french horns play a short rising phrase of moving chords, from minor to a glorious major chord at the end, legato, elegant, harp and soft bells, no drums, concert hall",
+  "duration_seconds": 5.5,
+  "prompt_influence": 0.5,
+  "model_id": "eleven_text_to_sound_v2"
  }
 }
