@@ -1,5 +1,17 @@
 # Victory music — Claude, 2026-12-29
 
+## Third round: a written tune, played by recorded instruments
+
+[Film with all three](stage-clear-3.mp4). **Drafts: the game itself is unchanged.** User, about the second round: "มันยังไม่เหมือนอะยังให้อารม victory หรือ ผ่านด่านไม่พอ อะ". It had chords only. The reference also has a quick run upward, a tune, cymbal and timpani rolls; the "no drums" below was wrong. No ElevenLabs credits needed: every note is written in `tools/audio/stage_clear/pieces.py` and played with the recordings of VSCO 2 Community Edition (public domain, CC0, github.com/sgossner/vsco-2-ce, not in this repository).
+
+| | Chords | Mood |
+|---|---|---|
+| 1 | A♭ E♭ F B♭ | brave, noble; the quiet bed under it is `clear-1` of the second round |
+| 2 | Cm F Dm D G | begins dark, climbs without a stop into the light |
+| 3 | A♭ B♭ G C | plain victory, the sunniest |
+
+0 s the last foe falls: soft hit, harp and strings run up. Until 2.4 s the tune climbs, violas and cellos push in sixteenths, timpani and cymbal swell. 2.4 s the victory screen opens: the whole orchestra, crash. Then bells, gone after about 5 s. Rebuild: `VSCO=<clone> python3 tools/audio/stage_clear/pieces.py <out folder>`; masters `assets/audio/victory-drafts/win-1..3.mp3`. Balance of low and high and the tune checked against the reference by measuring; keys, chords and notes are our own.
+
 ## Second round: a short stage clear sound
 
 [Film with all three](stage-clear.mp4). **Drafts: the game itself is unchanged.** User, about the first round: "ไม่ใช่แบบนี้ อะอันนี้ ref", with a clip of the stage clear of another game. Measured there: 4.6 s, strings and horns in one breath, no drums, starts in a dark minor chord, climbs, opens into a major chord after 3.2 s and rings away, no loop. Only that plan was taken over; keys, chords and notes are our own and the clip is not in the repository.
