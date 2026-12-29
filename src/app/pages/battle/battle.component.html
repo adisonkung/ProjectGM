@@ -235,7 +235,7 @@
           <div class="slash-bg" aria-hidden="true"></div>
           <div class="slash-stage" [style.--k]="slashScale()">
             <div class="slash-band" [class.grey]="!o.win" style="top:70px;height:250px;transform:rotate(-7deg)" aria-hidden="true"><i class="foil"></i><i class="ink"></i><i class="fill"><span class="sheen"></span></i><i class="stripes"></i><i class="rule t"></i><i class="rule b"></i></div>
-            <div class="result-card slash-result" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" [attr.aria-label]="o.win ? 'ชัยชนะ' : 'ผลการต่อสู้'">
+            <div class="result-card slash-result" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" [attr.data-sfx]="o.win ? 'own' : null" [attr.aria-label]="o.win ? 'ชัยชนะ' : 'ผลการต่อสู้'">
               <button type="button" class="slash-x" (click)="backToTower()" [attr.aria-label]="mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย'"><app-icon name="close" [size]="20" /></button>
               <div class="slash-head" style="left:120px;top:84px;transform:rotate(-7deg)">
                 <div class="slash-title big" [class.grey]="!o.win"><i class="foil"></i><h2><span class="gold">{{ o.win ? 'ชัยชนะ!' : o.result === 'timeout' ? 'หมดเวลา' : 'พ่ายแพ้' }}</span><span class="sheen"></span></h2></div>

@@ -103,6 +103,8 @@ export class BattleComponent implements OnDestroy {
 
   private readonly sound = inject(SoundService);
   private solarAudio = new AbortController();
+  /** the music of the victory screen, ends with it */
+  private cheer = new AbortController();
   /** attack and skill sounds of the heroes, on the clock of the fight */
   private readonly fightSound = inject(FightSound);
   private readonly team = inject(TeamService);
@@ -644,6 +646,7 @@ export class BattleComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.solarAudio.abort();
+    this.cheer.abort();
     this.stopLoop();
     this.engine?.dispose();
 
@@ -675,6 +678,8 @@ export class BattleComponent implements OnDestroy {
     this.struckSeal.set(null);
     this.solarAudio.abort();
     this.solarAudio = new AbortController();
+    this.cheer.abort();
+    this.cheer = new AbortController();
     this.fightSound.stop();
     this.stopLoop();
     this.cancelLoading();
@@ -945,6 +950,7 @@ export class BattleComponent implements OnDestroy {
     }, step);
     this.endTimers.push(pump);
     const win = this.engine.result === 'win';
+    if (win && this.mode() !== 'lab') this.sound.preload(['victory']);
     this.ending.set(true);
     // rewards are saved right away (leaving during the outro loses nothing); only the popup waits
     this.grantRewards();
@@ -974,6 +980,8 @@ export class BattleComponent implements OnDestroy {
     this.ending.set(false);
     this.running.set(false);
     this.result.set(this.engine.result);
+    // the music begins with the victory screen, not with the last foe (user 2026-12-29)
+    if (this.engine.result === 'win' && this.mode() !== 'lab') this.sound.play('victory', this.cheer.signal, .2);
   }
 
   /** tower / farm runs: rewards on a win (no penalty for heroes that fell) */

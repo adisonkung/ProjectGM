@@ -49,4 +49,25 @@ describe('SoundService', () => {
     expect(asked[asked.length - 1]).toBe('fight-sfx/x.mp3?v=1');
     expect(new Set(asked).size).toBe(asked.length);
   });
+
+  it('leaves the opening of a dialog to its own sound, its buttons still tap', async () => {
+    const s = TestBed.inject(SoundService), play = spyOn(s, 'play'), box = document.createElement('div');
+    s.install();
+    const show = async (sfx: string) => {
+      box.innerHTML = `<div role="dialog" data-sfx="${sfx}"><button type="button">x</button></div>`;
+      document.body.append(box);
+      await new Promise(r => setTimeout(r));
+    };
+    try {
+      await show('own');
+      expect(play).not.toHaveBeenCalled();
+      box.querySelector('button')!.click();
+      expect(play).toHaveBeenCalledOnceWith('tap');
+      await show('');
+      expect(play).toHaveBeenCalledWith('open');
+    } finally {
+      box.remove();
+      s.ngOnDestroy();
+    }
+  });
 });

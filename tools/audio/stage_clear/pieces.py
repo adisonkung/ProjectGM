@@ -1,6 +1,7 @@
 """the stage clear sound, third round: three written melodies for a recorded orchestra
 VSCO=<clone of github.com/sgossner/vsco-2-ce> python3 tools/audio/stage_clear/pieces.py <out folder> (needs ffmpeg, numpy, scipy) -> 1|2|3.wav
-A quick run upward, a climbing tune, timpani roll and cymbal, and the big chord exactly when the victory screen opens (2.4 s)."""
+A quick run upward, a climbing tune, timpani roll and cymbal, and the big chord after 2.4 s. Piece 3 is in the game: it begins with the
+victory screen. After a change: 3.wav, 6.2 s of it, to assets/audio/victory/stage-clear.flac, then export.py."""
 import sys; from play import *
 B=.6; ARR=4 # beats of .6 s: the arrival, beat 4, is 2.4 s
 P=L+'Percussion/'; V=L+'VSCO 1 Percussion/varMetal/Cymbals/'

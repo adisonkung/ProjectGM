@@ -11,8 +11,8 @@ const SOLAR_MIX = {
 };
 export type SolarSound = keyof typeof SOLAR_MIX;
 export const SOLAR_SOUNDS = Object.keys(SOLAR_MIX) as SolarSound[];
-/** the basic sounds in public/sfx (built by tools/audio/build_ui_sfx.sh) */
-export type SoundName = SolarSound | 'tap' | 'open' | 'close' | 'levelup' | 'summon' | 'tower-warp';
+/** the basic sounds in public/sfx (built by tools/audio/build_ui_sfx.sh; victory: tools/audio/stage_clear) */
+export type SoundName = SolarSound | 'victory' | 'tap' | 'open' | 'close' | 'levelup' | 'summon' | 'tower-warp';
 export const SOUND_NAMES: readonly SoundName[] = ['tap', 'open', 'close', 'levelup', 'summon'];
 
 export interface SoundSettings {
@@ -28,13 +28,13 @@ export const DEFAULT_SOUND: SoundSettings = { enabled: true, volume: 0.7 };
 const KEY = 'eldervane-sound';
 
 /** level of each sound under the master volume (taps are heard many times a minute) */
-const MIX: Record<SoundName, number> = { ...SOLAR_MIX, tap: 0.55, open: 0.7, close: 0.65, levelup: 0.9, summon: 1, 'tower-warp': 1 };
+const MIX: Record<SoundName, number> = { ...SOLAR_MIX, tap: 0.55, open: 0.7, close: 0.65, levelup: 0.9, summon: 1, 'tower-warp': 1, victory: 0.6 };
 /** the same sound again sooner than this is dropped (a double click, two dialogs at once) */
 const MIN_GAP_MS: Partial<Record<SoundName, number>> = { tap: 45, open: 120, close: 120, levelup: 300, summon: 800, 'tower-warp': 800 };
 
 /** clicks on these play a tap, unless the element (or a parent) sets data-sfx="none" or another sound name */
 const TAPPABLE = 'button, a[href], [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"], select, summary';
-/** a dialog appearing or leaving plays open / close */
+/** a dialog appearing or leaving plays open / close, unless data-sfx is "none" (silent inside, too) or "own" (it brings its own sound) */
 const DIALOG = '[role="dialog"], [role="alertdialog"], dialog[open]';
 
 export function readSoundSettings(raw: string | null): SoundSettings {
@@ -89,8 +89,8 @@ export class SoundService implements OnDestroy {
     for (const name of names) void this.buffer(name);
   }
 
-  /** play a sound now (silently skipped when off, at zero volume, or when audio is unavailable) */
-  play(name: SoundName, signal?: AbortSignal): void {
+  /** play a sound now (silently skipped when off, at zero volume, or when audio is unavailable); `signal` ends it, `fade` = how gently (s) */
+  play(name: SoundName, signal?: AbortSignal, fade = .014): void {
     const s = this.state();
     if (!s.enabled || s.volume <= 0) return;
     const now = performance.now();
@@ -111,12 +111,12 @@ export class SoundService implements OnDestroy {
       src.connect(gain).connect(master);
       src.start();
       if (signal) {
-        const fade = () => {
-          gain.gain.setTargetAtTime(0, ctx.currentTime, .014);
-          src.stop(ctx.currentTime + .08);
+        const end = () => {
+          gain.gain.setTargetAtTime(0, ctx.currentTime, fade);
+          src.stop(ctx.currentTime + fade * 6);
         };
-        signal.addEventListener('abort', fade, { once: true });
-        src.onended = () => signal.removeEventListener('abort', fade);
+        signal.addEventListener('abort', end, { once: true });
+        src.onended = () => signal.removeEventListener('abort', end);
       }
     });
   }
@@ -154,7 +154,7 @@ export class SoundService implements OnDestroy {
   private countDialogs(): number {
     let n = 0;
     this.doc.querySelectorAll(DIALOG).forEach(el => {
-      if (!el.closest('[data-sfx="none"]')) n++;
+      if (!el.closest('[data-sfx="none"], [data-sfx="own"]')) n++;
     });
     return n;
   }

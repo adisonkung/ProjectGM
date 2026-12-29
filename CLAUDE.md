@@ -1,4 +1,16 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Music of the victory screen — Claude, 2026-12-29
+
+Branch `wip/claude-victory-music` from `origin/master` at `05a42977` (which contains all fight sounds and the title song, deployed). [Three rounds of drafts, film of the real game, checks](docs/reviews/victory-music/README.md). In the game on this branch, pending the user's ear on a real device; not merged.
+
+User: "ลองทำเสียงตอนชนะหรือตอน stage clear ทีผมขออารม epic7 เลย", a clip as reference, then "ใช้แบบ 3 ให้ดนตรีขึ้นตอน หน้าชัยชนะขึ้น ไม่ใช่ตอนมอนตัวสุดท้ายล้ม".
+
+- **When:** `BattleComponent.finish()`, together with the victory screen of tower, dungeons and Regulus; loaded 2.4 s earlier in `finishSoon()`. Next floor, again or leaving fades it (`cheer`). Silent after a defeat and in `/lab`.
+- **What:** `victory` in `sound.service.ts` (`MIX` .6 = about 1 LU over the fight). Five seconds, no loop. Master `assets/audio/victory/stage-clear.flac`, export `python3 tools/audio/stage_clear/export.py`.
+- **Written, not generated:** the notes are in `tools/audio/stage_clear/pieces.py` (piece 3), played with the public domain recordings of VSCO 2 CE (clone `sgossner/vsco-2-ce`, not in the repository). A new short tune for the game can be made the same way without ElevenLabs, whose credits of the month are used up.
+- `data-sfx="own"` on a dialog = it opens with its own sound, so the usual opening sound stays away and its buttons still tap.
+- No combat values, timings or pictures changed. Both typechecks, 1,632 Karma tests and the production build (936.8 kB initial) pass; real wins and a defeat recorded. Not heard on a real phone.
+
 ## Sounds of Regulus and the artifacts — Claude, 2026-12-29
 
 Branch `wip/claude-regulus-artifact-sounds`, on top of the unmerged `wip/claude-dungeon-monster-sounds`. [Films, how it works, checks](docs/reviews/regulus-artifact-sounds/README.md). In the game on this branch, pending the user's ear on a real device; not merged. With these everything in a fight has a sound.

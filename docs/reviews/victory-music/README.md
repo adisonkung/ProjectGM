@@ -1,8 +1,17 @@
 # Victory music — Claude, 2026-12-29
 
+## Chosen: number 3 of the third round, in the game
+
+[The real game with its own sound](in-game.mp4). User: "ใช้แบบ 3 ให้ดนตรีขึ้นตอน หน้าชัยชนะขึ้น ไม่ใช่ตอนมอนตัวสุดท้ายล้ม". The music therefore begins with the victory screen; in the films of the rounds below it still began with the fall of the last foe, so its big chord now comes 2.4 s after the screen has opened.
+
+- Measured in real fights on floor 1: music and screen within .05 s, −23.6 LUFS against −24.7 of the fight before it, gone 1.2 s after a tap on the next floor, nothing after a defeat, no lost files, no page errors.
+- `victory-music.spec.ts`: start, end, defeat, test room. `sound.service.spec.ts`: a dialog with its own sound.
+- `public/sfx/victory.webm` 93 kB, `.mp3` 122 kB, loaded when a fight is won.
+- Not heard on a real phone.
+
 ## Third round: a written tune, played by recorded instruments
 
-[Film with all three](stage-clear-3.mp4). **Drafts: the game itself is unchanged.** User, about the second round: "มันยังไม่เหมือนอะยังให้อารม victory หรือ ผ่านด่านไม่พอ อะ". It had chords only. The reference also has a quick run upward, a tune, cymbal and timpani rolls; the "no drums" below was wrong. No ElevenLabs credits needed: every note is written in `tools/audio/stage_clear/pieces.py` and played with the recordings of VSCO 2 Community Edition (public domain, CC0, github.com/sgossner/vsco-2-ce, not in this repository).
+[Film with all three](stage-clear-3.mp4). **Drafts.** User, about the second round: "มันยังไม่เหมือนอะยังให้อารม victory หรือ ผ่านด่านไม่พอ อะ". It had chords only. The reference also has a quick run upward, a tune, cymbal and timpani rolls; the "no drums" below was wrong. No ElevenLabs credits needed: every note is written in `tools/audio/stage_clear/pieces.py` and played with the recordings of VSCO 2 Community Edition (public domain, CC0, github.com/sgossner/vsco-2-ce, not in this repository).
 
 | | Chords | Mood |
 |---|---|---|
