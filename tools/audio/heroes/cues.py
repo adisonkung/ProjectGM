@@ -61,7 +61,7 @@ CUES.update({
 'basic-kael':[('kl-basic','!.27',1),('fire-1','!.3',.3,1.25)],
 'basic-raven':[('rv-basic','!.41',1)],
 'basic-vaelric':[('vn-basic','!.31',1)],
-'basic-linxue':[('lx-wing','!.36',.62),('lx-ping','!.63',.36)],   # soft glass bells (lotus_bell.py), no water
+'basic-linxue':[('lx-glow',.27,.6),('lx-bloom','!.63',.34)],   # a soft glow (lotus_glow.py): no water, no bell
 'basic-sylas':[('sy-basic',.25,1),('pierce-2','!.55',.6)],
 'basic-tangxun':[('swift-3','!.29',.5,1.25),('tx-basic','!.54',.95)],
 })

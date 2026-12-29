@@ -70,4 +70,15 @@ Licence: ElevenLabs allows commercial use only for sounds made while a paid plan
 
 ## Lin Xue's basic attack, 2026-12-29
 
-[Old, new, alternative](linxue-basic.mp4), on branch `wip/claude-victory-music`. User: "ฝากเปลี่ยนเสียงโจมตีธรรมดา หลินเสวี่ยหน่อย มันเป็นเสียงน้ำและแปลกๆ ขอเป็นอารม วิ้งเบาๆ หรือ ฟริ้งเบาๆ อะ". `lx-basic` (water drop) is gone. New: `lx-wing` as the lotus leaves the staff, `lx-ping` where it lands; about 3 dB quieter and half as sharp as before. Alternative kept as a master only: `lx-fring`. Rebuild: `VSCO=<clone of sgossner/vsco-2-ce> python3 tools/audio/heroes/lotus_bell.py`, then `python3 tools/audio/export.py`. Heard by the mixer in a real fight on floor 6.
+[Bells of the first round, new, alternative](linxue-basic.mp4), on branch `wip/claude-victory-music`.
+
+1. "ฝากเปลี่ยนเสียงโจมตีธรรมดา หลินเสวี่ยหน่อย มันเป็นเสียงน้ำและแปลกๆ ขอเป็นอารม วิ้งเบาๆ หรือ ฟริ้งเบาๆ อะ": the water drop `lx-basic` is gone. Small glass bells took its place.
+2. "แหลมไปขอให้ดูเบา และนุ่มนวลกว่านี้หน่อยมันกระดิ่ง": the bells are gone too. Now `lx-glow` as the lotus leaves the staff and `lx-bloom` where it lands: round tones that swell in instead of being struck, with a little breath.
+
+| | water | bells | glow (in the game) | breath (alternative) |
+|---|---|---|---|---|
+| middle of its spectrum | 4,100 Hz | 2,000 Hz | 570 Hz | 840 Hz |
+| part that is sharp | 59 % | 24 % | 0 % | 0 % |
+| loudest moment of the attack | -23 dB | -26 dB | -28 dB | -30 dB |
+
+Rebuild: `python3 tools/audio/heroes/lotus_glow.py`, then `python3 tools/audio/export.py`. Both sounds play in real fights on floor 6 with two teams. Not heard on a real phone.
