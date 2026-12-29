@@ -53,7 +53,6 @@ CUES.update({
 'basic-moye':[('my-basic','!.26',1)],
 'basic-yuezheng':[('sword-2','!.27',.6,1.1),('yz-basic','!.28',.75)],
 })
-def shot(s,t,hit,g=.95,q=.88): return [(s,t-.02,g),(s,f'!{hit}',.55*g,q,.02)]   # leaves the hand, then a lower echo of itself where it lands
 CUES.update({
 'basic-aren':[('ar-basic','!.27',1)],
 'basic-bailong':[('jab-2','!.26',.8),('swift-3','!.24',.5,1.05),('bl-basic','!.28',.5)],
@@ -62,7 +61,7 @@ CUES.update({
 'basic-kael':[('kl-basic','!.27',1),('fire-1','!.3',.3,1.25)],
 'basic-raven':[('rv-basic','!.41',1)],
 'basic-vaelric':[('vn-basic','!.31',1)],
-'basic-linxue':shot('lx-basic',.31,.62),
+'basic-linxue':[('lx-wing','!.36',.62),('lx-ping','!.63',.36)],   # soft glass bells (lotus_bell.py), no water
 'basic-sylas':[('sy-basic',.25,1),('pierce-2','!.55',.6)],
 'basic-tangxun':[('swift-3','!.29',.5,1.25),('tx-basic','!.54',.95)],
 })

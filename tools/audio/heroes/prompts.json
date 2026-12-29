@@ -309,11 +309,6 @@
   "duration_seconds": 3.4,
   "prompt_influence": 0.5
  },
- "lx-basic": {
-  "text": "Small lotus magic bolt, water droplet pop and a soft splash hit, premium fantasy RPG magic sound effect, glossy and detailed, clear bright mids, no melody, no voice, no cartoon",
-  "duration_seconds": 0.7,
-  "prompt_influence": 0.5
- },
  "lx-bowl": {
   "text": "One soft medium pitched brass temple bowl ching, followed by a warm healing glow gently swelling and fading, fantasy RPG magic sound effect, mellow and full bodied, mostly middle frequencies, smooth dark top end, no shrill highs, no melody, no voice",
   "duration_seconds": 2.0,

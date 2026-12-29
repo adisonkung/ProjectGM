@@ -2,7 +2,7 @@
 import { SoundAction } from '../models/sound';
 
 /** content of public/fight-sfx, part of every address (browsers keep these files for a week) */
-export const FIGHT_SFX_VERSION = 'bba4d15710';
+export const FIGHT_SFX_VERSION = 'a5eb6ab79f';
 
 /** `<hero>-<attack | skill | skill2 | ult | retaliate>` */
 export const HERO_SOUNDS: Record<string, SoundAction> = {
@@ -39,7 +39,7 @@ export const HERO_SOUNDS: Record<string, SoundAction> = {
   'kael-skill': { cues: [['fire-1', .38, 0, 1.1]] },
   'kael-skill2': { cues: [['kl-cross', .36, .06, 1], ['kl-cross', .8, .056, 1.15, 1.08]] },
   'kael-ult': { cues: [['kl-oath', .32, 0, .9], ['kl-rise', .2, 0, .8], ['kl-fire', .72, .75, .5], ['kl-cross', .84, .063, .9, .95], ['kl-braam', .86, .009, .6, 1.1], ['kl-cross', 1.27, .052, .5, 1.15], ['kl-blast', 1.38, 0, 1.4, 1, 0, 1], ['kl-doom', 1.37, 0, 1.05, 1, 0, 1], ['kl-ult', 1.42, 0, .85, 1, 0, 1], ['kl-braam', 1.38, 0, .95, .85, 0, 1], ['kl-fire', 1.95, .833, .8, .9, 0, 1], ['kl-blast', 1.62, .387, .5, .75, 0, 1]], hush: [[1.28, .12]] },
-  'linxue-attack': { cues: [['lx-basic', .29, 0, .589]], hits: [[['lx-basic', .02, .068, .324, .88, .02]]] },
+  'linxue-attack': { cues: [['lx-wing', .36, .08, .384]], hits: [[['lx-ping', .03, .05, .223]]] },
   'linxue-skill': { cues: [['heal-1', .33, 0, .6]] },
   'linxue-skill2': { cues: [['lx-paper', 0, 0, .85], ['lx-paper2', .3, 0, .5], ['lx-ching', .7, 0, .55, .825], ['lx-bowl', .7, 0, .45, 1.127], ['heal-1', .68, 0, .55]] },
   'linxue-ult': { cues: [['lx-rise', .3, 0, .65], ['lx-ult', 1.18, 0, 1.15], ['heal-1', 1.95, 0, .4]] },
