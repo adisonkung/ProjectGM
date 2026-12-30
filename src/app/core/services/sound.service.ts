@@ -6,8 +6,8 @@ import { Injectable, NgZone, OnDestroy, computed, inject, signal } from '@angula
  * fight (battle/sound/fight-sound.ts): these levels make them as loud as the other bosses there.
  */
 const SOLAR_MIX = {
-  'solar-bolt': .15, 'solar-charge': .145, 'solar-mark': .175, 'solar-seal': .33,
-  'solar-focus': .15, 'solar-beam': .265, 'solar-eclipse': .165, 'solar-judgement': .35, 'solar-break': .29,
+  'solar-bolt': .112, 'solar-charge': .109, 'solar-mark': .131, 'solar-seal': .247,
+  'solar-focus': .112, 'solar-beam': .199, 'solar-eclipse': .124, 'solar-judgement': .262, 'solar-break': .217,
 };
 export type SolarSound = keyof typeof SOLAR_MIX;
 export const SOLAR_SOUNDS = Object.keys(SOLAR_MIX) as SolarSound[];

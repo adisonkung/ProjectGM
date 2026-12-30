@@ -10,7 +10,7 @@ User, with three songs of their own: "เพลงหน้าหลัก ค�
 | `tower` | tower floors 1–10, both difficulties, from the loading screen on | 1:46.7 | −34 LUFS | 1.25 MB |
 | `boss` | the last wave of floors 7 and 10 | 1:48 | −32.6 LUFS | 1.1 MB |
 
-A fight is about −26 LUFS, so the music lies 7 to 8 LU under it. MP3 copies (1.7 MB) are only for browsers that cannot play Opus.
+A fight is about −28 LUFS, so the music lies 5 to 6 LU under it. It was −26 when the film was made: afterwards the user asked for the fight sounds to be a little quieter (30 December), a quarter lower than in the film. MP3 copies (1.7 MB) are only for browsers that cannot play Opus.
 
 ## Who decides what plays
 

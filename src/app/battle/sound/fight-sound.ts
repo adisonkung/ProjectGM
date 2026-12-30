@@ -10,9 +10,9 @@ import { ActionSounds, SoundOut, Voice, VoiceStart } from './action-sounds';
 /**
  * How loud a fight is (user 2026-12-28: only just well heard, never too loud when many heroes sound together). `LEVEL` sets how
  * hard the sounds press on the limiter: one skill already reaches it, so five at once are barely louder than one. `AFTER` is
- * the loudness of the whole.
+ * the loudness of the whole (user 2026-12-30: a little quieter, .4 before). SOLAR_MIX in sound.service.ts goes with it.
  */
-const LEVEL = 0.6, AFTER = 0.4;
+const LEVEL = 0.6, AFTER = 0.3;
 /** real seconds */
 const PAUSE_FADE = 0.06, CUT_FADE = 0.25;
 
