@@ -8,6 +8,7 @@ import { AccountService } from './core/services/account.service';
 import { PageLoader } from './loading/page-loader.service';
 import { PageCurtainComponent } from './loading/page-curtain.component';
 import { MissionService } from './core/services/mission.service';
+import { MusicService } from './core/services/music.service';
 import { SaveService } from './core/services/save.service';
 import { SoundService } from './core/services/sound.service';
 import { IconComponent } from './shared/icon.component';
@@ -115,6 +116,7 @@ export class AppComponent {
     inject(MissionService).login();
     // taps on buttons + dialogs opening/closing, app-wide (settings: /account)
     inject(SoundService).install();
+    inject(MusicService).start();
     this.loader.start();
     // entrances wait behind the loading screen and play when it opens (styles.scss)
     effect(() => document.documentElement.classList.toggle('page-loading', this.loader.covered()));

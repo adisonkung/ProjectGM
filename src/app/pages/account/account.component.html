@@ -18,7 +18,7 @@
     </section>
   </div>
   <section class="gm-panel card sound-card citadel-surface" aria-labelledby="sound-title"><app-tower-ornament [grooved]="true" [ornate]="true" />
-    <header class="section-heading"><app-icon name="sound" [size]="34" /><div><h2 id="sound-title" class="gm-h2">เสียง</h2><p>เปิดปิดเสียงเอฟเฟกต์และปรับระดับเสียง<br />ตั้งค่าเก็บไว้ในเครื่องนี้</p></div></header>
+    <header class="section-heading"><app-icon name="sound" [size]="34" /><div><h2 id="sound-title" class="gm-h2">เสียง</h2><p>เปิดปิดเพลงกับเสียงเอฟเฟกต์ และปรับระดับเสียง<br />ตั้งค่าเก็บไว้ในเครื่องนี้</p></div></header>
     <label class="sound-toggle"><input type="checkbox" [checked]="sound.enabled()" (change)="sound.setEnabled($any($event.target).checked)" /><span>เปิดเสียง</span></label>
     <div class="sound-volume" [class.off]="!sound.enabled()"><label for="sound-volume">ระดับเสียง</label><input id="sound-volume" type="range" min="0" max="100" step="5" data-sfx="none" [disabled]="!sound.enabled()" [value]="volumePct()" (input)="sound.setVolume(+$any($event.target).value / 100)" (change)="sound.play('tap')" /><output for="sound-volume">{{ volumePct() }}%</output></div>
     <div class="sound-tests" role="group" aria-label="ลองฟังเสียง"><span>ลองฟัง</span>

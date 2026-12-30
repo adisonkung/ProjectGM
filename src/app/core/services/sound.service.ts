@@ -188,10 +188,11 @@ export class SoundService implements OnDestroy {
     return ctx && this.master ? { ctx, master: this.master } : null;
   }
 
-  /** a sound file (path without its ending), decoded; null when it is missing or cannot be read */
-  async decode(path: string, query = ''): Promise<AudioBuffer | null> {
-    const ctx = this.context();
+  /** a sound file (path without its ending), decoded (long ones at a lower `rate`: less memory); null when it is missing or cannot be read */
+  async decode(path: string, query = '', rate?: number): Promise<AudioBuffer | null> {
+    let ctx: BaseAudioContext | null = this.context();
     if (!ctx) return null;
+    if (rate) try { ctx = new OfflineAudioContext(2, 1, rate); } catch { /* a browser that has only its own rate */ }
     // some browsers say they play WebM and then cannot decode it here
     for (const type of new Set([this.format(), 'mp3'])) {
       try {

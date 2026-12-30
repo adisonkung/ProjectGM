@@ -8,6 +8,8 @@
   Cache-Control: public, max-age=604800
 /fight-sfx/*
   Cache-Control: public, max-age=604800
+/music/*
+  Cache-Control: public, max-age=604800
 # Art keeps its name when it changes: ten minutes without asking, so moving between pages never waits for the server,
 # and a new version of the game shows its new art soon after a deploy.
 /ui/*

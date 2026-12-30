@@ -6,6 +6,9 @@ import { RAIDS, RAID_LIMIT, RAID_WINDUP, raidStage } from '../../core/data/regul
 import { raidWins } from '../../core/rules/regulus';
 import { relicArt, relicFxName, RELICS } from '../../core/data/artifacts';
 import { LabHeaderComponent } from '../../shared/lab-header.component';
+import { waveSong } from '../../core/data/music';
+import { Song } from '../../core/data/music.generated';
+import { MusicService } from '../../core/services/music.service';
 import { SOLAR_SOUNDS, SoundService } from '../../core/services/sound.service';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
@@ -102,6 +105,7 @@ export class BattleComponent implements OnDestroy {
   }
 
   private readonly sound = inject(SoundService);
+  private readonly music = inject(MusicService);
   private solarAudio = new AbortController();
   /** the music of the victory screen, ends with it */
   private cheer = new AbortController();
@@ -403,6 +407,7 @@ export class BattleComponent implements OnDestroy {
     const team = this.engine.units.filter(u => isPlayerUnit(u) && u.heroId);
     const id = ++this.loadId;
     this.loading.set({ id, phase: 'loading', done: 0, total: 0 });
+    this.score(0);
     const token = (this.loadToken = { cancelled: false });
     const t0 = performance.now();
     void this.fightSound.prepare(team.flatMap(u => [u.heroId!, ...(u.mods?.artifact ? [u.mods.artifact.kind] : [])]), stageMonsters(this.stage())); // small files: a fight never waits for its sounds
@@ -632,6 +637,8 @@ export class BattleComponent implements OnDestroy {
       });
     }
     effect(() => this.fightSound.hold(this.suspended()));
+    // placing the team is still the lobby
+    effect(() => { if (this.placing() && this.mode() !== 'lab') untracked(() => this.music.play('lobby')); });
     // full-screen fight: the window belongs to the battle (no page scroll, menu bar covered)
     effect(() => { const on = this.fullscreen(); if (typeof document !== 'undefined') document.documentElement.classList.toggle('battle-full', on); });
     // จัดทีมใหม่ระหว่างรอเริ่ม: สร้างการต่อสู้ใหม่ให้ตรงกับตำแหน่งล่าสุด
@@ -950,6 +957,7 @@ export class BattleComponent implements OnDestroy {
     }, step);
     this.endTimers.push(pump);
     const win = this.engine.result === 'win';
+    if (this.mode() !== 'lab') this.music.play(null, { fade: .8 });
     if (win && this.mode() !== 'lab') this.sound.preload(['victory']);
     this.ending.set(true);
     // rewards are saved right away (leaving during the outro loses nothing); only the popup waits
@@ -974,6 +982,15 @@ export class BattleComponent implements OnDestroy {
       this.snapshot();
     }
     this.endTimers.push(setTimeout(() => this.finish(), BattleComponent.OUTRO_MS));
+  }
+
+  /** the song under a wave of this fight; dungeons and the weekly boss have none yet */
+  private songOf(wave: number): Song | null { return this.mode() === 'tower' ? waveSong(this.stage(), wave) : null; }
+  /** the music of a wave, with the next different song of this fight loaded ahead */
+  private score(wave: number): void {
+    if (this.mode() === 'lab') return;
+    const song = this.songOf(wave), later = Array.from({ length: this.totalWaves() }, (_, i) => this.songOf(i)).slice(wave + 1);
+    this.music.play(song, { fade: song === 'boss' ? .1 : undefined, next: this.running() ? later.find(s => s !== song) : null });
   }
 
   private finish(): void {
@@ -1432,6 +1449,7 @@ export class BattleComponent implements OnDestroy {
           break;
         case 'WAVE_STARTED':
           this.wave.set(e.wave);
+          this.score(e.wave);
           if (e.wave > 0) this.showBanner(`เวฟ ${e.wave + 1}/${e.totalWaves} ศัตรูบุก!`, 1200);
           break;
         case 'special':
@@ -1444,6 +1462,8 @@ export class BattleComponent implements OnDestroy {
           break;
         case 'WAVE_CLEARED':
           if (!e.final) this.showBanner(`เคลียร์เวฟ ${e.wave + 1}/${e.totalWaves}!`, 900);
+          // the way to a boss is quiet, his song starts when he walks in
+          if (!e.final && this.songOf(e.wave + 1) !== this.songOf(e.wave) && this.mode() !== 'lab') this.music.play(null, { fade: 1.5, next: this.songOf(e.wave + 1) });
           break;
         case 'ADVANCE_STARTED':
           fx.length = 0;

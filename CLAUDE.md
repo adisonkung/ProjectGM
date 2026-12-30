@@ -1,4 +1,16 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Background music: lobby, tower, boss — Claude, 2026-12-30
+
+Branch `wip/claude-background-music`, on top of the unmerged `wip/claude-victory-music`. [Film, how it works, checks](docs/reviews/background-music/README.md). In the game on this branch, pending the user's ear on a real device; not merged.
+
+User, with three songs of their own: "เพลงหน้าหลัก ครอบคลุมพวกหน้ารอบบี้ และด่านหอคอยเวฟมอนธรรมดาและเวฟบอส เอาแค่ชั้น 1-10 ก่อนนะ เป็นเพลงคลอๆ ในด่าน", then "เปิดเป็น loop ไปนะ".
+
+- **`MusicService`** (`core/services/music.service.ts`): one song at a time, looped without a seam. Every page has `lobby` from the moment it opens and goes on through page changes; a new page needs nothing. Exceptions: the title page (its own song), `/lab`, `/sprite-lab`, `/echo-lab` (silent) and `/battle`, which says itself what it wants (`BattleComponent.score`). It rests while the tab is hidden, the phone is upright or sound is off, and goes on from there.
+- **Fights:** `waveSong()` in `core/data/music.ts`: `tower` from the loading screen on, `boss` in waves with a BOSS or FINAL_BOSS (floor 7 Goblin King, floor 10 Elder Treant; the Alpha Wolf of floor 3 is an ELITE and keeps `tower`), both difficulties. The tower song fades when the wave before the boss is cleared, the boss song starts with its opening when he walks in. Everything fades with the last blow, so the victory music stands alone; the lobby returns with the next page. More floors: `TOWER_SONG_FLOORS`. Floors 11–20, dungeons and Regulus have no music yet.
+- **Source of truth:** `assets/audio/music` (the user's files, two WAV stored as FLAC), `python3 tools/audio/music.py` writes `public/music` and `music.generated.ts`. `LOUD` there is the loudness of each song; at the usual volume lobby −30, tower −34, boss −32.6 LUFS, a fight about −26.
+- **Memory:** decoded at 32 kHz (`SoundService.decode(…, rate)`, nothing in the songs is above 16 kHz): 27 MB per song instead of 41, only the playing and the announced one are kept.
+- No combat values, timings or pictures changed. Both typechecks, 1,643 Karma tests and the production build (939.5 kB initial) pass; walked through the pages and real fights on floors 3, 7, 10 (both difficulties), 12 and in Training I. Not heard on a real phone.
+
 ## Music of the victory screen — Claude, 2026-12-29
 
 Branch `wip/claude-victory-music` from `origin/master` at `05a42977` (which contains all fight sounds and the title song, deployed). [Three rounds of drafts, film of the real game, checks](docs/reviews/victory-music/README.md). In the game on this branch, pending the user's ear on a real device; not merged.
