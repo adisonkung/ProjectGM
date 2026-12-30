@@ -16,6 +16,16 @@ export function decodeTrim(text: string): Box[] {
   return out;
 }
 
+/**
+ * The same rectangle in a copy whose frames are `k` times as large (a phone's strips): one pixel more on every side,
+ * because shrinking spreads an edge, but never past the frame.
+ */
+export function scaleBox(b: Box, k: number, frameW: number, frameH: number): Box {
+  if (k === 1 || !b.w) return b;
+  const x = Math.max(0, Math.floor(b.x * k) - 1), y = Math.max(0, Math.floor(b.y * k) - 1);
+  return { x, y, w: Math.min(frameW, Math.ceil((b.x + b.w) * k) + 1) - x, h: Math.min(frameH, Math.ceil((b.y + b.h) * k) + 1) - y };
+}
+
 export interface PackedSheet {
   pages: { w: number; h: number }[];
   /** where each frame went (same order as the input), null = clear frame */

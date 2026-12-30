@@ -1,4 +1,5 @@
 @use './island-theme' as *;
+@use '../../shared/breathe';
 
 // ---------------------------------------------------------------- station upgrade (drawer)
 .dr-up { padding: 12px 14px; border-radius: 14px; background: rgba(240,200,142,.07); border: 1px solid rgba(240,200,142,.3); display: flex; flex-direction: column; gap: 8px; }
@@ -18,7 +19,8 @@
 .ship-sign { position: absolute; left: 50%; top: 82%; transform: scale(var(--label-scale, 1)) translate(-50%, 4px); transform-origin: 0 0; display: flex; gap: 6px; align-items: center;
   padding: 3px 9px; border: 1px solid #e1c68a7d; border-radius: 20px; white-space: nowrap; background: #162334f5; box-shadow: 0 2px 7px #101a3159;
   b { font: 700 13px $serif; color: #ffe7b0; } em { font-style: normal; font-size: 11px; font-weight: 700; padding: 0 7px; border-radius: 7px; color: #2a1d0c; background: #ffd79a; } }
-.airship.fresh .ship-sign { animation: pulse2 2s ease-in-out infinite; }
+.airship.fresh .ship-sign::after { @include breathe.light((0 0 0 1.5px #ffe7b0, 0 0 22px rgba(255,205,120,.75)), 2s); }
+@include breathe.keyframes;
 
 // ---------------------------------------------------------------- shop + alchemy (board-like dialogs)
 .st-shop, .st-alchemy { left: 150px; right: 150px; top: 104px; max-height: calc(100% - 132px); padding: 22px 28px; display: flex; flex-direction: column; gap: 14px; overflow: hidden auto; }

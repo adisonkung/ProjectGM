@@ -1,7 +1,7 @@
 import { huntDropRarity, itemName as equipmentName } from '../../core/rules/equipment';
 import { ORDINARY_SLOTS, SLOT_NAMES } from '../../core/data/equipment-patch-one';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
-import { Component, computed, HostListener, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { GameViewport } from '../../core/game-viewport';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -24,8 +24,11 @@ import { FarmDungeonDefinition } from '../../core/models/economy';
 import { EquipmentService } from '../../core/services/equipment.service';
 import { ProgressionService } from '../../core/services/progression.service';
 import { SaveService } from '../../core/services/save.service';
+import { TeamService } from '../../core/services/team.service';
+import { fightAhead } from '../../battle/render/battle-assets';
 import { TowerMonsterComponent } from '../tower/tower-monster.component';
 import { BACKGROUNDS } from '../../core/data/backgrounds';
+import { NextArt } from '../../loading/next-art.service';
 import { IconComponent } from '../../shared/icon.component';
 import { DungeonRewardIconComponent } from './dungeon-reward-icon.component';
 
@@ -144,6 +147,12 @@ export class DungeonsComponent {
   readonly equipmentName = equipmentName;
   readonly firstGearRarity = huntDropRarity;
   readonly targetLabel: Record<HuntTarget, string> = { ANY: 'ทุกช่อง', ...SLOT_NAMES };
+
+  constructor() {
+    // another dungeon or guardian changes the page in place; then what a fight in the chosen one will ask for
+    const next = inject(NextArt), team = inject(TeamService);
+    effect(() => next.soon([...DUNGEON_TYPES.map(t => t.lobbyArt?.banner), ...Object.values(GUARDIAN_BANNERS), ...fightAhead(team.units(), this.stage())]));
+  }
 
   // ---------------------------------------------------------------- desktop Codex (design B) + sweep
   private readonly viewport = inject(GameViewport);

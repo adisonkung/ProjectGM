@@ -1,0 +1,74 @@
+:host {
+  --gap: var(--hero-star-gap, 1px);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap);
+  max-inline-size: 100%;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.star-slot {
+  position: relative;
+  inline-size: var(--hero-star-size, 1.12em);
+  min-inline-size: 0;
+  flex: 0 1 var(--hero-star-size, 1.12em);
+  aspect-ratio: 1;
+}
+
+img, app-awakened-star { inline-size: 100%; block-size: 100%; }
+img { display: block; object-fit: contain; }
+
+// ---------------------------------------------------------------- six stars: the still glow of every star is part of the page's own picture
+.awake {
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -32%;
+    background: radial-gradient(ellipse at 50% 53%, #f8d29142, #e8a45024 37%, #b6782014 52%, transparent 70%);
+  }
+
+  img { filter: drop-shadow(0 0 2px #e9ab585f); }
+}
+
+// what moves is three small pictures and one row of halos: no mask, no clip, nothing but place and strength changes
+.breath, .gleam {
+  --slot: calc((100% - 5 * var(--gap)) / 6);
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.breath {
+  inset: -32% -5%;
+  background: radial-gradient(ellipse closest-side, #f6d09757, #e8ae6338 58%, transparent);
+  animation: star-breath 4.8s ease-in-out infinite;
+}
+
+// the sheen, glint and gold dust of a star in one picture, half as large again as the star (tools/ui/star_gleam.py)
+.gleam {
+  inset-block: 50% auto;
+  inset-inline-start: calc((var(--slot) + var(--gap)) * var(--first) - var(--slot) * .25);
+  inline-size: calc(var(--slot) * 1.5);
+  aspect-ratio: 1;
+  background: url('/ui/gilded/star_gleam.webp') center / contain no-repeat;
+  transform: translate(0, -50%);
+  animation: star-gleam 5.4s linear calc(.75s + var(--first) * .32s) infinite backwards;
+}
+
+@keyframes star-breath { 52% { opacity: .68; } }
+
+@keyframes star-gleam {
+  0% { opacity: 0; transform: translate(0, -50%); }
+  7% { opacity: .9; }
+  17.7% { opacity: 0; transform: translate(0, -50%); }
+  17.8% { opacity: 0; transform: translate(calc(200% + 3 * var(--gap)), -50%); }
+  24.8% { opacity: .9; }
+  35.5%, 100% { opacity: 0; transform: translate(calc(200% + 3 * var(--gap)), -50%); }
+}
+
+@media (prefers-reduced-motion: reduce) { .breath, .gleam { display: none; } }

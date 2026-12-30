@@ -7,6 +7,7 @@ export interface PreloadJob {
   /** Puts a sprite sheet straight on the graphics card (Pixi). Null / absent = decode it for the DOM renderer. */
   card?: () => Promise<((url: string) => Promise<boolean>) | null>;
   onProgress?: (loaded: number, total: number) => void;
+  /** how long nothing at all may arrive before the files on their way count as lost */
   timeoutMs?: number;
   token?: BattleLoadToken;
 }
@@ -33,7 +34,11 @@ export function decodeImage(url: string): Promise<boolean> {
   return image.decode().then(() => true, () => false);
 }
 
-/** All required images must succeed. Timeouts/failures stay below 100% and require retry. */
+/**
+ * All required images must succeed. Timeouts/failures stay below 100% and require retry.
+ * A slow line is no failure: a file is given up only when no other arrived either for `timeoutMs`, and what was missed is asked
+ * for again as long as that brings something. (Fifteen seconds per file ended most first fights over 4G with an error.)
+ */
 export async function preloadBattle(job: PreloadJob): Promise<PreloadResult> {
   const timeout = job.timeoutMs ?? 15000;
   const files = [...new Set([...job.sprites, ...job.images])];
@@ -44,17 +49,30 @@ export async function preloadBattle(job: PreloadJob): Promise<PreloadResult> {
   const card = job.card && !job.token?.cancelled ? await bounded(job.card(), timeout) : null;
   result.pixiAvailable = !!card;
   const sprites = new Set(job.sprites);
-  let next = 0;
-  const worker = async () => {
-    while (next < files.length && !job.token?.cancelled) {
-      const url = files[next++];
-      const loaded = await bounded(card && sprites.has(url) ? card(url) : decodeImage(url), timeout);
-      if (job.token?.cancelled) return;
-      if (loaded) result.loaded++; else result.failed.push(url);
-      report();
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, files.length) }, worker));
+  const arriving = (file: Promise<boolean>) => new Promise<boolean>(resolve => {
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      const seen = result.loaded;
+      timer = setTimeout(() => (result.loaded > seen && !job.token?.cancelled ? wait() : resolve(false)), timeout);
+    };
+    wait();
+    file.then(ok => { clearTimeout(timer); resolve(ok); }, () => { clearTimeout(timer); resolve(false); });
+  });
+  for (let round = files, before = -1; round.length && result.loaded > before && !job.token?.cancelled; round = result.failed) {
+    before = result.loaded;
+    result.failed = [];
+    let next = 0;
+    const worker = async () => {
+      while (next < round.length && !job.token?.cancelled) {
+        const url = round[next++];
+        const loaded = await arriving(card && sprites.has(url) ? card(url) : decodeImage(url));
+        if (job.token?.cancelled) return;
+        if (loaded) result.loaded++; else result.failed.push(url);
+        report();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, round.length) }, worker));
+  }
   return result;
 }
 

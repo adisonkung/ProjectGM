@@ -17,7 +17,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 // soft shadow under the island: a plain gradient (a CSS drop-shadow on the 3740 px base was re-blurred every frame)
 .isle-shadow { z-index: 0; left: 6%; width: 88%; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, #2a174c88, #2a174c33 45%, transparent 70%); }
 
-.circle { z-index: 3; overflow: visible; opacity: .35; animation: spinFlat 30s linear infinite;
+.circle { z-index: 3; overflow: visible; opacity: .35;
   ellipse { fill: none; stroke: #e9d6ff; stroke-width: 1.4; }
   .c1 { stroke-dasharray: 6 4; } .c2 { stroke-dasharray: 2 6; stroke: #f6dfa0; } .c3 { fill: #b48cff22; }
   &.live { opacity: .8; filter: drop-shadow(0 0 6px #b48cff); ellipse { stroke-width: 2; } } }
@@ -28,7 +28,8 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .spire { z-index: 4; transition: opacity 1.6s ease; }
 // its running dashes are drawn again every frame: on a layer of its own that is this small ring, not the whole island
 .ring { z-index: 3; overflow: visible; will-change: transform; path { fill: none; stroke: #e7d4ff; stroke-width: 3; stroke-dasharray: 9 7 2 7; filter: drop-shadow(0 0 4px #b48cff);
-    animation: runes 6s linear infinite; } }
+    animation: runes 6s linear infinite; }
+  @media (pointer: coarse) { path { animation: none; } } }
 .ring.front { z-index: 5; }
 .gold .ring path { stroke: #ffe7a8; filter: drop-shadow(0 0 5px #f0b54a); }
 .tip { z-index: 6; width: 220px; height: 220px; border-radius: 50%; mix-blend-mode: screen;
@@ -129,7 +130,6 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 @keyframes location-plate-float {
   50% { transform: scale(var(--label-scale, 1)) translate(-50%, calc(-100% - 4px)); }
 }
-@keyframes spinFlat { to { transform: rotate(0deg); } }
 @keyframes auraPulse { 0%, 100% { opacity: .8; } 50% { transform: scale(1.06); opacity: 1; } }
 @keyframes runes { to { stroke-dashoffset: -100; } }
 @keyframes tipPulse { 0%, 100% { opacity: .8; } 50% { transform: scale(1.18); opacity: 1; } }
@@ -164,7 +164,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
   &:hover { border-color: var(--gold); } }
 .zoom { bottom: calc(var(--ui-bottom, 0px) + 54px); }
 // lite: the canvases skip dragon / birds / motes / stars / god rays / mist and render at 1× (sky-canvas.ts); here only DOM extras
-.vp.lite { .rise-mote, .smoke, .glint { display: none; } .circle { animation: none; } }
+.vp.lite { .rise-mote, .smoke, .glint { display: none; } }
 
 // The Home reference pass keeps this scene's real plots, camera and progression layers.
 .vp.reference-look { background: linear-gradient(180deg,#0b1028,#162045 58%,#334675); }

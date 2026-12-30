@@ -10,7 +10,7 @@ import { Emitter, particleRng } from './particles';
 import { ClipPose, ClipRequest, UnitClip } from './unit-clip';
 import { frameChunk } from './tex-chunks';
 import { CardPress } from './card-press';
-import { Box, decodeTrim, packFrames, packScale } from './sprite-pack';
+import { Box, decodeTrim, packFrames, packScale, scaleBox } from './sprite-pack';
 import { LOOK_COLORS, RING_BOX, UnitLook } from './unit-look';
 import { sheetFxNames, trackedFxFiles } from './battle-assets';
 import { BattleLoadToken } from './battle-entry-assets';
@@ -424,7 +424,8 @@ export class PixiUnitLayer {
     const density = nearest || sheet || !defs.length ? 0 : Math.min(...defs.map(d => fw / fxWidthCells(d)));
     const scale = packScale(density, this.cellPx());
     const count = sheet ? grid.cols * grid.rows : strip;
-    const boxes: Box[] = Array.from({ length: count }, (_, i) => trims[i] ?? { x: 0, y: 0, w: Math.floor(fw), h: Math.floor(fh) });
+    const small = defs.length ? fw / defs[0].w : 1; // a phone's copy has smaller frames than the effect table says
+    const boxes: Box[] = Array.from({ length: count }, (_, i) => trims[i] ? scaleBox(trims[i], small, fw, fh) : { x: 0, y: 0, w: Math.floor(fw), h: Math.floor(fh) });
     // hero sheets and pixel art stay plain: small, and every pixel of them shows
     const press = sheet || nearest ? null : this.press;
     const packed = packFrames(boxes.map(b => ({ w: Math.ceil(b.w * scale), h: Math.ceil(b.h * scale) })), Math.min(4096, this.maxTex), sheet ? SHEET_GAP : 1, press ? 4 : 1);

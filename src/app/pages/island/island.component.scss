@@ -16,7 +16,6 @@ app-island-scene { position: absolute; inset: 0; }
 .stage:fullscreen { --ui-top: 0px; --ui-bottom: 0px; }
 
 @keyframes sheen { 0% { transform: translateX(-120%) skewX(-20deg); opacity: 0 } 8%, 42% { opacity: 1 } 50%, 100% { transform: translateX(460%) skewX(-20deg); opacity: 0 } }
-@keyframes pulse2 { 50% { box-shadow: 0 0 0 1.5px #ffe7b0, 0 0 22px rgba(255,205,120,.75); } }
 .sheen { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,236,190,.32), transparent); animation: sheen 4.6s linear infinite; pointer-events: none; }
 .orn { position: absolute; width: 22px; height: 22px; border: solid $gold; border-width: 1.5px 0 0 1.5px; border-radius: 8px 0 0 0; pointer-events: none;
   &.tl { left: 10px; top: 10px; } &.tr { right: 10px; top: 10px; transform: scaleX(-1); } &.bl { left: 10px; bottom: 10px; transform: scaleY(-1); } &.br { right: 10px; bottom: 10px; transform: scale(-1,-1); } }
@@ -56,7 +55,7 @@ button:disabled { cursor: default; }
   img { position: relative; width: 92px; height: 64px; object-fit: contain; filter: drop-shadow(0 5px 6px rgba(0,0,0,.55)); }
   b { position: relative; font: 700 12.5px $serif; white-space: nowrap; }
   small { position: relative; max-width: 100%; font-size: 10.5px; color: $muted; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  &.ready { animation: pulse2 2s ease-in-out infinite; small { color: #ffe7b0; } }
+  &.ready { box-shadow: 0 0 0 1px #ffe7b0, 0 0 16px rgba(255,205,120,.6); small { color: #ffe7b0; } }
   &.locked { opacity: .62; img { filter: grayscale(1) brightness(.8); } } }
 .tag { position: absolute; right: 6px; top: 6px; padding: 0 7px; border-radius: 7px; font-size: 10px; font-weight: 600; color: $muted; background: #2a2420;
   &[data-tag='เก็บได้'] { color: #2a1d0c; background: #ffd79a; } }

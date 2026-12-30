@@ -10,31 +10,34 @@
   Cache-Control: public, max-age=604800
 /music/*
   Cache-Control: public, max-age=604800
-# Art keeps its name when it changes: ten minutes without asking, so moving between pages never waits for the server,
-# and a new version of the game shows its new art soon after a deploy.
+# Art keeps its name when it changes: ten minutes without asking. After that, for a month, the copy on the device is shown at
+# once and the browser asks for a newer one behind it: a phone never waits for a picture it already has, and new art of a
+# deploy shows the second time it is looked at.
+/title/*
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /ui/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /small/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /portraits/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /banners/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /skills/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /items/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /backgrounds/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /island/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /regulus/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /vfx/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /fx/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /sfx/*
-  Cache-Control: public, max-age=600
+  Cache-Control: public, max-age=600, stale-while-revalidate=2592000
 /fonts/*
   Cache-Control: public, max-age=604800

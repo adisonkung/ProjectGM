@@ -1,10 +1,11 @@
 // Mailbox VFX (user 2026-11-30: "เพิ่ม vfx effect ด้วยนะ"). Reduced motion turns all of it off.
 @use 'inbox-theme' as *;
+@use '../../shared/breathe';
 
 // unread letters: the wax seal breathes; letters with gifts shimmer
 .row.unread .env::after { content: ''; position: absolute; left: 50%; top: 52%; width: 22px; height: 22px; translate: -50% -50%; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 207, 141, .9), rgba($acc, 0) 70%); mix-blend-mode: screen; animation: seal-breathe 2.2s ease-in-out infinite; }
-.row .new { background-size: 200% 100%; background-image: linear-gradient(90deg, $gold-hi, $acc, $gold-hi); animation: chip-flow 2.4s linear infinite; }
+.row .new { @include breathe.chip(linear-gradient(90deg, $gold-hi, $acc, $gold-hi), 2.4s); }
 .row.gift .gift-ico { animation: gift-wiggle 3s ease-in-out infinite; svg { filter: drop-shadow(0 0 4px $acc); } }
 .row.on .env img { animation: env-lift .5s ease-out; }
 
@@ -20,8 +21,8 @@
 .paper .text p { animation: line-in .45s ease-out both; }
 
 // attachments idle-glow, and pop when claimed
-.attach:not(.claimed) li .ico { animation: ico-glow 2.6s ease-in-out infinite; }
-.attach:not(.claimed) li:nth-child(2) .ico { animation-delay: -.8s; } .attach:not(.claimed) li:nth-child(3) .ico { animation-delay: -1.6s; }
+.attach:not(.claimed) li .ico { position: relative; &::after { @include breathe.light(0 0 22px rgba($acc, .35)); } }
+.attach:not(.claimed) li:nth-child(2) .ico::after { animation-delay: -.8s; } .attach:not(.claimed) li:nth-child(3) .ico::after { animation-delay: -1.6s; }
 .attach li.pop { animation: tile-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
 .stamp.slam { animation: stamp-slam .45s .25s cubic-bezier(.3, 1.6, .5, 1) both; }
 
@@ -37,10 +38,11 @@
 }
 
 // buttons: a light sweep across the gold
-.btn.gold .sheen { position: absolute; inset: 0; overflow: hidden;
+.btn.gold { overflow: visible; }
+.btn.gold .sheen { position: absolute; inset: 0; overflow: hidden; border-radius: inherit;
   &::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 220%; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%); animation: btn-sheen 3.4s ease-in-out infinite; }
 }
-.btn.gold:not(:disabled) { animation: gold-pulse 2.6s ease-in-out infinite; }
+.btn.gold:not(:disabled)::after { @include breathe.light(0 4px 20px rgba($acc, .55)); }
 
 // claim-all popup
 .gain { animation: gain-in .3s ease-out; }
@@ -51,20 +53,18 @@
 .gain li { animation: reward-rise .5s cubic-bezier(.2, 1.3, .4, 1) both; }
 
 @keyframes seal-breathe { 50% { opacity: .2; scale: 1.5; } }
-@keyframes chip-flow { to { background-position: -200% 0; } }
 @keyframes gift-wiggle { 0%, 80%, 100% { rotate: 0deg; } 84% { rotate: -12deg; } 88% { rotate: 10deg; } 92% { rotate: -6deg; } }
 @keyframes env-lift { 40% { translate: 0 -4px; scale: 1.08; } }
 @keyframes paper-unfold { from { opacity: 0; scale: 1 .9; translate: 0 -6px; filter: brightness(1.5); } }
 @keyframes paper-sweep { from { background-position: 130% 0; } to { background-position: -60% 0; } }
 @keyframes line-in { from { opacity: 0; translate: 0 6px; } }
-@keyframes ico-glow { 50% { box-shadow: 0 0 22px rgba($acc, .35); } }
+@include breathe.keyframes;
 @keyframes tile-pop { 0% { scale: 1; } 35% { scale: 1.28; translate: 0 -12px; filter: brightness(1.8) drop-shadow(0 0 10px $acc); } 100% { scale: 1; } }
 @keyframes stamp-slam { from { opacity: 0; scale: 2.6; rotate: -30deg; } to { opacity: .85; scale: 1; rotate: -12deg; } }
 @keyframes flash { from { opacity: 1; scale: .4; } to { opacity: 0; scale: 1.4; } }
 @keyframes ring-out { 0% { opacity: 1; scale: .4; } 100% { opacity: 0; scale: 9; border-width: .5px; } }
 @keyframes spark-fly { 0% { opacity: 1; translate: 0 0; transform: rotate(0) translateY(0); } 100% { opacity: 0; transform: translateY(calc(-1 * var(--d))) scaleY(.3); } }
 @keyframes btn-sheen { 0%, 55% { transform: translateX(-87.3%); } 100% { transform: translateX(32.7%); } }
-@keyframes gold-pulse { 0%, 100% { filter: drop-shadow(0 4px 10px rgba($acc, 0)); } 50% { filter: drop-shadow(0 4px 10px rgba($acc, .55)); } }
 @keyframes gain-in { from { opacity: 0; } }
 @keyframes glow-breathe { 50% { opacity: .65; scale: 1.06; } }
 @keyframes title-drop { from { opacity: 0; translate: 0 -20px; scale: 1.2; } }
@@ -72,7 +72,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .burst, .gain-glow, .row.unread .env::after { display: none; }
-  .row .new, .row.gift .gift-ico, .row.on .env img, .paper, .paper-sheen, .paper .text p, .attach li .ico, .attach li.pop, .stamp.slam,
-  .btn.gold, .btn.gold .sheen::before, .gain, .gain h3, .gain li { animation: none !important; }
+  .row .new::before, .row.gift .gift-ico, .row.on .env img, .paper, .paper-sheen, .paper .text p, .attach li .ico::after, .attach li.pop, .stamp.slam,
+  .btn.gold::after, .btn.gold .sheen::before, .gain, .gain h3, .gain li { animation: none !important; }
   .mail-list li { transition: none; }
 }

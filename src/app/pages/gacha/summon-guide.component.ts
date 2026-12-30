@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input
 import { RouterLink } from '@angular/router';
 import { CLASS_NAME } from '../../core/data/classes';
 import { HEROES } from '../../core/data/heroes';
-import { heroArt } from '../../core/data/hero-art';
+import { cardFace } from '../../core/data/small-art';
 import { DUPLICATE_MEMORY, GACHA, GACHA_MAX_STAR, MAX_STAR, MAXED_DUPLICATE_TO_UNIVERSAL, STAR_UP_COST } from '../../core/data/stars';
 import { SUMMON_SEALS, SUMMON_SEAL_COST } from '../../core/data/summon-seals';
 import { universalMemoryOf } from '../../core/rules/stars';
@@ -24,7 +24,7 @@ const rates = Object.entries(GACHA.rates).map(([key, rate]) => {
   return { star, pct: Math.round(rate * 10000) / 100, count: HEROES.filter(h => h.star === star).length };
 }).sort((a, b) => b.star - a.star);
 const heroes = HEROES.map(h => ({
-  ...h, portrait: heroArt(h.id)?.portrait, className: CLASS_NAME[h.cls],
+  ...h, portrait: cardFace(h.id), className: CLASS_NAME[h.cls],
   search: [h.name, h.id, CLASS_NAME[h.cls]].join(' ').toLowerCase(),
 }));
 

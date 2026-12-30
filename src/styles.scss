@@ -57,6 +57,9 @@ html.rotate-required .app *, html.page-loading .app *,
 html.page-loading .app *::before, html.page-loading .app *::after { animation-play-state: paused !important; }
 @media (pointer: coarse) {
   button, a, input, select { touch-action: manipulation; }
+  // Frosted glass costs a phone a blur of everything behind it in every frame (the roster had fourteen panes). At this size
+  // the plain tinted pane looks the same.
+  *, *::before, *::after, *::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 body { font: 15px/1.65 var(--body); min-height: var(--game-h); background: #0f0b09; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; }

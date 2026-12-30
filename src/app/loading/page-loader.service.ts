@@ -123,7 +123,11 @@ export class PageLoader {
       for (const start of this.waiting.splice(0)) start();
     });
     await wait(PageLoader.OPEN_MS);
-    if (current() && this.phase() === 'opening') this.phase.set('open');
+    if (current() && this.phase() === 'opening') {
+      this.phase.set('open');
+      // the pictures below the fold come now, not when the finger already pulls them into view
+      document.querySelectorAll<HTMLImageElement>('img[loading=lazy]').forEach(img => (img.loading = 'eager'));
+    }
     if (!this.warmed) {
       this.warmed = true;
       this.zone.runOutsideAngular(() => setTimeout(() => void this.warm(), PageLoader.WARM_MS));
@@ -146,7 +150,7 @@ export class PageLoader {
   private async settle(current: () => boolean): Promise<void> {
     await frame();
     if (this.quiet()) { await frame(); return; }
-    const seen = new Set<string>();
+    const seen = new Set<string>(), looked = new WeakSet<Element>();
     let total = 1, done = 1;   // the code is here
     const step = () => { done++; if (current()) this.progress.update(p => Math.max(p, done / (total + 1))); };
     const track = (work: Promise<unknown>) => {
@@ -157,7 +161,7 @@ export class PageLoader {
     for (let quietLooks = 0; quietLooks < 2 && current();) {
       const work = [
         ...this.holds.splice(0).map(track),
-        ...pageImages([document.body]).filter(i => !seen.has(i.url) && seen.add(i.url)).map(i => track(imageReady(i))),
+        ...pageImages([document.body], looked).filter(i => !seen.has(i.url) && seen.add(i.url)).map(i => track(imageReady(i))),
       ];
       if (work.length) { quietLooks = 0; await Promise.all(work); } else quietLooks++;
       await frame();

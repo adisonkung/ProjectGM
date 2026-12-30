@@ -124,11 +124,12 @@ function portalPainter(c: CanvasRenderingContext2D, w: number, h: number, warp: 
   const size = 384;
   blend.width = blend.height = size;
   const sprite = blend.getContext('2d')!;
-  function paint(source: CanvasImageSource, index: number, weight: number) {
+  function paint(source: HTMLImageElement | ImageBitmap, index: number, weight: number) {
+    const cell = source.width / 8;
     sprite.globalAlpha = weight;
-    sprite.drawImage(source, index % 8 * size, Math.floor(index / 8) * size, size, size, 0, 0, size, size);
+    sprite.drawImage(source, index % 8 * cell, Math.floor(index / 8) * cell, cell, cell, 0, 0, size, size);
   }
-  function drawVortex(source: CanvasImageSource, frame: number, radius: number) {
+  function drawVortex(source: HTMLImageElement | ImageBitmap, frame: number, radius: number) {
     const first = Math.floor(frame);
     const fraction = frame - first;
     sprite.clearRect(0, 0, size, size);

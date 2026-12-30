@@ -3,11 +3,11 @@
      [style.--label-left]="art().left" [style.--label-top]="art().top" [style.--label-width]="art().width"
      [style.--title-size]="art().titleSize" [style.--name-size]="art().nameSize">
   <div class="aura" aria-hidden="true"></div>
-  <img class="plate" [src]="'/' + art().file" [alt]="art().bakedText ? skill() + ' — ' + name() : ''" draggable="false" />
+  <img class="plate" [src]="'/' + at(art().file)" [alt]="art().bakedText ? skill() + ' — ' + name() : ''" draggable="false" />
   @if (art().vfx === 'water') {
     <div class="water-vfx" aria-hidden="true">
       @for (file of art().layers ?? []; track file; let i = $index) {
-        <img class="water-layer" [class.spray]="i === 1" [src]="'/' + file" alt="" draggable="false" />
+        <img class="water-layer" [class.spray]="i === 1" [src]="'/' + at(file)" alt="" draggable="false" />
       }
     </div>
   }

@@ -4,8 +4,12 @@ import { GameViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
 import { SoundService } from '../../core/services/sound.service';
 import { PageLoader } from '../../loading/page-loader.service';
+import { FramePace } from '../../shared/frame-pace';
 import { TitleMusic } from './title-music';
 import { createTitleScene } from './title-scene';
+
+/** resolution of the painting by step of the frame pace */
+const SHARP = [1, .8, .64];
 
 async function artwork(url: string): Promise<HTMLImageElement> {
   const image = new Image();
@@ -43,6 +47,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   private elapsed = this.reduced ? 6 : 0;
   private last = 0;
   private pose = 0;
+  private readonly pace = new FramePace(0, SHARP.length - 1);
   private readonly pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   private departure?: ReturnType<typeof setTimeout>;
 
@@ -90,7 +95,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
     }
     void this.music.play();
     if (!this.scene) return;
-    this.scene.resize(width, height);
+    this.scene.resize(width, height, SHARP[this.pace.level]);
     this.last = 0;
     this.zone.runOutsideAngular(() => this.frame = requestAnimationFrame(this.render));
   }
@@ -99,6 +104,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
     if (!this.scene || this.destroyed) return;
     const delta = this.last ? Math.min(100, now - this.last) : 0;
     this.last = now;
+    if (delta && this.pace.sample(delta) !== null) this.sharpen();
     if (!this.reduced) this.elapsed += delta / 1000;
     const p = this.pointer;
     if (!this.leaving()) {
@@ -111,6 +117,12 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
     if (!this.ready() && this.elapsed >= 2.84) this.ready.set(true);
     if (!this.reduced) this.frame = requestAnimationFrame(this.render);
   };
+
+  /** fewer pixels, same picture */
+  private sharpen(): void {
+    const { width, height } = this.canvas().nativeElement.getBoundingClientRect();
+    this.scene?.resize(width, height, SHARP[this.pace.level]);
+  }
 
   point(event: PointerEvent): void {
     if (this.reduced || event.pointerType === 'touch' || this.leaving()) return;

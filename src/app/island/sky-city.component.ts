@@ -8,7 +8,14 @@ import { SKY_ZOOM, SKY_BASE, SKY_FX, SKY_HERO_SCALE, SKY_NODES, SKY_PAD, SKY_PLO
 import { IslandBuildingState, Vec2 } from '../core/models/island';
 import { unlockFloorOf } from '../core/rules/island';
 import { IslandHeroComponent, IslandHeroView } from './island-hero.component';
+import { FramePace } from '../shared/frame-pace';
+import { touchDevice } from '../shared/touch-device';
 import { SkyCamera, SkyCanvasRenderer } from './sky-canvas';
+
+/** Canvas pixels per screen pixel at most, by step of the frame pace. The sky is all soft light: a phone never needs its three. */
+const SKY_SHARP = touchDevice() ? [1.5, 1.2, 1] : [2, 1.5, 1.2, 1];
+/** Clouds, aurora and glows drift slowly: a phone draws them 30 times a second, the island itself moves in every frame. */
+const SKY_EVERY_MS = touchDevice() ? 26 : 0;
 
 /** spire look per tower visual stage (0 sealed … 5 conquered) — CSS filter on the spire overlay + which FX run */
 const SPIRE_STAGE = [
@@ -323,6 +330,8 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   private fp = { x: 0, y: 0 };
   private lastWorldTf = '';
   private lastBobTf = '';
+  private lastSky = 0;
+  private readonly pace = new FramePace(0, SKY_SHARP.length - 1);
   readonly still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private depthTarget = 0;
   private depth = 0;
@@ -331,7 +340,8 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
     if (this.destroyed) return;
     this.raf = requestAnimationFrame(x => this.frame(x));
     if (!this.t0) this.t0 = now;
-    const dt = Math.min(0.1, Math.max(0, (now - (this.lastT || now)) / 1000));
+    const gap = this.lastT ? now - this.lastT : 0;
+    const dt = Math.min(0.1, Math.max(0, gap / 1000));
     this.lastT = now;
     const t = this.still ? 0 : (now - this.t0) / 1000;
 
@@ -360,9 +370,12 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
       this.isleUiEl().nativeElement.style.transform = bobTf;
     }
     if (!this.ready() || !this.renderer) return;
+    if (gap && !this.loader.covered()) this.pace.sample(gap);
+    if (now - this.lastSky < SKY_EVERY_MS) return;
+    this.lastSky = now;
     const back = this.backCv().nativeElement, front = this.frontCv().nativeElement;
     const vw = this.vpW(), vh = this.vpH();
-    const dpr = this.lite() ? 1 : Math.min(2, (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) || 1);
+    const dpr = this.lite() ? 1 : Math.min(SKY_SHARP[this.pace.level], (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) || 1);
     const cw = Math.round(vw * dpr), ch = Math.round(vh * dpr);
     for (const c of [back, front]) if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     const cam: SkyCamera = { s, tx, ty, panX: this.panX(), k, vw, vh, dpr };

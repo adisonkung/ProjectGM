@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { PageLoader } from '../../loading/page-loader.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
@@ -9,6 +9,8 @@ import { FLOOR_BANDS } from '../../core/data/progression';
 import { STAGES } from '../../core/data/stages';
 import { BACKGROUNDS } from '../../core/data/backgrounds';
 import { SaveService } from '../../core/services/save.service';
+import { TeamService } from '../../core/services/team.service';
+import { fightAhead } from '../../battle/render/battle-assets';
 import { MONSTERS } from '../../core/data/monsters';
 import { wavesOf } from '../../core/models/stage';
 import { MonsterRank } from '../../core/models/monster';
@@ -24,6 +26,8 @@ import { SoundService } from '../../core/services/sound.service';
 import { TowerWarp, TowerWarpComponent, WARP_MS, featherTower, warpOrigin, warpPalette } from './tower-warp.component';
 import { TowerMonsterComponent } from './tower-monster.component';
 import { smallArt } from '../../core/data/small-art';
+import { NextArt } from '../../loading/next-art.service';
+import { touchDevice } from '../../shared/touch-device';
 
 const RANK_ORDER: Record<MonsterRank, number> = { COMMON: 1, SPECIAL: 2, ELITE: 3, BOSS: 4, FINAL_BOSS: 5 };
 const RANK_LABEL: Record<MonsterRank, string> = { COMMON: 'ทั่วไป', SPECIAL: 'พิเศษ', ELITE: 'อีลีท', BOSS: 'บอส', FINAL_BOSS: 'บอส' };
@@ -180,7 +184,8 @@ export class TowerComponent {
   readonly warping = signal<TowerWarp | null>(null);
   readonly vortexUrl = computed(() => {
     const palette = warpPalette(this.nightmare(), this.isBoss(this.selected().floor));
-    return palette === 'normal' ? '/ui/tower/portal.webp' : `/ui/tower/portal-${palette}.webp`;
+    const url = palette === 'normal' ? '/ui/tower/portal.webp' : `/ui/tower/portal-${palette}.webp`;
+    return touchDevice() ? smallArt(url) : url; // 38 MB unpacked, a quarter of that for a phone
   });
   /** drifting light motes over the climb column */
   readonly motes = Array.from({ length: 18 }, (_, i) => ({ left: (i * 37 + 11) % 100, delay: (i * 0.73) % 9, dur: 7 + (i * 1.9) % 6, size: 2 + (i * 5) % 4 }));
@@ -219,12 +224,13 @@ export class TowerComponent {
     if (!this.reduceMotion) this.towerArt ??= featherTower(image);
   }
 
-  // decode() alone can defer the entire WebP upload until the first zoom frame.
+  // decode() alone can defer the entire WebP upload until the first zoom frame. From the file, not from the <img>: that would unpack
+  // nine million pixels on the page's own thread and freeze it while the tower opens.
   async prepareVortex(image: HTMLImageElement): Promise<void> {
     const url = image.src;
     if (typeof createImageBitmap !== 'function') return;
     try {
-      const bitmap = await createImageBitmap(image);
+      const bitmap = await createImageBitmap(await (await fetch(url)).blob());
       if (!image.isConnected || image.src !== url) {
         bitmap.close();
         return;
@@ -275,6 +281,9 @@ export class TowerComponent {
   constructor() {
     const want = inject(ActivatedRoute).snapshot.queryParamMap.get('difficulty');
     if (isTowerMode(want) && (want === 'normal' || this.nightmareOpen())) this.towerMode.set(want);
+    // the other floors, and what a fight on the chosen one will ask for
+    const next = inject(NextArt), team = inject(TeamService);
+    effect(() => next.soon([...this.floors().map(f => f.thumbnail), ...fightAhead(team.units(), STAGES.find(s => s.floor === this.selected().floor))]));
     // entrance: start at the warp gate and climb to the selected floor (instant with reduced motion)
     afterNextRender(() => {
       if (!this.reduceMotion) this.sound.preload(['tower-warp']);

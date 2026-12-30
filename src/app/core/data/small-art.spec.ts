@@ -6,6 +6,7 @@ import { MONSTERS } from './monsters';
 import { face, iconArt, monsterStill, smallArt } from './small-art';
 import { SPRITE_ATLAS } from './sprite-atlas';
 import { STAGES } from './stages';
+import { ULTIMATE_CUTINS } from './ultimate-cutins';
 
 /** tools/ui/small_art.py and the sprite optimizer make these files: run them after adding a picture */
 describe('small copies of big pictures', () => {
@@ -33,8 +34,10 @@ describe('small copies of big pictures', () => {
     expect(await missing([
       ...Object.values(GENERATED_ICONS).map(iconArt),
       ...arts.map(a => smallArt(a!.portrait)),
-      ...arts.flatMap(a => (a!.banner ? [smallArt(a!.banner)] : [])),
+      ...arts.flatMap(a => (a!.banner ? [smallArt(a!.banner), a!.banner.replace('banners/', 'small/key-art/')] : [])), // keyArt() on a phone
+      ...['', '-boss', '-nightmare'].map(p => smallArt(`ui/tower/portal${p}.webp`)),
       ...STAGES.map(s => smallArt((BACKGROUNDS[s.background ?? 'forest-1'] ?? BACKGROUNDS['forest-1']).file)),
+      ...Object.values(ULTIMATE_CUTINS).flatMap(c => [c.file, ...(c.layers ?? [])]).map(smallArt), // cutinArt() on a phone
       smallArt('ui/eldervane/citadel.webp'), smallArt('ui/branding/eldervane-wordmark-champagne.webp'),
     ])).toEqual([]);
   });

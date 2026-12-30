@@ -3,12 +3,12 @@
   @let p = progress()!;
   <div class="art" aria-hidden="true">
     <div class="glow"></div>
-    <svg class="ring" viewBox="0 0 600 600">
+    <div class="ring"><svg viewBox="0 0 600 600">
       <circle cx="300" cy="300" r="290" fill="none" stroke="#e6c88a" stroke-opacity=".5" />
       <circle cx="300" cy="300" r="272" fill="none" stroke="#e6c88a" stroke-dasharray="2 10" stroke-opacity=".7" />
       <circle cx="300" cy="300" r="210" fill="none" stroke="#e6c88a" stroke-opacity=".25" />
       <path d="M300 4 L308 22 L300 40 L292 22Z M300 560 L308 578 L300 596 L292 578Z M4 300 L22 292 L40 300 L22 308Z M560 300 L578 292 L596 300 L578 308Z" fill="#e6c88a" />
-    </svg>
+    </svg></div>
     @if (banner(); as bn) {
       @if (bannerDrop()) { <img class="haze" [src]="bn" alt="" /> }
       @if (bannerVideo(); as v) {
@@ -53,7 +53,7 @@
             <i class="st" aria-hidden="true"></i>
           </span>
           <span class="class-name"><b>{{ className(tp.cls) }}</b><small>{{ tp.cls }}</small></span>
-          <app-hero-stars class="stars" [count]="star()" />
+          <app-hero-stars class="stars" [count]="star()" [rich]="true" />
         </div>
         <div class="chips">
           @if (inTeam()) { <span class="chip">อยู่ในทีม</span> }

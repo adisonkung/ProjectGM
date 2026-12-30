@@ -1,9 +1,14 @@
 import { relicFxName } from '../../core/data/artifacts';
 import type { RelicKind } from '../../core/models/artifact';
 import { enemyInfo } from '../../core/data/enemies';
+import { heroArt } from '../../core/data/hero-art';
 import { MONSTER_SKILLS, MONSTERS } from '../../core/data/monsters';
+import { cardFace, cutinArt } from '../../core/data/small-art';
+import { spriteUrl } from '../../core/data/sprite-files';
 import { CLASS_PROJECTILE, FX, SHEETS, SheetDef } from '../../core/data/sprites';
+import { ULTIMATE_CUTINS } from '../../core/data/ultimate-cutins';
 import { StageDef, wavesOf } from '../../core/models/stage';
+import type { UnitSpec } from '../../core/models/unit';
 
 /**
  * Every FX name a sheet can put on the board (skills, basic attack, projectiles, status / field / motion / sequence
@@ -85,4 +90,19 @@ export function battleSpriteFiles(sprites: Iterable<string | undefined>, equippe
   }
   for (const f of fxFiles(names)) out.add(f);
   return [...out];
+}
+
+/** What a fight shows of the team besides its strips: the cut-ins of the Ultimates (the key art of a hero without one) and the faces. */
+export const teamPictures = (heroIds: readonly string[]): string[] => heroIds.flatMap(id => {
+  const art = heroArt(id), cutin = ULTIMATE_CUTINS[id];
+  return [cutin ? undefined : art?.banner, cardFace(id), ...[cutin?.file, ...(cutin?.layers ?? [])].map(f => f && cutinArt(f))];
+}).filter((f): f is string => !!f).map(f => '/' + f);
+
+/**
+ * The pictures of a fight the player is about to start, for `NextArt`: the team first (it fights whatever is chosen), then the
+ * monsters. The browser keeps them, so the loading screen of the fight only has to unpack them.
+ */
+export function fightAhead(team: readonly UnitSpec[], stage?: StageDef): string[] {
+  const own = battleSpriteFiles(team.map(u => u.sprite), team.map(u => u.mods?.artifact?.kind));
+  return [...own.map(f => spriteUrl(f)), ...teamPictures(team.map(u => u.heroId ?? '')), ...(stage ? battleSpriteFiles(stageMonsterSprites(stage)) : []).map(f => spriteUrl(f))];
 }

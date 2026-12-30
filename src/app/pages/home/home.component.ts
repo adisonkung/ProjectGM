@@ -27,7 +27,8 @@ import { HomeMenuComponent } from './home-menu.component';
 import { HomeMotionDirective } from './home-motion.directive';
 import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 import { HomeToolbarComponent } from './home-toolbar.component';
-import { smallArt } from '../../core/data/small-art';
+import { cardFace, face, keyArt, smallArt } from '../../core/data/small-art';
+import { NextArt } from '../../loading/next-art.service';
 
 /** layout is authored on a 1600 × 900 board and scaled to the window (landscape only) */
 const BOARD_W = 1600, BOARD_H = 900, MIN_SCALE = 0.55, MAX_SCALE = 1.2;
@@ -58,6 +59,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly roster = inject(RosterService);
   private readonly isl = inject(IslandService);
   private readonly router = inject(Router);
+  private readonly nextArt = inject(NextArt);
   private readonly route = inject(ActivatedRoute);
   readonly account = inject(AccountService);
 
@@ -99,7 +101,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     const id = this.account.bannerId();
     return id !== 'auto' && this.ownedBanners().some(o => o.id === id) ? id : this.autoBanner();
   });
-  readonly background = computed(() => heroArt(this.bannerHero())?.banner ?? 'banners/kael.webp');
+  readonly background = computed(() => keyArt(heroArt(this.bannerHero())?.banner ?? 'banners/kael.webp'));
   readonly bannerDrop = computed(() => heroArt(this.bannerHero())?.bannerDrop ?? 0);
   readonly reducedMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** looping animated banner (muted) — none under reduced motion, the still is its poster */
@@ -203,6 +205,9 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.fit();
     this.isl.sync();
     this.restartAuto();
+    // what most of the next pages show: the owned heroes' faces, the shared icon sheets, the way up the tower
+    const ids = this.save.state().heroes.map(h => h.templateId);
+    this.nextArt.soon([...ids.map(face), '/ui/symbols/utility.webp', '/ui/symbols/emblems.webp', '/ui/tower/climb-base.webp', '/ui/tower/climb-loop.webp', ...ids.map(cardFace)]);
   }
   ngOnDestroy(): void {
     clearInterval(this.timer);

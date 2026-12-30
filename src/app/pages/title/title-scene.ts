@@ -30,11 +30,12 @@ export function createTitleScene(canvas: Surface, assets: TitleArt, reduce: bool
   let seed = 1734;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 
-  function resize(w: number, h: number) {
+  /** `sharp` 0-1: less when the device cannot keep up */
+  function resize(w: number, h: number, sharp = 1) {
     const dpr = clamp(devicePixelRatio, 1, 2);
     H = (W * h) / w;
     // Cap phone GPU work independently of 3x or 4x device pixels.
-    scale = min(w < 1000 ? 0.78 : 1, (w * dpr) / W, 1500 / H);
+    scale = min(w < 1000 ? 0.78 : 1, (w * dpr) / W, 1500 / H) * sharp;
     promptScale = clamp(850 / w, 1, 1.32);
     canvas.width = Math.round(W * scale);
     canvas.height = Math.round(H * scale);

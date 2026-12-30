@@ -4,7 +4,7 @@ import { CollectionHeaderComponent } from '../heroes/collection-header.component
 import { ORDINARY_SLOTS, SLOT_NAMES, SLOT_ICONS } from '../../core/data/equipment-patch-one';
 import { StateEmblemComponent } from '../../shared/state-emblem.component';
 import { EquipmentArtComponent } from '../../shared/equipment-art.component';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -32,7 +32,8 @@ import { IconComponent } from '../../shared/icon.component';
 import { CitadelFrameComponent } from '../../shared/citadel-frame.component';
 import { CitadelIconComponent } from '../../shared/citadel-icon.component';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
-import { smallArt } from '../../core/data/small-art';
+import { keyArt, smallArt } from '../../core/data/small-art';
+import { NextArt } from '../../loading/next-art.service';
 
 const UPGRADE_ERROR: Record<SkillUpgradeError, string> = {
   MAX_RANK: 'ระดับสูงสุดแล้ว', RANK_CAP: 'ติดเพดานระดับ — ต้อง Breakthrough', NEED_LEVEL: 'เลเวลไม่ถึง',
@@ -61,6 +62,8 @@ export class HeroDetailComponent {
   readonly relics = RELICS;
   private readonly save = inject(SaveService);
   private readonly router = inject(Router);
+  private readonly nextArt = inject(NextArt);
+  private going = 0;
   readonly roster = inject(RosterService);
   private readonly isl = inject(IslandService);
   /** Main Island Hero = identity / cosmetic only (no stats, not the party leader) */
@@ -156,7 +159,8 @@ export class HeroDetailComponent {
   });
 
   /** wide key art behind the header (heroes that have one) */
-  readonly banner = computed(() => heroArt(this.t()?.id)?.banner);
+  readonly banner = computed(() => this.bannerOf(this.t()?.id));
+  private bannerOf(id?: string): string | undefined { const b = heroArt(id)?.banner; return b && keyArt(b); }
   /** key art whose hero stands right of centre is mirrored so the info column never covers them */
   readonly bannerMirror = computed(() => !!heroArt(this.t()?.id)?.bannerMirror);
   readonly bannerDrop = computed(() => heroArt(this.t()?.id)?.bannerDrop ?? 0);
@@ -214,10 +218,15 @@ export class HeroDetailComponent {
     const n = Math.min(7, list.length);
     return Array.from({ length: n }, (_, k) => list[(i + k) % list.length]).map(h => {
       const t = this.roster.template(h);
-      const face = heroArt(t?.id)?.portrait;
-      return { uid: h.uid, name: t?.name ?? '', portrait: face && smallArt(face) };
+      const art = heroArt(t?.id), face = art?.portrait;
+      return { uid: h.uid, name: t?.name ?? '', portrait: face && smallArt(face), banner: this.bannerOf(t?.id), icons: [art?.s1, art?.s2, art?.ult] };
     });
   });
+
+  constructor() {
+    effect(() => this.nextArt.soon(this.strip().slice(1).flatMap(h => [h.banner, ...h.icons])));
+    inject(DestroyRef).onDestroy(() => (this.going = 0));
+  }
 
   readonly skills = computed(() => {
     const h = this.hero(), t = this.t();
@@ -275,5 +284,14 @@ export class HeroDetailComponent {
   }
   convert(from: string) { if (this.roster.convertTomes(from)) this.say('แลก Skill Tome แล้ว'); }
   setMain() { if (this.isl.setMainHero(this.uid())) this.say('ตั้งเป็นฮีโร่หลักบนเกาะแล้ว'); }
-  go(uid: number) { this.message.set(null); this.skillSel.set(0); this.router.navigate(['/heroes', uid]); }
+  /** the next hero's picture comes first: the name must never stand beside the hero from before */
+  async go(uid: number) {
+    this.message.set(null);
+    const next = this.save.state().heroes.find(h => h.uid === uid);
+    this.going = uid;
+    await this.nextArt.ready(this.bannerOf(next && this.roster.template(next)?.id));
+    if (this.going !== uid) return; // another face was tapped, or the page is gone
+    this.skillSel.set(0);
+    await this.router.navigate(['/heroes', uid]);
+  }
 }

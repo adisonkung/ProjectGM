@@ -1,10 +1,15 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Injectable, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injectable, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KINDS, RELICS, relicArt } from '../../core/data/artifacts';
 import { heroArt } from '../../core/data/hero-art';
 import { RAID_BONUSES, RAID_LIMIT, RAID_MILESTONES, RAIDS, REGULUS_SKILLS, Raid, raidStage } from '../../core/data/regulus';
+import { spriteUrl } from '../../core/data/sprite-files';
+import { FX } from '../../core/data/sprites';
 import { TeamService } from '../../core/services/team.service';
+import { fightAhead } from '../../battle/render/battle-assets';
+import { NextArt } from '../../loading/next-art.service';
+import { REGULUS_STRIPS } from '../battle/regulus-strips';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { smallArt } from '../../core/data/small-art';
 
@@ -41,6 +46,11 @@ export class RegulusLobby {
     level: h.level,
     portrait: smallArt('/' + (heroArt(h.heroId!)?.portrait ?? 'portraits/' + h.heroId + '.webp')),
   })));
+
+  constructor() {
+    const next = inject(NextArt); // what the fight will ask for
+    effect(() => next.soon([...fightAhead(this.team.units(), this.stage()), ...REGULUS_STRIPS.map(n => spriteUrl(FX[n].file))]));
+  }
 
   open(kind: 'guide' | 'drops', dialog: HTMLDialogElement) {
     this.panel.set(kind);

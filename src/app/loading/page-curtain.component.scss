@@ -55,19 +55,20 @@ button { all: unset; box-sizing: border-box; cursor: pointer; padding: 10px 30px
 .track i { display: block; width: var(--position); height: 100%; background: linear-gradient(90deg, #7f755c, #e4d5b4); transition: width .65s ease-in-out; }
 .pair { position: absolute; bottom: calc(100% + 6px); left: clamp(52px, var(--position), 100% - 26px); transition: left .65s ease-in-out; }
 .pair i {
-  position: absolute; bottom: 0; width: 78px; height: 52px; background: 0 0 / 1248px 52px no-repeat;
+  position: absolute; bottom: 0; width: 78px; height: 52px; overflow: hidden;
   filter: brightness(0) drop-shadow(0 -1px 0 #aaa499bd) drop-shadow(0 0 4px #8f877a76);
-  animation: stride .72s steps(16) infinite;
+  // the strip slides instead of its background-position: that goes on while the page is busy unpacking pictures
+  &::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 1248px; background: var(--strip) 0 0 / 1248px 52px no-repeat; animation: stride .72s steps(16) infinite; }
 }
-.pair .aren { left: -39px; background-image: url('/ui/battle-entry/aren-run.webp'); }
-.pair .lysa { left: -97px; background-image: url('/ui/battle-entry/lysa-run.webp'); animation-delay: -.27s; }
-@keyframes stride { to { background-position-x: -1248px; } }
+.pair .aren { left: -39px; --strip: url('/ui/battle-entry/aren-run.webp'); }
+.pair .lysa { left: -97px; --strip: url('/ui/battle-entry/lysa-run.webp'); &::before { animation-delay: -.27s; } }
+@keyframes stride { to { transform: translateX(-1248px); } }
 @media (max-height: 460px) {
   .brand { top: 16%; font-size: 18px; }
   .brand span, .runway small { margin-top: 5px; }
   .runway { width: 76%; left: 12%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pair i { animation: none; }
+  .pair i::before { animation: none; }
   .pair, .track i { transition: none; }
 }

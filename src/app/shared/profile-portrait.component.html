@@ -6,8 +6,6 @@
     <path class="outer-rim" d="M21 6H99L114 21V99L99 114H21L6 99V21Z" />
     <path class="inner-rim" d="M25 14H95L106 25V95L95 106H25L14 95V25Z" />
     <path class="engraving" d="M25 10H95M110 25V95M95 110H25M10 95V25 M29 17H91M103 29V91M91 103H29M17 91V29" />
-    <path class="flow-trail" pathLength="100" d="M21 6H99L114 21V99L99 114H21L6 99V21Z" />
-    <path class="flow-head" pathLength="100" d="M21 6H99L114 21V99L99 114H21L6 99V21Z" />
     @switch (theme()) {
       @case ('wuxia') {
         <!-- Jade cloud scrolls, paired sword-like corner fittings and a lotus seal. -->
@@ -50,9 +48,11 @@
     }
     <path class="crest lower-crest" d="M46 109L53 104H67L74 109L67 116H53Z" />
     <path class="gem lower-gem" d="M60 106L65 110L60 114L55 110Z" />
-    <g class="spark spark-a"><path d="M18 12V24M12 18H24M15 15L21 21M15 21L21 15" /></g>
-    <g class="spark spark-b"><path d="M102 94V110M94 102H110M98 98L106 106M98 106L106 98" /></g>
-    <g class="spark spark-c"><path d="M110 28V36M106 32H114" /></g>
   </svg>
+  <!-- what moves is made of boxes: a turning or growing part of an <svg> is painted again every frame -->
+  <span class="flow" aria-hidden="true"><i></i></span>
+  <i class="spark spark-a" aria-hidden="true"><svg viewBox="12 12 12 12"><path d="M18 12V24M12 18H24M15 15L21 21M15 21L21 15" /></svg></i>
+  <i class="spark spark-b" aria-hidden="true"><svg viewBox="94 94 16 16"><path d="M102 94V110M94 102H110M98 98L106 106M98 106L106 98" /></svg></i>
+  <i class="spark spark-c" aria-hidden="true"><svg viewBox="106 28 8 8"><path d="M110 28V36M106 32H114" /></svg></i>
   <span class="motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
 </span>

@@ -1,3 +1,4 @@
+import { phone } from '../../shared/touch-device';
 import { SPRITE_ATLAS } from './sprite-atlas';
 
 /**
@@ -5,9 +6,13 @@ import { SPRITE_ATLAS } from './sprite-atlas';
  * canonical files; the game loads the optimised copies (`tools/sprites/optimize.py` → `public/sprites/opt/`,
  * WebP where it is smaller, long FX strips re-packed into grids ≤ 4096 px). A file missing from the generated atlas
  * (just baked, optimizer not re-run yet) falls back to its PNG — still correct, only bigger.
+ *
+ * A phone gets the smaller copy of an effect strip: same frames, same grid, fewer pixels. Whoever cuts frames out of a file takes
+ * their size from the picture that arrived (`frameScale`), never from the effect table.
  */
-export function spriteUrl(file: string): string {
-  return `sprites/${SPRITE_ATLAS[file]?.url ?? file}`;
+export function spriteUrl(file: string, small = phone()): string {
+  const a = SPRITE_ATLAS[file];
+  return small && a?.p ? `sprites/opt/phone/${file.replace(/\.png$/, '')}.webp?v=${a.p}` : `sprites/${a?.url ?? file}`;
 }
 
 export interface StripGrid {

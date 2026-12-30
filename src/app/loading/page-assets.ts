@@ -13,18 +13,23 @@ function due(img: HTMLImageElement): boolean {
   return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
 }
 
-/** Every picture the visible part of these trees paints: images, video posters, SVG images, CSS backgrounds and masks. */
-export function pageImages(roots: Iterable<ParentNode & Node>): { url: string; img?: HTMLImageElement }[] {
+/**
+ * Every picture the visible part of these trees paints: images, video posters, SVG images, CSS backgrounds and masks.
+ * `looked` remembers whose styles were read: a page is looked at several times until nothing new appears, and reading three
+ * styles of a thousand elements each time took a phone longer than the pictures.
+ */
+export function pageImages(roots: Iterable<ParentNode & Node>, looked = new WeakSet<Element>()): { url: string; img?: HTMLImageElement }[] {
   const found = new Map<string, HTMLImageElement | undefined>();
   for (const root of roots) {
     const all = root instanceof Element ? [root, ...Array.from(root.querySelectorAll('*'))] : Array.from(root.querySelectorAll('*'));
     for (const el of all) {
-      if (!shown(el)) continue;
+      if (looked.has(el) || !shown(el)) continue;
       if (el instanceof HTMLImageElement) {
         const url = el.currentSrc || el.src;
         if (url && due(el)) found.set(url, el);
         continue;
       }
+      looked.add(el);
       if (el instanceof HTMLVideoElement && el.poster) found.set(el.poster, undefined);
       if (el instanceof SVGImageElement && el.href.baseVal) found.set(new URL(el.href.baseVal, document.baseURI).href, undefined);
       for (const pseudo of PSEUDO) {

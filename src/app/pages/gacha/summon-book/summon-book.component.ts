@@ -12,6 +12,9 @@ import { heroIntro } from './hero-intro';
 import { BOOK_ART_DIR } from './book-assets';
 import { preloadBookImages, loadBookImage, warmBookPortraits } from './book-preload';
 
+/** longest time the loading screen waits for the 3D room */
+const ROOM_MS = 5000;
+
 /** share of 3★ pulls that play the blue-then-gold suspense version of the trace */
 export const SUSPENSE_CHANCE = 0.35;
 const url = (p?: string) => (!p ? '' : /^(\/|https?:)/.test(p) ? p : '/' + p);
@@ -77,7 +80,8 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
   ngAfterViewInit(): void {
     this.viewReady = true;
     if (this.fallback()) return;
-    this.loader.hold(this.mount()); // the page opens with its summon room ready
+    // the page opens with its summon room ready; a slow phone looks at the page meanwhile (a pull waits for the room)
+    this.loader.hold(Promise.race([this.mount(), new Promise(done => setTimeout(done, ROOM_MS))]));
   }
 
   private async mount(): Promise<void> {

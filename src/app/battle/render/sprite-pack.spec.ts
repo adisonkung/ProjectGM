@@ -1,7 +1,7 @@
 import { FX, SHEETS } from '../../core/data/sprites';
 import { SPRITE_ATLAS } from '../../core/data/sprite-atlas';
 import { SPRITE_TRIM } from '../../core/data/sprite-trim';
-import { decodeTrim, packFrames, packScale } from './sprite-pack';
+import { decodeTrim, packFrames, packScale, scaleBox } from './sprite-pack';
 
 describe('tight sprite frames', () => {
   it('reads two base-64 digits per number', () => {
@@ -64,5 +64,20 @@ describe('packFrames on whole blocks', () => {
       }
     });
     for (const p of pages) expect([p.w % 4, p.h % 4]).toEqual([0, 0]);
+  });
+});
+
+describe('scaleBox', () => {
+  it('covers the shrunk rectangle and stays inside the smaller frame', () => {
+    const box = { x: 10, y: 21, w: 33, h: 40 };
+    expect(scaleBox(box, 1, 100, 80)).toBe(box);
+    expect(scaleBox({ x: 5, y: 5, w: 0, h: 0 }, .625, 63, 50).w).toBe(0);
+    const s = scaleBox(box, .625, 63, 50);
+    expect(s.x).toBeLessThan(10 * .625);
+    expect(s.y).toBeLessThan(21 * .625);
+    expect(s.x + s.w).toBeGreaterThan(43 * .625);
+    expect(s.y + s.h).toBeGreaterThan(61 * .625);
+    const edge = scaleBox({ x: 0, y: 0, w: 100, h: 80 }, .625, 63, 50);
+    expect(edge).toEqual({ x: 0, y: 0, w: 63, h: 50 });
   });
 });

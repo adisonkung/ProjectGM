@@ -22,6 +22,14 @@ describe('what a page still has to load', () => {
     expect(pageImages([host]).map(i => new URL(i.url).pathname)).toEqual(['/near.webp']);
   });
 
+  it('reads the styles of an element once, but looks at pictures again', () => {
+    host.innerHTML = `<i style="background:url(/one.webp)">i</i><img src="/two.webp">`;
+    const looked = new WeakSet<Element>(), paths = () => pageImages([host], looked).map(i => new URL(i.url).pathname);
+    expect(paths()).toEqual(['/one.webp', '/two.webp']);
+    host.insertAdjacentHTML('beforeend', '<i style="background:url(/three.webp)">i</i>');
+    expect(paths()).toEqual(['/two.webp', '/three.webp']);
+  });
+
   it('a broken picture counts as done: it never locks the page', async () => {
     await expectAsync(imageReady({ url: PIXEL })).toBeResolved();
     await expectAsync(imageReady({ url: 'data:image/png;base64,broken' })).toBeResolved();

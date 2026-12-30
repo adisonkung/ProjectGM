@@ -1,3 +1,4 @@
+import { phone, touchDevice } from '../../shared/touch-device';
 import { heroArt } from './hero-art';
 
 /**
@@ -16,6 +17,19 @@ export function face(heroId?: string): string | undefined {
   const portrait = heroArt(heroId)?.portrait;
   return portrait && smallArt(portrait);
 }
+
+/** A hero's portrait on a card: on a phone the card is under 110 px wide, so the small copy fills it at three pixels per point. */
+export function cardFace(heroId?: string): string | undefined {
+  return touchDevice() ? face(heroId) : heroArt(heroId)?.portrait;
+}
+
+/** A hero's big picture behind a page: a phone gets a copy of a third of the weight (tools/ui/small_art.py, `KEY_ART`). */
+export function keyArt(banner: string): string {
+  return touchDevice() ? banner.replace('banners/', 'small/key-art/') : banner;
+}
+
+/** The plate or light of an Ultimate's cut-in: on a phone it fills half the width for under a second. */
+export const cutinArt = (file: string): string => (phone() ? smallArt(file) : file);
 
 /** One idle frame of a monster, cut out of its battle sheet. */
 export function monsterStill(sheet: string): string {

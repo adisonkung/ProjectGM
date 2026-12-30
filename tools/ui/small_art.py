@@ -28,7 +28,14 @@ SETS = [
     ('backgrounds/*.webp', 1200),
     ('ui/eldervane/citadel.webp', 480),
     ('ui/branding/eldervane-wordmark-champagne.webp', 640),
+    ('ui/tower/portal*.webp', 1536),                       # 8 × 8 frames: 192 px each, blurred by the flight anyway
 ]
+# a hero's picture behind a whole page, for phones (`keyArt()`): all its pixels, a lighter quality than an eye finds on a hand-sized screen
+KEY_ART = PUBLIC / 'small/key-art'
+KEY_QUALITY = 80
+# the plates and lights of the Ultimates, for phones (`cutinArt()`)
+CUTIN = (1280, 80, 84)                                     # longest edge, quality, alpha quality
+CUTIN_LIGHT = (900, 70, 60)                                # wakes and sprays drift over it at a third of their strength
 
 
 def files():
@@ -66,10 +73,40 @@ def make(job):
     return path, path.stat().st_size, len(data)
 
 
+def key_art(path):
+    out = KEY_ART / path.name
+    data = io.BytesIO()
+    with Image.open(path) as im:
+        im.convert('RGB').save(data, 'WEBP', quality=KEY_QUALITY, method=6)
+    if not out.exists() or out.read_bytes() != data.getvalue():
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(data.getvalue())
+    return path, path.stat().st_size, len(data.getvalue())
+
+
+def cutin(path):
+    out = PUBLIC / 'small' / path.relative_to(PUBLIC)
+    edge, quality, alpha = CUTIN_LIGHT if path.stem.endswith(('-wake', '-spray')) else CUTIN
+    data = io.BytesIO()
+    with Image.open(path) as im:
+        k = min(1, edge / max(im.size))
+        im.convert('RGBA').convert('RGBa').resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).convert('RGBA') \
+            .save(data, 'WEBP', quality=quality, alpha_quality=alpha, method=6)
+    if not out.exists() or out.read_bytes() != data.getvalue():
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(data.getvalue())
+    return path, path.stat().st_size, len(data.getvalue())
+
+
 if __name__ == '__main__':
+    banners = sorted((PUBLIC / 'banners').glob('*.webp'))
+    cutins = sorted((PUBLIC / 'ui/cutins').rglob('*.webp'))
     with ProcessPoolExecutor() as pool:
         rows = list(pool.map(make, files()))
-    made = {PUBLIC / 'small' / p.relative_to(PUBLIC) for p, _, _ in rows}
+        keys = list(pool.map(key_art, banners)) + list(pool.map(cutin, cutins))
+    made = {PUBLIC / 'small' / p.relative_to(PUBLIC) for p, _, _ in rows} | {KEY_ART / p.name for p in banners} \
+        | {PUBLIC / 'small' / p.relative_to(PUBLIC) for p in cutins}
+    rows += keys
     for old in (PUBLIC / 'small').rglob('*.webp'):             # the big picture is gone (sprites/ belongs to tools/sprites/optimize.py)
         if old not in made and 'sprites' not in old.parts:
             old.unlink()

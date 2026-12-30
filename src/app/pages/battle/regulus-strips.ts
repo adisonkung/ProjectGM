@@ -2,7 +2,7 @@ import { stripGrid, spriteUrl } from '../../core/data/sprite-files';
 import { FX, FxDef, fxWidthCells } from '../../core/data/sprites';
 import { fxPoseAt } from '../../battle/render/fx-clip';
 import type { FlatStrip, Ink } from '../../battle/render/ink';
-import { decodeTrim, packFrames } from '../../battle/render/sprite-pack';
+import { decodeTrim, packFrames, scaleBox } from '../../battle/render/sprite-pack';
 import { clamp, Point } from './regulus-fx';
 
 /** One cell of the board in the design space of his canvases. */
@@ -27,7 +27,8 @@ async function open(name: string): Promise<void> {
   if (!keepers) return;
   const grid = stripGrid(d.file, d.frames);
   const text = SPRITE_TRIM[d.file];
-  const boxes = text ? decodeTrim(text) : Array.from({ length: d.frames }, () => ({ x: 0, y: 0, w: d.w, h: d.h }));
+  const w = image.naturalWidth / grid.cols, h = image.naturalHeight / grid.rows; // a phone's copy has smaller frames
+  const boxes = text ? decodeTrim(text).map(b => scaleBox(b, w / d.w, w, h)) : Array.from({ length: d.frames }, () => ({ x: 0, y: 0, w, h }));
   const packed = packFrames(boxes, 4096);
   // Only what can be seen stays in memory; the decoded strip is let go.
   const pages = packed.pages.map(p => Object.assign(document.createElement('canvas'), { width: p.w, height: p.h }));
@@ -35,9 +36,9 @@ async function open(name: string): Promise<void> {
   packed.at.forEach((q, i) => {
     if (!q) return;
     const b = boxes[i];
-    inks[q.page].drawImage(image, (i % grid.cols) * d.w + b.x, Math.floor(i / grid.cols) * d.h + b.y, b.w, b.h, q.x, q.y, b.w, b.h);
+    inks[q.page].drawImage(image, (i % grid.cols) * w + b.x, Math.floor(i / grid.cols) * h + b.y, b.w, b.h, q.x, q.y, b.w, b.h);
   });
-  sheets.set(name, { pages, boxes, at: packed.at, size: { w: d.w, h: d.h } });
+  sheets.set(name, { pages, boxes, at: packed.at, size: { w, h } });
 }
 
 /** Opens every strip; a strip that fails is simply not drawn. */

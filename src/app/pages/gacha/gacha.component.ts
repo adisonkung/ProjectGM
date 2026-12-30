@@ -18,6 +18,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { SummonPull } from './summon-scene.component';
 import { SummonBookComponent } from './summon-book/summon-book.component';
 import { heroArt } from '../../core/data/hero-art';
+import { cardFace } from '../../core/data/small-art';
 import { SoundService } from '../../core/services/sound.service';
 
 /**
@@ -62,7 +63,7 @@ export class GachaComponent {
   readonly lastCount = signal<1 | 10>(1);
   readonly pity = computed(() => this.save.state().pity ?? 0);
   readonly pool = HEROES;
-  readonly preview = HEROES.slice(0, 5).map(h => ({ ...h, portrait: heroArt(h.id)?.portrait }));
+  readonly preview = HEROES.slice(0, 5).map(h => ({ ...h, portrait: cardFace(h.id) }));
   private readonly featuredId = HERO_BY_ID[FEATURED.id] && heroArt(FEATURED.id)?.banner ? FEATURED.id : HEROES.find(h => heroArt(h.id)?.banner)?.id;
   readonly featured = this.featuredId ? {
     name: HERO_BY_ID[this.featuredId].name,
@@ -133,5 +134,5 @@ export class GachaComponent {
     this.sound.play('summon');
     this.playing.set(true);
   }
-  readonly portrait = (id: string) => heroArt(id)?.portrait;
+  readonly portrait = cardFace;
 }

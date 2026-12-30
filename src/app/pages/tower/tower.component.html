@@ -101,6 +101,7 @@
           <nav class="prep-links" aria-label="ทางลัดเตรียมทีม"><a routerLink="/team"><app-icon name="team" [size]="16" />เปลี่ยนทีม</a><a routerLink="/dungeons"><app-icon name="scroll" [size]="16" />ดันเจี้ยน</a></nav>
           <div class="cta-row">
             @if (f.floor <= cleared() + 1) {
+              <i class="cta-glow" aria-hidden="true"></i>
               <a class="climb-cta" [attr.data-sfx]="reduceMotion ? null : 'none'" [attr.href]="battleHref(f.floor)" (click)="enterBattle($event, f.floor)" [attr.aria-label]="(f.floor <= cleared() ? 'สู้อีกครั้ง ชั้น ' : 'ท้าชิงชั้น ') + f.floor"><app-icon name="sword" [size]="22" />{{ f.floor <= cleared() ? 'สู้อีกครั้ง' : 'ท้าชิงชั้น ' + f.floor }}</a>
             } @else { <p class="locked-note"><app-icon name="lock" [size]="18" /> พิชิตชั้น {{ f.floor - 1 }} เพื่อปลดล็อก</p> }
           </div>
@@ -110,7 +111,7 @@
   </div>
   @for (t of [modeTick()]; track t) { @if (t) { <span class="mode-wave" [class.to-nm]="nightmare()" aria-hidden="true"></span> } }
   @if (!reduceMotion) {
-    <img #vortex hidden alt="" [src]="vortexUrl()" (load)="prepareVortex(vortex)" />
+    <img #vortex hidden alt="" fetchpriority="low" [src]="vortexUrl()" (load)="prepareVortex(vortex)" />
   }
 </section>
 @if (warping(); as warp) {

@@ -1,0 +1,27 @@
+// A light that breathes, for a ::before / ::after: a still shadow whose opacity changes, which the graphics card does alone.
+// An animated `filter: drop-shadow`, `box-shadow` or `background-position` makes the browser draw the whole page again for every
+// frame, on a phone half of the time it has (2026-12-30). The element itself needs a position and no `overflow: hidden`.
+@mixin light($shadow, $time: 2.6s) {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: $shadow;
+  animation: breathe $time ease-in-out infinite;
+}
+
+// a band of light slides under the word of a chip: the strip moves, not its background-position (see light())
+@mixin chip($strip, $time) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  &::before { content: ''; position: absolute; z-index: -1; inset: 0 auto 0 0; width: 300%; background: $strip 0 0 / 66.667% 100%; animation: chip-flow $time linear infinite; }
+}
+
+// once per style sheet: Angular keeps the names of keyframes inside their component
+@mixin keyframes {
+  @keyframes breathe { 50% { opacity: 1; } }
+  @keyframes chip-flow { from { transform: translateX(-66.667%); } }
+}

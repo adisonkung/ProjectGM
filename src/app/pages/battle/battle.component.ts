@@ -19,8 +19,9 @@ import { guardianOffsetX, guardianPose, AEGIS_BEAM_MOTION } from '../../battle/r
 import { bodyFrontCell } from '../../battle/engine/footprint';
 import { artworkViewport, battleViewport, fullscreenViewport } from './battle-viewport';
 import { heroArt } from '../../core/data/hero-art';
+import { cardFace } from '../../core/data/small-art';
 import { spriteUrl } from '../../core/data/sprite-files';
-import { battleSpriteFiles, stageMonsters, stageMonsterSprites } from '../../battle/render/battle-assets';
+import { battleSpriteFiles, stageMonsters, stageMonsterSprites, teamPictures } from '../../battle/render/battle-assets';
 import { BattlePreloadService } from '../../battle/render/battle-preload';
 import { BATTLE_ENTRY_ART, BattleEntryState, BattleLoadToken } from '../../battle/render/battle-entry-assets';
 import { BattleEntryComponent } from './battle-entry.component';
@@ -415,7 +416,7 @@ export class BattleComponent implements OnDestroy {
       [...this.engine.units.map(u => u.sprite), ...stageMonsterSprites(this.stage())],
       team.map(u => u.mods?.artifact?.kind),
     ), ...(this.raid ? REGULUS_STRIPS.map(n => FX[n].file) : [])];
-    const sprites = files.map(spriteUrl), fileOf = new Map(files.map(f => [spriteUrl(f), f]));
+    const sprites = files.map(f => spriteUrl(f)), fileOf = new Map(files.map(f => [spriteUrl(f), f]));
     const card = this.renderer() === 'pixi' ? async () => {
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); // the board mounts under the loading screen
       const load = await this.battleBoard()?.cardLoader();
@@ -423,8 +424,7 @@ export class BattleComponent implements OnDestroy {
     } : undefined;
     // the stage art, and every team member's cut-in (its key art when the hero has none)
     const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/dais.webp','regulus/eclipse.webp','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
-      ...team.flatMap(u => { const a = heroArt(u.heroId!), cutin = ULTIMATE_CUTINS[u.heroId!]; return [cutin ? undefined : a?.banner, a?.portrait, cutin?.file, ...(cutin?.layers ?? [])]; })]
-      .filter((f): f is string => !!f).map(f => '/' + f).concat(Object.values(BATTLE_ENTRY_ART));
+      ].filter((f): f is string => !!f).map(f => '/' + f).concat(teamPictures(team.map(u => u.heroId!)), Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
     void (async () => {
       try {
@@ -1116,13 +1116,17 @@ export class BattleComponent implements OnDestroy {
     const heroDbg = new Map(dbg?.heroes.map(h => [h.id, h.lines]) ?? []);
     this.views.set(
       // only what is physically on the battlefield: DEAD_HIDDEN heroes and old waves' corpses are not rendered
-      e.units.filter(u => u.visible).map(u => ({
+      e.units.filter(u => u.visible).map(u => {
+        const pose = this.actorPose(u), at = this.screenOf(u), planted = this.planted(u);
+        // written out, no `...`: a spread among this many fields is rebuilt field by field, twenty times a second for everybody on
+        // the field (a megabyte a second), and the phone stops to clear it away
+        return {
         id: u.id,
         side: u.side,
         name: u.name,
         echo: !!u.echo,
         cls: u.cls,
-        ...this.actorScreenOf(u),
+        r: at.r, c: at.c + guardianOffsetX(u.sprite, pose.left, pose),
         hpPct: (u.hp / u.maxHp) * 100,
         hp: u.hp, maxHp: u.maxHp,
         seal: this.raid && u.boss ? {
@@ -1138,7 +1142,7 @@ export class BattleComponent implements OnDestroy {
         level: u.level,
         sprite: u.sprite,
         boss: u.boss,
-        flip: this.actorPose(u).left,
+        flip: pose.left,
         blink: (this.blinkUntil.get(u.id) ?? 0) > this.engine.time,
         blinkFade: !this.ownFade.has(u.id),
         queued: u.ultQueued,
@@ -1153,8 +1157,8 @@ export class BattleComponent implements OnDestroy {
         onFocus: isPlayerUnit(u) && e.focusTargetId != null && u.targetId === e.focusTargetId,
         elite: u.elite,
         moveSec: u.monster ? Math.min(0.6, 1 / u.moveSpeed) : undefined,
-        planted: this.planted(u),
-        moving: this.actorPose(u).walking || (!this.planted(u) && this.isMoving(u)),
+        planted,
+        moving: pose.walking || (!planted && this.isMoving(u)),
         pace: this.paces.get(u.id),
         hit: this.hits.get(u.id),
         buffed: u.buffs.some(b => (b.def.modifiers.attackMultiplier ?? 1) > 1),
@@ -1182,7 +1186,8 @@ export class BattleComponent implements OnDestroy {
                 : undefined,
             }
           : undefined,
-      })),
+        };
+      }),
     );
   }
 
@@ -1908,7 +1913,7 @@ export class BattleComponent implements OnDestroy {
   /** the 1440×900 composition scaled to fit the window */
   readonly slashScale = computed(() => Math.min(this.viewport().width / 1440, this.viewport().height / 900));
   readonly rarityName = RARITY_NAME;
-  readonly portraitOf = (heroId: string | undefined) => (heroId && heroArt(heroId)?.portrait ? '/' + heroArt(heroId)!.portrait : '');
+  readonly portraitOf = (heroId: string | undefined) => { const picture = cardFace(heroId); return picture ? '/' + picture : ''; };
   readonly clockText = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
   readonly slashTag = computed(() => (this.mode() === 'farm' ? 'DUNGEON' : `${this.nightmare() ? 'NIGHTMARE ' : ''}FLOOR ${this.floor()}`));
   readonly rewardLabel = computed(() => {

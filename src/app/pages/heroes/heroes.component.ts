@@ -7,7 +7,7 @@ import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
 import { HeroPortraitComponent } from '../../shared/hero-portrait.component';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
-import { heroArt } from '../../core/data/hero-art';
+import { cardFace } from '../../core/data/small-art';
 import { heroStar } from '../../core/rules/stars';
 import { HERO_CLASS_COLORS } from './collection-class-colors';
 import { CollectionHeaderComponent } from './collection-header.component';
@@ -51,7 +51,7 @@ export class HeroesComponent {
       const p = this.roster.progress(h);
       const skillReady = this.roster.skills(h).some(v => v.next && !v.blocked);
       return {
-        uid: h.uid, id: t.id, portrait: heroArt(t.id)?.portrait, name: t.name, cls: t.cls, star: heroStar(h), level: h.level, cap: p.levelCap,
+        uid: h.uid, id: t.id, portrait: cardFace(t.id), name: t.name, cls: t.cls, star: heroStar(h), level: h.level, cap: p.levelCap,
         power: this.roster.power(h),
         inTeam: team.has(h.uid), training: slots.has(h.uid), isMain: h.uid === main,
         btReady: p.state === 'BREAKTHROUGH_READY', skillReady,

@@ -1,4 +1,18 @@
 # Current Development State
+## Smoother and faster on phones — Claude, 2026-12-30
+
+Branch `fix/mobile-smoothness` from `origin/master` at `0efd5a3d`. [Causes, numbers, old and new pictures](reviews/mobile-smoothness/README.md). Pending review on a real device; not merged.
+
+User: "ฝากไล่ optimize เพิ่มหน่อย อันไหนปรับได้ฝากหน่อย ตอนนี mobile ยังมีกระตุกนิดๆ ภาพโหลดไม่ทันบ้าง".
+
+- **Error fixed that is in `master`:** the first fight of a player on a mobile line (60 to 68 MB) ended with "เตรียมสนามยังไม่สำเร็จ", because each file had fifteen seconds. `preloadBattle` now gives a file up only when nothing arrived for that long, and asks again for what was missed.
+- **Phone copies:** `phone()` / `touchDevice()` in `shared/touch-device.ts`. `spriteUrl()` gives a phone the strip from `sprites/opt/phone` (same grid, 62.5 %, written by `npm run sprites:optimize`), `cardFace` / `keyArt` / `cutinArt` in `small-art.ts` the small pictures (`tools/ui/small_art.py`). Whoever cuts frames out of a strip takes the frame size from the picture, not from `FX` (`scaleBox`). First fight 67.6 → 32.4 MB.
+- **Pictures before they are needed:** `NextArt.soon(urls)` (`loading/next-art.service.ts`) fetches quietly after the page has opened and stops when another page is opened. Used for the strip of the hero page, dungeon tabs, tower floors, and `fightAhead(team, stage)` on the tower, dungeon and Regulus pages. A page that swaps a big picture in place should use it.
+- **Never animate `filter`, `box-shadow`, `background-position`, `stroke-dashoffset` or a transform on an `<svg>`** (put the svg into a box and turn the box): the whole page is drawn again in every frame. `shared/_breathe.scss`: `light()` for a breathing glow, `chip()` for a running sheen.
+- Six stars: a row of `HeroStars` shimmers as one; `[rich]` (hero detail on computers) keeps the light per star. No `backdrop-filter` on touch devices (`styles.scss`).
+- Island and title page lower their resolution when frames stay slow (`FramePace`). `BattleComponent.snapshot()` writes its fields out: no `...` there, it runs twenty times a second for every unit.
+- No combat values, timings or sounds changed. Both typechecks, 1,655 Karma tests and the production build (940.3 kB initial) pass; real fights in Pixi and without WebGL, Regulus, a summon and all pages compared with the old version. Measured without a graphics card, not tried on a real phone.
+
 ## Background music: lobby, tower, boss — Claude, 2026-12-30
 
 Branch `wip/claude-background-music`, on top of `wip/claude-victory-music`; the user asked for both to be merged to `master` and deployed on 30 December. [Film, how it works, checks](reviews/background-music/README.md). Pending the user's ear on a real device.

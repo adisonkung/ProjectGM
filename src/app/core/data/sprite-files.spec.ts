@@ -15,6 +15,21 @@ describe('sprite files (optimised atlas)', () => {
     expect(spriteUrl('not-optimised.png')).toBe('sprites/not-optimised.png');
   });
 
+  it('a phone gets the smaller copy of a strip, with frames of whole pixels in the same grid', async () => {
+    expect(spriteUrl('hero-kael.png', true)).toBe(spriteUrl('hero-kael.png', false)); // a hero's own sheet shows every pixel
+    const strips = Object.values(FX).filter(d => SPRITE_ATLAS[d.file]?.p);
+    expect(strips.length).toBeGreaterThan(400);
+    for (const d of strips.filter((_, i) => i % 60 === 0)) {
+      const image = new Image(), grid = stripGrid(d.file, d.stripFrames ?? d.frames);
+      image.src = '/' + spriteUrl(d.file, true);
+      await image.decode();
+      const w = image.naturalWidth / grid.cols, h = image.naturalHeight / grid.rows;
+      expect([w, h]).withContext(d.file).toEqual([Math.round(w), Math.round(h)]);
+      expect(w / d.w).withContext(d.file).toBeCloseTo(.625, 1);
+      expect(h / d.h).withContext(d.file).toBeCloseTo(.625, 1);
+    }
+  });
+
   it('re-packed strips hold every frame; plain strips stay one row', () => {
     for (const d of Object.values(FX)) {
       const g = stripGrid(d.file, d.stripFrames ?? d.frames);
