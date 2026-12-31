@@ -1,7 +1,7 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 ## Settings page, simple and complete — Claude, 2026-12-31
 
-Branch `feature/claude-settings-page` from `origin/master` at `91888647`. [Pictures, what every setting does, checks](docs/reviews/settings-page/README.md). Pending visual review; not merged.
+Branch `feature/claude-settings-page` from `origin/master` at `91888647`. [Pictures, what every setting does, checks](docs/reviews/settings-page/README.md). The user saw the pictures and asked for the merge to `master` and the deployment on 31 December. Pending a check on a real phone.
 
 User, after four drafts, with a picture of a plain settings screen: "ขอแบบนี้ง่ายๆ แต่สวยและครบถ้วน". Icon rail, sections with the four-pointed star, one thin row per setting, equal buttons on the right.
 
