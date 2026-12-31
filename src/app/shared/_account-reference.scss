@@ -1,6 +1,6 @@
-// Sheets12/13/18: welcoming floating citadel, engraved dark panels and lacquer actions.
+// Sheets12/13/18: welcoming floating citadel, engraved dark panels and lacquer actions (naming the island, moving a save there).
 html body .app {
- app-account,app-welcome {
+ app-welcome {
   --ornament-gold-light:#f6dca0;--ornament-gold-low:#714719;--ornament-gold-mid:#d3aa58;--ornament-gold-shadow:#75501e;--ornament-gold-end:#e8c77b;--ornament-inner-color:#d0a653;
   --ornament-face:linear-gradient(125deg,#182026f5,#0c1217f5 60%,#11191ff2);--ornament-inset:radial-gradient(ellipse at 0 0,#bfa36810,transparent 70%);
   --citadel-gold-stop-0:#ffedb0;--citadel-gold-stop-1:#7f531f;--citadel-gold-stop-2:#f3d294;--citadel-gold-stop-3:#c09546;--citadel-gold-stop-4:#69451e;--citadel-gold-stop-5:#efcf86;--citadel-gold-stop-6:#ab7f36;
@@ -42,20 +42,6 @@ html body .app {
   .hint{font-size:11px;margin:0;color:#c8b995;}
   .switch{position:relative;display:inline-flex;align-items:center;gap:10px;margin-top:13px;padding:4px 8px;background:none;border:0;box-shadow:none;color:#f2d9a5;font:500 18px/1.5 'Eldervane Trirong',var(--body);text-decoration:none;cursor:pointer;}
  }
- app-account {
-  .reference-account{max-width:1180px;margin:auto;gap:12px;}
-  .head{position:relative;isolation:isolate;display:flex;align-items:center;gap:20px;min-height:100px;width:fit-content;max-width:100%;padding:15px 65px 15px 27px;border:0;background:none;color:#f8deb0;.gm-title{font:600 32px/1.55 'Eldervane Trirong',var(--body);}.gm-sub{margin:0;font-size:14px;color:#e8dbc4;}}
-  .profile-card{min-height:100px;display:flex;align-items:center;gap:20px;padding:13px 22px;color:#f4dfae;.island-thumb{width:120px;height:68px;object-fit:cover;border:1px solid #c19c54;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);}.profile-label{display:flex;gap:10px;align-items:center;white-space:nowrap;border-right:1px solid #b9934d;padding-right:20px;font:500 20px/1.5 'Eldervane Trirong',var(--body);}.isle-name{flex:1;font:500 26px/1.6 'Eldervane Trirong',var(--body);}.gm-btn{min-height:48px;}}
-  .grid{gap:15px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;}
-  .card.citadel-surface{min-width:0;min-height:460px;padding:25px;gap:15px;align-content:start;background:none;}
-  .section-heading{display:flex;align-items:flex-start;gap:18px;color:#f5dfb2;.gm-h2{font:600 27px/1.55 'Eldervane Trirong',var(--body);margin:0;}p{margin:2px 0 0;font-size:14px;line-height:1.7;color:#e0d6bf;}}
-  .steps{list-style:none;counter-reset:transfer;padding:0;margin:0;gap:9px;font-size:14px;line-height:1.6;color:#f2e7cf;li{counter-increment:transfer;display:flex;align-items:center;gap:12px;&::before{content:counter(transfer);display:grid;place-items:center;flex:0 0 25px;height:25px;border:1px solid #d6b264;border-radius:50%;font:500 17px/1 Georgia,serif;color:#f4d88f;}}}
-  .export-actions{display:grid;gap:10px;.gm-btn{width:100%;}}
-  .export-code{position:relative;display:grid;gap:5px;padding:12px;background:#0b1118b3;border:1px solid #98866655;label{font-size:15px;color:#f5e3b6;}.code{min-height:128px;margin:0;padding:10px 12px 42px;background:linear-gradient(125deg,#1d242c,#090f15);border:1px solid #a79c8577;color:#e1d9c5;font-size:12px;line-height:1.7;}.copy-code{position:absolute;right:17px;bottom:17px;min-height:35px;padding:6px 15px;font-size:13px;}}
-  .soon{font-size:11px;background:#0b1118b3;padding:8px 15px;}
-  .notice{display:flex;align-items:center;gap:10px;margin:0;padding:10px 16px;border-radius:0;border:1px solid #8bb776;background:#0b2c1fe8;color:#c9f1c4;font-size:14px;}
-  .rename{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;label{color:#f2dfb6;font-size:16px;}input{width:100%;box-sizing:border-box;min-height:50px;padding:10px 14px;background:linear-gradient(120deg,#1a232c,#0b1218);border:1px solid #a88b56;color:#f9ebd2;font-size:19px;}.rename-meta{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#dfcfad;}.err{font-size:13px;color:#ff9388;min-height:21px;}}
- }
 }
 
 // The shared landscape layout can be only 640 logical pixels tall.
@@ -63,10 +49,10 @@ html body .app {
   html body .app app-welcome .reference-welcome { padding-top: 0; }
 }
 
-@media(prefers-reduced-motion:reduce){html body .app app-welcome *,html body .app app-account *{scroll-behavior:auto;}}
+@media(prefers-reduced-motion:reduce){html body .app app-welcome *{scroll-behavior:auto;}}
 
-html body .app app-account .dialog-close,html body .app app-welcome .dialog-close{position:absolute;inset:11px 16px auto auto;z-index:3;}
-html body .app app-account .dialog-actions .gm-btn>svg,html body .app app-welcome .dialog-actions .gm-btn>svg{flex:none;}
-html body .app app-account app-save-import .preview.save-preview .gm-btn,html body .app app-welcome app-save-import .preview.save-preview .gm-btn{justify-self:stretch;}
-html body .app app-account .dialog-close,html body .app app-welcome .dialog-close{display:grid;place-items:center;right:19px;top:15px;width:32px;height:32px;padding:0;border:1px solid #a28b5744;background:#0a101ac9;color:#f5dfa6;}
-html body .app app-account .save-confirm-dialog .save-summary,html body .app app-welcome .save-confirm-dialog .save-summary{position:relative;isolation:isolate;padding:14px;>img{width:112px;height:112px;}dl{font-size:16px;gap:10px;}}
+html body .app app-welcome .dialog-close{position:absolute;inset:11px 16px auto auto;z-index:3;}
+html body .app app-welcome .dialog-actions .gm-btn>svg{flex:none;}
+html body .app app-welcome app-save-import .preview.save-preview .gm-btn{justify-self:stretch;}
+html body .app app-welcome .dialog-close{display:grid;place-items:center;right:19px;top:15px;width:32px;height:32px;padding:0;border:1px solid #a28b5744;background:#0a101ac9;color:#f5dfa6;}
+html body .app app-welcome .save-confirm-dialog .save-summary{position:relative;isolation:isolate;padding:14px;>img{width:112px;height:112px;}dl{font-size:16px;gap:10px;}}

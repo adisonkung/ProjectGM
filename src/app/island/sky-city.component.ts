@@ -8,7 +8,10 @@ import { SKY_ZOOM, SKY_BASE, SKY_FX, SKY_HERO_SCALE, SKY_NODES, SKY_PAD, SKY_PLO
 import { IslandBuildingState, Vec2 } from '../core/models/island';
 import { unlockFloorOf } from '../core/rules/island';
 import { IslandHeroComponent, IslandHeroView } from './island-hero.component';
+import { qualityStep, settings } from '../core/settings';
+import { frameDue } from '../shared/frame-due';
 import { FramePace } from '../shared/frame-pace';
+import { saveSkyFx, skyFx } from './sky-fx';
 import { touchDevice } from '../shared/touch-device';
 import { SkyCamera, SkyCanvasRenderer } from './sky-canvas';
 
@@ -74,8 +77,8 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   readonly ready = this.preload.ready;
   readonly progress = computed(() => Math.round(this.preload.progress() * 100));
   /** Lite mode uses fewer aurora slices and mist layers while keeping the creature passes. */
-  readonly lite = signal(readFxPref() === 'lite');
-  private fxAuto = readFxPref() === null;
+  readonly lite = signal(skyFx() === 'lite');
+  private fxAuto = skyFx() === null;
 
   /** fit-to-height scale × player zoom (the city is big: default zoom shows a district, pan in 2-D) */
   readonly fitK = signal(0.4);
@@ -313,7 +316,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   toggleFx(): void {
     this.fxAuto = false;
     this.lite.update(v => !v);
-    writeFxPref(this.lite() ? 'lite' : 'full');
+    saveSkyFx(this.lite() ? 'lite' : 'full');
   }
 
   /** depth by ground line (z-index must be an integer or the browser drops it) */
@@ -339,6 +342,7 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
   private frame(now: number): void {
     if (this.destroyed) return;
     this.raf = requestAnimationFrame(x => this.frame(x));
+    if (!frameDue(now)) return;
     if (!this.t0) this.t0 = now;
     const gap = this.lastT ? now - this.lastT : 0;
     const dt = Math.min(0.1, Math.max(0, gap / 1000));
@@ -370,12 +374,12 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
       this.isleUiEl().nativeElement.style.transform = bobTf;
     }
     if (!this.ready() || !this.renderer) return;
-    if (gap && !this.loader.covered()) this.pace.sample(gap);
+    if (gap && !this.loader.covered() && settings().quality === 'auto') this.pace.sample(gap);
     if (now - this.lastSky < SKY_EVERY_MS) return;
     this.lastSky = now;
     const back = this.backCv().nativeElement, front = this.frontCv().nativeElement;
     const vw = this.vpW(), vh = this.vpH();
-    const dpr = this.lite() ? 1 : Math.min(SKY_SHARP[this.pace.level], (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) || 1);
+    const dpr = this.lite() ? 1 : Math.min(SKY_SHARP[qualityStep(this.pace.level, SKY_SHARP.length - 1)], (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) || 1);
     const cw = Math.round(vw * dpr), ch = Math.round(vh * dpr);
     for (const c of [back, front]) if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     const cam: SkyCamera = { s, tx, ty, panX: this.panX(), k, vw, vh, dpr };
@@ -385,23 +389,5 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
     // Background only: world art, front effects, hit targets and labels remain aligned.
     this.renderer.drawBack(bctx, { ...cam, panX: cam.panX + this.depth }, t, this.lite());
     this.renderer.drawFront(fctx, cam, t, bob, this.lite(), this.templeOn());
-  }
-}
-
-const FX_KEY = 'projectgm-city-fx';
-/** per-device effects preference (browser storage can be missing / blocked — then it is just not remembered) */
-function readFxPref(): 'lite' | 'full' | null {
-  try {
-    const v = localStorage.getItem(FX_KEY);
-    return v === 'lite' || v === 'full' ? v : null;
-  } catch {
-    return null;
-  }
-}
-function writeFxPref(v: 'lite' | 'full'): void {
-  try {
-    localStorage.setItem(FX_KEY, v);
-  } catch {
-    /* not remembered */
   }
 }

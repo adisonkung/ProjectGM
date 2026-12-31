@@ -1,3 +1,4 @@
+import { frameDue } from '../../shared/frame-due';
 import { currentViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
 import { Component, computed, effect, HostListener, inject, NgZone, OnDestroy, OnInit, signal, untracked } from '@angular/core';
@@ -267,6 +268,7 @@ export class IslandComponent implements OnInit, OnDestroy {
 
   /** render the sim every animation frame (heroes move with a GPU transform, so 60 fps is cheap and smooth) */
   private frame(t: number): void {
+    if (!frameDue(t)) { this.raf = requestAnimationFrame(x => this.frame(x)); return; }
     const dt = this.last ? Math.min(0.1, (t - this.last) / 1000) : 0;
     this.last = t;
     if (this.sim && dt > 0 && document.visibilityState !== 'hidden') {

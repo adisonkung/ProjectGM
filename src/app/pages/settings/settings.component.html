@@ -1,0 +1,102 @@
+<section class="set" aria-labelledby="set-title">
+  <span class="drift" aria-hidden="true">@for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9]; track i) { <i></i> }</span>
+  <header class="top">
+    <button type="button" class="back" aria-label="ย้อนกลับ" (click)="back()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4L7.5 12l8 8" /></svg></button>
+    <h1 id="set-title">ตั้งค่า</h1>
+  </header>
+
+  <nav class="rail" role="tablist" aria-label="หมวดตั้งค่า" aria-orientation="vertical" (keydown)="tabKey($event)">
+    @for (t of tabs; track t.id) {
+      <button type="button" role="tab" [id]="'set-tab-' + t.id" aria-controls="set-list" [attr.aria-selected]="tab() === t.id" [attr.tabindex]="tab() === t.id ? 0 : -1" (click)="tab.set(t.id)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="t.icon" /></svg><span>{{ t.label }}</span>
+      </button>
+    }
+  </nav>
+
+  @for (page of [tab()]; track page) {
+    <div class="list" id="set-list" role="tabpanel" tabindex="-1" [attr.aria-labelledby]="'set-tab-' + page">
+      @for (s of sections(); track s.title) {
+        <h2><i aria-hidden="true"></i>{{ s.title }}</h2>
+        @for (r of s.rows; track r.label) {
+          <div class="row" [class.off]="r.off" role="group" [attr.aria-label]="r.label">
+            <span class="name">{{ r.label }}@if (r.hint) { <small>{{ r.hint }}</small> }</span>
+            @switch (r.kind) {
+              @case ('choice') {
+                <span class="seg">
+                  @for (o of r.options; track o.label) { <button type="button" [attr.aria-pressed]="o.on" [disabled]="r.off" (click)="o.pick()">{{ o.label }}</button> }
+                </span>
+              }
+              @case ('level') {
+                <span class="level" [style.--v]="r.value / 100">
+                  <input type="range" min="0" max="100" step="5" data-sfx="none" [attr.aria-label]="r.label" [disabled]="r.off" [value]="r.value" (input)="r.set(+$any($event.target).value)" (change)="r.done?.()" />
+                  <output>{{ r.value }}</output>
+                </span>
+              }
+              @case ('buttons') {
+                @if (r.value) { <b class="value">{{ r.value }}</b> }
+                @if (r.portrait) { <app-profile-portrait class="face" /> }
+                <span class="seg">
+                  @for (b of r.buttons; track $index) {
+                    @if (b.link) { <a [routerLink]="b.link">{{ b.label }}</a> }
+                    @else { <button type="button" [attr.data-sfx]="b.sound ? 'none' : null" [disabled]="b.off" (click)="b.run?.()">{{ b.label }}</button> }
+                  }
+                </span>
+              }
+              @case ('keys') { <span class="keys">@for (k of r.keys; track k) { <kbd>{{ k }}</kbd> }</span> }
+            }
+          </div>
+        }
+      }
+      @if (page === 'account') { <p class="foot">ระบบล็อกอินและเซฟบนคลาวด์จะตามมาในขั้นถัดไป</p> }
+    </div>
+  }
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+</section>
+
+@if (dialog(); as d) {
+  <div class="shade" (click)="dialog.set(null)" (keydown.escape)="dialog.set(null)">
+    <section class="box" [class.wide]="d !== 'name'" role="dialog" aria-modal="true" aria-labelledby="box-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="$event.stopPropagation()">
+      <button type="button" class="close" (click)="dialog.set(null)" aria-label="ปิดหน้าต่าง"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13" /></svg></button>
+      @switch (d) {
+        @case ('name') {
+          <h2 id="box-title"><i aria-hidden="true"></i>เปลี่ยนชื่อเกาะ</h2>
+          <form (submit)="$event.preventDefault(); saveName()">
+            <label for="rename-name">ชื่อเกาะ</label>
+            <input id="rename-name" type="text" autocomplete="off" cdkFocusInitial aria-describedby="rename-error" [attr.aria-invalid]="draftError() ? 'true' : null" [value]="draft()" (input)="draft.set($any($event.target).value)" />
+            <p class="meta"><span id="rename-error" role="alert">{{ draftError() ?? '' }}</span><span>{{ draftLength() }}/{{ max }}</span></p>
+            <div class="do"><button type="button" (click)="dialog.set(null)">ยกเลิก</button><button type="submit" class="main" [disabled]="!!draftError()">บันทึก</button></div>
+          </form>
+        }
+        @case ('look') {
+          <h2 id="box-title"><i aria-hidden="true"></i>ตกแต่งโปรไฟล์</h2>
+          <div class="look">
+            <div class="me"><app-profile-portrait /><b>{{ account.islandName() }}</b></div>
+            <div class="picks">
+              <span class="seg two">
+                <button type="button" [attr.aria-pressed]="lookTab() === 'portrait'" (click)="lookTab.set('portrait')">รูปโปรไฟล์</button>
+                <button type="button" [attr.aria-pressed]="lookTab() === 'frame'" (click)="lookTab.set('frame')">กรอบรูป</button>
+              </span>
+              <div class="grid">
+                @if (lookTab() === 'portrait') {
+                  @for (p of portraits; track p.id) { <button type="button" [attr.aria-pressed]="account.portraitId() === p.id" (click)="account.setPortrait(p.id)"><img [src]="p.src" alt="" loading="lazy" /><span>{{ p.name }}</span></button> }
+                } @else {
+                  @for (f of account.frames; track f.id) { <button type="button" class="framed" [attr.aria-pressed]="account.frame() === f.id" (click)="account.setFrame(f.id)"><app-profile-portrait [frame]="f.id" [motif]="f.motif" /><span>{{ f.name }}</span></button> }
+                }
+              </div>
+            </div>
+          </div>
+        }
+        @case ('code') {
+          <h2 id="box-title"><i aria-hidden="true"></i>รหัสย้ายเซฟ</h2>
+          <p class="say">คัดลอกรหัสนี้ แล้วเปิดเกมในเครื่องใหม่ ไปที่ ตั้งค่า &gt; บัญชี &gt; นำเข้าเซฟ ใครมีรหัสก็เล่นเซฟนี้ได้</p>
+          <textarea #box readonly rows="6" aria-label="รหัสย้ายเซฟ" (focus)="box.select()" [value]="code()"></textarea>
+          <div class="do"><button type="button" class="main" (click)="copy(box)">{{ copied() ? 'คัดลอกแล้ว' : 'คัดลอกรหัส' }}</button></div>
+        }
+        @case ('import') {
+          <h2 id="box-title"><i aria-hidden="true"></i>นำเข้าเซฟ</h2>
+          <app-save-import (imported)="imported()" />
+        }
+      }
+    </section>
+  </div>
+}

@@ -18,6 +18,7 @@ import { PlaybackClocks, UltimatePlayback } from './exclusive-playback';
 import { ECHO_AURA } from './echo-aura';
 import { Cut, ScenePainter } from './ink';
 import { InkBook, PixiInk } from './pixi-ink';
+import { qualityStep, settings } from '../../core/settings';
 import { FramePace } from '../../shared/frame-pace';
 
 let prepareRegistered = false;
@@ -124,8 +125,10 @@ const ECHO_EDGE = 3;
 const SHARPNESS = [1, .8, .64, .5];
 /** … but a board cell never gets fewer than the hero sheets are drawn with */
 const LEAST_CELL = 78;
-export function sharpness(best: number, level: number, cell: number): number {
-  return Math.max(best * SHARPNESS[level], cell > 0 ? Math.min(best, LEAST_CELL / cell) : 0);
+/** … also when the player chose less himself (settings page) */
+const LEAST = { auto: LEAST_CELL, high: LEAST_CELL, mid: 66, low: 52 };
+export function sharpness(best: number, level: number, cell: number, least = LEAST_CELL): number {
+  return Math.max(best * SHARPNESS[level], cell > 0 ? Math.min(best, least / cell) : 0);
 }
 /** Drawing pixels per layout pixel: never more than two, never more than the screen has (phones show the page scaled down). */
 export function sharpest(host: HTMLElement): number {
@@ -313,12 +316,13 @@ export class PixiUnitLayer {
   private readonly pace = new FramePace(0, SHARPNESS.length - 1);
   /** `ms` between two shown frames of a running fight: a device that falls behind gets fewer pixels, not fewer effects. */
   sample(ms: number): void {
-    if (this.pace.sample(ms) !== null) this.resize(this.app.screen.width, this.app.screen.height);
+    if (settings().quality === 'auto' && this.pace.sample(ms) !== null) this.resize(this.app.screen.width, this.app.screen.height);
   }
 
   resize(width: number, height: number): void {
     const { width: w, height: h } = this.app.screen, host = this.app.canvas.parentElement;
-    const resolution = sharpness(host ? sharpest(host) : this.app.renderer.resolution, this.pace.level, this.cell);
+    const level = qualityStep(this.pace.level, SHARPNESS.length - 1);
+    const resolution = sharpness(host ? sharpest(host) : this.app.renderer.resolution, level, this.cell, LEAST[settings().quality]);
     if (width > 0 && height > 0 && (Math.abs(width - w) > .5 || Math.abs(height - h) > .5 || Math.abs(resolution - this.app.renderer.resolution) > .01)) {
       this.app.renderer.resize(width, height, resolution);
       this.app.canvas.style.width = `${width}px`;

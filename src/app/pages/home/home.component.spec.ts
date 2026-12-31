@@ -181,11 +181,11 @@ describe('HomeComponent (K7)', () => {
     expect(tiles.some(t => t.includes('ตั้งค่า'))).toBeTrue();
   });
 
-  it('settings tile still opens the account page', () => {
+  it('settings tile opens the settings page', () => {
     const f = TestBed.createComponent(HomeComponent); f.detectChanges();
     const nav = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
-    f.componentInstance.tile({ icon: 'settings', th: 'ตั้งค่า', en: 'SETTINGS', route: '/account' });
-    expect(nav).toHaveBeenCalledWith('/account');
+    f.componentInstance.tile({ icon: 'settings', th: 'ตั้งค่า', en: 'SETTINGS', route: '/settings' });
+    expect(nav).toHaveBeenCalledWith('/settings');
   });
 
   it('menu, summon and settings icons turn in place (spin class) instead of drifting', () => {

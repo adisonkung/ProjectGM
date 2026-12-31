@@ -7,6 +7,7 @@ import { CLASS_NAME } from '../../../core/data/classes';
 import { HERO_BY_ID } from '../../../core/data/heroes';
 import { heroArt } from '../../../core/data/hero-art';
 import { SummonPull, SummonSceneComponent } from '../summon-scene.component';
+import { settings } from '../../../core/settings';
 import type { BookCard, BookSceneHandle } from './book-scene';
 import { heroIntro } from './hero-intro';
 import { BOOK_ART_DIR } from './book-assets';
@@ -130,7 +131,7 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
     // Intro banners have the room/trace/card sequence to decode before they are revealed.
     for (const card of cards) if (card.banner) void loadBookImage(card.banner).catch(() => {});
     this.stage()?.nativeElement.showModal();
-    if (this.skipWhenReady) this.handle.skip();
+    if (this.skipWhenReady || settings().summon === 'short') this.handle.skip();
   }
 
   /** jump to the summary: every card face up, the two summary buttons showing */

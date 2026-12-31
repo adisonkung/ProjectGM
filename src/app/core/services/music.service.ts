@@ -3,6 +3,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { PageLoader } from '../../loading/page-loader.service';
 import { MUSIC_VERSION, SONGS, SONG_ROLL, Song } from '../data/music.generated';
 import { GameViewport } from '../game-viewport';
+import { settings } from '../settings';
 import { SoundService } from './sound.service';
 
 /** seconds one song needs to give way to another */
@@ -25,7 +26,8 @@ export class MusicService {
   private readonly router = inject(Router);
   private readonly viewport = inject(GameViewport);
   private readonly hidden = signal(document.hidden);
-  private readonly allowed = computed(() => this.sound.enabled() && this.sound.volume() > 0 && !this.hidden() && !this.viewport.portrait());
+  private readonly allowed = computed(() => this.sound.enabled() && this.sound.volume() > 0 && this.sound.levels().music > 0
+    && (!this.hidden() || settings().musicAway) && !this.viewport.portrait());
   private readonly buffers = new Map<Song, Promise<AudioBuffer | null>>();
   /** seconds into each song when it last stopped */
   private readonly at: Partial<Record<Song, number>> = {};
@@ -70,7 +72,7 @@ export class MusicService {
   private sync(): void {
     const song = this.due();
     if (!song) return this.stop(this.asked ? 0.3 : this.fade); // only resting, or over
-    if (this.playing?.song === song || !this.sound.output()) return;
+    if (this.playing?.song === song || !this.sound.output('music')) return;
     // the old song stays until the new one is here
     void this.load(song).then(buffer => {
       if (this.due() !== song || this.playing?.song === song) return;
@@ -90,7 +92,7 @@ export class MusicService {
   }
 
   private begin(song: Song, buffer: AudioBuffer): void {
-    const out = this.sound.output();
+    const out = this.sound.output('music');
     if (!out) return;
     const { ctx, master } = out, now = ctx.currentTime, { length, gain: level } = SONGS[song];
     const from = this.at[song] ?? 0;

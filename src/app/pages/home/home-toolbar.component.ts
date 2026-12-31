@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { InboxService } from '../../core/services/inbox.service';
 import { MissionService } from '../../core/services/mission.service';
 import { SaveService } from '../../core/services/save.service';
+import { dotOn } from '../../core/settings';
 import { formatCurrency } from '../../shared/format-currency';
 import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 import { HomeIconComponent } from './home-icon.component';
-import { MENU_TILES, withMissionBadge } from './home-mock';
+import { menuTiles } from './home-mock';
 import { HomeMotionDirective } from './home-motion.directive';
 
 @Component({
@@ -27,8 +28,10 @@ export class HomeToolbarComponent {
 
   private readonly save = inject(SaveService);
   private readonly missions = inject(MissionService);
-  readonly inbox = inject(InboxService);
-  readonly menuBadge = computed(() => withMissionBadge(MENU_TILES, this.missions.ready()).filter(tile => tile.badge || tile.dot).length);
+  private readonly inbox = inject(InboxService);
+  readonly unread = computed(() => (dotOn('mail') ? this.inbox.unread() : 0));
+  readonly news = computed(() => dotOn('news') && this.inbox.unreadNews());
+  readonly menuBadge = computed(() => menuTiles(this.missions.ready()).filter(tile => tile.badge || tile.dot).length);
   readonly gems = computed(() => formatCurrency(this.save.state().gems));
   readonly gold = computed(() => formatCurrency(this.save.state().gold));
   readonly gemsFull = computed(() => this.save.state().gems.toLocaleString('en-US'));

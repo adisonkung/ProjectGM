@@ -5,6 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AccountService } from './core/services/account.service';
+import { DeviceService } from './core/services/device.service';
 import { PageLoader } from './loading/page-loader.service';
 import { PageCurtainComponent } from './loading/page-curtain.component';
 import { MissionService } from './core/services/mission.service';
@@ -89,13 +90,15 @@ export class AppComponent {
   readonly missionsPage = computed(() => /^\/missions([?#]|$)/.test(this.url()));
   /** Guild (user 2026-12-03): own header like the missions page. */
   readonly guildPage = computed(() => /^\/guild([?#]|$)/.test(this.url()));
+  /** Settings (user 2026-12-31): one screen, its list scrolls inside. */
+  readonly settingsPage = computed(() => /^\/(settings|account)([?#]|$)/.test(this.url()));
   private readonly sealChrome = computed(() => this.armorySealPage() || this.forgeAnvilPage() || this.towerClimbPage() || this.dungeonCodexPage() || this.missionsPage() || this.guildPage());
-  readonly immersive = computed(() => this.titleScreen() || this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
-  /** These exact routes draw their own headers (the account page keeps the shared app bar). */
-  readonly ownChrome = computed(() => this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
+  readonly immersive = computed(() => this.titleScreen() || this.settingsPage() || this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
+  /** These exact routes draw their own headers. */
+  readonly ownChrome = computed(() => this.settingsPage() || this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
 
   /** Collection, formation and adventure share the lobby chrome but keep normal document scrolling. */
-  readonly collection = computed(() => /^\/(heroes|team|armory|forge|account)(\/|[?#]|$)/.test(this.url()) || /^\/(tower|dungeons)(\/|[?#]|$)/.test(this.url()));
+  readonly collection = computed(() => /^\/(heroes|team|armory|forge)(\/|[?#]|$)/.test(this.url()) || /^\/(tower|dungeons)(\/|[?#]|$)/.test(this.url()));
   readonly fantasy = computed(() => this.immersive() || this.collection() || this.fight() || /^\/(sprite-lab|echo-lab)([?#]|$)/.test(this.url()));
   readonly homeChrome = computed(() => !this.bare());
 
@@ -114,9 +117,10 @@ export class AppComponent {
     });
     // daily mission "เข้าสู่เกม" (once per local day; the missions page records it again after midnight)
     inject(MissionService).login();
-    // taps on buttons + dialogs opening/closing, app-wide (settings: /account)
+    // taps on buttons + dialogs opening/closing, app-wide (settings page)
     inject(SoundService).install();
     inject(MusicService).start();
+    inject(DeviceService);
     this.loader.start();
     // entrances wait behind the loading screen and play when it opens (styles.scss)
     effect(() => document.documentElement.classList.toggle('page-loading', this.loader.covered()));

@@ -16,7 +16,9 @@ import { loadBookImage } from './book-preload';
 import { drawBookCardNames, preloadBookCardType } from './book-card-type';
 import { HERO_STAR_LIT } from '../../../shared/hero-star-art';
 import { currentViewport } from '../../../core/game-viewport';
-import { BOOK_LEVELS, bookPace, bookScale, bookView, startLevel, stepBack } from './book-quality';
+import { BOOK_LEVELS, bookPace, bookScale, bookView, chosenLevel, startLevel, stepBack } from './book-quality';
+import { settings } from '../../../core/settings';
+import { frameDue } from '../../../shared/frame-due';
 
 /** one card of the pull, already resolved to display data */
 export interface BookCard { star: number; id: string; th: string; en: string; cls: string; epithet: string; quote: string; portrait: string; banner?: string }
@@ -712,7 +714,7 @@ function ui(u, cc) {
 
 // ---------------------------------------------------------------- loop + input
 // the shots keep the animatic's 16:9 frame, which covers the screen; only the part the screen shows is drawn, at the level the device can hold
-let bufW = 0, bufH = 0, level = LEVEL0, sizeTimer = 0;
+let bufW = 0, bufH = 0, level = chosenLevel(LEVEL0, settings().quality), sizeTimer = 0;
 const pace = bookPace(level), POINTS = [];
 fg.traverse(o => { if (o.isPoints) POINTS.push([o.material, o.material.size]); });
 function fit() {
@@ -735,9 +737,9 @@ function step(raw) {
   ui(u, cc);
 }
 let last = 0;
-function frame(now) { if (disposed || !running) return; raf = requestAnimationFrame(frame);
+function frame(now) { if (disposed || !running) return; raf = requestAnimationFrame(frame); if (!frameDue(now)) return;
   const ms = last ? now - last : 0; if (touch && last && ms < 10) return; last = now; // a 120 Hz phone screen shows every second frame
-  if (ms && !covered) { const l = pace.sample(ms); if (l != null) { level = l; fit(); } }
+  if (ms && !covered && settings().quality === 'auto') { const l = pace.sample(ms); if (l != null) { level = l; fit(); } }
   step(clamp(ms / 1000, 0, .1)); }
 function tap() { if (S.tap != null) return; retime(); S.goldTaps = []; S.cineClosed = []; S.tap = S.T; S.once.clear(); makeCards(); }
 function closeCine() { const k = cineIndex(); if (cineActive() && S.T - S.goldTaps[k] > 3.9) S.cineClosed[k] = S.T; }

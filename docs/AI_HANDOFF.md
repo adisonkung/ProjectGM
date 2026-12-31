@@ -1,4 +1,17 @@
 # Current Development State
+## Settings page, simple and complete — Claude, 2026-12-31
+
+Branch `feature/claude-settings-page` from `origin/master` at `91888647`. [Pictures, what every setting does, checks](reviews/settings-page/README.md). Pending visual review; not merged.
+
+User, after four drafts, with a picture of a plain settings screen: "ขอแบบนี้ง่ายๆ แต่สวยและครบถ้วน". Icon rail, sections with the four-pointed star, one thin row per setting, equal buttons on the right.
+
+- **Page:** `pages/settings` (was `pages/account`). `/settings` opens on sound, `/account` on the account. Its rows are data in `sections()`: a new setting is one more entry there. It draws its own header; sizes hang on `--k`, larger on phones.
+- **Choices of this device:** `core/settings.ts` (`settings()`, `setSettings()`, `qualityStep()`, `dotOn()`, `buzz()`), not in the save. Defaults = the game as it was. Sound keeps its own store, now with levels for `music`, `fight` and `ui`: `SoundService.output(part)`.
+- **A new animation loop must ask `frameDue(now)`** (`shared/frame-due.ts`) with the time its frame got, or the limit of pictures per second does not reach it. `FramePace` knows the limit.
+- **A new red dot must ask `dotOn(kind)`**, a new drifting spark in a menu belongs in the `html.no-embers` rule in `styles.scss`.
+- Cut-in, numbers, shake, start speed, automatic Ultimates and the short summon are read by the battle page, `impact-feel.ts` and `summon-book.component.ts`. No combat values, timings or sounds changed.
+- Both typechecks, 1,673 Karma tests and the production build (942.5 kB initial) pass; every switch tried in the running game. Vibration and the screen lock not tried on a real phone.
+
 ## Smoother and faster on phones — Claude, 2026-12-30
 
 Branch `fix/mobile-smoothness` from `origin/master` at `0efd5a3d`. [Causes, numbers, old and new pictures](reviews/mobile-smoothness/README.md). The user asked for the merge to `master` on 31 December. Pending a check on a real phone.

@@ -1,3 +1,5 @@
+import { dotOn, settings } from '../../core/settings';
+
 /**
  * Placeholder content for the K7 home screen (user 2026-11-19: "จำลองใส่มาก่อน").
  * Events, world boss, missions … do not exist in the game yet — every entry here is mock data.
@@ -24,11 +26,12 @@ export const MENU_TILES: MenuTile[] = [
   { icon: 'account', th: 'บัญชี', en: 'ACCOUNT', route: '/account' },
   // moved here from the top-right row (user 2026-11-24): same behaviour as the old round buttons
   { icon: 'banner', th: 'แบนเนอร์', en: 'BANNER', action: 'banners' },
-  { icon: 'settings', th: 'ตั้งค่า', en: 'SETTINGS', route: '/account' },
+  { icon: 'settings', th: 'ตั้งค่า', en: 'SETTINGS', route: '/settings' },
 ];
 
-/** the missions tile shows how many missions / chests are ready to claim (nothing = no badge) */
-export const withMissionBadge = (tiles: MenuTile[], ready: number): MenuTile[] =>
-  tiles.map(t => (t.route === '/missions' ? { ...t, badge: ready ? String(ready) : undefined } : t));
+/** the tiles as they show now: the missions tile counts what is ready to claim (nothing = no badge); red dots follow the settings page */
+export const menuTiles = (ready: number): MenuTile[] =>
+  MENU_TILES.map(t => t.route === '/missions' ? { ...t, badge: ready && dotOn('missions') ? String(ready) : undefined }
+    : settings().dots.all ? t : { ...t, badge: undefined, dot: undefined });
 
 export const WORLD_BOSS = { title: 'บอสโลก', ends: '02:14:30' };

@@ -1,3 +1,4 @@
+import { resetSettings, setSettings } from '../../core/settings';
 import { playImpactFeel } from './impact-feel';
 
 describe('playImpactFeel camera zoom', () => {
@@ -30,6 +31,31 @@ describe('playImpactFeel camera zoom', () => {
       expect(cam.style.transformOrigin).toContain('var(--cell)');
     }
     root.remove();
+  });
+
+  it('holds the blow but keeps the screen still when shaking is switched off', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<div class="board"><div class="cam"></div></div>';
+    document.body.appendChild(root);
+    setSettings({ shake: false });
+    try {
+      expect(playImpactFeel(root, { hitStopMs: 60, shakePx: 9, zoomPct: 5 })).toBe(60);
+      expect(root.getAnimations({ subtree: true }).length).toBe(0);
+    } finally { resetSettings(); root.remove(); }
+  });
+
+  it('buzzes on heavy blows only, and only when the player wants it', () => {
+    const root = document.createElement('div'), felt = spyOn(navigator, 'vibrate').and.returnValue(true);
+    document.body.appendChild(root);
+    try {
+      playImpactFeel(root, { shakePx: 12 });
+      expect(felt).not.toHaveBeenCalled();
+      setSettings({ haptics: true });
+      playImpactFeel(root, { shakePx: 3 });
+      expect(felt).not.toHaveBeenCalled();
+      playImpactFeel(root, { shakePx: 12 });
+      expect(felt).toHaveBeenCalledOnceWith(45 as never);
+    } finally { resetSettings(); root.remove(); }
   });
 
   it('no zoomPct: the camera is left alone', () => {

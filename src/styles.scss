@@ -8,6 +8,7 @@
 @use './app/shared/victory-inset';
 @use './app/shared/battle-fullscreen';
 @use './app/shared/account-reference';
+@use './app/shared/settings-import';
 @use './app/shared/island-details-reference';
 @use './app/shared/list-empty-reference';
 @use './app/shared/summon-classic-controls';
@@ -52,6 +53,8 @@ html {
 }
 html.rotate-required, html.rotate-required body { overflow: hidden; overscroll-behavior: none; }
 html.rotate-required.ui-zoom { --ui-zoom: 1; }
+// settings page: no sparks drifting over the menus
+html.no-embers .app:not(.fight) :is(.drift, .motes, .mote, .field-motes, .ms-motes, .win-motes, .ember, .gate-mote, .rise-mote):not(app-profile-portrait *) { display: none !important; }
 html.rotate-required .app { pointer-events: none; }
 html.rotate-required .app *, html.page-loading .app *,
 html.page-loading .app *::before, html.page-loading .app *::after { animation-play-state: paused !important; }
@@ -134,12 +137,6 @@ dialog[open]:not(.scene), [role='dialog']:not(.event) { animation: citadel-dialo
   button:active:not(:disabled), a.gm-btn:active { scale: none; }
   dialog[open]:not(.scene), [role='dialog']:not(.event), .app main > :not(router-outlet) { animation: none; }
 }
-
-// Account reference skin uses global selectors; keep the new square portrait uncut.
-html body .app app-account .profile-card app-profile-portrait.island-thumb {
-  width:72px; height:72px; flex:0 0 72px; border:0; clip-path:none;
-}
-html body .app:where(:not(.fight)):has(.cosmetic-dialog) .bar { z-index:0; }
 
 // ---------------------------------------------------------------- UI scale 75 % on desktop (user 2026-11-18)
 // html.ui-zoom is set by AppComponent for menu pages + Home. Full-screen scenes that measure the window

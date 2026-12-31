@@ -56,7 +56,7 @@ export class FightSound implements SoundOut, OnDestroy {
 
   /** loads the sounds of these heroes (and the artifacts they wear) and monsters (none while sound is off) and forgets everyone else's */
   prepare(heroes: Iterable<string>, monsters: Iterable<string> = []): Promise<void> {
-    const out = this.sound.output();
+    const out = this.sound.output('fight');
     if (!out) return Promise.resolve();
     const files = fightSoundFiles([...heroes, ...monsterSoundNames(monsters)]), wanted = (this.wanted = files.join());
     for (const f of this.buffers.keys()) if (!files.includes(f)) this.buffers.delete(f);
@@ -140,7 +140,7 @@ export class FightSound implements SoundOut, OnDestroy {
   now(): number { return performance.now() / 1000; }
 
   play(v: VoiceStart): Voice | null {
-    const buffer = this.buffers.get(v.file), out = buffer && this.sound.output();
+    const buffer = this.buffers.get(v.file), out = buffer && this.sound.output('fight');
     // before the first tap on the page the clock of the speaker stands still: a sound started now would come much later
     if (!buffer || !out || out.ctx.state !== 'running') return null;
     const { ctx } = out, left = buffer.duration - v.offset;

@@ -7,9 +7,13 @@ const LEVEL = 0.8;
 /** the player's choice on this page, on this device */
 const KEY = 'eldervane-title-music';
 
-const remembered = (): boolean => {
+/** the choice is made with the button of the title page or on the settings page */
+export const titleMusicOn = (): boolean => {
   try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; }
 };
+export function saveTitleMusic(on: boolean): void {
+  try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* private window */ }
+}
 
 /**
  * The song of the title page. It loops without a seam, goes through the volume of the game, and starts by itself where the
@@ -17,7 +21,7 @@ const remembered = (): boolean => {
  */
 export class TitleMusic {
   /** the player wants it */
-  wanted = remembered();
+  wanted = titleMusicOn();
   private buffer?: Promise<AudioBuffer | null>;
   private ctx?: AudioContext;
   private playing?: { src: AudioBufferSourceNode; gain: GainNode; since: number };
@@ -31,7 +35,7 @@ export class TitleMusic {
   get heard(): boolean { return !!this.playing && this.ctx?.state === 'running'; }
 
   async play(): Promise<void> {
-    const out = this.wanted && !this.playing && !this.ended ? this.sound.output() : null;
+    const out = this.wanted && !this.playing && !this.ended ? this.sound.output('music') : null;
     if (!out) return;
     if (!this.ctx) (this.ctx = out.ctx).addEventListener('statechange', this.changed);
     const buffer = await (this.buffer ??= this.sound.decode(FILE));
@@ -66,11 +70,12 @@ export class TitleMusic {
 
   toggle(): void {
     this.wanted = !this.heard;
-    try { localStorage.setItem(KEY, this.wanted ? 'on' : 'off'); } catch { /* private window */ }
+    saveTitleMusic(this.wanted);
     if (!this.wanted) return this.pause();
     // the button of this page also brings back a game that was switched off or turned down to nothing
     if (!this.sound.enabled()) this.sound.setEnabled(true);
     if (!this.sound.volume()) this.sound.setVolume(0.7);
+    if (!this.sound.levels().music) this.sound.setLevel('music', 1);
     void this.ctx?.resume().catch(() => undefined);
     void this.play();
   }

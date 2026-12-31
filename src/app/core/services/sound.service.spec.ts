@@ -9,8 +9,10 @@ describe('SoundService', () => {
   it('reads settings safely (defaults, clamps, bad JSON)', () => {
     expect(readSoundSettings(null)).toEqual(DEFAULT_SOUND);
     expect(readSoundSettings('{oops')).toEqual(DEFAULT_SOUND);
-    expect(readSoundSettings('{"enabled":false,"volume":3}')).toEqual({ enabled: false, volume: 1 });
-    expect(readSoundSettings('{"enabled":"x","volume":-1}')).toEqual({ enabled: true, volume: 0 });
+    expect(readSoundSettings('{"enabled":false,"volume":3}')).toEqual({ ...DEFAULT_SOUND, enabled: false, volume: 1 });
+    expect(readSoundSettings('{"enabled":"x","volume":-1}')).toEqual({ ...DEFAULT_SOUND, volume: 0 });
+    // what was stored before music, fights and buttons had levels of their own sounds as it did
+    expect(readSoundSettings('{"enabled":true,"volume":0.4,"music":0.2,"fight":7,"ui":null}')).toEqual({ enabled: true, volume: 0.4, music: 0.2, fight: 1, ui: 1 });
   });
 
   it('remembers on/off and volume on this device', () => {
@@ -18,7 +20,7 @@ describe('SoundService', () => {
     s.setVolume(0.35);
     s.setEnabled(false);
     expect(s.enabled()).toBeFalse();
-    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ enabled: false, volume: 0.35 });
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ ...DEFAULT_SOUND, enabled: false, volume: 0.35 });
   });
 
   it('makes no audio context while sound is off', () => {
@@ -34,12 +36,25 @@ describe('SoundService', () => {
 
   it('hands its output to the fight mixer only while sound is on', () => {
     const s = TestBed.inject(SoundService);
-    expect(s.output()?.ctx).toBeInstanceOf(AudioContext);
+    expect(s.output('fight')?.ctx).toBeInstanceOf(AudioContext);
     s.setVolume(0);
-    expect(s.output()).toBeNull();
+    expect(s.output('fight')).toBeNull();
     s.setVolume(0.5);
     s.setEnabled(false);
-    expect(s.output()).toBeNull();
+    expect(s.output('fight')).toBeNull();
+  });
+
+  it('gives music, fights and buttons a level of their own, and puts everything back', () => {
+    const s = TestBed.inject(SoundService);
+    const gain = (k: 'music' | 'fight' | 'ui') => (s.output(k)!.master as GainNode).gain.value;
+    expect([gain('music'), gain('fight'), gain('ui')]).toEqual([1, 1, 1]);
+    s.setLevel('music', 0.25);
+    s.setLevel('ui', 9);
+    expect([gain('music'), gain('fight'), gain('ui')]).toEqual([0.25, 1, 1]);
+    expect(JSON.parse(localStorage.getItem(KEY)!).music).toBe(0.25);
+    s.reset();
+    expect(gain('music')).toBe(1);
+    expect(s.levels()).toEqual(DEFAULT_SOUND);
   });
 
   it('falls back to MP3 when the first format is missing, and to silence when nothing can be read', async () => {

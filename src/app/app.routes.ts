@@ -12,7 +12,8 @@ export const welcomeGuard: CanActivateFn = () => (inject(AccountService).needsNa
 /** every page is lazy-loaded: the initial bundle holds only the shell + shared services (keeps it under the size budget) */
 const GAME_ROUTES: Routes = [
   { path: 'echo-lab', loadComponent: () => import('./pages/echo-lab/echo-lab.component').then(m => m.EchoLabComponent), title: 'Echo Preview · Eldervane', data: { rare: true } },
-  { path: 'account', loadComponent: () => import('./pages/account/account.component').then(m => m.AccountComponent), title: 'บัญชี & ย้ายเซฟ · Eldervane' },
+  { path: 'settings', loadComponent: () => import('./pages/settings/settings.component').then(m => m.SettingsComponent), title: 'ตั้งค่า · Eldervane' },
+  { path: 'account', loadComponent: () => import('./pages/settings/settings.component').then(m => m.SettingsComponent), data: { tab: 'account' }, title: 'บัญชีและย้ายเซฟ · Eldervane' },
   { path: 'home', loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent), title: 'หน้าหลัก · Eldervane' },
   { path: 'island', loadComponent: () => import('./pages/island/island.component').then(m => m.IslandComponent), title: 'เกาะลอยฟ้า · Eldervane' },
   { path: 'heroes', loadComponent: () => import('./pages/heroes/heroes.component').then(m => m.HeroesComponent), title: 'หอวีรชน · Eldervane' },

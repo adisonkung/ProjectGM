@@ -4,6 +4,8 @@ import { GameViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
 import { SoundService } from '../../core/services/sound.service';
 import { PageLoader } from '../../loading/page-loader.service';
+import { qualityStep, settings } from '../../core/settings';
+import { frameDue } from '../../shared/frame-due';
 import { FramePace } from '../../shared/frame-pace';
 import { TitleMusic } from './title-music';
 import { createTitleScene } from './title-scene';
@@ -95,16 +97,17 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
     }
     void this.music.play();
     if (!this.scene) return;
-    this.scene.resize(width, height, SHARP[this.pace.level]);
+    this.scene.resize(width, height, SHARP[qualityStep(this.pace.level, SHARP.length - 1)]);
     this.last = 0;
     this.zone.runOutsideAngular(() => this.frame = requestAnimationFrame(this.render));
   }
 
   private readonly render = (now: number): void => {
     if (!this.scene || this.destroyed) return;
+    if (this.last && !frameDue(now)) { this.frame = requestAnimationFrame(this.render); return; }
     const delta = this.last ? Math.min(100, now - this.last) : 0;
     this.last = now;
-    if (delta && this.pace.sample(delta) !== null) this.sharpen();
+    if (delta && settings().quality === 'auto' && this.pace.sample(delta) !== null) this.sharpen();
     if (!this.reduced) this.elapsed += delta / 1000;
     const p = this.pointer;
     if (!this.leaving()) {
@@ -121,7 +124,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   /** fewer pixels, same picture */
   private sharpen(): void {
     const { width, height } = this.canvas().nativeElement.getBoundingClientRect();
-    this.scene?.resize(width, height, SHARP[this.pace.level]);
+    this.scene?.resize(width, height, SHARP[qualityStep(this.pace.level, SHARP.length - 1)]);
   }
 
   point(event: PointerEvent): void {

@@ -14,7 +14,7 @@ describe('AppComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
-      providers: [provideRouter([{ path: 'home', component: NavigationTestPage }, { path: 'island', component: NavigationTestPage }, { path: 'heroes', component: NavigationTestPage }, { path: 'heroes/:uid', component: NavigationTestPage }, { path: 'account', component: NavigationTestPage }, { path: 'gacha', component: NavigationTestPage }, { path: 'tower', component: NavigationTestPage }, { path: 'dungeons/:type', component: NavigationTestPage }, { path: 'missions', component: NavigationTestPage }])],
+      providers: [provideRouter([{ path: 'home', component: NavigationTestPage }, { path: 'island', component: NavigationTestPage }, { path: 'heroes', component: NavigationTestPage }, { path: 'heroes/:uid', component: NavigationTestPage }, { path: 'account', component: NavigationTestPage }, { path: 'settings', component: NavigationTestPage }, { path: 'gacha', component: NavigationTestPage }, { path: 'tower', component: NavigationTestPage }, { path: 'dungeons/:type', component: NavigationTestPage }, { path: 'missions', component: NavigationTestPage }])],
     }).compileComponents();
   });
 
@@ -93,12 +93,15 @@ describe('AppComponent', () => {
     expect(document.documentElement.classList).not.toContain('lock-screen');
   });
 
-  it('retains the six destinations and scrolling on the account page', async () => {
+  it('settings and account are one screen with its own header at full size', async () => {
     const fixture = TestBed.createComponent(AppComponent); fixture.detectChanges();
-    await TestBed.inject(Router).navigateByUrl('/account'); fixture.detectChanges();
-    expect(fixture.componentInstance.collection()).toBeTrue();
-    expect(fixture.componentInstance.immersive()).toBeFalse();
-    expect(fixture.nativeElement.querySelectorAll('nav.menu a').length).toBe(6);
+    for (const url of ['/settings', '/account']) {
+      await TestBed.inject(Router).navigateByUrl(url); fixture.detectChanges();
+      expect(fixture.componentInstance.settingsPage()).toBeTrue();
+      expect(fixture.nativeElement.querySelector('header.bar')).toBeNull();
+      expect(document.documentElement.classList).not.toContain('ui-zoom');
+      expect(document.documentElement.classList).toContain('lock-screen');
+    }
   });
 
   it('one hero draws the shared top bar itself (user 2026-11-30), keeps the 75 % zoom and page scrolling', async () => {

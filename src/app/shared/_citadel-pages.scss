@@ -74,13 +74,6 @@ html body {
     .own-team .bench { border-radius: 0; background: #11171ee0; padding: 14px; }
     .own-team .card { border-radius: 0; background: linear-gradient(120deg,#273038,#10161b); border-color: #bb9c5f; }
   }
-  app-account {
-    .head { padding: 0 0 10px; border: 0; background: transparent; }
-    .card.citadel-surface { padding: 30px; gap: 20px; }
-    .isle-name { font-size: 28px; }
-    .soon { background: #11181de6; border-top: 1px solid #c6a46b66; }
-    .code { font-size: 12px; line-height: 1.7; min-height: 110px; }
-  }
   app-welcome {
     .welcome { min-height: calc(var(--game-h) - 32px); padding-block: 20px; }
     .welcome-masthead { max-width: 580px; }

@@ -18,7 +18,7 @@ import { EquipmentArtComponent } from '../../shared/equipment-art.component';
   imports: [AffixIconComponent, UiSymbolComponent, StatusIconComponent, RouterLink, EquipmentArtComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section><header><a routerLink="/account">‹ กลับบัญชี</a><h1>คลังอาร์ต Eldervane</h1><p>ภาพทั้งหมด {{ all.length }} ไฟล์ · ใช้งานแล้ว / ภาพพร้อมตรวจ / แบบร่าง</p></header>
+    <section><header><a routerLink="/settings">‹ กลับตั้งค่า</a><h1>คลังอาร์ต Eldervane</h1><p>ภาพทั้งหมด {{ all.length }} ไฟล์ · ใช้งานแล้ว / ภาพพร้อมตรวจ / แบบร่าง</p></header>
       <nav aria-label="หมวดอาร์ต">@for (g of groups; track g) { <button type="button" [class.on]="group() === g" [attr.aria-pressed]="group() === g" (click)="group.set(g)">{{ g === 'all' ? 'ทั้งหมด' : g }}</button> }</nav>
       @if (group() === 'all' || group() === 'equipment-tiered' || group() === 'sword-foreground') {<div class="tier-collection">
         @for (f of families; track f.id) { <h2>{{ f.label }} · 5 Tier</h2><div class="tiers">@for (t of tiers; track t) { <article><app-equipment-art [definitionId]="f.base" [appearance]="f.id" [rarity]="t" /><b>{{ t }}</b></article> }</div> }

@@ -1,3 +1,4 @@
+import type { GameSettings } from '../../../core/settings';
 import { FramePace } from '../../../shared/frame-pace';
 
 /** How much the summon book draws. Pure: the scene asks, the numbers are tested. */
@@ -20,6 +21,10 @@ export const BOOK_LEVELS: readonly BookLevel[] = [
   { px: .4e6, dof: false },
 ];
 export function startLevel(w: number, h: number, touch: boolean): number { return !touch ? 0 : Math.min(w, h) < 500 ? 2 : 1; }
+/** The level the player chose himself (settings page); auto = the one that suits the device, and the pace of the frames from there. */
+export function chosenLevel(start: number, quality: GameSettings['quality']): number {
+  return quality === 'high' ? Math.max(0, start - 1) : quality === 'mid' ? Math.max(1, start) : quality === 'low' ? 3 : start;
+}
 
 /** Drawing pixels per screen pixel at a level (never sharper than the screen, never more than two, 1920 px frames at most ×2). */
 export function bookScale(w: number, h: number, dpr: number, level: number): number {

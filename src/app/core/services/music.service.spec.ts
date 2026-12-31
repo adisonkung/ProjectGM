@@ -10,7 +10,7 @@ import { SoundService } from './sound.service';
 
 describe('MusicService', () => {
   let ctx: AudioContext, made: { src: AudioBufferSourceNode; song: Song }[], decode: jasmine.Spy, open: (() => void)[], music: MusicService, events: Subject<unknown>;
-  const enabled = signal(true), portrait = signal(false);
+  const enabled = signal(true), portrait = signal(false), level = signal(1);
   const settle = async () => { TestBed.flushEffects(); for (let i = 0; i < 6; i++) await Promise.resolve(); };
   const go = async (url: string) => { events.next(new NavigationEnd(1, url, url)); for (const f of open.splice(0)) f(); await settle(); };
   const names = () => made.map(m => m.song);
@@ -20,7 +20,7 @@ describe('MusicService', () => {
     ctx = new AudioContext();
     made = []; open = [];
     events = new Subject();
-    enabled.set(true); portrait.set(false);
+    enabled.set(true); portrait.set(false); level.set(1);
     const files = new Map<AudioBuffer, Song>(), create = ctx.createBufferSource.bind(ctx);
     decode = jasmine.createSpy('decode').and.callFake(async (path: string) => {
       const b = ctx.createBuffer(1, 110 * 8000, 8000);
@@ -34,7 +34,7 @@ describe('MusicService', () => {
       return src;
     });
     TestBed.configureTestingModule({ providers: [
-      { provide: SoundService, useValue: { enabled, volume: () => 0.7, decode, output: () => (enabled() ? { ctx, master: ctx.destination } : null) } },
+      { provide: SoundService, useValue: { enabled, volume: () => 0.7, levels: () => ({ music: level() }), decode, output: () => (enabled() ? { ctx, master: ctx.destination } : null) } },
       { provide: Router, useValue: { events } },
       { provide: PageLoader, useValue: { opened: () => new Promise<void>(done => open.push(done)) } },
       { provide: GameViewport, useValue: { portrait } },
@@ -96,6 +96,16 @@ describe('MusicService', () => {
     await settle();
     expect(names()).toEqual(['boss', 'boss', 'lobby', 'boss']);
     expect((made[3].src.start as jasmine.Spy).calls.mostRecent().args[1]).toBe(SONG_ROLL);
+  });
+
+  it('rests while the music itself is turned down to nothing', async () => {
+    await go('/home');
+    level.set(0);
+    await settle();
+    expect(stopped(0)).toBeTrue();
+    level.set(0.4);
+    await settle();
+    expect(names()).toEqual(['lobby', 'lobby']);
   });
 
   it('rests while sound is off and comes back with it', async () => {

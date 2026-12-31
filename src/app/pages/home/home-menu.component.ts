@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { MissionService } from '../../core/services/mission.service';
 import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 import { HomeIconComponent } from './home-icon.component';
-import { MENU_TILES, MenuTile, WORLD_BOSS, withMissionBadge } from './home-mock';
+import { menuTiles, MenuTile, WORLD_BOSS } from './home-mock';
 import { HomeMotionDirective } from './home-motion.directive';
 
 /**
@@ -33,7 +33,7 @@ export class HomeMenuComponent implements OnInit, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
   private readonly missions = inject(MissionService);
-  readonly tiles = computed<MenuTile[]>(() => withMissionBadge(MENU_TILES, this.missions.ready()));
+  readonly tiles = computed<MenuTile[]>(() => menuTiles(this.missions.ready()));
   readonly boss = WORLD_BOSS;
 
   ngOnInit(): void {

@@ -1,3 +1,4 @@
+import { frameDue } from '../../shared/frame-due';
 import { castBarBottom } from '../render/unit-geometry';
 import { visualGameClock } from '../render/visual-clock';
 import { StatusIconComponent } from '../../shared/status-icon.component';
@@ -141,6 +142,10 @@ const FLOAT_VISIBLE = 4;
 /** sideways nudge (% of a cell) alternating per number, so two neighbours never sit exactly on top of each other (words stay centred) */
 const FLOAT_JITTER = 7;
 const FLOAT_NUMBER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+
+/** which numbers the player wants to see (settings page); words like "immune" always show */
+export const floatShown = (f: FloatText, numbers: 'all' | 'crit' | 'off'): boolean =>
+  f.amount === undefined || numbers === 'all' || (numbers === 'crit' && f.kind === 'crit');
 
 export function damageFloat(anchor: Pick<FloatText, 'id' | 'r' | 'c' | 'unit'>, event: Extract<BattleEvent, { type: 'damage' }>): FloatText {
   if (event.amount <= 0) return { ...anchor, kind: 'block', text: 'บล็อก' };
@@ -833,7 +838,8 @@ export class BoardComponent {
     for (const id of [...this.st.keys()]) if (!live.has(id)) (this.st.delete(id), this.off.delete(id), this.drawn.delete(id), this.fades.delete(id));
   }
 
-  private readonly frame = (): void => {
+  private readonly frame = (stamp: number): void => {
+    if (!frameDue(stamp)) { this.raf = requestAnimationFrame(this.frame); return; }
     const now = performance.now();
     const gap = now - (this.lastFrame || now), dt = Math.min(100, gap);
     this.lastFrame = now;

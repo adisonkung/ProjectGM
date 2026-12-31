@@ -10,14 +10,14 @@ import { HERO_ART, heroArt } from '../../core/data/hero-art';
 import { HEROES } from '../../core/data/heroes';
 import { STAGES } from '../../core/data/stages';
 import { dailyBonusLeft, ensureDaily } from '../../core/rules/rewards';
+import { dotOn } from '../../core/settings';
 import { AccountService } from '../../core/services/account.service';
 import { IslandService } from '../../core/services/island.service';
 import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
-import { HOME_EVENTS, HomeEvent, MENU_TILES, MenuTile, WORLD_BOSS } from './home-mock';
+import { HOME_EVENTS, HomeEvent, MenuTile, WORLD_BOSS, menuTiles } from './home-mock';
 import { MissionService } from '../../core/services/mission.service';
 import { GuildService } from '../../core/services/guild.service';
-import { withMissionBadge } from './home-mock';
 import { MailWindowComponent } from '../inbox/mail-window.component';
 import { NewsWindowComponent } from '../inbox/news-window.component';
 import { HomeBagComponent } from './home-bag.component';
@@ -82,7 +82,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly guildBadge = inject(GuildService).badge;
   private readonly missions = inject(MissionService);
   /** menu tiles with the live mission badge */
-  readonly tiles = computed<MenuTile[]>(() => withMissionBadge(MENU_TILES, this.missions.ready()));
+  readonly tiles = computed<MenuTile[]>(() => menuTiles(this.missions.ready()));
   readonly events = HOME_EVENTS;
   readonly boss = WORLD_BOSS;
   readonly totalFloors = STAGES.length;
@@ -139,6 +139,11 @@ export class HomeComponent implements OnInit, OnDestroy {
     const ready = STATION_DEFS.filter(d => { const v = stationView(g, d.buildingId, now); return v.open && v.ready; }).length;
     return this.isl.island().pendingEvents.length + ready + (merchantNew(g, now) && g.cleared > 0 ? 1 : 0);
   });
+  /** the red dot on a place of the main menu (each kind can be switched off on the settings page) */
+  dot(path: string): boolean {
+    return path === '/heroes' ? dotOn('heroes') && !!this.readyCount() : path === '/island' ? dotOn('island') && !!this.islandNews()
+      : path === '/guild' && dotOn('guild') && this.guildBadge();
+  }
   readonly dailyLeft = computed(() => {
     const daily = ensureDaily(this.save.state().daily, new Date());
     return Object.keys(DAILY_BONUS).reduce((sum, pool) => sum + dailyBonusLeft(daily, pool), 0);

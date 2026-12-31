@@ -1,10 +1,14 @@
 import { ImpactFeel } from '../../core/data/sprites';
+import { buzz, settings } from '../../core/settings';
+
+/** a blow that shakes the screen this much (px) is felt in the hand, too */
+const HEAVY = 6;
 
 /**
  * Contact feel of a landed skill (data: `AnimDef.impact`), shared by the battle page and the sprite lab:
  * hit-stop = every running animation under `root` (sprites, FX, unit tweens) pauses for `hitStopMs`, then a small
  * screen shake on `root`. Returns the hit-stop length (the battle page also holds the engine for it).
- * Purely visual — never touches combat state; reduced-motion users get no shake.
+ * Purely visual — never touches combat state; no shake or zoom with reduced motion or when it is off on the settings page.
  * Full-screen white washes are disabled (user 2026-11-25), including legacy authored flashMs values.
  */
 export function playImpactFeel(
@@ -21,7 +25,8 @@ export function playImpactFeel(
     setTimeout(() => running.forEach(a => a.playState === 'paused' && a.play()), stop);
   }
   const px = feel.shakePx ?? 0;
-  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = !settings().shake || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (px >= HEAVY) buzz(Math.min(45, px * 4));
   if (px > 0 && !reduced) {
     root.animate(
       [

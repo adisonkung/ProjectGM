@@ -47,7 +47,7 @@ import { ProgressionService, RunReward } from '../../core/services/progression.s
 import { isTowerMode, nightmareStage, topFloor, TowerMode } from '../../core/rules/tower-modes';
 import { power } from '../../core/rules/stats';
 import { TeamService } from '../../core/services/team.service';
-import { AnimState, BoardComponent, damageFloat, FloatText, FxView, ProjectileView, UnitView, WorldDebug, ZoneView } from '../../battle/board/board.component';
+import { AnimState, BoardComponent, damageFloat, floatShown, FloatText, FxView, ProjectileView, UnitView, WorldDebug, ZoneView } from '../../battle/board/board.component';
 import { PanArtComponent } from '../../battle/field/pan-art.component';
 import { projectileLife } from '../../battle/projectile/projectile.component';
 import { BOARD_COLS, ENEMY_ZONE_START, LANES, SCENERY_ROWS, SIDE_DEPTH } from '../../battle/engine/grid';
@@ -62,6 +62,8 @@ import { MotionFxPlayback } from '../../battle/render/motion-fx';
 import { PlacementComponent } from '../../battle/placement/placement.component';
 import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
 import { playImpactFeel } from '../../battle/impact-feel/impact-feel';
+import { buzz, settings } from '../../core/settings';
+import { frameDue } from '../../shared/frame-due';
 import { BoardRenderer, savedRenderer, saveRenderer } from '../../battle/render/renderer-pref';
 import { animOf, appliedStatusFx, retaliateFx, selfReviveFx, CLASS_PROJECTILE, FX, fxFor, eventFeelOf, fxAim, fxAttached, fxGround, fxLayers, fxSpan, fxOffset, FxTrigger, fxWidthCells, impactFeelOf, projectileOf, projectileOrigin, SHEETS, SkillKind } from '../../core/data/sprites';
 import { edgeBeamStretch, groundFxCell } from '../../battle/render/fx-clip';
@@ -195,7 +197,7 @@ export class BattleComponent implements OnDestroy {
     return Math.min(requested, Math.max(0, ((this.background()?.zoom ?? 1) - 1) * 5));
   });
   @HostListener('window:resize') onViewportResize(): void { this.viewport.set(currentViewport()); }
-  readonly speed = signal(1);
+  readonly speed = signal<number>(settings().speed);
   readonly running = signal(false);
   /** settings popup open → the fight is paused (engine not stepped, board animations frozen) */
   readonly paused = signal(false);
@@ -260,7 +262,7 @@ export class BattleComponent implements OnDestroy {
   /** ป้ายกลางจอ เช่น "เวฟ 2/3" */
   readonly banner = signal<string | null>(null);
   /** ฝั่งเราร่ายท่าไม้ตายเองเมื่อเกจเต็ม */
-  readonly autoUlt = signal(false);
+  readonly autoUlt = signal(settings().autoUlt);
   /** player special skill (separate button, not a hero skill): charge 0–1 · usable now · mini-game open */
   readonly specialCharge = signal(0);
   readonly specialReady = signal(false);
@@ -490,7 +492,13 @@ export class BattleComponent implements OnDestroy {
   }
   private cutInTimer?: ReturnType<typeof setTimeout>;
   static readonly ULT_FREEZE_MS = 650;
+  /** heroes whose picture has been across the screen in this fight */
+  private readonly introduced = new Set<string>();
   private ultCutIn(u: BattleUnit, skill: string): void {
+    buzz(30);
+    const { cutIn } = settings(), who = u.heroId ?? u.name;
+    if (cutIn === 'off' || (cutIn === 'first' && this.introduced.has(who))) return;
+    this.introduced.add(who);
     const art = u.heroId ? heroArt(u.heroId) : undefined;
     const reduced = this.reducedMotion();
     const theme = u.heroId ? ULTIMATE_CUTINS[u.heroId] : undefined;
@@ -526,6 +534,7 @@ export class BattleComponent implements OnDestroy {
     this.raf = 0;
   }
   private readonly frame = (now: number): void => {
+    if (!frameDue(now)) { this.raf = requestAnimationFrame(this.frame); return; }
     // a hidden tab / long frame: never fast-forward more than a few ticks at once · paused / hit-stop: time stands
     // still (the board holds its in-between position instead of drifting to the next snapshot)
     const frozen = this.suspended() || now < this.hitStopUntil;
@@ -707,6 +716,7 @@ export class BattleComponent implements OnDestroy {
     this.simReport.set(null);
     this.simStats.set(null);
     this.floats.set([]);
+    this.introduced.clear();
     this.fx.set([]);
     this.zones.set([]);
     this.bossPhase.set(null);
@@ -1902,9 +1912,10 @@ export class BattleComponent implements OnDestroy {
       this.fx.update(list => [...list, f]);
       if (f.owner == null) this.laterVisual(fxDuration(f.name, 1) + (f.delayMs ?? 0) + 50, f.id, () => this.fx.update(list => list.filter(x => x.id !== f.id)));
     }
-    if (floats.length) {
-      this.floats.update(f => [...f, ...floats].slice(-40));
-      const ids = new Set(floats.map(f => f.id));
+    const shown = floats.filter(f => floatShown(f, settings().numbers));
+    if (shown.length) {
+      this.floats.update(f => [...f, ...shown].slice(-40));
+      const ids = new Set(shown.map(f => f.id));
       this.laterVisual(900, Math.max(...ids), () => this.floats.update(f => f.filter(x => !ids.has(x.id))));
     }
   }

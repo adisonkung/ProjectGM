@@ -13,7 +13,7 @@ describe('TitleMusic', () => {
     const create = ctx.createBufferSource.bind(ctx);
     spyOn(ctx, 'createBufferSource').and.callFake(() => { const s = create(); made.push(s); spyOn(s, 'start').and.callThrough(); return s; });
     sound = {
-      output: () => (on ? { ctx, master: ctx.destination } : null), enabled: () => on, volume: () => 0.7,
+      output: () => (on ? { ctx, master: ctx.destination } : null), enabled: () => on, volume: () => 0.7, levels: () => ({ music: 1 }),
       setEnabled: (v: boolean) => (on = v), decode: jasmine.createSpy('decode').and.resolveTo(ctx.createBuffer(1, 62 * 8000, 8000)),
     };
   });

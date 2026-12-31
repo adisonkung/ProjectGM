@@ -1,3 +1,4 @@
+import { resetSettings, setSettings } from '../core/settings';
 import { FramePace } from './frame-pace';
 
 describe('FramePace', () => {
@@ -13,6 +14,16 @@ describe('FramePace', () => {
     const pace = new FramePace(0, 3);
     run(pace, 1000, () => 33.3);
     expect(pace.level).toBe(0);
+  });
+  it('does not mistake the limit the player set for a slow device', () => {
+    setSettings({ fps: 30 });
+    try {
+      const pace = new FramePace(0, 3);
+      run(pace, 1000, () => 33.4);
+      expect(pace.level).toBe(0);
+      run(pace, 40, () => 60);
+      expect(pace.level).toBe(1);
+    } finally { resetSettings(); }
   });
   it('leaves a fast device alone', () => {
     const pace = new FramePace(0, 3);
