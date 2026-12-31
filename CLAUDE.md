@@ -1,7 +1,7 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 ## Smoother and faster on phones — Claude, 2026-12-30
 
-Branch `fix/mobile-smoothness` from `origin/master` at `0efd5a3d`. [Causes, numbers, old and new pictures](docs/reviews/mobile-smoothness/README.md). Pending review on a real device; not merged.
+Branch `fix/mobile-smoothness` from `origin/master` at `0efd5a3d`. [Causes, numbers, old and new pictures](docs/reviews/mobile-smoothness/README.md). The user asked for the merge to `master` on 31 December. Pending a check on a real phone.
 
 User: "ฝากไล่ optimize เพิ่มหน่อย อันไหนปรับได้ฝากหน่อย ตอนนี mobile ยังมีกระตุกนิดๆ ภาพโหลดไม่ทันบ้าง".
 
