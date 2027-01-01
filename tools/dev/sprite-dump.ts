@@ -5,7 +5,8 @@
  */
 import { battleSpriteFiles } from '../../src/app/battle/render/battle-assets';
 import { KINDS } from '../../src/app/core/data/artifacts';
-import { FX, SHEETS } from '../../src/app/core/data/sprites';
+import { HEROES } from '../../src/app/core/data/heroes';
+import { AnimDef, FRAME_MS, FX, IDLE_FRAME_MS, SHEETS } from '../../src/app/core/data/sprites';
 
 declare const console: { log(s: string): void };
 const out: Record<string, unknown> = {};
@@ -17,7 +18,12 @@ for (const [name, d] of Object.entries(FX)) {
   if (prev && prev.strip !== strip) throw new Error(`${d.file}: ${name} says ${strip} frames, another FX says ${prev.strip}`);
   out[d.file] = { kind: 'fx', strip, w: d.w, h: d.h, pixelated: !!d.pixelated, used: used.has(d.file), names: [...(prev?.names ?? []), name] };
 }
+// the sky island shows its heroes from films of their own (tools/sprites/isle.py)
+const heroes = new Set(HEROES.map(h => h.sprite));
+const row = (a: AnimDef, ms: number) => ({ row: a.row, seq: a.seq && !a.steps ? a.seq : Array.from({ length: a.frames }, (_, i) => i), ms: a.ms ?? ms });
 for (const [file, d] of Object.entries(SHEETS)) {
-  out[file] = { kind: 'sheet', cols: d.cols, rows: d.rows, cellW: d.cellW ?? 132, cellH: d.cellH ?? 100, pixelated: !!d.pixelated, idle: d.anims.idle?.row };
+  const { idle, walk } = d.anims;
+  out[file] = { kind: 'sheet', cols: d.cols, rows: d.rows, cellW: d.cellW ?? 132, cellH: d.cellH ?? 100, pixelated: !!d.pixelated, idle: idle?.row,
+    ...(heroes.has(file) && idle && walk ? { isle: { idle: row(idle, IDLE_FRAME_MS), walk: row(walk, FRAME_MS) } } : {}) };
 }
 console.log(JSON.stringify(out, null, 1));

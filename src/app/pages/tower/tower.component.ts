@@ -81,6 +81,7 @@ export class TowerComponent {
   /** floors that end in a boss wave (any BOSS-rank monster) */
   private readonly bossFloors = new Set(STAGES.filter(s => wavesOf(s).some(w => w.spawns.some(sp => RANK_ORDER[MONSTERS[sp.monsterId]?.rank ?? 'COMMON'] >= RANK_ORDER.BOSS))).map(s => s.floor));
   readonly isBoss = (floor: number) => this.bossFloors.has(floor);
+  readonly climbBaseArt = CLIMB_ART.base;
   readonly climb = {
     base: `url(${CLIMB_ART.base})`, loop: `url(${CLIMB_ART.loop})`,
     ratio: `${CLIMB_ART.width} / ${climbHeight(STAGES.length)}`,

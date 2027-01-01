@@ -6,7 +6,7 @@
       <!-- the airship merchant hovers in the open sky beside the spire (world px) -->
       <button skyWorld type="button" class="airship" [style.left.px]="skyShips.merchant.x" [style.top.px]="skyShips.merchant.y"
               [style.width.px]="skyShips.merchant.w" [style.height.px]="skyShips.merchant.h" [class.fresh]="merchantIsNew()" (click)="openMerchant()" aria-label="พ่อค้าเรือเหาะ — เปิดร้าน">
-        <img src="island/airships/merchant.webp" alt="" draggable="false" />
+        <img src="small/island/airships/merchant.webp" alt="" draggable="false" />
         <span class="ship-sign"><b>พ่อค้าเรือเหาะ</b>@if (merchantIsNew()) { <em>ของใหม่!</em> }</span>
       </button>
       <!-- the player's own airship, moored at the airship station once it is built -->
@@ -325,7 +325,7 @@
         <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
         @let m = merchantView();
         <header class="bd-head">
-          <img class="shop-ship" src="island/airships/merchant.webp" alt="" />
+          <img class="shop-ship" src="small/island/airships/merchant.webp" alt="" />
           <div><small class="eyebrow">SKY MERCHANT</small><h2 id="shop-title">พ่อค้าเรือเหาะ</h2></div>
           <small class="bd-count">ของชุดใหม่ใน <b class="num">{{ m.restock }}</b> ชม. · แต่ละรายการซื้อได้ครั้งเดียว</small>
           <div class="bd-acts">

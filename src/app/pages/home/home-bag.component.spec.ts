@@ -31,8 +31,10 @@ describe('HomeBagComponent', () => {
     // Measure the resting position after the shared dialog entrance transition.
     for (const animation of dialog.getAnimations()) animation.finish();
     const rect = el.querySelector('.inventory-window')!.getBoundingClientRect();
-    expect(Math.abs(rect.top + rect.bottom - window.innerHeight)).toBeLessThan(2);
-    expect(Math.abs(rect.left + rect.right - window.innerWidth)).toBeLessThan(2);
+    // without the scroll bar an earlier spec may have left on the page
+    const { clientWidth, clientHeight } = document.documentElement;
+    expect(Math.abs(rect.top + rect.bottom - clientHeight)).toBeLessThan(2);
+    expect(Math.abs(rect.left + rect.right - clientWidth)).toBeLessThan(2);
   });
 
   it('dev seed fills all three tabs; every item id appears exactly once', () => {

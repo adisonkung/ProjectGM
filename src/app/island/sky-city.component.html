@@ -64,11 +64,11 @@
           }
         }
         @for (h of heroes(); track h.uid) {
-          <div class="hero" [style.z-index]="h.z ?? zi(h.y)" [style.transform]="'translate3d(' + h.x + 'px,' + h.y + 'px,0) scale(' + heroScale + ')'">
+          <div class="hero" [style.z-index]="h.z ?? zi(h.y)" [style.transform]="'translate3d(' + h.x + 'px,' + h.y + 'px,0) scale(' + heroScale + ')'" [style.transition-duration.ms]="h.ms ?? 0">
             <app-island-hero [hero]="h" (click)="tapHero(h.uid)" role="button" [attr.aria-label]="h.name" />
           </div>
           @if (h.emote) {
-            <div class="emote" [style.left.px]="h.x" [style.top.px]="h.y - emoteLift" aria-hidden="true"><span>{{ h.emote }}</span></div>
+            <div class="emote" [style.translate]="h.x + 'px ' + (h.y - emoteLift) + 'px'" [style.transition-duration.ms]="h.ms ?? 0" aria-hidden="true"><span>{{ h.emote }}</span></div>
           }
         }
 

@@ -178,14 +178,6 @@ app-projectile.px { display: none; }
   transition: translate 140ms ease-out, opacity 160ms linear;
 }
 
-@font-face {
-  font-family: 'Barlow Condensed Combat';
-  src: url('/fonts/barlow-condensed/barlow-condensed-900-italic-numerals.woff') format('woff');
-  font-weight: 900;
-  font-style: italic;
-  font-display: swap;
-  unicode-range: U+002B-002C, U+002E, U+0030-0039, U+2212;
-}
 
 .float {
   --float-color: #fff8ea;

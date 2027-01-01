@@ -1,6 +1,6 @@
 import { HEROES } from '../../../core/data/heroes';
 import { heroArt } from '../../../core/data/hero-art';
-import { BOOK_ART, BOOK_ART_DIR } from './book-assets';
+import { BOOK_ART, bookArt } from './book-assets';
 import { preloadBookCardType } from './book-card-type';
 import { HERO_STAR_LIT } from '../../../shared/hero-star-art';
 
@@ -29,7 +29,7 @@ export function loadBookImage(url: string): Promise<HTMLImageElement> {
 /** Start on route entry. Bound concurrency so loading the room does not crowd out the visible page. */
 export function preloadBookImages(): Promise<void> {
   if (warming) return warming;
-  const urls = [...new Set([BOOK_ART_DIR + BOOK_ART['plateA'], ...Object.values(BOOK_ART).map(f => BOOK_ART_DIR + f), BOOK_ART_DIR + 'blank.webp', HERO_STAR_LIT])];
+  const urls = [...new Set([BOOK_ART['plateA'], ...Object.values(BOOK_ART), 'blank.webp'].map(bookArt).concat(HERO_STAR_LIT))];
   // the key art of an intro loads with the pull that shows it (SummonBookComponent.present), not for the whole roster
   warming = Promise.all([preloadBookCardType(), loadAll(urls, 6)]).then(() => undefined).catch(error => { warming = undefined; throw error; });
   return warming;

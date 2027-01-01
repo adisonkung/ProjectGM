@@ -49,7 +49,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .dust { width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle, #efe3cfcc, #c8b79a55 50%, transparent 72%);
   animation: dust 1.8s ease-out both; }
 
-.hero { left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.hero { left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; transition: transform 0s linear; } // a walk is one glide
 .zoom { position: absolute; left: 12px; bottom: 12px; z-index: 5; display: grid; gap: 6px;
   button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid #d9b46488; background: #0b0914cc; color: var(--gold-hi);
     font: 700 20px/1 var(--title); cursor: pointer; box-shadow: 0 4px 12px #0008;
@@ -182,7 +182,7 @@ img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .vp.locked ~ .fxq { top: auto; right: 22px; bottom: calc(var(--home-scene-bottom, 230px) - 4px); }
 
 // stationed heroes' speech bubbles (screen-sized like the name plates)
-.emote { position: absolute; z-index: 4000; pointer-events: none; transform: scale(var(--label-scale, 1)) translate(-50%, -100%); transform-origin: 0 0;
+.emote { position: absolute; left: 0; top: 0; z-index: 4000; transition: translate 0s linear; pointer-events: none; transform: scale(var(--label-scale, 1)) translate(-50%, -100%); transform-origin: 0 0;
   animation: emote-in .25s ease-out;
   span { display: block; padding: 4px 10px; border-radius: 12px; white-space: nowrap; font: 600 12px 'IBM Plex Sans Thai', sans-serif; color: #2a1d0c;
     background: #fff6e2; box-shadow: 0 0 0 1.5px #c99a52, 0 4px 10px rgba(0,0,0,.35); }

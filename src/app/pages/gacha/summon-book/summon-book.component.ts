@@ -8,13 +8,13 @@ import { HERO_BY_ID } from '../../../core/data/heroes';
 import { heroArt } from '../../../core/data/hero-art';
 import { SummonPull, SummonSceneComponent } from '../summon-scene.component';
 import { settings } from '../../../core/settings';
-import type { BookCard, BookSceneHandle } from './book-scene';
+import type { BookCard, BookPage, BookSceneHandle } from './book-scene';
 import { heroIntro } from './hero-intro';
-import { BOOK_ART_DIR } from './book-assets';
-import { preloadBookImages, loadBookImage, warmBookPortraits } from './book-preload';
+import { SummonRoom } from './summon-room';
+import { loadBookImage, warmBookPortraits } from './book-preload';
 
-/** longest time the loading screen waits for the 3D room */
-const ROOM_MS = 5000;
+/** longest time the loading screen waits for the 3D room: a slow device looks at the page meanwhile, a pull waits for the room */
+const ROOM_MS = 2500;
 
 /** share of 3★ pulls that play the blue-then-gold suspense version of the trace */
 export const SUSPENSE_CHANCE = 0.35;
@@ -59,6 +59,7 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
   readonly stage = viewChild<ElementRef<HTMLDialogElement>>('stage');
   readonly host = viewChild<ElementRef<HTMLElement>>('host');
   private readonly loader = inject(PageLoader);
+  private readonly room = inject(SummonRoom);
   private handle: BookSceneHandle | null = null;
   private destroyed = false;
   private closed = false;
@@ -81,7 +82,6 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
   ngAfterViewInit(): void {
     this.viewReady = true;
     if (this.fallback()) return;
-    // the page opens with its summon room ready; a slow phone looks at the page meanwhile (a pull waits for the room)
     this.loader.hold(Promise.race([this.mount(), new Promise(done => setTimeout(done, ROOM_MS))]));
   }
 
@@ -90,17 +90,19 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
     if (!host || !root) return;
     const generation = ++this.generation;
     const q = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
+    const page: BookPage = {
+      overlay: { cine: q('.cine'), cineQuote: q('.cine-quote'), cineBan: q('.cine-ban'), cineImg: q('.cine-ban img'), cineEp: q('.cine-ep'), cineTh: q('.cine-th'), cineEn: q('.cine-en'), cineTap: q('.cine-tap'), cap: q('.cap'), hint: q('.hint'), summon: q('.summon') },
+      onFinished: () => this.finished.set(true),
+      onLost: () => this.lost(generation),
+    };
     try {
-      const [{ mountBookScene }] = await Promise.all([import('./book-scene'), preloadBookImages()]);
-      if (this.destroyed || generation !== this.generation) return;
-      const handle = await mountBookScene(host, {
-        cards: [], suspense: false, prepared: true, asset: f => BOOK_ART_DIR + f,
-        overlay: { cine: q('.cine'), cineQuote: q('.cine-quote'), cineBan: q('.cine-ban'), cineImg: q('.cine-ban img'), cineEp: q('.cine-ep'), cineTh: q('.cine-th'), cineEn: q('.cine-en'), cineTap: q('.cine-tap'), cap: q('.cap'), hint: q('.hint'), summon: q('.summon') },
-        onFinished: () => this.finished.set(true),
-        onLost: () => this.lost(generation),
-      });
-      if (this.destroyed || generation !== this.generation) { handle.dispose(); return; }
-      this.handle = handle;
+      await this.room.prepare();
+      if (this.destroyed || generation !== this.generation) return; // it waits for the next visit
+      const room = this.room.take();
+      if (!room) return void this.mount();
+      room.settle(host, page);
+      if (generation !== this.generation) return room.dispose(); // its memory was gone: another one is on the way
+      this.handle = room;
       this.loading.set(false);
       this.present();
       void warmBookPortraits();
@@ -152,7 +154,7 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
   ngOnDestroy(): void {
     this.destroyed = true;
     this.generation++;
-    this.handle?.dispose();
+    if (this.handle && !this.presented) this.room.keep(this.handle); else this.handle?.dispose();
     this.handle = null;
     const d = this.stage()?.nativeElement;
     if (d?.open) d.close();

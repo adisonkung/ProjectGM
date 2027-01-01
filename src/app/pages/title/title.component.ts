@@ -1,3 +1,4 @@
+import { sceneArt } from '../../core/data/small-art';
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, NgZone, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { GameViewport } from '../../core/game-viewport';
@@ -68,7 +69,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   private async prepare(): Promise<void> {
     try {
       const [sky, veil, aren, title] = await Promise.all([
-        artwork('/title/sky.webp'), artwork('/title/veil.webp'), artwork('/title/aren.webp'),
+        artwork(sceneArt('/title/sky.webp')), artwork('/title/veil.webp'), artwork(sceneArt('/title/aren.webp')),
         artwork('/ui/branding/eldervane-wordmark-champagne.webp'),
         document.fonts.load('600 40px "Eldervane Summon Serif"', 'แตะเพื่อเริ่มเกม'),
       ]);

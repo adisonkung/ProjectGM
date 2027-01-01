@@ -27,8 +27,9 @@ import { HomeMenuComponent } from './home-menu.component';
 import { HomeMotionDirective } from './home-motion.directive';
 import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 import { HomeToolbarComponent } from './home-toolbar.component';
-import { cardFace, face, keyArt, smallArt } from '../../core/data/small-art';
+import { cardFace, face, filmArt, keyArt, smallArt } from '../../core/data/small-art';
 import { NextArt } from '../../loading/next-art.service';
+import { CLIMB_ART } from '../tower/tower-climb-art';
 
 /** layout is authored on a 1600 × 900 board and scaled to the window (landscape only) */
 const BOARD_W = 1600, BOARD_H = 900, MIN_SCALE = 0.55, MAX_SCALE = 1.2;
@@ -105,7 +106,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly bannerDrop = computed(() => heroArt(this.bannerHero())?.bannerDrop ?? 0);
   readonly reducedMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** looping animated banner (muted) — none under reduced motion, the still is its poster */
-  readonly backgroundVideo = computed(() => (this.reducedMotion ? undefined : heroArt(this.bannerHero())?.bannerVideo));
+  readonly backgroundVideo = computed(() => (this.reducedMotion ? undefined : filmArt(heroArt(this.bannerHero())?.bannerVideo)));
 
   // ---------------------------------------------------------------- banner picker
   /** owned heroes that have banner art, in roster order */
@@ -212,7 +213,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.restartAuto();
     // what most of the next pages show: the owned heroes' faces, the shared icon sheets, the way up the tower
     const ids = this.save.state().heroes.map(h => h.templateId);
-    this.nextArt.soon([...ids.map(face), '/ui/symbols/utility.webp', '/ui/symbols/emblems.webp', '/ui/tower/climb-base.webp', '/ui/tower/climb-loop.webp', ...ids.map(cardFace)]);
+    this.nextArt.soon([...ids.map(face), '/small/ui/symbols/utility.webp', '/small/ui/symbols/emblems.webp', CLIMB_ART.base, CLIMB_ART.loop, ...ids.map(cardFace)]);
   }
   ngOnDestroy(): void {
     clearInterval(this.timer);

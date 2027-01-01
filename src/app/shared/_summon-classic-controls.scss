@@ -1,11 +1,4 @@
-@font-face{font-family:'Eldervane Summon Sans';src:url('/fonts/noto-sans-thai/noto-sans-thai-600.woff') format('woff');font-weight:600;font-display:swap;}
 // Summon chrome. The gate/repeat button itself is shared by SummonButtonComponent.
-@font-face {
-  font-family: 'Eldervane Summon Serif';
-  src: url('/fonts/noto-serif-thai/noto-serif-thai-600.woff') format('woff');
-  font-weight: 600;
-  font-display: swap;
-}
 
 app-gacha.summon-classic .gate.summon-classic {
   .summon-art-icon {

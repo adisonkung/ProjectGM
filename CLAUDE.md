@@ -1,4 +1,17 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Pages and windows lighter — Claude, 2027-01-01
+
+Branch `perf/pages-lighter` from `origin/master` at `38d2bb26`. [Causes, numbers, old and new pictures](docs/reviews/pages-lighter/README.md). Pending review on a real device; not merged.
+
+User: "ฝาก Optimize ทั้งเกมทีพวกหน้าต่างๆ เมนูต่างๆ ให้ลื่นๆ สมูทๆ ไม่หนักเกินไปอันไหนลดได้ฝากลดที".
+
+- **Styles of pages and windows stay in the document** once they were needed (`REMOVE_STYLES_ON_COMPONENT_DESTROY: false` in `app.config.ts`). So a style sheet with `ViewEncapsulation.None`, `::ng-deep` or `:host-context` must start at a selector of its own page, or it reaches the others for good.
+- **`@font-face` only in `shared/_adventure-fonts.scss`.** In the style of a page or window it makes the browser lay the whole page out again when that one opens. Names: 'Eldervane Summon Serif', 'Eldervane Summon Sans', 'Trirong', 'Barlow Condensed Combat'.
+- **The 3D summon room is built once** and kept for two minutes (`SummonRoom`, `pages/gacha/summon-book/summon-room.ts`): back on the summon page in about half a second instead of 5 to 8.
+- **New paintings and films:** add them to `SCENES` / `FILMS` in `tools/ui/small_art.py` and ask `sceneArt()` / `filmArt()` (`small-art.ts`) for the address, in a style sheet `@media (pointer: coarse)`. `coverFrontHd.webp` of the summon book has no light copy on purpose.
+- **Heroes on the island** play small films (`public/small/isle`, `isle-sprites.generated.ts`) instead of their battle sheets (29 to 104 MB unpacked each). `npm run sprites:isle` after a hero's sheet or his idle / walk row changed; `sprites:optimize` runs it too. They walk by CSS transition: `IslandComponent` tells the page only when one starts, stops, turns or speaks.
+- No combat values, timings, sounds or approved pictures changed. Both typechecks, 1,682 Karma tests and the production build (943.06 kB initial) pass; every page and window compared with the old version at two sizes, real summons and a fight to the end. Measured without a graphics card, not tried on a real phone.
+
 ## Settings page, simple and complete — Claude, 2026-12-31
 
 Branch `feature/claude-settings-page` from `origin/master` at `91888647`. [Pictures, what every setting does, checks](docs/reviews/settings-page/README.md). The user saw the pictures and asked for the merge to `master` and the deployment on 31 December. Pending a check on a real phone.

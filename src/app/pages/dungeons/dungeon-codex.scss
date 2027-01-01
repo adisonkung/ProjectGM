@@ -57,7 +57,7 @@ $serif: 'Noto Serif Thai', serif;
   border: 1.5px solid transparent; box-sizing: border-box;
   background: radial-gradient(circle at 50% 30%, rgba(240, 200, 142, .28), rgba(26, 21, 15, .95) 70%) padding-box, linear-gradient(135deg, #fbe6b8, #9a7034 40%, #f6dca6 60%, #7a5526) border-box;
 }
-.emblem { display: block; flex: none; background: url('/ui/eldervane/dungeon-emblems.webp') 0 0 / 200% 200% no-repeat; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+.emblem { display: block; flex: none; background: url('/small/ui/eldervane/dungeon-emblems.webp') 0 0 / 200% 200% no-repeat; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
 .muted { color: $muted; }
 .pips { display: inline-flex; gap: 6px; i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid rgba(240, 200, 142, .55); background: rgba(20, 19, 18, .6); &.on { background: $gold; box-shadow: 0 0 8px $gold; } } }
 .lockline { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: $muted; }
@@ -270,7 +270,7 @@ $serif: 'Noto Serif Thai', serif;
 .vault-link {
   display: flex; align-items: center; justify-content: center; text-align: left; gap: 10px; padding: 5px;
   border-radius: 10px; border: 1px solid #d4ac62; color: #ffe7a3;
-  background: linear-gradient(90deg,#260e19ef,#611b24da),url(/regulus/hall.webp) center/cover;
+  background: linear-gradient(90deg,#260e19ef,#611b24da),url(/small/regulus/hall.webp) center/cover;
   font: 700 16px/1.35 $serif; text-decoration: none;
   img { width: 40px; }
   small { display: block; font: 500 12px/1.45 var(--body); color: #ffebd5; }

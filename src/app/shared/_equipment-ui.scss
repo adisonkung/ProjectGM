@@ -2,6 +2,7 @@
 @mixin scene($image) {
   :host { display: block; position: relative; isolation: isolate; }
   :host::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(#0f121835, #0f121870), url($image) center / cover; }
+  @media (pointer: coarse) { :host::before { background-image: linear-gradient(#0f121835, #0f121870), url('/small' + $image); } }
   .head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; text-shadow: 0 2px 8px #000; }
   .eyebrow { display: block; font: 600 10px var(--title); letter-spacing: .2em; color: #e0c38b; }
   .gm-title { color: #ffe3a0; font-size: clamp(27px, calc(2.8vw / var(--game-scale, 1)), 39px); display: flex; align-items: center; gap: 12px; }

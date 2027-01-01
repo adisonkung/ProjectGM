@@ -22,6 +22,8 @@ export interface StationHero {
   currentState: 'BUILDING_IDLE' | 'WALKING';
   home: { x: number; y: number };
   target: { x: number; y: number } | null;
+  /** how long the walk to `target` takes (ms) */
+  walkMs: number;
   wait: number;
 }
 
@@ -64,7 +66,7 @@ export class StationSim {
       if (!home) return [];
       return [{
         heroId: h.uid, templateId: h.templateId, cls: h.cls, isMainHero: false as const, buildingId: h.buildingId,
-        currentPosition: { ...home }, home: { ...home }, target: null, walking: false, facingLeft: this.rng() < 0.5,
+        currentPosition: { ...home }, home: { ...home }, target: null, walkMs: 0, walking: false, facingLeft: this.rng() < 0.5,
         currentState: 'BUILDING_IDLE' as const, wait: 1 + i * 0.6 + this.rng() * 3,
       }];
     });
@@ -86,6 +88,7 @@ export class StationSim {
         if (away) h.target = { ...h.home };
         else if (this.rng() < 0.7) h.target = { x: h.home.x + (this.rng() * 2 - 1) * wander.x, y: h.home.y + (this.rng() * 2 - 1) * wander.y };
         else { h.facingLeft = !h.facingLeft; h.wait = 2 + this.rng() * 3; }
+        if (h.target) h.walkMs = Math.hypot(h.target.x - h.currentPosition.x, h.target.y - h.currentPosition.y) / speed * 1000;
         continue;
       }
       const dx = h.target.x - h.currentPosition.x, dy = h.target.y - h.currentPosition.y;

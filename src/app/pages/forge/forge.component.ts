@@ -12,6 +12,7 @@ import { EquipmentService } from '../../core/services/equipment.service';
 import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
 import { EquipmentArtComponent, equipmentArtFamily, equipmentForeground } from '../../shared/equipment-art.component';
+import { smallArt } from '../../core/data/small-art';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
 import { CollectionHeaderComponent } from '../heroes/collection-header.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -104,7 +105,7 @@ export class ForgeComponent {
   // ---------------------------------------------------------------- desktop Anvil
   readonly kinds = ORDINARY_SLOTS.map(slot => ({ slot, label: SLOT_NAMES[slot] }));
   readonly sparks = SPARKS;
-  readonly kindArt = (slot: OrdinarySlot, tier: EquipmentTier) => equipmentForeground(PATCH_BASE[slot], 'COMMON', tier, null);
+  readonly kindArt = (slot: OrdinarySlot, tier: EquipmentTier) => smallArt(equipmentForeground(PATCH_BASE[slot], 'COMMON', tier, null)!);
   readonly craftBatch = signal<EquipmentInstance[]>([]);
   readonly tierLabel = (item: EquipmentInstance) => item.tier ? 'T' + item.tier : 'อุปกรณ์เดิม';
 

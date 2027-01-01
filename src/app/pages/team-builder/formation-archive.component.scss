@@ -1,11 +1,4 @@
-@font-face {
-  font-family: 'Collection Thai';
-  src: url('/fonts/noto-sans-thai/noto-sans-thai-600.woff') format('woff');
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-}
-:host { display: block; color: #f6eddd; font: 600 13px/1.45 'Collection Thai', Tahoma, sans-serif; }
+:host { display: block; color: #f6eddd; font: 600 13px/1.45 'Eldervane Summon Sans', Tahoma, sans-serif; }
 .archive {
   --ink: #f6eddd;
   --gold: #f4cf9c;
@@ -319,7 +312,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font: 600 clamp(11px, 1.25cqw, 16px)/1.45 'Collection Title', Georgia, serif;
+    font: 600 clamp(11px, 1.25cqw, 16px)/1.45 'Eldervane Summon Serif', Georgia, serif;
   }
   .class-line { inset: auto 4px 3px; }
 }

@@ -30,6 +30,8 @@ export function pageImages(roots: Iterable<ParentNode & Node>, looked = new Weak
         continue;
       }
       looked.add(el);
+      // the lines of a drawing paint no pictures
+      if (el instanceof SVGElement && !(el instanceof SVGImageElement) && el.ownerSVGElement) continue;
       if (el instanceof HTMLVideoElement && el.poster) found.set(el.poster, undefined);
       if (el instanceof SVGImageElement && el.href.baseVal) found.set(new URL(el.href.baseVal, document.baseURI).href, undefined);
       for (const pseudo of PSEUDO) {
