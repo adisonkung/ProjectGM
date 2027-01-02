@@ -7,31 +7,45 @@ User: "เริ่มทำล็อกอินและเซฟเลย เ
 | | |
 |---|---|
 | ![Title page asking for a code](login-computer.webp) | ![The same on a phone](login-phone.webp) |
-| ![Two saves that both went on](two-saves.webp) | ![Settings on a phone](settings-phone.webp) |
+| ![Two devices at the same time](two-saves.webp) | ![Settings on a phone](settings-phone.webp) |
 
 ![Admin page](admin.webp)
 
 ## What a player sees
 
-- **First visit:** the title page asks for the invite code. A link (`/#invite=…`) fills it in. The save that is already on the device goes up.
+- **First visit:** the title page asks for the invite code. A link (`/#invite=…`) fills it in.
 - **Another device:** same code, the save is there.
-- **While playing:** the save goes up 4 seconds after a change, at the latest every 20 seconds. Standing still sends nothing.
-- **No line:** whoever signed in here before plays on. The save stays on the device and goes up by itself.
-- **Two devices went on from the same save:** a window shows both, the player picks one, the other stays as "เซฟก่อนหน้า" in the settings.
 - **Settings > บัญชี:** name, time of the last save, save now, sign out (only when everything is up).
 
-Nothing of this shows until there is a database and a first invite. Merging and deploying alone changes nothing for players.
+Nothing of this shows until there is a database and a first invite.
+
+## The save on the server only
+
+2 January 2027, branch `wip/claude-server-only-save`. User: "ถ้ามีระบบ login แล้ว เอาระบบเซฟลงเครื่องออกที" and "เคลียเซฟเก่าๆหมดได้เลย". The first version kept the save on the device and a copy on the server; now the server has the only one.
+
+| | |
+|---|---|
+| ![No line, on a phone](notice-phone.webp) | ![No line, on a computer](notice-computer.webp) |
+
+- **While playing:** the save goes up 1.5 seconds after a change, at the latest every 6 seconds, and when the page is hidden or closed.
+- **On the device:** the sign-in (a cookie) and the settings of sound and picture. Saves from before the accounts are cleared at the first start and not taken over.
+- **Gone:** transfer code, save file, import and its undo. Codes and files made earlier can no longer be read in.
+- **No line at the start:** the title page says so and offers another try. **No line in the middle:** the player goes on, a notice says after 3 seconds that nothing is saved, the browser asks before the page closes, and everything goes up when the line is back.
+- **A new code in the middle of a game:** the notice asks for the code; the same player loses nothing.
+- **Two devices at the same time:** a window shows both saves. The other one is gone after the choice, so the button asks twice.
+
+Checks: 1,708 Karma tests, 15 backend tests, production build (938.5 kB initial, 13 kB less). Real browser against a local Cloudflare: an old device save is cleared at the first invite; a change and the page closed at once, and a won fight closed on its result screen, were both there at the next start; no line on both devices, retry, choice, a start without a line, a new code, sign out; 14 pages signed in, no errors. Not tried on a real phone.
 
 ## How it is built
 
 - Backend: [server/README.md](../../../server/README.md), with the steps for Cloudflare and for a VPS.
 - Game: `core/services/cloud.service.ts` (who plays, when the save goes up, what happens when two saves meet), `pages/title/login-panel.component.ts`, `shared/cloud-clash.component.ts`, `pages/admin`.
 
-## Checks
+## Checks of the first version
 
 - Backend tests (15) in memory; the ones that do not need a clock also against Cloudflare's own runtime with a local D1, against the Node server, and against the Node server behind the Worker.
 - D1 export → file → Node server: same code, same save.
 - Real browser, computer and phone size: no invite, wrong key, wrong code, sign in, name the island, second device by link, both offline and changed, both choices, settings, new code ends both sessions. No page errors.
 - Both typechecks of the game, the one of the backend, 1,700 Karma tests, production build (950.5 kB initial, 8 kB more), `wrangler deploy --dry-run` (16 kB Worker, 5,860 files).
 
-Not done: run on the real Cloudflare account (the database does not exist yet), tried on a real phone. The server does not check yet whether a save was earned.
+Deployed on 2 January 2027; the admin page opens on the real site. Not tried on a real phone. The server does not check yet whether a save was earned.

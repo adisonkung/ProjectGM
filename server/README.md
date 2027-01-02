@@ -39,13 +39,13 @@ npx wrangler dev
 
 ## Switch it on at Cloudflare
 
-Until step 1 and 3 are done the game plays from the device alone, exactly as before: `/api/me` answers `online: false` without a database and without a first invite.
+Until step 1 and 3 are done the game plays from the device alone: `/api/me` answers `online: false` without a database and without a first invite.
 
 1. Dashboard > Storage & databases > D1 > Create database, name `eldervane`. Its id (no secret) stands in `wrangler.jsonc` under `d1_databases`. **Done on 2 January 2027**, the game uses it from the next deployment of `master` on. Previews of other branches have no database (`previews` is empty) and can never touch the real saves.
-2. After the first deployment that contains this backend: Dashboard > Workers & Pages > eldervane > Settings > Variables and Secrets: a **Secret** (not "Text", a deployment would remove that) named `ADMIN_KEY`, at least 12 characters. Before that deployment the Worker holds files only and the dashboard may refuse secrets.
+2. After the first deployment that contains this backend: Dashboard > Workers & Pages > eldervane > Settings > **Runtime variables and secrets**, Production: a **Secret** (not "Text", a deployment would remove that) named `ADMIN_KEY`, at least 12 characters, then Deploy. The section of the same name under **Build** has only a Save button and never reaches the Worker. Before that deployment the Worker holds files only and the dashboard may refuse secrets. **Done on 2 January 2027.**
 3. Open `/admin` of the game, type the key, make one invite per person and send the link. From the first invite on the title page asks for a code.
 
-Free plan: 100,000 requests and 100,000 written rows a day, 500 MB. A player who plays sends a save at most every 4 seconds, usually one or two a minute; standing still sends nothing.
+Free plan: 100,000 requests and 100,000 written rows a day, 500 MB. A player who plays sends a save 1.5 seconds after a change and at most every 6 seconds during a long one, usually a few a minute; standing still sends nothing.
 
 ## Move to a VPS
 

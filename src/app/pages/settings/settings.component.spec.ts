@@ -33,7 +33,7 @@ describe('SettingsComponent', () => {
     await open();
     expect(el.querySelector('[role="tab"][aria-selected="true"]')!.textContent).toContain('เสียง');
     const rows = ['sound', 'picture', 'device', 'fight', 'account', 'system'].map(t => { go(t); return el.querySelectorAll('.row').length; });
-    expect(Math.min(...rows)).toBeGreaterThan(3);
+    expect(Math.min(...rows)).toBeGreaterThan(1);
     TestBed.resetTestingModule();
     await open('account');
     expect(row('ชื่อเกาะ')).not.toBeNull();
@@ -116,15 +116,9 @@ describe('SettingsComponent', () => {
     expect(row('ชื่อเกาะ').textContent).toContain('เกาะดารา');
   });
 
-  it('shows the transfer code, opens the import, and dresses the profile', async () => {
+  it('dresses the profile, and offers no save to take away or bring in', async () => {
     await open('account');
-    pick('ส่งออกเซฟ', 'สร้างรหัส');
-    await new Promise(r => setTimeout(r, 60)); f.detectChanges();
-    expect(el.querySelector('textarea')!.value).toMatch(/^ST1/);
-    el.querySelector<HTMLElement>('.close')!.click(); f.detectChanges();
-    pick('นำเข้าเซฟ', 'ใส่รหัสหรือไฟล์');
-    expect(el.querySelector('app-save-import')).not.toBeNull();
-    el.querySelector<HTMLElement>('.close')!.click(); f.detectChanges();
+    expect([row('ส่งออกเซฟ'), row('นำเข้าเซฟ')]).toEqual([null!, null!]);
     pick('รูปและกรอบ', 'ตกแต่ง');
     el.querySelectorAll<HTMLElement>('.grid button')[1].click(); f.detectChanges();
     expect(TestBed.inject(AccountService).portraitId()).not.toBe('default');
@@ -135,13 +129,11 @@ describe('SettingsComponent', () => {
     TestBed.overrideProvider(CloudService, { useValue: { player, sync, savedAt, logout, flush: async () => { sync.set('saved'); } } });
     await open('account');
     expect(row('เซฟบนเซิร์ฟเวอร์')).toBeNull();
-    expect(el.querySelector('.foot')).not.toBeNull();
     player.set({ name: 'เมย์' }); f.detectChanges();
     expect(row('เข้าเล่นในชื่อ').textContent).toContain('เมย์');
     expect(row('เซฟบนเซิร์ฟเวอร์').textContent).toContain('ล่าสุด 09:05');
-    expect(el.querySelector('.foot')).toBeNull();
     sync.set('waiting'); f.detectChanges();
-    expect(row('เซฟบนเซิร์ฟเวอร์').textContent).toContain('รอส่ง');
+    expect(row('เซฟบนเซิร์ฟเวอร์').textContent).toContain('ยังไม่ได้บันทึก');
     const go = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     for (const left of [0, 1]) {
       pick('เข้าเล่นในชื่อ', 'ออกจากระบบ');

@@ -14,6 +14,7 @@ import { MusicService } from './core/services/music.service';
 import { SaveService } from './core/services/save.service';
 import { SoundService } from './core/services/sound.service';
 import { CloudClashComponent } from './shared/cloud-clash.component';
+import { CloudNoticeComponent } from './shared/cloud-notice.component';
 import { IconComponent } from './shared/icon.component';
 import { CitadelFrameComponent } from './shared/citadel-frame.component';
 import { CitadelIconComponent } from './shared/citadel-icon.component';
@@ -51,7 +52,7 @@ export const LOBBY_NAV: NavItem[] = [
 
 @Component({
   selector: 'app-root',
-  imports: [CloudClashComponent, LandscapeGuardComponent, PageCurtainComponent, RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
+  imports: [CloudClashComponent, CloudNoticeComponent, LandscapeGuardComponent, PageCurtainComponent, RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
@@ -120,7 +121,7 @@ export class AppComponent {
     });
     // daily mission "เข้าสู่เกม" (once per local day; the missions page records it again after midnight)
     inject(MissionService).login();
-    // who plays, and whether the server has a newer save than this device
+    // who plays, and their save
     void this.cloud.ready();
     // taps on buttons + dialogs opening/closing, app-wide (settings page)
     inject(SoundService).install();

@@ -200,11 +200,10 @@ The exact `/team` route uses the archive editor at widths of 1024px and above. I
 ### Save / load
 
 - **`core/services/save.service.ts`:**
-  - one `signal<GameState>` auto-saved to `localStorage`;
+  - one `signal<GameState>` in memory; `CloudService` fetches it from the server and sends it back (backend: `server/`). Written to `localStorage` only where nobody can sign in (`here`);
   - version 6, with `migrate()`;
-  - repairs on load;
-  - backup key for import undo.
-- **Export / import:** `core/rules/account.ts` (`SaveEnvelope`, `ST1Z.` code).
+  - repairs on load.
+- **What the server stores:** `SaveEnvelope` in `core/rules/account.ts`, `format 1`.
 
 ### Configuration
 

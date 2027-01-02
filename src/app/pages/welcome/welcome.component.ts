@@ -5,13 +5,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { ISLAND_NAME_MAX, nameLength, normalizeIslandName, suggestIslandName } from '../../core/rules/account';
 import { AccountService } from '../../core/services/account.service';
-import { IconComponent } from '../../shared/icon.component';
-import { SaveImportComponent } from '../../shared/save-import.component';
 
-/** first launch: name your island (or bring a save from another device) */
+/** first launch: name your island */
 @Component({
   selector: 'app-welcome',
-  imports: [TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, IconComponent, SaveImportComponent],
+  imports: [TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './welcome.component.html',
   styleUrl: './welcome.component.scss',
@@ -23,7 +21,6 @@ export class WelcomeComponent {
   readonly max = ISLAND_NAME_MAX;
   readonly name = signal('');
   readonly touched = signal(false);
-  readonly mode = signal<'name' | 'import'>('name');
 
   readonly clean = computed(() => normalizeIslandName(this.name()));
   readonly length = computed(() => nameLength(this.clean()));
@@ -42,11 +39,5 @@ export class WelcomeComponent {
   start(): void {
     this.touched.set(true);
     if (this.account.setName(this.name())) this.router.navigateByUrl('/home');
-  }
-
-  imported(): void {
-    // an imported save may already have its name → straight to the island; otherwise name it here
-    if (!this.account.needsName()) this.router.navigateByUrl('/home');
-    else this.mode.set('name');
   }
 }

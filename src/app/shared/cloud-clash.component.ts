@@ -6,7 +6,7 @@ import { CloudService } from '../core/services/cloud.service';
 import { SaveService } from '../core/services/save.service';
 import { when } from './when';
 
-/** Both devices played on from the same save: the player says which one goes on. Nothing else can be done before that. */
+/** Two devices played on at the same time: the player says which save goes on. Nothing else can be done before that. */
 @Component({
   selector: 'app-cloud-clash',
   imports: [DecimalPipe],
@@ -14,15 +14,15 @@ import { when } from './when';
   template: `
     <dialog #box aria-labelledby="clash-title" aria-describedby="clash-say" (cancel)="$event.preventDefault()">
       <h1 id="clash-title">เล่นต่อจากเซฟไหน</h1>
-      <p id="clash-say">เครื่องนี้กับเซิร์ฟเวอร์มีเซฟไม่ตรงกัน เลือกอันที่อยากเล่นต่อ อีกอันจะเก็บไว้ในเครื่องนี้ ย้อนกลับได้ที่ ตั้งค่า &gt; บัญชี</p>
+      <p id="clash-say">บัญชีนี้ถูกเล่นพร้อมกันสองเครื่อง เลือกอันที่อยากเล่นต่อ อีกอันจะหายไปและกู้คืนไม่ได้</p>
       <div class="two">
         @for (c of cards(); track c.side) {
           <section>
             <h2>{{ c.title }}</h2>
-            <p class="when">@if (c.at) { {{ when(c.at) }} {{ c.device }} } @else { ยังไม่ได้ส่งขึ้นเซิร์ฟเวอร์ }</p>
+            <p class="when">@if (c.at) { {{ when(c.at) }} {{ c.device }} } @else { ยังไม่ได้บันทึก }</p>
             <b>{{ c.island || 'ยังไม่ตั้งชื่อเกาะ' }}</b>
             <dl><div><dt>หอคอย</dt><dd>ชั้น {{ c.cleared }}</dd></div><div><dt>ฮีโร่</dt><dd>{{ c.heroes }}</dd></div><div><dt>เพชร</dt><dd>{{ c.gems | number }}</dd></div></dl>
-            <button type="button" [disabled]="busy()" (click)="choose(c.side)">เล่นต่อจากเซฟนี้</button>
+            <button type="button" [disabled]="busy()" (click)="choose(c.side)">{{ sure() === c.side ? 'อีกอันจะหายไป กดยืนยัน' : 'เล่นต่อจากเซฟนี้' }}</button>
           </section>
         }
       </div>
@@ -40,17 +40,20 @@ export class CloudClashComponent implements AfterViewInit {
   readonly when = when;
   readonly busy = signal(false);
   readonly problem = signal('');
+  /** the first tap only asks: the other save cannot be brought back */
+  readonly sure = signal<'page' | 'server' | null>(null);
   readonly cards = computed(() => {
     const s = this.save.state(), up = this.server();
     return [
-      { side: 'device' as const, title: 'เซฟในเครื่องนี้', at: 0, device: '', island: s.island?.name ?? '', cleared: s.cleared, heroes: s.heroes.length, gems: s.gems },
-      { side: 'server' as const, title: 'เซฟบนเซิร์ฟเวอร์', at: up.at, device: up.device && 'จาก ' + up.device, island: up.island, cleared: up.cleared, heroes: up.heroes, gems: up.gems },
+      { side: 'page' as const, title: 'ที่เล่นอยู่ในหน้านี้', at: 0, device: '', island: s.island?.name ?? '', cleared: s.cleared, heroes: s.heroes.length, gems: s.gems },
+      { side: 'server' as const, title: 'ที่บันทึกไว้บนเซิร์ฟเวอร์', at: up.at, device: up.device && 'จาก ' + up.device, island: up.island, cleared: up.cleared, heroes: up.heroes, gems: up.gems },
     ];
   });
 
   ngAfterViewInit(): void { this.box().nativeElement.showModal(); }
 
-  async choose(side: 'device' | 'server'): Promise<void> {
+  async choose(side: 'page' | 'server'): Promise<void> {
+    if (this.sure() !== side) { this.sure.set(side); return; }
     this.busy.set(true);
     this.problem.set('');
     const done = await this.cloud.choose(side);

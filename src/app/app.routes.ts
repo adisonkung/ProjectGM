@@ -22,7 +22,7 @@ async function signedIn(where: (needsName: boolean) => string | null): Promise<b
 const GAME_ROUTES: Routes = [
   { path: 'echo-lab', loadComponent: () => import('./pages/echo-lab/echo-lab.component').then(m => m.EchoLabComponent), title: 'Echo Preview · Eldervane', data: { rare: true } },
   { path: 'settings', loadComponent: () => import('./pages/settings/settings.component').then(m => m.SettingsComponent), title: 'ตั้งค่า · Eldervane' },
-  { path: 'account', loadComponent: () => import('./pages/settings/settings.component').then(m => m.SettingsComponent), data: { tab: 'account' }, title: 'บัญชีและย้ายเซฟ · Eldervane' },
+  { path: 'account', loadComponent: () => import('./pages/settings/settings.component').then(m => m.SettingsComponent), data: { tab: 'account' }, title: 'บัญชี · Eldervane' },
   { path: 'home', loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent), title: 'หน้าหลัก · Eldervane' },
   { path: 'island', loadComponent: () => import('./pages/island/island.component').then(m => m.IslandComponent), title: 'เกาะลอยฟ้า · Eldervane' },
   { path: 'heroes', loadComponent: () => import('./pages/heroes/heroes.component').then(m => m.HeroesComponent), title: 'หอวีรชน · Eldervane' },

@@ -8,12 +8,12 @@ import { readConstellation } from '../rules/constellation';
 import { migrateHeroProgress } from '../rules/leveling';
 import { normalizeIsland } from '../rules/island';
 import { normalizeGuild } from '../rules/guild-save';
-import { checksum, makeEnvelope, SaveEnvelope } from '../rules/account';
+import { makeEnvelope, SaveEnvelope } from '../rules/account';
 import { HERO_BY_ID } from '../data/heroes';
 
 const KEY = 'projectgm-save-v1';
-/** the save that an import replaced (one-step undo) */
-const BACKUP_KEY = 'projectgm-save-backup';
+/** everything a device kept before the save moved to the server: the save, its undo, and what the first version of the accounts noted */
+const OLD = /^(projectgm-save|eldervane-cloud)/;
 
 /**
  * Old saves: v1–3 start over (roster changes); v4 → v5 adds the Patch 1 economy (EXP, breakthrough tier, inventory,
@@ -69,7 +69,7 @@ export function dropRemovedHeroes(s: GameState): void {
   if (s.heroMemory) s.heroMemory = Object.fromEntries(Object.entries(s.heroMemory).filter(([id]) => !!HERO_BY_ID[id]));
 }
 
-/** migrate + the load-time repairs (used for the local save and for imported saves) */
+/** migrate + the load-time repairs (for a save from the server or from this device) */
 export function prepare(raw: unknown): GameState | null {
   let s: GameState | null;
   try {
@@ -94,15 +94,18 @@ export function prepare(raw: unknown): GameState | null {
   return reconcileRelics(s);
 }
 
-/** เก็บสถานะเกมทั้งหมดไว้ใน signal เดียว และบันทึกลง localStorage อัตโนมัติ */
+/**
+ * The whole state of the game in one signal. It lives on the server (CloudService). This device keeps it only where nobody can
+ * sign in: `ng serve`, a preview of a branch, a server without a first invite.
+ */
 @Injectable({ providedIn: 'root' })
 export class SaveService {
-  /** fingerprint of the save this device started with, '' = it had none (the cloud save asks what changed since) */
-  loadedMark = '';
   readonly state = signal<GameState>(this.load() ?? newGameState());
+  /** true = no accounts here, so the save is written to this device */
+  readonly here = signal(false);
 
   constructor() {
-    effect(() => this.persist(this.state()));
+    effect(() => { const s = this.state(); if (this.here()) this.persist(s); });
   }
 
   update(fn: (s: GameState) => GameState): void {
@@ -113,78 +116,34 @@ export class SaveService {
     this.state.set(newGameState());
   }
 
-  /** the whole save, ready for a transfer code / file / the server */
+  /** the whole save, ready for the server */
   exportEnvelope(): SaveEnvelope {
     return makeEnvelope(this.state());
   }
 
-  /**
-   * Replace this device's save with an imported one (transfer code / file). The current save is kept as a one-step
-   * backup (`restoreBackup`). false when the save can't be migrated (too old / broken).
-   */
-  importState(raw: unknown): boolean {
-    const s = prepare(raw);
-    if (!s) return false;
-    this.keep(this.state());
-    this.state.set(s);
-    return true;
-  }
-
-  /** the one-step undo of the settings page */
-  keep(s: unknown): void {
-    try {
-      localStorage.setItem(BACKUP_KEY, JSON.stringify(s));
-    } catch {
-      /* no backup possible */
-    }
-  }
-
-  /** Take over a save from the server. It is on the disk before this returns, so what is remembered about it can never be newer than the save itself. */
+  /** Take over a save from the server. false when it cannot be read (too old, broken, or from a newer game). */
   adopt(raw: unknown): boolean {
     const s = prepare(raw);
-    if (!s) return false;
-    this.state.set(s);
-    this.persist(s);
-    return true;
+    if (s) this.state.set(s);
+    return !!s;
   }
 
-  hasBackup(): boolean {
-    try {
-      return !!localStorage.getItem(BACKUP_KEY);
-    } catch {
-      return false;
-    }
-  }
-
-  /** undo the last import */
-  restoreBackup(): boolean {
-    try {
-      const raw = localStorage.getItem(BACKUP_KEY);
-      const s = raw ? prepare(JSON.parse(raw)) : null;
-      if (!s) return false;
-      localStorage.removeItem(BACKUP_KEY);
-      this.state.set(s);
-      return true;
-    } catch {
-      return false;
-    }
+  /** With accounts nothing of a save stays on a device, also not one from before them (user, 2 January 2027: old saves may go). */
+  forget(): void {
+    this.here.set(false);
+    try { Object.keys(localStorage).filter(k => OLD.test(k)).forEach(k => localStorage.removeItem(k)); } catch { /* no storage, nothing to forget */ }
   }
 
   private load(): GameState | null {
     try {
-      const raw = localStorage.getItem(KEY), s = raw ? prepare(JSON.parse(raw)) : null;
-      if (s) this.loadedMark = checksum(raw!);
-      return s;
+      const raw = localStorage.getItem(KEY);
+      return raw ? prepare(JSON.parse(raw)) : null;
     } catch {
       return null;
     }
   }
 
   private persist(s: GameState): void {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(s));
-    } catch {
-      /* โหมดส่วนตัวหรือพื้นที่เต็ม: เล่นต่อได้แต่ไม่เซฟ */
-    }
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private window or full: this visit only */ }
   }
 }

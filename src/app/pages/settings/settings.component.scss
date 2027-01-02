@@ -64,7 +64,6 @@ input[type='range'] { flex: 1; min-width: 0; height: k(44px); margin: 0; appeara
 .face { flex: none; width: k(56px); margin: k(4px) k(4px); }
 .keys { flex: none; display: flex; gap: k(6px); padding-right: k(8px);
   kbd { min-width: k(34px); box-sizing: border-box; padding: k(6px) k(11px); border-radius: 4px; text-align: center; font: 600 #{k(14px)}/1.3 g.$font-body; color: g.$gold-pale; background: $well; box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .3), 0 2px 0 rgba(0, 0, 0, .5); } }
-.foot { margin: k(14px) k(20px); font-size: k(13px); color: g.$text-2; }
 .notice { position: absolute; left: 50%; bottom: k(24px); translate: -50% 0; margin: 0; padding: k(12px) k(26px); border-radius: 5px; font-size: k(15px); color: #2a1a08; background: linear-gradient(180deg, #fffaf0, #f3dca4); box-shadow: 0 8px 30px #000a; animation: open .2s ease-out; }
 
 // slow sparks (the switch "ละอองไฟในเมนู" takes them away here, too)
@@ -80,11 +79,9 @@ input[type='range'] { flex: 1; min-width: 0; height: k(44px); margin: 0; appeara
   &.wide { width: min(k(860px), 100%); }
   h2 { margin: 0 k(40px) k(18px) 0; font-size: k(19px); }
   label { display: block; margin-bottom: k(8px); font-size: k(14px); color: g.$text-body; }
-  input[type='text'], textarea { width: 100%; box-sizing: border-box; padding: k(11px) k(14px); border: 0; border-radius: 4px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .4); color: g.$text; font: 500 #{k(17px)}/1.4 g.$font-body; }
-  textarea { resize: none; font: #{k(13px)}/1.6 ui-monospace, Menlo, monospace; word-break: break-all; } }
+  input[type='text'] { width: 100%; box-sizing: border-box; padding: k(11px) k(14px); border: 0; border-radius: 4px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .4); color: g.$text; font: 500 #{k(17px)}/1.4 g.$font-body; } }
 .close { position: absolute; right: k(16px); top: k(16px); display: grid; place-items: center; width: k(40px); height: k(40px); border-radius: 50%; color: g.$gold-bright; svg { width: k(22px); height: k(22px); } &:hover { background: $line; } }
 .meta { display: flex; justify-content: space-between; gap: 12px; min-height: k(20px); margin: k(6px) 0 k(16px); font-size: k(13px); color: g.$text-2; [role='alert'] { color: #ff9d8f; } }
-.say { margin: 0 0 k(14px); font-size: k(14.5px); line-height: 1.7; color: g.$text-body; }
 .do { display: flex; justify-content: flex-end; gap: k(8px); margin-top: k(14px);
   button { min-width: k(148px); min-height: k(46px); padding: 0 k(18px); border-radius: 4px; font-size: k(15px); background: rgba(0, 0, 0, .4); box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .35); }
   .main { color: #2a1a08; font-weight: 600; background: linear-gradient(180deg, #fffaf0, #f3dca4); box-shadow: none; &:disabled { opacity: .4; } } }

@@ -1,13 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import type { SaveHead } from '../../../../server/src/wire';
 import { newGameState } from '../data/starter';
-import { checksum } from '../rules/account';
 import { CLOUD_FETCH, CloudService, MOST, QUIET } from './cloud.service';
 import { MissionService } from './mission.service';
 import { SaveService } from './save.service';
 
-const SAVE = 'projectgm-save-v1', BACKUP = 'projectgm-save-backup';
-const OURS = /^(projectgm-save|eldervane-cloud)/;
+const SAVE = 'projectgm-save-v1';
+const OURS = /^(projectgm-save|eldervane-cloud|eldervane-online)/;
 
 /** the backend as the game sees it (server/src/api.ts), with a switch for the line */
 class Server {
@@ -65,13 +64,14 @@ describe('CloudService', () => {
   const play = (gems: number) => { save.update(s => ({ ...s, gems, island: { ...s.island!, name: 'เกาะ' } })); TestBed.flushEffects(); };
   const gems = () => save.state().gems;
   const up = (who = 'a') => server.saves[who]?.envelope.state.gems;
-  const backup = () => JSON.parse(localStorage.getItem(BACKUP)!).gems;
+  /** a save, or a trace of one, on this device */
+  const onDevice = () => { TestBed.flushEffects(); return mine().filter(k => k !== 'eldervane-online'); };
 
   let kept: [string, string][];
   beforeEach(() => { kept = mine().map(k => [k, localStorage.getItem(k)!]); mine().forEach(k => localStorage.removeItem(k)); Object.keys(drawers).forEach(k => delete drawers[k]); device = ''; server = new Server(); });
   afterEach(() => { TestBed.resetTestingModule(); mine().forEach(k => localStorage.removeItem(k)); kept.forEach(([k, v]) => localStorage.setItem(k, v)); });
 
-  it('without a backend, a database or an invite the game plays from the device, as it always did', async () => {
+  it('where nobody can sign in the game keeps its save on the device, as it always did', async () => {
     for (const prepare of [() => server.line = 'html', () => { server.line = 'up'; server.online = false; }]) {
       prepare();
       await on('pc');
@@ -81,39 +81,51 @@ describe('CloudService', () => {
       play(5);
       await cloud.flush();
       expect(new Set(server.log)).toEqual(new Set(['GET me']));
+      expect(JSON.parse(localStorage.getItem(SAVE)!).gems).toBe(5);
+      await on('pc');
+      expect(gems()).toBe(5);
     }
   });
 
-  it('asks for a code, sends the save of this device up, and brings it to the next one', async () => {
+  it('a server with accounts clears what older versions left on the device, and nothing is written there again', async () => {
+    drawers['pc'] = { store: { [SAVE]: JSON.stringify({ ...newGameState(), gems: 77 }), 'projectgm-save-backup': '{}', 'eldervane-cloud': '{}', 'eldervane-cloud-save-x': '{}' }, who: null };
     await on('pc');
-    play(77);
     expect(cloud.status()).toBe('out');
     expect(cloud.mayPlay()).toBeFalse();
+    expect(gems()).toBe(newGameState().gems);
+    expect(onDevice()).toEqual([]);
     expect(await cloud.login('NOPE')).toBe('bad-code');
     expect(cloud.mayPlay()).toBeFalse();
     expect(await cloud.login('AAAA')).toBeNull();
     expect(cloud.mayPlay()).toBeTrue();
     expect(cloud.player()!.name).toBe('เอ');
     await cloud.flush();
-    expect(up()).toBe(77);
-    expect(cloud.sync()).toBe('saved');
+    expect(server.log).withContext('a new island has no name yet').not.toContain('PUT save');
+    play(78); await cloud.flush();
+    expect([up(), cloud.sync()]).toEqual([78, 'saved']);
+    expect(onDevice()).toEqual([]);
 
     await on('phone');
     expect(await cloud.login('AAAA')).toBeNull();
-    expect(gems()).toBe(77);
+    expect(gems()).toBe(78);
     expect(save.state().island!.name).toBe('เกาะ');
-    expect(JSON.parse(localStorage.getItem(SAVE)!).gems).withContext('on the disk at once').toBe(77);
     expect(cloud.clash()).toBeNull();
+    expect(onDevice()).toEqual([]);
   });
 
-  it('a new player without a save gets an island of their own before anything goes up', async () => {
+  it('a start needs the server: without it nobody plays, and nobody gets an empty game', async () => {
+    await twoDevices();
+    for (const line of ['down', 'html'] as const) {
+      server.line = line;
+      await on('pc');
+      expect([cloud.status(), cloud.mayPlay()]).withContext(line).toEqual(['away', false]);
+    }
+    server.line = 'up'; server.online = false;                // an empty database by mistake
     await on('pc');
-    await cloud.login('BBBB');
-    await cloud.flush();
-    expect(server.log).not.toContain('PUT save');
-    play(9);
-    await cloud.flush();
-    expect(up('b')).toBe(9);
+    expect([cloud.status(), cloud.mayPlay()]).toEqual(['away', false]);
+    server.online = true;
+    await cloud.check();
+    expect([cloud.mayPlay(), gems()]).toEqual([true, 1]);
   });
 
   async function twoDevices(): Promise<void> {
@@ -134,29 +146,48 @@ describe('CloudService', () => {
     }
   });
 
-  it('asks when both went on, and keeps the save that was not chosen', async () => {
-    for (const side of ['server', 'device'] as const) {
+  it('a broken line in the middle of a game stops nobody and says that nothing is saved, and both saves are compared afterwards', async () => {
+    for (const side of ['server', 'page'] as const) {
       await twoDevices();
-      play(100); await cloud.flush();                        // the phone goes on
-      await on('pc', false); server.line = 'down'; await cloud.ready();
-      expect(cloud.mayPlay()).withContext('no line, but known here').toBeTrue();
-      play(200);                                             // and so does the computer, without a line
+      await on('pc');
+      const pc = { cloud, save };
+      server.line = 'down';
+      await pc.cloud.check();
+      expect([pc.cloud.mayPlay(), pc.cloud.trouble()]).withContext('nothing is missing yet').toEqual([true, null]);
+      play(200);
+      expect(pc.cloud.trouble()).toBe('unsaved');
+      const leave = new Event('beforeunload', { cancelable: true }), karma = window.onbeforeunload;
+      window.onbeforeunload = null;                          // Karma takes this event for a reload
+      window.dispatchEvent(leave);
+      window.onbeforeunload = karma;
+      expect(leave.defaultPrevented).withContext('the browser asks before the page closes').toBeTrue();
+      server.saves['a'] = { envelope: { state: { ...newGameState(), gems: 100, island: { ...newGameState().island!, name: 'เกาะ' } } as never }, head: { ...server.saves['a'].head, rev: 9, tag: 'the phone', gems: 100 } };
       server.line = 'up';
-      await cloud.check();
-      expect(cloud.clash()!.gems).toBe(100);
-      await cloud.flush();
+      await pc.cloud.retry();
+      expect(pc.cloud.clash()!.gems).toBe(100);
+      expect(pc.cloud.trouble()).withContext('the window with both saves says it').toBeNull();
+      await pc.cloud.flush();
       expect(up()).withContext('nothing is written before the answer').toBe(100);
-      expect(await cloud.choose(side)).toBeTrue();
-      expect(cloud.clash()).toBeNull();
-      await cloud.flush();
+      expect(await pc.cloud.choose(side)).toBeTrue();
+      expect(pc.cloud.clash()).toBeNull();
+      await pc.cloud.flush();
       expect(gems()).toBe(side === 'server' ? 100 : 200);
       expect(up()).toBe(gems());
-      expect(backup()).toBe(side === 'server' ? 200 : 100);
+      expect([pc.cloud.sync(), pc.cloud.trouble()]).toEqual(['saved', null]);
       Object.keys(server.saves).forEach(k => delete server.saves[k]);
       Object.keys(drawers).forEach(k => delete drawers[k]);
       device = '';
-      mine().forEach(k => localStorage.removeItem(k));
     }
+  });
+
+  it('a line that comes back sends up what was played meanwhile, without a question', async () => {
+    await twoDevices();
+    server.line = 'down';
+    await cloud.check(); play(44); await cloud.flush();
+    expect(cloud.trouble()).toBe('unsaved');
+    server.line = 'up';
+    await cloud.retry();
+    expect([up(), cloud.trouble(), cloud.clash()]).toEqual([44, null, null]);
   });
 
   it('notices at the next write that another device went on, and a failed choice stays open', async () => {
@@ -167,15 +198,15 @@ describe('CloudService', () => {
     await phone.cloud.flush();
     expect(phone.cloud.clash()!.rev).toBe(9);
     server.line = 'down';
-    expect(await phone.cloud.choose('device')).toBeFalse();
+    expect(await phone.cloud.choose('page')).toBeFalse();
     expect(await phone.cloud.choose('server')).toBeFalse();
     expect(phone.cloud.clash()).not.toBeNull();
     server.line = 'up';
-    expect(await phone.cloud.choose('device')).toBeTrue();
+    expect(await phone.cloud.choose('page')).toBeTrue();
     expect(up()).toBe(300);
   });
 
-  it('recognises its own write when only the answer got lost, in the same start and in the next one', async () => {
+  it('recognises its own write when only the answer got lost', async () => {
     await twoDevices();
     play(60); server.line = 'lost-answer'; await cloud.flush();
     expect(cloud.sync()).toBe('waiting');
@@ -183,11 +214,18 @@ describe('CloudService', () => {
     expect(cloud.clash()).toBeNull();
     expect(up()).toBe(61);
     play(62); server.line = 'lost-answer'; await cloud.flush();
-    play(63); server.line = 'up';
-    await on('phone');
+    server.line = 'up'; await cloud.check();
     expect(cloud.clash()).toBeNull();
     await cloud.flush();
-    expect(up()).toBe(63);
+    expect(up()).toBe(62);
+  });
+
+  it('writes one after the other, also when several ask at once', async () => {
+    await twoDevices();
+    play(80);
+    const before = server.log.length;
+    await Promise.all([cloud.flush(), cloud.flush(true), cloud.flush()]);
+    expect(server.log.slice(before)).toEqual(['PUT save']);
   });
 
   it('two tabs of one browser are two devices: the older one never writes over the newer one', async () => {
@@ -226,33 +264,32 @@ describe('CloudService', () => {
     expect(server.saves['a'].head.rev).toBe(50);
   });
 
-  it('fills a server that lost its saves, or was set back', async () => {
+  it('fills a server that lost its saves, or was set back, from the game that is open', async () => {
     await twoDevices();
     play(500); await cloud.flush(); play(501); await cloud.flush();
     server.saves['a'] = { ...server.saves['a'], head: { ...server.saves['a'].head, rev: 1, tag: 'old' }, envelope: { state: { gems: 1 } } };
-    await on('phone'); await cloud.flush();
+    await cloud.check(); await cloud.flush();
     expect(up()).toBe(501);
     delete server.saves['a'];
-    await on('phone'); await cloud.flush();
+    await cloud.check(); await cloud.flush();
     expect(up()).toBe(501);
     delete server.saves['a'];
     play(502); await cloud.flush();
-    expect(up()).withContext('also in the middle of a game').toBe(502);
+    expect(up()).withContext('also without asking first').toBe(502);
   });
 
-  it('keeps the saves of two people on one device apart', async () => {
-    await on('shared'); play(11); await cloud.login('AAAA'); await cloud.flush();
-    play(12); server.who = null;                             // the session of A ends before the last change is up
+  it('a session that ends in the middle of a game: the same player loses nothing, another one sees nothing of it', async () => {
+    await on('shared'); await cloud.login('AAAA'); play(11); await cloud.flush();
+    play(12); server.who = null;                             // a new code was made for A
     await cloud.flush();
-    expect(cloud.status()).toBe('out');
+    expect([cloud.status(), cloud.trouble(), cloud.mayPlay()]).toEqual(['out', 'out', false]);
+    await cloud.login('AAAA'); await cloud.flush();
+    expect([gems(), up('a'), cloud.trouble()]).toEqual([12, 12, null]);
+    server.who = null; await cloud.check();
     await cloud.login('BBBB');
     expect(save.state().island!.name).toBeUndefined();
     expect(gems()).toBe(newGameState().gems);
     play(21); await cloud.flush();
-    expect([up('a'), up('b')]).toEqual([11, 21]);
-    server.who = null;
-    await cloud.login('AAAA'); await cloud.flush();
-    expect(gems()).toBe(12);
     expect([up('a'), up('b')]).toEqual([12, 21]);
   });
 
@@ -266,7 +303,7 @@ describe('CloudService', () => {
     expect(up()).toBe(90);
     expect(cloud.mayPlay()).toBeFalse();
     expect(save.state().island!.name).toBeUndefined();
-    expect(localStorage.getItem('eldervane-cloud')).toBeNull();
+    expect(onDevice()).toEqual([]);
     await cloud.login('AAAA');
     expect(gems()).toBe(90);
   });
@@ -277,18 +314,12 @@ describe('CloudService', () => {
     jasmine.clock().install();
     try {
       jasmine.clock().mockDate(new Date(2027, 0, 2));
-      for (let i = 1; i <= 5; i++) { play(1000 + i); jasmine.clock().tick(1000); }
+      for (let i = 1; i <= 5; i++) { play(1000 + i); jasmine.clock().tick(1000); }   // five seconds without a pause
       expect(writes()).toBe(start);
       jasmine.clock().tick(QUIET);
       await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
       expect(writes()).toBe(start + 1);
     } finally { jasmine.clock().uninstall(); }
     expect(MOST).toBeGreaterThan(QUIET);
-  });
-
-  it('remembers the save by its fingerprint', async () => {
-    await twoDevices();
-    TestBed.flushEffects();
-    expect(JSON.parse(localStorage.getItem('eldervane-cloud')!).mark).toBe(checksum(localStorage.getItem(SAVE)!));
   });
 });

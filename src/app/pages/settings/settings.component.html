@@ -47,7 +47,6 @@
           </div>
         }
       }
-      @if (page === 'account' && !cloud.player()) { <p class="foot">ตอนนี้เซฟอยู่ในเครื่องนี้เท่านั้น ส่งออกเก็บไว้บ้างกันหาย</p> }
     </div>
   }
   @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
@@ -85,16 +84,6 @@
               </div>
             </div>
           </div>
-        }
-        @case ('code') {
-          <h2 id="box-title"><i aria-hidden="true"></i>รหัสย้ายเซฟ</h2>
-          <p class="say">คัดลอกรหัสนี้ แล้วเปิดเกมในเครื่องใหม่ ไปที่ ตั้งค่า &gt; บัญชี &gt; นำเข้าเซฟ ใครมีรหัสก็เล่นเซฟนี้ได้</p>
-          <textarea #box readonly rows="6" aria-label="รหัสย้ายเซฟ" (focus)="box.select()" [value]="code()"></textarea>
-          <div class="do"><button type="button" class="main" (click)="copy(box)">{{ copied() ? 'คัดลอกแล้ว' : 'คัดลอกรหัส' }}</button></div>
-        }
-        @case ('import') {
-          <h2 id="box-title"><i aria-hidden="true"></i>นำเข้าเซฟ</h2>
-          <app-save-import (imported)="imported()" />
         }
       }
     </section>

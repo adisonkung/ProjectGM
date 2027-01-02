@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { newGameState } from '../data/starter';
 import { editConstellation } from '../rules/constellation';
-import { decodeSaveText, encodeSaveCode, makeEnvelope } from '../rules/account';
+import { makeEnvelope } from '../rules/account';
 import { prepare, SaveService } from './save.service';
 
 describe('SaveService', () => {
@@ -13,29 +13,47 @@ describe('SaveService', () => {
     service = TestBed.inject(SaveService);
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  it('touches the device only where nobody can sign in, and leaves nothing when that changes', () => {
+    const KEY = 'projectgm-save-v1', had = localStorage.getItem(KEY);
+    try {
+      localStorage.removeItem(KEY);
+      service.update(s => ({ ...s, gems: 123 }));
+      TestBed.flushEffects();
+      expect(localStorage.getItem(KEY)).toBeNull();
+      service.here.set(true);
+      TestBed.flushEffects();
+      expect(JSON.parse(localStorage.getItem(KEY)!).gems).toBe(123);
+      service.forget();
+      service.update(s => ({ ...s, gems: 124 }));
+      TestBed.flushEffects();
+      expect(localStorage.getItem(KEY)).toBeNull();
+    } finally { if (had) localStorage.setItem(KEY, had); }
+  });
+
+  it('refuses a save that is too old or broken, and keeps the one it has', () => {
+    service.update(s => ({ ...s, gems: 55 }));
+    expect(service.adopt({ version: 2, heroes: [] })).toBeFalse();
+    expect(service.adopt({ version: 6, heroes: 'nope' })).toBeFalse();
+    expect(service.state().gems).toBe(55);
+    expect(service.adopt({ ...newGameState(), gems: 56 })).toBeTrue();
+    expect(service.state().gems).toBe(56);
   });
 });
 
 describe('Constellation saves', () => {
-  it('round-trips active and inactive builds and keeps old v6 saves unallocated', async () => {
+  it('round-trips active and inactive builds and keeps old v6 saves unallocated', () => {
     const state = newGameState();
     expect(prepare(state)!.heroes[0].constellation).toBeUndefined();
     let hero = editConstellation(state.heroes[0], { path: 'cygnus', rank: 5 });
     hero = editConstellation(hero, { page: 2 });
     hero = editConstellation(hero, { path: 'orion', rank: 4 });
     state.heroes[0] = hero;
-    const decoded = await decodeSaveText(await encodeSaveCode(makeEnvelope(state)));
-    expect(decoded.ok).toBeTrue();
-    if (decoded.ok) {
-      const saved = prepare(decoded.envelope.state)!;
-      expect(saved.heroes[0].constellation).toEqual(hero.constellation);
-      expect(saved.heroes[1].constellation).toBeUndefined();
-    }
+    const saved = prepare(JSON.parse(JSON.stringify(makeEnvelope(state))).state)!;
+    expect(saved.heroes[0].constellation).toEqual(hero.constellation);
+    expect(saved.heroes[1].constellation).toBeUndefined();
   });
 
-  it('refunds an invalid page on import without discarding the hero or the save', () => {
+  it('refunds an invalid page on load without discarding the hero or the save', () => {
     const s = newGameState();
     const h = editConstellation(s.heroes[0], { path: 'draco', rank: 6 });
     h.constellation!.pages[1].orion = -1;

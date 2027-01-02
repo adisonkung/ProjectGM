@@ -1,13 +1,6 @@
 import { GameState } from '../models/game-state';
 
-/**
- * Account identity (island name) + save transfer — pure rules, no browser APIs except the optional
- * CompressionStream path in `encodeSaveCode` (falls back to plain when the browser has none).
- *
- * Step 1 of the login plan (project doc `claude/account-login-cloud-save-plan.md`): the island is named on first launch
- * and a save can move to another device with a transfer code or a file. Cloud login / sync comes later and reuses
- * the same `SaveEnvelope` shape.
- */
+/** Who an island belongs to (its name), and the shape in which a save travels to the server. Pure rules. */
 
 // ------------------------------------------------------------------ island name
 
@@ -64,13 +57,13 @@ export function suggestIslandName(rng: () => number = Math.random): string {
   return nameLength(n) <= ISLAND_NAME_MAX ? n : a;
 }
 
-// ------------------------------------------------------------------ save transfer (code / file)
+// ------------------------------------------------------------------ the save on its way to the server
 
 /** Stable legacy save identifier; the Eldervane display name does not change save compatibility. */
 export const SAVE_APP_ID = 'summon-tower';
 export const SAVE_FORMAT = 1;
 
-/** what leaves the device (file / code); a future cloud save stores the same shape */
+/** what the server stores */
 export interface SaveEnvelope {
   app: typeof SAVE_APP_ID;
   format: number;
@@ -87,7 +80,7 @@ export const makeEnvelope = (state: GameState, now = new Date()): SaveEnvelope =
   state,
 });
 
-/** 32-bit FNV-1a → 8 hex (detects a truncated / mistyped paste, not tampering) */
+/** 32-bit FNV-1a → 8 hex: tells whether two saves are the same, no protection against tampering */
 export function checksum(text: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -95,85 +88,4 @@ export function checksum(text: string): string {
     h = Math.imul(h, 0x01000193);
   }
   return (h >>> 0).toString(16).padStart(8, '0');
-}
-
-const toB64Url = (bytes: Uint8Array) => {
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-};
-const fromB64Url = (s: string) => {
-  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-};
-
-type Stream = { readable: ReadableStream<Uint8Array>; writable: WritableStream<Uint8Array> };
-const streamCtor = (name: 'CompressionStream' | 'DecompressionStream') =>
-  (globalThis as unknown as Record<string, (new (f: string) => Stream) | undefined>)[name];
-
-async function pipe(bytes: Uint8Array, s: Stream): Promise<Uint8Array> {
-  const out = new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(s)).arrayBuffer();
-  return new Uint8Array(await out);
-}
-
-/**
- * Transfer code: `ST1Z.<base64url deflate(json)>.<checksum>` (compressed) or `ST1.<base64url json>.<checksum>`.
- * The checksum covers the JSON text, so a damaged code is refused before anything is overwritten.
- */
-export async function encodeSaveCode(env: SaveEnvelope, compress = true): Promise<string> {
-  const json = JSON.stringify(env);
-  const sum = checksum(json);
-  const raw = new TextEncoder().encode(json);
-  const CS = streamCtor('CompressionStream');
-  if (compress && CS) {
-    try {
-      return `ST1Z.${toB64Url(await pipe(raw, new CS('deflate-raw')))}.${sum}`;
-    } catch {
-      /* fall through to plain */
-    }
-  }
-  return `ST1.${toB64Url(raw)}.${sum}`;
-}
-
-export type DecodeResult = { ok: true; envelope: SaveEnvelope } | { ok: false; error: string };
-
-/** a transfer code or the text of an exported .json file */
-export async function decodeSaveText(text: string): Promise<DecodeResult> {
-  const t = text.trim().replace(/\s+/g, '');
-  if (!t) return { ok: false, error: 'ยังไม่ได้ใส่รหัสหรือไฟล์' };
-  let json: string;
-  if (t.startsWith('{')) {
-    json = text.trim();
-  } else {
-    const m = /^(ST1Z?)\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(t);
-    if (!m) return { ok: false, error: 'รูปแบบรหัสไม่ถูกต้อง — คัดลอกมาไม่ครบหรือเปล่า?' };
-    try {
-      let bytes = fromB64Url(m[2]);
-      if (m[1] === 'ST1Z') {
-        const DS = streamCtor('DecompressionStream');
-        if (!DS) return { ok: false, error: 'เบราว์เซอร์นี้เปิดรหัสแบบบีบอัดไม่ได้ — ใช้ไฟล์เซฟแทน' };
-        bytes = await pipe(bytes, new DS('deflate-raw'));
-      }
-      json = new TextDecoder().decode(bytes);
-    } catch {
-      return { ok: false, error: 'รหัสเสียหาย — คัดลอกมาไม่ครบหรือเปล่า?' };
-    }
-    if (checksum(json) !== m[3]) return { ok: false, error: 'รหัสไม่ตรงกับ checksum — คัดลอกมาไม่ครบหรือพิมพ์ผิด' };
-  }
-  let env: Partial<SaveEnvelope>;
-  try {
-    env = JSON.parse(json);
-  } catch {
-    return { ok: false, error: 'อ่านข้อมูลเซฟไม่ได้' };
-  }
-  if (env?.app !== SAVE_APP_ID || typeof env.format !== 'number' || !env.state) return { ok: false, error: 'ไม่ใช่เซฟของ Eldervane' };
-  if (env.format > SAVE_FORMAT) return { ok: false, error: 'เซฟนี้มาจากเกมเวอร์ชันใหม่กว่า — อัปเดตเกมก่อน' };
-  return { ok: true, envelope: env as SaveEnvelope };
-}
-
-/** a short human summary for the "overwrite this device?" confirmation */
-export function saveSummary(s: Pick<GameState, 'island' | 'heroes' | 'cleared' | 'gems'>) {
-  return { name: s.island?.name ?? '(ยังไม่ตั้งชื่อ)', heroes: s.heroes.length, cleared: s.cleared, gems: s.gems };
 }

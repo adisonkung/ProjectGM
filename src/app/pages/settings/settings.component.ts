@@ -14,7 +14,6 @@ import { SoundName, SoundPart, SoundService } from '../../core/services/sound.se
 import { DotKind, GameSettings, buzz, canBuzz, resetSettings, setSettings, settings } from '../../core/settings';
 import { SkyFx, saveSkyFx, skyFx } from '../../island/sky-fx';
 import { ProfilePortraitComponent } from '../../shared/profile-portrait.component';
-import { SaveImportComponent } from '../../shared/save-import.component';
 import { touchDevice } from '../../shared/touch-device';
 import { when } from '../../shared/when';
 import { saveTitleMusic, titleMusicOn } from '../title/title-music';
@@ -47,7 +46,7 @@ const NO_WAY_BACK = /^\/([?#]|$|settings|account|welcome|battle|lab|sprite-lab|e
  */
 @Component({
   selector: 'app-settings',
-  imports: [A11yModule, RouterLink, ProfilePortraitComponent, SaveImportComponent],
+  imports: [A11yModule, RouterLink, ProfilePortraitComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
@@ -186,13 +185,8 @@ export class SettingsComponent {
       ] },
       ...(player ? [{ title: 'เล่นออนไลน์', rows: [
         { kind: 'buttons', label: 'เข้าเล่นในชื่อ', value: player.name, buttons: [{ label: this.leaving() ? 'กำลังออก…' : 'ออกจากระบบ', off: this.leaving(), run: () => void this.signOut() }] },
-        { kind: 'buttons', label: 'เซฟบนเซิร์ฟเวอร์', hint: 'บันทึกเองหลังเล่นไม่กี่วินาที เปลี่ยนเครื่องแล้วเล่นต่อได้', value: this.saved(), buttons: [{ label: 'บันทึกตอนนี้', off: this.cloud.sync() === 'saving', run: () => void this.sendNow() }] },
+        { kind: 'buttons', label: 'เซฟบนเซิร์ฟเวอร์', hint: 'บันทึกเองระหว่างเล่น ใช้รหัสเดิมเล่นต่อได้ทุกเครื่อง', value: this.saved(), buttons: [{ label: 'บันทึกตอนนี้', off: this.cloud.sync() === 'saving', run: () => void this.sendNow() }] },
       ] } satisfies Section] : []),
-      { title: player ? 'สำรองเซฟ' : 'ย้ายเซฟไปเครื่องอื่น', rows: [
-        { kind: 'buttons', label: 'ส่งออกเซฟ', hint: player ? 'เก็บสำเนาไว้เอง' : 'เซฟเก็บอยู่ในเบราว์เซอร์ของเครื่องนี้', buttons: [{ label: 'สร้างรหัส', run: () => void this.makeCode() }, { label: 'ดาวน์โหลดไฟล์', run: () => this.download() }] },
-        { kind: 'buttons', label: 'นำเข้าเซฟ', hint: 'ใช้รหัสหรือไฟล์จากเครื่องอื่น', buttons: [{ label: 'ใส่รหัสหรือไฟล์', run: () => this.dialog.set('import') }] },
-        ...(this.backup() ? [{ kind: 'buttons', label: 'เซฟก่อนหน้า', buttons: [{ label: 'ย้อนกลับ', run: () => this.undo() }] } satisfies Row] : []),
-      ] },
     ];
   }
 
@@ -226,17 +220,14 @@ export class SettingsComponent {
   }
 
   // ---------------------------------------------------------------- account
-  readonly dialog = signal<'name' | 'look' | 'code' | 'import' | null>(null);
+  readonly dialog = signal<'name' | 'look' | null>(null);
   readonly max = ISLAND_NAME_MAX;
   readonly draft = signal('');
   readonly draftLength = computed(() => nameLength(normalizeIslandName(this.draft())));
   readonly draftError = computed(() => this.account.nameError(this.draft()));
   readonly lookTab = signal<'portrait' | 'frame'>('portrait');
   readonly portraits = [{ id: 'default', name: 'เกาะลอยฟ้า', src: smallArt('ui/eldervane/citadel.webp') }, ...HEROES.filter(h => HERO_ART[h.id]).map(h => ({ id: h.id, name: h.name.split(' ')[0], src: smallArt(HERO_ART[h.id].portrait) }))];
-  readonly code = signal('');
-  readonly copied = signal(false);
   readonly notice = signal('');
-  private readonly backup = signal(this.account.hasBackup());
 
   private edit(): void { this.draft.set(this.account.islandName()); this.dialog.set('name'); }
   saveName(): void {
@@ -245,52 +236,18 @@ export class SettingsComponent {
     this.flash('เปลี่ยนชื่อเกาะแล้ว');
   }
 
-  private async makeCode(): Promise<void> {
-    this.copied.set(false);
-    this.code.set(await this.account.transferCode());
-    this.dialog.set('code');
-  }
-  async copy(box: HTMLTextAreaElement): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.code());
-      this.copied.set(true);
-    } catch {
-      box.select();
-      this.flash('คัดลอกอัตโนมัติไม่ได้ กดค้างที่รหัสแล้วคัดลอกเอง');
-    }
-  }
-  private download(): void {
-    const url = URL.createObjectURL(new Blob([this.account.fileText()], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = this.account.fileName();
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.flash('ดาวน์โหลดไฟล์เซฟแล้ว');
-  }
-  imported(): void {
-    this.dialog.set(null);
-    this.backup.set(this.account.hasBackup());
-    this.flash('นำเข้าเซฟแล้ว ยินดีต้อนรับกลับสู่เกาะ ' + this.account.islandName());
-  }
-  private undo(): void {
-    if (!this.account.restoreBackup()) return;
-    this.backup.set(false);
-    this.flash('กลับไปใช้เซฟก่อนหน้าแล้ว');
-  }
-
   readonly leaving = signal(false);
   private saved(): string {
     const at = this.cloud.savedAt();
     switch (this.cloud.sync()) {
       case 'saving': return 'กำลังบันทึก…';
-      case 'waiting': return 'รอส่ง เก็บในเครื่องแล้ว';
+      case 'waiting': return 'ยังไม่ได้บันทึก กำลังลองใหม่';
       case 'saved': return at ? 'ล่าสุด ' + when(at) : 'ยังไม่มี';
     }
   }
   private async sendNow(): Promise<void> {
     await this.cloud.flush();
-    this.flash(this.cloud.sync() === 'saved' ? 'บันทึกขึ้นเซิร์ฟเวอร์แล้ว' : 'ต่อเซิร์ฟเวอร์ไม่ได้ เซฟอยู่ในเครื่องแล้ว จะส่งให้เองเมื่อต่อได้');
+    this.flash(this.cloud.sync() === 'saved' ? 'บันทึกขึ้นเซิร์ฟเวอร์แล้ว' : 'ต่อเซิร์ฟเวอร์ไม่ได้ ยังไม่ได้บันทึก อย่าเพิ่งปิดเกม จะลองใหม่ให้เอง');
   }
   private async signOut(): Promise<void> {
     this.leaving.set(true);

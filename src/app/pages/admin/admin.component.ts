@@ -6,7 +6,7 @@ import { when } from '../../shared/when';
 const SAY: Partial<Record<ErrorCode, string>> = {
   'bad-key': 'รหัสผู้ดูแลไม่ถูกต้อง',
   'too-many': 'ใส่ผิดหลายครั้งเกินไป รอ 15 นาทีแล้วลองใหม่',
-  'no-key': 'เซิร์ฟเวอร์ยังไม่มีรหัสผู้ดูแล ไปที่ Cloudflare > Workers & Pages > eldervane > Settings > Variables and Secrets เพิ่ม Secret ชื่อ ADMIN_KEY ยาวอย่างน้อย 12 ตัว แล้วลองใหม่',
+  'no-key': 'เซิร์ฟเวอร์ยังไม่มีรหัสผู้ดูแล หรือรหัสสั้นกว่า 12 ตัว ไปที่ Cloudflare > Workers & Pages > eldervane > Settings > Runtime variables and secrets (ไม่ใช่ช่องของ Build) เพิ่ม Secret ชื่อ ADMIN_KEY กด Deploy แล้วลองใหม่',
   'no-database': 'เซิร์ฟเวอร์ยังไม่ได้ต่อดาต้าเบส',
   'bad-request': 'ชื่อต้องมี 1–40 ตัวอักษร',
 };

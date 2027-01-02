@@ -1,13 +1,26 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## The save lives on the server only — Claude, 2027-01-02
+
+Branch `wip/claude-server-only-save` from `origin/master` at `4e5092df`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md#the-save-on-the-server-only). Pending review; not merged.
+
+User: "ถ้ามีระบบ login แล้ว เอาระบบเซฟลงเครื่องออกที", then "เคลียเซฟเก่าๆหมดได้เลยเพราะตอนนี้เราจะเปลี่ยนมาใช้ ระบบ login แทนแล้ว".
+
+- **Nothing of a save on a device:** `SaveService` holds the state in memory. `CloudService` fetches it before the first page opens (a start needs the server) and sends it up 1.5 s after a change, at the latest every 6 s, and when the page is hidden or closed.
+- **A server with accounts clears old device saves** at the first start, they are not taken over. From then on this browser never plays without an account, also when a wrong answer says so (`eldervane-online`).
+- **The device is used only where nobody can sign in** (`ng serve`, previews of branches, no first invite): `SaveService.here`. The scripts in `tools/dev` that seed `projectgm-save-v1` work there as before.
+- **Gone:** transfer code, save file, import, undo of an import (`ST1Z.`, `SaveImportComponent`, `importState`, `restoreBackup`), in the settings and on the naming page. The envelope the server stores is unchanged (`format 1`).
+- **No line in the middle of a game:** the player goes on, `CloudNoticeComponent` says after 3 s that nothing is saved, the browser asks before the page closes. Two devices at the same time: `clash` still asks, now with a second tap, because the other save is gone for good.
+- No combat values, timings, sounds or pictures changed. Both typechecks, 1,708 Karma tests, 15 backend tests and the production build (938.5 kB initial) pass; played through on two devices against a local Cloudflare, with a real win and the page closed right after it. Not tried on a real phone.
+
 ## Accounts and saves on a server — Claude, 2027-01-02
 
-Branch `wip/claude-login-cloud-save` from `origin/master` at `38d2bb26`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md), [backend, Cloudflare and VPS steps](server/README.md). The user asked for the merge to `master` and the deployment on 2 January, together with the lighter pages below. Pending a check on a real phone. The user made the database at Cloudflare on 2 January, its id stands in `wrangler.jsonc`; `ADMIN_KEY` and the first invite are still open. Previews of branches have no database on purpose.
+Branch `wip/claude-login-cloud-save` from `origin/master` at `38d2bb26`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md), [backend, Cloudflare and VPS steps](server/README.md). Merged to `master` and deployed on 2 January, together with the lighter pages below. Pending a check on a real phone. The user made the database at Cloudflare on 2 January, its id stands in `wrangler.jsonc`; `ADMIN_KEY` is set and `/admin` opens on the real site. Previews of branches have no database on purpose.
 
 User: "เริ่มทำล็อกอินและเซฟเลย เผื่อย้าย VPS ไว้ด้วย" (invite codes, one per person; free plan, 5 to 10 testers).
 
 - **Nothing changes before the switch:** without a database or without a first invite `/api/me` says `online: false` and the game plays from the device, as before. The same with `ng serve`.
 - **Backend** in `server/`: `api.ts` knows neither Cloudflare nor Node, `worker.ts` and `node.ts` are its two doors. Plain SQLite; a change of the tables is a new step in `db.ts`. `npm run server:test`.
-- **Game:** `CloudService` (`core/services/cloud.service.ts`). Everything still reads and writes `SaveService`; this service sends the save up after a quiet moment. A save only replaces the one it grew from, otherwise `clash` asks the player. Code that replaces the whole save uses `SaveService.adopt()` or `importState()`.
+- **Game:** `CloudService` (`core/services/cloud.service.ts`). Everything reads and writes `SaveService`; this service sends the save up after a quiet moment. A save only replaces the one it grew from, otherwise `clash` asks the player. Where the save is kept: section above.
 - **A new page** is behind the sign-in by its place in `GAME_ROUTES`. `/admin` (invites) is outside, its key is the Worker secret `ADMIN_KEY`.
 - **Not yet:** the server does not check whether a save was earned. Next: summons, rewards, currency and the clock on the server, with the rules in `core/rules`.
 - No combat values, timings, sounds or pictures changed. Typechecks, 1,700 Karma tests, 15 backend tests (also on Cloudflare's runtime) and the production build (950.5 kB initial) pass; two devices played through in a real browser. Not tried on the real Cloudflare account or a real phone. Merged with the lighter pages: 1,709 Karma tests, 15 backend tests, 951.1 kB initial, every page at two sizes and two signed-in devices without an error.

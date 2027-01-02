@@ -10,7 +10,7 @@ import { AccountService } from '../services/account.service';
 import { migrate, SaveService } from '../services/save.service';
 import { normalizeIsland } from './island';
 import {
-  checksum, decodeSaveText, encodeSaveCode, ISLAND_NAME_MAX, islandNameError, makeEnvelope, nameLength, needsIslandName,
+  checksum, ISLAND_NAME_MAX, islandNameError, makeEnvelope, nameLength, needsIslandName,
   normalizeIslandName, setIslandName, suggestIslandName,
 } from './account';
 
@@ -59,42 +59,11 @@ describe('Account — island name', () => {
   });
 });
 
-describe('Account — save transfer', () => {
-  it('compressed code round-trips the whole save and is much shorter than the JSON', async () => {
-    const s = named();
-    const env = makeEnvelope(s, new Date('2026-09-28T10:00:00Z'));
-    const code = await encodeSaveCode(env);
-    expect(code.startsWith('ST1Z.')).toBeTrue();
-    expect(code.length).toBeLessThan(JSON.stringify(env).length);
-    const r = await decodeSaveText(code);
-    expect(r.ok).toBeTrue();
-    if (r.ok) {
-      expect(r.envelope.state).toEqual(s);
-      expect(r.envelope.islandName).toBe('เกาะดารา');
-    }
-  });
-
-  it('plain code and pasted file JSON both decode; whitespace / line breaks in a pasted code are ignored', async () => {
-    const env = makeEnvelope(named());
-    const plain = await encodeSaveCode(env, false);
-    expect(plain.startsWith('ST1.')).toBeTrue();
-    const wrapped = plain.replace(/(.{60})/g, '$1\n  ');
-    expect((await decodeSaveText(wrapped)).ok).toBeTrue();
-    expect((await decodeSaveText(JSON.stringify(env, null, 1))).ok).toBeTrue();
-  });
-
-  it('refuses damaged, truncated, foreign and newer-format saves before anything is replaced', async () => {
-    const env = makeEnvelope(named());
-    const code = await encodeSaveCode(env, false);
-    const [p, body, sum] = code.split('.');
-    const flipped = body.slice(0, 40) + (body[40] === 'A' ? 'B' : 'A') + body.slice(41);
-    expect((await decodeSaveText(`${p}.${flipped}.${sum}`)).ok).toBeFalse();
-    expect((await decodeSaveText(code.slice(0, code.length - 20))).ok).toBeFalse();
-    expect((await decodeSaveText('hello')).ok).toBeFalse();
-    expect((await decodeSaveText('{"app":"other","format":1,"state":{}}')).ok).toBeFalse();
-    const newer = await decodeSaveText(JSON.stringify({ ...env, format: 99 }));
-    expect(newer.ok).toBeFalse();
-    if (!newer.ok) expect(newer.error).toContain('ใหม่กว่า');
+describe('Account — the save on its way to the server', () => {
+  it('carries the name, the whole state and the legacy save id', () => {
+    const s = named(), env = makeEnvelope(s, new Date('2026-09-28T10:00:00Z'));
+    expect(env).toEqual({ app: 'summon-tower', format: 1, exportedAt: '2026-09-28T10:00:00.000Z', islandName: 'เกาะดารา', state: s });
+    expect(checksum(JSON.stringify(s))).toBe(checksum(JSON.stringify(s)));
     expect(checksum('a')).not.toBe(checksum('b'));
   });
 });
@@ -104,14 +73,12 @@ describe('Account — service / guards', () => {
   let account: AccountService;
   const mayPlay = signal(true);
   beforeEach(() => {
-    localStorage.removeItem('projectgm-save-backup');
     TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: CloudService, useValue: { ready: () => Promise.resolve(), mayPlay } }] });
     mayPlay.set(true);
     save = TestBed.inject(SaveService);
     account = TestBed.inject(AccountService);
     save.reset();
   });
-  afterEach(() => localStorage.removeItem('projectgm-save-backup'));
 
   const run = (g: typeof islandNamedGuard) => TestBed.runInInjectionContext(() => g({} as never, {} as never)) as Promise<boolean | UrlTree>;
   const url = (r: boolean | UrlTree) => (r instanceof UrlTree ? TestBed.inject(Router).serializeUrl(r) : r);
@@ -127,28 +94,5 @@ describe('Account — service / guards', () => {
   it('a server that wants a code first: every page leads to the title, which asks for it', async () => {
     mayPlay.set(false);
     for (const guard of [islandNamedGuard, welcomeGuard]) expect(url(await run(guard))).toBe('/');
-  });
-
-  it('import replaces the save, keeps a one-step backup, and undo restores the previous save', async () => {
-    account.setName('เกาะเดิม');
-    save.update(s => ({ ...s, gems: 111 }));
-    const other = { ...named('เกาะใหม่'), gems: 999, cleared: 4 };
-    const r = await account.decode(await encodeSaveCode(makeEnvelope(other)));
-    expect(account.apply(r)).toBeTrue();
-    expect(save.state().island!.name).toBe('เกาะใหม่');
-    expect(save.state().gems).toBe(999);
-    expect(save.state().cleared).toBe(4);
-    expect(account.hasBackup()).toBeTrue();
-    expect(account.restoreBackup()).toBeTrue();
-    expect(save.state().island!.name).toBe('เกาะเดิม');
-    expect(save.state().gems).toBe(111);
-    expect(account.hasBackup()).toBeFalse();
-  });
-
-  it('a save too old / broken to migrate is refused and the current save is untouched', () => {
-    account.setName('เกาะเดิม');
-    expect(save.importState({ version: 2, heroes: [] })).toBeFalse();
-    expect(save.importState({ version: 6, heroes: 'nope' })).toBeFalse();
-    expect(save.state().island!.name).toBe('เกาะเดิม');
   });
 });
