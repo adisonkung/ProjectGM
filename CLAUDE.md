@@ -1,7 +1,7 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 ## The arena and the chat — Claude, 2027-01-02
 
-Branch `wip/claude-arena-chat` from `origin/master` at `1e5c247b`. [Pictures, what a player and the admin see, checks](docs/reviews/online-accounts/README.md#the-arena-and-the-chat), [backend](server/README.md). Pending the user's review; not merged. Not tried on a real phone.
+Branch `wip/claude-arena-chat` from `origin/master` at `1e5c247b`. [Pictures, what a player and the admin see, checks](docs/reviews/online-accounts/README.md#the-arena-and-the-chat), [backend](server/README.md). The user saw the pictures and asked for the merge to `master` and the deployment on 2 January. Pending a check on a real phone.
 
 User: "เริ่มอารีนาและแชต" (step 4, the last one of the plan made with the accounts). After seeing it: "แก้แชต", "ตำแหน่งและขนาด, หน้าตา, เพิ่มห้องหรือแชตส่วนตัว" (done on the same branch).
 
