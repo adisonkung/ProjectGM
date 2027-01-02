@@ -6,7 +6,9 @@
       <span class="still"><img src="/ui/branding/eldervane-wordmark-champagne.webp" alt="Eldervane"><b>แตะเพื่อเริ่มเกม</b></span>
     }
   </button>
+  @if (asking() && !cloud.clash()) { <app-login-panel (close)="asking.set(false)" /> }
   @if (ready() && !leaving()) {
+    @if (cloud.mayPlay() && cloud.player(); as p) { <p class="who">{{ p.name }}</p> }
     <div class="controls" data-sfx="none">
       <button type="button" aria-label="เพลงหน้าเริ่มเกม" [attr.aria-pressed]="playing()" (click)="toggleMusic()">
         <svg viewBox="0 0 24 24" aria-hidden="true">

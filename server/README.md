@@ -1,0 +1,73 @@
+# Backend of Eldervane
+
+Who is playing, and their save. One program, two front doors: Cloudflare (`src/worker.ts`) and a machine of our own (`src/node.ts`). No packages, TypeScript is run as it is.
+
+| File | What it does |
+|---|---|
+| `src/api.ts` | everything under `/api`: a Request comes in, a Response goes out. Knows nothing about where it runs |
+| `src/wire.ts` | what travels between the game and the backend (types, imported by both) |
+| `src/db.ts` | the database as plain SQLite statements, and its shape step by step |
+| `src/db-d1.ts`, `src/db-file.ts` | Cloudflare D1, a SQLite file |
+| `src/codes.ts` | invite codes, sessions, fingerprints |
+| `src/import.ts` | makes a database file out of a D1 export |
+
+## Rules
+
+- Nothing in `api.ts` may use Cloudflare or Node directly. What a place gives (database, admin key, address of the asker) comes in through `Env`.
+- Plain SQLite only. A change of the tables is a **new step** at the end of `STEPS` in `db.ts`, never an edit of an old one. The backend brings the database up to date by itself at its first request.
+- Codes and session tokens are stored as fingerprints only. Secrets never go into the repository, `wrangler.jsonc` or a chat.
+- A save is only replaced by one that grew from it (`base` = the revision the device had). Otherwise 409, and the player chooses.
+- The save is not checked against the rules of the game yet. A player who edits it can cheat, as before. That is the next step (summons, rewards and the clock on the server).
+
+## Run and test
+
+```bash
+npm run server:test
+```
+
+```bash
+ADMIN_KEY=at-least-12-characters npm run server
+```
+
+Then build the game and let any web server hand `/api` to port 8787, or use Cloudflare's own runtime with a local database once `wrangler.jsonc` names one:
+
+```bash
+npx wrangler dev
+```
+
+`API=http://127.0.0.1:8787 ADMIN_KEY=… npm run server:test` asks a running backend the same questions (an empty one: the tests leave players behind).
+
+## Switch it on at Cloudflare
+
+Until step 1 and 3 are done the game plays from the device alone, exactly as before: `/api/me` answers `online: false` without a database and without a first invite.
+
+1. Dashboard > Storage & databases > D1 > Create database, name `eldervane`. Put its id (no secret) into `wrangler.jsonc`: `"d1_databases": [{ "binding": "DB", "database_name": "eldervane", "database_id": "…" }]`.
+2. Dashboard > Workers & Pages > eldervane > Settings > Variables and Secrets: a **Secret** named `ADMIN_KEY`, at least 12 characters.
+3. Open `/admin` of the game, type the key, make one invite per person and send the link. From the first invite on the title page asks for a code.
+
+Free plan: 100,000 requests and 100,000 written rows a day, 500 MB. A player who plays sends a save at most every 4 seconds, usually one or two a minute; standing still sends nothing.
+
+## Move to a VPS
+
+Rehearsed on 2 January 2027 with a D1 export: same codes, same saves, devices stay signed in.
+
+1. Node 22.18 or newer and this folder on the machine.
+2. Take the data along (players who play during this minute are asked which save to keep):
+
+```bash
+npx wrangler d1 export eldervane --remote --output eldervane.sql
+```
+
+```bash
+node server/src/import.ts eldervane.sql /var/lib/eldervane/eldervane.db
+```
+
+3. Start it, behind a web server with https:
+
+```bash
+DB_FILE=/var/lib/eldervane/eldervane.db ADMIN_KEY=… TRUST_PROXY=1 node server/src/node.ts
+```
+
+4. Give the Worker the variable `BACKEND_URL=https://api.example.com`. The game files stay at Cloudflare, `/api` goes to the VPS, and no player has to do anything. (`TRUST_PROXY` believes the `x-real-ip` it is given: let only Cloudflare reach the machine.)
+
+On our own machine we also make the backups: `sqlite3 eldervane.db "VACUUM INTO 'backup.db'"` once a day, copied somewhere else.

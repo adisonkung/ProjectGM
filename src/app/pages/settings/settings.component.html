@@ -47,7 +47,7 @@
           </div>
         }
       }
-      @if (page === 'account') { <p class="foot">ระบบล็อกอินและเซฟบนคลาวด์จะตามมาในขั้นถัดไป</p> }
+      @if (page === 'account' && !cloud.player()) { <p class="foot">ตอนนี้เซฟอยู่ในเครื่องนี้เท่านั้น ส่งออกเก็บไว้บ้างกันหาย</p> }
     </div>
   }
   @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }

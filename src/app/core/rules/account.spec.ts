@@ -1,7 +1,9 @@
 import '../../../testing/legacy-roster';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
+import { signal } from '@angular/core';
 import { islandNamedGuard, welcomeGuard } from '../../app.routes';
+import { CloudService } from '../services/cloud.service';
 import { newGameState } from '../data/starter';
 import { GameState } from '../models/game-state';
 import { AccountService } from '../services/account.service';
@@ -100,24 +102,31 @@ describe('Account — save transfer', () => {
 describe('Account — service / guards', () => {
   let save: SaveService;
   let account: AccountService;
+  const mayPlay = signal(true);
   beforeEach(() => {
     localStorage.removeItem('projectgm-save-backup');
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: CloudService, useValue: { ready: () => Promise.resolve(), mayPlay } }] });
+    mayPlay.set(true);
     save = TestBed.inject(SaveService);
     account = TestBed.inject(AccountService);
     save.reset();
   });
   afterEach(() => localStorage.removeItem('projectgm-save-backup'));
 
-  const run = (g: typeof islandNamedGuard) => TestBed.runInInjectionContext(() => g({} as never, {} as never)) as boolean | UrlTree;
+  const run = (g: typeof islandNamedGuard) => TestBed.runInInjectionContext(() => g({} as never, {} as never)) as Promise<boolean | UrlTree>;
   const url = (r: boolean | UrlTree) => (r instanceof UrlTree ? TestBed.inject(Router).serializeUrl(r) : r);
 
-  it('unnamed island → every game route goes to /welcome; named → /welcome goes home', () => {
-    expect(url(run(islandNamedGuard))).toBe('/welcome');
-    expect(url(run(welcomeGuard))).toBeTrue();
+  it('unnamed island → every game route goes to /welcome; named → /welcome goes home', async () => {
+    expect(url(await run(islandNamedGuard))).toBe('/welcome');
+    expect(url(await run(welcomeGuard))).toBeTrue();
     expect(account.setName('เกาะดารา')).toBeTrue();
-    expect(url(run(islandNamedGuard))).toBeTrue();
-    expect(url(run(welcomeGuard))).toBe('/home');
+    expect(url(await run(islandNamedGuard))).toBeTrue();
+    expect(url(await run(welcomeGuard))).toBe('/home');
+  });
+
+  it('a server that wants a code first: every page leads to the title, which asks for it', async () => {
+    mayPlay.set(false);
+    for (const guard of [islandNamedGuard, welcomeGuard]) expect(url(await run(guard))).toBe('/');
   });
 
   it('import replaces the save, keeps a one-step backup, and undo restores the previous save', async () => {

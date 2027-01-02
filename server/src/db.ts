@@ -1,0 +1,49 @@
+/**
+ * The only way the backend talks to its database: plain SQLite statements. Cloudflare D1 is SQLite, a file on a VPS is
+ * SQLite, so the same statements and the same exported data work on both (db-d1.ts, db-file.ts).
+ */
+export type Value = string | number | null;
+export interface Statement { sql: string; args?: Value[] }
+export interface Db {
+  all<T>(sql: string, ...args: Value[]): Promise<T[]>;
+  /** rows that changed */
+  run(sql: string, ...args: Value[]): Promise<number>;
+  /** all or nothing */
+  batch(list: Statement[]): Promise<void>;
+}
+export const one = async <T>(db: Db, sql: string, ...args: Value[]): Promise<T | null> => (await db.all<T>(sql, ...args))[0] ?? null;
+
+/**
+ * The shape of the database, step by step. A step that went out is never edited: a change is a new step at the end.
+ * The backend brings its database up to date by itself, there is nothing to run by hand after a deployment.
+ */
+const STEPS: string[][] = [
+  [
+    `CREATE TABLE players (id TEXT PRIMARY KEY, name TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE, code_end TEXT NOT NULL,
+      disabled INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, seen_at INTEGER)`,
+    `CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, player_id TEXT NOT NULL REFERENCES players(id), device TEXT NOT NULL,
+      seen_at INTEGER NOT NULL, ends_at INTEGER NOT NULL)`,
+    `CREATE INDEX sessions_player ON sessions(player_id)`,
+    `CREATE TABLE saves (player_id TEXT PRIMARY KEY REFERENCES players(id), rev INTEGER NOT NULL, tag TEXT NOT NULL, envelope TEXT NOT NULL,
+      bytes INTEGER NOT NULL, island TEXT NOT NULL, cleared INTEGER NOT NULL, heroes INTEGER NOT NULL, gems INTEGER NOT NULL,
+      device TEXT NOT NULL, saved_at INTEGER NOT NULL)`,
+    `CREATE TABLE guard (key TEXT PRIMARY KEY, fails INTEGER NOT NULL, until INTEGER NOT NULL)`,
+  ],
+];
+
+const ready = new WeakMap<Db, Promise<void>>();
+/** once per database and start */
+export function migrate(db: Db): Promise<void> {
+  let run = ready.get(db);
+  if (!run) ready.set(db, run = upgrade(db).catch(e => { ready.delete(db); throw e; }));
+  return run;
+}
+async function upgrade(db: Db): Promise<void> {
+  await db.run('CREATE TABLE IF NOT EXISTS schema_step (step INTEGER PRIMARY KEY)');
+  const done = (await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM schema_step'))!.n;
+  for (let i = done; i < STEPS.length; i++) {
+    // the step number goes in with its tables: two starts at the same moment cannot both do it
+    try { await db.batch([{ sql: 'INSERT INTO schema_step (step) VALUES (?)', args: [i + 1] }, ...STEPS[i].map(sql => ({ sql }))]); }
+    catch (e) { if (!(await one(db, 'SELECT step FROM schema_step WHERE step = ?', i + 1))) throw e; }
+  }
+}

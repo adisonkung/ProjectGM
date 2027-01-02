@@ -1,0 +1,248 @@
+import { fingerprint, newCode, newToken, readCode, sameSecret } from './codes.ts';
+import { type Db, migrate, one } from './db.ts';
+import type { AdminCode, AdminList, AdminPlayer, ErrorCode, Me, Player, Push, Pushed, SaveBody, SaveHead } from './wire.ts';
+
+/**
+ * The backend of Eldervane: who is playing, and their save. Nothing here knows where it runs: a Request comes in, a
+ * Response goes out (worker.ts for Cloudflare, node.ts for a machine of our own).
+ */
+export interface Env {
+  /** null = no database connected yet: the game goes on without accounts */
+  db: Db | null;
+  /** the password of the admin page, a secret of the place it runs on */
+  adminKey?: string;
+  /** who asks, for the limit on wrong codes */
+  ip: string;
+  now?: () => number;
+}
+
+const MINUTE = 60_000, DAY = 86_400_000;
+const SESSION = 180 * DAY;
+/** how often "last seen" is written at most */
+const SEEN_EVERY = 10 * MINUTE;
+const WRONG_CODES = 20, WRONG_KEYS = 10, WRONG_FOR = 15 * MINUTE;
+export const ADMIN_KEY_MIN = 12;
+/** characters of one request: the largest real saves are about 150 thousand */
+const MAX_BODY = 1_000_000;
+const NAME_MAX = 40;
+const COOKIE = 'eldervane_session';
+/** the order matters: an Android phone also says Linux */
+const DEVICES = [['iPhone', 'iPhone'], ['iPad', 'iPad'], ['Android', 'Android'], ['Windows', 'Windows'], ['CrOS', 'Chromebook'], ['Macintosh', 'Mac'], ['Linux', 'Linux']];
+
+class Fail extends Error {
+  readonly status: number;
+  readonly code: ErrorCode;
+  constructor(status: number, code: ErrorCode) { super(code); this.status = status; this.code = code; }
+}
+const answer = (body: unknown, status = 200, cookie?: string): Response => new Response(JSON.stringify(body), { status, headers: {
+  'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(cookie ? { 'set-cookie': cookie } : {}),
+} });
+
+export async function api(req: Request, env: Env): Promise<Response> {
+  const path = new URL(req.url).pathname.replace(/^\/api\/?/, '').replace(/\/$/, ''), now = (env.now ?? Date.now)();
+  try {
+    if (!env.db) return path === 'me' ? answer({ online: false, player: null, save: null } satisfies Me) : answer({ error: 'no-database' }, 503);
+    await migrate(env.db);
+    return await new Api(req, env, env.db, now).route(path);
+  } catch (e) {
+    if (e instanceof Fail) return answer({ error: e.code }, e.status);
+    console.error(e);
+    return answer({ error: 'server' }, 500);
+  }
+}
+
+interface SessionRow { token_hash: string; player_id: string; name: string; seen_at: number }
+interface SaveRow { rev: number; tag: string; saved_at: number; device: string; island: string; cleared: number; heroes: number; gems: number; bytes: number }
+const HEAD = 'rev, tag, saved_at, device, island, cleared, heroes, gems, bytes';
+const head = (r: SaveRow | null): SaveHead | null => r && { rev: r.rev, tag: r.tag, at: r.saved_at, device: r.device, island: r.island, cleared: r.cleared, heroes: r.heroes, gems: r.gems, bytes: r.bytes };
+
+class Api {
+  private readonly req: Request;
+  private readonly env: Env;
+  private readonly db: Db;
+  private readonly now: number;
+  constructor(req: Request, env: Env, db: Db, now: number) { this.req = req; this.env = env; this.db = db; this.now = now; }
+
+  route(path: string): Promise<Response> {
+    const admin = /^admin\/players(?:\/([0-9a-f-]{36})(\/code)?)?$/.exec(path);
+    switch (this.req.method + ' ' + (admin ? 'admin' : path)) {
+      case 'GET me': return this.me();
+      case 'POST login': return this.login();
+      case 'POST logout': return this.logout();
+      case 'GET save': return this.load();
+      case 'PUT save': return this.store();
+      case 'GET admin': if (!admin![1]) return this.players(); break;
+      case 'POST admin': return admin![2] ? this.recode(admin![1]) : admin![1] ? this.change(admin![1]) : this.invite();
+    }
+    throw new Fail(404, 'not-found');
+  }
+
+  // ---------------------------------------------------------------- who is playing
+  private async me(): Promise<Response> {
+    const s = await this.session();
+    if (!s) return answer({ online: !!(await one(this.db, 'SELECT 1 AS yes FROM players LIMIT 1')), player: null, save: null } satisfies Me);
+    let cookie: string | undefined;
+    if (this.now - s.seen_at > SEEN_EVERY) {
+      await this.db.batch([
+        { sql: 'UPDATE sessions SET seen_at = ?, ends_at = ? WHERE token_hash = ?', args: [this.now, this.now + SESSION, s.token_hash] },
+        { sql: 'UPDATE players SET seen_at = ? WHERE id = ?', args: [this.now, s.player_id] },
+      ]);
+      cookie = this.cookie(this.token()!, SESSION);
+    }
+    return answer(await this.meOf({ id: s.player_id, name: s.name }), 200, cookie);
+  }
+
+  private async login(): Promise<Response> {
+    const code = readCode((await this.body<{ code?: unknown }>()).code), key = 'login:' + this.env.ip;
+    await this.limit(key, WRONG_CODES);
+    const p = code && await one<Player & { disabled: number }>(this.db, 'SELECT id, name, disabled FROM players WHERE code_hash = ?', await fingerprint(code));
+    if (!p || p.disabled) { await this.wrong(key); throw new Fail(401, 'bad-code'); }
+    const token = newToken();
+    await this.db.batch([
+      { sql: 'INSERT INTO sessions (token_hash, player_id, device, seen_at, ends_at) VALUES (?, ?, ?, ?, ?)', args: [await fingerprint(token), p.id, this.device(), this.now, this.now + SESSION] },
+      { sql: 'UPDATE players SET seen_at = ? WHERE id = ?', args: [this.now, p.id] },
+      // what nobody needs any more goes when somebody signs in
+      { sql: 'DELETE FROM sessions WHERE ends_at < ?', args: [this.now] },
+      { sql: 'DELETE FROM guard WHERE until < ?', args: [this.now] },
+    ]);
+    return answer(await this.meOf({ id: p.id, name: p.name }), 200, this.cookie(token, SESSION));
+  }
+
+  private async logout(): Promise<Response> {
+    await this.body();
+    const token = this.token();
+    if (token) await this.db.run('DELETE FROM sessions WHERE token_hash = ?', await fingerprint(token));
+    return answer({}, 200, this.cookie('', 0));
+  }
+
+  private async meOf(player: Player): Promise<Me> { return { online: true, player, save: await this.head(player.id) }; }
+
+  // ---------------------------------------------------------------- the save
+  private async load(): Promise<Response> {
+    const s = await this.signedIn(), r = await one<SaveRow & { envelope: string }>(this.db, `SELECT ${HEAD}, envelope FROM saves WHERE player_id = ?`, s.player_id);
+    return answer({ save: head(r), envelope: r ? JSON.parse(r.envelope) : null } satisfies SaveBody);
+  }
+
+  /** One save per player. It is only replaced by one that grew from it, so two devices can never overwrite each other unseen. */
+  private async store(): Promise<Response> {
+    const s = await this.signedIn(), push = await this.body<Partial<Push>>(), { base, tag } = push;
+    if (!Number.isSafeInteger(base) || base! < 0 || typeof tag !== 'string' || !/^[\w-]{8,64}$/.test(tag)) throw new Fail(400, 'bad-request');
+    const look = glance(push.envelope);
+    if (!look) throw new Fail(400, 'bad-request');
+    const text = JSON.stringify(push.envelope);
+    const mine: SaveHead = { rev: base! + 1, tag, at: this.now, device: this.device(), ...look, bytes: text.length };
+    const values = [mine.rev, tag, text, mine.bytes, mine.island, mine.cleared, mine.heroes, mine.gems, mine.device, mine.at];
+    const written = base
+      ? await this.db.run('UPDATE saves SET rev = ?, tag = ?, envelope = ?, bytes = ?, island = ?, cleared = ?, heroes = ?, gems = ?, device = ?, saved_at = ? WHERE player_id = ? AND rev = ?', ...values, s.player_id, base)
+      : await this.db.run('INSERT INTO saves (rev, tag, envelope, bytes, island, cleared, heroes, gems, device, saved_at, player_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (player_id) DO NOTHING', ...values, s.player_id);
+    return written ? answer({ save: mine } satisfies Pushed) : answer({ save: await this.head(s.player_id) } satisfies Pushed, 409);
+  }
+
+  private async head(player: string): Promise<SaveHead | null> { return head(await one<SaveRow>(this.db, `SELECT ${HEAD} FROM saves WHERE player_id = ?`, player)); }
+
+  // ---------------------------------------------------------------- invites (admin page)
+  private async players(): Promise<Response> {
+    await this.admin();
+    type Row = { id: string; name: string; code_end: string; disabled: number; created_at: number; seen_at: number | null; devices: number } & { [K in keyof SaveRow]: SaveRow[K] | null };
+    const rows = await this.db.all<Row>(`SELECT p.id, p.name, p.code_end, p.disabled, p.created_at, p.seen_at,
+      (SELECT COUNT(*) FROM sessions x WHERE x.player_id = p.id AND x.ends_at > ?) AS devices, ${HEAD.split(', ').map(c => 's.' + c).join(', ')}
+      FROM players p LEFT JOIN saves s ON s.player_id = p.id ORDER BY p.created_at, p.id`, this.now);
+    return answer({ players: rows.map((r): AdminPlayer => ({ id: r.id, name: r.name, codeEnd: r.code_end, disabled: !!r.disabled, createdAt: r.created_at, seenAt: r.seen_at, devices: r.devices, save: r.rev ? head(r as SaveRow) : null })) } satisfies AdminList);
+  }
+
+  private async invite(): Promise<Response> {
+    await this.admin();
+    const name = this.name((await this.body<{ name?: unknown }>()).name), id = crypto.randomUUID(), code = newCode();
+    await this.db.run('INSERT INTO players (id, name, code_hash, code_end, created_at) VALUES (?, ?, ?, ?, ?)', id, name, await fingerprint(readCode(code)!), code.slice(-4), this.now);
+    return answer({ id, code } satisfies AdminCode);
+  }
+
+  /** a new code: the old one and every device signed in with it stop working, the save stays */
+  private async recode(id: string): Promise<Response> {
+    await this.admin();
+    await this.body();
+    const code = newCode();
+    if (!(await this.db.run('UPDATE players SET code_hash = ?, code_end = ? WHERE id = ?', await fingerprint(readCode(code)!), code.slice(-4), id))) throw new Fail(404, 'not-found');
+    await this.db.run('DELETE FROM sessions WHERE player_id = ?', id);
+    return answer({ id, code } satisfies AdminCode);
+  }
+
+  private async change(id: string): Promise<Response> {
+    await this.admin();
+    const b = await this.body<{ name?: unknown; disabled?: unknown }>();
+    const n = await this.db.run('UPDATE players SET name = COALESCE(?, name), disabled = COALESCE(?, disabled) WHERE id = ?',
+      b.name === undefined ? null : this.name(b.name), typeof b.disabled === 'boolean' ? +b.disabled : null, id);
+    if (!n) throw new Fail(404, 'not-found');
+    if (b.disabled === true) await this.db.run('DELETE FROM sessions WHERE player_id = ?', id);
+    return answer({});
+  }
+
+  private name(raw: unknown): string {
+    const name = typeof raw === 'string' ? raw.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim() : '';
+    if (!name || name.length > NAME_MAX) throw new Fail(400, 'bad-request');
+    return name;
+  }
+
+  private async admin(): Promise<void> {
+    const want = this.env.adminKey ?? '', key = 'admin:' + this.env.ip;
+    if (want.length < ADMIN_KEY_MIN) throw new Fail(503, 'no-key');
+    await this.limit(key, WRONG_KEYS);
+    let got = '';
+    try { got = decodeURIComponent(/^Bearer (.+)$/.exec(this.req.headers.get('authorization') ?? '')?.[1] ?? ''); } catch { /* not a key */ }
+    if (await sameSecret(got, want)) return;
+    await this.wrong(key);
+    throw new Fail(401, 'bad-key');
+  }
+
+  // ---------------------------------------------------------------- small parts
+  /** Only JSON is read. A form on another site cannot send that, so nobody else's page can act for a player. */
+  private async body<T>(): Promise<T> {
+    if (!/^application\/json\b/.test(this.req.headers.get('content-type') ?? '')) throw new Fail(400, 'bad-request');
+    if (+(this.req.headers.get('content-length') ?? 0) > MAX_BODY * 4) throw new Fail(413, 'too-big');
+    const text = await this.req.text();
+    if (text.length > MAX_BODY) throw new Fail(413, 'too-big');
+    let value: unknown;
+    try { value = JSON.parse(text); } catch { /* refused below */ }
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Fail(400, 'bad-request');
+    return value as T;
+  }
+
+  private token(): string | null { return new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]{43})(?:;|$)`).exec(this.req.headers.get('cookie') ?? '')?.[1] ?? null; }
+  private cookie(token: string, ms: number): string {
+    const local = /^(localhost|127\.0\.0\.1)$/.test(new URL(this.req.url).hostname);
+    return `${COOKIE}=${token}; Path=/api; Max-Age=${Math.floor(ms / 1000)}; HttpOnly; SameSite=Lax${local ? '' : '; Secure'}`;
+  }
+  private async session(): Promise<SessionRow | null> {
+    const token = this.token();
+    return token ? one<SessionRow>(this.db, `SELECT s.token_hash, s.player_id, s.seen_at, p.name FROM sessions s JOIN players p ON p.id = s.player_id
+      WHERE s.token_hash = ? AND s.ends_at > ? AND p.disabled = 0`, await fingerprint(token), this.now) : null;
+  }
+  private async signedIn(): Promise<SessionRow> {
+    const s = await this.session();
+    if (!s) throw new Fail(401, 'signed-out');
+    return s;
+  }
+
+  private async limit(key: string, most: number): Promise<void> {
+    const g = await one<{ fails: number }>(this.db, 'SELECT fails FROM guard WHERE key = ? AND until > ?', key, this.now);
+    if (g && g.fails >= most) throw new Fail(429, 'too-many');
+  }
+  private async wrong(key: string): Promise<void> {
+    await this.db.run(`INSERT INTO guard (key, fails, until) VALUES (?, 1, ?) ON CONFLICT (key) DO UPDATE SET
+      fails = CASE WHEN until > ? THEN fails + 1 ELSE 1 END, until = excluded.until`, key, this.now + WRONG_FOR, this.now);
+  }
+
+  /** "iPhone", "Android" …: enough to tell two devices of one person apart */
+  private device(): string {
+    const ua = this.req.headers.get('user-agent') ?? '';
+    return DEVICES.find(([sign]) => ua.includes(sign))?.[1] ?? '';
+  }
+}
+
+/** Is this a save of the game at all, and what does the choice between two saves show of it? The game itself checks the rest when it loads one. */
+function glance(envelope: unknown): { island: string; cleared: number; heroes: number; gems: number } | null {
+  const e = envelope as { app?: unknown; format?: unknown; state?: { version?: unknown; cleared?: unknown; gems?: unknown; heroes?: unknown; team?: unknown; island?: { name?: unknown } } } | null | undefined;
+  const s = e?.state, count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : 0);
+  if (e?.app !== 'summon-tower' || e.format !== 1 || !s || typeof s.version !== 'number' || !Array.isArray(s.heroes) || !Array.isArray(s.team)) return null;
+  return { island: typeof s.island?.name === 'string' ? s.island.name.slice(0, 60) : '', cleared: count(s.cleared), heroes: s.heroes.length, gems: count(s.gems) };
+}

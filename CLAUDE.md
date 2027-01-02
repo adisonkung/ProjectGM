@@ -1,4 +1,17 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Accounts and saves on a server — Claude, 2027-01-02
+
+Branch `wip/claude-login-cloud-save` from `origin/master` at `38d2bb26`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md), [backend, Cloudflare and VPS steps](server/README.md). Pending review; not merged, the database at Cloudflare does not exist yet.
+
+User: "เริ่มทำล็อกอินและเซฟเลย เผื่อย้าย VPS ไว้ด้วย" (invite codes, one per person; free plan, 5 to 10 testers).
+
+- **Nothing changes before the switch:** without a database or without a first invite `/api/me` says `online: false` and the game plays from the device, as before. The same with `ng serve`.
+- **Backend** in `server/`: `api.ts` knows neither Cloudflare nor Node, `worker.ts` and `node.ts` are its two doors. Plain SQLite; a change of the tables is a new step in `db.ts`. `npm run server:test`.
+- **Game:** `CloudService` (`core/services/cloud.service.ts`). Everything still reads and writes `SaveService`; this service sends the save up after a quiet moment. A save only replaces the one it grew from, otherwise `clash` asks the player. Code that replaces the whole save uses `SaveService.adopt()` or `importState()`.
+- **A new page** is behind the sign-in by its place in `GAME_ROUTES`. `/admin` (invites) is outside, its key is the Worker secret `ADMIN_KEY`.
+- **Not yet:** the server does not check whether a save was earned. Next: summons, rewards, currency and the clock on the server, with the rules in `core/rules`.
+- No combat values, timings, sounds or pictures changed. Typechecks, 1,700 Karma tests, 15 backend tests (also on Cloudflare's runtime) and the production build (950.5 kB initial) pass; two devices played through in a real browser. Not tried on the real Cloudflare account or a real phone.
+
 ## Settings page, simple and complete — Claude, 2026-12-31
 
 Branch `feature/claude-settings-page` from `origin/master` at `91888647`. [Pictures, what every setting does, checks](docs/reviews/settings-page/README.md). The user saw the pictures and asked for the merge to `master` and the deployment on 31 December. Pending a check on a real phone.

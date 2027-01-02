@@ -4,17 +4,22 @@ import { Router } from '@angular/router';
 import { routes } from '../../app.routes';
 import { GameViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
+import { CloudService, CloudStatus } from '../../core/services/cloud.service';
 import { SoundService } from '../../core/services/sound.service';
+import type { SaveHead } from '../../../../server/src/wire';
 import { PageLoader } from '../../loading/page-loader.service';
 import { TitleComponent } from './title.component';
 
 describe('Aren title', () => {
+  const status = signal<CloudStatus>('off'), clash = signal<SaveHead | null>(null);
+  beforeEach(() => { status.set('off'); clash.set(null); });
   function setup(needsName: boolean) {
     const portrait = signal(false);
     const navigateByUrl = jasmine.createSpy('navigateByUrl').and.resolveTo(true);
     TestBed.configureTestingModule({ providers: [
       { provide: GameViewport, useValue: { portrait, fullscreenAvailable: false } },
       { provide: Router, useValue: { navigateByUrl } },
+      { provide: CloudService, useValue: { status, clash, mayPlay: () => status() === 'off' || status() === 'in', player: () => null, ready: () => Promise.resolve() } },
       { provide: AccountService, useValue: { needsName: () => needsName } },
       { provide: PageLoader, useValue: { hold: () => {}, opened: () => Promise.resolve() } },
       { provide: SoundService, useValue: { output: () => null } },
@@ -50,6 +55,32 @@ describe('Aren title', () => {
       expect(navigateByUrl).toHaveBeenCalledOnceWith(needsName ? '/welcome' : '/home', { replaceUrl: true });
     }));
   }
+
+  it('asks for a code first when the server wants one, and goes on by itself after it', fakeAsync(() => {
+    const { fixture, title, navigateByUrl } = setup(false);
+    status.set('out');
+    title.start(); fixture.detectChanges();
+    expect(title.leaving()).toBeFalse();
+    expect(fixture.nativeElement.querySelector('app-login-panel')).toBeTruthy();
+    // signed in, but two saves: the player chooses before the game opens
+    clash.set({} as SaveHead); status.set('in'); fixture.detectChanges();
+    expect(title.leaving()).toBeFalse();
+    clash.set(null); fixture.detectChanges();
+    expect(title.leaving()).toBeTrue();
+    tick(title.fadeMs);
+    expect(navigateByUrl).toHaveBeenCalledOnceWith('/home', { replaceUrl: true });
+  }));
+
+  it('waits for the first answer of the server instead of guessing', fakeAsync(() => {
+    const { title, navigateByUrl } = setup(false);
+    status.set('checking');
+    title.start();
+    expect(title.leaving()).toBeFalse();
+    status.set('in');
+    flushMicrotasks();
+    tick(title.fadeMs);
+    expect(navigateByUrl).toHaveBeenCalledTimes(1);
+  }));
 
   it('cancels a pending departure if the user leaves first', fakeAsync(() => {
     const { fixture, title, navigateByUrl } = setup(false);

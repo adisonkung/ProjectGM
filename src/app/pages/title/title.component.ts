@@ -1,12 +1,14 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, NgZone, OnDestroy, inject, signal, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, NgZone, OnDestroy, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { GameViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
+import { CloudService } from '../../core/services/cloud.service';
 import { SoundService } from '../../core/services/sound.service';
 import { PageLoader } from '../../loading/page-loader.service';
 import { qualityStep, settings } from '../../core/settings';
 import { frameDue } from '../../shared/frame-due';
 import { FramePace } from '../../shared/frame-pace';
+import { LoginPanelComponent } from './login-panel.component';
 import { TitleMusic } from './title-music';
 import { createTitleScene } from './title-scene';
 
@@ -22,6 +24,7 @@ async function artwork(url: string): Promise<HTMLImageElement> {
 
 @Component({
   selector: 'app-title',
+  imports: [LoginPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './title.component.html',
   styleUrl: './title.component.scss',
@@ -31,6 +34,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   private readonly loader = inject(PageLoader);
   private readonly router = inject(Router);
   private readonly account = inject(AccountService);
+  readonly cloud = inject(CloudService);
   private readonly zone = inject(NgZone);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -40,6 +44,8 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   readonly leaving = signal(false);
   readonly fallback = signal(false);
   readonly playing = signal(false);
+  /** the game wants to open, but needs a code first (or an answer of the server) */
+  readonly asking = signal(false);
 
   private scene?: ReturnType<typeof createTitleScene>;
   private readonly music = new TitleMusic(inject(SoundService), () => this.zone.run(() => this.playing.set(this.music.heard)));
@@ -52,6 +58,13 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   private readonly pace = new FramePace(0, SHARP.length - 1);
   private readonly pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   private departure?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    // signed in, and no choice between two saves is open: go where the tap wanted to go
+    effect(() => {
+      if (this.asking() && this.cloud.mayPlay() && !this.cloud.clash()) untracked(() => { this.asking.set(false); this.start(); });
+    });
+  }
 
   ngAfterViewInit(): void {
     this.zone.runOutsideAngular(() => {
@@ -140,6 +153,8 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
       this.ready.set(true);
       return;
     }
+    if (this.cloud.status() === 'checking') { void this.cloud.ready().then(() => { if (!this.destroyed && !this.asking()) this.start(); }); return; }
+    if (!this.cloud.mayPlay() || this.cloud.clash()) { this.asking.set(true); return; }
     this.leaving.set(true);
     this.departure = setTimeout(() => {
       cancelAnimationFrame(this.frame);
