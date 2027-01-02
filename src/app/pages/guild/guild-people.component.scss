@@ -12,8 +12,8 @@ li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding
 .points, .seen { display: grid; gap: 1px; small { font-size: 13px; color: $mute; } }
 .points { width: 120px; b { font-size: 18px; color: $gold; } }
 .seen { width: 150px; span { font-size: 15px; color: $ink; &.on { color: #7fe0a0; } } }
-.manage { width: 92px; }
-.manage button, .do button, .asks li button { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.manage { width: 92px; } .talk { width: 62px; }
+.manage button, .talk button, .do button, .asks li button { min-height: 44px; padding: 0 14px; font-size: 15px; }
 .do { flex-basis: 100%; display: flex; gap: 10px; justify-content: flex-end; padding-top: 2px; .out { color: #ffb0a8; border-color: rgba(255, 150, 140, .5); } }
 .asks .none { color: $mute; font-size: 15px; }
 .settings { display: grid; gap: 16px;

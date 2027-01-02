@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inj
 import { MailReward } from '../../core/models/mail';
 import { MAIL_CAPACITY, MailView } from '../../core/rules/mail';
 import { InboxService } from '../../core/services/inbox.service';
+import { onTop } from '../../shared/on-top';
 import { DungeonRewardIconComponent } from '../dungeons/dungeon-reward-icon.component';
 import { MAIL_KIND, MOTES, rewardCount, rewardIcon, rewardName, SPARKS, thaiDate } from './inbox-meta';
 
@@ -57,6 +58,7 @@ export class MailWindowComponent implements OnDestroy {
   private burstKey = 0;
 
   constructor() {
+    onTop();
     this.inbox.refresh();
     // whatever letter is on screen counts as read
     effect(() => {

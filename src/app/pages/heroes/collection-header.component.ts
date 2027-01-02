@@ -1,6 +1,7 @@
 import { A11yModule } from '@angular/cdk/a11y';
-import { ChangeDetectionStrategy, Component, HostListener, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, HostListener, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { ChatService } from '../../core/services/chat.service';
 import { IslandProfileComponent } from '../../shared/island-profile.component';
 import { HomeBagComponent } from '../home/home-bag.component';
 import { HomeMenuComponent } from '../home/home-menu.component';
@@ -38,6 +39,9 @@ export class CollectionHeaderComponent {
   readonly notice = signal('');
   /** mailbox / announcements window (user 2026-11-30) */
   readonly panel = signal<'mail' | 'news' | 'chat' | null>(null);
+  private readonly chat = inject(ChatService);
+  /** somebody on the page wants to talk to a player */
+  private readonly called = effect(() => { if (this.chat.wanted()) this.panel.set('chat'); });
   private readonly router = inject(Router);
   /** the banner tile: the picker lives on Home */
   goBanners(): void { this.menuOpen.set(false); void this.router.navigateByUrl('/home?banners=1'); }

@@ -37,7 +37,9 @@ Nothing of this shows until there is a database and a first invite.
 
 | The chat | |
 |---|---|
-| ![Everybody](chat-world.webp) | ![The guild, on a phone](chat-guild-phone.webp) |
+| ![The last line on the home page, and one person who wrote alone](chat-home.webp) | ![Everybody](chat-world.webp) |
+| ![Guilds look for players](chat-recruit.webp) | ![Two alone](chat-private.webp) |
+| ![Whom one talks to](chat-people.webp) | ![On a phone](chat-phone.webp) |
 | ![What the admin sees](chat-admin.webp) | ![The arena in the ranking](arena-ranking.webp) |
 
 What a player notices in the arena:
@@ -50,7 +52,18 @@ What a player notices in the arena:
 - Six tiers. On Monday a letter brings the reward of the tier, and all points move half way back to 1,000.
 - Keepers of the arena ("ผู้เฝ้า…", marked as such) are teams of the game. They fill the list while there are not enough players near one's own points.
 
-And of the chat: a new button in the top bar with a red dot, one room for everybody and one for the guild, 160 characters a line. New lines come within 2.5 s while people talk, every 7 s when it is quiet. A tap on a line of somebody else hides that player on this device or tells the admin. Not open during fights.
+The chat was a drawer over the full height of the right edge at first. The user asked for changes of "ตำแหน่งและขนาด, หน้าตา, เพิ่มห้องหรือแชตส่วนตัว" on the same day, the rest of this is the second version:
+
+- **Where:** a small window at the lower left, 580 × 540 on a computer and the left half of a phone. The page beside it stays in sight; on the home page the buttons at the top and the hero stay free. On the home page a strip over the events shows what was said last and opens the chat, where the sign on it points to.
+- **Look:** the double gold line and the dark lacquer of the mail window, the rooms as a list at the left, larger portraits and letters, own lines in burgundy.
+- **Rooms:** everybody, the guild, "หากิลด์" and "ส่วนตัว". Who belongs to a guild and speaks in หากิลด์ shows its card below the line, with level, seats and the button to join or to ask.
+- **Two alone:** from a tap on a line, from the members of the guild ("คุย") or by a search for the name of an island. The list shows the last line of each talk and what is not read yet.
+- A tap on a line of somebody else: talk alone, tell the admin, block. Blocking counts on every device: nothing of that player is shown in any room, and neither can write to the other. It is taken back in ส่วนตัว.
+- As before: 160 characters a line, new lines within 2.5 s while people talk and every 7 s when it is quiet, not open during fights.
+
+What two players say alone is on `/admin` only when one of them reported the line. Whoever can open the database itself can read it.
+
+Found on the way, and on the live site too: on the tower and the missions page the windows for letters and news opened behind the page. Windows that the header opens now lie above every page (`shared/on-top.ts`), checked on 13 pages.
 
 The admin has a tab for it on `/admin`: reported lines first, each can be deleted, its player kept quiet for an hour, a day or a week.
 
@@ -58,7 +71,7 @@ Chosen without asking, easy to change: all numbers of the arena (`core/data/aren
 
 Balance: `npm run arena-sim`. The same team on both sides: 45 of 96 fights won by the left one, half of them over after 40 s, nine of ten after 60, the longest took 123.
 
-Checks: 1,792 Karma tests; 50 backend tests, 18 of them also on Cloudflare's own runtime; production build (942.6 kB initial). One request costs 0.4 to 1.5 ms of processor time, the free plan allows 10. Real browser against a local Cloudflare at computer and phone size: fights won, lost and given up, with WebGL and without, the attacked player's card, log and place; four people in the chat, one of them in another guild, too fast, reported, deleted, kept quiet, hidden. No page errors. A database made by the version that is live opens without any difference in the saves; that rehearsal found that players from before had no place in the arena until they did something, which is fixed and has a test. Not tried on a real phone.
+Checks: 1,796 Karma tests; 55 backend tests, 18 of them also on Cloudflare's own runtime; production build (942.6 kB initial). One request costs 0.4 to 1.5 ms of processor time, the free plan allows 10 (measured before the second version of the chat; its signs are looked up by index only). Real browser against a local Cloudflare at computer and phone size: fights won, lost and given up, with WebGL and without, the attacked player's card, log and place; four people in the chat, in two guilds and without one: all rooms, two alone, too fast, reported, deleted, kept quiet, blocked. No page errors. A database made by the version that is live opens without any difference in the saves; that rehearsal found that players from before had no place in the arena until they did something, which is fixed and has a test. Not tried on a real phone.
 
 ## Letters, notices, guilds and the ranking
 

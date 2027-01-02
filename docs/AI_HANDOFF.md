@@ -3,7 +3,7 @@
 
 Branch `wip/claude-arena-chat` from `origin/master` at `1e5c247b`. [Pictures, what a player and the admin see, checks](reviews/online-accounts/README.md#the-arena-and-the-chat), [backend](../server/README.md). Pending the user's review; not merged. Not tried on a real phone.
 
-User: "เริ่มอารีนาและแชต" (step 4, the last one of the plan made with the accounts).
+User: "เริ่มอารีนาและแชต" (step 4, the last one of the plan made with the accounts). After seeing it: "แก้แชต", "ตำแหน่งและขนาด, หน้าตา, เพิ่มห้องหรือแชตส่วนตัว" (done on the same branch).
 
 - **Arena = the saved team of another player, which defends itself.** No fight of two players at the same moment. `/arena` (`pages/arena`, `ArenaService`), the fight is `/battle?arena=1` against `ArenaService.bout`. Server: `server/src/arena.ts`, tables `arena` and `arena_fights` (step 6 in `db.ts`).
 - **A fight counts as lost from its beginning** and is turned into a win by its end. Whoever closes the page, goes back or gives up has lost. The server refuses wins nobody could have (`quickestFall`), it does not see how the fight went.
@@ -12,10 +12,11 @@ User: "เริ่มอารีนาและแชต" (step 4, the last on
 - **Keepers** (`guard-<seed>-<points>`, `guardOf` in `core/rules/arena.ts`) fill the list while there are few players. Their ID says everything about them, nothing is stored.
 - **Who defends:** `GameState.arenaTeam` (action `team.arena`), or else the team of now. `api.ts` writes it into `arena.team` after every action that changed it.
 - **Placeholder numbers** in `core/data/arena.ts`: opens at floor 3, 10 fights a day, tiers and their weekly letters, gold. On Monday 00:00 (Thailand) the letters go out and all points move half way back to 1,000, at the first request of the week.
-- **Chat** (`server/src/chat.ts`, `ChatService`, `pages/chat`): rooms for everybody and for the guild, a drawer from the top bar of every page, not in fights. Open pages ask every 2.5 to 7 s, closed ones hear of new lines through `/api/me` (`chat`). That runs on any machine; only `ChatService.look` and `chat.ts` would change for something faster. Players hide somebody on their device or report a line, the admin deletes lines and keeps players quiet (`/admin`, tab แชต).
+- **Chat** (`server/src/chat.ts`, `ChatService`, `pages/chat`): a small window at the lower left of every page, not in fights, and a strip with the last line on the home page (`chat-strip`). Rooms `world`, `guild`, `recruit` (the card of the speaker's guild below the line) and `@<player>` = two alone, kept as `p:<id>|<id>`; `chat_talks` knows the last line of each talk and up to where it was read, so the signs in `/api/me` are lookups and never a walk through the lines. `chatService.talkTo(player)` opens the chat with somebody from any page that has the shared header. Open pages ask every 2.5 to 7 s, closed ones hear of new lines through `/api/me` (`chat`). That runs on any machine; only `ChatService.look` and `chat.ts` would change for something faster. Blocking (`chat_blocks`) counts on every device and both ways. Players report a line, the admin deletes lines and keeps players quiet (`/admin`, tab แชต), and sees a private line only when it was reported.
+- **A window that the header opens calls `onTop()`** (`shared/on-top.ts`) in its constructor: it moves to the end of `<body>`. Before, letters and news opened behind the tower and the missions page.
 - `cloud.talk(…, true)` = has nothing to do with the save: nothing is sent up before and nothing fetched after.
 - **New art from code:** battle map `backgrounds/arena.webp` (`tools/backgrounds/arena.py`) and page background (`tools/ui/arena_ground.py`), both from the painting of the arena card; chat sign (`tools/ui/chat_glyph.py`, Blender).
-- No combat values, timings, sounds or approved pictures of other fights changed. Typechecks, 1,792 Karma tests, 50 backend tests (18 of them also on Cloudflare's runtime) and the production build (942.6 kB initial) pass; played through with several players at two sizes against a local Cloudflare.
+- No combat values, timings, sounds or approved pictures of other fights changed. Typechecks, 1,796 Karma tests, 55 backend tests (18 of them also on Cloudflare's runtime) and the production build (942.6 kB initial) pass; played through with several players at two sizes against a local Cloudflare.
 
 ## Letters, notices, guilds and the ranking are real — Claude, 2027-01-02
 

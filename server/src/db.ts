@@ -74,9 +74,12 @@ const STEPS: string[][] = [
     `CREATE INDEX arena_fights_attacker ON arena_fights(attacker, at)`,
     `CREATE INDEX arena_fights_defender ON arena_fights(defender, at)`,
     `ALTER TABLE players ADD COLUMN muted_until INTEGER`,
-    `CREATE TABLE chat (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, player_id TEXT NOT NULL REFERENCES players(id), text TEXT NOT NULL, at INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE TABLE chat (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, player_id TEXT NOT NULL REFERENCES players(id), to_id TEXT REFERENCES players(id), text TEXT NOT NULL, at INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0)`,
     `CREATE INDEX chat_room ON chat(room, id)`,
     `CREATE INDEX chat_player ON chat(player_id, at)`,
+    // two who talk alone, once for each of them: the last line, the last one of the other, and up to where it was read
+    `CREATE TABLE chat_talks (player_id TEXT NOT NULL REFERENCES players(id), other_id TEXT NOT NULL REFERENCES players(id), last_id INTEGER NOT NULL, heard_id INTEGER NOT NULL DEFAULT 0, seen_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player_id, other_id))`,
+    `CREATE TABLE chat_blocks (player_id TEXT NOT NULL, other_id TEXT NOT NULL, PRIMARY KEY (player_id, other_id))`,
     `CREATE TABLE chat_flags (line_id INTEGER NOT NULL, player_id TEXT NOT NULL, PRIMARY KEY (line_id, player_id))`,
   ],
 ];

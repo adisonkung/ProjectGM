@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inj
 import { NewsKind } from '../../core/models/mail';
 import { NewsView } from '../../core/rules/mail';
 import { InboxService } from '../../core/services/inbox.service';
+import { onTop } from '../../shared/on-top';
 import { MOTES, NEWS_KIND, thaiDate } from './inbox-meta';
 
 export type NewsFilter = 'all' | NewsKind;
@@ -55,6 +56,7 @@ export class NewsWindowComponent {
   });
 
   constructor() {
+    onTop();
     this.inbox.refresh();
     effect(() => {
       const a = this.selected();

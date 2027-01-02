@@ -36,7 +36,7 @@ export function guildLevel(exp: number): { level: number; now: number; max: numb
 export const guildSeats = (exp: number): number => Math.min(GUILD_SEATS.most, GUILD_SEATS.first + (guildLevel(exp).level - 1) * GUILD_SEATS.perLevel);
 
 /** why the player cannot join or ask (null = they can) */
-export function joinBlocker(g: GuildListing, cleared: number): string | null {
+export function joinBlocker(g: Omit<GuildListing, 'leader'>, cleared: number): string | null {
   if (g.rule === 'CLOSED') return 'กิลด์นี้ปิดรับสมาชิก';
   if (g.members >= guildSeats(g.exp)) return 'กิลด์เต็มแล้ว';
   if (cleared < g.minFloor) return `ต้องผ่านหอคอยชั้น ${g.minFloor}`;

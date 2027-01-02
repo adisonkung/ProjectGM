@@ -46,12 +46,21 @@ export type ArenaOrder = { do: 'draw' } | { do: 'look' | 'begin'; foe: string } 
 
 /** GET /api/chat?room=…&after=…: the lines after that one, the last ones for 0. `gone` = lines of the last hundred that were taken away since.
  *  POST says something, or tells the admin of a line. Answered with what is new */
-export type ChatRoom = 'world' | 'guild';
-export interface ChatLine { id: number; who: string; me: boolean; name: string; look: string; guild: string; role: GuildRole | null; text: string; at: number }
-export interface Chat { lines: ChatLine[]; gone: number[]; /** nothing can be said until then */ mutedUntil: number | null }
-export type ChatOrder = { do: 'say'; room: ChatRoom; text: string; after: number } | { do: 'flag'; room: ChatRoom; id: number; after: number };
-/** the last line of each room, in `Me`. 0 = nobody has said anything, or there is no such room for this player */
-export type ChatMarks = Record<ChatRoom, number>;
+/** `recruit` = players look for guilds and guilds for players. `@<player>` = the two of them alone */
+export type ChatRoom = 'world' | 'guild' | 'recruit' | `@${string}`;
+/** `card` = the guild of the speaker, in the room where guilds look for players */
+export interface ChatLine { id: number; who: string; me: boolean; name: string; look: string; guild: string; role: GuildRole | null; text: string; at: number; card?: ChatCard }
+export type ChatCard = Pick<GuildListing, 'id' | 'name' | 'crest' | 'exp' | 'members' | 'rule' | 'minFloor'>;
+export interface Chat { lines: ChatLine[]; gone: number[]; /** nothing can be said until then */ mutedUntil: number | null; marks: ChatMarks }
+/** `block` = nothing of them any more, in no room, and they cannot write to this player. Answered with ChatPeople */
+export type ChatOrder = { do: 'say'; room: ChatRoom; text: string; after: number } | { do: 'flag'; room: ChatRoom; id: number; after: number } | { do: 'block'; who: string } | { do: 'unblock'; who: string };
+/** the last line of each room, in `Me`. 0 = nobody has said anything, or there is no such room for this player.
+ *  `people` = the last line written to this player alone, `waiting` = how many people wrote something they have not read */
+export interface ChatMarks { world: number; guild: number; recruit: number; people: number; waiting: number }
+export interface ChatPerson { who: string; name: string; look: string; guild: string }
+/** GET /api/chat/people: with whom this player talks alone, the latest first, and whom they do not want to hear. GET /api/chat/find?name=…: whom they could write to */
+export interface ChatPeople { people: (ChatPerson & { text: string; me: boolean; at: number; fresh: boolean })[]; blocked: ChatPerson[] }
+export interface ChatFound { found: ChatPerson[] }
 
 /** GET /api/ranking: the best of everybody, and the place of the one who asks however far down it is. `look` = portrait and frame */
 export interface Ranked { place: number; me: boolean; name: string; look: string; guild: string; cleared: number; nightmare: number; power: number; /** of the arena */ points: number }
@@ -60,7 +69,7 @@ export interface Ranking { tower: Ranked[]; arena: Ranked[]; power: Ranked[]; gu
 
 /** need-code = a Google account nobody has tied to a player yet, code-used = the code belongs to another Google account, bad-save = the save cannot be read,
  *  name-taken / full / not-allowed / gone = of a guild: another one has the name, no seat left, not for this player, not there any more. muted = the admin took the word away for a while */
-export type ErrorCode = 'bad-request' | 'bad-code' | 'bad-google' | 'need-code' | 'code-used' | 'disabled' | 'bad-key' | 'no-key' | 'signed-out' | 'too-many' | 'too-big' | 'bad-save' | 'not-found' | 'no-database' | 'name-taken' | 'full' | 'not-allowed' | 'gone' | 'muted' | 'server';
+export type ErrorCode = 'bad-request' | 'bad-code' | 'bad-google' | 'need-code' | 'code-used' | 'disabled' | 'bad-key' | 'no-key' | 'signed-out' | 'too-many' | 'too-big' | 'bad-save' | 'not-found' | 'no-database' | 'name-taken' | 'full' | 'not-allowed' | 'gone' | 'muted' | 'refused' | 'server';
 export interface Failure { error: ErrorCode }
 
 /** GET /api/admin/players */
@@ -76,5 +85,5 @@ export interface AdminLetter extends MailDef { to: string | null; taken: number 
 export interface NewLetter { kind: 'letter'; player: string | null; days: number | null; type: MailDef['kind']; from: string; title: string; body: string[]; rewards: MailReward[] }
 export interface NewNotice { kind: 'notice'; type: NewsKind; title: string; summary: string; version: string; pinned: boolean; facts: { label: string; value: string }[]; sections: { heading: string; lines: string[] }[] }
 /** GET /api/admin/chat: what was said lately, first what players told the admin of. DELETE /api/admin/chat/<id>. POST /api/admin/players/<id> { mute: hours, 0 = may speak again } */
-export interface AdminLine { id: number; player: string; /** the name in the list of the admin, and the one everybody sees */ name: string; island: string; room: string; text: string; at: number; flags: number; gone: boolean; mutedUntil: number | null }
+export interface AdminLine { id: number; player: string; /** the name in the list of the admin, and the one everybody sees */ name: string; island: string; /** in words. What two players say to each other is only here when one of them reported it */ room: string; text: string; at: number; flags: number; gone: boolean; mutedUntil: number | null }
 export interface AdminChat { lines: AdminLine[] }

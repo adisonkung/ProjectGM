@@ -1,0 +1,9 @@
+@use '../../shared/gilded' as g;
+@use 'chat' as c;
+
+:host { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; max-width: 420px; padding: 10px 12px; text-align: left; border-radius: 4px; background: linear-gradient(90deg, rgba(230, 200, 138, .16), rgba(230, 200, 138, .05)); box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .5); }
+@include c.reset;
+.who { flex: 1; min-width: 0; display: grid; line-height: 1.35; b { font: 700 18px/1.4 c.$thai; color: g.$gold-bright; } small { font-size: 14px; color: g.$text-body; } b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+button { @include c.gold; flex: none; min-height: 42px; padding: 0 16px; }
+.why { flex: none; max-width: 110px; font-size: 14px; line-height: 1.35; text-align: right; color: g.$text-2; }
+@media (pointer: coarse) and (max-height: 640px) { .who small, .why { font-size: 17px; } button { min-height: 54px; } }

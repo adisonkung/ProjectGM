@@ -10,7 +10,7 @@ Who is playing, their save, and everything that happens to it. One program, two 
 | `src/guild.ts` | guilds: members, requests, roles, the board |
 | `src/standing.ts` | what others see of a player, and the ranking made of it |
 | `src/arena.ts` | the arena: opponents, fights, points, the end of the week |
-| `src/chat.ts` | the two rooms of the chat, and what the admin does there |
+| `src/chat.ts` | the chat: rooms for everybody, for the guild and for finding one, two players alone, blocking, and what the admin does there |
 | `src/db.ts` | the database as plain SQLite statements, and its shape step by step |
 | `src/db-d1.ts`, `src/db-file.ts` | Cloudflare D1, a SQLite file |
 | `src/codes.ts` | invite codes, sessions, fingerprints |
@@ -34,7 +34,7 @@ Who is playing, their save, and everything that happens to it. One program, two 
 - A letter or a notice, and everything that takes one back, ends with `TOLD` (`post.ts`): the number in `/api/me` by which open pages know that there is something new to read.
 - **The team of a player in the arena** (`arena.team`) is written after an action that changed it, so an opponent is one short row, not a save. A fight is a loss from `begin` on, `end` turns it into a win once. Gold goes through `give()` in `api.ts`, the only way this side changes a save by itself.
 - The week of the arena ends at the first request after Monday 00:00 in Thailand (`marks`, key `arena`), nothing has to run at night.
-- The chat keeps the last 500 lines of a room. A deleted line stays in the table (`gone`) until then, so that open pages hear of it.
+- The chat keeps the last 500 lines of a room. A deleted line stays in the table (`gone`) until then, so that open pages hear of it. What two players say alone is in the same table; `/admin` shows such a line only when one of them reported it, but whoever can open the database can read all of it.
 - Texts of players (island, guild, board, chat) are shown as text only. What the admin calls a player never leaves `/api/admin`.
 
 ## Run and test

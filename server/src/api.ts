@@ -3,11 +3,11 @@ import { type Db, migrate, one } from './db.ts';
 import { Fail } from './fail.ts';
 import { type Get, GOOGLE_CLIENT, readGoogle } from './google.ts';
 import { arena, ATTACKS, begin, end, present, readOrder, redraw, scout, settle, weekOf } from './arena.ts';
-import { chat, chatted, GUILD_LAST, readAfter, readRoom, speak, wipe, WORLD_LAST } from './chat.ts';
+import { chat, chatted, find, MARKS, MARKS_ASK, marksOf, people, readAfter, readRoom, speak, wipe } from './chat.ts';
 import { ASKS, checkedIn, obey, seen } from './guild.ts';
 import { posted, postFor, rewrite, send, takeBack } from './post.ts';
 import { ranking, stand, type Standing, standingOf } from './standing.ts';
-import { type Acted, type Acts, type AdminCode, type AdminList, type AdminPlayer, type Me, type Nonce, ORDERS, type Player, type SaveBody, type SaveHead, type SignIn } from './wire.ts';
+import { type Acted, type Acts, type AdminCode, type AdminList, type AdminPlayer, type ChatMarks, type Me, type Nonce, ORDERS, type Player, type SaveBody, type SaveHead, type SignIn } from './wire.ts';
 import { count } from '../../src/app/core/actions/action';
 import { ACTIONS } from '../../src/app/core/actions/all';
 import { type Order, type Outcome, perform } from '../../src/app/core/actions/perform';
@@ -119,6 +119,8 @@ class Api {
       case 'GET arena': return this.ground();
       case 'POST arena': return this.arena();
       case 'GET chat': return this.signedIn().then(async s => answer(await chat(this.db, s.player_id, readRoom(this.query('room')), readAfter(this.query('after')), this.now)));
+      case 'GET chat/people': return this.signedIn().then(async s => answer(await people(this.db, s.player_id)));
+      case 'GET chat/find': return this.signedIn().then(async s => answer(await find(this.db, s.player_id, this.query('name') ?? '')));
       case 'POST chat': return this.signedIn().then(async s => answer(await speak(this.db, s.player_id, await this.body(), this.now)));
       case 'GET admin chat': return this.admin().then(async () => answer(await chatted(this.db, this.now)));
       case 'DELETE admin chat one': return this.admin().then(async () => { await wipe(this.db, +id); return answer(await chatted(this.db, this.now)); });
@@ -205,9 +207,9 @@ class Api {
 
   private async meOf(player: Player): Promise<Me> {
     await this.week();
-    const signs = `SELECT (SELECT n FROM marks WHERE key = 'post') AS post, ${ASKS} AS asks, ${ATTACKS} AS arena, ${WORLD_LAST} AS world, ${GUILD_LAST} AS guild`;
-    const [save, s] = await Promise.all([this.head(player.id), one<{ post: number; asks: number; arena: number; world: number; guild: number }>(this.db, signs, player.id, player.id, player.id)]);
-    return { online: true, google: this.google, player, save, post: s!.post, asks: s!.asks, arena: s!.arena, chat: { world: s!.world, guild: s!.guild } };
+    const signs = `SELECT (SELECT n FROM marks WHERE key = 'post') AS post, ${ASKS} AS asks, ${ATTACKS} AS arena, ${MARKS}`;
+    const [save, s] = await Promise.all([this.head(player.id), one<ChatMarks & { post: number; asks: number; arena: number }>(this.db, signs, ...Array<string>(2 + MARKS_ASK).fill(player.id))]);
+    return { online: true, google: this.google, player, save, post: s!.post, asks: s!.asks, arena: s!.arena, chat: marksOf(s!) };
   }
   /** the first one who asks in a new week ends the old one for everybody */
   private async week(): Promise<void> {

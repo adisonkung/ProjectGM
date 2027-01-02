@@ -4,7 +4,7 @@ import { api } from '../src/api.ts';
 import { newCode, readCode } from '../src/codes.ts';
 import { migrate, one } from '../src/db.ts';
 import { FileDb } from '../src/db-file.ts';
-import { type Acted, type AdminChat, type AdminCode, type AdminList, type AdminPost, type ArenaOrder, type Chat, type GuildOrder, type GuildSeen, type Me, type Nonce, ORDERS, type Post, type Ranking, type SaveBody } from '../src/wire.ts';
+import { type Acted, type AdminChat, type AdminCode, type AdminList, type AdminPost, type ArenaOrder, type Chat, type ChatFound, type ChatPeople, type GuildOrder, type GuildSeen, type Me, type Nonce, ORDERS, type Post, type Ranking, type SaveBody } from '../src/wire.ts';
 import { ACTIONS } from '../../src/app/core/actions/all';
 import type { Order } from '../../src/app/core/actions/perform';
 import { newGameState } from '../../src/app/core/data/starter';
@@ -101,7 +101,7 @@ describe('backend', () => {
     const r = await b.ask<Me>('POST', 'login', { code: code.toLowerCase() });
     delete r.body.google;
     const { post, asks, arena, chat, ...me } = r.body;
-    assert.deepEqual([me, post! > 0, asks, arena, chat], [{ online: true, player: { id, name: 'เมย์' }, save: null }, true, 0, 0, { world: 0, guild: 0 }]);
+    assert.deepEqual([me, post! > 0, asks, arena, chat], [{ online: true, player: { id, name: 'เมย์' }, save: null }, true, 0, 0, { world: 0, guild: 0, recruit: 0, people: 0, waiting: 0 }]);
     assert.match(r.cookie!, /^eldervane_session=[\w-]{43}; Path=\/api; Max-Age=15552000; HttpOnly; SameSite=Lax/);
     if (!LIVE) assert.match(r.cookie!, /; Secure$/);
     assert.equal((await b.ask<Me>('GET', 'me')).body.player?.id, id);
@@ -834,7 +834,7 @@ describe('chat', { skip: !!LIVE }, () => {
   it('carries a line to everybody, under the name of the island', async () => {
     fresh();
     const a = await speaker('เกาะหนึ่ง'), b = await speaker('เกาะสอง');
-    assert.deepEqual((await a.b.ask<Me>('GET', 'me')).body.chat, { world: 0, guild: 0 });
+    assert.deepEqual((await a.b.ask<Me>('GET', 'me')).body.chat, { world: 0, guild: 0, recruit: 0, people: 0, waiting: 0 });
     const mine = (await say(a, '  สวัสดี\nทุกคน\u200b ')).body;
     assert.deepEqual(mine.lines.map(l => [l.text, l.me, l.name]), [['สวัสดี ทุกคน', true, 'เกาะหนึ่ง']]);
     const theirs = await read(b);
@@ -860,10 +860,77 @@ describe('chat', { skip: !!LIVE }, () => {
     assert.equal((await c.b.ask('POST', 'chat', { do: 'flag', room: 'guild', id: line.id, after: 0 })).status, 409);
   });
 
+  it('shows the guild of whoever looks for players, with what one needs to join', async () => {
+    fresh();
+    const a = await speaker('เกาะหนึ่ง'), b = await speaker('เกาะสอง');
+    await a.b.ask('POST', 'guild', { do: 'found', name: 'กิลด์รับคน', crest: 2, rule: 'APPROVAL', minFloor: 3 });
+    await say(a, 'รับคนเล่นทุกวัน', 'recruit'); await say(b, 'หากิลด์ครับ', 'recruit');
+    const { lines, marks } = await read(b, 'recruit');
+    assert.deepEqual({ ...lines[0].card, id: 0 }, { id: 0, name: 'กิลด์รับคน', crest: 2, exp: 0, members: 1, rule: 'APPROVAL', minFloor: 3 });
+    assert.equal(lines[1].card, undefined); assert.equal(marks.recruit, lines[1].id); assert.equal(marks.world, 0);
+    await say(a, 'สวัสดี'); assert.equal((await read(b)).lines[0].card, undefined, 'only there');
+  });
+
+  it('lets two talk alone: nobody else reads it, and it is unread until the room was opened', async () => {
+    fresh();
+    const a = await speaker('เกาะหนึ่ง'), b = await speaker('เกาะสอง'), c = await speaker('เกาะสาม');
+    const signs = async (o: One) => (await o.b.ask<Me>('GET', 'me')).body.chat!, known = async (o: One) => (await o.b.ask<ChatPeople>('GET', 'chat/people')).body;
+    assert.equal((await say(a, 'ชวนมากิลด์', '@' + b.id)).status, 200);
+    const last = (await say(a, 'ว่าไง', '@' + b.id)).body.lines.at(-1)!;
+    assert.deepEqual([(await signs(b)).people, (await signs(b)).waiting, (await signs(a)).waiting, (await signs(c)).people], [last.id, 1, 0, 0]);
+    assert.deepEqual((await known(b)).people.map(p => [p.who, p.name, p.text, p.me, p.fresh]), [[a.id, 'เกาะหนึ่ง', 'ว่าไง', false, true]]);
+    assert.deepEqual((await known(a)).people.map(p => [p.who, p.me, p.fresh]), [[b.id, true, false]]);
+    const seen = await read(b, '@' + a.id);
+    assert.deepEqual([seen.lines.map(l => l.text), seen.marks.waiting], [['ชวนมากิลด์', 'ว่าไง'], 0]);
+    assert.equal((await signs(b)).waiting, 0); assert.equal((await known(b)).people[0].fresh, false);
+    assert.deepEqual((await read(c, '@' + a.id)).lines, []); assert.deepEqual((await read(c)).lines, []); assert.deepEqual((await known(c)).people, []);
+    await say(c, 'อีกคน', '@' + b.id); await say(a, 'มาอีก', '@' + b.id);
+    assert.equal((await signs(b)).waiting, 2); assert.deepEqual((await known(b)).people.map(p => p.name), ['เกาะหนึ่ง', 'เกาะสาม']);
+    for (const room of ['@' + a.id, '@00000000-0000-0000-0000-000000000000']) assert.equal((await say(a, 'x', room)).status, 404, 'not with oneself, not with nobody');
+  });
+
+  it('whoever is not wanted is not heard, and cannot write to that player', async () => {
+    fresh();
+    const a = await speaker('เกาะหนึ่ง'), b = await speaker('เกาะสอง'), c = await speaker('เกาะสาม');
+    await say(a, 'รบกวน'); await say(c, 'ดี'); await say(a, 'รบกวนอีก', '@' + b.id);
+    const left = (await b.b.ask<ChatPeople>('POST', 'chat', { do: 'block', who: a.id })).body;
+    assert.deepEqual([left.people, left.blocked.map(p => p.name)], [[], ['เกาะหนึ่ง']]);
+    assert.deepEqual((await read(b)).lines.map(l => l.text), ['ดี']); assert.deepEqual((await read(c)).lines.map(l => l.text), ['รบกวน', 'ดี']);
+    assert.equal((await b.b.ask<Me>('GET', 'me')).body.chat!.waiting, 0);
+    assert.deepEqual((await say(a, 'ยังได้ไหม', '@' + b.id)).body, { error: 'refused' }); assert.equal((await say(b, 'ไม่', '@' + a.id)).status, 403);
+    assert.deepEqual((await b.b.ask<ChatFound>('GET', 'chat/find?name=' + encodeURIComponent('เกาะ'))).body.found.map(p => p.name), ['เกาะสาม']);
+    assert.deepEqual((await b.b.ask<ChatPeople>('POST', 'chat', { do: 'unblock', who: a.id })).body.blocked, []);
+    assert.equal((await read(b)).lines.length, 2); assert.equal((await say(a, 'กลับมาแล้ว', '@' + b.id)).status, 200);
+    await office.ask('POST', 'admin/players/' + a.id, { disabled: true }, admin);
+    assert.equal((await read(b, '@' + a.id)).lines.length, 2, 'what was said stays'); assert.deepEqual((await say(b, 'ไปไหน', '@' + a.id)).body, { error: 'refused' });
+  });
+
+  it('finds people by a part of their name, and without one those of the guild first', async () => {
+    fresh();
+    const a = await speaker('Dawn Isle'), b = await speaker('เกาะรุ่งอรุณ'), c = await speaker('อรุณเบิกฟ้า'); await speaker('เงียบเหงา');
+    const found = async (o: One, name = '') => (await o.b.ask<ChatFound>('GET', 'chat/find?name=' + encodeURIComponent(name))).body.found.map(p => p.name).sort();
+    assert.deepEqual(await found(a, 'อรุณ'), ['อรุณเบิกฟ้า', 'เกาะรุ่งอรุณ']); assert.deepEqual(await found(b, 'DAWN'), ['Dawn Isle']); assert.deepEqual(await found(a), []);
+    const g = (await a.b.ask<GuildSeen>('POST', 'guild', { do: 'found', name: 'กิลด์อรุณ', crest: 0, rule: 'OPEN', minFloor: 0 })).body.guild!;
+    await b.b.ask('POST', 'guild', { do: 'join', id: g.id }); await say(c, 'มีใครไหม');
+    const r = (await a.b.ask<ChatFound>('GET', 'chat/find?name=')).body.found;
+    assert.deepEqual(r.map(p => [p.name, p.guild]), [['เกาะรุ่งอรุณ', 'กิลด์อรุณ'], ['อรุณเบิกฟ้า', '']]); assert.ok(!JSON.stringify(r).includes('ชื่อในสมุด'));
+  });
+
+  it('what two say alone reaches the admin only when one of them reports it', async () => {
+    fresh();
+    const a = await speaker('เกาะหนึ่ง'), b = await speaker('เกาะสอง');
+    await say(a, 'ความลับ', '@' + b.id); await say(a, 'คำหยาบ', '@' + b.id);
+    const desk = async () => (await office.ask<AdminChat>('GET', 'admin/chat', undefined, admin)).body.lines.map(l => [l.text, l.room]);
+    assert.deepEqual(await desk(), []);
+    const rude = (await read(b, '@' + a.id)).lines[1].id;
+    assert.equal((await b.b.ask('POST', 'chat', { do: 'flag', room: '@' + a.id, id: rude, after: 0 })).status, 200);
+    assert.deepEqual(await desk(), [['คำหยาบ', 'ส่วนตัวถึง เกาะสอง']]);
+  });
+
   it('takes no nonsense and no flood', async () => {
     fresh();
     const a = await speaker('เกาะหนึ่ง'), nobody = await signIn((await invite('ไม่มีชื่อเกาะ')).code);
-    for (const body of [{ do: 'say', room: 'world', after: 0, text: ' \n ' }, { do: 'say', room: 'g:1', after: 0, text: 'x' }, { do: 'say', room: 'world', text: 'x'.repeat(5000), after: 0 }, { do: 'x' }]) { clock += 5000; assert.equal((await a.b.ask('POST', 'chat', body)).status, 400, JSON.stringify(body).slice(0, 60)); }
+    for (const body of [{ do: 'say', room: 'world', after: 0, text: ' \n ' }, { do: 'say', room: 'g:1', after: 0, text: 'x' }, { do: 'say', room: 'world', text: 'x'.repeat(5000), after: 0 }, { do: 'x' }, { do: 'block' }, { do: 'say', room: '@x', after: 0, text: 'x' }]) { clock += 5000; assert.equal((await a.b.ask('POST', 'chat', body)).status, 400, JSON.stringify(body).slice(0, 60)); }
     assert.equal((await nobody.ask('POST', 'chat', { do: 'say', room: 'world', text: 'hi', after: 0 })).status, 409);
     assert.equal([...(await say(a, 'ก'.repeat(400))).body.lines[0].text].length, 160);
     assert.equal((await a.b.ask('POST', 'chat', { do: 'say', room: 'world', text: 'ทันที', after: 0 })).status, 429);
@@ -922,7 +989,7 @@ describe('database', { skip: !!LIVE }, () => {
   it('a database of the first version keeps its players, its saves and the last device of each', async () => {
     const old = new FileDb(':memory:');
     await migrate(old);
-    for (const sql of [...['chat_flags', 'chat', 'arena_fights', 'arena'].map(t => 'DROP TABLE ' + t), 'ALTER TABLE players DROP COLUMN muted_until', 'DELETE FROM schema_step WHERE step = 6', ...['post', 'guild_feed', 'guild_asks', 'guild_members', 'guilds', 'standings', 'marks'].map(t => 'DROP TABLE ' + t), 'DELETE FROM schema_step WHERE step = 5', 'ALTER TABLE saves DROP COLUMN answers', 'DELETE FROM schema_step WHERE step = 4', 'DROP INDEX players_google', 'ALTER TABLE players DROP COLUMN google_hash', 'DELETE FROM schema_step WHERE step = 3', 'ALTER TABLE sessions DROP COLUMN taken_by', 'ALTER TABLE sessions DROP COLUMN taken_at', 'DELETE FROM schema_step WHERE step = 2']) await old.run(sql);
+    for (const sql of [...['chat_talks', 'chat_blocks', 'chat_flags', 'chat', 'arena_fights', 'arena'].map(t => 'DROP TABLE ' + t), 'ALTER TABLE players DROP COLUMN muted_until', 'DELETE FROM schema_step WHERE step = 6', ...['post', 'guild_feed', 'guild_asks', 'guild_members', 'guilds', 'standings', 'marks'].map(t => 'DROP TABLE ' + t), 'DELETE FROM schema_step WHERE step = 5', 'ALTER TABLE saves DROP COLUMN answers', 'DELETE FROM schema_step WHERE step = 4', 'DROP INDEX players_google', 'ALTER TABLE players DROP COLUMN google_hash', 'DELETE FROM schema_step WHERE step = 3', 'ALTER TABLE sessions DROP COLUMN taken_by', 'ALTER TABLE sessions DROP COLUMN taken_at', 'DELETE FROM schema_step WHERE step = 2']) await old.run(sql);
     for (const p of ['a', 'b']) await old.run('INSERT INTO players (id, name, code_hash, code_end, created_at) VALUES (?, ?, ?, ?, 1)', p, p, p, p);
     for (const [hash, p] of [['a1', 'a'], ['b1', 'b'], ['a2', 'a']]) await old.run("INSERT INTO sessions (token_hash, player_id, device, seen_at, ends_at) VALUES (?, ?, '', 1, 9)", hash, p);
     await old.run(`INSERT INTO saves (player_id, rev, tag, envelope, bytes, island, cleared, heroes, gems, device, saved_at) VALUES ('a', 1, 't', '{"state":{"nightmareCleared":2}}', 1, 'เกาะเก่า', 12, 13, 5, '', 77)`);

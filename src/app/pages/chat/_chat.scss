@@ -1,0 +1,12 @@
+@use '../../shared/gilded' as g;
+// what the chat window, its list of people and its guild cards share
+
+$line: rgba(230, 200, 138, .3);
+$thai: 'Noto Serif Thai', 'Trirong', serif;
+@mixin reset { button, input { font: inherit; } button { color: inherit; border: 0; padding: 0; background: none; cursor: pointer; } p, ol, ul, h2, h3 { margin: 0; padding: 0; } ol, ul { list-style: none; }
+  button:focus-visible, a:focus-visible { outline: 2px solid g.$gold-pale; outline-offset: 2px; } }
+@mixin gold { display: inline-grid; place-items: center; min-height: 46px; padding: 0 22px; border-radius: 4px; text-decoration: none; font-weight: 600; color: #2a1a08; background: linear-gradient(180deg, #fffaf0, #e9c98a); box-shadow: inset 0 0 0 1px #fff6dd, 0 3px 10px rgba(0, 0, 0, .35); &:disabled { opacity: .45; cursor: default; } }
+@mixin quiet { min-height: 42px; padding: 0 14px; border-radius: 4px; font-size: 15px; color: g.$text-body; background: rgba(15, 11, 9, .55); box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .4); &:hover { color: g.$text; box-shadow: inset 0 0 0 1px g.$gold-pale; } }
+@mixin field { box-sizing: border-box; height: 48px; padding: 0 14px; border: 0; border-radius: 4px; color: g.$text; background: rgba(0, 0, 0, .42) !important; box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .42); &::placeholder { color: #a89c89; opacity: 1; } &:focus { outline: 0; box-shadow: inset 0 0 0 2px g.$gold-line; } }
+@mixin scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(230, 200, 138, .4) transparent; }
+@mixin count { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; font: 600 14px/1 g.$font-body; color: #fff8e6; background: #c8322b; }

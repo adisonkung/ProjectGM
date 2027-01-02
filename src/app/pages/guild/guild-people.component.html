@@ -8,6 +8,7 @@
           <div class="who"><b>{{ m.name || 'ผู้เล่นใหม่' }}@if (m.label) { <em [attr.data-role]="m.role">{{ m.label }}</em> }</b><small>{{ m.deeds }}</small></div>
           <div class="points"><b class="num">{{ m.points.toLocaleString('en-US') }}</b><small>EXP ที่ให้กิลด์</small></div>
           <div class="seen"><span [class.on]="m.on">{{ m.me ? 'คุณ' : m.on ? 'ออนไลน์' : m.last }}</span><small>{{ m.today ? 'เช็กอินแล้ววันนี้' : 'ยังไม่เช็กอินวันนี้' }}</small></div>
+          <div class="talk">@if (!m.me) { <button type="button" class="ghost" [attr.aria-label]="'คุยกับ ' + m.name" (click)="talk(m)">คุย</button> }</div>
           @if (role() !== 'MEMBER') {
             <div class="manage">@if (m.may) { <button type="button" class="ghost" [attr.aria-expanded]="picked() === m.id" (click)="picked.set(picked() === m.id ? '' : m.id)">จัดการ</button> }</div>
           }

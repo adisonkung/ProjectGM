@@ -17,7 +17,7 @@ const AGAIN = 20_000;
       <ul>
         @for (l of list; track l.id) {
           <li [class.told]="l.flags && !l.gone" [class.gone]="l.gone">
-            <p class="who"><b>{{ l.name }}</b><span>{{ l.island || 'ยังไม่ตั้งชื่อเกาะ' }}</span><span>{{ l.room ? 'กิลด์ ' + l.room : 'ห้องทุกคน' }}</span><time>{{ when(l.at) }}</time>@if (l.flags) { <em>ถูกแจ้ง {{ l.flags }} คน</em> }</p>
+            <p class="who"><b>{{ l.name }}</b><span>{{ l.island || 'ยังไม่ตั้งชื่อเกาะ' }}</span><span>{{ l.room }}</span><time>{{ when(l.at) }}</time>@if (l.flags) { <em>ถูกแจ้ง {{ l.flags }} คน</em> }</p>
             <p class="text">{{ l.text }}</p>
             <div class="do">
               @if (l.gone) { <span>ลบแล้ว</span> } @else { <button type="button" [disabled]="desk.busy()" (click)="wipe(l)">{{ desk.sure() === 'line' + l.id ? 'กดยืนยันลบ' : 'ลบข้อความ' }}</button> }

@@ -1,0 +1,17 @@
+@use '../../shared/gilded' as g;
+@use 'chat' as c;
+
+:host { min-height: 0; display: flex; flex-direction: column; padding: 14px 16px 0; }
+@include c.reset;
+input { @include c.field; flex: none; width: 100%; }
+.list { @include c.scroll; flex: 1; margin: 0 -6px; padding: 10px 6px; }
+h3 { margin: 16px 0 4px; font: 600 15px/1.5 g.$font-body; color: g.$text-2; }
+li + li { border-top: 1px solid rgba(230, 200, 138, .14); }
+.one { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 64px; padding: 8px; text-align: left; border-radius: 4px; }
+button.one { padding: 8px; &:hover { background: rgba(255, 241, 207, .07); } }
+.who { flex: 1; min-width: 0; display: grid; line-height: 1.4; b { font-weight: 600; color: g.$gold-bright; } small { font-size: 15px; color: g.$text-2; } b, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.fresh small { color: g.$text; font-weight: 600; }
+.when { flex: none; display: grid; justify-items: end; gap: 7px; font-size: 14px; color: #a89c89; i { width: 11px; height: 11px; border-radius: 50%; background: #c8322b; } }
+.quiet { @include c.quiet; }
+.none { padding: 22px 10px; text-align: center; color: g.$text-2; }
+@media (pointer: coarse) and (max-height: 640px) { input { height: 60px; } .one { min-height: 78px; } .who small, h3, .when { font-size: 18px; } .quiet { min-height: 54px; font-size: 18px; } }

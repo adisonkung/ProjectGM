@@ -8,7 +8,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 button:focus-visible { outline: 2px solid $acc; outline-offset: 3px; }
 ul { list-style: none; margin: 0; padding: 0; }
 
-.layer { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; zoom: calc(1 / var(--ui-zoom, 1));
+.layer { position: fixed; inset: 0; z-index: 2050; display: grid; place-items: center; zoom: calc(1 / var(--ui-zoom, 1));
   font: 500 15px/1.5 $sans; color: $ink; }
 .veil { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(20,14,6,.55), rgba(2,2,4,.82)); backdrop-filter: blur(3px); animation: veil-in .25s ease-out; }
 

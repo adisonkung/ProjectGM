@@ -20,6 +20,7 @@ const MET = 'eldervane-online';
 /** what the player did goes up when nothing happened for QUIET, and at the latest after MOST. What they wait for goes at once */
 export const QUIET = 1500, MOST = 6000;
 const RETRY = [2000, 5000, 10_000, 20_000, 40_000], PATIENCE = 6000;
+const SILENT: ChatMarks = { world: 0, guild: 0, recruit: 0, people: 0, waiting: 0 };
 /** how often an open page asks whether it still has its place */
 export const LOOK = 15_000;
 
@@ -55,7 +56,7 @@ export class CloudService {
   /** attacks on their arena team this player has not looked at */
   readonly attacks = signal(0);
   /** the last line of each chat room */
-  readonly chat = signal<ChatMarks>({ world: 0, guild: 0 });
+  readonly chat = signal<ChatMarks>(SILENT);
   /** that happened in the middle of a game */
   readonly thrown = signal<(Taken & { unsaved: boolean }) | null>(null);
   /** what the player has to know while a page is open: the last changes are not up, a new code is needed, or the page is too old */
@@ -166,7 +167,7 @@ export class CloudService {
     this.posted = 0;
     this.asks.set(0);
     this.attacks.set(0);
-    this.chat.set({ world: 0, guild: 0 });
+    this.chat.set(SILENT);
     this.save.online = false;
     this.save.forget();
     this.save.reset();
@@ -177,7 +178,7 @@ export class CloudService {
     if (this.status() !== 'in') return;
     this.asks.set(me.asks ?? 0);
     this.attacks.set(me.arena ?? 0);
-    this.chat.update(c => share(c, me.chat ?? { world: 0, guild: 0 }));
+    this.chat.update(c => share(c, me.chat ?? SILENT));
     if (me.post && me.post !== this.posted) void this.fetchPost();
   }
   private async fetchPost(): Promise<void> {

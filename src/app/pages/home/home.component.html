@@ -15,6 +15,9 @@
   <app-home-toolbar class="top-right" menuId="home-menu" [menuOpen]="menuOpen()"
     (toggleMenu)="toggleMenu()" (openBag)="openBag()" (openPanel)="openPanel($event)" (addCurrency)="soon()" />
 
+  <!-- what was said last in the chat -->
+  <app-chat-strip class="chat" (open)="openPanel('chat')" />
+
   <!-- event banner carousel (mock events) -->
   <section class="events" aria-label="กิจกรรม" aria-roledescription="carousel">
     <div class="slides">

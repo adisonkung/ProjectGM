@@ -4,6 +4,7 @@ import type { GuildOrder } from '../../../../server/src/wire';
 import { GUILD_NOTICE_MAX, GUILD_ROLES } from '../../core/data/guild';
 import { GuildMember, GuildRules, GuildView } from '../../core/models/guild';
 import { guildSeats, mayRemove } from '../../core/rules/guild';
+import { ChatService } from '../../core/services/chat.service';
 import { GuildService } from '../../core/services/guild.service';
 import { FaceComponent } from '../../shared/face.component';
 import { ago, online } from '../../shared/when';
@@ -19,6 +20,7 @@ import { GuildFormComponent } from './guild-form.component';
 })
 export class GuildPeopleComponent {
   readonly gs = inject(GuildService);
+  private readonly chat = inject(ChatService);
   readonly guild = input.required<GuildView>();
   readonly say = output<string>();
 
@@ -52,5 +54,6 @@ export class GuildPeopleComponent {
     this.sure.set(null);
     void this.tell({ do: s.what, id: s.who.id }, s.what === 'lead' ? `${s.who.name} เป็นหัวกิลด์แล้ว` : `นำ ${s.who.name} ออกจากกิลด์แล้ว`);
   }
+  talk(m: GuildMember): void { this.chat.talkTo({ who: m.id, name: m.name, look: m.look, guild: this.guild().name }); }
   keep(): void { void this.tell({ do: 'edit', notice: this.notice().trim(), ...this.rules() }, 'บันทึกแล้ว'); }
 }

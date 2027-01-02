@@ -219,11 +219,11 @@ describe('HomeComponent (K7)', () => {
     const mailBtn = el.querySelector('button[aria-label="จดหมาย"]') as HTMLButtonElement;
     expect(mailBtn.querySelector('.dot')!.textContent!.trim()).toBe(String(allLetters(SAMPLE_POST).length));
     mailBtn.click(); f.detectChanges();
-    expect(el.querySelector('app-mail-window [role="dialog"]')).not.toBeNull();
-    el.querySelectorAll<HTMLButtonElement>('app-mail-window .row').forEach(r => { r.click(); f.detectChanges(); });
+    expect(document.querySelector('app-mail-window [role="dialog"]')).not.toBeNull();
+    document.querySelectorAll<HTMLButtonElement>('app-mail-window .row').forEach(r => { r.click(); f.detectChanges(); });
     expect(mailBtn.querySelector('.dot')).toBeNull();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); f.detectChanges();
-    expect(el.querySelector('app-mail-window')).toBeNull();
+    expect(document.querySelector('app-mail-window')).toBeNull();
   });
 
   it('news button opens the announcements; its compensation link switches to the mailbox', () => {
@@ -233,10 +233,10 @@ describe('HomeComponent (K7)', () => {
     const newsBtn = el.querySelector('button[aria-label="ประกาศ"]') as HTMLButtonElement;
     expect(newsBtn.querySelector('.dot.pip')).not.toBeNull();
     newsBtn.click(); f.detectChanges();
-    expect(el.querySelector('app-news-window .banner')).not.toBeNull();
-    (el.querySelector('app-news-window .to-mail') as HTMLButtonElement).click(); f.detectChanges();
-    expect(el.querySelector('app-news-window')).toBeNull();
-    expect(el.querySelector('app-mail-window')).not.toBeNull();
+    expect(document.querySelector('app-news-window .banner')).not.toBeNull();
+    (document.querySelector('app-news-window .to-mail') as HTMLButtonElement).click(); f.detectChanges();
+    expect(document.querySelector('app-news-window')).toBeNull();
+    expect(document.querySelector('app-mail-window')).not.toBeNull();
   });
 
   it('the ranking has its tile in the menu', () => {

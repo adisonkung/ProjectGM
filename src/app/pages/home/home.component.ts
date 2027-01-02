@@ -20,6 +20,7 @@ import { HOME_EVENTS, HomeEvent, MenuTile, WORLD_BOSS, menuTiles } from './home-
 import { MissionService } from '../../core/services/mission.service';
 import { GuildService } from '../../core/services/guild.service';
 import { ArenaService } from '../../core/services/arena.service';
+import { ChatStripComponent } from '../chat/chat-strip.component';
 import { ChatWindowComponent } from '../chat/chat-window.component';
 import { MailWindowComponent } from '../inbox/mail-window.component';
 import { NewsWindowComponent } from '../inbox/news-window.component';
@@ -54,7 +55,7 @@ export const HOME_NAV = [
  */
 @Component({
   selector: 'app-home',
-  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeGlyphComponent, HomeCardArtComponent, HomeToolbarComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, ChatWindowComponent, MailWindowComponent, NewsWindowComponent, HomeMenuComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeGlyphComponent, HomeCardArtComponent, HomeToolbarComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, ChatStripComponent, ChatWindowComponent, MailWindowComponent, NewsWindowComponent, HomeMenuComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
