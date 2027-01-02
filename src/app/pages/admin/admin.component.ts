@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import type { AdminCode, AdminList, AdminPlayer, ErrorCode } from '../../../../server/src/wire';
 import { CLOUD_FETCH } from '../../core/services/cloud.service';
+import { inviteLink } from '../../core/rules/google';
 import { when } from '../../shared/when';
 
 const SAY: Partial<Record<ErrorCode, string>> = {
@@ -56,7 +57,7 @@ export class AdminComponent {
 
   async copy(what: 'code' | 'link'): Promise<void> {
     const { code } = this.fresh()!;
-    try { await navigator.clipboard.writeText(what === 'code' ? code : `${location.origin}/#invite=${code}`); this.copied.set(what); }
+    try { await navigator.clipboard.writeText(what === 'code' ? code : inviteLink(location.origin, code)); this.copied.set(what); }
     catch { this.problem.set('คัดลอกอัตโนมัติไม่ได้ เลือกรหัสแล้วคัดลอกเอง'); }
   }
 

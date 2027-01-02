@@ -6,6 +6,7 @@ interface Bindings {
   ASSETS: { fetch(req: Request): Promise<Response> };
   DB?: D1;
   ADMIN_KEY?: string;
+  GOOGLE_CLIENT_ID?: string;
   /** set after a move to a VPS: the game stays here, /api goes there, and nothing changes for the players */
   BACKEND_URL?: string;
 }
@@ -22,6 +23,6 @@ export default {
       return fetch(on);
     }
     if (env.DB) db ??= new D1Db(env.DB);
-    return api(req, { db, adminKey: env.ADMIN_KEY, ip });
+    return api(req, { db, adminKey: env.ADMIN_KEY, google: env.GOOGLE_CLIENT_ID, ip });
   },
 };

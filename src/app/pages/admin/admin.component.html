@@ -25,12 +25,12 @@
           @for (p of list; track p.id) {
             <tr [class.off]="p.disabled">
               <td><b>{{ p.name }}</b>@if (p.disabled) { <small>ปิดใช้งาน</small> }</td>
-              <td class="end">…{{ p.codeEnd }}</td>
+              <td class="end">…{{ p.codeEnd }}@if (p.google) { <small>ผูก Google แล้ว</small> }</td>
               <td>@if (p.seenAt) { {{ when(p.seenAt) }}<small>{{ p.devices }} เครื่อง</small> } @else { ยังไม่เคยเข้า }</td>
               <td>@if (p.save; as s) { {{ s.island || 'ยังไม่ตั้งชื่อ' }}<small>หอคอยชั้น {{ s.cleared }}, ฮีโร่ {{ s.heroes }}</small> } @else { ยังไม่มี }</td>
               <td>@if (p.save; as s) { {{ when(s.at) }}<small>{{ s.device }}</small> }</td>
               <td><div class="do">
-                <button type="button" [disabled]="busy()" (click)="recode(p)">{{ sure() === 'code' + p.id ? 'รหัสเดิมจะใช้ไม่ได้ กดยืนยัน' : 'ออกรหัสใหม่' }}</button>
+                <button type="button" [disabled]="busy()" (click)="recode(p)">{{ sure() === 'code' + p.id ? (p.google ? 'รหัสและ Google เดิมจะใช้ไม่ได้ กดยืนยัน' : 'รหัสเดิมจะใช้ไม่ได้ กดยืนยัน') : 'ออกรหัสใหม่' }}</button>
                 <button type="button" [disabled]="busy()" (click)="toggle(p)">{{ p.disabled ? 'เปิดใช้งาน' : sure() === 'off' + p.id ? 'กดยืนยัน' : 'ปิดใช้งาน' }}</button>
               </div></td>
             </tr>

@@ -35,6 +35,11 @@ const STEPS: string[][] = [
     `ALTER TABLE sessions ADD COLUMN taken_at INTEGER`,
     `DELETE FROM sessions WHERE rowid NOT IN (SELECT MAX(rowid) FROM sessions GROUP BY player_id)`,
   ],
+  // the Google account of a player, as a fingerprint: it opens their game without the code
+  [
+    `ALTER TABLE players ADD COLUMN google_hash TEXT`,
+    `CREATE UNIQUE INDEX players_google ON players(google_hash)`,
+  ],
 ];
 
 const ready = new WeakMap<Db, Promise<void>>();

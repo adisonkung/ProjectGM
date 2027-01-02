@@ -19,6 +19,30 @@ User: "เริ่มทำล็อกอินและเซฟเลย เ
 
 Nothing of this shows until there is a database and a first invite.
 
+## Sign in with Google
+
+2 January 2027, branch `wip/claude-google-login`, on top of `wip/claude-server-only-save`. User: "ทำเป็น login google และใส่รหัสเชิญได้ไหม แค่รอบแรกรอบหลังก็ login google ปกติสำหรับคนมีโค๊ด ไม่ต้องมา login ด้วย code ตลอด".
+
+| | |
+|---|---|
+| ![The button, on a phone](google-phone.webp) | ![A Google account the game does not know yet](google-first-phone.webp) |
+| ![With an invite link, on a computer](google-computer.webp) | ![Opened inside LINE](google-line.webp) |
+
+- **First time:** the Google button, choose the account, type the invite code once. With an invite link nothing has to be typed.
+- **Afterwards, on any device:** the Google button alone. The save is there.
+- **The code alone** goes on working ("ใช้รหัสเชิญอย่างเดียว"), for somebody without a Google account.
+- **One code, one Google account.** Another account with the same code is told so. A new code from the admin unties the old account; the admin page shows who is tied.
+- **The whole page goes to Google and comes back**, no small window: Google does not support that on an iPhone. A page thrown away by the phone while the player looks for the code still knows the account.
+- **Inside LINE, Facebook and the like** Google refuses everybody. The game offers to open outside. Invite links leave LINE by themselves.
+- **In the middle of a game** (the admin made a new code) only the code is asked for, because leaving the page would lose what was just played.
+- Google tells us the account number and the email address; kept is a fingerprint of the number, nothing else.
+
+Nothing of this shows until the client ID stands in `wrangler.jsonc`: [the steps](../../../server/README.md#sign-in-with-google).
+
+### Checks of the Google sign-in
+
+1,728 Karma tests, 22 backend tests (six with notes signed by a key of our own: forged, unsigned, changed, for another game, from another house, too old, from tomorrow, stolen from another browser), production build (940.8 kB initial). The code read Google's real list of keys and refused a wrong signature. Real browser against a local Cloudflare with a stand-in for Google's page, computer and phone size: invite link, sign out and in again, changed mind, new account, page reloaded while looking for the code, a code of somebody else, a phone taking the place of the computer and back, LINE, admin page, a new code in the middle of a game. No errors. **Not tried with Google itself**: that needs the client ID. Not tried on a real phone.
+
 ## The save on the server only
 
 2 January 2027, branch `wip/claude-server-only-save`. User: "ถ้ามีระบบ login แล้ว เอาระบบเซฟลงเครื่องออกที" and "เคลียเซฟเก่าๆหมดได้เลย". The first version kept the save on the device and a copy on the server; now the server has the only one.

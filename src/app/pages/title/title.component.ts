@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { GameViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
 import { CloudService } from '../../core/services/cloud.service';
+import { GoogleService } from '../../core/services/google.service';
 import { SoundService } from '../../core/services/sound.service';
 import { PageLoader } from '../../loading/page-loader.service';
 import { qualityStep, settings } from '../../core/settings';
@@ -36,6 +37,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly account = inject(AccountService);
   readonly cloud = inject(CloudService);
+  private readonly google = inject(GoogleService);
   private readonly zone = inject(NgZone);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,7 +47,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   readonly leaving = signal(false);
   readonly fallback = signal(false);
   readonly playing = signal(false);
-  /** the game wants to open, but needs a code first (or an answer of the server) */
+  /** the game wants to open, but needs a sign-in first (or an answer of the server) */
   readonly asking = signal(false);
 
   private scene?: ReturnType<typeof createTitleScene>;
@@ -65,8 +67,8 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       if (this.asking() && this.cloud.mayPlay() && !this.cloud.clash()) untracked(() => { this.asking.set(false); this.start(); });
     });
-    // another device took the place: the code is the next thing, as soon as the notice about it was read
-    effect(() => { if (this.cloud.taken() && !this.cloud.thrown() && this.ready()) untracked(() => this.asking.set(true)); });
+    // Back from Google, or another device took the place and the notice about it was read: the sign-in is the next thing.
+    effect(() => { if (this.ready() && this.cloud.status() === 'out' && (this.google.back() || (this.cloud.taken() && !this.cloud.thrown()))) untracked(() => this.asking.set(true)); });
   }
 
   ngAfterViewInit(): void {
@@ -75,7 +77,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
       void this.loader.opened().then(() => {
         if (this.destroyed) return;
         this.active = true;
-        if (this.cloud.taken()) { this.elapsed = 4.6; this.zone.run(() => this.ready.set(true)); }   // sent back here: no opening
+        if (this.cloud.taken() || this.google.back()) { this.elapsed = 4.6; this.zone.run(() => this.ready.set(true)); }   // sent back here: no opening
         if (!this.scene) this.showStill();
         this.sync();
       });

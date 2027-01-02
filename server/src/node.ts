@@ -6,9 +6,9 @@ import { FileDb } from './db-file.ts';
 
 /**
  * The same backend on a machine of our own: `node server/src/node.ts` (Node 22.18 or newer, no packages).
- * DB_FILE, PORT, HOST, ADMIN_KEY. TRUST_PROXY=1 when it stands behind a web server that sets x-real-ip.
+ * DB_FILE, PORT, HOST, ADMIN_KEY, GOOGLE_CLIENT_ID. TRUST_PROXY=1 when it stands behind a web server that sets x-real-ip.
  */
-const { DB_FILE = 'dist/server/eldervane.db', PORT = '8787', HOST = '127.0.0.1', ADMIN_KEY, TRUST_PROXY } = process.env;
+const { DB_FILE = 'dist/server/eldervane.db', PORT = '8787', HOST = '127.0.0.1', ADMIN_KEY, GOOGLE_CLIENT_ID, TRUST_PROXY } = process.env;
 mkdirSync(dirname(DB_FILE), { recursive: true });
 const db = new FileDb(DB_FILE);
 
@@ -28,7 +28,7 @@ createServer((req, res) => {
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
     const ip = (TRUST_PROXY && headers.get('x-real-ip')) || req.socket.remoteAddress || '';
-    const r = await api(new Request(new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`), { method: req.method, headers, ...(body.length ? { body: new Uint8Array(body) } : {}) }), { db, adminKey: ADMIN_KEY, ip });
+    const r = await api(new Request(new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`), { method: req.method, headers, ...(body.length ? { body: new Uint8Array(body) } : {}) }), { db, adminKey: ADMIN_KEY, google: GOOGLE_CLIENT_ID, ip });
     res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
   })().catch(e => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); });
 }).listen(+PORT, HOST, () => console.log(`Eldervane backend on http://${HOST}:${PORT}, database ${DB_FILE}`));

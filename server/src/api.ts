@@ -1,6 +1,7 @@
 import { fingerprint, newCode, newToken, readCode, sameSecret } from './codes.ts';
 import { type Db, migrate, one } from './db.ts';
-import type { AdminCode, AdminList, AdminPlayer, ErrorCode, Me, Player, Push, Pushed, SaveBody, SaveHead } from './wire.ts';
+import { type Get, GOOGLE_CLIENT, readGoogle } from './google.ts';
+import type { AdminCode, AdminList, AdminPlayer, ErrorCode, Me, Nonce, Player, Push, Pushed, SaveBody, SaveHead, SignIn } from './wire.ts';
 
 /**
  * The backend of Eldervane: who is playing, and their save. Nothing here knows where it runs: a Request comes in, a
@@ -11,9 +12,12 @@ export interface Env {
   db: Db | null;
   /** the password of the admin page, a secret of the place it runs on */
   adminKey?: string;
+  /** the client ID of "Sign in with Google", no secret. Without one only invite codes open the game */
+  google?: string;
   /** who asks, for the limit on wrong codes */
   ip: string;
   now?: () => number;
+  get?: Get;
 }
 
 const MINUTE = 60_000, DAY = 86_400_000;
@@ -27,7 +31,9 @@ export const ADMIN_KEY_MIN = 12;
 /** characters of one request: the largest real saves are about 150 thousand */
 const MAX_BODY = 1_000_000;
 const NAME_MAX = 40;
-const COOKIE = 'eldervane_session';
+const COOKIE = 'eldervane_session', ASKED = 'eldervane_google';
+/** as long as a note of Google is good for: time enough to look for the invite code */
+const ASKED_FOR = 60 * MINUTE;
 /** the order matters: an Android phone also says Linux */
 const DEVICES = [['iPhone', 'iPhone'], ['iPad', 'iPad'], ['Android', 'Android'], ['Windows', 'Windows'], ['CrOS', 'Chromebook'], ['Macintosh', 'Mac'], ['Linux', 'Linux']];
 
@@ -63,12 +69,17 @@ class Api {
   private readonly env: Env;
   private readonly db: Db;
   private readonly now: number;
-  constructor(req: Request, env: Env, db: Db, now: number) { this.req = req; this.env = env; this.db = db; this.now = now; }
+  private readonly google: string | undefined;
+  constructor(req: Request, env: Env, db: Db, now: number) {
+    this.req = req; this.env = env; this.db = db; this.now = now;
+    this.google = GOOGLE_CLIENT.test(env.google ?? '') ? env.google : undefined;
+  }
 
   route(path: string): Promise<Response> {
     const admin = /^admin\/players(?:\/([0-9a-f-]{36})(\/code)?)?$/.exec(path);
     switch (this.req.method + ' ' + (admin ? 'admin' : path)) {
       case 'GET me': return this.me();
+      case 'POST google': return this.ask();
       case 'POST login': return this.login();
       case 'POST logout': return this.logout();
       case 'GET save': return this.load();
@@ -82,24 +93,42 @@ class Api {
   // ---------------------------------------------------------------- who is playing
   private async me(): Promise<Response> {
     const s = await this.session();
-    if (s?.taken_at) return answer({ online: true, player: null, save: null, taken: { device: s.taken_by ?? '', at: s.taken_at } } satisfies Me);
-    if (!s) return answer({ online: !!(await one(this.db, 'SELECT 1 AS yes FROM players LIMIT 1')), player: null, save: null } satisfies Me);
+    if (s?.taken_at) return answer({ online: true, google: this.google, player: null, save: null, taken: { device: s.taken_by ?? '', at: s.taken_at } } satisfies Me);
+    if (!s) return answer({ online: !!(await one(this.db, 'SELECT 1 AS yes FROM players LIMIT 1')), google: this.google, player: null, save: null } satisfies Me);
     let cookie: string | undefined;
     if (this.now - s.seen_at > SEEN_EVERY) {
       await this.db.batch([
         { sql: 'UPDATE sessions SET seen_at = ?, ends_at = ? WHERE token_hash = ?', args: [this.now, this.now + SESSION, s.token_hash] },
         { sql: 'UPDATE players SET seen_at = ? WHERE id = ?', args: [this.now, s.player_id] },
       ]);
-      cookie = this.cookie(this.token()!, SESSION);
+      cookie = this.cookie(COOKIE, this.token()!, SESSION);
     }
     return answer(await this.meOf({ id: s.player_id, name: s.name }), 200, cookie);
   }
 
+  /** The way to Google starts here. What it must write into its note comes from a cookie no page can read, so a note from elsewhere opens nothing. */
+  private async ask(): Promise<Response> {
+    await this.body();
+    if (!this.google) throw new Fail(404, 'not-found');
+    const secret = newToken();
+    return answer({ nonce: await fingerprint(secret) } satisfies Nonce, 200, this.cookie(ASKED, secret, ASKED_FOR));
+  }
+
+  /** A Google account that is known goes straight in. A new one needs the invite code, once. The code alone works as well. */
   private async login(): Promise<Response> {
-    const code = readCode((await this.body<{ code?: unknown }>()).code), key = 'login:' + this.env.ip;
+    const b = await this.body<{ [K in keyof SignIn]: unknown }>(), key = 'login:' + this.env.ip;
     await this.limit(key, WRONG_CODES);
-    const p = code && await one<Player & { disabled: number }>(this.db, 'SELECT id, name, disabled FROM players WHERE code_hash = ?', await fingerprint(code));
-    if (!p || p.disabled) { await this.wrong(key); throw new Fail(401, 'bad-code'); }
+    const find = (by: 'code_hash' | 'google_hash', hash: string) => one<Player & { disabled: number }>(this.db, `SELECT id, name, disabled FROM players WHERE ${by} = ?`, hash);
+    const account = b.google === undefined ? null : await this.account(b.google, key);
+    let p = account ? await find('google_hash', account) : null;
+    if (p?.disabled) throw new Fail(403, 'disabled');
+    if (!p) {
+      if (account && b.code === undefined) throw new Fail(403, 'need-code');
+      const code = readCode(b.code);
+      p = code ? await find('code_hash', await fingerprint(code)) : null;
+      if (!p || p.disabled) { await this.wrong(key); throw new Fail(401, 'bad-code'); }
+      if (account && !(await this.db.run('UPDATE players SET google_hash = ? WHERE id = ? AND google_hash IS NULL', account, p.id))) throw new Fail(409, 'code-used');
+    }
     const token = newToken(), before = this.token();
     await this.db.batch([
       // one device at a time: the one that signs in plays, the others hear about it at their next request
@@ -111,17 +140,26 @@ class Api {
       { sql: 'DELETE FROM sessions WHERE ends_at < ?', args: [this.now] },
       { sql: 'DELETE FROM guard WHERE until < ?', args: [this.now] },
     ]);
-    return answer(await this.meOf({ id: p.id, name: p.name }), 200, this.cookie(token, SESSION));
+    return answer(await this.meOf({ id: p.id, name: p.name }), 200, this.cookie(COOKIE, token, SESSION));
+  }
+
+  /** the fingerprint of the Google account behind a note */
+  private async account(note: unknown, key: string): Promise<string> {
+    const secret = this.token(ASKED);
+    const sub = this.google && secret && await readGoogle(note, this.google, await fingerprint(secret), this.now, this.env.get ?? (url => fetch(url)));
+    if (sub) return fingerprint('google:' + sub);
+    await this.wrong(key);
+    throw new Fail(401, 'bad-google');
   }
 
   private async logout(): Promise<Response> {
     await this.body();
     const token = this.token();
     if (token) await this.db.run('DELETE FROM sessions WHERE token_hash = ?', await fingerprint(token));
-    return answer({}, 200, this.cookie('', 0));
+    return answer({}, 200, this.cookie(COOKIE, '', 0));
   }
 
-  private async meOf(player: Player): Promise<Me> { return { online: true, player, save: await this.head(player.id) }; }
+  private async meOf(player: Player): Promise<Me> { return { online: true, google: this.google, player, save: await this.head(player.id) }; }
 
   // ---------------------------------------------------------------- the save
   private async load(): Promise<Response> {
@@ -149,11 +187,11 @@ class Api {
   // ---------------------------------------------------------------- invites (admin page)
   private async players(): Promise<Response> {
     await this.admin();
-    type Row = { id: string; name: string; code_end: string; disabled: number; created_at: number; seen_at: number | null; devices: number } & { [K in keyof SaveRow]: SaveRow[K] | null };
-    const rows = await this.db.all<Row>(`SELECT p.id, p.name, p.code_end, p.disabled, p.created_at, p.seen_at,
+    type Row = { id: string; name: string; code_end: string; google: number; disabled: number; created_at: number; seen_at: number | null; devices: number } & { [K in keyof SaveRow]: SaveRow[K] | null };
+    const rows = await this.db.all<Row>(`SELECT p.id, p.name, p.code_end, p.google_hash IS NOT NULL AS google, p.disabled, p.created_at, p.seen_at,
       (SELECT COUNT(*) FROM sessions x WHERE x.player_id = p.id AND x.ends_at > ? AND x.taken_at IS NULL) AS devices, ${HEAD.split(', ').map(c => 's.' + c).join(', ')}
       FROM players p LEFT JOIN saves s ON s.player_id = p.id ORDER BY p.created_at, p.id`, this.now);
-    return answer({ players: rows.map((r): AdminPlayer => ({ id: r.id, name: r.name, codeEnd: r.code_end, disabled: !!r.disabled, createdAt: r.created_at, seenAt: r.seen_at, devices: r.devices, save: r.rev ? head(r as SaveRow) : null })) } satisfies AdminList);
+    return answer({ players: rows.map((r): AdminPlayer => ({ id: r.id, name: r.name, codeEnd: r.code_end, google: !!r.google, disabled: !!r.disabled, createdAt: r.created_at, seenAt: r.seen_at, devices: r.devices, save: r.rev ? head(r as SaveRow) : null })) } satisfies AdminList);
   }
 
   private async invite(): Promise<Response> {
@@ -163,12 +201,12 @@ class Api {
     return answer({ id, code } satisfies AdminCode);
   }
 
-  /** a new code: the old one and every device signed in with it stop working, the save stays */
+  /** a new code: the old one, the Google account tied to it and every signed-in device stop working, the save stays */
   private async recode(id: string): Promise<Response> {
     await this.admin();
     await this.body();
     const code = newCode();
-    if (!(await this.db.run('UPDATE players SET code_hash = ?, code_end = ? WHERE id = ?', await fingerprint(readCode(code)!), code.slice(-4), id))) throw new Fail(404, 'not-found');
+    if (!(await this.db.run('UPDATE players SET code_hash = ?, code_end = ?, google_hash = NULL WHERE id = ?', await fingerprint(readCode(code)!), code.slice(-4), id))) throw new Fail(404, 'not-found');
     await this.db.run('DELETE FROM sessions WHERE player_id = ?', id);
     return answer({ id, code } satisfies AdminCode);
   }
@@ -213,10 +251,10 @@ class Api {
     return value as T;
   }
 
-  private token(): string | null { return new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]{43})(?:;|$)`).exec(this.req.headers.get('cookie') ?? '')?.[1] ?? null; }
-  private cookie(token: string, ms: number): string {
+  private token(name = COOKIE): string | null { return new RegExp(`(?:^|;\\s*)${name}=([\\w-]{43})(?:;|$)`).exec(this.req.headers.get('cookie') ?? '')?.[1] ?? null; }
+  private cookie(name: string, token: string, ms: number): string {
     const local = /^(localhost|127\.0\.0\.1)$/.test(new URL(this.req.url).hostname);
-    return `${COOKIE}=${token}; Path=/api; Max-Age=${Math.floor(ms / 1000)}; HttpOnly; SameSite=Lax${local ? '' : '; Secure'}`;
+    return `${name}=${token}; Path=/api; Max-Age=${Math.floor(ms / 1000)}; HttpOnly; SameSite=Lax${local ? '' : '; Secure'}`;
   }
   private async session(): Promise<SessionRow | null> {
     const token = this.token();

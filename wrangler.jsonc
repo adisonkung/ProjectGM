@@ -12,5 +12,7 @@
   },
   // Accounts and saves. The id is an address, no secret. Without a first invite the game plays from the device alone.
   "d1_databases": [{ "binding": "DB", "database_name": "eldervane", "database_id": "119a6d09-3929-4a4c-94d2-d489c3e0322c" }],
+  // "Sign in with Google" (server/README.md): an address, no secret. Empty = only invite codes
+  "vars": { "GOOGLE_CLIENT_ID": "" },
   "previews": {}
 }

@@ -1,4 +1,17 @@
 # Current Development State
+## Sign in with Google, the invite code once — Claude, 2027-01-02
+
+Branch `wip/claude-google-login`, on top of the unmerged `wip/claude-server-only-save`. [What a player sees, pictures, checks](reviews/online-accounts/README.md#sign-in-with-google), [steps at Google](../server/README.md#sign-in-with-google). Pending review; not merged. Waiting for the user's client ID.
+
+User: "ทำเป็น login google และใส่รหัสเชิญได้ไหม แค่รอบแรกรอบหลังก็ login google ปกติสำหรับคนมีโค๊ด ไม่ต้องมา login ด้วย code ตลอด".
+
+- **Off until `GOOGLE_CLIENT_ID` in `wrangler.jsonc` is filled in** (no secret, no second key). Then `/api/me` names it (`google`) and the login panel shows the button first; the code alone stays as the second way in.
+- **Way there and back:** the whole page goes to Google and returns with a signed note behind the `#` (`core/rules/google.ts`, `GoogleService`). No script of Google in our page, no small window (not supported on an iPhone). The note waits in `sessionStorage` until somebody is signed in, so a reload while looking for the code loses nothing.
+- **Server:** `server/src/google.ts` checks signature, sender, game, time and a nonce tied to a cookie of this browser. `POST /api/google` gives the nonce, `POST /api/login` takes `{code}`, `{google}` or both. Table step 3: `players.google_hash`, a fingerprint. A new code from the admin unties the account.
+- **Chat apps:** Google refuses their browsers; `inAppBrowser()` offers a way out, and invite links carry `openExternalBrowser=1` for LINE.
+- **In the middle of a game** (`cloud.trouble() === 'out'`) the panel only offers the code: the page holds what is not saved yet and must not leave.
+- No combat values, timings, sounds or pictures changed. Typechecks, 1,728 Karma tests, 22 backend tests and the production build (940.8 kB initial) pass; played through at two sizes against a local Cloudflare with a stand-in for Google's page, and the code read Google's real key list. Not tried with Google itself or a real phone.
+
 ## The save lives on the server only, one device at a time — Claude, 2027-01-02
 
 Branch `wip/claude-server-only-save` from `origin/master` at `4e5092df`. [What a player sees, pictures, checks](reviews/online-accounts/README.md#the-save-on-the-server-only). Pending review; not merged.

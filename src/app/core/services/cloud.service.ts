@@ -1,10 +1,11 @@
 import { computed, DestroyRef, effect, inject, Injectable, InjectionToken, NgZone, signal, untracked } from '@angular/core';
-import type { ErrorCode, Me, Player, Pushed, SaveBody, SaveHead, Taken } from '../../../../server/src/wire';
+import type { ErrorCode, Me, Nonce, Player, Pushed, SaveBody, SaveHead, SignIn, Taken } from '../../../../server/src/wire';
 import { checksum } from '../rules/account';
+import { GoogleService } from './google.service';
 import { MissionService } from './mission.service';
 import { SaveService } from './save.service';
 
-/** checking = no answer yet · off = this server has no accounts: the game plays from the device alone · out = a code is needed · in = signed in ·
+/** checking = no answer yet · off = this server has no accounts: the game plays from the device alone · out = a sign-in is needed · in = signed in ·
  *  away = the server does not answer · stale = the save comes from a newer version of the game than this page */
 export type CloudStatus = 'checking' | 'off' | 'out' | 'in' | 'away' | 'stale';
 export type CloudSync = 'saved' | 'saving' | 'waiting';
@@ -37,6 +38,7 @@ export class CloudService {
   private readonly save = inject(SaveService);
   private readonly missions = inject(MissionService);
   private readonly fetch = inject(CLOUD_FETCH);
+  private readonly way = inject(GoogleService);
   private readonly zone = inject(NgZone);
 
   readonly status = signal<CloudStatus>('checking');
@@ -48,11 +50,13 @@ export class CloudService {
   readonly savedAt = signal<number | null>(null);
   /** An outage in the middle of a game stops nobody, a start needs the server: the save is there. */
   readonly mayPlay = computed(() => this.status() === 'off' || this.status() === 'in' || (this.status() === 'away' && !!this.link()));
-  /** the same player signed in on another device, so this one needs the code again */
+  /** the client ID for signing in with Google. null = this server only knows invite codes */
+  readonly google = signal<string | null>(null);
+  /** the same player signed in on another device, so this one has to sign in again */
   readonly taken = signal<Taken | null>(null);
   /** that happened in the middle of a game */
   readonly thrown = signal<(Taken & { unsaved: boolean }) | null>(null);
-  /** what the player has to know while a page is open: the last changes are not up, the code is needed again, or the page is too old */
+  /** what the player has to know while a page is open: the last changes are not up, a new code is needed, or the page is too old */
   readonly trouble = computed<'unsaved' | 'out' | 'stale' | null>(() => {
     if (!this.link() || this.clash() || this.taken()) return null;
     const s = this.status();
@@ -96,6 +100,7 @@ export class CloudService {
       const accounts = !!r.body?.online;
       if (r.status === 0 || r.status >= 500 || r.status === 429 || (!accounts && met())) { this.away(); return; }
       if (!accounts) { this.save.here.set(true); this.status.set('off'); return; }
+      this.google.set(r.body!.google ?? null);
       if (!this.link()) this.empty();
       this.tries = 0;
       if (r.body!.player) await this.meet(r.body!.player, r.body!.save);
@@ -103,11 +108,19 @@ export class CloudService {
     }).finally(() => { this.checking = null; });
   }
 
-  /** null = signed in */
-  async login(code: string): Promise<ErrorCode | null> {
-    const r = await this.ask<Me & { error?: ErrorCode }>('POST', 'login', { code });
-    if (r.status !== 200 || !r.body?.player) return r.body?.error ?? 'server';
+  /** With the note of Google when this browser has one. null = signed in, 'need-code' = a new Google account: once more with the invite code */
+  async login(code?: string): Promise<ErrorCode | null> {
+    const google = this.way.note() ?? undefined, r = await this.ask<Me & { error?: ErrorCode }>('POST', 'login', { code, google } satisfies SignIn);
+    if (r.status !== 200 || !r.body?.player) { if (r.body?.error === 'bad-google') this.way.drop(); return r.body?.error ?? 'server'; }
     await this.meet(r.body.player, r.body.save);
+    return null;
+  }
+
+  /** off to Google: this page closes. An answer means that it did not */
+  async toGoogle(invite: string): Promise<ErrorCode | null> {
+    const r = await this.ask<Nonce & { error?: ErrorCode }>('POST', 'google', {}), client = this.google();
+    if (r.status !== 200 || !r.body?.nonce || !client) return r.body?.error ?? 'server';
+    this.way.go(client, r.body.nonce, invite);
     return null;
   }
 
@@ -151,6 +164,7 @@ export class CloudService {
   private async meet(player: Player, server: SaveHead | null): Promise<void> {
     const old = this.link(), going = old?.player.id === player.id, link: Link = going ? { ...old!, player } : { player, rev: 0, mark: '', tag: newTag() };
     if (old && !going) this.empty();
+    this.way.done();
     this.taken.set(null); this.thrown.set(null);
     this.savedAt.set(server?.at ?? null);
     let clash: SaveHead | null = null;

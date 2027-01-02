@@ -15,6 +15,6 @@ table { width: 100%; border-collapse: collapse; background: rgba(18, 12, 8, .72)
 th, td { padding: 11px 14px; text-align: left; vertical-align: middle; border-bottom: 1px solid rgba(230, 200, 138, .16); }
 th { font-weight: 500; font-size: 14px; color: g.$text-2; }
 small { display: block; font-size: 13.5px; color: g.$text-2; }
-.end { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.end { font-family: ui-monospace, Menlo, Consolas, monospace; small { font-family: g.$font-body; } }
 .do { display: flex; gap: 8px; justify-content: flex-end; }
 .off td:not(:last-child) { opacity: .5; }

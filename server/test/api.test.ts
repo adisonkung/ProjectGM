@@ -4,7 +4,7 @@ import { api } from '../src/api.ts';
 import { newCode, readCode } from '../src/codes.ts';
 import { migrate, one } from '../src/db.ts';
 import { FileDb } from '../src/db-file.ts';
-import type { AdminCode, AdminList, Me, Pushed, SaveBody } from '../src/wire.ts';
+import type { AdminCode, AdminList, Me, Nonce, Pushed, SaveBody } from '../src/wire.ts';
 
 /**
  * `npm run server:test` runs the backend in this process with a database in memory. With API=http://127.0.0.1:8787 and
@@ -14,16 +14,29 @@ const LIVE = process.env['API'], KEY = process.env['ADMIN_KEY'] ?? 'รหัส
 let db = new FileDb(':memory:'), clock = Date.UTC(2027, 0, 2, 12);
 const MINUTE = 60_000, DAY = 86_400_000;
 
+// ---------------------------------------------------------------- a Google of our own: it signs like the real one, with a key of its own
+const CLIENT = '12345-test.apps.googleusercontent.com', RSA = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) };
+const pair = await crypto.subtle.generateKey(RSA, true, ['sign', 'verify']), forger = await crypto.subtle.generateKey(RSA, true, ['sign', 'verify']);
+let list = { keys: [{ ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'one' }] }, lists = 0, down = false;
+const get = async (url: string): Promise<Response> => { assert.equal(url, 'https://www.googleapis.com/oauth2/v3/certs'); lists++; return down ? new Response('', { status: 503 }) : new Response(JSON.stringify(list), { headers: { 'cache-control': 'public, max-age=20000' } }); };
+const part = (x: unknown): string => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
+/** what Google gives to the account `sub` */
+async function note(sub: string, nonce: string, claims: Record<string, unknown> = {}, head: Record<string, unknown> = {}, key = pair.privateKey): Promise<string> {
+  const text = part({ alg: 'RS256', kid: 'one', typ: 'JWT', ...head }) + '.' + part({ iss: 'https://accounts.google.com', aud: CLIENT, sub, nonce, email: 'mai@example.com', iat: clock / 1000, exp: clock / 1000 + 3600, ...claims });
+  return text + '.' + Buffer.from(await crypto.subtle.sign(RSA.name, key, new TextEncoder().encode(text))).toString('base64url');
+}
+
 /** one browser: it keeps its cookie */
 class Browser {
   cookie = '';
+  private readonly jar = new Map<string, string>();
   private readonly more: Record<string, string>;
   constructor(more: Record<string, string> = {}) { this.more = more; }
   async ask<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number; body: T; cookie: string | null }> {
     const init = { method, headers: { ...this.more, ...(this.cookie ? { cookie: this.cookie } : {}), ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers }, ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) };
-    const r = LIVE ? await fetch(LIVE + '/api/' + path, init) : await api(new Request('https://game.test/api/' + path, init), { db, adminKey: KEY, ip: this.more['x-test-ip'] ?? '1.1.1.1', now: () => clock });
+    const r = LIVE ? await fetch(LIVE + '/api/' + path, init) : await api(new Request('https://game.test/api/' + path, init), { db, adminKey: KEY, google: CLIENT, get, ip: this.more['x-test-ip'] ?? '1.1.1.1', now: () => clock });
     const cookie = r.headers.get('set-cookie');
-    if (cookie) this.cookie = cookie.split(';')[0];
+    if (cookie) { const [name, value] = cookie.split(';')[0].split('='); this.jar.set(name, value); this.cookie = [...this.jar].map(c => c.join('=')).join('; '); }
     return { status: r.status, body: await r.json() as T, cookie };
   }
 }
@@ -55,14 +68,15 @@ describe('backend', () => {
     const r = await api(new Request('https://game.test/api/me'), { db: null, ip: '' });
     assert.deepEqual(await r.json(), { online: false, player: null, save: null });
     assert.equal((await api(new Request('https://game.test/api/save'), { db: null, ip: '' })).status, 503);
-    assert.deepEqual((await new Browser().ask('GET', 'me')).body, { online: false, player: null, save: null });
+    assert.deepEqual((await new Browser().ask('GET', 'me')).body, { online: false, google: CLIENT, player: null, save: null });
     await invite('first');
-    assert.deepEqual((await new Browser().ask('GET', 'me')).body, { online: true, player: null, save: null });
+    assert.deepEqual((await new Browser().ask('GET', 'me')).body, { online: true, google: CLIENT, player: null, save: null });
   });
 
   it('signs in with a code, on one device at a time, and out again', async () => {
     const { code, id } = await invite('เมย์'), b = new Browser();
     const r = await b.ask<Me>('POST', 'login', { code: code.toLowerCase() });
+    delete r.body.google;
     assert.deepEqual(r.body, { online: true, player: { id, name: 'เมย์' }, save: null });
     assert.match(r.cookie!, /^eldervane_session=[\w-]{43}; Path=\/api; Max-Age=15552000; HttpOnly; SameSite=Lax/);
     if (!LIVE) assert.match(r.cookie!, /; Secure$/);
@@ -84,7 +98,8 @@ describe('backend', () => {
     await b.ask('POST', 'login', { code });
     assert.equal((await b.ask<Me>('GET', 'me')).body.player?.id, id, 'signing in twice on one device takes nothing away');
     await b.ask('POST', 'logout', {});
-    assert.deepEqual((await b.ask<Me>('GET', 'me')).body, { online: true, player: null, save: null });
+    const { google: _, ...left } = (await b.ask<Me>('GET', 'me')).body;
+    assert.deepEqual(left, { online: true, player: null, save: null });
   });
 
   it('keeps one save and hands back exactly what it was given', async () => {
@@ -182,6 +197,94 @@ describe('backend', () => {
     for (const [m, p] of [['GET', 'x'], ['DELETE', 'save'], ['GET', 'login'], ['GET', 'admin/players/1'], ['GET', '']]) assert.equal((await b.ask(m, p)).status, 404, m + ' ' + p);
   });
 
+  describe('Google', { skip: !!LIVE }, () => {
+    /** from the button to the note: this browser asked, Google answered */
+    async function been(sub: string, b = new Browser()): Promise<{ b: Browser; google: string }> {
+      const r = await b.ask<Nonce>('POST', 'google', {});
+      assert.match(r.cookie!, /^eldervane_google=[\w-]{43}; Path=\/api; Max-Age=3600; HttpOnly; SameSite=Lax; Secure$/);
+      return { b, google: await note(sub, r.body.nonce) };
+    }
+    const error = async (b: Browser, body: unknown) => { const r = await b.ask<{ error: string }>('POST', 'login', body); return [r.status, r.body.error]; };
+
+    it('asks for the invite code once, and never again on any device', async () => {
+      const { code, id } = await invite('ใหม่'), { b, google } = await been('1001');
+      assert.deepEqual(await error(b, { google }), [403, 'need-code']);
+      assert.deepEqual(await error(b, { google, code: newCode() }), [401, 'bad-code']);
+      assert.equal((await b.ask<Me>('POST', 'login', { google, code })).body.player?.id, id);
+      await b.ask('PUT', 'save', { base: 0, tag: tag(1), envelope: envelope(5) });
+
+      const phone = await been('1001', new Browser({ 'user-agent': 'iPhone' })), r = await phone.b.ask<Me>('POST', 'login', { google: phone.google });
+      assert.deepEqual([r.body.player?.id, r.body.save?.cleared], [id, 5], 'the same save, without the code');
+      assert.equal((await b.ask<Me>('GET', 'me')).body.taken?.device, 'iPhone', 'and still one device at a time');
+      assert.equal((await b.ask<Me>('POST', 'login', { code })).body.player?.id, id, 'the code alone goes on working');
+    });
+
+    it('ties one code to one account', async () => {
+      const first = await invite('a'), second = await invite('b'), may = await been('2001'), other = await been('2002');
+      await may.b.ask('POST', 'login', { google: may.google, code: first.code });
+      assert.deepEqual(await error(other.b, { google: other.google, code: first.code }), [409, 'code-used']);
+      assert.equal((await may.b.ask<Me>('POST', 'login', { google: may.google, code: second.code })).body.player?.id, first.id, 'a known account plays its own save, whatever the link said');
+      assert.equal((await other.b.ask<Me>('POST', 'login', { google: other.google, code: second.code })).body.player?.id, second.id, 'so the second code is still free');
+    });
+
+    it('a new code from the admin frees the player from a lost account, and a closed player stays out', async () => {
+      const { id, code } = await invite('lost'), old = await been('3001');
+      await old.b.ask('POST', 'login', { google: old.google, code });
+      const row = async () => (await office.ask<AdminList>('GET', 'admin/players', undefined, admin)).body.players.find(p => p.id === id)!;
+      assert.equal((await row()).google, true);
+      const again = (await office.ask<AdminCode>('POST', `admin/players/${id}/code`, {}, admin)).body.code;
+      assert.equal((await row()).google, false);
+      assert.deepEqual(await error(old.b, { google: old.google }), [403, 'need-code']);
+      const now = await been('3002');
+      assert.equal((await now.b.ask<Me>('POST', 'login', { google: now.google, code: again })).body.player?.id, id);
+      await office.ask('POST', `admin/players/${id}`, { disabled: true }, admin);
+      assert.deepEqual(await error(now.b, { google: now.google }), [403, 'disabled']);
+    });
+
+    it('believes nobody but Google, and only what it wrote for this browser, this game and this hour', async () => {
+      const { code } = await invite('careful'), { b } = await been('4001', new Browser({ 'x-test-ip': '4.4.4.1' })), nonce = (await b.ask<Nonce>('POST', 'google', {})).body.nonce;
+      const good = await note('4001', nonce);
+      const bad: [string, unknown][] = [
+        ['signed by somebody else', await note('4001', nonce, {}, {}, forger.privateKey)],
+        ['signed with an unknown key', await note('4001', nonce, {}, { kid: 'two' })],
+        ['not signed', part({ alg: 'none', kid: 'one' }) + '.' + good.split('.')[1] + '.'],
+        ['another account put in', [good.split('.')[0], part({ ...JSON.parse(Buffer.from(good.split('.')[1], 'base64url').toString()), sub: '1001' }), good.split('.')[2]].join('.')],
+        ['made for another game', await note('4001', nonce, { aud: 'other.apps.googleusercontent.com' })],
+        ['from another house', await note('4001', nonce, { iss: 'https://accounts.example.com' })],
+        ['too old', await note('4001', nonce, { iat: clock / 1000 - 7200, exp: clock / 1000 - 3600 })],
+        ['from tomorrow', await note('4001', nonce, { iat: clock / 1000 + 86400, exp: clock / 1000 + 90000 })],
+        ['without an account', await note('', nonce)],
+        ['stolen from another browser', await note('4001', (await new Browser().ask<Nonce>('POST', 'google', {})).body.nonce)],
+        ['no note at all', 'x.y.z'], ['a number', 7], ['nothing', null], ['far too long', 'x'.repeat(9000)],
+      ];
+      for (const [why, google] of bad) assert.deepEqual(await error(b, { google, code }), [401, 'bad-google'], why);
+      assert.deepEqual(await error(new Browser({ 'x-test-ip': '4.4.4.2' }), { google: good, code }), [401, 'bad-google'], 'a browser that never asked');
+      assert.equal((await b.ask('POST', 'login', { google: good, code })).status, 200);
+    });
+
+    it('asks for the keys once, again when Google changed them, and says so when it cannot', async () => {
+      const { code } = await invite('keys'), { b, google } = await been('5001'), before = lists;
+      await b.ask('POST', 'login', { google, code });
+      await b.ask('POST', 'login', { google });
+      assert.equal(lists, before, 'the list of before is still good');
+      list = { keys: [{ ...list.keys[0], kid: 'next' }] };
+      const r = await been('5001'), nonce = (await r.b.ask<Nonce>('POST', 'google', {})).body.nonce, fresh = await note('5001', nonce, {}, { kid: 'next' }), log = console.error;
+      down = true; console.error = () => {};
+      assert.deepEqual(await error(r.b, { google: fresh }), [500, 'server']);
+      down = false; console.error = log;
+      assert.equal((await r.b.ask('POST', 'login', { google: fresh })).status, 200);
+      assert.equal(lists, before + 2);
+    });
+
+    it('is not there where it is not set up', async () => {
+      for (const google of [undefined, '', 'nonsense']) {
+        const ask = async (method: string, path: string) => (await api(new Request('https://game.test/api/' + path, { method, ...(method === 'POST' ? { body: '{}', headers: { 'content-type': 'application/json' } } : {}) }), { db, google, ip: '5' }));
+        assert.ok(!('google' in (await (await ask('GET', 'me')).json() as Me)));
+        assert.equal((await ask('POST', 'google')).status, 404);
+      }
+    });
+  });
+
   describe('over time', { skip: !!LIVE }, () => {
     it('stops guessing after a while, for that address alone', async () => {
       const { code } = await invite('guess'), thief = new Browser({ 'x-test-ip': '6.6.6.6' });
@@ -219,20 +322,20 @@ describe('database', { skip: !!LIVE }, () => {
   it('holds no code and no session anybody could use', async () => {
     const { code } = await invite('secret'), b = await signIn(code), token = b.cookie.split('=')[1];
     const all = JSON.stringify([await db.all('SELECT * FROM players'), await db.all('SELECT * FROM sessions')]);
-    for (const secret of [code, readCode(code)!, token]) assert.ok(!all.includes(secret));
+    for (const secret of [code, readCode(code)!, token, '"1001"', 'example.com']) assert.ok(!all.includes(secret));
   });
 
   it('builds itself once, also when many requests arrive first', async () => {
     db = new FileDb(':memory:');
     await Promise.all([1, 2, 3].map(() => new Browser().ask('GET', 'me')));
     await migrate(db);
-    assert.equal((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM schema_step'))!.n, 2);
+    assert.equal((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM schema_step'))!.n, 3);
   });
 
   it('a database of the first version keeps its players, its saves and the last device of each', async () => {
     const old = new FileDb(':memory:');
     await migrate(old);
-    for (const sql of ['ALTER TABLE sessions DROP COLUMN taken_by', 'ALTER TABLE sessions DROP COLUMN taken_at', 'DELETE FROM schema_step WHERE step = 2']) await old.run(sql);
+    for (const sql of ['DROP INDEX players_google', 'ALTER TABLE players DROP COLUMN google_hash', 'DELETE FROM schema_step WHERE step = 3', 'ALTER TABLE sessions DROP COLUMN taken_by', 'ALTER TABLE sessions DROP COLUMN taken_at', 'DELETE FROM schema_step WHERE step = 2']) await old.run(sql);
     for (const p of ['a', 'b']) await old.run('INSERT INTO players (id, name, code_hash, code_end, created_at) VALUES (?, ?, ?, ?, 1)', p, p, p, p);
     for (const [hash, p] of [['a1', 'a'], ['b1', 'b'], ['a2', 'a']]) await old.run("INSERT INTO sessions (token_hash, player_id, device, seen_at, ends_at) VALUES (?, ?, '', 1, 9)", hash, p);
     const again = Object.assign(Object.create(FileDb.prototype) as FileDb, { sqlite: old.sqlite });

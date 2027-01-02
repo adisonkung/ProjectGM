@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { SaveHead, Taken } from '../../../../server/src/wire';
 import { newGameState } from '../data/starter';
 import { CLOUD_FETCH, CloudService, LOOK, MOST, QUIET } from './cloud.service';
+import { GO_TO, GoogleService } from './google.service';
 import { MissionService } from './mission.service';
 import { SaveService } from './save.service';
 
@@ -14,6 +15,8 @@ class Server {
   online = true;
   log: string[] = [];
   readonly codes: Record<string, { id: string; name: string }> = { AAAA: { id: 'a', name: 'เอ' }, BBBB: { id: 'b', name: 'บี' } };
+  /** Google account -> code */
+  readonly accounts: Record<string, string> = {};
   readonly saves: Record<string, { head: SaveHead; envelope: { state: { gems: number } } }> = {};
   /** the cookie of the device that is in use, and whether another one took its place */
   who: string | null = null;
@@ -26,11 +29,17 @@ class Server {
     if (this.line === 'down' || (this.line === 'no-downloads' && init.method + path === 'GETsave')) throw new TypeError('offline');
     if (this.line === 'html') return new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
     const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
-    const me = (): Response => { const p = Object.values(this.codes).find(c => c.id === this.who) ?? null; return json({ online: this.online, player: p, save: (p && this.saves[p.id]?.head) ?? null, ...(!p && this.taken ? { taken: this.taken } : {}) }); };
+    const me = (): Response => { const p = Object.values(this.codes).find(c => c.id === this.who) ?? null; return json({ online: this.online, google: '1-a.apps.googleusercontent.com', player: p, save: (p && this.saves[p.id]?.head) ?? null, ...(!p && this.taken ? { taken: this.taken } : {}) }); };
     const body = init.body ? JSON.parse(init.body as string) : null;
     switch (init.method + ' ' + path) {
       case 'GET me': return me();
-      case 'POST login': if (!this.codes[body.code]) return json({ error: 'bad-code' }, 401); this.who = this.codes[body.code].id; this.taken = null; this.signedIn(this.who); return me();
+      case 'POST google': return json({ nonce: 'abc' });
+      case 'POST login':
+        if (body.google === 'old') return json({ error: 'bad-google' }, 401);
+        if (body.google && !this.accounts[body.google] && !body.code) return json({ error: 'need-code' }, 403);
+        if (body.google) this.accounts[body.google] ??= body.code;
+        body.code = this.accounts[body.google] ?? body.code;
+        if (!this.codes[body.code]) return json({ error: 'bad-code' }, 401); this.who = this.codes[body.code].id; this.taken = null; this.signedIn(this.who); return me();
       case 'POST logout': this.who = null; return json({});
     }
     if (!this.who) return json({ error: 'signed-out' }, 401);
@@ -48,6 +57,7 @@ describe('CloudService', () => {
   let server: Server, cloud: CloudService, save: SaveService;
   const drawers: Record<string, { store: Record<string, string>; who: string | null; taken?: Taken | null }> = {};
   let device = '';
+  const gone: string[] = [];
   const mine = () => Object.keys(localStorage).filter(k => OURS.test(k));
 
   /** Put this device away and take another one (or the same again: a new start of the game). */
@@ -59,7 +69,7 @@ describe('CloudService', () => {
     server.who = drawers[name]?.who ?? null;
     server.taken = drawers[name]?.taken ?? null;
     device = name;
-    TestBed.configureTestingModule({ providers: [{ provide: CLOUD_FETCH, useValue: server.fetch }] });
+    TestBed.configureTestingModule({ providers: [{ provide: CLOUD_FETCH, useValue: server.fetch }, { provide: GO_TO, useValue: (url: string) => gone.push(url) }] });
     cloud = TestBed.inject(CloudService);
     save = TestBed.inject(SaveService);
     TestBed.inject(MissionService).login();   // the app does this at every start: it is no reason to ask about two saves
@@ -371,5 +381,35 @@ describe('CloudService', () => {
       expect(writes()).toBe(start + 1);
     } finally { jasmine.clock().uninstall(); }
     expect(MOST).toBeGreaterThan(QUIET);
+  });
+
+  it('Google: there and back, the code once, and nothing of it left behind', async () => {
+    const kept = () => ['eldervane-google', 'eldervane-invite'].filter(k => sessionStorage.getItem(k)), back = (note: string) => history.replaceState(null, '', '#state=eldervane&id_token=' + note);
+    await on('pc');
+    expect(cloud.google()).toBe('1-a.apps.googleusercontent.com');
+    expect(await cloud.toGoogle('AAAA')).toBeNull();
+    expect(new URL(gone.at(-1)!).searchParams.get('nonce')).toBe('abc');
+    expect(kept()).toEqual(['eldervane-invite']);
+
+    back('may'); await on('pc');
+    expect(TestBed.inject(GoogleService).invite).toBe('AAAA');
+    expect(await cloud.login()).toBe('need-code');
+    expect(kept().length).withContext('the player may look for the code meanwhile').toBe(2);
+    expect(await cloud.login('AAAA')).toBeNull();
+    expect(cloud.player()!.id).toBe('a');
+    expect(kept()).toEqual([]);
+    expect(TestBed.inject(GoogleService).back()).toBeFalse();
+    play(7); await cloud.flush();
+
+    back('may'); await on('phone');
+    expect(await cloud.login()).withContext('no code any more').toBeNull();
+    expect(gems()).toBe(7);
+
+    back('old'); await on('tablet');
+    expect(await cloud.login()).toBe('bad-google');
+    expect(kept()).withContext('a note that is no good is thrown away').toEqual([]);
+    server.line = 'down';
+    expect(await cloud.toGoogle('')).toBe('server');
+    expect(gone.length).toBe(1);
   });
 });

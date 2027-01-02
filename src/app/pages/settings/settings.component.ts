@@ -185,7 +185,7 @@ export class SettingsComponent {
       ] },
       ...(player ? [{ title: 'เล่นออนไลน์', rows: [
         { kind: 'buttons', label: 'เข้าเล่นในชื่อ', value: player.name, buttons: [{ label: this.leaving() ? 'กำลังออก…' : 'ออกจากระบบ', off: this.leaving(), run: () => void this.signOut() }] },
-        { kind: 'buttons', label: 'เซฟบนเซิร์ฟเวอร์', hint: 'บันทึกเองระหว่างเล่น ใช้รหัสเดิมเล่นต่อได้ทุกเครื่อง', value: this.saved(), buttons: [{ label: 'บันทึกตอนนี้', off: this.cloud.sync() === 'saving', run: () => void this.sendNow() }] },
+        { kind: 'buttons', label: 'เซฟบนเซิร์ฟเวอร์', hint: 'บันทึกเองระหว่างเล่น เข้าด้วยบัญชีเดิมเล่นต่อได้ทุกเครื่อง', value: this.saved(), buttons: [{ label: 'บันทึกตอนนี้', off: this.cloud.sync() === 'saving', run: () => void this.sendNow() }] },
       ] } satisfies Section] : []),
     ];
   }
