@@ -1,0 +1,49 @@
+<section class="ranking" aria-labelledby="rk-title">
+  <header class="rk-header"><app-collection-header heading="อันดับ" subtitle="HALL OF NAMES" headingId="rk-title" /></header>
+
+  @if (!open()) {
+    <p class="state">อันดับเปิดให้ดูเมื่อเล่นแบบเข้าสู่ระบบ</p>
+  } @else if (!data()) {
+    <div class="state" role="status">@if (failed()) { <p>ต่อเซิร์ฟเวอร์ไม่ได้</p><button type="button" class="go" (click)="load()">ลองใหม่</button> } @else { <p>กำลังเปิดทำเนียบ</p> }</div>
+  } @else {
+    <div class="bar">
+      <div class="boards" role="tablist" aria-label="ประเภทอันดับ" (keydown)="key($event)">
+        @for (b of boards; track b.id) { <button type="button" role="tab" id="rk-{{ b.id }}" aria-controls="rk-board" [attr.aria-selected]="board() === b.id" [attr.tabindex]="board() === b.id ? 0 : -1" (click)="board.set(b.id)">{{ b.label }}</button> }
+      </div>
+      <p>{{ rule() }}</p>
+    </div>
+
+    <div class="board" id="rk-board" role="tabpanel" [attr.aria-labelledby]="'rk-' + board()">
+      @for (b of [board()]; track b) {
+        <ol class="podium">
+          @for (p of podium(); track p.place) {
+            <li [attr.data-place]="p.place" [class.me]="p.me">
+              <div class="pennant" [style.--cloth]="p.cloth">
+                @if (p.picture) { <img [src]="p.picture" alt="" /> } @else { <app-guild-shield [crest]="p.crest!" [size]="112" /> }
+                <span class="numeral" aria-hidden="true">{{ p.numeral }}</span><span class="sr">อันดับ {{ p.place }}</span>
+                <div class="plate"><b>{{ p.name }}</b><strong>{{ p.value }}</strong><small>{{ p.more || p.under }}</small></div>
+              </div>
+            </li>
+          } @empty { <li class="none">ยังไม่มีใครขึ้นอันดับนี้</li> }
+        </ol>
+
+        <div class="side">
+          <ol class="list" [start]="4">
+            @for (l of rest(); track l.place) {
+              <li [class.me]="l.me">
+                <span class="place">{{ l.place }}</span>
+                @if (l.crest === null) { <app-face [look]="l.look" [size]="46" /> } @else { <app-guild-shield [crest]="l.crest" [size]="40" /> }
+                <span class="who"><b>{{ l.name }}</b><small>{{ l.under }}</small></span>
+                <span class="value"><b>{{ l.value }}</b><small>{{ l.more }}</small></span>
+              </li>
+            } @empty { <li class="none">ที่ว่างตั้งแต่อันดับ {{ podium().length + 1 }} รอเจ้าของอยู่</li> }
+          </ol>
+          <div class="mine">
+            @if (mine(); as m) { <span class="place">{{ m.place }}</span><span class="who"><b>อันดับของคุณ</b><small>{{ m.name }}</small></span><span class="value"><b>{{ m.value }}</b><small>{{ m.more }}</small></span> }
+            @else { <span class="who"><b>{{ way().text }}</b></span><a class="go" [routerLink]="way().to">{{ way().go }}</a> }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

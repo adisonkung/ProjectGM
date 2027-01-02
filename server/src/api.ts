@@ -1,11 +1,16 @@
 import { fingerprint, newCode, newToken, readCode, sameSecret } from './codes.ts';
 import { type Db, migrate, one } from './db.ts';
+import { Fail } from './fail.ts';
 import { type Get, GOOGLE_CLIENT, readGoogle } from './google.ts';
-import { type Acted, type Acts, type AdminCode, type AdminList, type AdminPlayer, type ErrorCode, type Me, type Nonce, ORDERS, type Player, type SaveBody, type SaveHead, type SignIn } from './wire.ts';
+import { asksFor, checkedIn, obey, seen } from './guild.ts';
+import { posted, postFor, postRev, rewrite, send, takeBack } from './post.ts';
+import { ranking, stand, type Standing, standingOf } from './standing.ts';
+import { type Acted, type Acts, type AdminCode, type AdminList, type AdminPlayer, type Me, type Nonce, ORDERS, type Player, type SaveBody, type SaveHead, type SignIn } from './wire.ts';
 import { ACTIONS } from '../../src/app/core/actions/all';
 import { type Order, type Outcome, perform } from '../../src/app/core/actions/perform';
 import { newGameState } from '../../src/app/core/data/starter';
 import type { GameState } from '../../src/app/core/models/game-state';
+import type { GuildRole } from '../../src/app/core/models/guild';
 import { makeEnvelope } from '../../src/app/core/rules/account';
 import { prepare } from '../../src/app/core/rules/save';
 
@@ -51,11 +56,6 @@ const ASKED_FOR = 60 * MINUTE;
 /** the order matters: an Android phone also says Linux */
 const DEVICES = [['iPhone', 'iPhone'], ['iPad', 'iPad'], ['Android', 'Android'], ['Windows', 'Windows'], ['CrOS', 'Chromebook'], ['Macintosh', 'Mac'], ['Linux', 'Linux']];
 
-class Fail extends Error {
-  readonly status: number;
-  readonly code: ErrorCode;
-  constructor(status: number, code: ErrorCode) { super(code); this.status = status; this.code = code; }
-}
 const answer = (body: unknown, status = 200, cookie?: string): Response => new Response(JSON.stringify(body), { status, headers: {
   'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(cookie ? { 'set-cookie': cookie } : {}),
 } });
@@ -76,7 +76,14 @@ export async function api(req: Request, env: Env): Promise<Response> {
 interface SessionRow { token_hash: string; player_id: string; name: string; seen_at: number; taken_by: string | null; taken_at: number | null }
 interface SaveRow { rev: number; tag: string; saved_at: number; device: string; island: string; cleared: number; heroes: number; gems: number; bytes: number }
 interface Answered { tag: string; outcomes: Outcome[] }
+/** the guild a player is in, and what the lists say of them */
+interface PlaceRow { guild_id: string | null; guild_name: string; crest: number; role: GuildRole; joined_at: number; st_name: string | null; st_look: string; st_cleared: number; st_nightmare: number; st_power: number }
 const HEAD = 'rev, tag, saved_at, device, island, cleared, heroes, gems, bytes';
+const HEAD_OF_SAVE = HEAD.split(', ').map(c => 's.' + c).join(', ');
+/** The tables say who is in which guild, the save follows. Coins stay behind when a player leaves. */
+function follow({ guild: was, ...s }: GameState, r: PlaceRow): GameState {
+  return r.guild_id ? { ...s, guild: { id: r.guild_id, name: r.guild_name, crest: r.crest, role: r.role, joinedAt: r.joined_at, coins: was?.id === r.guild_id && was.joinedAt === r.joined_at ? was.coins : 0 } } : s;
+}
 const head = (r: SaveRow | null): SaveHead | null => r && { rev: r.rev, tag: r.tag, at: r.saved_at, device: r.device, island: r.island, cleared: r.cleared, heroes: r.heroes, gems: r.gems, bytes: r.bytes };
 
 class Api {
@@ -91,16 +98,26 @@ class Api {
   }
 
   route(path: string): Promise<Response> {
-    const admin = /^admin\/players(?:\/([0-9a-f-]{36})(\/code)?)?$/.exec(path);
-    switch (this.req.method + ' ' + (admin ? 'admin' : path)) {
+    const [, what, id, code] = /^admin\/(players|post)(?:\/([0-9a-f-]{36})(\/code)?)?$/.exec(path) ?? [];
+    switch (this.req.method + ' ' + (what ? `admin ${what}${id ? ' one' : ''}${code ? ' code' : ''}` : path)) {
       case 'GET me': return this.me();
       case 'POST google': return this.ask();
       case 'POST login': return this.login();
       case 'POST logout': return this.logout();
       case 'GET save': return this.load();
       case 'POST act': return this.act();
-      case 'GET admin': if (!admin![1]) return this.players(); break;
-      case 'POST admin': return admin![2] ? this.recode(admin![1]) : admin![1] ? this.change(admin![1]) : this.invite();
+      case 'GET post': return this.signedIn().then(async s => answer(await postFor(this.db, s.player_id, this.now)));
+      case 'GET ranking': return this.signedIn().then(async s => answer(await ranking(this.db, s.player_id)));
+      case 'GET guild': return this.signedIn().then(async s => answer(await seen(this.db, s.player_id, this.now, new URL(this.req.url).searchParams.get('q') ?? '')));
+      case 'POST guild': return this.guild();
+      case 'GET admin players': return this.players();
+      case 'POST admin players': return this.invite();
+      case 'POST admin players one': return this.change(id);
+      case 'POST admin players one code': return this.recode(id);
+      case 'GET admin post': return this.admin().then(async () => answer(await posted(this.db)));
+      case 'POST admin post': return this.admin().then(async () => { await send(this.db, await this.body(), this.now); return answer(await posted(this.db)); });
+      case 'POST admin post one': return this.admin().then(async () => { await rewrite(this.db, id, await this.body()); return answer(await posted(this.db)); });
+      case 'DELETE admin post one': return this.admin().then(async () => { await takeBack(this.db, id); return answer(await posted(this.db)); });
     }
     throw new Fail(404, 'not-found');
   }
@@ -174,7 +191,10 @@ class Api {
     return answer({}, 200, this.cookie(COOKIE, '', 0));
   }
 
-  private async meOf(player: Player): Promise<Me> { return { online: true, google: this.google, player, save: await this.head(player.id) }; }
+  private async meOf(player: Player): Promise<Me> {
+    const [save, post, asks] = await Promise.all([this.head(player.id), postRev(this.db), asksFor(this.db, player.id)]);
+    return { online: true, google: this.google, player, save, post, asks };
+  }
 
   // ---------------------------------------------------------------- the save
   private async load(): Promise<Response> {
@@ -186,24 +206,31 @@ class Api {
   private async act(): Promise<Response> {
     const s = await this.signedIn(), { tag, list } = await this.body<Partial<Acts>>();
     if (typeof tag !== 'string' || !/^[\w-]{8,64}$/.test(tag) || !Array.isArray(list) || list.length > ORDERS || !list.every(isOrder)) throw new Fail(400, 'bad-request');
+    const post = list.some(o => o && /^(mail|news)\./.test(o.do)) ? await postFor(this.db, s.player_id, this.now) : undefined;
     for (let i = 0; i < AGAIN; i++) {
       const was = await this.held(s.player_id), known = was.answers.find(a => a.tag === tag);
       if (known) return answer({ save: head(was)!, now: this.now, outcomes: known.outcomes, state: was.state } satisfies Acted);
-      const { state, outcomes } = perform(was.state, list, name => ACTIONS.get(name), { now: this.now, luck: this.env.luck ?? luck });
+      const { state, outcomes } = perform(was.state, list, name => ACTIONS.get(name), { now: this.now, luck: this.env.luck ?? luck, post });
       const answers = [{ tag, outcomes }, ...was.answers].slice(0, ANSWERS), save = await this.keep(s.player_id, was.rev, tag, state, answers);
-      if (save) return answer({ save, now: this.now, outcomes, state } satisfies Acted);
+      if (!save) continue;
+      await stand(this.db, s.player_id, standingOf(state), was.standing, this.now);
+      if (state.guild && state.guildDay?.day !== was.state.guildDay?.day) await checkedIn(this.db, s.player_id, state.guild.id, this.now);
+      return answer({ save, now: this.now, outcomes, state } satisfies Acted);
     }
     throw new Fail(503, 'server');
   }
 
   /** the save of a player, ready to play. Whoever has none gets a new one */
-  private async held(player: string): Promise<SaveRow & { state: GameState; answers: Answered[] }> {
+  private async held(player: string): Promise<SaveRow & { state: GameState; answers: Answered[]; standing: Standing | null }> {
     for (let i = 0; i < 2; i++) {
-      const r = await one<SaveRow & { envelope: string; answers: string }>(this.db, `SELECT ${HEAD}, envelope, answers FROM saves WHERE player_id = ?`, player);
+      const r = await one<SaveRow & PlaceRow & { envelope: string; answers: string }>(this.db, `SELECT ${HEAD_OF_SAVE}, s.envelope, s.answers, g.id AS guild_id, g.name AS guild_name, g.crest, m.role, m.joined_at,
+        t.name AS st_name, t.look AS st_look, t.cleared AS st_cleared, t.nightmare AS st_nightmare, t.power AS st_power
+        FROM saves s LEFT JOIN guild_members m ON m.player_id = s.player_id LEFT JOIN guilds g ON g.id = m.guild_id LEFT JOIN standings t ON t.player_id = s.player_id WHERE s.player_id = ?`, player);
       if (r) {
         const state = prepare((JSON.parse(r.envelope) as { state?: unknown }).state, this.now);
         if (!state) throw new Fail(409, 'bad-save');
-        return { ...r, state, answers: JSON.parse(r.answers) as Answered[] };
+        const standing = r.st_name === null ? null : { name: r.st_name, look: r.st_look, cleared: r.st_cleared, nightmare: r.st_nightmare, power: r.st_power };
+        return { ...r, state: follow(state, r), answers: JSON.parse(r.answers) as Answered[], standing };
       }
       await this.keep(player, 0, 'new', newGameState(), []);
     }
@@ -224,12 +251,20 @@ class Api {
 
   private async head(player: string): Promise<SaveHead | null> { return head(await one<SaveRow>(this.db, `SELECT ${HEAD} FROM saves WHERE player_id = ?`, player)); }
 
+  // ---------------------------------------------------------------- guilds (guild.ts)
+  private async guild(): Promise<Response> {
+    const s = await this.signedIn(), o = await this.body();
+    await this.held(s.player_id);   // who has no save yet gets one: a guild asks for the floor of the tower
+    await obey(this.db, s.player_id, o, this.now);
+    return answer(await seen(this.db, s.player_id, this.now));
+  }
+
   // ---------------------------------------------------------------- invites (admin page)
   private async players(): Promise<Response> {
     await this.admin();
     type Row = { id: string; name: string; code_end: string; google: number; disabled: number; created_at: number; seen_at: number | null; devices: number } & { [K in keyof SaveRow]: SaveRow[K] | null };
     const rows = await this.db.all<Row>(`SELECT p.id, p.name, p.code_end, p.google_hash IS NOT NULL AS google, p.disabled, p.created_at, p.seen_at,
-      (SELECT COUNT(*) FROM sessions x WHERE x.player_id = p.id AND x.ends_at > ? AND x.taken_at IS NULL) AS devices, ${HEAD.split(', ').map(c => 's.' + c).join(', ')}
+      (SELECT COUNT(*) FROM sessions x WHERE x.player_id = p.id AND x.ends_at > ? AND x.taken_at IS NULL) AS devices, ${HEAD_OF_SAVE}
       FROM players p LEFT JOIN saves s ON s.player_id = p.id ORDER BY p.created_at, p.id`, this.now);
     return answer({ players: rows.map((r): AdminPlayer => ({ id: r.id, name: r.name, codeEnd: r.code_end, google: !!r.google, disabled: !!r.disabled, createdAt: r.created_at, seenAt: r.seen_at, devices: r.devices, save: r.rev ? head(r as SaveRow) : null })) } satisfies AdminList);
   }

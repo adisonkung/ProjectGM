@@ -1,0 +1,66 @@
+<div class="people" [class.alone]="role() === 'MEMBER'">
+  <section class="frame members" aria-labelledby="gp-members">
+    <div class="head"><h3 id="gp-members" class="foil">สมาชิก</h3><span><b class="num">{{ guild().members }}</b> / {{ seats() }} คน</span></div>
+    <ul>
+      @for (m of people(); track m.id) {
+        <li [class.me]="m.me">
+          <app-face [look]="m.look" [size]="50" />
+          <div class="who"><b>{{ m.name || 'ผู้เล่นใหม่' }}@if (m.label) { <em [attr.data-role]="m.role">{{ m.label }}</em> }</b><small>{{ m.deeds }}</small></div>
+          <div class="points"><b class="num">{{ m.points.toLocaleString('en-US') }}</b><small>EXP ที่ให้กิลด์</small></div>
+          <div class="seen"><span [class.on]="m.on">{{ m.me ? 'คุณ' : m.on ? 'ออนไลน์' : m.last }}</span><small>{{ m.today ? 'เช็กอินแล้ววันนี้' : 'ยังไม่เช็กอินวันนี้' }}</small></div>
+          @if (role() !== 'MEMBER') {
+            <div class="manage">@if (m.may) { <button type="button" class="ghost" [attr.aria-expanded]="picked() === m.id" (click)="picked.set(picked() === m.id ? '' : m.id)">จัดการ</button> }</div>
+          }
+          @if (picked() === m.id) {
+            <div class="do">
+              @if (m.leads) {
+                @if (m.role === 'OFFICER') { <button type="button" class="ghost" [disabled]="gs.busy()" (click)="tell({ do: 'role', id: m.id, role: 'MEMBER' }, m.name + ' กลับมาเป็นสมาชิกแล้ว')">ปลดจากรองหัวกิลด์</button> }
+                @else { <button type="button" class="ghost" [disabled]="gs.busy()" (click)="tell({ do: 'role', id: m.id, role: 'OFFICER' }, m.name + ' เป็นรองหัวกิลด์แล้ว')">ตั้งเป็นรองหัวกิลด์</button> }
+                <button type="button" class="ghost" [disabled]="gs.busy()" (click)="sure.set({ what: 'lead', who: m })">ยกตำแหน่งหัวกิลด์ให้</button>
+              }
+              <button type="button" class="ghost out" [disabled]="gs.busy()" (click)="sure.set({ what: 'remove', who: m })">นำออกจากกิลด์</button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
+  @if (role() !== 'MEMBER') {
+    <div class="side">
+      <section class="frame asks" aria-labelledby="gp-asks">
+        <div class="head"><h3 id="gp-asks" class="foil">คำขอเข้ากิลด์</h3><span><b class="num">{{ asks().length }}</b></span></div>
+        <ul>
+          @for (a of asks(); track a.id) {
+            <li>
+              <app-face [look]="a.look" [size]="46" />
+              <div class="who"><b>{{ a.name || 'ผู้เล่นใหม่' }}</b><small>ชั้น {{ a.cleared }}, {{ a.time }}</small></div>
+              <button type="button" class="gold" [disabled]="gs.busy()" (click)="tell({ do: 'accept', id: a.id }, 'รับ ' + a.name + ' เข้ากิลด์แล้ว')">รับเข้า</button>
+              <button type="button" class="ghost" [disabled]="gs.busy()" (click)="tell({ do: 'decline', id: a.id }, 'ปฏิเสธคำขอแล้ว')">ปฏิเสธ</button>
+            </li>
+          } @empty { <li class="none">{{ guild().rule === 'APPROVAL' ? 'ยังไม่มีใครส่งคำขอ' : guild().rule === 'OPEN' ? 'กิลด์นี้เข้าได้ทันที ไม่ต้องรออนุมัติ' : 'กิลด์นี้ปิดรับสมาชิก' }}</li> }
+        </ul>
+      </section>
+
+      @if (role() === 'LEADER') {
+        <section class="frame settings" aria-labelledby="gp-settings">
+          <div class="head"><h3 id="gp-settings" class="foil">ตั้งค่ากิลด์</h3></div>
+          <label class="field-label">ประกาศจากหัวกิลด์
+            <textarea #text class="field" rows="4" [attr.maxlength]="most" [value]="notice()" (input)="notice.set(text.value)"></textarea>
+          </label>
+          <app-guild-form [(value)]="rules" />
+          <button type="button" class="gold save" [disabled]="!changed() || gs.busy()" (click)="keep()">บันทึก</button>
+        </section>
+      }
+    </div>
+  }
+</div>
+
+@if (sure(); as s) {
+  <div class="veil" (click)="sure.set(null)" aria-hidden="true"></div>
+  <section class="frame confirm" role="alertdialog" aria-modal="true" aria-labelledby="gp-sure" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="sure.set(null)">
+    <h3 id="gp-sure" class="foil">{{ s.what === 'lead' ? 'ยกตำแหน่งหัวกิลด์ให้ ' + s.who.name + '?' : 'นำ ' + s.who.name + ' ออกจากกิลด์?' }}</h3>
+    <p>{{ s.what === 'lead' ? 'คุณจะเป็นรองหัวกิลด์แทน และแก้ตั้งค่ากิลด์ไม่ได้อีก' : 'เหรียญกิลด์ของสมาชิกคนนี้จะหายไป และเกมจะส่งจดหมายไปบอก' }}</p>
+    <div class="actions"><button type="button" class="ghost" (click)="sure.set(null)">ยกเลิก</button><button type="button" class="danger" (click)="confirm()">{{ s.what === 'lead' ? 'ยกตำแหน่งให้' : 'นำออก' }}</button></div>
+  </section>
+}

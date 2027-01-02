@@ -1,16 +1,19 @@
 import { TestBed } from '@angular/core/testing';
-import { ANNOUNCEMENTS } from '../../core/data/announcements';
+import { SAMPLE_POST } from '../../../testing/sample-post';
+import { allNotices } from '../../core/data/post';
 import { InboxService } from '../../core/services/inbox.service';
 import { SaveService } from '../../core/services/save.service';
 import { NewsWindowComponent } from './news-window.component';
 
-const NOW = Date.parse('2026-11-30T14:00:00+07:00');
+const NOW = Date.parse('2027-01-03T14:00:00+07:00');
+const ANNOUNCEMENTS = allNotices(SAMPLE_POST);
 
 describe('NewsWindowComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({ imports: [NewsWindowComponent] }).compileComponents();
     TestBed.inject(SaveService).clock = () => NOW;
+    TestBed.inject(SaveService).post.set(SAMPLE_POST);
   });
 
   function make() {
@@ -34,7 +37,7 @@ describe('NewsWindowComponent', () => {
     const { f, el } = make();
     (el.querySelector('.item[data-kind="patch"]') as HTMLButtonElement).click();
     f.detectChanges();
-    expect(el.querySelector('.banner-fx .ver')!.textContent).toContain('v1.4');
+    expect(el.querySelector('.banner-fx .ver')!.textContent).toContain('v1.');
     expect(el.querySelectorAll('.banner-fx .rise').length).toBeGreaterThan(0);
     (el.querySelector('.item[data-kind="fix"]') as HTMLButtonElement).click();
     f.detectChanges();

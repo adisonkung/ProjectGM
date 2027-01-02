@@ -1,7 +1,24 @@
 # Current Development State
+## Letters, notices, guilds and the ranking are real — Claude, 2027-01-02
+
+Branch `wip/claude-online-community` from `origin/master` at `4a7e8c00`. [Pictures, what a player and the admin see, checks](reviews/online-accounts/README.md#letters-notices-guilds-and-the-ranking), [backend](../server/README.md). Pending the user's review; not merged.
+
+User: "ได้แล้ว เริ่มขั้นต่อไป" (step 3 of the plan: mail, announcements, guild and ranking with real data; arena and chat come after it).
+
+- **Letters and notices:** some come with the game (`core/data/mail.ts`, `announcements.ts`), all others are written on `/admin` and kept by the server (`server/src/post.ts`, table `post`). Both lists together: `allLetters(box)` / `allNotices(box)` (`core/data/post.ts`). The mail actions get the box as `Moment.post`, on the page from `SaveService.post`. The save still keeps only ids. The invented examples (emergency stop, compensations) are gone from the game and live on in `src/testing/sample-post.ts`.
+- **What others do reaches an open page within 15 s:** `/api/me` carries `post` (a number that grows with every letter and notice) and `asks` (requests this player may answer). A table of others that an open page must notice needs a sign there, or a new `rev` on the save (`fetchAgain` in `guild.ts`).
+- **Guilds** (`server/src/guild.ts`, rules for both sides in `core/rules/guild.ts`): who belongs where stands in tables only. `GameState.guild` is put there by the server whenever a save is read (`follow` in `api.ts`), never write it in an action. Everything of a guild goes through `GuildService.tell()` → `POST /api/guild`; only the daily check-in is an action, and what it gives the guild the server adds when it arrives. `GameState.guildDay` holds the last check-in outside the guild: one a day, whichever guild.
+- **Ranking** (`/ranking`, `pages/ranking`): table `standings` beside the saves (name, look, floors, power), written in `act` when one of them changed. Lists of players read this table, never the saves. Tower = floors of Normal and Nightmare together, a tie goes to whoever was there first.
+- **Others see the name of the island**, never the one the admin wrote down.
+- `CloudService.talk()` is the way for everything between players: it sends up first what is waiting, and looks at the save afterwards. `FaceComponent` (`shared/face.component.ts`) shows another player's portrait.
+- Placeholder numbers in `core/data/guild.ts`: a check-in = 20 coins and 100 guild EXP, level n takes n × 2,000, 20 seats and 2 more per level up to 30. Donation, shop and boss stay "เร็ว ๆ นี้", coins buy nothing yet. Without accounts there is no guild and no ranking.
+- The ranking took the menu tile of the achievements, which never existed.
+- Sample guilds that were tried before disappear from a save with its first look at the new server.
+- No combat values, timings, sounds or approved pictures changed. Typechecks, 1,754 Karma tests, 37 backend tests (18 of them also on Cloudflare's runtime) and the production build (941.6 kB initial) pass; played through with several players at two sizes against a local Cloudflare. Not tried on a real phone.
+
 ## The server decides: luck, rewards, prices, the clock — Claude, 2027-01-02
 
-Branch `wip/claude-server-rules` from `origin/master` at `d311c21f`. [What a player notices, pictures, checks](reviews/online-accounts/README.md#the-server-decides), [backend](../server/README.md). The user asked for the merge to `master` and the deployment on 2 January. Pending a check on a real phone.
+Branch `wip/claude-server-rules` from `origin/master` at `d311c21f`. [What a player notices, pictures, checks](reviews/online-accounts/README.md#the-server-decides), [backend](../server/README.md). The user asked for the merge to `master` and the deployment on 2 January. The user confirmed it on the live site, https://eldervane.skyisle.workers.dev, on 2 January. Pending a check on a real phone.
 
 User: "เริ่มขั้นต่อไป" (the step announced with the accounts: nobody can write themselves heroes or gold any more).
 

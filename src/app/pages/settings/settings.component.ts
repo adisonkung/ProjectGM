@@ -154,7 +154,7 @@ export class SettingsComponent {
       { title: 'จุดแดงแจ้งเตือน', rows: [
         this.onOff('ทั้งหมด', dots.all, v => set({ all: v })),
         dot('จดหมาย', 'mail'), dot('ประกาศ', 'news'), dot('ภารกิจพร้อมรับ', 'missions'), dot('เกาะลอยฟ้าและคลังเต็ม', 'island'),
-        dot('ฮีโร่พร้อมพัฒนา', 'heroes'), dot('เช็กอินกิลด์', 'guild'),
+        dot('ฮีโร่พร้อมพัฒนา', 'heroes'), dot('เช็กอินและคำขอเข้ากิลด์', 'guild'),
       ] },
     ];
   }

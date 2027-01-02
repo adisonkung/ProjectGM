@@ -201,6 +201,7 @@ The exact `/team` route uses the archive editor at widths of 1024px and above. I
 
 - **`core/services/save.service.ts`:**
   - one `signal<GameState>` in memory, changed by actions only (`core/actions`): `do()` at once, `ask()` waits for the server. `CloudService` carries them up, the server does them on its own save and sends that back (backend: `server/`). Written to `localStorage` only where nobody can sign in (`here`);
+  - what lies between players is no part of a save: guilds, the ranking and the letters of the admin come from the server (`GuildService`, `CloudService.talk()`, `SaveService.post`);
   - version 6, with `migrate()`, and repairs on load (`core/rules/save.ts`, for both sides).
 - **What the server stores:** `SaveEnvelope` in `core/rules/account.ts`, `format 1`.
 

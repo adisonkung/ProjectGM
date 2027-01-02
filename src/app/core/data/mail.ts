@@ -1,64 +1,10 @@
 import { MailDef } from '../models/mail';
 
 /**
- * Sample mailbox (user 2026-11-30: "สร้างหน้าจอจดหมาย พร้อมข้อความตัวอย่าง"). Stand-in for server mail until
- * cloud save exists. Reward amounts are placeholders — change them here, nothing else reads them.
- * Ids are stable: the save remembers read / claimed / deleted by id, so never reuse an id for a new letter.
+ * The letters every player finds in the mailbox of a new game. All others are written on the admin page and kept by the server
+ * (server/src/post.ts). Ids are stable: the save remembers read / claimed / deleted by id, so never reuse one for a new letter.
  */
 export const MAILS: MailDef[] = [
-  {
-    id: 'mail-2026-11-30-emergency-comp',
-    kind: 'compensation',
-    from: 'ทีมดูแลเกาะลอยฟ้า',
-    title: 'ชดเชยการปิดปรับปรุงฉุกเฉิน',
-    body: [
-      'เรียนเจ้าของเกาะทุกท่าน',
-      'เมื่อวันที่ 30 พ.ย. เราปิดเกมฉุกเฉินประมาณ 40 นาทีเพื่อแก้ปัญหาหน้าเกมโหลดไม่ขึ้นหลังอัปเดตเกาะลอยฟ้า ขออภัยที่ทำให้การผจญภัยสะดุด',
-      'ทีมงานขอมอบของชดเชยเล็กน้อยตามแนบ กรุณารับก่อนจดหมายหมดอายุ',
-    ],
-    sentAt: '2026-11-30T12:30:00+07:00',
-    expiresAt: '2026-12-07T23:59:00+07:00',
-    rewards: [{ id: 'gems', count: 150 }, { id: 'gold', count: 10000 }],
-  },
-  {
-    id: 'mail-2026-11-30-patch-gift',
-    kind: 'event',
-    from: 'ทีมพัฒนา Eldervane',
-    title: 'ของขวัญฉลองแพตช์เกาะลอยฟ้า',
-    body: [
-      'สถานีประจำการ แท่นแปรธาตุ พ่อค้าเรือเหาะ และอู่ตกแต่งเรือเหาะเปิดแล้ว!',
-      'ส่งฮีโร่ไปประจำการให้ครบทุกสถานี แล้วใช้ยาฝึกฝนชุดนี้เร่งเลเวลทีมหลักได้เลย',
-    ],
-    sentAt: '2026-11-30T09:00:00+07:00',
-    expiresAt: '2026-12-31T23:59:00+07:00',
-    rewards: [{ id: 'gems', count: 200 }, { id: 'exp_potion_m', count: 5 }, { id: 'enhancement_ore', count: 30 }],
-  },
-  {
-    id: 'mail-2026-11-29-tower-fix',
-    kind: 'compensation',
-    from: 'ทีมดูแลเกาะลอยฟ้า',
-    title: 'ชดเชยบั๊กรางวัลหอคอยไม่แสดงจำนวน',
-    body: [
-      'เราพบว่าช่องรางวัลในหน้าหอคอยบังตัวเลขจำนวนของรางวัล ทำให้ผู้เล่นบางท่านเข้าใจผิด',
-      'แก้ไขเรียบร้อยแล้วในอัปเดตล่าสุด ขอบคุณทุกท่านที่แจ้งเข้ามา',
-    ],
-    sentAt: '2026-11-29T18:00:00+07:00',
-    expiresAt: '2026-12-14T23:59:00+07:00',
-    rewards: [{ id: 'gems', count: 100 }, { id: 'skill_tome_frag_1', count: 5 }],
-  },
-  {
-    id: 'mail-2026-11-28-weekly',
-    kind: 'event',
-    from: 'หอคอยอัญเชิญ',
-    title: 'รางวัลนักปีนหอคอยประจำสัปดาห์',
-    body: [
-      'ยินดีด้วย! คุณปีนหอคอยต่อเนื่องครบ 5 วันในสัปดาห์นี้',
-      'หอคอยมอบตำราและเศษอุปกรณ์เป็นกำลังใจ สัปดาห์หน้ามาปีนต่อกันนะ',
-    ],
-    sentAt: '2026-11-28T20:00:00+07:00',
-    expiresAt: '2026-12-05T23:59:00+07:00',
-    rewards: [{ id: 'astral_summon_seal', count: 1 }, { id: 'equip_frag_basic', count: 10 }, { id: 'gold', count: 5000 }],
-  },
   {
     id: 'mail-2026-11-27-linxue',
     kind: 'letter',

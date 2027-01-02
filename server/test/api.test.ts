@@ -4,11 +4,12 @@ import { api } from '../src/api.ts';
 import { newCode, readCode } from '../src/codes.ts';
 import { migrate, one } from '../src/db.ts';
 import { FileDb } from '../src/db-file.ts';
-import { type Acted, type AdminCode, type AdminList, type Me, type Nonce, ORDERS, type SaveBody } from '../src/wire.ts';
+import { type Acted, type AdminCode, type AdminList, type AdminPost, type GuildOrder, type GuildSeen, type Me, type Nonce, ORDERS, type Post, type Ranking, type SaveBody } from '../src/wire.ts';
 import { ACTIONS } from '../../src/app/core/actions/all';
 import type { Order } from '../../src/app/core/actions/perform';
 import { newGameState } from '../../src/app/core/data/starter';
 import type { GameState } from '../../src/app/core/models/game-state';
+import { GUILD_CHECKIN_COINS, GUILD_CHECKIN_EXP, GUILD_SEATS } from '../../src/app/core/data/guild';
 
 /**
  * `npm run server:test` runs the backend in this process with a database in memory. With API=http://127.0.0.1:8787 and
@@ -96,7 +97,8 @@ describe('backend', () => {
     const { code, id } = await invite('เมย์'), b = new Browser();
     const r = await b.ask<Me>('POST', 'login', { code: code.toLowerCase() });
     delete r.body.google;
-    assert.deepEqual(r.body, { online: true, player: { id, name: 'เมย์' }, save: null });
+    const { post, asks, ...me } = r.body;
+    assert.deepEqual([me, post! > 0, asks], [{ online: true, player: { id, name: 'เมย์' }, save: null }, true, 0]);
     assert.match(r.cookie!, /^eldervane_session=[\w-]{43}; Path=\/api; Max-Age=15552000; HttpOnly; SameSite=Lax/);
     if (!LIVE) assert.match(r.cookie!, /; Secure$/);
     assert.equal((await b.ask<Me>('GET', 'me')).body.player?.id, id);
@@ -242,7 +244,7 @@ describe('backend', () => {
     // midnight in Thailand is 17:00 in London
     clock = Date.UTC(2028, 4, 10, 16, 59);
     await b.ask('POST', 'login', { code });
-    await play(b, order('guild.join', { id: 'x' }), order('mission.login'));
+    await play(b, order('mission.login'));
     assert.equal((await look(b)).missions!.daily!.key, '2028-05-10');
     clock += MINUTE;
     const next = (await play(b, order('mission.login'))).s.missions!;
@@ -314,7 +316,7 @@ describe('backend', () => {
 
   it('knows no other address', async () => {
     const b = new Browser();
-    for (const [m, p] of [['GET', 'x'], ['DELETE', 'save'], ['GET', 'login'], ['GET', 'admin/players/1'], ['GET', '']]) assert.equal((await b.ask(m, p)).status, 404, m + ' ' + p);
+    for (const [m, p] of [['GET', 'x'], ['DELETE', 'save'], ['GET', 'login'], ['GET', 'admin/players/1'], ['GET', 'admin'], ['DELETE', 'admin/players'], ['GET', '']]) assert.equal((await b.ask(m, p)).status, 404, m + ' ' + p);
   });
 
   describe('Google', { skip: !!LIVE }, () => {
@@ -438,9 +440,218 @@ describe('backend', () => {
   });
 });
 
+describe('between players', () => {
+  const at = (): string => 'x' + Math.random().toString(36).slice(2, 8);
+  /** somebody with an island, and what the admin calls them */
+  async function person(island: string, cleared = 0): Promise<{ b: Browser; id: string; code: string }> {
+    const { id, code } = await invite('คนจริง ' + island), b = await signIn(code);
+    await play(b, order('island.name', { name: island }));
+    if (cleared && !LIVE) { await give(id, s => { s.cleared = cleared; }); await db.run('UPDATE saves SET cleared = ? WHERE player_id = ?', cleared, id); await play(b, order('mission.login')); }
+    return { b, id, code };
+  }
+  const tell = (b: Browser, o: GuildOrder) => b.ask<GuildSeen & { error?: string }>('POST', 'guild', o);
+  const see = async (b: Browser, find = ''): Promise<GuildSeen> => (await b.ask<GuildSeen>('GET', 'guild' + (find && '?q=' + encodeURIComponent(find)))).body;
+  const found = async (b: Browser, name: string, more: object = {}): Promise<string> => { const r = await tell(b, { do: 'found', name, crest: 1, rule: 'OPEN', minFloor: 0, ...more }); assert.equal(r.status, 200, String(r.body.error)); return r.body.guild!.id; };
+  const post = (method: string, path = '', body?: unknown) => office.ask<AdminPost & { error?: string }>(method, 'admin/post' + path, body, admin);
+  const LETTER = { kind: 'letter', player: null, days: 7, type: 'event', from: 'ทีมงาน', title: 'ของขวัญ', body: ['สวัสดี', 'รับของได้เลย'], rewards: [{ id: 'gems', count: 150 }, { id: 'exp_potion_s', count: 3 }] };
+  const NOTICE = { kind: 'notice', type: 'emergency', title: 'ปิดปรับปรุง', summary: 'สิบนาที', version: '', pinned: true, facts: [{ label: 'สถานะ', value: 'กำลังแก้' }], sections: [{ heading: 'สาเหตุ', lines: ['เครื่องร้อน'] }] };
+
+  it('brings a letter of the admin to everybody, and pays what is in it once', async () => {
+    const a = await person('เกาะเอ'), b = await person('เกาะบี'), rev = (await a.b.ask<Me>('GET', 'me')).body.post!;
+    const sent = await post('POST', '', LETTER);
+    assert.equal(sent.status, 200, String(sent.body.error));
+    const id = sent.body.letters[0].id;
+    assert.ok((await a.b.ask<Me>('GET', 'me')).body.post! > rev, 'open pages hear of it');
+    const box = (await b.b.ask<Post>('GET', 'post')).body, mine = box.letters.find(l => l.id === id)!;
+    assert.deepEqual([mine.title, mine.body.length, mine.rewards.length, mine.kind, !!mine.expiresAt], ['ของขวัญ', 2, 2, 'event', true]);
+    const before = await look(a.b), got = await play(a.b, order('mail.claim', { id }), order('mail.claim', { id }), order('mail.claimAll'));
+    assert.deepEqual([got.s.gems - before.gems >= 150, (got.out[0] as { count: number }).count, got.out[1]], [true, 1, null]);
+    assert.equal((await play(a.b, order('mail.claim', { id }))).out[0], null, 'also not in another sending');
+    assert.equal((await post('GET')).body.letters.find(l => l.id === id)!.taken, 1);
+    assert.equal((await post('DELETE', '/' + id)).status, 200);
+    assert.equal((await play(b.b, order('mail.claim', { id }))).out[0], null, 'taken back');
+    assert.equal((await look(a.b)).gems, got.s.gems, 'what was taken stays');
+    assert.equal((await post('DELETE', '/' + id)).status, 404);
+  });
+
+  it('keeps a letter to one player from the others, and ends it in time', async () => {
+    const a = await person('เกาะซี'), b = await person('เกาะดี'), sent = (await post('POST', '', { ...LETTER, player: a.id, days: 1 })).body.letters[0];
+    assert.equal(sent.to, 'คนจริง เกาะซี');
+    assert.ok(!(await b.b.ask<Post>('GET', 'post')).body.letters.some(l => l.id === sent.id));
+    assert.deepEqual((await play(b.b, order('mail.read', { id: sent.id }), order('mail.claim', { id: sent.id }))).s.mail, undefined, 'nobody takes what belongs to somebody else');
+    if (LIVE) return;
+    clock += 2 * DAY;
+    assert.equal((await play(a.b, order('mail.claim', { id: sent.id }))).out[0], null, 'too late');
+    assert.ok(!(await a.b.ask<Post>('GET', 'post')).body.letters.some(l => l.id === sent.id));
+  });
+
+  it('shows notices, lets the admin write them again, and takes no nonsense', async () => {
+    const a = await person('เกาะอี'), { body } = await post('POST', '', NOTICE), id = body.notices[0].id;
+    const read = async () => (await a.b.ask<Post>('GET', 'post')).body.notices.find(n => n.id === id);
+    assert.deepEqual([(await read())!.pinned, (await read())!.facts!.length], [true, 1]);
+    assert.deepEqual((await play(a.b, order('news.read', { id }), order('news.read', { id: 'nothing' }))).s.news, { read: [id] });
+    await post('POST', '/' + id, { ...NOTICE, facts: [], pinned: false, title: 'เปิดแล้ว' });
+    assert.deepEqual([(await read())!.title, (await read())!.pinned, (await read())!.facts], ['เปิดแล้ว', undefined, undefined]);
+    for (const bad of [{}, { ...LETTER, title: '' }, { ...LETTER, body: [] }, { ...LETTER, rewards: [{ id: 'constructor', count: 1 }] }, { ...LETTER, rewards: [{ id: 'gems', count: -5 }] }, { ...LETTER, rewards: [{ id: 'gems', count: 1 }, { id: 'gems', count: 1 }] }, { ...LETTER, type: 'spam' }, { ...LETTER, days: 0 }, { ...NOTICE, type: 'x' }, { ...NOTICE, summary: 'x'.repeat(500) }])
+      assert.equal((await post('POST', '', bad)).status, 400, JSON.stringify(bad).slice(0, 80));
+    assert.equal((await post('POST', '', { ...LETTER, player: crypto.randomUUID() })).status, 404);
+    const stranger = new Browser({ 'x-test-ip': '7.7.7.7' });
+    for (const [m, p, x] of [['GET', ''], ['POST', '', LETTER], ['POST', '/' + id, NOTICE], ['DELETE', '/' + id]] as const) assert.equal((await stranger.ask(m, 'admin/post' + p, x)).status, 401, m);
+    assert.equal((await stranger.ask('GET', 'post')).status, 401);
+    await post('DELETE', '/' + id);
+  });
+
+  it('founds a guild: one name, one guild for a player, found by name and number', async () => {
+    const a = await person('เกาะหนึ่ง'), b = await person('เกาะสอง'), name = 'Dawn ' + at(), id = await found(a.b, ' ' + name + ' ');
+    assert.match(id, /^[1-9]\d{4}$/);
+    const s = (await look(a.b)).guild!;
+    assert.deepEqual([s.id, s.name, s.crest, s.role, s.coins], [id, name, 1, 'LEADER', 0]);
+    assert.equal((await tell(a.b, { do: 'found', name: 'Another ' + at(), crest: 0, rule: 'OPEN', minFloor: 0 })).body.error, 'not-allowed');
+    assert.equal((await tell(b.b, { do: 'found', name: name.toUpperCase(), crest: 0, rule: 'OPEN', minFloor: 0 })).body.error, 'name-taken');
+    for (const bad of [{ name: 'x' }, { name: '<b>' + at() }, { name: 'y' + at(), crest: 9 }, { name: 'y' + at(), rule: 'ALL' }, { name: 'y' + at(), minFloor: 4 }]) assert.equal((await tell(b.b, { do: 'found', crest: 0, rule: 'OPEN', minFloor: 0, ...bad } as GuildOrder)).status, 400, JSON.stringify(bad));
+    for (const find of [name.toLowerCase().slice(2), id, '#' + id.slice(0, 4)]) assert.ok((await see(b.b, find)).list.some(g => g.id === id && g.leader === 'เกาะหนึ่ง' && g.members === 1), find);
+    assert.equal((await see(b.b, '%')).list.length, 0);
+    const view = (await see(a.b)).guild!;
+    assert.deepEqual([view.people.map(m => [m.name, m.role]), view.feed.map(f => f.kind), view.me === a.id], [[['เกาะหนึ่ง', 'LEADER']], ['found'], true]);
+    assert.ok(!JSON.stringify([view, await see(b.b)]).includes('คนจริง'), 'what the admin calls a player is nobody\'s business');
+  });
+
+  it('lets players in by the rule of the guild', async () => {
+    const a = await person('หัวหน้า'), b = await person('คนเดิน'), c = await person('คนเก่ง', 8), open = await found(a.b, 'Open ' + at(), { minFloor: LIVE ? 0 : 5 });
+    if (!LIVE) assert.equal((await tell(b.b, { do: 'join', id: open })).body.error, 'not-allowed', 'below the floor');
+    assert.equal((await tell(b.b, { do: 'join', id: '00000' })).body.error, 'gone');
+    assert.equal((await tell(c.b, { do: 'join', id: open })).body.guild!.people.length, 2);
+    const revA = (await a.b.ask<Me>('GET', 'me')).body;
+    await tell(a.b, { do: 'edit', notice: '  ทุกคน\n\n\n\nมาเช็กอิน ', crest: 3, rule: 'APPROVAL', minFloor: 0 });
+    const shown = (await see(c.b)).guild!;
+    assert.deepEqual([shown.notice, shown.crest, shown.rule, shown.asks], ['ทุกคน\n\nมาเช็กอิน', 3, 'APPROVAL', []]);
+    assert.equal((await look(c.b)).guild!.crest, 3);
+    const asked = (await tell(b.b, { do: 'join', id: open })).body;
+    assert.deepEqual([asked.guild, asked.asked, (await look(b.b)).guild], [null, [open], undefined]);
+    assert.deepEqual([revA.asks, (await a.b.ask<Me>('GET', 'me')).body.asks, (await c.b.ask<Me>('GET', 'me')).body.asks], [0, 1, 0]);
+    assert.equal((await tell(c.b, { do: 'accept', id: b.id })).status, 403, 'a member cannot');
+    await tell(b.b, { do: 'unask', id: open });
+    assert.equal((await tell(a.b, { do: 'accept', id: b.id })).body.error, 'gone');
+    await tell(b.b, { do: 'join', id: open });
+    await tell(a.b, { do: 'decline', id: b.id });
+    assert.deepEqual((await see(b.b)).asked, []);
+    await tell(b.b, { do: 'join', id: open });
+    const rev = (await b.b.ask<Me>('GET', 'me')).body.save!.rev, view = (await tell(a.b, { do: 'accept', id: b.id })).body.guild!;
+    assert.deepEqual([view.people.length, view.asks.length, view.feed[0].text], [3, 0, 'คนเดิน เข้าร่วมกิลด์']);
+    assert.ok((await b.b.ask<Me>('GET', 'me')).body.save!.rev > rev, 'their open page fetches the save again');
+    assert.equal((await look(b.b)).guild!.role, 'MEMBER');
+    assert.ok((await b.b.ask<Post>('GET', 'post')).body.letters.some(l => l.title.includes('ยินดีต้อนรับ')));
+    assert.ok(!(await post('GET')).body.letters.some(l => l.title.includes('ยินดีต้อนรับ')), 'the admin sees what the admin wrote');
+    await tell(a.b, { do: 'edit', notice: '', crest: 0, rule: 'CLOSED', minFloor: 0 });
+    assert.equal((await tell((await person('คนสาย')).b, { do: 'join', id: open })).body.error, 'not-allowed');
+  });
+
+  it('gives the last seat once, and waits on five doors at most', { skip: !!LIVE }, async () => {
+    const a = await person('เจ้าบ้าน'), full = await found(a.b, 'Full ' + at());
+    for (let i = 0; i < GUILD_SEATS.first - 2; i++) { const id = crypto.randomUUID(); await db.run("INSERT INTO players (id, name, code_hash, code_end, created_at) VALUES (?, '', ?, '', 1)", id, id); await db.run("INSERT INTO guild_members (player_id, guild_id, role, joined_at) VALUES (?, ?, 'MEMBER', 1)", id, full); }
+    const two = [await person('มาก่อน'), await person('มาพร้อม')], r = await Promise.all(two.map(p => tell(p.b, { do: 'join', id: full })));
+    assert.deepEqual(r.map(x => x.status).sort(), [200, 409]);
+    assert.equal((await see(a.b)).guild!.people.length, GUILD_SEATS.first);
+    const c = await person('ขยัน'), ids: string[] = [];
+    for (let i = 0; i < 6; i++) ids.push(await found((await person('บ้าน' + i)).b, `Door${i} ${at()}`, { rule: 'APPROVAL' }));
+    assert.deepEqual(await Promise.all(ids.slice(0, 5).map(async id => (await tell(c.b, { do: 'join', id })).status)), [200, 200, 200, 200, 200]);
+    assert.equal((await tell(c.b, { do: 'join', id: ids[5] })).body.error, 'too-many');
+    assert.equal((await tell(c.b, { do: 'join', id: ids[0] })).status, 200, 'one that was asked before');
+    const open = await found((await person('เปิด')).b, 'Free ' + at());
+    await tell(c.b, { do: 'join', id: open });
+    assert.equal((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM guild_asks WHERE player_id = ?', c.id))!.n, 0, 'who has a guild asks nobody any more');
+  });
+
+  it('knows who may do what, and always has somebody who leads', async () => {
+    const a = await person('ผู้นำ'), b = await person('รองหัว'), c = await person('ลูกบ้าน'), d = await person('คนนอก'), id = await found(a.b, 'Rank ' + at());
+    for (const p of [b, c]) await tell(p.b, { do: 'join', id });
+    const no = async (who: { b: Browser }, o: GuildOrder, status: number) => assert.equal((await tell(who.b, o)).status, status, JSON.stringify(o));
+    await no(b, { do: 'role', id: c.id, role: 'OFFICER' }, 403);
+    await no(b, { do: 'remove', id: a.id }, 403);
+    await no(c, { do: 'edit', notice: 'ยึด', crest: 0, rule: 'OPEN', minFloor: 0 }, 403);
+    await no(d, { do: 'remove', id: c.id }, 409);
+    await no(a, { do: 'remove', id: d.id }, 404);
+    await no(a, { do: 'remove', id: a.id }, 404);
+    await no(a, { do: 'role', id: b.id, role: 'LEADER' } as unknown as GuildOrder, 400);
+    await no(a, { do: 'constructor' } as unknown as GuildOrder, 400);
+    await tell(a.b, { do: 'role', id: b.id, role: 'OFFICER' });
+    assert.equal((await look(b.b)).guild!.role, 'OFFICER');
+    await no(b, { do: 'remove', id: a.id }, 403);
+    await tell(b.b, { do: 'remove', id: c.id });
+    assert.equal((await look(c.b)).guild, undefined);
+    assert.ok((await c.b.ask<Post>('GET', 'post')).body.letters.some(l => l.title.startsWith('ออกจากกิลด์')));
+    await tell(c.b, { do: 'join', id });
+    await tell(a.b, { do: 'leave' });
+    const left = (await see(c.b)).guild!;
+    assert.deepEqual(left.people.map(m => [m.name, m.role]), [['รองหัว', 'LEADER'], ['ลูกบ้าน', 'MEMBER']]);
+    await tell(b.b, { do: 'lead', id: c.id });
+    assert.deepEqual([(await look(c.b)).guild!.role, (await look(b.b)).guild!.role], ['LEADER', 'OFFICER']);
+    await tell(c.b, { do: 'leave' });
+    await tell(b.b, { do: 'leave' });
+    assert.deepEqual((await see(d.b, id)).list, [], 'the last one closes the door');
+  });
+
+  it('grows with the check-ins of its members, one a day for each, whichever guild they are in', { skip: !!LIVE }, async () => {
+    const a = await person('เช็กหนึ่ง'), b = await person('เช็กสอง'), id = await found(a.b, 'Grow ' + at());
+    await tell(b.b, { do: 'join', id });
+    const r = await play(a.b, order('guild.checkIn'), order('guild.checkIn'));
+    assert.deepEqual([r.out, r.s.guild!.coins, r.s.guildDay!.streak], [[true, false], GUILD_CHECKIN_COINS, 1]);
+    await play(b.b, order('guild.checkIn'));
+    let g = (await see(a.b)).guild!;
+    assert.deepEqual([g.exp, g.people.map(m => [m.today, m.points])], [2 * GUILD_CHECKIN_EXP, [[true, GUILD_CHECKIN_EXP], [true, GUILD_CHECKIN_EXP]]]);
+    await tell(b.b, { do: 'leave' });
+    clock += MINUTE;
+    await tell(b.b, { do: 'join', id });
+    const again = await play(b.b, order('guild.checkIn'));
+    assert.deepEqual([again.out, again.s.guild!.coins], [[false], 0], 'in and out again brings no second one');
+    assert.equal((await see(a.b)).guild!.exp, 2 * GUILD_CHECKIN_EXP);
+    await db.run('UPDATE guilds SET exp = 1950 WHERE id = ?', id);
+    clock += DAY;
+    assert.equal((await play(a.b, order('guild.checkIn'))).s.guildDay!.streak, 2);
+    g = (await see(a.b)).guild!;
+    assert.deepEqual([g.exp, g.feed[0].kind, g.feed[0].text.includes('เลเวล 2')], [2050, 'up', true]);
+    assert.deepEqual(g.people.map(m => m.today), [true, false]);
+  });
+
+  it('ranks the tower, the teams and the guilds, and hides what is not theirs to see', { skip: !!LIVE }, async () => {
+    db = new FileDb(':memory:');
+    const low = await person('ชั้นสาม', 3), first = await person('ถึงก่อน', 12);
+    clock += MINUTE;
+    const later = await person('ถึงทีหลัง', 12), fresh = await person('มือใหม่'), none = await signIn((await invite('ไม่มีชื่อ')).code);
+    await give(low.id, s => { s.nightmareCleared = 1; s.cleared = 11; });
+    clock += MINUTE;
+    await play(low.b, order('profile', { portrait: 'aren', frame: 'wuxia', banner: undefined }));
+    await play(none, order('mission.login'));
+    const rank = async (b: Browser): Promise<Ranking> => (await b.ask<Ranking>('GET', 'ranking')).body, r = await rank(later.b);
+    assert.deepEqual(r.tower.map(p => [p.place, p.name, p.cleared, p.nightmare, p.me]), [[1, 'ชั้นสาม', 11, 1, false], [2, 'ถึงก่อน', 12, 0, false], [3, 'ถึงทีหลัง', 12, 0, true]]);
+    assert.equal(r.tower[0].look, 'aren/wuxia');
+    assert.match(r.tower[1].look, /^bailong\/default$/, 'who chose no portrait is shown as the first of the team');
+    assert.equal(r.power.length, 4, 'also the one who has not climbed, but not the one without a name');
+    assert.ok(r.power.every((p, i) => p.power > 0 && (!i || p.power <= r.power[i - 1].power)));
+    assert.ok(!JSON.stringify(r).includes('คนจริง'));
+    const climbed = async () => (await one<{ at: number }>(db, 'SELECT climbed_at AS at FROM standings WHERE player_id = ?', first.id))!.at, was = await climbed();
+    clock += DAY;
+    await play(first.b, order('team.set', { team: [] }));
+    assert.equal(await climbed(), was, 'another team is no other floor');
+    assert.equal((await rank(first.b)).power.length, 3);
+    const g1 = await found(low.b, 'Small ' + at()), g2 = await found(first.b, 'Large ' + at());
+    await tell(later.b, { do: 'join', id: g2 });
+    await play(later.b, order('guild.checkIn'));
+    const g = (await rank(later.b)).guilds;
+    assert.deepEqual(g.map(x => [x.place, x.id, x.members, x.leader, x.me]), [[1, g2, 2, 'ถึงก่อน', true], [2, g1, 1, 'ชั้นสาม', false]]);
+    assert.equal((await rank(fresh.b)).tower[2].guild, g[0].name);
+    await office.ask('POST', `admin/players/${low.id}`, { disabled: true }, admin);
+    assert.equal((await rank(later.b)).tower[0].name, 'ถึงก่อน');
+    assert.equal((await new Browser().ask('GET', 'ranking')).status, 401);
+    for (let i = 0; i < 55; i++) { const id = crypto.randomUUID(); await db.run("INSERT INTO players (id, name, code_hash, code_end, created_at) VALUES (?, '', ?, '', 1)", id, id); await db.run("INSERT INTO standings (player_id, name, look, cleared, nightmare, power, climbed_at) VALUES (?, ?, '', 20, 9, 9, 1)", id, 'หุ่น' + i); }
+    const far = (await rank(later.b)).tower;
+    assert.deepEqual([far.length, far.at(-1)!.place, far.at(-1)!.me], [51, 57, true], 'the one who asks is told their place');
+  });
+});
+
 describe('orders', () => {
   it('have one name each, and every one is known', () => {
-    assert.ok(ACTIONS.size >= 50);
+    assert.ok(ACTIONS.size >= 45);
     for (const [name, a] of ACTIONS) assert.equal(a.name, name);
   });
 });
@@ -456,19 +667,21 @@ describe('database', { skip: !!LIVE }, () => {
     db = new FileDb(':memory:');
     await Promise.all([1, 2, 3].map(() => new Browser().ask('GET', 'me')));
     await migrate(db);
-    assert.equal((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM schema_step'))!.n, 4);
+    assert.equal((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM schema_step'))!.n, 5);
   });
 
   it('a database of the first version keeps its players, its saves and the last device of each', async () => {
     const old = new FileDb(':memory:');
     await migrate(old);
-    for (const sql of ['ALTER TABLE saves DROP COLUMN answers', 'DELETE FROM schema_step WHERE step = 4', 'DROP INDEX players_google', 'ALTER TABLE players DROP COLUMN google_hash', 'DELETE FROM schema_step WHERE step = 3', 'ALTER TABLE sessions DROP COLUMN taken_by', 'ALTER TABLE sessions DROP COLUMN taken_at', 'DELETE FROM schema_step WHERE step = 2']) await old.run(sql);
+    for (const sql of [...['post', 'guild_feed', 'guild_asks', 'guild_members', 'guilds', 'standings', 'marks'].map(t => 'DROP TABLE ' + t), 'DELETE FROM schema_step WHERE step = 5', 'ALTER TABLE saves DROP COLUMN answers', 'DELETE FROM schema_step WHERE step = 4', 'DROP INDEX players_google', 'ALTER TABLE players DROP COLUMN google_hash', 'DELETE FROM schema_step WHERE step = 3', 'ALTER TABLE sessions DROP COLUMN taken_by', 'ALTER TABLE sessions DROP COLUMN taken_at', 'DELETE FROM schema_step WHERE step = 2']) await old.run(sql);
     for (const p of ['a', 'b']) await old.run('INSERT INTO players (id, name, code_hash, code_end, created_at) VALUES (?, ?, ?, ?, 1)', p, p, p, p);
     for (const [hash, p] of [['a1', 'a'], ['b1', 'b'], ['a2', 'a']]) await old.run("INSERT INTO sessions (token_hash, player_id, device, seen_at, ends_at) VALUES (?, ?, '', 1, 9)", hash, p);
+    await old.run(`INSERT INTO saves (player_id, rev, tag, envelope, bytes, island, cleared, heroes, gems, device, saved_at) VALUES ('a', 1, 't', '{"state":{"nightmareCleared":2}}', 1, 'เกาะเก่า', 12, 13, 5, '', 77)`);
     const again = Object.assign(Object.create(FileDb.prototype) as FileDb, { sqlite: old.sqlite });
     await migrate(again);
     assert.deepEqual((await again.all<{ token_hash: string }>('SELECT token_hash FROM sessions WHERE taken_at IS NULL ORDER BY token_hash')).map(s => s.token_hash), ['a2', 'b1']);
     assert.equal((await again.all('SELECT 1 FROM players')).length, 2);
+    assert.deepEqual({ ...(await one(again, 'SELECT * FROM standings'))! }, { player_id: 'a', name: 'เกาะเก่า', look: '', cleared: 12, nightmare: 2, power: 0, climbed_at: 77 }, 'and everybody stands on the lists at once');
   });
 
   it('answers with an error and no details when the database fails', async () => {

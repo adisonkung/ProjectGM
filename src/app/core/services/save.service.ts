@@ -3,6 +3,7 @@ import type { Action } from '../actions/action';
 import type { Order, Outcome } from '../actions/perform';
 import { newGameState } from '../data/starter';
 import { GameState } from '../models/game-state';
+import type { PostBox } from '../models/mail';
 import { prepare, share } from '../rules/save';
 
 const KEY = 'projectgm-save-v1';
@@ -37,6 +38,9 @@ export class SaveService {
   /** the player stands still until the server has answered */
   readonly waiting = computed(() => this.queue().some(w => w.answer && !w.quiet));
 
+  /** letters and notices written on the admin page (CloudService brings them) */
+  readonly post = signal<PostBox>({ letters: [], notices: [] });
+
   /** the clock of this device (specs pin it), and how far the one of the server is ahead of it */
   clock: () => number = () => Date.now();
   private ahead = 0;
@@ -66,7 +70,7 @@ export class SaveService {
       this.push(w);
       if (patience) setTimeout(() => this.giveUp([w]), patience);
     });
-    const [next, out] = action.run(this.state(), args, { now: this.now(), luck: Math.random });
+    const [next, out] = action.run(this.state(), args, { now: this.now(), luck: Math.random, post: this.post() });
     this.state.set(next);
     return Promise.resolve(out);
   }
@@ -105,6 +109,7 @@ export class SaveService {
   reset(): void {
     const open = this.queue();
     this.queue.set([]);
+    this.post.set({ letters: [], notices: [] });
     this.state.set(newGameState());
     open.forEach(w => w.answer?.(null));
   }
@@ -119,7 +124,7 @@ export class SaveService {
   }
 
   private run<A, R>(action: Action<A, R>, args: A, s: GameState): readonly [GameState, R] {
-    return action.run(s, args, { now: this.now(), luck: () => { throw new Error(action.name + ' needs luck: ask the server'); } });
+    return action.run(s, args, { now: this.now(), post: this.post(), luck: () => { throw new Error(action.name + ' needs luck: ask the server'); } });
   }
   private push(w: Waiting): void { this.queue.update(q => [...q, w]); }
 

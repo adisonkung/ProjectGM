@@ -1,20 +1,21 @@
-import { GUILD_CHECKIN_COINS, GUILD_CRESTS, GUILD_DIRECTORY, GUILD_MIN_FLOORS } from '../data/guild';
+import { GUILD_CHECKIN_COINS, GUILD_LEVEL_EXP, GUILD_MAX_LEVEL, GUILD_SEATS } from '../data/guild';
 import { GameState } from '../models/game-state';
-import { GuildJoinRule, GuildListing, PlayerGuild } from '../models/guild';
+import { GuildDay, GuildListing, GuildRole } from '../models/guild';
 import { nameLength, normalizeIslandName } from './account';
 import { dayKey, yesterday } from './clock';
 export { normalizeGuild } from './guild-save';
 
-/** Guild rules (pure, time injected). Sample directory: core/data/guild.ts. */
+/** Guild rules (pure, time injected), the same for the page and for the server, which keeps the guilds (server/src/guild.ts). */
 
 export const GUILD_NAME_MIN = 2;
 export const GUILD_NAME_MAX = 16;
 const ALLOWED = /^[\p{L}\p{M}\p{N} '\-_.]+$/u;
-const RULES: readonly GuildJoinRule[] = ['OPEN', 'APPROVAL', 'CLOSED'];
 
 export const normalizeGuildName = normalizeIslandName;
+/** two names are the same name when only the size of the letters differs */
+export const guildNameKey = (name: string): string => normalizeGuildName(name).toLowerCase();
 
-/** null when valid, else a Thai message for the form */
+/** null when valid, else a Thai message for the form. Whether the name is taken only the server knows */
 export function guildNameError(raw: string): string | null {
   const n = normalizeGuildName(raw);
   if (!n) return 'ตั้งชื่อกิลด์ก่อนนะ';
@@ -23,77 +24,38 @@ export function guildNameError(raw: string): string | null {
   if (len > GUILD_NAME_MAX) return `ชื่อยาวไป (ไม่เกิน ${GUILD_NAME_MAX} ตัวอักษร)`;
   if (!ALLOWED.test(n)) return 'ใช้ได้เฉพาะตัวอักษร ตัวเลข เว้นวรรค และ - _ . \'';
   if (!/[\p{L}\p{N}]/u.test(n)) return 'ต้องมีตัวอักษรหรือตัวเลขอย่างน้อย 1 ตัว';
-  if (GUILD_DIRECTORY.some(g => g.name === n)) return 'ชื่อนี้มีกิลด์ใช้แล้ว';
   return null;
 }
 
-/** short public code shown as #12345 (stable per guild id) */
-export function guildCode(id: string): string {
-  let h = 7;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 90000;
-  return '#' + (10000 + h);
+/** the level an amount of EXP stands for, and how far it is to the next. `max` 0 = the highest level */
+export function guildLevel(exp: number): { level: number; now: number; max: number } {
+  let level = 1, now = exp;
+  while (level < GUILD_MAX_LEVEL && now >= level * GUILD_LEVEL_EXP) now -= level++ * GUILD_LEVEL_EXP;
+  return { level, now, max: level < GUILD_MAX_LEVEL ? level * GUILD_LEVEL_EXP : 0 };
 }
+export const guildSeats = (exp: number): number => Math.min(GUILD_SEATS.most, GUILD_SEATS.first + (guildLevel(exp).level - 1) * GUILD_SEATS.perLevel);
 
-/** search the directory by name or #code; empty query = everything (open guilds first, then fuller ones) */
-export function searchGuilds(query: string, openOnly = false, list: readonly GuildListing[] = GUILD_DIRECTORY): GuildListing[] {
-  const q = query.trim().toLowerCase().replace(/^#/, '');
-  return list
-    .filter(g => !openOnly || g.rule === 'OPEN')
-    .filter(g => !q || g.name.toLowerCase().includes(q) || guildCode(g.id).slice(1).startsWith(q))
-    .sort((a, b) => (a.rule === 'OPEN' ? 0 : 1) - (b.rule === 'OPEN' ? 0 : 1) || b.level - a.level);
-}
-
-/** why the player cannot join (null = can join or request) */
+/** why the player cannot join or ask (null = they can) */
 export function joinBlocker(g: GuildListing, cleared: number): string | null {
   if (g.rule === 'CLOSED') return 'กิลด์นี้ปิดรับสมาชิก';
-  if (g.members >= g.capacity) return 'กิลด์เต็มแล้ว';
+  if (g.members >= guildSeats(g.exp)) return 'กิลด์เต็มแล้ว';
   if (cleared < g.minFloor) return `ต้องผ่านหอคอยชั้น ${g.minFloor}`;
   return null;
 }
 
-export interface FoundGuildInput { name: string; crest: number; rule: GuildJoinRule; minFloor: number }
+/** who may send whom away: the leader everybody, an officer the members */
+export const mayRemove = (me: GuildRole, them: GuildRole): boolean => them !== 'LEADER' && (me === 'LEADER' || (me === 'OFFICER' && them === 'MEMBER'));
 
-/** found a new guild — null when invalid or already in one */
-export function foundGuild<S extends Pick<GameState, 'guild'>>(s: S, input: FoundGuildInput, now: number): S | null {
-  if (s.guild || guildNameError(input.name)) return null;
-  const guild: PlayerGuild = {
-    id: `own-${now}`, name: normalizeGuildName(input.name), crest: clampCrest(input.crest), rule: RULES.includes(input.rule) ? input.rule : 'OPEN',
-    minFloor: (GUILD_MIN_FLOORS as readonly number[]).includes(input.minFloor) ? input.minFloor : 0, role: 'LEADER', joinedAt: now, coins: 0,
-  };
-  return { ...s, guild };
-}
+// ---------------------------------------------------------------- the daily check-in
+type Game = Pick<GameState, 'guild' | 'guildDay'>;
+export const checkedInToday = (d: GuildDay | undefined, now: number): boolean => d?.day === dayKey(now);
 
-/** join an OPEN sample guild directly (APPROVAL guilds only take a request — no server to approve it yet) */
-export function joinGuild<S extends Pick<GameState, 'guild' | 'cleared'>>(s: S, id: string, now: number): S | null {
-  const g = GUILD_DIRECTORY.find(x => x.id === id);
-  if (s.guild || !g || g.rule !== 'OPEN' || joinBlocker(g, s.cleared)) return null;
-  return { ...s, guild: { id: g.id, name: g.name, crest: g.crest, rule: g.rule, minFloor: g.minFloor, role: 'MEMBER', joinedAt: now, coins: 0 } };
-}
-
-/** leave (coins are lost, as in most gacha guilds) */
-export function leaveGuild<S extends Pick<GameState, 'guild'>>(s: S): S {
-  if (!s.guild) return s;
-  const { guild: _g, ...rest } = s;
-  return rest as S;
-}
-
-export const checkedInToday = (g: PlayerGuild | undefined, now: number) => g?.checkIn?.day === dayKey(now);
-
-/** daily check-in: +coins, streak continues from yesterday — null when not in a guild or already done today */
-export function guildCheckIn<S extends Pick<GameState, 'guild'>>(s: S, now: number): S | null {
-  const g = s.guild;
-  if (!g || checkedInToday(g, now)) return null;
-  const streak = g.checkIn?.day === yesterday(now) ? g.checkIn.streak + 1 : 1;
-  return { ...s, guild: { ...g, coins: g.coins + GUILD_CHECKIN_COINS, checkIn: { day: dayKey(now), streak } } };
+/** +coins, the streak goes on from yesterday — null when not in a guild or already done today */
+export function guildCheckIn<S extends Game>(s: S, now: number): S | null {
+  const g = s.guild, last = s.guildDay;
+  if (!g || checkedInToday(last, now)) return null;
+  return { ...s, guild: { ...g, coins: g.coins + GUILD_CHECKIN_COINS }, guildDay: { day: dayKey(now), streak: last?.day === yesterday(now) ? last.streak + 1 : 1 } };
 }
 
 /** current streak shown on the hub (0 once a day was missed) */
-export function checkInStreak(g: PlayerGuild | undefined, now: number): number {
-  if (!g?.checkIn) return 0;
-  return g.checkIn.day === dayKey(now) || g.checkIn.day === yesterday(now) ? g.checkIn.streak : 0;
-}
-
-function clampCrest(n: unknown): number {
-  const i = Math.floor(Number(n));
-  return i >= 0 && i < GUILD_CRESTS.length ? i : 0;
-}
+export const checkInStreak = (d: GuildDay | undefined, now: number): number => (d && (d.day === dayKey(now) || d.day === yesterday(now)) ? d.streak : 0);

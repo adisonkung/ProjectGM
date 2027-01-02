@@ -1,9 +1,12 @@
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { MAILS } from '../../core/data/mail';
+import { SAMPLE_POST } from '../../../testing/sample-post';
+import { allLetters } from '../../core/data/post';
 import { InboxService } from '../../core/services/inbox.service';
 import { SaveService } from '../../core/services/save.service';
 import { MailWindowComponent, VANISH_MS } from './mail-window.component';
 
+/** some from the server, some that come with the game */
+const MAILS = allLetters(SAMPLE_POST).sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
 const NOW = Date.parse('2026-11-30T14:00:00+07:00');
 
 describe('MailWindowComponent', () => {
@@ -11,6 +14,7 @@ describe('MailWindowComponent', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({ imports: [MailWindowComponent] }).compileComponents();
     TestBed.inject(SaveService).clock = () => NOW;
+    TestBed.inject(SaveService).post.set(SAMPLE_POST);
   });
 
   function make() {
@@ -21,7 +25,7 @@ describe('MailWindowComponent', () => {
     return { f, c: f.componentInstance, el, btn, save: TestBed.inject(SaveService), inbox: TestBed.inject(InboxService) };
   }
 
-  it('lists the sample letters newest first and opens the newest (counts as read)', () => {
+  it('lists all letters newest first and opens the newest (counts as read)', () => {
     const { el, inbox } = make();
     const rows = el.querySelectorAll('.row');
     expect(rows.length).toBe(MAILS.length);

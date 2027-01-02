@@ -6,6 +6,9 @@ Who is playing, their save, and everything that happens to it. One program, two 
 |---|---|
 | `src/api.ts` | everything under `/api`: a Request comes in, a Response goes out. Knows nothing about where it runs |
 | `src/wire.ts` | what travels between the game and the backend (types, imported by both) |
+| `src/post.ts` | letters and notices: what the admin writes, and who may read it |
+| `src/guild.ts` | guilds: members, requests, roles, the board |
+| `src/standing.ts` | what others see of a player, and the ranking made of it |
 | `src/db.ts` | the database as plain SQLite statements, and its shape step by step |
 | `src/db-d1.ts`, `src/db-file.ts` | Cloudflare D1, a SQLite file |
 | `src/codes.ts` | invite codes, sessions, fingerprints |
@@ -24,6 +27,10 @@ Who is playing, their save, and everything that happens to it. One program, two 
 - An order that cannot be done changes nothing and does not hold up the others. `done: false` = unknown or unreadable.
 - **How a fight went is not known here**, only which one began, when, and who was sent. `core/rules/fight-time.ts` refuses wins nobody could have; a patient cheater can still report believable ones. Fighting them again would need a machine of our own.
 - The switches for testing (`core/data/dev-flags.ts`) count here too.
+- **Who is in which guild stands in `guild_members` only.** The guild in a save is laid over it whenever the save is read, its coins belong to one membership. Whoever is changed by somebody else gets a new `rev`, so their open page fetches the save again.
+- **Lists of players read `standings`**, never the saves: a save can be 150 kB. Every player has one short row there, written when something in it changed.
+- A letter or a notice, and everything that takes one back, ends with `TOLD` (`post.ts`): the number in `/api/me` by which open pages know that there is something new to read.
+- Texts of players (island, guild, board) are shown as text only. What the admin calls a player never leaves `/api/admin`.
 
 ## Run and test
 

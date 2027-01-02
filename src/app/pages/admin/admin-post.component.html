@@ -1,0 +1,52 @@
+@if (part() === 'letter') {
+  <form class="write" novalidate (submit)="$event.preventDefault(); send()">
+    <label>ถึง
+      <select #who (change)="write({ player: who.value })"><option value="" [selected]="!letter().player">ทุกคน</option>@for (p of players(); track p.id) { <option [value]="p.id" [selected]="p.id === letter().player">{{ p.name }}</option> }</select></label>
+    <label>ชนิด
+      <select #type (change)="write({ type: $any(type.value) })">@for (k of mailKinds; track k.id) { <option [value]="k.id" [selected]="k.id === letter().type">{{ k.label }}</option> }</select></label>
+    <label>หมดอายุ
+      <select #days (change)="write({ days: +days.value })">@for (d of [7, 14, 30, 0]; track d) { <option [value]="d" [selected]="d === letter().days">{{ d ? 'ใน ' + d + ' วัน' : 'ไม่หมดอายุ' }}</option> }</select></label>
+    <label>จาก <input #from type="text" maxlength="40" [value]="letter().from" (input)="write({ from: from.value })" /></label>
+    <label class="wide">หัวข้อ <input #title type="text" maxlength="80" [value]="letter().title" (input)="write({ title: title.value })" /></label>
+    <label class="wide">ข้อความ <small>ขึ้นบรรทัดใหม่ = ย่อหน้าใหม่</small><textarea #body rows="5" maxlength="6000" [value]="letter().body" (input)="write({ body: body.value })"></textarea></label>
+    <fieldset class="wide">
+      <legend>ของแนบ</legend>
+      @for (r of letter().rewards; track $index) {
+        <div class="gift">
+          <select #thing aria-label="ของ" (change)="changeGift($index, { id: thing.value })">@for (t of things; track t.id) { <option [value]="t.id" [selected]="t.id === r.id">{{ t.label }}</option> }</select>
+          <input #n type="number" min="1" max="10000000" aria-label="จำนวน" [value]="r.count" (input)="changeGift($index, { count: +n.value })" />
+          <button type="button" (click)="dropGift($index)">เอาออก</button>
+        </div>
+      }
+      <button type="button" [disabled]="letter().rewards.length >= 8" (click)="addGift()">เพิ่มของ</button>
+    </fieldset>
+    <div class="wide end"><button type="submit" class="main" [disabled]="desk.busy()">{{ desk.sure() === 'send' ? 'กดยืนยัน ส่งถึง ' + to() : 'ส่งจดหมาย' }}</button><output>{{ done() }}</output>
+      @if (!letter().player) { <small>ผู้เล่นที่เข้ามาใหม่ก่อนหมดอายุก็ได้รับด้วย</small> }</div>
+  </form>
+
+  <ul class="sent">
+    @for (l of sent()?.letters ?? []; track l.id) {
+      <li><div><b>{{ l.title }}</b><small>ถึง {{ l.to ?? 'ทุกคน' }}, ส่ง {{ when(l.sentAt) }}{{ l.expiresAt ? ', หมดอายุ ' + when(l.expiresAt) : '' }}</small></div><div>{{ gift(l) }}@if (l.rewards.length) { <small>รับแล้ว {{ l.taken }} คน</small> }</div>
+        <button type="button" [disabled]="desk.busy()" (click)="takeBack(l.id)">{{ desk.sure() === l.id ? 'กดยืนยัน ของที่รับไปแล้วไม่หาย' : 'เรียกคืน' }}</button></li>
+    } @empty { <li>{{ sent() ? 'ยังไม่เคยส่งจดหมาย' : 'กำลังเปิด' }}</li> }
+  </ul>
+} @else {
+  <form class="write" novalidate (submit)="$event.preventDefault(); publish()">
+    <label>ชนิด
+      <select #type (change)="put({ type: $any(type.value) })">@for (k of newsKinds; track k.id) { <option [value]="k.id" [selected]="k.id === notice().type">{{ k.label }}</option> }</select></label>
+    @if (notice().type === 'patch') { <label>เวอร์ชัน <input #ver type="text" maxlength="12" placeholder="v1.6" [value]="notice().version" (input)="put({ version: ver.value })" /></label> }
+    <label class="tick"><input #pin type="checkbox" [checked]="notice().pinned" (change)="put({ pinned: pin.checked })" /> ปักหมุดไว้บนสุด</label>
+    <label class="wide">หัวข้อ <input #title type="text" maxlength="100" [value]="notice().title" (input)="put({ title: title.value })" /></label>
+    <label class="wide">สรุป <textarea #sum rows="2" maxlength="400" [value]="notice().summary" (input)="put({ summary: sum.value })"></textarea></label>
+    @if (notice().type === 'emergency') { @for (f of facts; track f; let i = $index) { <label>{{ f }} <input #val type="text" maxlength="120" [value]="notice().facts[i]" (input)="fact(i, val.value)" /></label> } }
+    <label class="wide">เนื้อหา <small>บรรทัดที่ขึ้นต้นด้วย # คือหัวข้อย่อย บรรทัดอื่นเป็นข้อ ๆ ใต้หัวข้อนั้น</small><textarea #text rows="8" maxlength="12000" placeholder="# ของใหม่&#10;ด่านใหม่ในหอคอย&#10;&#10;# แก้ไข&#10;ปุ่มบันทึกทีมไม่ล้นจอแล้ว" [value]="notice().text" (input)="put({ text: text.value })"></textarea></label>
+    <div class="wide end"><button type="submit" class="main" [disabled]="desk.busy()">{{ notice().id ? 'บันทึกการแก้ไข' : desk.sure() === 'send' ? 'กดยืนยัน ให้ทุกคนเห็น' : 'เผยแพร่ประกาศ' }}</button>@if (notice().id) { <button type="button" (click)="fresh()">เลิกแก้</button> }<output>{{ done() }}</output></div>
+  </form>
+
+  <ul class="sent">
+    @for (a of sent()?.notices ?? []; track a.id) {
+      <li><div><b>{{ a.title }}</b><small>{{ kindOf(a) }}, {{ when(a.date) }}{{ a.pinned ? ', ปักหมุด' : '' }}</small></div><div>{{ a.summary }}</div>
+        <div class="do"><button type="button" (click)="edit(a)">แก้ไข</button><button type="button" [disabled]="desk.busy()" (click)="takeBack(a.id)">{{ desk.sure() === a.id ? 'กดยืนยัน' : 'ลบ' }}</button></div></li>
+    } @empty { <li>{{ sent() ? 'ยังไม่มีประกาศที่เขียนจากหน้านี้ ประกาศแพตช์ที่มากับเกมแก้ในโค้ด' : 'กำลังเปิด' }}</li> }
+  </ul>
+}

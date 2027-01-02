@@ -1,4 +1,4 @@
-import { PlayerGuild } from './guild';
+import { GuildDay, PlayerGuild } from './guild';
 import { DailyState } from './economy';
 import { EquipmentInstance, HuntTarget } from './equipment';
 import { OwnedHero } from './hero';
@@ -70,12 +70,14 @@ export interface GameState {
   island?: PlayerIsland;
   /** Hero Memory per hero template (duplicates) — spent on star-ups; Universal Memory lives in the inventory */
   heroMemory?: Record<string, number>;
-  /** mailbox progress by mail id (letters are data: core/data/mail.ts) — optional, missing = nothing read */
+  /** mailbox progress by mail id (the letters: core/data/mail.ts and the server) — optional, missing = nothing read */
   mail?: MailBoxState;
-  /** announcements already opened (core/data/announcements.ts) */
+  /** announcements already opened (core/data/announcements.ts and the server) */
   news?: NewsState;
   /** daily / weekly / monthly mission progress (rules: core/rules/missions.ts) — optional, missing = nothing done */
   missions?: MissionsState;
-  /** the player's guild (rules: core/rules/guild.ts) — optional, missing = not in a guild */
+  /** the player's guild (rules: core/rules/guild.ts) — optional, missing = not in a guild. The server puts it there */
   guild?: PlayerGuild;
+  /** the last guild check-in */
+  guildDay?: GuildDay;
 }

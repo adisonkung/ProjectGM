@@ -33,6 +33,7 @@ const GAME_ROUTES: Routes = [
   { path: 'team', loadComponent: () => import('./pages/team-builder/team-builder.component').then(m => m.TeamBuilderComponent), title: 'จัดทีม · Eldervane' },
   { path: 'missions', loadComponent: () => import('./pages/missions/missions.component').then(m => m.MissionsComponent), title: 'ภารกิจ · Eldervane' },
   { path: 'guild', loadComponent: () => import('./pages/guild/guild.component').then(m => m.GuildComponent), title: 'กิลด์ · Eldervane' },
+  { path: 'ranking', loadComponent: () => import('./pages/ranking/ranking.component').then(m => m.RankingComponent), title: 'อันดับ · Eldervane' },
   { path: 'tower', loadComponent: () => import('./pages/tower/tower.component').then(m => m.TowerComponent), title: 'หอคอย · Eldervane' },
   { path: 'regulus', loadComponent: () => import('./pages/dungeons/regulus.component').then(m => m.RegulusComponent), title: 'คลังสมบัติเรกูลัส · Eldervane' },
   { path: 'dungeons', pathMatch: 'full', redirectTo: 'dungeons/training' },

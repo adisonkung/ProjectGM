@@ -2,6 +2,7 @@ import { ANNOUNCEMENTS } from '../data/announcements';
 import { ITEMS } from '../data/economy';
 import { MAILS } from '../data/mail';
 import { newGameState } from '../data/starter';
+import { SAMPLE_POST } from '../../../testing/sample-post';
 import { Announcement, MailDef } from '../models/mail';
 import {
   claimAllMail, claimMail, deleteAllMail, deleteReadMail, mailbox, newsList, readMail, readNews, sumRewards, unreadMail, unreadNews,
@@ -20,9 +21,10 @@ const defs: MailDef[] = [
 const game = () => ({ ...newGameState(), gems: 0, gold: 0 });
 
 describe('mail rules', () => {
-  it('sample letters use real reward ids and unique ids', () => {
-    for (const m of MAILS) for (const r of m.rewards) expect(r.id === 'gems' || r.id === 'gold' || !!ITEMS[r.id]).withContext(m.id + ' ' + r.id).toBeTrue();
+  it('the letters of the game use real reward ids and unique ids, and never end: everybody starts some day', () => {
+    for (const m of [...MAILS, ...SAMPLE_POST.letters]) for (const r of m.rewards) expect(r.id === 'gems' || r.id === 'gold' || !!ITEMS[r.id]).withContext(m.id + ' ' + r.id).toBeTrue();
     expect(new Set(MAILS.map(m => m.id)).size).toBe(MAILS.length);
+    expect(MAILS.every(m => !m.expiresAt)).toBeTrue();
   });
 
   it('shows sent, unexpired letters newest first with days left', () => {
@@ -113,8 +115,8 @@ describe('announcement rules', () => {
     expect(unreadNews(s, news, NOW)).toBe(2);
   });
 
-  it('sample notices cover patch, fix and emergency, and linked letters exist', () => {
-    expect(new Set(ANNOUNCEMENTS.map(a => a.kind))).toEqual(new Set(['patch', 'fix', 'emergency']));
-    for (const a of ANNOUNCEMENTS) if (a.mailId) expect(MAILS.some(m => m.id === a.mailId)).withContext(a.id).toBeTrue();
+  it('the notices of the game have unique ids and something to read', () => {
+    expect(new Set(ANNOUNCEMENTS.map(a => a.id)).size).toBe(ANNOUNCEMENTS.length);
+    for (const a of ANNOUNCEMENTS) expect(a.sections.every(s => s.lines.length > 0) && !!a.summary && !a.mailId).withContext(a.id).toBeTrue();
   });
 });

@@ -19,6 +19,39 @@ User: "เริ่มทำล็อกอินและเซฟเลย เ
 
 Nothing of this shows until there is a database and a first invite.
 
+## Letters, notices, guilds and the ranking
+
+2 January 2027, branch `wip/claude-online-community` from `origin/master` at `4a7e8c00`. User: "ได้แล้ว เริ่มขั้นต่อไป", step 3 of the plan. Until now other guilds, their members, the letters and the news were examples written into the game.
+
+| Guild | Members, as the leader sees them |
+|---|---|
+| ![The hub](guild-hub.webp) | ![Members, requests and settings](guild-people.webp) |
+| ![Finding one on a phone](guild-find-phone.webp) | ![Members on a phone](guild-people-phone.webp) |
+
+| Ranking | |
+|---|---|
+| ![The tower](ranking-tower.webp) | ![The teams](ranking-power.webp) |
+| ![The tower on a phone](ranking-phone.webp) | ![The guilds](ranking-guilds.webp) |
+
+| The admin writes | The player gets |
+|---|---|
+| ![A letter with gifts](admin-letter.webp) | ![The letter in the game](mail-from-admin.webp) |
+| ![A notice](admin-notice.webp) | ![The notice in the game](news-from-admin.webp) |
+
+What a player notices:
+
+- **Guild:** found one, find one by a part of its name or its number, join at once or ask. The leader and the officers answer requests, and the one who asked gets a letter. The leader names officers, hands the lead on, writes the board, decides who may come in. When the leader goes the officer who is there longest leads; the last one closes the door.
+- **Check-in:** 20 guild coins for the player as before, and 100 EXP for the guild. Once a day, also for somebody who changes the guild.
+- **Ranking**, in the menu: tower (Normal and Nightmare floors together), power of the team, guilds. The first three hang as banners with the portrait each player chose, the own place always stands at the end of the list.
+- **Letters and news** come into an open game within a quarter of a minute.
+- **Names:** others see the name of the island, never the one in the list of the admin.
+
+What the admin can do on `/admin`: write a letter to everybody or to one player, with up to eight things in it and an end, see how many took them, and take it back (what was taken stays). Write a notice, pin it, change it, remove it. A letter to everybody also reaches players who come later, as long as it has not ended.
+
+Left for later: donations, guild shop and guild boss (the numbers of the guild are placeholders, coins buy nothing yet), arena, chat. A guild that somebody tried while they were examples is gone, and so are its coins.
+
+Checks: 1,754 Karma tests; 37 backend tests, 18 of them also on Cloudflare's own runtime; production build (941.6 kB initial). One request costs 0.3 to 1.5 ms of processor time, the free plan allows 10. Real browser against a local Cloudflare, nine players, computer and phone size: founded, found, asked from two devices, let in, checked in, promoted, sent away, the leader left; a letter and a notice written and received in an open game, gifts taken once. Backend tests also cover two players and one last seat, a sixth request, a letter that belongs to somebody else, one that ended, and orders nobody may give. Saves of the version that was live before open with the sample guild as the only difference. No page errors. Not tried on a real phone.
+
 ## The server decides
 
 2 January 2027, branch `wip/claude-server-rules` from `origin/master` at `d311c21f`. User: "เริ่มขั้นต่อไป", the step announced since the first version: until now the server believed the save it was given, so anybody who could open the tools of a browser could write themselves heroes and gold.

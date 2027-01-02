@@ -1,4 +1,5 @@
 import type { GameState } from '../models/game-state';
+import type { PostBox } from '../models/mail';
 import type { MissionEvent } from '../models/mission';
 import { recordMission } from '../rules/missions';
 
@@ -12,6 +13,8 @@ export interface Moment {
   now: number;
   /** 0 ≤ x < 1. Only an action that is asked (SaveService.ask) may use it: nobody but the server throws the dice */
   luck: () => number;
+  /** letters and notices written on the admin page, as far as this player may see them */
+  post?: PostBox;
 }
 export interface Action<A = never, R = unknown> {
   name: string;

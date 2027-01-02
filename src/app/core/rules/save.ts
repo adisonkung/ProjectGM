@@ -4,7 +4,7 @@ import { addMissingStarters } from '../data/starter';
 import type { GameState } from '../models/game-state';
 import { emptyVault, reconcileRelics, validRelics } from './artifacts';
 import { readConstellation } from './constellation';
-import { normalizeGuild } from './guild-save';
+import { normalizeGuild, normalizeGuildDay } from './guild-save';
 import { normalizeIsland } from './island';
 import { migrateHeroProgress } from './leveling';
 import { autoPlace, normalizePresets } from './team';
@@ -40,6 +40,7 @@ export function migrate(raw: unknown, now = Date.now()): GameState | null {
   });
   out.island = normalizeIsland(s.island, out, now);
   if (s.guild !== undefined) { const g = normalizeGuild(s.guild); if (g) out.guild = g; else delete out.guild; }
+  if (s.guildDay !== undefined) { const d = normalizeGuildDay(s.guildDay); if (d) out.guildDay = d; else delete out.guildDay; }
   return out;
 }
 

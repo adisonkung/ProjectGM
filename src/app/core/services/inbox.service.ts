@@ -1,7 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { clearLetters, clearRead, openLetter, openNotice, takeLetter, takeLetters } from '../actions/daily';
-import { ANNOUNCEMENTS } from '../data/announcements';
-import { MAILS } from '../data/mail';
+import { allLetters, allNotices } from '../data/post';
 import { MailReward } from '../models/mail';
 import { mailbox, newsList } from '../rules/mail';
 import { SaveService } from './save.service';
@@ -10,16 +9,17 @@ import { SaveService } from './save.service';
 @Injectable({ providedIn: 'root' })
 export class InboxService {
   private readonly save = inject(SaveService);
-  /** refreshed whenever a window opens — expiry and publish times are checked against it */
-  readonly now = signal(this.save.now());
+  private readonly looked = signal(0);
+  /** taken whenever a window opens or a letter comes — expiry and publish times are checked against it */
+  readonly now = computed(() => { this.looked(); this.save.post(); return this.save.now(); });
 
-  readonly mails = computed(() => mailbox(this.save.state(), MAILS, this.now()));
+  readonly mails = computed(() => mailbox(this.save.state(), allLetters(this.save.post()), this.now()));
   readonly unread = computed(() => this.mails().filter(m => !m.read).length);
   readonly claimable = computed(() => this.mails().filter(m => m.claimable).length);
-  readonly news = computed(() => newsList(this.save.state(), ANNOUNCEMENTS, this.now()));
+  readonly news = computed(() => newsList(this.save.state(), allNotices(this.save.post()), this.now()));
   readonly unreadNews = computed(() => this.news().filter(a => !a.read).length);
 
-  refresh(): void { this.now.set(this.save.now()); }
+  refresh(): void { this.looked.update(n => n + 1); }
 
   read(id: string): void { this.save.do(openLetter, { id }); }
   /** returns what was granted (null = nothing to claim) */

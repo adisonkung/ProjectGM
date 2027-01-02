@@ -42,6 +42,27 @@ const STEPS: string[][] = [
   ],
   // what the last sendings of a page were answered, for one that asks again because the answer got lost
   [`ALTER TABLE saves ADD COLUMN answers TEXT NOT NULL DEFAULT '[]'`],
+  // what players see of each other: letters and notices, guilds, and the few things of a save that stand in lists
+  [
+    `CREATE TABLE marks (key TEXT PRIMARY KEY, n INTEGER NOT NULL)`,
+    `INSERT INTO marks (key, n) VALUES ('post', 1)`,
+    `CREATE TABLE post (id TEXT PRIMARY KEY, kind TEXT NOT NULL, player_id TEXT REFERENCES players(id), sent_at INTEGER NOT NULL, ends_at INTEGER, body TEXT NOT NULL)`,
+    `CREATE INDEX post_player ON post(player_id)`,
+    `CREATE TABLE guilds (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE, crest INTEGER NOT NULL, rule TEXT NOT NULL,
+      min_floor INTEGER NOT NULL, notice TEXT NOT NULL, exp INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
+    `CREATE TABLE guild_members (player_id TEXT PRIMARY KEY REFERENCES players(id), guild_id TEXT NOT NULL REFERENCES guilds(id), role TEXT NOT NULL,
+      joined_at INTEGER NOT NULL, points INTEGER NOT NULL DEFAULT 0, day TEXT NOT NULL DEFAULT '')`,
+    `CREATE INDEX guild_members_guild ON guild_members(guild_id)`,
+    `CREATE TABLE guild_asks (player_id TEXT NOT NULL REFERENCES players(id), guild_id TEXT NOT NULL REFERENCES guilds(id), asked_at INTEGER NOT NULL, PRIMARY KEY (player_id, guild_id))`,
+    `CREATE INDEX guild_asks_guild ON guild_asks(guild_id)`,
+    `CREATE TABLE guild_feed (id INTEGER PRIMARY KEY, guild_id TEXT NOT NULL REFERENCES guilds(id), kind TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL)`,
+    `CREATE INDEX guild_feed_guild ON guild_feed(guild_id, id)`,
+    `CREATE TABLE standings (player_id TEXT PRIMARY KEY REFERENCES players(id), name TEXT NOT NULL, look TEXT NOT NULL, cleared INTEGER NOT NULL,
+      nightmare INTEGER NOT NULL, power INTEGER NOT NULL, climbed_at INTEGER NOT NULL)`,
+    // the power of a team comes with the next thing its player does
+    `INSERT INTO standings (player_id, name, look, cleared, nightmare, power, climbed_at)
+      SELECT player_id, island, '', cleared, COALESCE(json_extract(envelope, '$.state.nightmareCleared'), 0), 0, saved_at FROM saves`,
+  ],
 ];
 
 const ready = new WeakMap<Db, Promise<void>>();

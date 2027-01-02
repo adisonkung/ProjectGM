@@ -1,5 +1,6 @@
 import { computed, DestroyRef, effect, inject, Injectable, InjectionToken, NgZone, signal, untracked } from '@angular/core';
-import { type Acted, type Acts, type ErrorCode, type Me, type Nonce, ORDERS, type Player, type SaveBody, type SaveHead, type SignIn, type Taken } from '../../../../server/src/wire';
+import { type Acted, type Acts, type ErrorCode, type Me, type Nonce, ORDERS, type Player, type Post, type SaveBody, type SaveHead, type SignIn, type Taken } from '../../../../server/src/wire';
+import { share } from '../rules/save';
 import { GoogleService } from './google.service';
 import { MissionService } from './mission.service';
 import { SaveService } from './save.service';
@@ -12,7 +13,7 @@ export type CloudSync = 'saved' | 'saving' | 'waiting';
 /** who plays here, and which state of their save this page has. 0 = none yet */
 interface Link { player: Player; rev: number }
 /** status 0 = nobody answered, `body` null = not our backend */
-interface Answer<T> { status: number; body: T | null }
+export interface Answer<T> { status: number; body: T | null }
 
 /** this browser has met a server with accounts: from then on a wrong answer is a fault, never a reason to play without one */
 const MET = 'eldervane-online';
@@ -49,6 +50,8 @@ export class CloudService {
   readonly google = signal<string | null>(null);
   /** the same player signed in on another device, so this one has to sign in again */
   readonly taken = signal<Taken | null>(null);
+  /** how many wait for an answer of this player to join their guild */
+  readonly asks = signal(0);
   /** that happened in the middle of a game */
   readonly thrown = signal<(Taken & { unsaved: boolean }) | null>(null);
   /** what the player has to know while a page is open: the last changes are not up, a new code is needed, or the page is too old */
@@ -64,6 +67,8 @@ export class CloudService {
   private timer = 0;
   private again = 0;
   private tries = 0;
+  /** the state of the letters this page has */
+  private posted = 0;
   private writing: Promise<void> | null = null;
   /** the sending that has no answer yet: the first `n` of the queue. It is repeated under the same name until there is one, so it counts once */
   private sending: { tag: string; n: number } | null = null;
@@ -100,7 +105,7 @@ export class CloudService {
       this.google.set(r.body!.google ?? null);
       if (!this.link()) this.empty();
       this.tries = 0;
-      if (r.body!.player) await this.meet(r.body!.player, r.body!.save);
+      if (r.body!.player) { await this.meet(r.body!.player, r.body!.save); this.news(r.body!); }
       else this.out(r.body!.taken ?? null);
     }).finally(() => { this.checking = null; });
   }
@@ -110,6 +115,7 @@ export class CloudService {
     const google = this.way.note() ?? undefined, r = await this.ask<Me & { error?: ErrorCode }>('POST', 'login', { code, google } satisfies SignIn);
     if (r.status !== 200 || !r.body?.player) { if (r.body?.error === 'bad-google') this.way.drop(); return r.body?.error ?? 'server'; }
     await this.meet(r.body.player, r.body.save);
+    this.news(r.body);
     return null;
   }
 
@@ -153,9 +159,32 @@ export class CloudService {
   private empty(): void {
     try { localStorage.setItem(MET, '1'); } catch { /* private window */ }
     this.sending = null;
+    this.posted = 0;
+    this.asks.set(0);
     this.save.online = false;
     this.save.forget();
     this.save.reset();
+  }
+
+  /** what others did: somebody asks to join, a letter came. It is fetched on the side, nobody waits for it */
+  private news(me: Me): void {
+    if (this.status() !== 'in') return;
+    this.asks.set(me.asks ?? 0);
+    if (me.post && me.post !== this.posted) void this.fetchPost();
+  }
+  private async fetchPost(): Promise<void> {
+    const r = await this.ask<Post>('GET', 'post');
+    if (r.status !== 200 || !r.body || this.status() !== 'in') return;
+    this.posted = r.body.rev;
+    this.save.post.set(share(this.save.post(), { letters: r.body.letters, notices: r.body.notices }));
+  }
+
+  /** For what lives between players (guilds, the ranking) and the page that shows it. What was done before goes up first, and what it changed in the save is fetched. */
+  async talk<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T & { error?: ErrorCode }>> {
+    await this.flush();
+    const r = await this.ask<T & { error?: ErrorCode }>(method, path, body);
+    if (r.status === 401 || (body && r.status === 200)) await this.check();
+    return r;
   }
 
   // ---------------------------------------------------------------- the save

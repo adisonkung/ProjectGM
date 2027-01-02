@@ -2,12 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { ORDERS, type SaveHead, type Taken } from '../../../../server/src/wire';
 import { nameIsland } from '../actions/account';
 import { ACTIONS } from '../actions/all';
+import { takeLetter } from '../actions/daily';
 import { enhanceGear } from '../actions/gear';
 import { type Outcome, perform } from '../actions/perform';
 import { summon } from '../actions/summon';
 import { fieldTeam } from '../actions/team';
 import { newGameState } from '../data/starter';
 import type { GameState } from '../models/game-state';
+import type { MailDef } from '../models/mail';
 import { prepare } from '../rules/save';
 import { CLOUD_FETCH, CloudService, LOOK, MOST, QUIET } from './cloud.service';
 import { GO_TO, GoogleService } from './google.service';
@@ -33,6 +35,9 @@ class Server {
   taken: Taken | null = null;
   /** somebody signed in: every other device of this player is out */
   signedIn = (_id: string): void => {};
+  /** letters, and who waits at the door of the guild */
+  post = { rev: 1, letters: [] as MailDef[], notices: [] };
+  asks = 0;
   /** holds an answer back until it is called */
   hold: Promise<void> | null = null;
 
@@ -46,7 +51,7 @@ class Server {
     if (this.line === 'down' || (this.line === 'no-downloads' && init.method + path === 'GETsave')) throw new TypeError('offline');
     if (this.line === 'html') return new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
     const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
-    const me = (): Response => { const p = Object.values(this.codes).find(c => c.id === this.who) ?? null; return json({ online: this.online, google: '1-a.apps.googleusercontent.com', player: p, save: p && this.head(p.id), ...(!p && this.taken ? { taken: this.taken } : {}) }); };
+    const me = (): Response => { const p = Object.values(this.codes).find(c => c.id === this.who) ?? null; return json({ online: this.online, google: '1-a.apps.googleusercontent.com', player: p, save: p && this.head(p.id), ...(p ? { post: this.post.rev, asks: this.asks } : {}), ...(!p && this.taken ? { taken: this.taken } : {}) }); };
     const body = init.body ? JSON.parse(init.body as string) : null;
     switch (init.method + ' ' + path) {
       case 'GET me': return me();
@@ -61,13 +66,15 @@ class Server {
     }
     const id = this.who, now = Date.now() + this.ahead;
     if (!id) return json({ error: 'signed-out' }, 401);
+    if (path === 'post') return json(this.post);
+    if (path === 'guild') return this.line === 'refuses' ? json({ error: 'full' }, 409) : json({ guild: null, list: [], asked: body ? [body.id] : [] });
     const has = this.saves[id] ??= { rev: 1, state: newGameState(), answers: {} }, was = prepare(JSON.parse(JSON.stringify(has.state)), now);
     if (!was) return json({ error: 'bad-save' }, 409);
     if (init.method === 'GET') return json({ save: this.head(id), now, state: was });
     if (this.line === 'refuses') return json({ error: 'bad-request' }, 400);
     expect(body.list.length).toBeLessThanOrEqual(ORDERS);
     if (!has.answers[body.tag]) {
-      const r = perform(was, body.list, name => ACTIONS.get(name), { now, luck: Math.random });
+      const r = perform(was, body.list, name => ACTIONS.get(name), { now, luck: Math.random, post: this.post });
       has.state = r.state; has.rev++; has.answers[body.tag] = r.outcomes;
     }
     const answer = json({ save: this.head(id), now, outcomes: has.answers[body.tag], state: has.state });
@@ -422,6 +429,35 @@ describe('CloudService', () => {
       expect(acts()).toBe(start + 1);
     } finally { jasmine.clock().uninstall(); }
     expect(MOST).toBeGreaterThan(QUIET);
+  });
+
+  it('a letter that comes in the middle of a game is there at the next look, and is asked for once', async () => {
+    await on('pc'); await cloud.login('AAAA'); await settle();
+    const posts = () => server.log.filter(l => l === 'GET post').length;
+    expect([posts(), save.post().letters.length, cloud.asks()]).toEqual([1, 0, 0]);
+    server.post = { rev: 2, notices: [], letters: [{ id: 'l1', kind: 'event', from: 'x', title: 'y', body: ['z'], sentAt: new Date(0).toISOString(), rewards: [{ id: 'gems', count: 7 }] }] };
+    server.asks = 2;
+    await cloud.check(); await settle();
+    await cloud.check(); await settle();
+    expect([posts(), save.post().letters.length, cloud.asks()]).toEqual([2, 1, 2]);
+    const gems = save.state().gems;
+    expect(save.do(takeLetter, { id: 'l1' })!.count).toBe(1);
+    await cloud.flush();
+    expect([save.state().gems, server.saves['a'].state.gems]).toEqual([gems + 7, gems + 7]);
+    await cloud.logout();
+    expect([save.post().letters.length, cloud.asks()]).withContext('nothing of this player stays on the page').toEqual([0, 0]);
+  });
+
+  it('talks to the others only when what was done before is up, and looks at the save afterwards', async () => {
+    await on('pc'); await cloud.login('AAAA'); await settle();
+    play(3);
+    server.log = [];
+    const r = await cloud.talk<{ asked: string[] }>('POST', 'guild', { do: 'join', id: '12345' });
+    expect([r.status, r.body!.asked]).toEqual([200, ['12345']]);
+    expect(server.log.slice(0, 3)).toEqual(['POST act', 'POST guild', 'GET me']);
+    server.log = []; server.line = 'refuses';
+    expect((await cloud.talk('POST', 'guild', { do: 'join', id: '12345' })).body).toEqual({ error: 'full' } as never);
+    expect(server.log).toEqual(['POST guild']);
   });
 
   it('Google: there and back, the code once, and nothing of it left behind', async () => {

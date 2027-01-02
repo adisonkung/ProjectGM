@@ -1,0 +1,13 @@
+@use '../../shared/gilded' as g;
+.write { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 18px; align-items: end; padding: 20px 22px; background: rgba(18, 12, 8, .72);
+  label { display: grid; gap: 4px; } .wide { grid-column: 1 / -1; }
+  input[type='text'], textarea, select { width: 100%; } }
+input[type='text'], input[type='number'], textarea, select { box-sizing: border-box; height: 48px; padding: 0 14px; border: 0; border-radius: 5px; font: inherit; color: g.$text; background: #0d0906 !important; box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .4); &:focus { outline: 2px solid g.$gold-bright; } }
+textarea { height: auto; padding: 11px 14px; line-height: 1.6; resize: vertical; }
+.tick { display: flex !important; align-items: center; gap: 10px !important; height: 48px; input { width: 22px; height: 22px; accent-color: #e6c88a; } }
+fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 10px; justify-items: start; legend { padding: 0 0 4px; color: g.$text-body; } }
+.gift { display: grid; grid-template-columns: minmax(0, 340px) 170px auto; gap: 10px; align-items: center; select { width: 100%; } input { width: 100%; } }
+.end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; output { color: #9fe0b0; font-weight: 600; } }
+.sent { list-style: none; margin: 24px 0 0; padding: 0; background: rgba(18, 12, 8, .72);
+  li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 13px 18px; border-bottom: 1px solid rgba(230, 200, 138, .16); } }
+@media (max-width: 800px) { .write { grid-template-columns: minmax(0, 1fr); } .sent li, .gift { grid-template-columns: minmax(0, 1fr); } }

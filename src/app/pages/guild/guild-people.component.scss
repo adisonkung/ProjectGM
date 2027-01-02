@@ -1,0 +1,22 @@
+@use 'guild-tokens' as *;
+
+.people { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 26px; max-width: 1440px; margin: 20px auto 0; align-items: start; &.alone { grid-template-columns: minmax(0, 1fr); } }
+.side { display: grid; gap: 26px; }
+.members, .asks, .settings { padding: 22px 26px; }
+.head span { font-size: 15px; color: $mute; b { font-size: 19px; color: $cream; } }
+li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 12px 0; border-bottom: 1px solid rgba($gold, .12); &:last-child { border-bottom: 0; padding-bottom: 0; } }
+.who { flex: 1; min-width: 0; display: grid; gap: 1px;
+  b { font-size: 17px; font-weight: 600; color: $cream; } small { font-size: 14px; color: $mute; }
+  em { margin-left: 10px; padding: 1px 9px 2px; border-radius: 10px; font: 500 13px $sans; color: #2a1a06; background: $gold; &[data-role='OFFICER'] { color: $gold; background: rgba($gold, .16); } } }
+.me .who b { color: #fff; }
+.points, .seen { display: grid; gap: 1px; small { font-size: 13px; color: $mute; } }
+.points { width: 120px; b { font-size: 18px; color: $gold; } }
+.seen { width: 150px; span { font-size: 15px; color: $ink; &.on { color: #7fe0a0; } } }
+.manage { width: 92px; }
+.manage button, .do button, .asks li button { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.do { flex-basis: 100%; display: flex; gap: 10px; justify-content: flex-end; padding-top: 2px; .out { color: #ffb0a8; border-color: rgba(255, 150, 140, .5); } }
+.asks .none { color: $mute; font-size: 15px; }
+.settings { display: grid; gap: 16px;
+  textarea { width: 100%; padding: 12px 14px; resize: vertical; font: 16px/1.6 $sans; &:focus-visible { outline: 2px solid $gold; outline-offset: 3px; } }
+  .save { min-height: 50px; font-size: 17px; } }
+@media (max-width: 1180px) { .people { grid-template-columns: minmax(0, 1fr) 390px; gap: 20px; } .members { padding: 20px; } .points { width: 100px; } .seen { width: 130px; } }

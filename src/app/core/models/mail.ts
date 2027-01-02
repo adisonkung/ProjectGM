@@ -1,8 +1,10 @@
 /**
- * Mail + announcements (user 2026-11-30). The letters and notices themselves are data (core/data/mail.ts,
- * core/data/announcements.ts) — in the online version they come from the server. The save keeps only what the
- * player did with them (read / claimed / deleted), by id.
+ * Mail + announcements (user 2026-11-30). Some letters and notices come with the game (core/data/mail.ts,
+ * core/data/announcements.ts), the others are written on the admin page and kept by the server (`PostBox`). The save keeps
+ * only what the player did with them (read / claimed / deleted), by id.
  */
+/** what the server holds for one player */
+export interface PostBox { letters: readonly MailDef[]; notices: readonly Announcement[] }
 
 /** `gems` / `gold` or an item id from ITEMS */
 export interface MailReward { id: string; count: number }

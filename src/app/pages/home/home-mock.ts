@@ -20,7 +20,8 @@ export const MENU_TILES: MenuTile[] = [
   { icon: 'event', th: 'กิจกรรม', en: 'EVENTS', badge: '3' },
   // real page (user 2026-11-30): the badge is the number of missions / chests ready to claim (set by the menus)
   { icon: 'mission', th: 'ภารกิจ', en: 'MISSIONS', route: '/missions' },
-  { icon: 'achieve', th: 'ความสำเร็จ', en: 'ACHIEVEMENTS', badge: 'NEW' },
+  // the place of the achievements, which do not exist yet (2 January 2027)
+  { icon: 'achieve', th: 'อันดับ', en: 'RANKING', route: '/ranking' },
   { icon: 'login', th: 'ล็อกอินรายวัน', en: 'LOGIN BONUS', dot: true },
   { icon: 'forge', th: 'ตีเหล็ก', en: 'FORGE', route: '/forge' },
   { icon: 'account', th: 'บัญชี', en: 'ACCOUNT', route: '/account' },

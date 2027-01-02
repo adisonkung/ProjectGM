@@ -1,45 +1,38 @@
 /**
- * Guild (user 2026-12-03, design B "Guild Keep" on the claude.ai canvas). There is no game server yet, so the other
- * guilds, their members and their activity are sample data (core/data/guild.ts); only the player's own membership,
- * daily check-in and guild coins are saved. Rules: core/rules/guild.ts.
+ * Guild (user 2026-12-03, design B "Guild Keep" on the claude.ai canvas; real since 2 January 2027). Guilds, members and requests are
+ * tables of the server (server/src/guild.ts). The save keeps what belongs to one player: where they are, and their coins.
+ * Rules both sides use: core/rules/guild.ts.
  */
 
 /** how a guild takes new members */
 export type GuildJoinRule = 'OPEN' | 'APPROVAL' | 'CLOSED';
 export type GuildRole = 'LEADER' | 'OFFICER' | 'MEMBER';
 
-/** the player's guild, kept in the save (`GameState.guild`) */
+/** The player's guild in their save (`GameState.guild`): all but the coins is put there by the server, from its tables */
 export interface PlayerGuild {
-  /** sample guild id (core/data/guild.ts) or `own-<ms>` for a guild the player founded */
+  /** five digits, also the public code: #48213 */
   id: string;
   name: string;
   /** crest colour index (GUILD_CRESTS) */
   crest: number;
-  rule: GuildJoinRule;
-  /** lowest tower floor cleared to join (0 = any) */
-  minFloor: number;
   role: GuildRole;
   /** epoch ms */
   joinedAt: number;
-  /** guild coins (spent in the guild shop — the shop is not built yet) */
+  /** guild coins (spent in the guild shop — the shop is not built yet), gone when the player leaves */
   coins: number;
-  /** last check-in day (`dayKey`) and consecutive days */
-  checkIn?: { day: string; streak: number };
 }
 
-/** a guild in the (sample) directory */
-export interface GuildListing {
-  id: string;
-  name: string;
-  level: number;
-  crest: number;
-  rule: GuildJoinRule;
-  minFloor: number;
-  members: number;
-  capacity: number;
-  note: string;
-}
+/** the last check-in (`dayKey`) and how many days in a row. Kept outside the guild: one check-in a day, whichever guild */
+export interface GuildDay { day: string; streak: number }
 
-export interface GuildMember { name: string; role: GuildRole; power: number; online: boolean; points: number }
-export type GuildFeedKind = 'gift' | 'join' | 'up' | 'role' | 'shop' | 'found';
-export interface GuildFeedItem { kind: GuildFeedKind; text: string; time: string }
+export interface GuildRules { crest: number; rule: GuildJoinRule; /** lowest tower floor cleared to join (0 = any) */ minFloor: number }
+/** a guild in the list of guilds */
+export interface GuildListing extends GuildRules { id: string; name: string; exp: number; members: number; leader: string }
+
+/** `seen` = the last sign of them. `look` = portrait and frame ("aren/wuxia") */
+export interface GuildMember { id: string; name: string; look: string; role: GuildRole; power: number; cleared: number; points: number; today: boolean; seen: number }
+export interface GuildAsk { id: string; name: string; look: string; power: number; cleared: number; at: number }
+export type GuildFeedKind = 'found' | 'join' | 'leave' | 'role' | 'up';
+export interface GuildFeedItem { kind: GuildFeedKind; text: string; at: number }
+/** the guild of the player, as its members see it. `asks` is empty for those who may not answer them */
+export interface GuildView extends GuildListing { notice: string; me: string; people: GuildMember[]; asks: GuildAsk[]; feed: GuildFeedItem[] }

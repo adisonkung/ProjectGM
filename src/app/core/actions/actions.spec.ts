@@ -33,11 +33,11 @@ describe('actions', () => {
 
   it('a save that was played comes out of storage as it went in', () => {
     let s = newGameState();
-    s = perform({ ...s, cleared: 10 }, [{ do: 'island.sync' }, { do: 'station.auto' }, { do: 'summon', args: { n: 10 } }, { do: 'island.name', args: { name: 'เกาะ' } }, { do: 'hero.stars', args: { uid: 1, edit: { path: 'orion', rank: 4 } } }, { do: 'guild.found', args: { name: 'กิลด์เรา', crest: 1, rule: 'OPEN', minFloor: 0 } }, { do: 'merchant.seen' }], n => ACTIONS.get(n), at).state;
+    s = perform({ ...s, cleared: 10, guild: { id: '12345', name: 'กิลด์เรา', crest: 1, role: 'LEADER', joinedAt: NOW, coins: 5 } }, [{ do: 'guild.checkIn' }, { do: 'island.sync' }, { do: 'station.auto' }, { do: 'summon', args: { n: 10 } }, { do: 'island.name', args: { name: 'เกาะ' } }, { do: 'hero.stars', args: { uid: 1, edit: { path: 'orion', rank: 4 } } }, { do: 'merchant.seen' }], n => ACTIONS.get(n), at).state;
     const once = prepare(again(s), NOW)!, twice = prepare(again(once), NOW + 1000)!;
     expect(again(twice)).toEqual(again(once));
     expect(again(once).heroes).toEqual(again(s).heroes);
-    expect(again(once).guild).toEqual(again(s).guild);
+    expect([again(once).guild, again(once).guildDay, s.guild!.coins > 5]).toEqual([again(s).guild, again(s).guildDay, true]);
     const crews = (x: GameState) => Object.entries(x.island!.stations!).map(([id, st]) => [id, st.uids, st.since]);
     expect(crews(once)).toEqual(crews(s));
     expect(crews(s).some(c => (c[1] as number[]).length > 0)).toBeTrue();
