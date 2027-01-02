@@ -184,7 +184,7 @@ export class SettingsComponent {
         { kind: 'buttons', label: 'รูปและกรอบ', portrait: true, buttons: [{ label: 'ตกแต่ง', run: () => this.dialog.set('look') }] },
       ] },
       ...(player ? [{ title: 'เล่นออนไลน์', rows: [
-        { kind: 'buttons', label: 'เข้าเล่นในชื่อ', value: player.name, buttons: [{ label: this.leaving() ? 'กำลังออก…' : 'ออกจากระบบ', off: this.leaving(), run: () => void this.signOut() }] },
+        { kind: 'buttons', label: 'เข้าเล่นในชื่อ', value: player.name, buttons: [{ label: 'ออกจากระบบ', run: () => this.dialog.set('leave') }] },
         { kind: 'buttons', label: 'เซฟบนเซิร์ฟเวอร์', hint: 'บันทึกเองระหว่างเล่น เข้าด้วยบัญชีเดิมเล่นต่อได้ทุกเครื่อง', value: this.saved(), buttons: [{ label: 'บันทึกตอนนี้', off: this.cloud.sync() === 'saving', run: () => void this.sendNow() }] },
       ] } satisfies Section] : []),
     ];
@@ -220,7 +220,7 @@ export class SettingsComponent {
   }
 
   // ---------------------------------------------------------------- account
-  readonly dialog = signal<'name' | 'look' | null>(null);
+  readonly dialog = signal<'name' | 'look' | 'leave' | null>(null);
   readonly max = ISLAND_NAME_MAX;
   readonly draft = signal('');
   readonly draftLength = computed(() => nameLength(normalizeIslandName(this.draft())));
@@ -249,10 +249,11 @@ export class SettingsComponent {
     await this.cloud.flush();
     this.flash(this.cloud.sync() === 'saved' ? 'บันทึกขึ้นเซิร์ฟเวอร์แล้ว' : 'ต่อเซิร์ฟเวอร์ไม่ได้ ยังไม่ได้บันทึก อย่าเพิ่งปิดเกม จะลองใหม่ให้เอง');
   }
-  private async signOut(): Promise<void> {
+  async signOut(): Promise<void> {
     this.leaving.set(true);
     const out = await this.cloud.logout();
     this.leaving.set(false);
+    this.dialog.set(null);
     if (out) void this.router.navigateByUrl('/');
     else this.flash('ยังออกไม่ได้ เพราะส่งเซฟขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่เมื่อต่อเน็ตได้');
   }
