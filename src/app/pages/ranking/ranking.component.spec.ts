@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import type { Ranked, Ranking } from '../../../../server/src/wire';
 import { CloudService } from '../../core/services/cloud.service';
 import { RankingComponent } from './ranking.component';
@@ -42,10 +42,19 @@ describe('RankingComponent', () => {
     await tab(1);
     expect(el.querySelector('.podium .me')!.textContent).toContain('4,998');
     expect(el.querySelector('.list')!.textContent).toContain('อันดับ 3');
-    await tab(2);
+    await tab(3);
     expect(el.querySelector('.podium')!.textContent).toContain('เลเวล 2');
     expect(el.querySelector('.podium app-guild-shield')).not.toBeNull();
     expect(el.querySelector<HTMLAnchorElement>('.mine a')!.getAttribute('href')).toBe('/guild');
+  });
+
+  it('has a board for the arena, which its page can open directly', async () => {
+    await open();
+    await tab(2);
+    expect(el.querySelector('[data-place="1"]')!.textContent).toMatch(/นักดาบ.*1,320 แต้ม.*แพลทินัม/); expect(el.querySelector('.mine')!.textContent).toContain('1,040 แต้ม');
+    TestBed.inject(ActivatedRoute).snapshot = { queryParamMap: convertToParamMap({ board: 'arena' }) } as never;
+    await open();
+    expect(el.querySelector('#rk-arena')!.getAttribute('aria-selected')).toBe('true');
   });
 
   it('is empty at first, and says when the server does not answer or nobody is signed in', async () => {

@@ -699,7 +699,7 @@ export class BattleComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     // who walks away gives up
-    if (this.rival && !this.outcome()) void this.arena.end(false, this.engine.fightTime);
+    if (this.rival && !this.outcome()) void this.arena.end(false, this.engine?.fightTime ?? 0);
     this.solarAudio.abort();
     this.cheer.abort();
     this.stopLoop();
@@ -919,8 +919,8 @@ export class BattleComponent implements OnDestroy {
   readonly skippedPlacement = signal(false);
   /** leave the stage → back to the pre-fight placement screen, or the tower after a direct entry (no rewards, nothing saved) */
   exitStage(): void {
-    if (this.rival) void this.arena.end(false, this.engine.fightTime);
-    if (this.skippedPlacement()) { this.backToTower(); return; }
+    if (this.rival) void this.arena.end(false, this.engine?.fightTime ?? 0);
+    if (this.rival || this.skippedPlacement()) { this.backToTower(); return; }
     this.prepare();
   }
 
