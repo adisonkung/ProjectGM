@@ -6,20 +6,20 @@ import { GameViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
 import { CloudService, CloudStatus } from '../../core/services/cloud.service';
 import { SoundService } from '../../core/services/sound.service';
-import type { SaveHead } from '../../../../server/src/wire';
+import type { SaveHead, Taken } from '../../../../server/src/wire';
 import { PageLoader } from '../../loading/page-loader.service';
 import { TitleComponent } from './title.component';
 
 describe('Aren title', () => {
-  const status = signal<CloudStatus>('off'), clash = signal<SaveHead | null>(null);
-  beforeEach(() => { status.set('off'); clash.set(null); });
+  const status = signal<CloudStatus>('off'), clash = signal<SaveHead | null>(null), taken = signal<Taken | null>(null), thrown = signal<Taken | null>(null);
+  beforeEach(() => { status.set('off'); clash.set(null); taken.set(null); thrown.set(null); });
   function setup(needsName: boolean) {
     const portrait = signal(false);
     const navigateByUrl = jasmine.createSpy('navigateByUrl').and.resolveTo(true);
     TestBed.configureTestingModule({ providers: [
       { provide: GameViewport, useValue: { portrait, fullscreenAvailable: false } },
       { provide: Router, useValue: { navigateByUrl } },
-      { provide: CloudService, useValue: { status, clash, mayPlay: () => status() === 'off' || status() === 'in', player: () => null, ready: () => Promise.resolve() } },
+      { provide: CloudService, useValue: { status, clash, taken, thrown, mayPlay: () => status() === 'off' || status() === 'in', player: () => null, ready: () => Promise.resolve() } },
       { provide: AccountService, useValue: { needsName: () => needsName } },
       { provide: PageLoader, useValue: { hold: () => {}, opened: () => Promise.resolve() } },
       { provide: SoundService, useValue: { output: () => null } },
@@ -69,6 +69,17 @@ describe('Aren title', () => {
     expect(title.leaving()).toBeTrue();
     tick(title.fadeMs);
     expect(navigateByUrl).toHaveBeenCalledOnceWith('/home', { replaceUrl: true });
+  }));
+
+  it('sent back by another device: the code is asked for as soon as the notice was read', fakeAsync(() => {
+    status.set('out'); taken.set({ device: 'iPhone', at: 1 }); thrown.set({ device: 'iPhone', at: 1 });
+    const { fixture, title } = setup(false), panel = () => fixture.nativeElement.querySelector('app-login-panel');
+    expect(title.ready()).toBeTrue();
+    expect(panel()).toBeNull();
+    thrown.set(null); fixture.detectChanges();
+    expect(panel().textContent).toContain('ย้ายไปเล่นที่เครื่องอื่นแล้ว');
+    title.asking.set(false); fixture.detectChanges();
+    expect(panel()).withContext('closing it is allowed').toBeNull();
   }));
 
   it('waits for the first answer of the server instead of guessing', fakeAsync(() => {

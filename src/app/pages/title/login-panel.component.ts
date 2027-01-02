@@ -40,7 +40,7 @@ const SAY: Record<string, string> = {
               <label for="invite-code">รหัสเชิญ</label>
               <input id="invite-code" #box type="text" autocomplete="username" autocapitalize="characters" spellcheck="false" enterkeyhint="go" cdkFocusInitial placeholder="XXXX-XXXX-XXXX" aria-describedby="login-say"
                 [attr.aria-invalid]="problem() ? 'true' : null" [value]="code()" (input)="type(box)" />
-              <p id="login-say" [class.bad]="problem()" [attr.role]="problem() ? 'alert' : null">{{ problem() || 'ใช้รหัสเดียวกันได้ทุกเครื่อง เซฟจะตามไปด้วย' }}</p>
+              <p id="login-say" [class.bad]="problem()" [attr.role]="problem() ? 'alert' : null">{{ problem() || (cloud.taken() ? 'บัญชีนี้ย้ายไปเล่นที่เครื่องอื่นแล้ว ใส่รหัสเพื่อย้ายกลับมา' : 'ใช้รหัสเดียวกันได้ทุกเครื่อง เล่นได้ทีละเครื่อง') }}</p>
               <button type="submit" class="go" [disabled]="!whole() || busy()">{{ busy() ? 'กำลังเข้า…' : 'เข้าเกม' }}</button>
             </form>
           }

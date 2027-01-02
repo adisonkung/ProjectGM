@@ -1,16 +1,18 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
-## The save lives on the server only — Claude, 2027-01-02
+## The save lives on the server only, one device at a time — Claude, 2027-01-02
 
 Branch `wip/claude-server-only-save` from `origin/master` at `4e5092df`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md#the-save-on-the-server-only). Pending review; not merged.
 
-User: "ถ้ามีระบบ login แล้ว เอาระบบเซฟลงเครื่องออกที", then "เคลียเซฟเก่าๆหมดได้เลยเพราะตอนนี้เราจะเปลี่ยนมาใช้ ระบบ login แทนแล้ว".
+User: "ถ้ามีระบบ login แล้ว เอาระบบเซฟลงเครื่องออกที", then "เคลียเซฟเก่าๆหมดได้เลยเพราะตอนนี้เราจะเปลี่ยนมาใช้ ระบบ login แทนแล้ว", then "ถ้า login เล่นเครื่องแรก และอีกเครื่อง login ซ้อน ให้เครื่องแรกมีแจ้งเตือนมีการ login ซ้อนและกลับไปหน้า login ใหม่".
 
 - **Nothing of a save on a device:** `SaveService` holds the state in memory. `CloudService` fetches it before the first page opens (a start needs the server) and sends it up 1.5 s after a change, at the latest every 6 s, and when the page is hidden or closed.
 - **A server with accounts clears old device saves** at the first start, they are not taken over. From then on this browser never plays without an account, also when a wrong answer says so (`eldervane-online`).
 - **The device is used only where nobody can sign in** (`ng serve`, previews of branches, no first invite): `SaveService.here`. The scripts in `tools/dev` that seed `projectgm-save-v1` work there as before.
 - **Gone:** transfer code, save file, import, undo of an import (`ST1Z.`, `SaveImportComponent`, `importState`, `restoreBackup`), in the settings and on the naming page. The envelope the server stores is unchanged (`format 1`).
-- **No line in the middle of a game:** the player goes on, `CloudNoticeComponent` says after 3 s that nothing is saved, the browser asks before the page closes. Two devices at the same time: `clash` still asks, now with a second tap, because the other save is gone for good.
-- No combat values, timings, sounds or pictures changed. Both typechecks, 1,708 Karma tests, 15 backend tests and the production build (938.5 kB initial) pass; played through on two devices against a local Cloudflare, with a real win and the page closed right after it. Not tried on a real phone.
+- **No line in the middle of a game:** the player goes on, `CloudNoticeComponent` says after 3 s that nothing is saved, the browser asks before the page closes.
+- **One device at a time:** a sign-in marks the other sessions of the player (`sessions.taken_by`, `taken_at`, step 2 in `server/src/db.ts`, runs by itself). The other device asks every 15 s (`LOOK`) and hears it at its next save; `cloud.thrown` opens `CloudTakenComponent`, the game goes to the title page at once and the code is asked for. What was not saved there is dropped. A new code from the admin is something else: that player goes on after typing it.
+- **Two windows of one browser** share the sign-in. When both go on, `clash` asks, with a second tap, because the other save is gone for good.
+- No combat values, timings, sounds or pictures changed. Both typechecks, 1,713 Karma tests, 16 backend tests (also on Cloudflare's runtime) and the production build (939.2 kB initial) pass; played through on two devices against a local Cloudflare, with a real win and the page closed right after it, and a phone signing in while the computer was in a fight. Not tried on a real phone.
 
 ## Accounts and saves on a server — Claude, 2027-01-02
 

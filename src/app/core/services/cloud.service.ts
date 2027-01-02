@@ -1,5 +1,5 @@
 import { computed, DestroyRef, effect, inject, Injectable, InjectionToken, NgZone, signal, untracked } from '@angular/core';
-import type { ErrorCode, Me, Player, Pushed, SaveBody, SaveHead } from '../../../../server/src/wire';
+import type { ErrorCode, Me, Player, Pushed, SaveBody, SaveHead, Taken } from '../../../../server/src/wire';
 import { checksum } from '../rules/account';
 import { MissionService } from './mission.service';
 import { SaveService } from './save.service';
@@ -18,7 +18,9 @@ interface Answer<T> { status: number; body: T | null }
 const MET = 'eldervane-online';
 /** a save goes up when nothing changed for QUIET, and at the latest after MOST */
 export const QUIET = 1500, MOST = 6000;
-const RETRY = [2000, 5000, 10_000, 20_000, 40_000], PATIENCE = 6000, AWAY = 60_000;
+const RETRY = [2000, 5000, 10_000, 20_000, 40_000], PATIENCE = 6000;
+/** how often an open page asks whether it still has its place */
+export const LOOK = 15_000;
 /** the browser refuses a larger request from a page that is closing */
 const LAST_WORD = 60_000;
 
@@ -27,7 +29,8 @@ export const CLOUD_FETCH = new InjectionToken<(path: string, init: RequestInit) 
 /**
  * Who plays, and their save on the server (backend: server/), the only place it is kept. The game reads and writes SaveService in
  * memory; this service fetches the save before the first page opens and sends it up a moment after every change.
- * A save is only ever replaced by one that grew from it. When two devices went on at the same time, `clash` asks which one stays.
+ * One device at a time: whoever signs in plays, the other device is sent to the title page (`thrown`).
+ * A save is only ever replaced by one that grew from it. Two windows of one browser can still collide: `clash` asks which save stays.
  */
 @Injectable({ providedIn: 'root' })
 export class CloudService {
@@ -45,9 +48,13 @@ export class CloudService {
   readonly savedAt = signal<number | null>(null);
   /** An outage in the middle of a game stops nobody, a start needs the server: the save is there. */
   readonly mayPlay = computed(() => this.status() === 'off' || this.status() === 'in' || (this.status() === 'away' && !!this.link()));
+  /** the same player signed in on another device, so this one needs the code again */
+  readonly taken = signal<Taken | null>(null);
+  /** that happened in the middle of a game */
+  readonly thrown = signal<(Taken & { unsaved: boolean }) | null>(null);
   /** what the player has to know while a page is open: the last changes are not up, the code is needed again, or the page is too old */
   readonly trouble = computed<'unsaved' | 'out' | 'stale' | null>(() => {
-    if (!this.link() || this.clash()) return null;
+    if (!this.link() || this.clash() || this.taken()) return null;
     const s = this.status();
     return s === 'out' || s === 'stale' ? s : this.sync() === 'waiting' ? 'unsaved' : null;
   });
@@ -58,18 +65,17 @@ export class CloudService {
   private timer = 0;
   private again = 0;
   private tries = 0;
-  private hiddenAt = 0;
   private writing: Promise<void> | null = null;
 
   constructor() {
     effect(() => { this.save.state(); untracked(() => this.changed()); });
     const seen = (): void => {
-      if (document.hidden) { this.hiddenAt = Date.now(); void this.flush(true); }
-      else if (this.status() === 'away' || Date.now() - this.hiddenAt > AWAY) void this.check();
-      else if (this.sync() === 'waiting') void this.flush();
+      if (document.hidden) void this.flush(true);
+      else void this.retry();
     }, online = (): void => void this.check();
     // the browser asks "leave this page?" when the last changes would be lost with it
     const leave = (e: Event): void => { if (this.dirty() && (this.sync() === 'waiting' || JSON.stringify(this.save.state()).length > LAST_WORD)) e.preventDefault(); };
+    const look = this.zone.runOutsideAngular(() => setInterval(() => { if (this.status() === 'in' && !document.hidden) void this.check(); }, LOOK));
     document.addEventListener('visibilitychange', seen);
     window.addEventListener('online', online);
     window.addEventListener('beforeunload', leave);
@@ -77,7 +83,7 @@ export class CloudService {
       document.removeEventListener('visibilitychange', seen);
       window.removeEventListener('online', online);
       window.removeEventListener('beforeunload', leave);
-      clearTimeout(this.timer); clearTimeout(this.again);
+      clearInterval(look); clearTimeout(this.timer); clearTimeout(this.again);
     });
   }
 
@@ -93,7 +99,7 @@ export class CloudService {
       if (!this.link()) this.empty();
       this.tries = 0;
       if (r.body!.player) await this.meet(r.body!.player, r.body!.save);
-      else this.status.set('out');
+      else this.out(r.body!.taken ?? null);
     }).finally(() => { this.checking = null; });
   }
 
@@ -108,11 +114,30 @@ export class CloudService {
   /** false = the server did not take the last changes, so nothing was done */
   async logout(): Promise<boolean> {
     await this.flush();
-    if (this.dirty() || (await this.ask('POST', 'logout', {})).status !== 200) return false;
+    if (this.dirty()) return false;
+    const gone = (await this.ask('POST', 'logout', {})).status === 200;
+    await this.checking;   // an answer from before must not sign this page in again
+    if (!gone) return false;
     this.link.set(null);
     this.empty();
     this.status.set('out');
     return true;
+  }
+
+  private out(taken: Taken | null): void {
+    this.taken.set(taken);
+    this.status.set('out');
+    if (!taken || !this.link() || this.thrown()) return;
+    this.clash.set(null);
+    this.thrown.set({ ...taken, unsaved: this.dirty() });
+  }
+
+  /** the place is gone, and so is everything of the player in this page */
+  leave(): void {
+    if (this.status() !== 'out') return;
+    this.link.set(null);
+    this.sync.set('saved');
+    this.empty();
   }
 
   /** nobody has signed in on this page: a new game, and nothing on the device */
@@ -126,11 +151,12 @@ export class CloudService {
   private async meet(player: Player, server: SaveHead | null): Promise<void> {
     const old = this.link(), going = old?.player.id === player.id, link: Link = going ? { ...old!, player } : { player, rev: 0, mark: '', tag: newTag() };
     if (old && !going) this.empty();
+    this.taken.set(null); this.thrown.set(null);
     this.savedAt.set(server?.at ?? null);
     let clash: SaveHead | null = null;
     if (!server) this.base(link, 0);                                                            // the first save of this player, or an emptied server
     else if (link.rev > server.rev || server.tag === link.tag) this.base(link, server.rev);     // the server was set back, or only the answer to our last write got lost
-    else if (link.rev === server.rev) this.link.set(link);
+    else if (link.rev === server.rev) { if (link.player.name !== old!.player.name) this.link.set(link); }
     else if (!this.differs(link)) { if (!(await this.take(link, !going))) return; }
     else { this.link.set(link); clash = server; }
     this.clash.set(clash);
@@ -145,7 +171,7 @@ export class CloudService {
   /** The save of the server becomes the one of this page. `sure` = also when this one changed while the other was on its way. */
   private async take(link: Link, sure: boolean): Promise<boolean> {
     const before = this.save.state(), r = await this.ask<SaveBody>('GET', 'save'), head = r.body?.save;
-    if (r.status !== 200 || !head) { if (r.status === 401) this.status.set('out'); else this.away(); return false; }
+    if (r.status !== 200 || !head) { if (r.status === 401) this.out(null); else this.away(); return false; }
     if (!sure && this.save.state() !== before) { this.link.set(link); this.clash.set(head); this.status.set('in'); return false; }
     if (!this.save.adopt((r.body!.envelope as { state?: unknown }).state)) { this.status.set('stale'); return false; }
     this.link.set({ ...link, rev: head.rev, mark: this.mark(), tag: newTag() });
@@ -212,7 +238,7 @@ export class CloudService {
       else { this.clash.set(head); return; }
       return this.push(closing);
     }
-    if (r.status === 401) { this.status.set('out'); return; }
+    if (r.status === 401) { this.out(null); void this.check(); return; }   // the next answer says why
     this.later(() => void this.flush());
   }
 

@@ -4,7 +4,9 @@ export interface Player { id: string; name: string }
 export interface SaveHead { rev: number; tag: string; at: number; device: string; island: string; cleared: number; heroes: number; gems: number; bytes: number }
 
 /** GET /api/me, POST /api/login. `online: false` = no database or no invite yet: the game plays from this device alone */
-export interface Me { online: boolean; player: Player | null; save: SaveHead | null }
+export interface Me { online: boolean; player: Player | null; save: SaveHead | null; taken?: Taken }
+/** why this device is not signed in any more: the same player signed in on another one */
+export interface Taken { device: string; at: number }
 /** GET /api/save */
 export interface SaveBody { save: SaveHead | null; envelope: unknown }
 /** PUT /api/save: `base` = the revision this save grew from, 0 = none */

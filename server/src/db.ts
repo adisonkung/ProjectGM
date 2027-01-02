@@ -29,6 +29,12 @@ const STEPS: string[][] = [
       device TEXT NOT NULL, saved_at INTEGER NOT NULL)`,
     `CREATE TABLE guard (key TEXT PRIMARY KEY, fails INTEGER NOT NULL, until INTEGER NOT NULL)`,
   ],
+  // one device at a time: a session that lost its place remembers to whom and when
+  [
+    `ALTER TABLE sessions ADD COLUMN taken_by TEXT`,
+    `ALTER TABLE sessions ADD COLUMN taken_at INTEGER`,
+    `DELETE FROM sessions WHERE rowid NOT IN (SELECT MAX(rowid) FROM sessions GROUP BY player_id)`,
+  ],
 ];
 
 const ready = new WeakMap<Db, Promise<void>>();

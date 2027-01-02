@@ -60,18 +60,31 @@ describe('backend', () => {
     assert.deepEqual((await new Browser().ask('GET', 'me')).body, { online: true, player: null, save: null });
   });
 
-  it('signs in with a code, on two devices, and out again', async () => {
+  it('signs in with a code, on one device at a time, and out again', async () => {
     const { code, id } = await invite('เมย์'), b = new Browser();
     const r = await b.ask<Me>('POST', 'login', { code: code.toLowerCase() });
     assert.deepEqual(r.body, { online: true, player: { id, name: 'เมย์' }, save: null });
     assert.match(r.cookie!, /^eldervane_session=[\w-]{43}; Path=\/api; Max-Age=15552000; HttpOnly; SameSite=Lax/);
     if (!LIVE) assert.match(r.cookie!, /; Secure$/);
-    const second = await signIn(code);
-    assert.notEqual(second.cookie, b.cookie);
     assert.equal((await b.ask<Me>('GET', 'me')).body.player?.id, id);
+    const stranger = await signIn((await invite('somebody else')).code);
+    const phone = await signIn(code, { 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' });
+    assert.notEqual(phone.cookie, b.cookie);
+    for (let i = 0; i < 2; i++) {
+      const told = (await b.ask<Me>('GET', 'me')).body;
+      assert.deepEqual([told.online, told.player, told.save, told.taken!.device], [true, null, null, 'iPhone'], 'the first device hears who took its place');
+      assert.ok(told.taken!.at > 0);
+    }
+    assert.equal((await b.ask('GET', 'save')).status, 401);
+    assert.equal((await b.ask('PUT', 'save', { base: 0, tag: tag(1), envelope: envelope() })).status, 401, 'and can write nothing any more');
+    assert.equal((await phone.ask<Me>('GET', 'me')).body.player?.id, id);
+    assert.ok((await stranger.ask<Me>('GET', 'me')).body.player, 'other players notice nothing');
+    await b.ask('POST', 'login', { code });
+    assert.deepEqual([(await b.ask<Me>('GET', 'me')).body.player?.id, (await phone.ask<Me>('GET', 'me')).body.taken?.device], [id, ''], 'back again: now the phone is out');
+    await b.ask('POST', 'login', { code });
+    assert.equal((await b.ask<Me>('GET', 'me')).body.player?.id, id, 'signing in twice on one device takes nothing away');
     await b.ask('POST', 'logout', {});
-    assert.equal((await b.ask<Me>('GET', 'me')).body.player, null);
-    assert.equal((await second.ask<Me>('GET', 'me')).body.player?.id, id, 'the other device stays signed in');
+    assert.deepEqual((await b.ask<Me>('GET', 'me')).body, { online: true, player: null, save: null });
   });
 
   it('keeps one save and hands back exactly what it was given', async () => {
@@ -87,8 +100,10 @@ describe('backend', () => {
     assert.deepEqual((await b.ask<Me>('GET', 'me')).body.save, back.save);
   });
 
-  it('never lets a device write over a save it has not seen', async () => {
-    const { code } = await invite('two devices'), phone = await signIn(code), pc = await signIn(code);
+  it('never lets a window write over a save it has not seen', async () => {
+    // two windows of one browser share their cookie, and so their place
+    const { code } = await invite('two windows'), pc = await signIn(code), phone = new Browser();
+    phone.cookie = pc.cookie;
     await phone.ask('PUT', 'save', { base: 0, tag: tag(1), envelope: envelope(1) });
     for (const base of [0, 5]) {
       const r = await pc.ask<Pushed>('PUT', 'save', { base, tag: tag(9), envelope: envelope(9) });
@@ -138,7 +153,9 @@ describe('backend', () => {
     const again = (await office.ask<AdminCode>('POST', `admin/players/${id}/code`, {}, admin)).body.code;
     assert.equal((await new Browser().ask('POST', 'login', { code })).status, 401, 'the old code is dead');
     assert.equal((await b.ask('GET', 'save')).status, 401, 'and so are the devices that used it');
+    assert.equal((await b.ask<Me>('GET', 'me')).body.taken, undefined, 'a new code is no second device');
     const c = await signIn(again);
+    assert.equal((await row()).devices, 1);
     assert.equal((await c.ask<Me>('GET', 'me')).body.save!.cleared, 6, 'the save stayed');
 
     await office.ask('POST', `admin/players/${id}`, { disabled: true }, admin);
@@ -180,7 +197,7 @@ describe('backend', () => {
     });
 
     it('keeps a player signed in who comes back, and forgets one who does not', async () => {
-      const { code } = await invite('time'), b = await signIn(code), away = await signIn(code);
+      const { code } = await invite('time'), b = await signIn(code), away = await signIn((await invite('away')).code);
       for (let i = 0; i < 4; i++) {
         clock += 100 * DAY;
         const r = await b.ask<Me>('GET', 'me');
@@ -191,6 +208,9 @@ describe('backend', () => {
       assert.equal((await away.ask<Me>('GET', 'me')).body.player, null);
       await signIn(code);
       assert.equal((await db.all('SELECT 1 FROM sessions WHERE ends_at < ?', clock)).length, 0, 'old ones are cleared away');
+      assert.ok((await b.ask<Me>('GET', 'me')).body.taken, 'the other device is told why');
+      clock += 31 * DAY;
+      assert.equal((await b.ask<Me>('GET', 'me')).body.taken, undefined, 'for a month');
     });
   });
 });
@@ -206,7 +226,19 @@ describe('database', { skip: !!LIVE }, () => {
     db = new FileDb(':memory:');
     await Promise.all([1, 2, 3].map(() => new Browser().ask('GET', 'me')));
     await migrate(db);
-    assert.equal((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM schema_step'))!.n, 1);
+    assert.equal((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM schema_step'))!.n, 2);
+  });
+
+  it('a database of the first version keeps its players, its saves and the last device of each', async () => {
+    const old = new FileDb(':memory:');
+    await migrate(old);
+    for (const sql of ['ALTER TABLE sessions DROP COLUMN taken_by', 'ALTER TABLE sessions DROP COLUMN taken_at', 'DELETE FROM schema_step WHERE step = 2']) await old.run(sql);
+    for (const p of ['a', 'b']) await old.run('INSERT INTO players (id, name, code_hash, code_end, created_at) VALUES (?, ?, ?, ?, 1)', p, p, p, p);
+    for (const [hash, p] of [['a1', 'a'], ['b1', 'b'], ['a2', 'a']]) await old.run("INSERT INTO sessions (token_hash, player_id, device, seen_at, ends_at) VALUES (?, ?, '', 1, 9)", hash, p);
+    const again = Object.assign(Object.create(FileDb.prototype) as FileDb, { sqlite: old.sqlite });
+    await migrate(again);
+    assert.deepEqual((await again.all<{ token_hash: string }>('SELECT token_hash FROM sessions WHERE taken_at IS NULL ORDER BY token_hash')).map(s => s.token_hash), ['a2', 'b1']);
+    assert.equal((await again.all('SELECT 1 FROM players')).length, 2);
   });
 
   it('answers with an error and no details when the database fails', async () => {

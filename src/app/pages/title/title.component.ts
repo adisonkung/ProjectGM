@@ -65,6 +65,8 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       if (this.asking() && this.cloud.mayPlay() && !this.cloud.clash()) untracked(() => { this.asking.set(false); this.start(); });
     });
+    // another device took the place: the code is the next thing, as soon as the notice about it was read
+    effect(() => { if (this.cloud.taken() && !this.cloud.thrown() && this.ready()) untracked(() => this.asking.set(true)); });
   }
 
   ngAfterViewInit(): void {
@@ -73,6 +75,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
       void this.loader.opened().then(() => {
         if (this.destroyed) return;
         this.active = true;
+        if (this.cloud.taken()) { this.elapsed = 4.6; this.zone.run(() => this.ready.set(true)); }   // sent back here: no opening
         if (!this.scene) this.showStill();
         this.sync();
       });

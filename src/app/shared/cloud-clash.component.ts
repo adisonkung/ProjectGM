@@ -6,7 +6,7 @@ import { CloudService } from '../core/services/cloud.service';
 import { SaveService } from '../core/services/save.service';
 import { when } from './when';
 
-/** Two devices played on at the same time: the player says which save goes on. Nothing else can be done before that. */
+/** Two windows of one browser played on at the same time (two devices cannot, see cloud-taken): the player says which save goes on. Nothing else can be done before that. */
 @Component({
   selector: 'app-cloud-clash',
   imports: [DecimalPipe],
@@ -14,7 +14,7 @@ import { when } from './when';
   template: `
     <dialog #box aria-labelledby="clash-title" aria-describedby="clash-say" (cancel)="$event.preventDefault()">
       <h1 id="clash-title">เล่นต่อจากเซฟไหน</h1>
-      <p id="clash-say">บัญชีนี้ถูกเล่นพร้อมกันสองเครื่อง เลือกอันที่อยากเล่นต่อ อีกอันจะหายไปและกู้คืนไม่ได้</p>
+      <p id="clash-say">เกมนี้ถูกเปิดเล่นพร้อมกันสองหน้าต่าง เลือกอันที่อยากเล่นต่อ อีกอันจะหายไปและกู้คืนไม่ได้</p>
       <div class="two">
         @for (c of cards(); track c.side) {
           <section>

@@ -15,6 +15,7 @@ import { SaveService } from './core/services/save.service';
 import { SoundService } from './core/services/sound.service';
 import { CloudClashComponent } from './shared/cloud-clash.component';
 import { CloudNoticeComponent } from './shared/cloud-notice.component';
+import { CloudTakenComponent } from './shared/cloud-taken.component';
 import { IconComponent } from './shared/icon.component';
 import { CitadelFrameComponent } from './shared/citadel-frame.component';
 import { CitadelIconComponent } from './shared/citadel-icon.component';
@@ -52,7 +53,7 @@ export const LOBBY_NAV: NavItem[] = [
 
 @Component({
   selector: 'app-root',
-  imports: [CloudClashComponent, CloudNoticeComponent, LandscapeGuardComponent, PageCurtainComponent, RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
+  imports: [CloudClashComponent, CloudNoticeComponent, CloudTakenComponent, LandscapeGuardComponent, PageCurtainComponent, RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })

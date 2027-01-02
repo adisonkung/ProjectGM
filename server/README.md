@@ -16,6 +16,7 @@ Who is playing, and their save. One program, two front doors: Cloudflare (`src/w
 - Nothing in `api.ts` may use Cloudflare or Node directly. What a place gives (database, admin key, address of the asker) comes in through `Env`.
 - Plain SQLite only. A change of the tables is a **new step** at the end of `STEPS` in `db.ts`, never an edit of an old one. The backend brings the database up to date by itself at its first request.
 - Codes and session tokens are stored as fingerprints only. Secrets never go into the repository, `wrangler.jsonc` or a chat.
+- One device at a time: a sign-in ends the other sessions of that player. They stay for 30 days marked with who took the place, so that `/api/me` can tell the other device why (`taken`).
 - A save is only replaced by one that grew from it (`base` = the revision the device had). Otherwise 409, and the player chooses.
 - The save is not checked against the rules of the game yet. A player who edits it can cheat, as before. That is the next step (summons, rewards and the clock on the server).
 

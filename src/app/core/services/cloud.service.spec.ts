@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import type { SaveHead } from '../../../../server/src/wire';
+import type { SaveHead, Taken } from '../../../../server/src/wire';
 import { newGameState } from '../data/starter';
-import { CLOUD_FETCH, CloudService, MOST, QUIET } from './cloud.service';
+import { CLOUD_FETCH, CloudService, LOOK, MOST, QUIET } from './cloud.service';
 import { MissionService } from './mission.service';
 import { SaveService } from './save.service';
 
@@ -15,19 +15,22 @@ class Server {
   log: string[] = [];
   readonly codes: Record<string, { id: string; name: string }> = { AAAA: { id: 'a', name: 'เอ' }, BBBB: { id: 'b', name: 'บี' } };
   readonly saves: Record<string, { head: SaveHead; envelope: { state: { gems: number } } }> = {};
-  /** the cookie of the device that is in use */
+  /** the cookie of the device that is in use, and whether another one took its place */
   who: string | null = null;
+  taken: Taken | null = null;
+  /** somebody signed in: every other device of this player is out */
+  signedIn = (_id: string): void => {};
 
   readonly fetch = async (path: string, init: RequestInit): Promise<Response> => {
     this.log.push(init.method + ' ' + path);
     if (this.line === 'down' || (this.line === 'no-downloads' && init.method + path === 'GETsave')) throw new TypeError('offline');
     if (this.line === 'html') return new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
     const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
-    const me = (): Response => { const p = Object.values(this.codes).find(c => c.id === this.who) ?? null; return json({ online: this.online, player: p, save: (p && this.saves[p.id]?.head) ?? null }); };
+    const me = (): Response => { const p = Object.values(this.codes).find(c => c.id === this.who) ?? null; return json({ online: this.online, player: p, save: (p && this.saves[p.id]?.head) ?? null, ...(!p && this.taken ? { taken: this.taken } : {}) }); };
     const body = init.body ? JSON.parse(init.body as string) : null;
     switch (init.method + ' ' + path) {
       case 'GET me': return me();
-      case 'POST login': if (!this.codes[body.code]) return json({ error: 'bad-code' }, 401); this.who = this.codes[body.code].id; return me();
+      case 'POST login': if (!this.codes[body.code]) return json({ error: 'bad-code' }, 401); this.who = this.codes[body.code].id; this.taken = null; this.signedIn(this.who); return me();
       case 'POST logout': this.who = null; return json({});
     }
     if (!this.who) return json({ error: 'signed-out' }, 401);
@@ -43,17 +46,18 @@ class Server {
 
 describe('CloudService', () => {
   let server: Server, cloud: CloudService, save: SaveService;
-  const drawers: Record<string, { store: Record<string, string>; who: string | null }> = {};
+  const drawers: Record<string, { store: Record<string, string>; who: string | null; taken?: Taken | null }> = {};
   let device = '';
   const mine = () => Object.keys(localStorage).filter(k => OURS.test(k));
 
   /** Put this device away and take another one (or the same again: a new start of the game). */
   async function on(name: string, wait = true): Promise<void> {
-    if (device) { TestBed.flushEffects(); drawers[device] = { store: Object.fromEntries(mine().map(k => [k, localStorage.getItem(k)!])), who: server.who }; }
+    if (device) { TestBed.flushEffects(); drawers[device] = { store: Object.fromEntries(mine().map(k => [k, localStorage.getItem(k)!])), who: server.who, taken: server.taken }; }
     TestBed.resetTestingModule();
     mine().forEach(k => localStorage.removeItem(k));
     Object.entries(drawers[name]?.store ?? {}).forEach(([k, v]) => localStorage.setItem(k, v));
     server.who = drawers[name]?.who ?? null;
+    server.taken = drawers[name]?.taken ?? null;
     device = name;
     TestBed.configureTestingModule({ providers: [{ provide: CLOUD_FETCH, useValue: server.fetch }] });
     cloud = TestBed.inject(CloudService);
@@ -68,7 +72,8 @@ describe('CloudService', () => {
   const onDevice = () => { TestBed.flushEffects(); return mine().filter(k => k !== 'eldervane-online'); };
 
   let kept: [string, string][];
-  beforeEach(() => { kept = mine().map(k => [k, localStorage.getItem(k)!]); mine().forEach(k => localStorage.removeItem(k)); Object.keys(drawers).forEach(k => delete drawers[k]); device = ''; server = new Server(); });
+  beforeEach(() => { kept = mine().map(k => [k, localStorage.getItem(k)!]); mine().forEach(k => localStorage.removeItem(k)); Object.keys(drawers).forEach(k => delete drawers[k]); device = ''; server = new Server();
+    server.signedIn = id => Object.entries(drawers).forEach(([name, d]) => { if (name !== device && d.who === id) { d.who = null; d.taken = { device: 'iPhone', at: 5 }; } }); });
   afterEach(() => { TestBed.resetTestingModule(); mine().forEach(k => localStorage.removeItem(k)); kept.forEach(([k, v]) => localStorage.setItem(k, v)); });
 
   it('where nobody can sign in the game keeps its save on the device, as it always did', async () => {
@@ -117,28 +122,33 @@ describe('CloudService', () => {
     await twoDevices();
     for (const line of ['down', 'html'] as const) {
       server.line = line;
-      await on('pc');
+      await on('phone');
       expect([cloud.status(), cloud.mayPlay()]).withContext(line).toEqual(['away', false]);
     }
     server.line = 'up'; server.online = false;                // an empty database by mistake
-    await on('pc');
+    await on('phone');
     expect([cloud.status(), cloud.mayPlay()]).toEqual(['away', false]);
     server.online = true;
     await cloud.check();
     expect([cloud.mayPlay(), gems()]).toEqual([true, 1]);
   });
 
+  /** the computer, then the phone, which now has the place */
   async function twoDevices(): Promise<void> {
-    await on('pc'); play(1); await cloud.login('AAAA'); await cloud.flush();
+    await on('pc'); await cloud.login('AAAA'); play(1); await cloud.flush();
     await on('phone'); await cloud.login('AAAA'); await cloud.flush();
   }
+  /** what the server does when the same player signs in somewhere else */
+  const elsewhere = () => { server.who = null; server.taken = { device: 'iPhone', at: 5 }; };
 
-  it('going from device to device never asks anything', async () => {
+  it('going from device to device asks for the code and for nothing else', async () => {
     await twoDevices();
-    for (const [name, n] of [['pc', 10], ['phone', 20], ['pc', 30], ['pc', 40], ['phone', 50]] as const) {
+    for (const [name, n] of [['pc', 10], ['phone', 20], ['pc', 30], ['phone', 50]] as const) {
       const before = up();
       await on(name);
-      expect(cloud.clash()).withContext(name).toBeNull();
+      expect([cloud.status(), cloud.taken()?.device, cloud.thrown()]).withContext(name + ' starts and was not in a game').toEqual(['out', 'iPhone', null]);
+      await cloud.login('AAAA');
+      expect([cloud.taken(), cloud.clash()]).withContext(name).toEqual([null, null]);
       expect(gems()).withContext(name).toBe(before!);
       play(n);
       await cloud.flush();
@@ -146,10 +156,50 @@ describe('CloudService', () => {
     }
   });
 
-  it('a broken line in the middle of a game stops nobody and says that nothing is saved, and both saves are compared afterwards', async () => {
+  it('a sign-in on another device ends this game at once, and writes nothing over the other one', async () => {
+    for (const unsaved of [false, true]) {
+      await twoDevices();
+      if (unsaved) play(300);
+      const saved = up();
+      elsewhere();
+      await (unsaved ? cloud.flush() : cloud.check());
+      await cloud.check();
+      expect(cloud.thrown()).toEqual({ device: 'iPhone', at: 5, unsaved });
+      expect([cloud.mayPlay(), cloud.trouble()]).withContext('one notice, not two').toEqual([false, null]);
+      expect(up()).toBe(saved);
+      cloud.leave();
+      expect([gems(), cloud.player()]).toEqual([newGameState().gems, null]);
+      cloud.thrown.set(null);
+      expect(cloud.taken()).withContext('the title page still knows why').not.toBeNull();
+      await cloud.login('AAAA');
+      expect([gems(), cloud.taken(), cloud.mayPlay()]).toEqual([1, null, true]);
+      expect(cloud.clash()).toBeNull();
+      Object.keys(server.saves).forEach(k => delete server.saves[k]);
+      Object.keys(drawers).forEach(k => delete drawers[k]);
+      device = '';
+    }
+  });
+
+  it('an open page notices it by itself, also when nobody touches the game', async () => {
+    await on('pc'); await cloud.login('AAAA'); play(1); await cloud.flush();
+    const looks = () => server.log.filter(l => l === 'GET me').length;
+    jasmine.clock().install();
+    try {
+      await on('pc');
+      elsewhere();
+      const before = looks();
+      jasmine.clock().tick(LOOK - 1); await Promise.resolve();
+      expect(looks()).toBe(before);
+      jasmine.clock().tick(1); await Promise.resolve();
+      expect(looks()).toBe(before + 1);
+    } finally { jasmine.clock().uninstall(); }
+    await new Promise(done => setTimeout(done, 20));
+    expect(cloud.thrown()?.device).toBe('iPhone');
+  });
+
+  it('a broken line in the middle of a game stops nobody and says that nothing is saved; a second window is compared afterwards', async () => {
     for (const side of ['server', 'page'] as const) {
       await twoDevices();
-      await on('pc');
       const pc = { cloud, save };
       server.line = 'down';
       await pc.cloud.check();
@@ -161,7 +211,7 @@ describe('CloudService', () => {
       window.dispatchEvent(leave);
       window.onbeforeunload = karma;
       expect(leave.defaultPrevented).withContext('the browser asks before the page closes').toBeTrue();
-      server.saves['a'] = { envelope: { state: { ...newGameState(), gems: 100, island: { ...newGameState().island!, name: 'เกาะ' } } as never }, head: { ...server.saves['a'].head, rev: 9, tag: 'the phone', gems: 100 } };
+      server.saves['a'] = { envelope: { state: { ...newGameState(), gems: 100, island: { ...newGameState().island!, name: 'เกาะ' } } as never }, head: { ...server.saves['a'].head, rev: 9, tag: 'the other window', gems: 100 } };
       server.line = 'up';
       await pc.cloud.retry();
       expect(pc.cloud.clash()!.gems).toBe(100);
@@ -190,7 +240,7 @@ describe('CloudService', () => {
     expect([up(), cloud.trouble(), cloud.clash()]).toEqual([44, null, null]);
   });
 
-  it('notices at the next write that another device went on, and a failed choice stays open', async () => {
+  it('notices at the next write that another window went on, and a failed choice stays open', async () => {
     await twoDevices();
     const phone = { cloud, save };
     server.saves['a'].head = { ...server.saves['a'].head, rev: 9, tag: 'somebody-else' };
@@ -228,7 +278,7 @@ describe('CloudService', () => {
     expect(server.log.slice(before)).toEqual(['PUT save']);
   });
 
-  it('two tabs of one browser are two devices: the older one never writes over the newer one', async () => {
+  it('two windows of one browser share their place: the older one never writes over the newer one', async () => {
     await twoDevices();
     const old = { cloud, save };
     drawers['tab'] = { store: Object.fromEntries(mine().map(k => [k, localStorage.getItem(k)!])), who: 'a' };
@@ -256,7 +306,7 @@ describe('CloudService', () => {
     await twoDevices();
     (server.saves['a'].envelope.state as unknown as { version: number }).version = 99;
     server.saves['a'].head = { ...server.saves['a'].head, rev: 50, tag: 'newer' };
-    await on('pc');
+    await on('phone');
     expect(cloud.status()).toBe('stale');
     expect(cloud.mayPlay()).toBeFalse();
     play(3);

@@ -6,7 +6,7 @@ import { grouped, LoginPanelComponent } from './login-panel.component';
 describe('LoginPanelComponent', () => {
   let f: ComponentFixture<LoginPanelComponent>, el: HTMLElement, answer: string | null;
   const status = signal<CloudStatus>('out'), codes: string[] = [];
-  const cloud = { status, login: async (c: string) => { codes.push(c); return answer; }, check: jasmine.createSpy('check').and.resolveTo() };
+  const cloud = { status, taken: () => null, login: async (c: string) => { codes.push(c); return answer; }, check: jasmine.createSpy('check').and.resolveTo() };
   const draw = (): void => { TestBed.configureTestingModule({ providers: [{ provide: CloudService, useValue: cloud }] }); f = TestBed.createComponent(LoginPanelComponent); el = f.nativeElement; f.detectChanges(); };
   const input = () => el.querySelector<HTMLInputElement>('#invite-code')!, go = () => el.querySelector<HTMLButtonElement>('.go')!;
   const type = (text: string): void => { input().value = text; input().setSelectionRange(text.length, text.length); input().dispatchEvent(new Event('input')); f.detectChanges(); };

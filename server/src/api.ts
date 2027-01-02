@@ -18,6 +18,8 @@ export interface Env {
 
 const MINUTE = 60_000, DAY = 86_400_000;
 const SESSION = 180 * DAY;
+/** how long a device that lost its place is told why */
+const TOLD = 30 * DAY;
 /** how often "last seen" is written at most */
 const SEEN_EVERY = 10 * MINUTE;
 const WRONG_CODES = 20, WRONG_KEYS = 10, WRONG_FOR = 15 * MINUTE;
@@ -51,7 +53,7 @@ export async function api(req: Request, env: Env): Promise<Response> {
   }
 }
 
-interface SessionRow { token_hash: string; player_id: string; name: string; seen_at: number }
+interface SessionRow { token_hash: string; player_id: string; name: string; seen_at: number; taken_by: string | null; taken_at: number | null }
 interface SaveRow { rev: number; tag: string; saved_at: number; device: string; island: string; cleared: number; heroes: number; gems: number; bytes: number }
 const HEAD = 'rev, tag, saved_at, device, island, cleared, heroes, gems, bytes';
 const head = (r: SaveRow | null): SaveHead | null => r && { rev: r.rev, tag: r.tag, at: r.saved_at, device: r.device, island: r.island, cleared: r.cleared, heroes: r.heroes, gems: r.gems, bytes: r.bytes };
@@ -80,6 +82,7 @@ class Api {
   // ---------------------------------------------------------------- who is playing
   private async me(): Promise<Response> {
     const s = await this.session();
+    if (s?.taken_at) return answer({ online: true, player: null, save: null, taken: { device: s.taken_by ?? '', at: s.taken_at } } satisfies Me);
     if (!s) return answer({ online: !!(await one(this.db, 'SELECT 1 AS yes FROM players LIMIT 1')), player: null, save: null } satisfies Me);
     let cookie: string | undefined;
     if (this.now - s.seen_at > SEEN_EVERY) {
@@ -97,8 +100,11 @@ class Api {
     await this.limit(key, WRONG_CODES);
     const p = code && await one<Player & { disabled: number }>(this.db, 'SELECT id, name, disabled FROM players WHERE code_hash = ?', await fingerprint(code));
     if (!p || p.disabled) { await this.wrong(key); throw new Fail(401, 'bad-code'); }
-    const token = newToken();
+    const token = newToken(), before = this.token();
     await this.db.batch([
+      // one device at a time: the one that signs in plays, the others hear about it at their next request
+      { sql: 'DELETE FROM sessions WHERE token_hash = ?', args: [before && await fingerprint(before)] },
+      { sql: 'UPDATE sessions SET taken_by = ?, taken_at = ?, ends_at = ? WHERE player_id = ? AND taken_at IS NULL', args: [this.device(), this.now, this.now + TOLD, p.id] },
       { sql: 'INSERT INTO sessions (token_hash, player_id, device, seen_at, ends_at) VALUES (?, ?, ?, ?, ?)', args: [await fingerprint(token), p.id, this.device(), this.now, this.now + SESSION] },
       { sql: 'UPDATE players SET seen_at = ? WHERE id = ?', args: [this.now, p.id] },
       // what nobody needs any more goes when somebody signs in
@@ -145,7 +151,7 @@ class Api {
     await this.admin();
     type Row = { id: string; name: string; code_end: string; disabled: number; created_at: number; seen_at: number | null; devices: number } & { [K in keyof SaveRow]: SaveRow[K] | null };
     const rows = await this.db.all<Row>(`SELECT p.id, p.name, p.code_end, p.disabled, p.created_at, p.seen_at,
-      (SELECT COUNT(*) FROM sessions x WHERE x.player_id = p.id AND x.ends_at > ?) AS devices, ${HEAD.split(', ').map(c => 's.' + c).join(', ')}
+      (SELECT COUNT(*) FROM sessions x WHERE x.player_id = p.id AND x.ends_at > ? AND x.taken_at IS NULL) AS devices, ${HEAD.split(', ').map(c => 's.' + c).join(', ')}
       FROM players p LEFT JOIN saves s ON s.player_id = p.id ORDER BY p.created_at, p.id`, this.now);
     return answer({ players: rows.map((r): AdminPlayer => ({ id: r.id, name: r.name, codeEnd: r.code_end, disabled: !!r.disabled, createdAt: r.created_at, seenAt: r.seen_at, devices: r.devices, save: r.rev ? head(r as SaveRow) : null })) } satisfies AdminList);
   }
@@ -214,12 +220,12 @@ class Api {
   }
   private async session(): Promise<SessionRow | null> {
     const token = this.token();
-    return token ? one<SessionRow>(this.db, `SELECT s.token_hash, s.player_id, s.seen_at, p.name FROM sessions s JOIN players p ON p.id = s.player_id
+    return token ? one<SessionRow>(this.db, `SELECT s.token_hash, s.player_id, s.seen_at, s.taken_by, s.taken_at, p.name FROM sessions s JOIN players p ON p.id = s.player_id
       WHERE s.token_hash = ? AND s.ends_at > ? AND p.disabled = 0`, await fingerprint(token), this.now) : null;
   }
   private async signedIn(): Promise<SessionRow> {
     const s = await this.session();
-    if (!s) throw new Fail(401, 'signed-out');
+    if (!s || s.taken_at) throw new Fail(401, 'signed-out');
     return s;
   }
 
