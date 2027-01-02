@@ -25,8 +25,8 @@ describe('TeamService', () => {
 
   it('moves a hero to an empty cell', () => {
     const uid = service.slots()[0].uid;
-    expect(service.place(uid, 2, 6)).toBeTrue();
-    expect(slot(uid)).toEqual({ uid, r: 2, c: 6 });
+    expect(service.place(uid, 5, 2)).toBeTrue();
+    expect(slot(uid)).toEqual({ uid, r: 5, c: 2 });
   });
 
   it('swaps two heroes when dropping on an occupied cell', () => {

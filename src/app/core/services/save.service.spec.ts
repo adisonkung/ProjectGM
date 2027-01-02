@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { newGameState } from '../data/starter';
 import { editConstellation } from '../rules/constellation';
 import { makeEnvelope } from '../rules/account';
-import { prepare, SaveService } from './save.service';
+import { SaveService } from './save.service';
+import { prepare } from '../rules/save';
 
 describe('SaveService', () => {
   let service: SaveService;
@@ -32,10 +33,10 @@ describe('SaveService', () => {
 
   it('refuses a save that is too old or broken, and keeps the one it has', () => {
     service.update(s => ({ ...s, gems: 55 }));
-    expect(service.adopt({ version: 2, heroes: [] })).toBeFalse();
-    expect(service.adopt({ version: 6, heroes: 'nope' })).toBeFalse();
+    expect(service.adopt({ version: 2, heroes: [] }, 0)).toBeFalse();
+    expect(service.adopt({ version: 6, heroes: 'nope' }, 0)).toBeFalse();
     expect(service.state().gems).toBe(55);
-    expect(service.adopt({ ...newGameState(), gems: 56 })).toBeTrue();
+    expect(service.adopt({ ...newGameState(), gems: 56 }, 0)).toBeTrue();
     expect(service.state().gems).toBe(56);
   });
 });

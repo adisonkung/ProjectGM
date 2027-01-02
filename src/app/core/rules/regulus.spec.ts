@@ -1,10 +1,11 @@
+import { gameTime } from '../../../testing/game-time';
 import { newGameState } from '../data/starter';
 import { RAID_BONUSES, RAIDS } from '../data/regulus';
 import { completeRaid, raidWins } from './regulus';
-import { prepare } from '../services/save.service';
+import { prepare } from './save';
 
 describe('Regulus weekly vault', () => {
-  const sunday = new Date(2026, 11, 6, 23, 59).getTime();
+  const sunday = gameTime(2026, 11, 6, 23, 59);
   it('shares three wins across tiers and resets Monday without charging losses', () => {
     let s = newGameState();
     expect(completeRaid(s, RAIDS[2], false, sunday).state).toBe(s);

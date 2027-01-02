@@ -46,6 +46,7 @@ const STAT_TABLE_LABEL: Partial<Record<EquipStat, string>> = {
 
 const ERR: Record<string, string> = {
   STALE_UPGRADE: 'ระดับตีบวกเปลี่ยนแล้ว ลองเลือกใหม่',
+  NO_ANSWER: 'เซิร์ฟเวอร์ยังไม่ตอบ ลองใหม่อีกครั้ง',
   LOCKED: 'ล็อกอยู่', EQUIPPED: 'ถอดก่อน', WRONG_CLASS: 'สายนี้ใช้อาวุธนี้ไม่ได้', MAX_LEVEL: 'ตีบวกเต็มแล้ว', NEED_ORE: 'Ore ไม่พอ',
   NEED_GOLD: 'ทองไม่พอ', NEED_FRAGMENTS: 'เศษไม่พอ', NO_RECIPE: 'ไม่มีสูตร', BAD_MAIN: 'ค่าหลักไม่ตรงฐาน', NOT_FOUND: 'ไม่พบ',
 };
@@ -277,8 +278,8 @@ export class ArmoryComponent {
     this.say(null, 'ถอด ' + this.name(item));
   }
 
-  upgradeFromSeal(item: EquipmentInstance): void {
-    const error = this.eq.upgrade(item.instanceId, item.upgradeLevel);
+  async upgradeFromSeal(item: EquipmentInstance): Promise<void> {
+    const error = await this.eq.upgrade(item);
     if (!error) this.selectionPulse.update(tick => tick + 1);
     this.say(error, 'ตีบวก ' + this.name(this.selected() ?? item));
   }

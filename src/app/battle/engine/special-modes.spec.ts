@@ -7,7 +7,7 @@ import { EnemyPlacement, StageDef, StageModeRules } from '../../core/models/stag
 import { UnitSpec } from '../../core/models/unit';
 import { clearRating, completeFarmRun } from '../../core/rules/rewards';
 import { heroStats } from '../../core/rules/stats';
-import { migrate } from '../../core/services/save.service';
+import { migrate } from '../../core/rules/save';
 import { createBattle, modeStatus, outcomeOf } from '../battle-session';
 import { BattleEvent } from './battle-engine';
 import { hasStatus } from './buffs';

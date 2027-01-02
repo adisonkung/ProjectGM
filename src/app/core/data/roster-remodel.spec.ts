@@ -4,7 +4,7 @@ import { CLASS_KITS, kitOf } from './hero-skills';
 import { HERO_BY_ID } from './heroes';
 import { animEvents, animTiming, clipClock, FX, fxFor, SHEETS } from './sprites';
 import { fxDuration } from '../../battle/fx-sprite/fx-sprite.component';
-import { dropRemovedHeroes, prepare } from '../services/save.service';
+import { dropRemovedHeroes, prepare } from '../rules/save';
 import { GameState } from '../models/game-state';
 import { newGameState } from './starter';
 import { VAELRIC_PRODUCTION } from './vaelric-production';

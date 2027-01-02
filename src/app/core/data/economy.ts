@@ -9,6 +9,7 @@ import { TIER_CONFIG } from './equipment-patch-one';
 import { EquipmentDropTable, EquipmentTier, Rarity } from '../models/equipment';
 import { ChallengeRule, EnemyPlacement, EnemySpawn, StageDef, WaveDefinition } from '../models/stage';
 import { DEV_FLAGS } from './dev-flags';
+import { weekday } from '../rules/clock';
 import { ASCENSION_BOSSES, DUNGEON_ROLE_MAP, DUNGEON_MONSTERS, variantId } from './monsters-dungeon';
 
 /** EXP for level → level + 1 (Lv1→2 … Lv9→10) — total 27,600 (rebalance spec: claude/patch1-rebalance-spec.md) */
@@ -405,7 +406,7 @@ export const ASCENSION_SCHEDULE: Record<number, (typeof ASCENSION_BOSSES)[number
 };
 export const ASCENSION_DAY_LABEL: Record<string, string> = { aegis_sentinel: 'จ.–อ.', jadecrest_guardian: 'พ.–พฤ.', solar_oculus: 'ศ.–อา.' };
 /** Default guardian: Aegis during free choice, calendar guardian when the temporary flag is disabled. */
-export const ascensionBossFor = (date: Date = new Date()): (typeof ASCENSION_BOSSES)[number] => DEV_FLAGS.ascensionFreeChoice ? ASCENSION_BOSSES[0] : ASCENSION_SCHEDULE[date.getDay()];
+export const ascensionBossFor = (date: Date = new Date()): (typeof ASCENSION_BOSSES)[number] => DEV_FLAGS.ascensionFreeChoice ? ASCENSION_BOSSES[0] : ASCENSION_SCHEDULE[weekday(date)];
 /** Validate external guardian choices; calendar restriction is suspended until all three new bosses ship. */
 export function ascensionSelection(tier: number, requested: string | null, date = new Date()): StageDef {
   const boss = DEV_FLAGS.ascensionFreeChoice && ASCENSION_BOSSES.some(id => id === requested)

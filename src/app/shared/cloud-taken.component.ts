@@ -8,7 +8,7 @@ import { when } from './when';
   selector: 'app-cloud-taken',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #box class="small" role="alertdialog" aria-labelledby="taken-title" aria-describedby="taken-say" (cancel)="$event.preventDefault()">
+    <dialog #box role="alertdialog" aria-labelledby="taken-title" aria-describedby="taken-say" (cancel)="$event.preventDefault()">
       <h1 id="taken-title">มีการล็อกอินซ้อน</h1>
       <div id="taken-say">
         <p>บัญชีนี้เข้าเล่นที่เครื่องอื่น{{ why.device && ' (' + why.device + ')' }} เมื่อ {{ when(why.at) }} เครื่องนี้จึงออกจากระบบ</p>
@@ -18,7 +18,7 @@ import { when } from './when';
       <button type="button" (click)="cloud.thrown.set(null)">กลับไปหน้าล็อกอิน</button>
     </dialog>
   `,
-  styleUrl: './cloud-clash.component.scss',
+  styleUrl: './cloud-taken.component.scss',
 })
 export class CloudTakenComponent implements AfterViewInit {
   readonly cloud = inject(CloudService);

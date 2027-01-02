@@ -1,7 +1,8 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { DEV_FLAGS } from '../../core/data/dev-flags';
-import { BAG_TABS, BagCategory, BagSlot, bagSlots, seedBag } from '../../core/rules/bag';
+import { BAG_TABS, BagCategory, BagSlot, bagSlots } from '../../core/rules/bag';
+import { fillBag } from '../../core/actions/test-bag';
 import { EquipmentService } from '../../core/services/equipment.service';
 import { SaveService } from '../../core/services/save.service';
 import { EquipmentArtComponent } from '../../shared/equipment-art.component';
@@ -88,7 +89,7 @@ export class HomeBagComponent implements AfterViewInit {
   }
 
   seed(): void {
-    this.save.update(seedBag);
+    this.save.do(fillBag, {});
     this.message.set('เติมของทดสอบแล้ว: ไอเท็มทุกชนิด +1 · อุปกรณ์ 1 ชิ้นต่อแบบ');
   }
 }

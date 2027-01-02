@@ -2,7 +2,7 @@ import { EQUIPMENT_TIERS, ORDINARY_SLOTS, PATCH_RARITIES, SUBSTAT_COUNT, TIER_CO
 import { newGameState } from '../data/starter';
 import { HERO_BY_ID } from '../data/heroes';
 import { EquipmentTier } from '../models/equipment';
-import { prepare } from '../services/save.service';
+import { prepare } from './save';
 import { activeGearSets, craftTier, equip, gearTotals, heroGearTotals, mainValue, rollItem, rollTierItem, slotOf, unequipSlot, upgradeTo } from './equipment';
 import { heroStats } from './stats';
 

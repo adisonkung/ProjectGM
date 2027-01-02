@@ -1,0 +1,9 @@
+@use 'gilded' as g;
+dialog { box-sizing: border-box; width: min(530px, calc(100vw - 24px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 26px 30px 30px; border: 0; border-radius: 8px; color: g.$text; font: 400 15.5px/1.6 g.$font-body;
+  background: linear-gradient(160deg, #2a1d13, #140d08 70%); box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .45), 0 24px 70px #000c;
+  &::backdrop { background: rgba(8, 5, 3, .82); } }
+h1 { margin: 0 0 6px; font: 600 22px/1.4 g.$font-body; color: g.$gold-pale; }
+p { margin: 0 0 8px; color: g.$text-body; }
+.when { margin-bottom: 20px; font-size: 13.5px; color: g.$text-2; }
+button { width: 100%; min-height: 48px; border: 0; border-radius: 5px; cursor: pointer; font: 600 16px g.$font-body; color: #2a1a08; background: linear-gradient(180deg, #fffaf0, #f3dca4); &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } }
+@media (max-height: 520px) { dialog { padding: 14px 20px 16px; } h1 { font-size: 19px; } p { font-size: 14px; } button { min-height: 44px; } .when { margin-bottom: 8px; } }

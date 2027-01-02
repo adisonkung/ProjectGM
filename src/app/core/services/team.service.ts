@@ -1,6 +1,6 @@
-import { reconcileRelics } from '../rules/artifacts';
 import { computed, inject, Injectable } from '@angular/core';
-import { TeamPreset } from '../models/game-state';
+import { fieldTeam, keepPreset, PRESET_NAME_MAX } from '../actions/team';
+import { TeamSlot } from '../models/game-state';
 import { autoPlace, normalizePresets, presetToTeam, TEAM_SIZE, teamToUnits } from '../rules/team';
 import { SaveService } from './save.service';
 
@@ -9,10 +9,11 @@ export class TeamService {
   private readonly save = inject(SaveService);
 
   readonly slots = computed(() => this.save.state().team);
+  private readonly heroes = computed(() => this.save.state().heroes);
   readonly isFull = computed(() => this.slots().length >= TEAM_SIZE);
 
-  /** ยูนิตสำหรับส่งเข้าเอนจินต่อสู้ */
-  readonly units = computed(() => teamToUnits(this.slots(), this.save.state().heroes));
+  /** ยูนิตสำหรับส่งเข้าเอนจินต่อสู้ — new ones only when the team or a hero really changed: a fight is prepared again for them */
+  readonly units = computed(() => teamToUnits(this.slots(), this.heroes()));
 
   /** วางหรือย้ายฮีโร่ไปช่อง (r,c) ถ้ามีคนอยู่แล้วจะสลับตำแหน่งกัน */
   place(uid: number, r: number, c: number): boolean {
@@ -24,20 +25,22 @@ export class TeamService {
     else if (there >= 0) team.splice(there, 1);
     if (mine >= 0) team[mine] = { uid, r, c };
     else team.push({ uid, r, c });
-    this.save.update(s => reconcileRelics({ ...s, team }));
+    this.set(team);
     return true;
   }
 
+  private set(team: TeamSlot[]): void { this.save.do(fieldTeam, { team }); }
+
   remove(uid: number): void {
-    this.save.update(s => ({ ...s, team: s.team.filter(t => t.uid !== uid) }));
+    this.set(this.slots().filter(t => t.uid !== uid));
   }
 
   clear(): void {
-    this.save.update(s => ({ ...s, team: [] }));
+    this.set([]);
   }
 
   auto(): void {
-    this.save.update(s => reconcileRelics({ ...s, team: autoPlace(s.heroes) }));
+    this.set(autoPlace(this.heroes()));
   }
 
   // ---------------------------------------------------------------- presets
@@ -51,14 +54,8 @@ export class TeamService {
     return cur ? this.presets().findIndex(p => p.team.length > 0 && key(p.team) === cur) : -1;
   });
 
-  private setPresets(fn: (p: TeamPreset[]) => TeamPreset[]): void {
-    this.save.update(s => ({ ...s, teamPresets: fn(normalizePresets(s.teamPresets)) }));
-  }
-
   /** store the current team + placement in preset i */
-  savePreset(i: number): void {
-    this.setPresets(p => p.map((x, k) => (k === i ? { ...x, team: this.slots().map(t => ({ ...t })) } : x)));
-  }
+  savePreset(i: number): void { this.save.do(keepPreset, { i, name: undefined, team: this.slots() }); }
 
   /** replace the current team with preset i (heroes no longer owned are skipped); false when the preset is empty */
   loadPreset(i: number): boolean {
@@ -66,12 +63,12 @@ export class TeamService {
     if (!p) return false;
     const team = presetToTeam(p, this.save.state().heroes);
     if (!team.length) return false;
-    this.save.update(s => reconcileRelics({ ...s, team }));
+    this.set(team);
     return true;
   }
 
   renamePreset(i: number, name: string): void {
-    const n = name.trim().slice(0, 16);
-    if (n) this.setPresets(p => p.map((x, k) => (k === i ? { ...x, name: n } : x)));
+    const n = name.trim().slice(0, PRESET_NAME_MAX);
+    if (n) this.save.do(keepPreset, { i, name: n, team: undefined });
   }
 }

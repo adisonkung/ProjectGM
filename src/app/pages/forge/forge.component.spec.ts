@@ -96,7 +96,7 @@ describe('Forge desktop Anvil', () => {
     expect(el.querySelector('#forge-panel')!.getAttribute('aria-labelledby')).toBe('forge-tab-enhance');
   });
 
-  it('crafts ×10 only when all ten are paid for, then shows the whole batch', () => {
+  it('crafts ×10 only when all ten are paid for, then shows the whole batch', async () => {
     const f = TestBed.createComponent(ForgeComponent); f.detectChanges();
     const c = f.componentInstance, save = TestBed.inject(SaveService);
     save.update(s => ({ ...s, cleared: 4, farm: { hunt_3: { clears: 1, firstClearDone: true, bestRating: 3 } }, gold: 8000, inventory: { ...s.inventory, equip_frag_rare: 399 } }));
@@ -104,11 +104,11 @@ describe('Forge desktop Anvil', () => {
     expect(c.maxCraft()).toBe(9);
     expect(c.canCraft()).toBeFalse();
     const before = save.state();
-    c.craft();
+    await c.craft();
     expect(save.state()).toBe(before);
     save.update(s => ({ ...s, inventory: { ...s.inventory, equip_frag_rare: 400 } }));
     expect(c.canCraft()).toBeTrue();
-    c.craft(); f.detectChanges();
+    await c.craft(); f.detectChanges();
     expect(save.state().equipment.length).toBe(10);
     expect(save.state().gold).toBe(0);
     expect(save.state().inventory['equip_frag_rare']).toBe(0);
@@ -120,7 +120,7 @@ describe('Forge desktop Anvil', () => {
     expect(f.nativeElement.querySelectorAll('.anvil-grid.results li').length).toBe(10);
   });
 
-  it('previews locked tiers and opens real helmet, necklace and ring slots independently', () => {
+  it('previews locked tiers and opens real helmet, necklace and ring slots independently', async () => {
     const f = TestBed.createComponent(ForgeComponent); f.detectChanges();
     const c = f.componentInstance, save = TestBed.inject(SaveService);
     expect(c.tiers).toEqual([1, 2, 3, 4, 5]);
@@ -128,7 +128,7 @@ describe('Forge desktop Anvil', () => {
     expect(f.nativeElement.querySelector('.locked-note').textContent).toContain('F8');
     expect(c.canCraft()).toBeFalse();
     const before = save.state();
-    c.craft();
+    await c.craft();
     expect(save.state()).toBe(before);
     c.pickSlot('HELMET'); f.detectChanges();
     expect(c.displayBase()).toBe('forge_helmet');
@@ -143,7 +143,7 @@ describe('Forge desktop Anvil', () => {
     expect(artifact.injector.get(RouterLink).urlTree?.toString()).toBe('/armory?tab=artifacts');
   });
 
-  it('enhances with the shared effect and quick-selects salvage by rarity without locked items', () => {
+  it('enhances with the shared effect and quick-selects salvage by rarity without locked items', async () => {
     const f = TestBed.createComponent(ForgeComponent); f.detectChanges();
     const c = f.componentInstance, save = TestBed.inject(SaveService);
     const rare = rollItem('heavy_blade', 'RARE', () => .25, 1);
@@ -151,7 +151,7 @@ describe('Forge desktop Anvil', () => {
     const common = rollItem('guard_armor', 'COMMON', () => .25, 3);
     save.update(s => ({ ...s, gold: 1000, equipment: [rare, locked, common], nextItemId: 4, inventory: { ...s.inventory, enhancement_ore: 50 } }));
     c.setTab('enhance'); c.selectedEnhanceId.set(rare.instanceId); f.detectChanges();
-    c.anvilUpgrade(c.anvilEnhance()!.item);
+    await c.anvilUpgrade(c.anvilEnhance()!.item);
     expect(save.state().equipment.find(i => i.instanceId === 1)!.upgradeLevel).toBe(1);
     expect(save.state().inventory['enhancement_ore']).toBe(40);
     expect(c.fx()).toEqual(jasmine.objectContaining({ kind: 'enhance', level: 1 }));

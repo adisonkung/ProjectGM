@@ -10,7 +10,7 @@ describe('MailWindowComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({ imports: [MailWindowComponent] }).compileComponents();
-    TestBed.inject(InboxService).clock = () => NOW;
+    TestBed.inject(SaveService).clock = () => NOW;
   });
 
   function make() {

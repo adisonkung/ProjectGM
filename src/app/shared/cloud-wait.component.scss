@@ -1,0 +1,11 @@
+@use 'gilded' as g;
+dialog { box-sizing: border-box; display: none; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 20px; border: 0; background: none; color: g.$text; font: 400 16px/1.6 g.$font-body; text-align: center; outline: none;
+  &[open] { display: grid; place-content: center; justify-items: center; gap: 14px; animation: late .25s .3s both; }
+  &::backdrop { background: rgba(8, 5, 3, .55); animation: late .25s .3s both; } }
+.ring { width: 54px; height: 54px; box-sizing: border-box; border: 3px solid rgba(230, 200, 138, .25); border-top-color: g.$gold-pale; border-radius: 50%; animation: turn 1s linear infinite; }
+p { margin: 0; text-shadow: 0 1px 6px #000; }
+b { font-weight: 600; color: g.$gold-pale; }
+button { min-height: 44px; padding: 0 26px; border: 0; border-radius: 5px; cursor: pointer; font: 600 16px g.$font-body; color: #2a1a08; background: linear-gradient(180deg, #fffaf0, #f3dca4); &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } }
+@keyframes late { from { opacity: 0; } }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .ring { animation-duration: 3s; } }

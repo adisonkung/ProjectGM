@@ -43,7 +43,9 @@ import { IconComponent } from '../../shared/icon.component';
 import { STAGES } from '../../core/data/stages';
 import { ascensionSelection, FARM_BY_ID } from '../../core/data/economy';
 import { ITEMS } from '../../core/data/economy';
-import { ProgressionService, RunReward } from '../../core/services/progression.service';
+import { ProgressionService } from '../../core/services/progression.service';
+import { SaveService } from '../../core/services/save.service';
+import { farmFight, raidFight, Spoils, towerFight } from '../../core/actions/fights';
 import { isTowerMode, nightmareStage, topFloor, TowerMode } from '../../core/rules/tower-modes';
 import { power } from '../../core/rules/stats';
 import { TeamService } from '../../core/services/team.service';
@@ -116,6 +118,7 @@ export class BattleComponent implements OnDestroy {
   private readonly fightSound = inject(FightSound);
   private readonly team = inject(TeamService);
   readonly progression = inject(ProgressionService);
+  private readonly save = inject(SaveService);
   /** sandbox (no rewards), a tower run (clear EXP) or a farm dungeon run (?farm=training_1) */
   readonly mode = signal<'lab' | 'tower' | 'farm'>('lab');
   /** tower difficulty (`?difficulty=nightmare`), Normal unless Nightmare is open */
@@ -123,7 +126,11 @@ export class BattleComponent implements OnDestroy {
   readonly nightmare = computed(() => this.mode() === 'tower' && this.towerMode() === 'nightmare');
   private readonly routeSnapshot = inject(ActivatedRoute).snapshot;
   readonly raid = this.routeSnapshot.data['lab'] ? undefined : RAIDS.find(t => t.id === this.routeSnapshot.queryParamMap.get('raid'));
-  readonly raidLoot = signal<ReturnType<ProgressionService['completeRegulus']>>(null);
+  /** what the fight brought, once the server has counted it */
+  readonly reward = signal<Spoils | null>(null);
+  readonly raidLoot = computed(() => this.reward()?.loot ?? null);
+  /** a won fight: still being counted, or not counted at all */
+  readonly counting = signal<'wait' | 'refused' | null>(null);
   readonly relicArt = relicArt;
   readonly relics = RELICS;
   readonly raidLimit = RAID_LIMIT;
@@ -133,7 +140,6 @@ export class BattleComponent implements OnDestroy {
   readonly struckSeal = signal<number | null>(null);
   readonly farmId = signal<string | null>(null);
   readonly guardianChoice = signal<string | null>(null);
-  readonly reward = signal<RunReward | null>(null);
   /** finished tower / farm run (result card) · live special-mode HUD */
   readonly outcome = signal<BattleOutcome | null>(null);
   readonly modeHud = signal<{ goal: string; line: string } | null>(null);
@@ -355,7 +361,7 @@ export class BattleComponent implements OnDestroy {
   readonly stage = computed(() => {
     if (this.raid) return raidStage(this.raid);
     const d = this.farmId() ? FARM_BY_ID[this.farmId()!] : null;
-    return d?.type === 'ASCENSION' ? ascensionSelection(Number(d.id.split('_')[1]), this.guardianChoice())
+    return d?.type === 'ASCENSION' ? ascensionSelection(Number(d.id.split('_')[1]), this.guardianChoice(), new Date(this.save.now()))
       : d?.stage ?? (this.nightmare() ? nightmareStage(this.floor()) : STAGES[this.floor() - 1]);
   });
   readonly background = computed(() => BACKGROUNDS[this.stage().background ?? ''] ?? null);
@@ -399,7 +405,7 @@ export class BattleComponent implements OnDestroy {
 
   /** Download to 100% on black, prepare the mounted renderer under a dark backdrop, then announce Battle Start. */
   enter(): void {
-    if (this.raid && raidWins(this.progression.state()) >= RAID_LIMIT) {
+    if (this.raid && raidWins(this.progression.state(), this.save.now()) >= RAID_LIMIT) {
       void this.router.navigate(['/regulus']);
       return;
     }
@@ -428,6 +434,7 @@ export class BattleComponent implements OnDestroy {
     const images = [this.background()?.file, ...(this.raid ? ['regulus/regulus.png','regulus/dais.webp','regulus/eclipse.webp','regulus/arms.webp','regulus/cutin.webp','regulus/seal.webp','regulus/energy.webp','regulus/gate.webp'] : []), ...(this.mapPlanes() ?? []).map(p => p.file),
       ].filter((f): f is string => !!f).map(f => '/' + f).concat(teamPictures(team.map(u => u.heroId!)), Object.values(BATTLE_ENTRY_ART));
     const current = () => !token.cancelled && this.loadToken === token;
+    const fight = this.fightId(), open = fight ? this.progression.begin(fight) : Promise.resolve(true);
     void (async () => {
       try {
         const result = await this.preload.load({ sprites, images, card, token,
@@ -453,6 +460,8 @@ export class BattleComponent implements OnDestroy {
         }
         if (this.raid && this.renderer() === 'dom') await loadStrips(); // his own canvases
         await document.fonts.ready;
+        // a fight the server does not know about would bring nothing
+        if (!(await open) && current()) throw new Error('The server did not open this fight');
         if (!current()) return;
         this.loading.update(l => l && { ...l, phase: 'intro' });
       } catch {
@@ -616,7 +625,7 @@ export class BattleComponent implements OnDestroy {
     const farm = qp.get('farm');
     if (this.raid) {
       this.mode.set('farm');
-      if (raidWins(this.progression.state()) >= RAID_LIMIT) void this.router.navigate(['/regulus']);
+      if (raidWins(this.progression.state(), this.save.now()) >= RAID_LIMIT) void this.router.navigate(['/regulus']);
     } else if (farm && FARM_BY_ID[farm]) {
       this.farmId.set(farm);
       this.guardianChoice.set(qp.get('boss'));
@@ -655,7 +664,11 @@ export class BattleComponent implements OnDestroy {
       this.team.units();
       untracked(() => {
         // (not while a result card is up: rewards change the heroes — the next start() rebuilds with them)
-        if (!this.running() && !this.result()) this.prepare();
+        if (this.running() || this.result()) return;
+        // the rewards of the fight before may arrive while the next one is loading already
+        const loading = !!this.loading();
+        this.prepare();
+        if (loading) this.enter();
       });
     });
   }
@@ -687,7 +700,6 @@ export class BattleComponent implements OnDestroy {
 
   /** สร้างการต่อสู้ใหม่และแสดงตำแหน่งเริ่มต้น */
   prepare(): void {
-    this.raidLoot.set(null);
     this.volley.set(null);
     this.phaseAt.set(-100);
     this.hurtAt.set(-100);
@@ -713,6 +725,7 @@ export class BattleComponent implements OnDestroy {
     this.tracing.set(false);
     this.result.set(null);
     this.reward.set(null);
+    this.counting.set(null);
     this.simReport.set(null);
     this.simStats.set(null);
     this.floats.set([]);
@@ -970,7 +983,7 @@ export class BattleComponent implements OnDestroy {
     if (this.mode() !== 'lab') this.music.play(null, { fade: .8 });
     if (win && this.mode() !== 'lab') this.sound.preload(['victory']);
     this.ending.set(true);
-    // rewards are saved right away (leaving during the outro loses nothing); only the popup waits
+    // the server hears of it right away (leaving during the outro loses nothing); only the popup waits
     this.grantRewards();
     const r = this.engine.stageResult;
     if (r) {
@@ -1011,15 +1024,23 @@ export class BattleComponent implements OnDestroy {
     if (this.engine.result === 'win' && this.mode() !== 'lab') this.sound.play('victory', this.cheer.signal, .2);
   }
 
+  /** the name of this fight for the server. null = the lab, nothing to win */
+  private fightId(): string | null {
+    if (this.mode() === 'lab') return null;
+    return this.raid ? raidFight(this.raid.id) : this.mode() === 'tower' ? towerFight(this.floor(), this.towerMode()) : this.farmId() ? farmFight(this.farmId()!) : null;
+  }
+
   /** tower / farm runs: rewards on a win (no penalty for heroes that fell) */
   private grantRewards(): void {
-    const out = outcomeOf(this.engine);
+    const out = outcomeOf(this.engine), fight = this.fightId();
     this.outcome.set(out);
-    if (this.mode() === 'lab') return;
-    const run = { win: out.win, deaths: out.deaths, time: out.time, participants: out.participants, mode: out.mode };
-    if (this.raid) this.raidLoot.set(this.progression.completeRegulus(this.raid, out.win));
-    else if (this.mode() === 'farm' && this.farmId()) this.reward.set(this.progression.completeFarm(this.farmId()!, run));
-    else if (this.mode() === 'tower') this.reward.set(this.progression.completeTower(this.floor(), run, this.towerMode()));
+    if (!fight) return;
+    if (out.win) this.counting.set('wait');
+    void this.progression.end(fight, out).then(spoils => {
+      if (this.outcome() !== out) return;   // the player is somewhere else already
+      this.reward.set(spoils);
+      this.counting.set(out.win && !spoils ? 'refused' : null);
+    });
   }
 
   /** result card: go to the next tower floor */

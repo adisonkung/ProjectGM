@@ -20,7 +20,8 @@ import {
 } from '../core/rules/island';
 import { mulberry32 } from '../core/rules/island';
 import { IslandService } from '../core/services/island.service';
-import { migrate, SaveService } from '../core/services/save.service';
+import { SaveService } from '../core/services/save.service';
+import { migrate } from '../core/rules/save';
 import { IslandComponent } from '../pages/island/island.component';
 import { findPath, IslandSim } from './island-sim';
 

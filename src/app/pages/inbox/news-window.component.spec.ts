@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ANNOUNCEMENTS } from '../../core/data/announcements';
 import { InboxService } from '../../core/services/inbox.service';
+import { SaveService } from '../../core/services/save.service';
 import { NewsWindowComponent } from './news-window.component';
 
 const NOW = Date.parse('2026-11-30T14:00:00+07:00');
@@ -9,7 +10,7 @@ describe('NewsWindowComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({ imports: [NewsWindowComponent] }).compileComponents();
-    TestBed.inject(InboxService).clock = () => NOW;
+    TestBed.inject(SaveService).clock = () => NOW;
   });
 
   function make() {

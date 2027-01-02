@@ -130,9 +130,9 @@ export class HomeComponent implements OnInit, OnDestroy {
     return p.state === 'BREAKTHROUGH_READY' || this.roster.skills(h).some(v => v.next && !v.blocked);
   }).length);
   /** island badge (user 2026-11-30): new island events, a station with produce to collect, or a new airship stock */
-  private readonly clock = signal(Date.now());
+  private readonly clock = signal(this.save.now());
   private readonly clockTick = effect(onCleanup => {
-    const id = setInterval(() => this.clock.set(Date.now()), 30_000);
+    const id = setInterval(() => this.clock.set(this.save.now()), 30_000);
     onCleanup(() => clearInterval(id));
   });
   readonly islandNews = computed(() => {
@@ -146,7 +146,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       : path === '/guild' && dotOn('guild') && this.guildBadge();
   }
   readonly dailyLeft = computed(() => {
-    const daily = ensureDaily(this.save.state().daily, new Date());
+    const daily = ensureDaily(this.save.state().daily, new Date(this.save.now()));
     return Object.keys(DAILY_BONUS).reduce((sum, pool) => sum + dailyBonusLeft(daily, pool), 0);
   });
 

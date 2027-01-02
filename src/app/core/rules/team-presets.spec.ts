@@ -1,7 +1,8 @@
 import '../../../testing/legacy-roster';
 import { TestBed } from '@angular/core/testing';
 import { newGameState } from '../data/starter';
-import { migrate, SaveService } from '../services/save.service';
+import { SaveService } from '../services/save.service';
+import { migrate } from './save';
 import { TeamService } from '../services/team.service';
 import { normalizePresets, presetToTeam, TEAM_PRESET_COUNT } from './team';
 

@@ -23,7 +23,7 @@ describe('Forge / dungeon menus / party bar', () => {
     const f = TestBed.createComponent(ForgeComponent);
     f.detectChanges();
     f.componentInstance.pickSlot('ARMOR');
-    f.componentInstance.craft();
+    await f.componentInstance.craft();
     f.detectChanges();
     expect(save.state().equipment.length).toBe(1);
     expect(save.state().equipment[0].definitionId).toBe('forge_armor');

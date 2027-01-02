@@ -5,7 +5,7 @@ import { HERO_BY_ID } from '../data/heroes';
 import { newGameState } from '../data/starter';
 import { GameState } from '../models/game-state';
 import { OwnedHero } from '../models/hero';
-import { migrate } from '../services/save.service';
+import { migrate } from './save';
 import {
   addExp, breakthrough, currentLevelCap, expToNext, heroProgressView, levelState, totalExpTo, unlockFlags, useAllPotionsToCap, useExpPotion,
 } from './leveling';

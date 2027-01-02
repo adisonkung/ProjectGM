@@ -7,21 +7,21 @@ import { AccountService } from '../../core/services/account.service';
 import { CloudService, CloudStatus } from '../../core/services/cloud.service';
 import { GoogleService } from '../../core/services/google.service';
 import { SoundService } from '../../core/services/sound.service';
-import type { SaveHead, Taken } from '../../../../server/src/wire';
+import type { Taken } from '../../../../server/src/wire';
 import { PageLoader } from '../../loading/page-loader.service';
 import { TitleComponent } from './title.component';
 
 describe('Aren title', () => {
-  const status = signal<CloudStatus>('off'), clash = signal<SaveHead | null>(null), taken = signal<Taken | null>(null), thrown = signal<Taken | null>(null);
+  const status = signal<CloudStatus>('off'), taken = signal<Taken | null>(null), thrown = signal<Taken | null>(null);
   const back = signal(false), note = signal<string | null>(null);
-  beforeEach(() => { status.set('off'); clash.set(null); taken.set(null); thrown.set(null); back.set(false); note.set(null); });
+  beforeEach(() => { status.set('off'); taken.set(null); thrown.set(null); back.set(false); note.set(null); });
   function setup(needsName: boolean) {
     const portrait = signal(false);
     const navigateByUrl = jasmine.createSpy('navigateByUrl').and.resolveTo(true);
     TestBed.configureTestingModule({ providers: [
       { provide: GameViewport, useValue: { portrait, fullscreenAvailable: false } },
       { provide: Router, useValue: { navigateByUrl } },
-      { provide: CloudService, useValue: { status, clash, taken, thrown, google: () => '1-a.apps.googleusercontent.com', trouble: () => null, login: async () => 'need-code', mayPlay: () => status() === 'off' || status() === 'in', player: () => null, ready: () => Promise.resolve() } },
+      { provide: CloudService, useValue: { status, taken, thrown, google: () => '1-a.apps.googleusercontent.com', trouble: () => null, login: async () => 'need-code', mayPlay: () => status() === 'off' || status() === 'in', player: () => null, ready: () => Promise.resolve() } },
       { provide: GoogleService, useValue: { back, note, invite: '' } },
       { provide: AccountService, useValue: { needsName: () => needsName } },
       { provide: PageLoader, useValue: { hold: () => {}, opened: () => Promise.resolve() } },
@@ -64,12 +64,8 @@ describe('Aren title', () => {
     const { fixture, title, navigateByUrl } = setup(false), el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('app-login-panel')).withContext('without a tap').toBeTruthy();
     expect(title.words()).toBe('');
-    // signed in, but two saves: the player chooses first
-    clash.set({} as SaveHead); status.set('in'); fixture.detectChanges();
+    status.set('in'); fixture.detectChanges();
     expect(el.querySelector('app-login-panel')).toBeNull();
-    title.start();
-    expect([title.words(), title.leaving()]).toEqual(['', false]);
-    clash.set(null); fixture.detectChanges();
     expect(el.querySelector('.start')!.getAttribute('aria-label')).toContain('แตะเพื่อเข้าสู่เกม');
     expect(title.leaving()).withContext('the game waits for the tap').toBeFalse();
     title.start(); tick(title.fadeMs);

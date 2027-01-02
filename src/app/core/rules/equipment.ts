@@ -276,6 +276,9 @@ export function upgrade(state: GameState, id: number): Result {
   return item ? upgradeTo(state, id, item.upgradeLevel, item.upgradeLevel + 1, Math.random) : { error: 'NOT_FOUND' };
 }
 
+/** the next level makes a line of stats grow, which is luck */
+export const growsLine = (i: EquipmentInstance): boolean => !!i.tier && !!i.secondaries.length && (SUBSTAT_MILESTONES[i.rarity as PatchRarity] ?? []).includes(i.upgradeLevel + 1);
+
 /** Optimistic level check makes a retry of an already committed operation harmless. */
 export function upgradeTo(state: GameState, id: number, expected: number, target: number, rng: () => number): Result {
   const current = findItem(state, id)?.item;

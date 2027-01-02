@@ -54,7 +54,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   /** the server has answered, and nobody may play here yet. The notice about another device comes first. */
   private readonly needs = computed(() => this.cloud.status() !== 'checking' && !this.cloud.mayPlay() && !this.cloud.thrown());
   /** Into the game for whoever is signed in. The way back to the sign-in only after it was closed. Nothing before the server has answered. */
-  readonly prompt = computed<Prompt | null>(() => this.cloud.status() === 'checking' || this.cloud.clash() ? null : this.cloud.mayPlay() ? 'play' : this.landed() && !this.asking() ? 'login' : null);
+  readonly prompt = computed<Prompt | null>(() => this.cloud.status() === 'checking' ? null : this.cloud.mayPlay() ? 'play' : this.landed() && !this.asking() ? 'login' : null);
   readonly words = computed(() => { const p = this.prompt(); return p ? PROMPTS[p][0] : ''; });
 
   private scene?: ReturnType<typeof createTitleScene>;
@@ -175,7 +175,6 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
     if (!this.active || this.leaving() || this.viewport.portrait()) return;
     if (!this.ready()) { this.skip(); return; }   // a first tap during the opening
     if (this.cloud.status() === 'checking') { void this.cloud.ready().then(() => { if (!this.destroyed && this.cloud.mayPlay()) this.start(); }); return; }
-    if (this.cloud.clash()) return;
     if (!this.cloud.mayPlay()) { this.asking.set(true); return; }
     this.leaving.set(true);
     this.departure = setTimeout(() => {

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { DEV_FLAGS } from '../../core/data/dev-flags';
 import { SUMMON_SEALS, SUMMON_SEAL_COST } from '../../core/data/summon-seals';
 import { HEROES } from '../../core/data/heroes';
 import { GACHA } from '../../core/data/stars';
@@ -8,26 +9,29 @@ import { SaveService } from '../../core/services/save.service';
 import { GachaComponent } from './gacha.component';
 import { SummonBookComponent } from './summon-book/summon-book.component';
 
+const flags = DEV_FLAGS as { freeSummons: boolean }, was = flags.freeSummons;
+
 describe('Summon sanctum transactions', () => {
-  let freeMode: jasmine.Spy;
+  afterEach(() => { flags.freeSummons = was; });
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({ imports: [GachaComponent], providers: [provideRouter([])] });
     // Exercise actual services and page transaction flow without running decorative/cinematic loops.
     TestBed.overrideComponent(GachaComponent, { set: { template: '<dialog #infoDialog></dialog><dialog #resultsDialog></dialog><dialog #confirmDialog></dialog>', imports: [] } });
-    freeMode = spyOnProperty(TestBed.inject(GachaService), 'freeSummons', 'get').and.returnValue(false);
+    flags.freeSummons = false;
     TestBed.inject(SaveService).update(s => ({...s, inventory:{...s.inventory,[SUMMON_SEALS.standard.id]:30}}));
   });
 
-  it('charges once while the cinematic plays, then opens results without another pull', () => {
+  it('charges once while the cinematic plays, then opens results without another pull', async () => {
     const f = TestBed.createComponent(GachaComponent);
     f.detectChanges();
     const c = f.componentInstance, save = TestBed.inject(SaveService), before = (save.state().inventory[SUMMON_SEALS.standard.id] ?? 0);
     c.summon(10);
     expect((save.state().inventory[SUMMON_SEALS.standard.id] ?? 0)).toBe(before);
-    c.confirmSummon();
-    c.confirmSummon();
+    const first = c.confirmSummon();
+    void c.confirmSummon();
     c.summon(10);
+    await first;
     expect((save.state().inventory[SUMMON_SEALS.standard.id] ?? 0)).toBe(before - SUMMON_SEAL_COST.multi);
     expect(c.results().length).toBe(10);
     expect(c.playing()).toBeTrue();
@@ -42,12 +46,12 @@ describe('Summon sanctum transactions', () => {
     f.destroy();
   });
 
-  it('"สุ่มอีกครั้ง" from the summary asks to confirm the same count again and spends nothing yet', () => {
+  it('"สุ่มอีกครั้ง" from the summary asks to confirm the same count again and spends nothing yet', async () => {
     const f = TestBed.createComponent(GachaComponent);
     f.detectChanges();
     const c = f.componentInstance, save = TestBed.inject(SaveService);
     save.update(s => ({ ...s, gems: 5000, inventory: { ...s.inventory, [SUMMON_SEALS.standard.id]: 5000 } }));
-    c.summon(10); c.confirmSummon();
+    c.summon(10); await c.confirmSummon();
     const after = (save.state().inventory[SUMMON_SEALS.standard.id] ?? 0);
     c.summonAgain();
     expect(c.playing()).toBeFalse();
@@ -58,20 +62,20 @@ describe('Summon sanctum transactions', () => {
     f.destroy();
   });
 
-  it('free test mode accepts repeated zero-seal pulls and prevents double-confirm rewards', () => {
-    freeMode.and.returnValue(true);
+  it('free test mode accepts repeated zero-seal pulls and prevents double-confirm rewards', async () => {
+    flags.freeSummons = true;
     const f = TestBed.createComponent(GachaComponent);
     f.detectChanges();
     const c = f.componentInstance, save = TestBed.inject(SaveService);
     save.update(s => ({ ...s, gems: 0, inventory: { ...s.inventory, [SUMMON_SEALS.standard.id]: 0 } }));
-    c.summon(10); c.confirmSummon();
+    c.summon(10); await c.confirmSummon();
     const after = JSON.stringify(save.state());
-    c.confirmSummon(); c.summon(10);
+    void c.confirmSummon(); c.summon(10);
     expect(JSON.stringify(save.state())).toBe(after);
     expect(c.results().length).toBe(10);
     expect((save.state().inventory[SUMMON_SEALS.standard.id] ?? 0)).toBe(0);
     c.finishSummon();
-    c.summon(1); c.confirmSummon();
+    c.summon(1); await c.confirmSummon();
     expect(c.results().length).toBe(1);
     expect(c.playing()).toBeTrue();
     expect((save.state().inventory[SUMMON_SEALS.standard.id] ?? 0)).toBe(0);
@@ -96,14 +100,14 @@ describe('Summon sanctum transactions', () => {
     f.destroy();
   });
 
-  it('rechecks affordability on confirmation without spending or playing a cinematic', () => {
+  it('rechecks affordability on confirmation without spending or playing a cinematic', async () => {
     const f = TestBed.createComponent(GachaComponent);
     f.detectChanges();
     const c = f.componentInstance, save = TestBed.inject(SaveService);
     c.summon(10);
     save.update(s => ({ ...s, gems: 0, inventory: { ...s.inventory, [SUMMON_SEALS.standard.id]: 0 } }));
     const before = JSON.stringify(save.state());
-    c.confirmSummon();
+    await c.confirmSummon();
     expect(c.error()).toBe('หน้าตำราดาราไม่พอ');
     expect(c.pending()).toBeNull();
     expect(c.playing()).toBeFalse();
@@ -128,14 +132,14 @@ describe('Summon sanctum transactions', () => {
 describe('GachaComponent', () => {
   let component: GachaComponent;
   let fixture: ComponentFixture<GachaComponent>;
-  let freeMode: jasmine.Spy;
+  afterEach(() => { flags.freeSummons = was; });
 
   beforeEach(async () => {
     // Test the page/transaction boundary without constructing a real WebGL renderer.
     spyOn<any>(SummonBookComponent.prototype, 'mount').and.stub();
     localStorage.clear();
     await TestBed.configureTestingModule({ imports: [GachaComponent], providers: [provideRouter([])] }).compileComponents();
-    freeMode = spyOnProperty(TestBed.inject(GachaService), 'freeSummons', 'get').and.returnValue(false);
+    flags.freeSummons = false;
     TestBed.inject(SaveService).update(s => ({...s, inventory:{...s.inventory,[SUMMON_SEALS.standard.id]:30}}));
     TestBed.inject(SaveService).reset();
     TestBed.inject(SaveService).update(s => ({...s, inventory:{...s.inventory,[SUMMON_SEALS.standard.id]:30}}));
@@ -244,25 +248,25 @@ describe('GachaComponent', () => {
     expect(JSON.stringify(save.state())).toBe(before);
   });
 
-  it('does not spend a confirmed intent until the prepared room is ready', () => {
+  it('does not spend a confirmed intent until the prepared room is ready', async () => {
     const c = component, save = TestBed.inject(SaveService), seals = (save.state().inventory[SUMMON_SEALS.standard.id] ?? 0);
     const summon = spyOn(TestBed.inject(GachaService), 'summon').and.callThrough();
     c.book()!.loading.set(true); fixture.detectChanges();
-    c.summon(1); c.confirmSummon();
+    c.summon(1); await c.confirmSummon();
     expect(c.pending()).toBe(1); expect(c.playing()).toBeFalse();
     expect((save.state().inventory[SUMMON_SEALS.standard.id] ?? 0)).toBe(seals); expect(summon).not.toHaveBeenCalled();
     c.book()!.loading.set(false); fixture.detectChanges();
-    c.confirmSummon(); c.confirmSummon();
+    await Promise.all([c.confirmSummon(), c.confirmSummon()]);
     expect((save.state().inventory[SUMMON_SEALS.standard.id] ?? 0)).toBe(seals - SUMMON_SEAL_COST.single);
     expect(summon).toHaveBeenCalledTimes(1);
     expect(c.playing()).toBeTrue();
   });
 
-  it('a 10-pull spends 10 seals and shows 10 results (1★–3★ only, at least one 2★+)', () => {
+  it('a 10-pull spends 10 seals and shows 10 results (1★–3★ only, at least one 2★+)', async () => {
     const save = TestBed.inject(SaveService);
     const seals = (save.state().inventory[SUMMON_SEALS.standard.id] ?? 0);
     component.summon(10);
-    component.confirmSummon();
+    await component.confirmSummon();
     fixture.detectChanges();
     // the summon cinematic plays first; the results grid shows once it ends / is skipped
     expect((fixture.nativeElement as HTMLElement).querySelector('app-summon-book')).not.toBeNull();
@@ -278,7 +282,7 @@ describe('GachaComponent', () => {
   });
 
   it('shows the selected seal costs and enables both buttons at zero seals in free test mode', () => {
-    freeMode.and.returnValue(true);
+    flags.freeSummons = true;
     TestBed.inject(SaveService).update(s => ({ ...s, gems: 0, inventory: { ...s.inventory, [SUMMON_SEALS.standard.id]: 0 } }));
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

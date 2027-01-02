@@ -20,7 +20,7 @@ import { IconComponent } from '../../shared/icon.component';
 export type ForgeTab = 'craft' | 'enhance' | 'salvage';
 
 const ERR: Record<string, string> = {
-  TIER_LOCKED: 'ต้องผ่าน Equipment Hunt ของ Tier นี้ก่อน', STALE_UPGRADE: 'ระดับตีบวกเปลี่ยนแล้ว ลองเลือกใหม่',
+  TIER_LOCKED: 'ต้องผ่าน Equipment Hunt ของ Tier นี้ก่อน', STALE_UPGRADE: 'ระดับตีบวกเปลี่ยนแล้ว ลองเลือกใหม่', NO_ANSWER: 'เซิร์ฟเวอร์ยังไม่ตอบ ลองใหม่อีกครั้ง',
   LOCKED: 'ล็อกอยู่', EQUIPPED: 'ถอดก่อน', MAX_LEVEL: 'ตีบวกเต็มแล้ว', NEED_ORE: 'Enhancement Ore ไม่พอ', NEED_GOLD: 'ทองไม่พอ',
   NEED_FRAGMENTS: 'เศษอุปกรณ์ไม่พอ', NO_RECIPE: 'ไม่มีสูตร', BAD_MAIN: 'ค่าหลักไม่ตรงฐาน', NOT_FOUND: 'ไม่พบ', WRONG_CLASS: 'สายนี้ใช้ไม่ได้',
 };
@@ -93,8 +93,8 @@ export class ForgeComponent {
   pickSet(set: GearSet) { this.craftSet.set(set); this.crafted.set(null); }
   pickSlot(slot: OrdinarySlot) { this.slotFilter.set(slot); this.crafted.set(null); }
 
-  craft() {
-    const result = this.eq.craftTierBatch(this.craftTier(), this.slotFilter(), this.craftSet(), this.craftQty());
+  async craft(): Promise<void> {
+    const result = await this.eq.craftTierBatch(this.craftTier(), this.slotFilter(), this.craftSet(), this.craftQty());
     if (result.error) { this.say(result.error, ''); return; }
     this.crafted.set(result.items[0]);
     this.craftBatch.set(result.items);
@@ -139,8 +139,8 @@ export class ForgeComponent {
     this.selectedSalvageIds.set(new Set(this.salvageEligible().filter(i => r === 'all' || i.rarity === r).map(i => i.instanceId)));
   }
   goEnhance(i: EquipmentInstance) { this.bagKind.set('all'); this.bagRarity.set('all'); this.selectedEnhanceId.set(i.instanceId); this.setTab('enhance'); }
-  anvilUpgrade(i: EquipmentInstance) {
-    const err = this.eq.upgrade(i.instanceId, i.upgradeLevel);
+  async anvilUpgrade(i: EquipmentInstance): Promise<void> {
+    const err = await this.eq.upgrade(i);
     this.say(err, `ตีบวก ${itemName(i)} +${i.upgradeLevel + 1} สำเร็จ`);
     if (!err) this.playFx('enhance', i.rarity, { level: i.upgradeLevel + 1 });
   }
@@ -167,7 +167,7 @@ export class ForgeComponent {
   readonly selectedEnhance = computed(() => this.enhanceList().find(x => x.item.instanceId === this.selectedEnhanceId()) ?? this.enhanceList()[0] ?? null);
 
   upgradePreview(i: EquipmentInstance): string[] { return this.lines({ ...i, upgradeLevel: Math.min(i.upgradeLevel + 1, this.cap(i)) }); }
-  upgrade(i: EquipmentInstance) { this.say(this.eq.upgrade(i.instanceId, i.upgradeLevel), `ตีบวก ${itemName(i)} สำเร็จ`); }
+  async upgrade(i: EquipmentInstance): Promise<void> { this.say(await this.eq.upgrade(i), `ตีบวก ${itemName(i)} สำเร็จ`); }
 
   // ---------------------------------------------------------------- salvage
   readonly salvageList = computed(() => this.eq.bag());

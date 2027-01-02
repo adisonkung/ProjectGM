@@ -12,7 +12,7 @@ import { GameState } from '../models/game-state';
 import { OwnedHero } from '../models/hero';
 import { StageDef } from '../models/stage';
 import { UnitSpec } from '../models/unit';
-import { migrate } from '../services/save.service';
+import { migrate } from './save';
 import { BattleEngine } from '../../battle/engine/battle-engine';
 import {
   canEquip, compareGear, craft, craftRandom, dismantle, dismantleMany, effectivePower, equip, gearTotals, heroGearTotals, itemLines, mainValue, profileGear,

@@ -1,6 +1,6 @@
 import { newGameState } from '../data/starter';
 import { HERO_BY_ID } from '../data/heroes';
-import { prepare } from '../services/save.service';
+import { prepare } from './save';
 import { changeRelic, reconcileRelics } from './artifacts';
 import { heroStats } from './stats';
 import { combatModifiers } from './progression';

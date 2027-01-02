@@ -230,7 +230,7 @@ export class IslandComponent implements OnInit, OnDestroy {
     });
     // produce ticks on screen
     effect(onCleanup => {
-      const id = setInterval(() => this.clock.set(Date.now()), 5000);
+      const id = setInterval(() => this.clock.set(this.save.now()), 5000);
       onCleanup(() => clearInterval(id));
     });
     effect(() => {
@@ -302,7 +302,7 @@ export class IslandComponent implements OnInit, OnDestroy {
 
 
   // ---------------------------------------------------------------- hero stations (rules: core/rules/stations.ts)
-  readonly clock = signal(Date.now());
+  readonly clock = signal(this.save.now());
   readonly maxLevel = STATION_MAX_LEVEL;
   private readonly stationGame = computed(() => ({ ...this.save.state(), island: this.island() }));
   readonly stations = computed<Record<string, StationView>>(() => {
@@ -414,7 +414,7 @@ export class IslandComponent implements OnInit, OnDestroy {
   }
   upgrade(id: string): void {
     if (this.isl.upgradeStation(id)) {
-      this.clock.set(Date.now());
+      this.clock.set(this.save.now());
       this.showToast(`อัปเกรด${this.buildingName(id)}เป็นขั้น ${this.stations()[id].level} แล้ว`);
     }
   }
@@ -474,21 +474,21 @@ export class IslandComponent implements OnInit, OnDestroy {
     if (!p || uid == null) return;
     const v = this.stations()[p.buildingId];
     if (v.uids[p.slot] !== uid) this.isl.assignStation(p.buildingId, uid, p.slot < v.uids.length ? p.slot : undefined);
-    this.clock.set(Date.now());
+    this.clock.set(this.save.now());
     this.closePicker();
   }
   unstation(buildingId: string, uid: number): void {
     this.isl.removeStation(buildingId, uid);
-    this.clock.set(Date.now());
+    this.clock.set(this.save.now());
   }
   autoStation(): void {
     this.isl.autoAssignStations();
-    this.clock.set(Date.now());
+    this.clock.set(this.save.now());
   }
   collect(ids: string[]): void {
     if (!ids.length) return;
     const r = this.isl.collectStations(ids);
-    this.clock.set(Date.now());
+    this.clock.set(this.save.now());
     const parts = [
       ...(r.exp ? [`EXP ${r.exp.toLocaleString('en-US')} (ฮีโร่ประจำการ)`] : []),
       ...(r.gold ? [`ทอง ${r.gold.toLocaleString('en-US')}`] : []),
@@ -588,14 +588,14 @@ export class IslandComponent implements OnInit, OnDestroy {
   });
   openMerchant(): void {
     this.closeSheets();
-    this.clock.set(Date.now());
+    this.clock.set(this.save.now());
     this.merchantOpen.set(true);
     this.isl.markMerchantSeen();
   }
   buy(slot: number): void {
     const o = [...this.merchantView().gold, ...this.merchantView().gems].find(x => x.slot === slot);
     if (o && this.isl.buyOffer(slot)) {
-      this.clock.set(Date.now());
+      this.clock.set(this.save.now());
       this.showToast(`ซื้อ ${o.name} ×${o.count} แล้ว`);
     }
   }

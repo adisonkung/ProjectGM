@@ -1,11 +1,18 @@
 import { fingerprint, newCode, newToken, readCode, sameSecret } from './codes.ts';
 import { type Db, migrate, one } from './db.ts';
 import { type Get, GOOGLE_CLIENT, readGoogle } from './google.ts';
-import type { AdminCode, AdminList, AdminPlayer, ErrorCode, Me, Nonce, Player, Push, Pushed, SaveBody, SaveHead, SignIn } from './wire.ts';
+import { type Acted, type Acts, type AdminCode, type AdminList, type AdminPlayer, type ErrorCode, type Me, type Nonce, ORDERS, type Player, type SaveBody, type SaveHead, type SignIn } from './wire.ts';
+import { ACTIONS } from '../../src/app/core/actions/all';
+import { type Order, type Outcome, perform } from '../../src/app/core/actions/perform';
+import { newGameState } from '../../src/app/core/data/starter';
+import type { GameState } from '../../src/app/core/models/game-state';
+import { makeEnvelope } from '../../src/app/core/rules/account';
+import { prepare } from '../../src/app/core/rules/save';
 
 /**
- * The backend of Eldervane: who is playing, and their save. Nothing here knows where it runs: a Request comes in, a
- * Response goes out (worker.ts for Cloudflare, node.ts for a machine of our own).
+ * The backend of Eldervane: who is playing, and their save. A page never sends a save, it sends what the player did; the rules of
+ * the game (src/app/core/actions) are applied here, with the clock and the luck of this side. Nothing here knows where it runs:
+ * a Request comes in, a Response goes out (worker.ts for Cloudflare, node.ts for a machine of our own).
  */
 export interface Env {
   /** null = no database connected yet: the game goes on without accounts */
@@ -18,6 +25,7 @@ export interface Env {
   ip: string;
   now?: () => number;
   get?: Get;
+  luck?: () => number;
 }
 
 const MINUTE = 60_000, DAY = 86_400_000;
@@ -28,8 +36,14 @@ const TOLD = 30 * DAY;
 const SEEN_EVERY = 10 * MINUTE;
 const WRONG_CODES = 20, WRONG_KEYS = 10, WRONG_FOR = 15 * MINUTE;
 export const ADMIN_KEY_MIN = 12;
-/** characters of one request: the largest real saves are about 150 thousand */
-const MAX_BODY = 1_000_000;
+/** characters of one request: names and numbers, never a save */
+const MAX_BODY = 100_000;
+/** characters of one save: the largest real ones are about 150 thousand, a row of the database holds two million bytes */
+const MAX_SAVE = 1_500_000;
+/** sendings that can be answered again. A page waits for one before it sends the next, so every open window needs one */
+const ANSWERS = 6;
+/** two windows of one browser at the same moment: the second starts again on the save of the first */
+const AGAIN = 8;
 const NAME_MAX = 40;
 const COOKIE = 'eldervane_session', ASKED = 'eldervane_google';
 /** as long as a note of Google is good for: time enough to look for the invite code */
@@ -61,6 +75,7 @@ export async function api(req: Request, env: Env): Promise<Response> {
 
 interface SessionRow { token_hash: string; player_id: string; name: string; seen_at: number; taken_by: string | null; taken_at: number | null }
 interface SaveRow { rev: number; tag: string; saved_at: number; device: string; island: string; cleared: number; heroes: number; gems: number; bytes: number }
+interface Answered { tag: string; outcomes: Outcome[] }
 const HEAD = 'rev, tag, saved_at, device, island, cleared, heroes, gems, bytes';
 const head = (r: SaveRow | null): SaveHead | null => r && { rev: r.rev, tag: r.tag, at: r.saved_at, device: r.device, island: r.island, cleared: r.cleared, heroes: r.heroes, gems: r.gems, bytes: r.bytes };
 
@@ -83,7 +98,7 @@ class Api {
       case 'POST login': return this.login();
       case 'POST logout': return this.logout();
       case 'GET save': return this.load();
-      case 'PUT save': return this.store();
+      case 'POST act': return this.act();
       case 'GET admin': if (!admin![1]) return this.players(); break;
       case 'POST admin': return admin![2] ? this.recode(admin![1]) : admin![1] ? this.change(admin![1]) : this.invite();
     }
@@ -163,23 +178,48 @@ class Api {
 
   // ---------------------------------------------------------------- the save
   private async load(): Promise<Response> {
-    const s = await this.signedIn(), r = await one<SaveRow & { envelope: string }>(this.db, `SELECT ${HEAD}, envelope FROM saves WHERE player_id = ?`, s.player_id);
-    return answer({ save: head(r), envelope: r ? JSON.parse(r.envelope) : null } satisfies SaveBody);
+    const r = await this.held((await this.signedIn()).player_id);
+    return answer({ save: head(r)!, now: this.now, state: r.state } satisfies SaveBody);
   }
 
-  /** One save per player. It is only replaced by one that grew from it, so two devices can never overwrite each other unseen. */
-  private async store(): Promise<Response> {
-    const s = await this.signedIn(), push = await this.body<Partial<Push>>(), { base, tag } = push;
-    if (!Number.isSafeInteger(base) || base! < 0 || typeof tag !== 'string' || !/^[\w-]{8,64}$/.test(tag)) throw new Fail(400, 'bad-request');
-    const look = glance(push.envelope);
-    if (!look) throw new Fail(400, 'bad-request');
-    const text = JSON.stringify(push.envelope);
-    const mine: SaveHead = { rev: base! + 1, tag, at: this.now, device: this.device(), ...look, bytes: text.length };
-    const values = [mine.rev, tag, text, mine.bytes, mine.island, mine.cleared, mine.heroes, mine.gems, mine.device, mine.at];
-    const written = base
-      ? await this.db.run('UPDATE saves SET rev = ?, tag = ?, envelope = ?, bytes = ?, island = ?, cleared = ?, heroes = ?, gems = ?, device = ?, saved_at = ? WHERE player_id = ? AND rev = ?', ...values, s.player_id, base)
-      : await this.db.run('INSERT INTO saves (rev, tag, envelope, bytes, island, cleared, heroes, gems, device, saved_at, player_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (player_id) DO NOTHING', ...values, s.player_id);
-    return written ? answer({ save: mine } satisfies Pushed) : answer({ save: await this.head(s.player_id) } satisfies Pushed, 409);
+  /** What the player did, applied to the save that is kept here. Every sending counts once, however often it arrives. */
+  private async act(): Promise<Response> {
+    const s = await this.signedIn(), { tag, list } = await this.body<Partial<Acts>>();
+    if (typeof tag !== 'string' || !/^[\w-]{8,64}$/.test(tag) || !Array.isArray(list) || list.length > ORDERS || !list.every(isOrder)) throw new Fail(400, 'bad-request');
+    for (let i = 0; i < AGAIN; i++) {
+      const was = await this.held(s.player_id), known = was.answers.find(a => a.tag === tag);
+      if (known) return answer({ save: head(was)!, now: this.now, outcomes: known.outcomes, state: was.state } satisfies Acted);
+      const { state, outcomes } = perform(was.state, list, name => ACTIONS.get(name), { now: this.now, luck: this.env.luck ?? luck });
+      const answers = [{ tag, outcomes }, ...was.answers].slice(0, ANSWERS), save = await this.keep(s.player_id, was.rev, tag, state, answers);
+      if (save) return answer({ save, now: this.now, outcomes, state } satisfies Acted);
+    }
+    throw new Fail(503, 'server');
+  }
+
+  /** the save of a player, ready to play. Whoever has none gets a new one */
+  private async held(player: string): Promise<SaveRow & { state: GameState; answers: Answered[] }> {
+    for (let i = 0; i < 2; i++) {
+      const r = await one<SaveRow & { envelope: string; answers: string }>(this.db, `SELECT ${HEAD}, envelope, answers FROM saves WHERE player_id = ?`, player);
+      if (r) {
+        const state = prepare((JSON.parse(r.envelope) as { state?: unknown }).state, this.now);
+        if (!state) throw new Fail(409, 'bad-save');
+        return { ...r, state, answers: JSON.parse(r.answers) as Answered[] };
+      }
+      await this.keep(player, 0, 'new', newGameState(), []);
+    }
+    throw new Fail(500, 'server');
+  }
+
+  /** null = somebody else was faster: the save that was read is not the one that is there any more */
+  private async keep(player: string, rev: number, tag: string, state: GameState, answers: Answered[]): Promise<SaveHead | null> {
+    const text = JSON.stringify(makeEnvelope(state, new Date(this.now)));
+    if (text.length > MAX_SAVE) throw new Fail(413, 'too-big');
+    const r: SaveHead = { rev: rev + 1, tag, at: this.now, device: this.device(), island: state.island?.name ?? '', cleared: state.cleared, heroes: state.heroes.length, gems: state.gems, bytes: text.length };
+    const values = [r.rev, r.tag, text, r.bytes, r.island, r.cleared, r.heroes, r.gems, r.device, r.at, JSON.stringify(answers), player];
+    const written = rev
+      ? await this.db.run('UPDATE saves SET rev = ?, tag = ?, envelope = ?, bytes = ?, island = ?, cleared = ?, heroes = ?, gems = ?, device = ?, saved_at = ?, answers = ? WHERE player_id = ? AND rev = ?', ...values, rev)
+      : await this.db.run('INSERT INTO saves (rev, tag, envelope, bytes, island, cleared, heroes, gems, device, saved_at, answers, player_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (player_id) DO NOTHING', ...values);
+    return written ? r : null;
   }
 
   private async head(player: string): Promise<SaveHead | null> { return head(await one<SaveRow>(this.db, `SELECT ${HEAD} FROM saves WHERE player_id = ?`, player)); }
@@ -283,10 +323,12 @@ class Api {
   }
 }
 
-/** Is this a save of the game at all, and what does the choice between two saves show of it? The game itself checks the rest when it loads one. */
-function glance(envelope: unknown): { island: string; cleared: number; heroes: number; gems: number } | null {
-  const e = envelope as { app?: unknown; format?: unknown; state?: { version?: unknown; cleared?: unknown; gems?: unknown; heroes?: unknown; team?: unknown; island?: { name?: unknown } } } | null | undefined;
-  const s = e?.state, count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : 0);
-  if (e?.app !== 'summon-tower' || e.format !== 1 || !s || typeof s.version !== 'number' || !Array.isArray(s.heroes) || !Array.isArray(s.team)) return null;
-  return { island: typeof s.island?.name === 'string' ? s.island.name.slice(0, 60) : '', cleared: count(s.cleared), heroes: s.heroes.length, gems: count(s.gems) };
+const isOrder = (o: unknown): o is Order => o === null || (typeof o === 'object' && typeof (o as { do?: unknown }).do === 'string');
+
+/** Dice nobody can foresee: with Math.random the next results can be worked out from enough earlier ones. */
+const pool = new Uint32Array(256);
+let left = 0;
+function luck(): number {
+  if (left < 2) { crypto.getRandomValues(pool); left = pool.length; }
+  return ((pool[--left] >>> 5) * 2 ** 26 + (pool[--left] >>> 6)) / 2 ** 53;
 }

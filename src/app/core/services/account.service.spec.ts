@@ -23,7 +23,7 @@ describe('Account profile cosmetics', () => {
     account.setPortrait('kael');
     expect(account.frame()).toBe('wuxia');
     expect(account.portrait()).toBe('small/portraits/kael.webp');
-    expect(save.exportEnvelope().state.profile).toEqual({ portrait:'kael', frame:'wuxia' });
+    expect(save.state().profile).toEqual({ portrait:'kael', frame:'wuxia' });
     expect(save.state().cleared).toBe(cleared);
     account.setPortrait('default');
     expect(account.frame()).toBe('wuxia');

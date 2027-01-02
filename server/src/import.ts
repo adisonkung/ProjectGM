@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 /** Moving house: the file `wrangler d1 export` wrote becomes the database of server/src/node.ts. */
 const [from, to] = process.argv.slice(2);
-if (!from || !to) { console.error('node server/src/import.ts <export.sql> <new database file>'); process.exit(1); }
+if (!from || !to) { console.error('node import.mjs <export.sql> <new database file>'); process.exit(1); }
 if (existsSync(to)) { console.error(`${to} is already there. Nothing was changed.`); process.exit(1); }
 mkdirSync(dirname(to), { recursive: true });
 const db = new DatabaseSync(to);

@@ -33,7 +33,8 @@ import {
   WISH_CHANCE,
   PITY_LIMIT,
 } from '../../core/data/artifacts';
-import { changeRelic, emptyVault, fusionTier } from '../../core/rules/artifacts';
+import { relic, relicLuck, RelicStep } from '../../core/actions/relics';
+import { emptyVault, fusionTier } from '../../core/rules/artifacts';
 @Component({
   selector: 'app-artifact-panel',
   imports: [RouterLink, HeroStarsComponent],
@@ -185,20 +186,20 @@ export class ArtifactPanel {
     if (this.blocked(a)) return;
     this.ids.update((ids) => [...ids, a.id]);
   }
-  run(act: Parameters<typeof changeRelic>[2]) {
+  async run(act: RelicStep): Promise<void> {
     if ((act.op === 'salvage' || act.op === 'fuse') && this.confirm() !== act.op) {
       this.msg.set('');
       this.confirm.set(act.op);
       return;
     }
     const priorEssence = this.vault().essence;
-    const result = changeRelic(this.save.state(), this.uid(), act);
+    const order = { uid: this.uid(), act };
     this.confirm.set(null);
-    if (result.error) {
-      this.msg.set(result.error);
+    const result = relicLuck(act) ? await this.save.ask(relic, order) : this.save.do(relic, order);
+    if (!result || result.error) {
+      this.msg.set(result?.error ?? 'เซิร์ฟเวอร์ยังไม่ตอบ ลองใหม่อีกครั้ง');
       return;
     }
-    this.save.update(() => result.state);
     if (act.op === 'wish') {
       this.msg.set('');
       return;

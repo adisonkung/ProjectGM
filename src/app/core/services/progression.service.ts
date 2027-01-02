@@ -1,27 +1,20 @@
-import { Raid } from '../data/regulus';
-import { completeRaid } from '../rules/regulus';
 import { computed, inject, Injectable } from '@angular/core';
+import type { ModeScore } from '../../battle/engine/stage/types';
+import { beginFight, endFight, Spoils, sweep } from '../actions/fights';
 import { FARM_BY_ID } from '../data/economy';
-import { RewardBreakdown } from '../models/economy';
-import { completeFarmRun, completeTowerRun, dailyBonusLeft, ensureDaily, HeroExpResult, isUnlocked, RunOutcome, sweepableRuns, sweepFarm, SweepRun } from '../rules/rewards';
-import { completeNightmareRun, modeCleared, TowerMode } from '../rules/tower-modes';
-import { RosterService } from './roster.service';
+import { dailyBonusLeft, ensureDaily, isUnlocked, sweepableRuns, SweepRun } from '../rules/rewards';
+import { modeCleared, TowerMode } from '../rules/tower-modes';
 import { SaveService } from './save.service';
-import { MissionService } from './mission.service';
 
-/** result of a tower / farm run for the result screen */
-export interface RunReward {
-  breakdown: RewardBreakdown | null;
-  exp: HeroExpResult[];
-  rating?: number;
-}
+/** how a fight went, as the page saw it */
+export interface FightEnd { win: boolean; deaths: number; time: number; mode?: ModeScore }
+/** the loading screen of a fight says so when the server has not answered for this long */
+const PATIENCE = 12_000;
 
-/** Patch 1 run completion: tower clear EXP, Training Ground / Ascension Trial rewards, daily bonus */
+/** What the tower and the dungeons hold for this player, and the fights there: how they begin and what they bring */
 @Injectable({ providedIn: 'root' })
 export class ProgressionService {
   private readonly save = inject(SaveService);
-  private readonly roster = inject(RosterService);
-  private readonly missions = inject(MissionService);
 
   /** the saved game (read-only snapshot for rules that need several fields) */
   readonly state = this.save.state.asReadonly();
@@ -30,8 +23,8 @@ export class ProgressionService {
   clearedIn(mode: TowerMode): number { return modeCleared(this.save.state(), mode); }
   readonly inventory = computed(() => this.save.state().inventory);
 
-  /** daily bonus clears left today (the day rolls over at local midnight) */
-  bonusLeft(pool: string, now = new Date()): number {
+  /** daily bonus clears left today (the day rolls over at midnight in Thailand) */
+  bonusLeft(pool: string, now = new Date(this.save.now())): number {
     return dailyBonusLeft(ensureDaily(this.save.state().daily, now), pool);
   }
 
@@ -40,49 +33,21 @@ export class ProgressionService {
     return !!d && isUnlocked(d, this.save.state().cleared);
   }
 
-  /** tower: Normal = clear EXP (+ first clear), Nightmare = gold — on a win — heroes that fell have no lasting penalty (injury system removed) */
-  completeTower(floor: number, run: RunOutcome, mode: TowerMode = 'normal'): RunReward {
-    const r = mode === 'nightmare' ? completeNightmareRun(this.save.state(), floor, run) : completeTowerRun(this.save.state(), floor, run);
-    this.save.update(() => r.state);
-    if (r.breakdown) {
-      this.missions.record('BATTLE_WIN');
-      this.missions.record(mode === 'nightmare' ? 'NIGHTMARE_WIN' : 'TOWER_WIN');
-      if (mode === 'nightmare') this.missions.record('TOWER_WIN');
-    }
-    return { breakdown: r.breakdown, exp: r.exp };
-  }
+  /** A fight begins (towerFight / farmFight / raidFight in core/actions/fights.ts). false = not open to this player, or no answer in time */
+  async begin(id: string): Promise<boolean> { return await this.save.ask(beginFight, { id }, { quiet: true, patience: PATIENCE }) ?? false; }
 
-  completeRegulus(tier: Raid, win: boolean) {
-    const { state, loot } = completeRaid(this.save.state(), tier, win);
-    if (loot) {
-      this.save.update(() => state);
-      this.missions.record('BATTLE_WIN');
-      this.missions.record('DUNGEON_RUN');
-    }
-    return loot;
-  }
-
-  /** farm dungeon: daily bonus / repeat reward, EXP, items, rating */
-  completeFarm(farmId: string, run: RunOutcome, now = new Date(), rng = Math.random): RunReward {
-    const def = FARM_BY_ID[farmId];
-    const r = completeFarmRun(this.save.state(), def, run, rng, now);
-    this.save.update(() => r.state);
-    if (run.win) { this.missions.record('BATTLE_WIN'); this.missions.record('DUNGEON_RUN'); }
-    return { breakdown: r.breakdown, exp: r.exp, rating: r.rating };
+  /** …and is over: what it brought. The game goes on meanwhile, and goes on asking without a line. null = not counted */
+  end(id: string, run: FightEnd): Promise<Spoils | null> {
+    const { kills, carriersKilled, strikes, maxStrikes } = run.mode ?? {} as Partial<ModeScore>;
+    return this.save.ask(endFight, { id, win: run.win, deaths: run.deaths, time: run.time, mode: run.mode && { kills: kills!, carriersKilled: carriersKilled!, strikes: strikes!, maxStrikes: maxStrikes! } }, { quiet: true });
   }
 
   /** daily-bonus runs this tier can sweep right now (0 = locked, not 3★ yet, or today's runs used) */
-  sweepable(farmId: string, now = new Date()): number {
+  sweepable(farmId: string, now = new Date(this.save.now())): number {
     const def = FARM_BY_ID[farmId];
     return def ? sweepableRuns(this.save.state(), def, now) : 0;
   }
 
   /** sweep `count` of today's bonus runs — each one a full clear with its own rolls; returns the per-run results */
-  sweepFarm(farmId: string, count: number, now = new Date(), rng = Math.random): SweepRun[] {
-    const def = FARM_BY_ID[farmId];
-    if (!def) return [];
-    const r = sweepFarm(this.save.state(), def, count, rng, now);
-    if (r.runs.length) { this.save.update(() => r.state); this.missions.record('DUNGEON_RUN', r.runs.length); }
-    return r.runs;
-  }
+  async sweepFarm(farmId: string, count: number): Promise<SweepRun[]> { return await this.save.ask(sweep, { id: farmId, n: count }) ?? []; }
 }

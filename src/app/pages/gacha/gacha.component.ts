@@ -100,8 +100,11 @@ export class GachaComponent {
   readonly playing = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** the server is rolling: no second pull before its answer */
+  private rolling = false;
+
   summon(n: 1 | 10): void {
-    if (this.playing() || this.pending()) return;
+    if (this.playing() || this.pending() || this.rolling) return;
     if (!this.canAfford(n)) {
       this.error.set('หน้าตำราดาราไม่พอ');
       return;
@@ -116,14 +119,16 @@ export class GachaComponent {
     this.pending.set(null);
     this.confirmDialog().nativeElement.close();
   }
-  confirmSummon(): void {
+  async confirmSummon(): Promise<void> {
     const n = this.pending();
     if (!n || this.playing() || !this.bookReady()) return;
     // Consume the pending intent before spending; rapid clicks cannot repeat a transaction.
     this.cancelSummon();
-    const r = this.gacha.summon(n);
+    this.rolling = true;
+    const r = await this.gacha.summon(n);
+    this.rolling = false;
     if (!r) {
-      this.error.set('หน้าตำราดาราไม่พอ');
+      this.error.set(this.canAfford(n) ? 'เซิร์ฟเวอร์ยังไม่ตอบ ยังไม่ได้อัญเชิญ' : 'หน้าตำราดาราไม่พอ');
       return;
     }
     this.error.set(null);

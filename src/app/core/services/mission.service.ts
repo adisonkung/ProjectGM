@@ -1,19 +1,18 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { MissionEvent, MissionPeriod, MissionReward } from '../models/mission';
-import { claimAllMissions, claimChest, claimMission, missionBoard, MissionClaim, missionsReady, PERIODS, recordMission } from '../rules/missions';
+import { Claimed, signedIn, takeChest, takeMission, takeMissions } from '../actions/missions';
+import { MissionPeriod } from '../models/mission';
+import { missionBoard, missionsReady, PERIODS } from '../rules/missions';
 import { SaveService } from './save.service';
 
 /**
- * Daily / weekly / monthly missions on the saved game (rules: core/rules/missions.ts). Game services call `record`
- * after a real action (a win, a summon, an enhance …); the app records LOGIN once per day on start.
+ * Daily / weekly / monthly missions on the saved game (rules: core/rules/missions.ts). What counts for them counts inside the action
+ * itself (a win, a summon, an enhance …, core/actions); the app sends LOGIN at every start.
  */
 @Injectable({ providedIn: 'root' })
 export class MissionService {
   private readonly save = inject(SaveService);
-  /** time source (specs pin it) */
-  clock: () => number = () => Date.now();
   /** refreshed by the missions page every second (reset countdown, period roll) */
-  readonly now = signal(this.clock());
+  readonly now = signal(this.save.now());
 
   readonly boards = computed(() => {
     const s = this.save.state(), now = this.now();
@@ -22,26 +21,14 @@ export class MissionService {
   /** badge: missions + chests ready to claim in every period */
   readonly ready = computed(() => missionsReady(this.save.state(), this.now()));
 
-  refresh(): void { this.now.set(this.clock()); }
+  refresh(): void { this.now.set(this.save.now()); }
 
-  record(event: MissionEvent, n = 1): void {
-    const s = this.save.state();
-    const next = recordMission(s, event, n, this.clock());
-    if (next !== s) this.save.update(() => next);
-  }
+  /** LOGIN, once per day of the game */
+  login(): void { this.save.do(signedIn, {}); }
 
-  /** LOGIN once per local day */
-  login(): void { this.record('LOGIN'); }
-
-  claim(id: string): MissionClaim | null { return this.apply(claimMission(this.save.state(), id, this.clock())); }
-  claimAll(period: MissionPeriod): MissionClaim | null { return this.apply(claimAllMissions(this.save.state(), period, this.clock())); }
-  openChest(period: MissionPeriod, at: number): MissionClaim | null { return this.apply(claimChest(this.save.state(), period, at, this.clock())); }
-
-  private apply(r: MissionClaim | null): MissionClaim | null {
-    if (r) this.save.update(() => r.state);
-    this.refresh();
-    return r;
-  }
+  /** null = nothing to take */
+  claim(id: string): Claimed | null { return this.seen(this.save.do(takeMission, { id })); }
+  claimAll(period: MissionPeriod): Claimed | null { return this.seen(this.save.do(takeMissions, { period })); }
+  openChest(period: MissionPeriod, at: number): Claimed | null { return this.seen(this.save.do(takeChest, { period, at })); }
+  private seen<T>(r: T): T { this.refresh(); return r; }
 }
-
-export type { MissionReward };

@@ -9,10 +9,10 @@ import { SaveService } from '../../core/services/save.service';
 })
 export class RegulusComponent {
   private readonly save = inject(SaveService);
-  private readonly now = signal(Date.now());
+  private readonly now = signal(this.save.now());
   readonly wins = computed(() => raidWins(this.save.state(), this.now()));
   constructor() {
-    const timer = setInterval(() => this.now.set(Date.now()), 10000);
+    const timer = setInterval(() => this.now.set(this.save.now()), 10000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 }

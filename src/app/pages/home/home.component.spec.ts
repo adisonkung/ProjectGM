@@ -1,3 +1,4 @@
+import { recordMission } from '../../core/rules/missions';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Component } from '@angular/core';
@@ -209,7 +210,7 @@ describe('HomeComponent (K7)', () => {
   });
 
   it('mail button shows the unread count, opens the mailbox, and the badge goes once everything is read', () => {
-    TestBed.inject(InboxService).clock = () => Date.parse('2026-11-30T14:00:00+07:00');
+    TestBed.inject(SaveService).clock = () => Date.parse('2026-11-30T14:00:00+07:00');
     TestBed.inject(InboxService).refresh();
     const f = TestBed.createComponent(HomeComponent); f.detectChanges();
     const el = f.nativeElement as HTMLElement;
@@ -240,7 +241,7 @@ describe('HomeComponent (K7)', () => {
     const tile = () => f.componentInstance.tiles().find(t => t.route === '/missions')!;
     const ready = TestBed.inject(MissionService).ready();
     expect(tile().badge).toBe(ready ? String(ready) : undefined);
-    TestBed.inject(MissionService).record('SUMMON'); f.detectChanges();
+    TestBed.inject(SaveService).update(s => recordMission(s, 'SUMMON', 1, Date.now())); f.detectChanges();
     expect(tile().badge).toBe(String(TestBed.inject(MissionService).ready()));
     const nav = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     f.componentInstance.tile(tile());

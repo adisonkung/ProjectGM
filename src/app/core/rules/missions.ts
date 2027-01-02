@@ -1,5 +1,5 @@
 /**
- * Mission rules (pure, time injected). Periods roll over on local time: daily at midnight, weekly on Monday 00:00,
+ * Mission rules (pure, time injected). Periods roll over with the day of the game (clock.ts): daily at midnight, weekly on Monday 00:00,
  * monthly on the 1st. A rolled period forgets its counts, claims and chests — unclaimed rewards are lost, as in the
  * games this copies. LOGIN counts once per day; weekly / monthly LOGIN therefore count login days.
  */
@@ -7,26 +7,18 @@ import { MISSION_CHESTS, MISSION_GAUGE_MAX, MISSIONS } from '../data/missions';
 import { GameState } from '../models/game-state';
 import { MissionChest, MissionDef, MissionEvent, MissionPeriod, MissionPeriodState, MissionReward, MissionsState } from '../models/mission';
 import { grantMailRewards, sumRewards } from './mail';
-import { dayKey } from './rewards';
+import { dayKey, nextDay, nextMonth, nextWeek, weekKey } from './clock';
 
 export const PERIODS: MissionPeriod[] = ['daily', 'weekly', 'monthly'];
 
-/** period key for a local time */
+/** the day, week or month of the game */
 export function periodKey(period: MissionPeriod, now: number): string {
-  const d = new Date(now);
-  if (period === 'daily') return dayKey(d);
-  if (period === 'monthly') return dayKey(d).slice(0, 7);
-  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-  return 'W' + dayKey(monday);
+  return period === 'daily' ? dayKey(now) : period === 'weekly' ? weekKey(now) : dayKey(now).slice(0, 7);
 }
 
 /** ms until the period rolls over */
 export function msToReset(period: MissionPeriod, now: number): number {
-  const d = new Date(now);
-  const next = period === 'daily' ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
-    : period === 'monthly' ? new Date(d.getFullYear(), d.getMonth() + 1, 1)
-      : new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7) + 7);
-  return next.getTime() - now;
+  return (period === 'daily' ? nextDay : period === 'weekly' ? nextWeek : nextMonth)(now) - now;
 }
 
 const fresh = (key: string): MissionPeriodState => ({ key, counts: {}, claimed: [], chests: [] });

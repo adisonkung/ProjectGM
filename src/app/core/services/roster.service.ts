@@ -1,23 +1,21 @@
 import { computed, inject, Injectable } from '@angular/core';
+import { breakLimit, drink, drinkToCap, editStars, joinTomes, raiseSkill, raiseStar, trainingSlot } from '../actions/heroes';
 import { HERO_BY_ID } from '../data/heroes';
 import { OwnedHero } from '../models/hero';
-import { ConstellationEdit, editConstellation } from '../rules/constellation';
+import { ConstellationEdit } from '../rules/constellation';
 import { heroStats, power } from '../rules/stats';
-import { breakthrough, BreakthroughFail, heroProgressView, useAllPotionsToCap, useExpPotion } from '../rules/leveling';
-import { TRAINING_SLOTS } from '../data/economy';
+import { BreakthroughFail, heroProgressView } from '../rules/leveling';
 import { SaveService } from './save.service';
-import { MissionService } from './mission.service';
 import { SoundService } from './sound.service';
 import { SkillKind } from '../models/progression';
 import { SkillRankView, SkillUpgradeError } from '../models/skill-rank';
-import { convertTomes, skillRankView, upgradeSkill } from '../rules/skill-ranks';
+import { skillRankView } from '../rules/skill-ranks';
 import { SKILL_SLOTS } from '../data/skill-ranks';
-import { heroStar, starUp, starUpView } from '../rules/stars';
+import { heroStar, starUpView } from '../rules/stars';
 
 @Injectable({ providedIn: 'root' })
 export class RosterService {
   private readonly save = inject(SaveService);
-  private readonly missions = inject(MissionService);
   private readonly sound = inject(SoundService);
 
   readonly heroes = computed(() => this.save.state().heroes);
@@ -35,14 +33,7 @@ export class RosterService {
   }
 
   /** Free edits don't advance growth missions or touch inventory, gear or team slots. */
-  editStars(uid: number, edit: ConstellationEdit): boolean {
-    const hero = this.heroes().find(h => h.uid === uid);
-    if (!hero) return false;
-    const next = editConstellation(hero, edit);
-    if (next === hero) return false;
-    this.save.update(s => ({ ...s, heroes: s.heroes.map(h => h.uid === uid ? next : h) }));
-    return true;
-  }
+  editStars(uid: number, edit: ConstellationEdit): boolean { return this.save.do(editStars, { uid, edit }); }
 
   /** current star (developed, else base rarity) */
   star(h: OwnedHero): number {
@@ -55,56 +46,22 @@ export class RosterService {
   }
 
   /** +1 star (Hero Memory first, then Universal Memory) — false when not enough Memory / already 6★ */
-  starUp(uid: number): boolean {
-    const next = starUp(this.save.state(), uid);
-    if (!next) return false;
-    this.save.update(() => next);
-    this.missions.record('HERO_GROWTH');
-    return true;
-  }
+  starUp(uid: number): boolean { return this.save.do(raiseStar, { uid }); }
 
   /** EXP potion use (never automatic): Use 1 / Use 10 / 'max' = just enough to reach the current cap */
-  usePotion(uid: number, itemId: string, count: number | 'max'): number {
-    const s = this.save.state();
-    const h = s.heroes.find(x => x.uid === uid);
-    if (!h) return 0;
-    const r = useExpPotion(h, s.inventory, itemId, count);
-    if (r.used) {
-      this.save.update(st => ({ ...st, inventory: r.inventory, heroes: st.heroes.map(x => (x.uid === uid ? r.hero : x)) }));
-      this.missions.record('POTION', r.used);
-    }
-    this.levelSound(h, r.hero);
-    return r.used;
-  }
+  usePotion(uid: number, itemId: string, count: number | 'max'): number { return this.heard(uid, () => this.save.do(drink, { uid, item: itemId, count: count === 'max' ? 0 : count })); }
 
   /** Use Max with every potion size (largest first), stopping at the current cap */
-  usePotionsToCap(uid: number): void {
-    const s = this.save.state();
-    const h = s.heroes.find(x => x.uid === uid);
-    if (!h) return;
-    const r = useAllPotionsToCap(h, s.inventory);
-    this.save.update(st => ({ ...st, inventory: r.inventory, heroes: st.heroes.map(x => (x.uid === uid ? r.hero : x)) }));
-    const used = Object.entries(s.inventory).reduce((a, [id, n]) => a + Math.max(0, n - (r.inventory[id] ?? 0)), 0);
-    if (used) this.missions.record('POTION', used);
-    this.levelSound(h, r.hero);
-  }
+  usePotionsToCap(uid: number): void { this.heard(uid, () => this.save.do(drinkToCap, { uid })); }
 
   /** consume the breakthrough stones, raise the level and process the stored EXP */
-  breakthrough(uid: number): BreakthroughFail | null {
-    const s = this.save.state();
-    const h = s.heroes.find(x => x.uid === uid);
-    if (!h) return 'MAX';
-    const r = breakthrough(h, s.inventory);
-    if ('error' in r) return r.error;
-    this.save.update(st => ({ ...st, inventory: r.inventory, heroes: st.heroes.map(x => (x.uid === uid ? r.hero : x)) }));
-    this.missions.record('HERO_GROWTH');
-    this.levelSound(h, r.hero);
-    return null;
-  }
+  breakthrough(uid: number): BreakthroughFail | null { return this.heard(uid, () => this.save.do(breakLimit, { uid })); }
 
   /** the level-up sound when a potion or breakthrough raised the level */
-  private levelSound(before: OwnedHero, after: OwnedHero): void {
-    if (after.level > before.level) this.sound.play('levelup');
+  private heard<R>(uid: number, act: () => R): R {
+    const level = () => this.heroes().find(h => h.uid === uid)?.level ?? 0, before = level(), out = act();
+    if (level() > before) this.sound.play('levelup');
+    return out;
   }
 
   progress(h: OwnedHero) {
@@ -112,13 +69,7 @@ export class RosterService {
   }
 
   /** reserve heroes in Training Slots get 35 % of Training battle EXP */
-  toggleTrainingSlot(uid: number): boolean {
-    const s = this.save.state();
-    const on = s.trainingSlots.includes(uid);
-    if (!on && s.trainingSlots.length >= TRAINING_SLOTS.count) return false;
-    this.save.update(st => ({ ...st, trainingSlots: on ? st.trainingSlots.filter(x => x !== uid) : [...st.trainingSlots, uid] }));
-    return true;
-  }
+  toggleTrainingSlot(uid: number): boolean { return this.save.do(trainingSlot, { uid }); }
 
   /** the three skill slots with current / next rank numbers, cost and blocker */
   skills(h: OwnedHero): SkillRankView[] {
@@ -127,19 +78,8 @@ export class RosterService {
   }
 
   /** spend Skill Tomes + gold → rank + 1 */
-  upgradeSkill(uid: number, slot: SkillKind): SkillUpgradeError | null {
-    const r = upgradeSkill(this.save.state(), uid, slot);
-    if ('error' in r) return r.error;
-    this.save.update(() => r.state);
-    this.missions.record('SKILL_UP');
-    return null;
-  }
+  upgradeSkill(uid: number, slot: SkillKind): SkillUpgradeError | null { return this.save.do(raiseSkill, { uid, slot }); }
 
   /** 5 lower tomes → 1 higher (inefficient) */
-  convertTomes(from: string): boolean {
-    const r = convertTomes(this.save.state(), from);
-    if ('error' in r) return false;
-    this.save.update(() => r.state);
-    return true;
-  }
+  convertTomes(from: string): boolean { return this.save.do(joinTomes, { from }); }
 }

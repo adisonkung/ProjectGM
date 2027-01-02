@@ -1,6 +1,8 @@
-/** What travels between the game and the backend. Types only: both sides import this file. */
+import type { Order, Outcome } from '../../src/app/core/actions/perform';
+
+/** What travels between the game and the backend: both sides import this file. */
 export interface Player { id: string; name: string }
-/** a save on the server without the save itself. `rev` grows by one with every save, `tag` names the write that made it. */
+/** a save on the server without the save itself. `rev` grows by one with every change, `tag` names the sending that made it. */
 export interface SaveHead { rev: number; tag: string; at: number; device: string; island: string; cleared: number; heroes: number; gems: number; bytes: number }
 
 /** GET /api/me, POST /api/login. `online: false` = no database or no invite yet: the game plays from this device alone.
@@ -12,15 +14,17 @@ export interface Taken { device: string; at: number }
 export interface SignIn { code?: string; google?: string }
 /** POST /api/google: what Google has to write into its note, so that it only works in this browser */
 export interface Nonce { nonce: string }
-/** GET /api/save */
-export interface SaveBody { save: SaveHead | null; envelope: unknown }
-/** PUT /api/save: `base` = the revision this save grew from, 0 = none */
-export interface Push { base: number; tag: string; envelope: unknown }
-/** 200 = written, 409 = the server holds a save this one did not grow from */
-export interface Pushed { save: SaveHead | null }
+/** GET /api/save: the save as it stands, made by the server when there is none yet. `now` = its clock, which is the clock of the game */
+export interface SaveBody { save: SaveHead; now: number; state: unknown }
+/** POST /api/act: what the player did, in order. `tag` names the sending: the same one sent again is answered again, not done again */
+export interface Acts { tag: string; list: Order[] }
+/** what came of every order, and the save after them */
+export interface Acted extends SaveBody { outcomes: Outcome[] }
+/** most orders of one sending */
+export const ORDERS = 200;
 
-/** need-code = a Google account nobody has tied to a player yet, code-used = the code belongs to another Google account */
-export type ErrorCode = 'bad-request' | 'bad-code' | 'bad-google' | 'need-code' | 'code-used' | 'disabled' | 'bad-key' | 'no-key' | 'signed-out' | 'too-many' | 'too-big' | 'not-found' | 'no-database' | 'server';
+/** need-code = a Google account nobody has tied to a player yet, code-used = the code belongs to another Google account, bad-save = the save cannot be read */
+export type ErrorCode = 'bad-request' | 'bad-code' | 'bad-google' | 'need-code' | 'code-used' | 'disabled' | 'bad-key' | 'no-key' | 'signed-out' | 'too-many' | 'too-big' | 'bad-save' | 'not-found' | 'no-database' | 'server';
 export interface Failure { error: ErrorCode }
 
 /** GET /api/admin/players */

@@ -7,14 +7,9 @@ import type { ModeScore } from '../../battle/engine/stage/types';
 import { DailyState, FarmDungeonDefinition, ItemStack, RewardBreakdown, RewardBundle } from '../models/economy';
 import { GameState } from '../models/game-state';
 import { OwnedHero } from '../models/hero';
+import { dayKey } from './clock';
 import { addExp, Inventory } from './leveling';
 import { rollTierHuntItems } from './equipment';
-
-/** local calendar day key (daily reset at local midnight) */
-export function dayKey(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
 
 /** a fresh daily state on a new day — only the counters reset, never heroes or inventory */
 export const ensureDaily = (daily: DailyState | undefined, now: Date): DailyState =>

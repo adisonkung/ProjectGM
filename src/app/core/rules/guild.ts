@@ -2,7 +2,7 @@ import { GUILD_CHECKIN_COINS, GUILD_CRESTS, GUILD_DIRECTORY, GUILD_MIN_FLOORS } 
 import { GameState } from '../models/game-state';
 import { GuildJoinRule, GuildListing, PlayerGuild } from '../models/guild';
 import { nameLength, normalizeIslandName } from './account';
-import { dayKey } from './rewards';
+import { dayKey, yesterday } from './clock';
 export { normalizeGuild } from './guild-save';
 
 /** Guild rules (pure, time injected). Sample directory: core/data/guild.ts. */
@@ -77,24 +77,20 @@ export function leaveGuild<S extends Pick<GameState, 'guild'>>(s: S): S {
   return rest as S;
 }
 
-export const checkedInToday = (g: PlayerGuild | undefined, now: number) => g?.checkIn?.day === dayKey(new Date(now));
+export const checkedInToday = (g: PlayerGuild | undefined, now: number) => g?.checkIn?.day === dayKey(now);
 
 /** daily check-in: +coins, streak continues from yesterday — null when not in a guild or already done today */
 export function guildCheckIn<S extends Pick<GameState, 'guild'>>(s: S, now: number): S | null {
   const g = s.guild;
   if (!g || checkedInToday(g, now)) return null;
-  const d = new Date(now);
-  const yesterday = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
-  const streak = g.checkIn?.day === yesterday ? g.checkIn.streak + 1 : 1;
-  return { ...s, guild: { ...g, coins: g.coins + GUILD_CHECKIN_COINS, checkIn: { day: dayKey(d), streak } } };
+  const streak = g.checkIn?.day === yesterday(now) ? g.checkIn.streak + 1 : 1;
+  return { ...s, guild: { ...g, coins: g.coins + GUILD_CHECKIN_COINS, checkIn: { day: dayKey(now), streak } } };
 }
 
 /** current streak shown on the hub (0 once a day was missed) */
 export function checkInStreak(g: PlayerGuild | undefined, now: number): number {
   if (!g?.checkIn) return 0;
-  const d = new Date(now);
-  const yesterday = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
-  return g.checkIn.day === dayKey(d) || g.checkIn.day === yesterday ? g.checkIn.streak : 0;
+  return g.checkIn.day === dayKey(now) || g.checkIn.day === yesterday(now) ? g.checkIn.streak : 0;
 }
 
 function clampCrest(n: unknown): number {

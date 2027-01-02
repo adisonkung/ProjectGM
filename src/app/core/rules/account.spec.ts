@@ -7,7 +7,8 @@ import { CloudService } from '../services/cloud.service';
 import { newGameState } from '../data/starter';
 import { GameState } from '../models/game-state';
 import { AccountService } from '../services/account.service';
-import { migrate, SaveService } from '../services/save.service';
+import { SaveService } from '../services/save.service';
+import { migrate } from './save';
 import { normalizeIsland } from './island';
 import {
   checksum, ISLAND_NAME_MAX, islandNameError, makeEnvelope, nameLength, needsIslandName,

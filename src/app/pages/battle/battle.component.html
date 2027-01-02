@@ -273,6 +273,10 @@
 
               <div class="slash-right">
                 @if (o.win) {
+                  @if (counting(); as c) {
+                    <div class="slash-labels" role="status"><b>{{ c === 'wait' ? 'กำลังนับรางวัล…' : 'รอบนี้ไม่ถูกนับ' }}</b></div>
+                    @if (c === 'refused') { <p>เซิร์ฟเวอร์นับรางวัลของรอบนี้ไม่ได้ ลองเล่นใหม่อีกครั้ง</p> }
+                  }
                   @if (raidLoot(); as loot) {
                     <div class="slash-labels"><b>รางวัลชัยชนะ {{loot.wins}} / {{raidLimit}}</b></div>
                     <p>ทอง {{loot.gold | number}} · ผงดารา {{loot.dust}} · แก่น {{loot.essence}}</p>
@@ -291,7 +295,8 @@
                       @for (eq of b.equipment ?? []; track eq.instanceId) { <div class="prize rise gear {{ eq.rarity.toLowerCase() }}"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-equipment-art class="ri" [definitionId]="eq.definitionId" [rarity]="eq.rarity" [instanceId]="eq.instanceId" context="medallion" /><b class="num">×1</b><small>{{ gearName(eq) }}</small></div></div></div> }
                     </div>
                   }
-                  @if (raid && (!raidLoot() || raidLoot()!.wins >= raidLimit)) {
+                  @if (counting() === 'wait') {
+                  } @else if (raid && (!raidLoot() || raidLoot()!.wins >= raidLimit)) {
                     <a class="slash-btn primary" routerLink="/armory" [queryParams]="{tab:'artifacts'}"><span class="face">เปิดคลังอาร์ติแฟกต์</span></a>
                   } @else if (nextFloor()) {
                     <button type="button" class="slash-btn primary" (click)="goNext()"><i class="foil"></i><span class="face"><span>ชั้นถัดไป ({{ nextFloor() }}) ▸▸</span><span class="sheen"></span></span></button>

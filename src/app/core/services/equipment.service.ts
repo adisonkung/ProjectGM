@@ -1,16 +1,16 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { EquipmentInstance, EquipmentSlot, EquipmentTier, EquipStat, GearSet, HuntTarget, OrdinarySlot, Rarity } from '../models/equipment';
-import {
-  compareGear, craft, craftRandom, craftTierBatch, dismantle, dismantleMany, EquipError, equip, sell, setLocked, unequipSlot, upgrade, upgradeTo,
-} from '../rules/equipment';
+import { aimHunt, breakGear, craftGear, enhanceGear, lockGear, sellGear, takeOffGear, wearGear } from '../actions/gear';
+import { EquipmentInstance, EquipmentSlot, EquipmentTier, GearSet, HuntTarget, OrdinarySlot } from '../models/equipment';
+import { compareGear, EquipError, growsLine } from '../rules/equipment';
 import { SaveService } from './save.service';
-import { MissionService } from './mission.service';
+
+/** the server did not do it, or nobody wanted to wait for it any longer */
+export type NoAnswer = 'NO_ANSWER';
 
 /** Equipment actions on the saved game (every rule lives in core/rules/equipment.ts) */
 @Injectable({ providedIn: 'root' })
 export class EquipmentService {
   private readonly save = inject(SaveService);
-  private readonly missions = inject(MissionService);
 
   readonly bag = computed(() => this.save.state().equipment ?? []);
   readonly huntTarget = computed(() => {
@@ -18,40 +18,22 @@ export class EquipmentService {
     return target === 'ACCESSORY' ? 'NECKLACE' : target ?? 'ANY';
   });
 
-  private apply(r: { state: import('../models/game-state').GameState } | { error: EquipError }): EquipError | null {
-    if ('error' in r) return r.error;
-    this.save.update(() => r.state);
-    return null;
+  equip(heroUid: number, id: number) { return this.save.do(wearGear, { uid: heroUid, id }); }
+  unequip(heroUid: number, slot: EquipmentSlot): void { this.save.do(takeOffGear, { uid: heroUid, slot }); }
+  /** One level, at once; only the server knows which line of stats grows. null = done */
+  async upgrade(item: EquipmentInstance): Promise<EquipError | NoAnswer | null> {
+    const args = { id: item.instanceId, level: item.upgradeLevel };
+    const r = growsLine(item) ? await this.save.ask(enhanceGear, args) : this.save.do(enhanceGear, args);
+    return r === 'DONE' ? null : r ?? 'NO_ANSWER';
   }
-
-  equip(heroUid: number, id: number) { return this.apply(equip(this.save.state(), heroUid, id)); }
-  unequip(heroUid: number, slot: EquipmentSlot) { this.save.update(s => unequipSlot(s, heroUid, slot)); }
-  upgrade(id: number, expected?: number) {
-    const state = this.save.state();
-    const err = this.apply(expected === undefined ? upgrade(state, id) : upgradeTo(state, id, expected, expected + 1, Math.random));
-    if (!err) this.missions.record('GEAR_ENHANCE');
-    return err;
+  async craftTierBatch(tier: EquipmentTier, slot: OrdinarySlot, set: GearSet, count: 1 | 10): Promise<{ items: EquipmentInstance[]; error?: undefined } | { error: EquipError | NoAnswer }> {
+    return await this.save.ask(craftGear, { tier, slot, set, n: count }) ?? { error: 'NO_ANSWER' };
   }
-  craftTierBatch(tier: EquipmentTier, slot: OrdinarySlot, set: GearSet, count: 1 | 10) {
-    const result = craftTierBatch(this.save.state(), tier, slot, set, count, Math.random);
-    if ('error' in result) return { error: result.error };
-    this.save.update(() => result.state);
-    this.missions.record('GEAR_CRAFT', result.items.length);
-    return { items: result.items };
-  }
-  dismantle(id: number) { return this.apply(dismantle(this.save.state(), id)); }
-  sell(id: number) { return this.apply(sell(this.save.state(), id)); }
-  lock(id: number, locked: boolean) { return this.apply(setLocked(this.save.state(), id, locked)); }
-  craft(rarity: Rarity, defId: string, main: EquipStat, rng = Math.random) {
-    return this.crafted(this.apply(craft(this.save.state(), rarity, defId, main, rng)));
-  }
-  craftRandom(rarity: Rarity, slot: EquipmentSlot, rng = Math.random) { return this.crafted(this.apply(craftRandom(this.save.state(), rarity, slot, rng))); }
-  private crafted(err: EquipError | null): EquipError | null {
-    if (!err) this.missions.record('GEAR_CRAFT');
-    return err;
-  }
-  dismantleMany(ids: readonly number[]) { return this.apply(dismantleMany(this.save.state(), ids)); }
-  setHuntTarget(t: HuntTarget) { this.save.update(s => ({ ...s, huntTarget: t })); }
+  dismantle(id: number) { return this.save.do(breakGear, { ids: [id] }); }
+  dismantleMany(ids: readonly number[]) { return this.save.do(breakGear, { ids: [...ids] }); }
+  sell(id: number) { return this.save.do(sellGear, { id }); }
+  lock(id: number, locked: boolean) { return this.save.do(lockGear, { id, locked }); }
+  setHuntTarget(target: HuntTarget): void { this.save.do(aimHunt, { target }); }
 
   compare(heroUid: number, item: EquipmentInstance) {
     const h = this.save.state().heroes.find(x => x.uid === heroUid);

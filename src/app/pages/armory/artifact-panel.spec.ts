@@ -3,16 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import { SaveService } from '../../core/services/save.service';
 import { newGameState } from '../../core/data/starter';
 import { changeRelic } from '../../core/rules/artifacts';
-import { signal } from '@angular/core';
 import { ArtifactPanel } from './artifact-panel';
 
 describe('Artifact panel', () => {
   function open() {
-    const state = signal(changeRelic(newGameState(), 1, { op: 'seed' }, () => 0).state);
-    TestBed.configureTestingModule({
-      imports: [ArtifactPanel],
-      providers: [provideRouter([]), { provide: SaveService, useValue: { state, update: state.update.bind(state) } }],
-    });
+    TestBed.configureTestingModule({ imports: [ArtifactPanel], providers: [provideRouter([])] });
+    const { state } = TestBed.inject(SaveService);
+    state.set(changeRelic(newGameState(), 1, { op: 'seed' }, () => 0).state);
     const fixture = TestBed.createComponent(ArtifactPanel);
     fixture.componentRef.setInput('uid', 1);
     fixture.detectChanges();

@@ -139,7 +139,7 @@ export class DungeonsComponent {
   // Hunt: favoured drop slot
   readonly targets: HuntTarget[] = ['ANY', ...ORDINARY_SLOTS];
   readonly freeGuardians = DEV_FLAGS.ascensionFreeChoice;
-  readonly selectedGuardian = signal(ascensionBossFor());
+  readonly selectedGuardian = signal(ascensionBossFor(new Date(this.save.now())));
   readonly bannerArt = computed(() => this.type().id === 'ascension'
     ? GUARDIAN_BANNERS[this.selectedGuardian()]
     : this.type().lobbyArt?.banner);
@@ -178,7 +178,7 @@ export class DungeonsComponent {
   readonly picked = computed(() => this.tiers().find(d => d.id === this.pickedId()) ?? this.tiers()[0]);
   readonly stage = computed(() => {
     const d = this.picked();
-    return this.type().id === 'ascension' ? ascensionSelection(Number(d.id.split('_')[1]), this.selectedGuardian()) : d.stage;
+    return this.type().id === 'ascension' ? ascensionSelection(Number(d.id.split('_')[1]), this.selectedGuardian(), new Date(this.save.now())) : d.stage;
   });
   readonly echo = computed(() => this.type().id === 'trial');
   readonly squad = computed(() => this.save.state().team.map(slot => this.save.state().heroes.find(h => h.uid === slot.uid)).filter(h => !!h)
@@ -227,15 +227,15 @@ export class DungeonsComponent {
   stepSweep(delta: number): void { this.sweepPick.set(Math.min(this.sweepMax(), Math.max(1, this.sweepN() + delta))); }
   readonly sweepResult = signal<SweepView | null>(null);
 
-  sweep(): void {
+  async sweep(): Promise<void> {
     const d = this.picked(), n = this.sweepN();
     if (this.sweepMax() < 1) return;
     const before = this.save.state().inventory;
-    const runs = this.prog.sweepFarm(d.id, n);
+    const runs = await this.prog.sweepFarm(d.id, n);
     if (runs.length) this.sweepResult.set(this.sweepView(d, runs, before));
   }
   /** mobile list: sweep all of today's runs of one tier */
-  sweepTier(d: FarmDungeonDefinition): void { this.pickedId.set(d.id); this.sweepPick.set(this.prog.sweepable(d.id)); this.sweep(); }
+  sweepTier(d: FarmDungeonDefinition): void { this.pickedId.set(d.id); this.sweepPick.set(this.prog.sweepable(d.id)); void this.sweep(); }
   readonly canSweepTier = (d: FarmDungeonDefinition) => { this.save.state(); return this.prog.sweepable(d.id) > 0; };
   closeSweep(): void { this.sweepResult.set(null); }
   @HostListener('document:keydown.escape') onEscape(): void { this.closeSweep(); }

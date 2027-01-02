@@ -1,11 +1,11 @@
-/* The backend (server/). Checked here, run as it is: Node and wrangler read TypeScript themselves. */
+/* The backend (server/) with the rules of the game it uses. Only checked here: wrangler and `npm run server:build` bundle it. */
 {
   "compilerOptions": {
     "noEmit": true,
     "strict": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "moduleResolution": "bundler",
     "module": "ES2022",

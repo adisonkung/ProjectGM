@@ -1,8 +1,9 @@
+import { gameTime } from '../../../testing/game-time';
 import { GUILD_CHECKIN_COINS, GUILD_DIRECTORY } from '../data/guild';
 import { checkInStreak, foundGuild, guildCheckIn, guildCode, guildNameError, joinBlocker, joinGuild, leaveGuild, normalizeGuild, searchGuilds } from './guild';
 
 describe('guild rules', () => {
-  const day = (d: number, h = 12) => new Date(2026, 11, d, h).getTime();
+  const day = (d: number, h = 12) => gameTime(2026, 11, d, h);
   const base = { cleared: 0 } as { cleared: number; guild?: ReturnType<typeof normalizeGuild> };
 
   it('validates names', () => {

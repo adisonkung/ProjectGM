@@ -40,6 +40,8 @@ const STEPS: string[][] = [
     `ALTER TABLE players ADD COLUMN google_hash TEXT`,
     `CREATE UNIQUE INDEX players_google ON players(google_hash)`,
   ],
+  // what the last sendings of a page were answered, for one that asks again because the answer got lost
+  [`ALTER TABLE saves ADD COLUMN answers TEXT NOT NULL DEFAULT '[]'`],
 ];
 
 const ready = new WeakMap<Db, Promise<void>>();

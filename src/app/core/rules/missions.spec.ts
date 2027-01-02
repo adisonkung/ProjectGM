@@ -1,11 +1,12 @@
+import { gameTime } from '../../../testing/game-time';
 import { ITEMS } from '../data/economy';
 import { MISSION_CHESTS, MISSION_GAUGE_MAX, MISSIONS } from '../data/missions';
 import { newGameState } from '../data/starter';
 import { GameState } from '../models/game-state';
 import { claimAllMissions, claimChest, claimMission, missionBoard, missionsReady, msToReset, periodKey, recordMission } from './missions';
 
-// Wednesday 2026-12-02 14:00 local
-const NOW = new Date(2026, 11, 2, 14, 0).getTime();
+// Wednesday 2026-12-02 14:00 in Thailand
+const NOW = gameTime(2026, 11, 2, 14, 0);
 const DAY = 86_400_000;
 const game = (): GameState => ({ ...newGameState(), gems: 0, gold: 0 });
 
@@ -23,15 +24,15 @@ describe('mission rules', () => {
     }
   });
 
-  it('period keys and resets follow local time (week starts Monday)', () => {
+  it('period keys and resets follow the time of the game (week starts Monday)', () => {
     expect(periodKey('daily', NOW)).toBe('2026-12-02');
     expect(periodKey('weekly', NOW)).toBe('W2026-11-30');
-    expect(periodKey('weekly', new Date(2026, 11, 6, 23, 59).getTime())).toBe('W2026-11-30');
-    expect(periodKey('weekly', new Date(2026, 11, 7, 0, 0).getTime())).toBe('W2026-12-07');
+    expect(periodKey('weekly', gameTime(2026, 11, 6, 23, 59))).toBe('W2026-11-30');
+    expect(periodKey('weekly', gameTime(2026, 11, 7, 0, 0))).toBe('W2026-12-07');
     expect(periodKey('monthly', NOW)).toBe('2026-12');
     expect(msToReset('daily', NOW)).toBe(10 * 3_600_000);
     expect(msToReset('weekly', NOW)).toBe(4 * DAY + 10 * 3_600_000);
-    expect(NOW + msToReset('monthly', NOW)).toBe(new Date(2027, 0, 1).getTime());
+    expect(NOW + msToReset('monthly', NOW)).toBe(gameTime(2027, 0, 1, 0));
   });
 
   it('records events in every period; LOGIN counts once a day, so weekly counts login days', () => {

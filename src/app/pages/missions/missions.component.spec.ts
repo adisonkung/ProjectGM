@@ -1,17 +1,19 @@
+import { gameTime } from '../../../testing/game-time';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { recordMission } from '../../core/rules/missions';
 import { MISSIONS } from '../../core/data/missions';
 import { MissionService } from '../../core/services/mission.service';
 import { SaveService } from '../../core/services/save.service';
 import { MissionsComponent } from './missions.component';
 
-const NOW = new Date(2026, 11, 2, 14, 0).getTime();
+const NOW = gameTime(2026, 11, 2, 14, 0);
 
 describe('MissionsComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({ imports: [MissionsComponent], providers: [provideRouter([])] }).compileComponents();
-    TestBed.inject(MissionService).clock = () => NOW;
+    TestBed.inject(SaveService).clock = () => NOW;
   });
 
   function make() {
@@ -49,9 +51,8 @@ describe('MissionsComponent', () => {
   });
 
   it('รับทั้งหมด claims every finished mission and every chest reached', () => {
-    const { f, el, ms, c } = make();
-    for (const e of ['SUMMON', 'GEAR_ENHANCE', 'STATION_COLLECT'] as const) ms.record(e);
-    ms.record('BATTLE_WIN', 3);
+    const { f, el, save, c } = make();
+    for (const [e, n] of [['SUMMON', 1], ['GEAR_ENHANCE', 1], ['STATION_COLLECT', 1], ['BATTLE_WIN', 3]] as const) save.update(s => recordMission(s, e, n, NOW));
     f.detectChanges();
     (el.querySelector('.claim-all') as HTMLButtonElement).click();
     f.detectChanges();

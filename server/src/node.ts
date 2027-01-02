@@ -5,7 +5,7 @@ import { api } from './api.ts';
 import { FileDb } from './db-file.ts';
 
 /**
- * The same backend on a machine of our own: `node server/src/node.ts` (Node 22.18 or newer, no packages).
+ * The same backend on a machine of our own (Node 22.18 or newer, no packages): `npm run server`, or the one file `npm run server:build` makes.
  * DB_FILE, PORT, HOST, ADMIN_KEY, GOOGLE_CLIENT_ID. TRUST_PROXY=1 when it stands behind a web server that sets x-real-ip.
  */
 const { DB_FILE = 'dist/server/eldervane.db', PORT = '8787', HOST = '127.0.0.1', ADMIN_KEY, GOOGLE_CLIENT_ID, TRUST_PROXY } = process.env;

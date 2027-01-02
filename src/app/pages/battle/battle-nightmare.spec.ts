@@ -1,3 +1,4 @@
+import { towerFight } from '../../core/actions/fights';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { NIGHTMARE_FLOORS } from '../../core/data/tower-nightmare';
@@ -40,12 +41,16 @@ describe('battle: Tower Nightmare', () => {
     expect(c.backQuery()).toEqual({});
   });
 
-  it('a Nightmare win pays gold and advances only Nightmare progress', () => {
+  it('a Nightmare win pays gold and advances only Nightmare progress', async () => {
     make({ mode: 'tower', floor: '1', difficulty: 'nightmare' }, 10, 0);
     const save = TestBed.inject(SaveService);
     const gold = save.state().gold;
-    const r = TestBed.inject(ProgressionService).completeTower(1, { win: true, deaths: 0, time: 20, participants: [] }, 'nightmare');
-    expect(r.breakdown!.final.gold).toBe(NIGHTMARE_FLOORS[1].firstGold);
+    const fights = TestBed.inject(ProgressionService), fight = towerFight(1, 'nightmare');
+    save.clock = () => 1000;
+    expect(await fights.begin(fight)).toBeTrue();
+    save.clock = () => 31_000;
+    const r = await fights.end(fight, { win: true, deaths: 0, time: 90 });
+    expect(r!.breakdown!.final.gold).toBe(NIGHTMARE_FLOORS[1].firstGold);
     expect(save.state().gold).toBe(gold + NIGHTMARE_FLOORS[1].firstGold);
     expect(save.state().nightmareCleared).toBe(1);
     expect(save.state().cleared).toBe(10);

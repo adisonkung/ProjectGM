@@ -1,17 +1,17 @@
+import { gameTime } from '../../../testing/game-time';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GUILD_CHECKIN_COINS } from '../../core/data/guild';
-import { GuildService } from '../../core/services/guild.service';
 import { SaveService } from '../../core/services/save.service';
 import { GuildComponent } from './guild.component';
 
-const NOW = new Date(2026, 11, 3, 14, 0).getTime();
+const NOW = gameTime(2026, 11, 3, 14, 0);
 
 describe('GuildComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({ imports: [GuildComponent], providers: [provideRouter([])] }).compileComponents();
-    TestBed.inject(GuildService).clock = () => NOW;
+    TestBed.inject(SaveService).clock = () => NOW;
   });
   afterEach(() => TestBed.resetTestingModule());
 

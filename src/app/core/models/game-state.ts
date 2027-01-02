@@ -20,6 +20,9 @@ export interface TeamPreset {
   team: TeamSlot[];
 }
 
+/** the fight a player is in: what it is for, when it began and who was sent (core/actions/fights.ts) */
+export interface FightRun { id: string; at: number; team: number[] }
+
 /** progress in one farm dungeon */
 export interface FarmRecord {
   clears: number;
@@ -50,6 +53,8 @@ export interface GameState {
   /** reserve heroes in Training Slots (uids) — they get a share of Training battle EXP */
   trainingSlots: number[];
   farm: Record<string, FarmRecord>;
+  /** a fight that has begun and was not paid out yet */
+  run?: FightRun;
   /** fractional item rewards (e.g. 0.7 potion on a repeat clear) carried to the next run — deterministic, nothing lost */
   rewardCarry: Record<string, number>;
   /** unequipped items (equipped ones live on their hero) */
