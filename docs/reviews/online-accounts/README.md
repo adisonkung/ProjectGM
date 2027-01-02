@@ -37,11 +37,11 @@ Nothing of this shows until there is a database and a first invite.
 - **In the middle of a game** (the admin made a new code) only the code is asked for, because leaving the page would lose what was just played.
 - Google tells us the account number and the email address; kept is a fingerprint of the number, nothing else.
 
-Nothing of this shows until the client ID stands in `wrangler.jsonc`: [the steps](../../../server/README.md#sign-in-with-google).
+Shown because the client ID stands in `wrangler.jsonc`: [the steps](../../../server/README.md#sign-in-with-google).
 
 ### Checks of the Google sign-in
 
-1,728 Karma tests, 22 backend tests (six with notes signed by a key of our own: forged, unsigned, changed, for another game, from another house, too old, from tomorrow, stolen from another browser), production build (940.8 kB initial). The code read Google's real list of keys and refused a wrong signature. Real browser against a local Cloudflare with a stand-in for Google's page, computer and phone size: invite link, sign out and in again, changed mind, new account, page reloaded while looking for the code, a code of somebody else, a phone taking the place of the computer and back, LINE, admin page, a new code in the middle of a game. No errors. **Not tried with Google itself**: that needs the client ID. Not tried on a real phone.
+1,728 Karma tests, 22 backend tests (six with notes signed by a key of our own: forged, unsigned, changed, for another game, from another house, too old, from tomorrow, stolen from another browser), production build (940.8 kB initial). The code read Google's real list of keys and refused a wrong signature. Real browser against a local Cloudflare with a stand-in for Google's page, computer and phone size: invite link, sign out and in again, changed mind, new account, page reloaded while looking for the code, a code of somebody else, a phone taking the place of the computer and back, LINE, admin page, a new code in the middle of a game. No errors. Played through once more with the user's real client ID in place (still the stand-in page). **Not tried with Google itself**: that needs the game at an address entered there. Not tried on a real phone.
 
 ## The save on the server only
 

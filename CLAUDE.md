@@ -1,11 +1,11 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 ## Sign in with Google, the invite code once — Claude, 2027-01-02
 
-Branch `wip/claude-google-login`, on top of the unmerged `wip/claude-server-only-save`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md#sign-in-with-google), [steps at Google](server/README.md#sign-in-with-google). Pending review; not merged. Waiting for the user's client ID.
+Branch `wip/claude-google-login`, on top of the unmerged `wip/claude-server-only-save`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md#sign-in-with-google), [steps at Google](server/README.md#sign-in-with-google). Pending review; not merged. The user's client ID of 2 January stands in `wrangler.jsonc`.
 
 User: "ทำเป็น login google และใส่รหัสเชิญได้ไหม แค่รอบแรกรอบหลังก็ login google ปกติสำหรับคนมีโค๊ด ไม่ต้องมา login ด้วย code ตลอด".
 
-- **Off until `GOOGLE_CLIENT_ID` in `wrangler.jsonc` is filled in** (no secret, no second key). Then `/api/me` names it (`google`) and the login panel shows the button first; the code alone stays as the second way in.
+- **`GOOGLE_CLIENT_ID` in `wrangler.jsonc` switches it on** (no secret, no second key; empty = only codes). With it `/api/me` names it (`google`) and the login panel shows the button first; the code alone stays as the second way in.
 - **Way there and back:** the whole page goes to Google and returns with a signed note behind the `#` (`core/rules/google.ts`, `GoogleService`). No script of Google in our page, no small window (not supported on an iPhone). The note waits in `sessionStorage` until somebody is signed in, so a reload while looking for the code loses nothing.
 - **Server:** `server/src/google.ts` checks signature, sender, game, time and a nonce tied to a cookie of this browser. `POST /api/google` gives the nonce, `POST /api/login` takes `{code}`, `{google}` or both. Table step 3: `players.google_hash`, a fingerprint. A new code from the admin unties the account.
 - **Chat apps:** Google refuses their browsers; `inAppBrowser()` offers a way out, and invite links carry `openExternalBrowser=1` for LINE.

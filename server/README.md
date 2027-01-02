@@ -50,7 +50,7 @@ Until step 1 and 3 are done the game plays from the device alone: `/api/me` answ
 
 ### Sign in with Google
 
-Until `GOOGLE_CLIENT_ID` in `wrangler.jsonc` is filled in, the game only asks for the invite code. The ID is no secret, there is no second key to keep.
+`GOOGLE_CLIENT_ID` in `wrangler.jsonc` switches it on; empty, the game only asks for the invite code. The ID is no secret, there is no second key to keep.
 
 1. <https://console.cloud.google.com>, any Google account. At the top: choose a project > **New project**, name `Eldervane`.
 2. Menu or search field: **Google Auth Platform** > **Get started**. App name `Eldervane`, support email, Audience **External**, contact email, agree, Create.
