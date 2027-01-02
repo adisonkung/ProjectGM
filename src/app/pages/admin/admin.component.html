@@ -1,0 +1,49 @@
+<main>
+  <h1>ผู้ดูแล</h1>
+  <p class="bad" role="alert">{{ problem() }}</p>
+
+  @if (players(); as list) {
+    <form class="new" (submit)="$event.preventDefault(); invite(who)">
+      <label for="who">ชื่อผู้เล่น</label>
+      <input id="who" #who type="text" maxlength="40" autocomplete="off" placeholder="เช่น พี่เมย์" />
+      <button type="submit" class="main" [disabled]="busy()">สร้างรหัสเชิญ</button>
+    </form>
+
+    @if (fresh(); as f) {
+      <section class="fresh" aria-live="polite">
+        <p>รหัสของ <b>{{ f.name }}</b> จะเห็นได้ครั้งเดียว คัดลอกแล้วส่งให้เจ้าตัวได้เลย ถ้าหายให้กด "ออกรหัสใหม่"</p>
+        <output>{{ f.code }}</output>
+        <button type="button" (click)="copy('link')">{{ copied() === 'link' ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์เชิญ' }}</button>
+        <button type="button" (click)="copy('code')">{{ copied() === 'code' ? 'คัดลอกแล้ว' : 'คัดลอกรหัส' }}</button>
+      </section>
+    }
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>ผู้เล่น</th><th>รหัส</th><th>เข้าล่าสุด</th><th>เซฟ</th><th>บันทึกล่าสุด</th><th></th></tr></thead>
+        <tbody>
+          @for (p of list; track p.id) {
+            <tr [class.off]="p.disabled">
+              <td><b>{{ p.name }}</b>@if (p.disabled) { <small>ปิดใช้งาน</small> }</td>
+              <td class="end">…{{ p.codeEnd }}</td>
+              <td>@if (p.seenAt) { {{ when(p.seenAt) }}<small>{{ p.devices }} เครื่อง</small> } @else { ยังไม่เคยเข้า }</td>
+              <td>@if (p.save; as s) { {{ s.island || 'ยังไม่ตั้งชื่อ' }}<small>หอคอยชั้น {{ s.cleared }}, ฮีโร่ {{ s.heroes }}</small> } @else { ยังไม่มี }</td>
+              <td>@if (p.save; as s) { {{ when(s.at) }}<small>{{ s.device }}</small> }</td>
+              <td><div class="do">
+                <button type="button" [disabled]="busy()" (click)="recode(p)">{{ sure() === 'code' + p.id ? 'รหัสเดิมจะใช้ไม่ได้ กดยืนยัน' : 'ออกรหัสใหม่' }}</button>
+                <button type="button" [disabled]="busy()" (click)="toggle(p)">{{ p.disabled ? 'เปิดใช้งาน' : sure() === 'off' + p.id ? 'กดยืนยัน' : 'ปิดใช้งาน' }}</button>
+              </div></td>
+            </tr>
+          } @empty { <tr><td colspan="6">ยังไม่มีผู้เล่น สร้างรหัสแรกแล้วเกมจะเริ่มถามหารหัสก่อนเข้าเล่นทันที</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <form class="gate" (submit)="$event.preventDefault(); open(key.value)">
+      <input type="text" name="username" value="eldervane-admin" autocomplete="username" hidden />
+      <label for="key">รหัสผู้ดูแล</label>
+      <input id="key" #key type="password" autocomplete="current-password" />
+      <button type="submit" class="main" [disabled]="busy()">เปิด</button>
+    </form>
+  }
+</main>

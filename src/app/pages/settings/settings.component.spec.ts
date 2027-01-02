@@ -1,7 +1,9 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { savedRenderer } from '../../battle/render/renderer-pref';
 import { AccountService } from '../../core/services/account.service';
+import { CloudService } from '../../core/services/cloud.service';
 import { SoundService } from '../../core/services/sound.service';
 import { DEFAULT_SETTINGS, resetSettings, settings } from '../../core/settings';
 import { skyFx } from '../../island/sky-fx';
@@ -126,6 +128,28 @@ describe('SettingsComponent', () => {
     pick('รูปและกรอบ', 'ตกแต่ง');
     el.querySelectorAll<HTMLElement>('.grid button')[1].click(); f.detectChanges();
     expect(TestBed.inject(AccountService).portraitId()).not.toBe('default');
+  });
+
+  it('online: who plays, when the save went up, and a way out that never loses anything', async () => {
+    const player = signal<{ name: string } | null>(null), sync = signal('saved'), savedAt = signal<number | null>(new Date().setHours(9, 5, 0, 0)), logout = jasmine.createSpy('logout').and.returnValues(Promise.resolve(false), Promise.resolve(true));
+    TestBed.overrideProvider(CloudService, { useValue: { player, sync, savedAt, logout, flush: async () => { sync.set('saved'); } } });
+    await open('account');
+    expect(row('เซฟบนเซิร์ฟเวอร์')).toBeNull();
+    expect(el.querySelector('.foot')).not.toBeNull();
+    player.set({ name: 'เมย์' }); f.detectChanges();
+    expect(row('เข้าเล่นในชื่อ').textContent).toContain('เมย์');
+    expect(row('เซฟบนเซิร์ฟเวอร์').textContent).toContain('ล่าสุด 09:05');
+    expect(el.querySelector('.foot')).toBeNull();
+    sync.set('waiting'); f.detectChanges();
+    expect(row('เซฟบนเซิร์ฟเวอร์').textContent).toContain('รอส่ง');
+    const go = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    for (const left of [0, 1]) {
+      pick('เข้าเล่นในชื่อ', 'ออกจากระบบ');
+      await new Promise(done => setTimeout(done)); f.detectChanges();
+      expect(go).toHaveBeenCalledTimes(left);
+      if (!left) expect(el.querySelector('.notice')!.textContent).toContain('ยังออกไม่ได้');
+    }
+    expect(go).toHaveBeenCalledWith('/');
   });
 
   it('leads to the test rooms, and back to where the player came from', async () => {

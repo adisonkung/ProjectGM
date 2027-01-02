@@ -8,7 +8,7 @@ import { readConstellation } from '../rules/constellation';
 import { migrateHeroProgress } from '../rules/leveling';
 import { normalizeIsland } from '../rules/island';
 import { normalizeGuild } from '../rules/guild-save';
-import { makeEnvelope, SaveEnvelope } from '../rules/account';
+import { checksum, makeEnvelope, SaveEnvelope } from '../rules/account';
 import { HERO_BY_ID } from '../data/heroes';
 
 const KEY = 'projectgm-save-v1';
@@ -97,6 +97,8 @@ export function prepare(raw: unknown): GameState | null {
 /** เก็บสถานะเกมทั้งหมดไว้ใน signal เดียว และบันทึกลง localStorage อัตโนมัติ */
 @Injectable({ providedIn: 'root' })
 export class SaveService {
+  /** fingerprint of the save this device started with, '' = it had none (the cloud save asks what changed since) */
+  loadedMark = '';
   readonly state = signal<GameState>(this.load() ?? newGameState());
 
   constructor() {
@@ -111,7 +113,7 @@ export class SaveService {
     this.state.set(newGameState());
   }
 
-  /** the whole save, ready for a transfer code / file (and later a cloud save) */
+  /** the whole save, ready for a transfer code / file / the server */
   exportEnvelope(): SaveEnvelope {
     return makeEnvelope(this.state());
   }
@@ -123,12 +125,26 @@ export class SaveService {
   importState(raw: unknown): boolean {
     const s = prepare(raw);
     if (!s) return false;
-    try {
-      localStorage.setItem(BACKUP_KEY, JSON.stringify(this.state()));
-    } catch {
-      /* no backup possible — still import */
-    }
+    this.keep(this.state());
     this.state.set(s);
+    return true;
+  }
+
+  /** the one-step undo of the settings page */
+  keep(s: unknown): void {
+    try {
+      localStorage.setItem(BACKUP_KEY, JSON.stringify(s));
+    } catch {
+      /* no backup possible */
+    }
+  }
+
+  /** Take over a save from the server. It is on the disk before this returns, so what is remembered about it can never be newer than the save itself. */
+  adopt(raw: unknown): boolean {
+    const s = prepare(raw);
+    if (!s) return false;
+    this.state.set(s);
+    this.persist(s);
     return true;
   }
 
@@ -156,8 +172,9 @@ export class SaveService {
 
   private load(): GameState | null {
     try {
-      const raw = localStorage.getItem(KEY);
-      return raw ? prepare(JSON.parse(raw)) : null;
+      const raw = localStorage.getItem(KEY), s = raw ? prepare(JSON.parse(raw)) : null;
+      if (s) this.loadedMark = checksum(raw!);
+      return s;
     } catch {
       return null;
     }

@@ -1,7 +1,20 @@
 # Current Development State
+## Accounts and saves on a server — Claude, 2027-01-02
+
+Branch `wip/claude-login-cloud-save` from `origin/master` at `38d2bb26`. [What a player sees, pictures, checks](reviews/online-accounts/README.md), [backend, Cloudflare and VPS steps](../server/README.md). The user asked for the merge to `master` and the deployment on 2 January, together with the lighter pages below. Pending a check on a real phone. The user made the database at Cloudflare on 2 January, its id stands in `wrangler.jsonc`; `ADMIN_KEY` and the first invite are still open. Previews of branches have no database on purpose.
+
+User: "เริ่มทำล็อกอินและเซฟเลย เผื่อย้าย VPS ไว้ด้วย" (invite codes, one per person; free plan, 5 to 10 testers).
+
+- **Nothing changes before the switch:** without a database or without a first invite `/api/me` says `online: false` and the game plays from the device, as before. The same with `ng serve`.
+- **Backend** in `server/`: `api.ts` knows neither Cloudflare nor Node, `worker.ts` and `node.ts` are its two doors. Plain SQLite; a change of the tables is a new step in `db.ts`. `npm run server:test`.
+- **Game:** `CloudService` (`core/services/cloud.service.ts`). Everything still reads and writes `SaveService`; this service sends the save up after a quiet moment. A save only replaces the one it grew from, otherwise `clash` asks the player. Code that replaces the whole save uses `SaveService.adopt()` or `importState()`.
+- **A new page** is behind the sign-in by its place in `GAME_ROUTES`. `/admin` (invites) is outside, its key is the Worker secret `ADMIN_KEY`.
+- **Not yet:** the server does not check whether a save was earned. Next: summons, rewards, currency and the clock on the server, with the rules in `core/rules`.
+- No combat values, timings, sounds or pictures changed. Typechecks, 1,700 Karma tests, 15 backend tests (also on Cloudflare's runtime) and the production build (950.5 kB initial) pass; two devices played through in a real browser. Not tried on the real Cloudflare account or a real phone. Merged with the lighter pages: 1,709 Karma tests, 15 backend tests, 951.1 kB initial, every page at two sizes and two signed-in devices without an error.
+
 ## Pages and windows lighter — Claude, 2027-01-01
 
-Branch `perf/pages-lighter` from `origin/master` at `38d2bb26`. [Causes, numbers, old and new pictures](reviews/pages-lighter/README.md). Pending review on a real device; not merged.
+Branch `perf/pages-lighter` from `origin/master` at `38d2bb26`. [Causes, numbers, old and new pictures](reviews/pages-lighter/README.md). The user asked for the merge to `master` and the deployment on 2 January. Pending a check on a real phone.
 
 User: "ฝาก Optimize ทั้งเกมทีพวกหน้าต่างๆ เมนูต่างๆ ให้ลื่นๆ สมูทๆ ไม่หนักเกินไปอันไหนลดได้ฝากลดที".
 

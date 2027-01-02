@@ -5,6 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AccountService } from './core/services/account.service';
+import { CloudService } from './core/services/cloud.service';
 import { DeviceService } from './core/services/device.service';
 import { PageLoader } from './loading/page-loader.service';
 import { PageCurtainComponent } from './loading/page-curtain.component';
@@ -12,6 +13,7 @@ import { MissionService } from './core/services/mission.service';
 import { MusicService } from './core/services/music.service';
 import { SaveService } from './core/services/save.service';
 import { SoundService } from './core/services/sound.service';
+import { CloudClashComponent } from './shared/cloud-clash.component';
 import { IconComponent } from './shared/icon.component';
 import { CitadelFrameComponent } from './shared/citadel-frame.component';
 import { CitadelIconComponent } from './shared/citadel-icon.component';
@@ -49,13 +51,14 @@ export const LOBBY_NAV: NavItem[] = [
 
 @Component({
   selector: 'app-root',
-  imports: [LandscapeGuardComponent, PageCurtainComponent, RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
+  imports: [CloudClashComponent, LandscapeGuardComponent, PageCurtainComponent, RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
   readonly save = inject(SaveService);
   readonly account = inject(AccountService);
+  readonly cloud = inject(CloudService);
   private readonly router = inject(Router);
   readonly nav = computed(() => this.fantasy() ? LOBBY_NAV : MAIN_NAV);
 
@@ -67,7 +70,7 @@ export class AppComponent {
   /** which header a page has is known with its first address: nothing to load for the wrong one before that */
   readonly placed = computed(() => this.url() !== '');
   readonly titleScreen = computed(() => /^\/([?#]|$)/.test(this.url()));
-  readonly bare = computed(() => this.titleScreen() || this.url().startsWith('/welcome'));
+  readonly bare = computed(() => this.titleScreen() || /^\/(welcome|admin)([?#]|$)/.test(this.url()));
   readonly active = computed(() => {
     const u = this.url().split(/[?#]/)[0];
     return this.nav().find(n => n.match.some(m => u === m || u.startsWith(m + '/')))?.path ?? null;
@@ -117,6 +120,8 @@ export class AppComponent {
     });
     // daily mission "เข้าสู่เกม" (once per local day; the missions page records it again after midnight)
     inject(MissionService).login();
+    // who plays, and whether the server has a newer save than this device
+    void this.cloud.ready();
     // taps on buttons + dialogs opening/closing, app-wide (settings page)
     inject(SoundService).install();
     inject(MusicService).start();

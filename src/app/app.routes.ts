@@ -1,13 +1,22 @@
 import { GameAccessService } from './core/services/game-access.service';
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
+import { CanActivateFn, Router, Routes, UrlTree } from '@angular/router';
 import { AccountService } from './core/services/account.service';
+import { CloudService } from './core/services/cloud.service';
 import { pageCurtain } from './loading/page-loader.service';
 
 /** first launch (or an old save without a name): name the island before anything else */
-export const islandNamedGuard: CanActivateFn = () => (inject(AccountService).needsName() ? inject(Router).createUrlTree(['/welcome']) : true);
+export const islandNamedGuard: CanActivateFn = () => signedIn(needsName => needsName ? '/welcome' : null);
 /** /welcome only while the island has no name */
-export const welcomeGuard: CanActivateFn = () => (inject(AccountService).needsName() ? true : inject(Router).createUrlTree(['/home']));
+export const welcomeGuard: CanActivateFn = () => signedIn(needsName => needsName ? null : '/home');
+
+/** Who plays comes first, and the save of the server is in place before a page looks at it. Without a code: the title page, which asks for one. */
+async function signedIn(where: (needsName: boolean) => string | null): Promise<boolean | UrlTree> {
+  const cloud = inject(CloudService), account = inject(AccountService), router = inject(Router);
+  await cloud.ready();
+  const to = cloud.mayPlay() ? where(account.needsName()) : '/';
+  return to ? router.createUrlTree([to]) : true;
+}
 
 /** every page is lazy-loaded: the initial bundle holds only the shell + shared services (keeps it under the size budget) */
 const GAME_ROUTES: Routes = [
@@ -40,5 +49,6 @@ const GAME_ROUTES: Routes = [
 export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [pageCurtain], loadComponent: () => import('./pages/title/title.component').then(m => m.TitleComponent), title: 'Eldervane · เอลเดอร์เวย์น', data: { titleScreen: true, rare: true } },
   { path: 'welcome', canActivate: [welcomeGuard, pageCurtain], loadComponent: () => import('./pages/welcome/welcome.component').then(m => m.WelcomeComponent), title: 'ยินดีต้อนรับ · Eldervane' },
+  { path: 'admin', canActivate: [pageCurtain], loadComponent: () => import('./pages/admin/admin.component').then(m => m.AdminComponent), title: 'ผู้ดูแล · Eldervane', data: { rare: true } },
   { path: '', canActivateChild: [islandNamedGuard, pageCurtain], children: GAME_ROUTES },
 ];

@@ -28,4 +28,5 @@
   <main id="game-content" tabindex="-1" [attr.aria-busy]="loader.covered()"><router-outlet /></main>
 </div>
 <app-page-curtain />
+@defer (when !!cloud.clash()) { @if (cloud.clash(); as server) { <app-cloud-clash [server]="server" /> } }
 <app-landscape-guard />

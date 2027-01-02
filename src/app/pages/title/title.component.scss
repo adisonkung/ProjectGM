@@ -23,10 +23,12 @@ button:focus-visible { outline: 2px solid white; outline-offset: -4px; }
   &:hover { background: #284e76; }
 }
 svg { width: 52%; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.who { position: absolute; z-index: 2; left: max(2.5vw, env(safe-area-inset-left) + 8px); bottom: max(6.2dvh, env(safe-area-inset-bottom) + 14px); margin: 0; max-width: 34vw;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 clamp(14px, 1.9dvh, 20px)/1.5 'IBM Plex Sans Thai', system-ui, sans-serif; color: #ffefc8; text-shadow: 0 1px 4px #081326, 0 0 2px #081326; pointer-events: none; animation: appear .45s ease-out; }
 .still { background: linear-gradient(transparent 55%, #051434c9), url('/title/sky.webp') center/cover #143568; }
 .still img, .still b { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .still img { width: 38%; }
 .still b { top: 82%; font: 600 clamp(16px, 2vw, 38px) 'Eldervane Summon Serif', serif; text-shadow: 0 2px 5px #081326; }
 @keyframes appear { from { opacity: 0; } }
 @media (max-width: 620px), (max-height: 330px) { .controls { bottom: auto; top: max(8px, env(safe-area-inset-top)); } }
-@media (prefers-reduced-motion: reduce) { .controls { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .controls, .who { animation: none; } }
