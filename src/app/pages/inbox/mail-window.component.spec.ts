@@ -5,9 +5,9 @@ import { InboxService } from '../../core/services/inbox.service';
 import { SaveService } from '../../core/services/save.service';
 import { MailWindowComponent, VANISH_MS } from './mail-window.component';
 
-/** some from the server, some that come with the game */
-const MAILS = allLetters(SAMPLE_POST).sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
 const NOW = Date.parse('2026-11-30T14:00:00+07:00');
+/** some from the server, some that come with the game, as far as they are out on that day */
+const MAILS = allLetters(SAMPLE_POST).filter(m => Date.parse(m.sentAt) <= NOW).sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
 
 describe('MailWindowComponent', () => {
   beforeEach(async () => {

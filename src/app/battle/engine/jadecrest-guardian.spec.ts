@@ -1,3 +1,4 @@
+import { withSwitches } from '../../../testing/switches';
 import { JADECREST_GUARDIAN, JADECREST_SKILLS } from '../../core/data/jadecrest-guardian';
 import { ascensionDuel, ascensionSelection } from '../../core/data/economy';
 import { HERO_BY_ID } from '../../core/data/heroes';
@@ -27,6 +28,7 @@ function duel(skill: string) {
 }
 
 describe('Jadecrest Guardian integration',()=>{
+  withSwitches('ascensionFreeChoice');
   it('selects the new second guardian every weekday and keeps the same kit at all three tiers',()=>{
     for(const tier of [1,2,3]){
       const d=MONSTERS[`jadecrest_guardian@${tier}`];

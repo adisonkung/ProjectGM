@@ -9,9 +9,7 @@ button:focus-visible { outline: 2px solid $acc; outline-offset: 3px; }
 .wallet { background: linear-gradient(180deg, rgba(30,30,34,.5), rgba(8,8,10,.72)); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: inset 0 1px 0 rgba(255,241,207,.16), inset 0 0 0 1px rgba(230,200,138,.34), 0 10px 28px rgba(0,0,0,.5); }
 .wallet { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 8px; }
-.balance { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 6px 0 14px; font: 700 19px $tech; color: $cream; letter-spacing: .04em; }
-.add { width: 26px; height: 26px; border-radius: 4px; display: grid; place-items: center; font: 700 18px $tech; color: #120D0A;
-  background: linear-gradient(180deg, #F6E0AA, #C99A52); box-shadow: inset 0 1px 0 #FFF6DD; }
+.balance { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; font: 700 19px $tech; color: $cream; letter-spacing: .04em; }
 .vr { width: 1px; height: 24px; background: rgba(230,200,138,.3); }
 .rb, .menu-btn { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: $gold-hi;
   background: radial-gradient(circle at 50% 30%, #2E2E33, #0C0C0E 72%);

@@ -3,8 +3,8 @@
   <p class="bad" role="alert">{{ desk.problem() }}</p>
 
   @if (players(); as list) {
-    <nav class="parts" aria-label="ส่วนของหน้าผู้ดูแล">@for (p of parts; track p.id) { <button type="button" [attr.aria-current]="part() === p.id ? 'page' : null" (click)="part.set(p.id)">{{ p.label }}</button> }</nav>
-    @if (part() === 'chat') { <app-admin-chat /> } @else if (part() !== 'players') { <app-admin-post [part]="$any(part())" [players]="list" /> } @else {
+    <nav class="parts" aria-label="ส่วนของหน้าผู้ดูแล">@for (p of parts; track p.id) { <button type="button" [attr.aria-current]="part() === p.id ? 'page' : null" (click)="part.set(p.id)">{{ p.label }}@if (p.id === 'problems' && waiting()) { <em>{{ waiting() }}</em> }</button> }</nav>
+    @if (part() === 'chat') { <app-admin-chat /> } @else if (part() === 'problems') { <app-admin-problems (count)="waiting.set($event)" (answer)="answer($event)" /> } @else if (part() !== 'players') { <app-admin-post [part]="$any(part())" [players]="list" /> } @else {
     <form class="new" (submit)="$event.preventDefault(); invite(who)">
       <label for="who">ชื่อผู้เล่น</label>
       <input id="who" #who type="text" maxlength="40" autocomplete="off" placeholder="เช่น พี่เมย์" />
@@ -26,13 +26,14 @@
         <tbody>
           @for (p of list; track p.id) {
             <tr [class.off]="p.disabled">
-              <td><b>{{ p.name }}</b>@if (p.disabled) { <small>ปิดใช้งาน</small> }@if (p.mutedUntil) { <small>พักการพูดถึง {{ when(p.mutedUntil) }}</small> }</td>
+              <td><b>{{ p.name }}</b>@if (p.gm) { <small>GM เข้าห้องทดสอบได้</small> }@if (p.disabled) { <small>ปิดใช้งาน</small> }@if (p.mutedUntil) { <small>พักการพูดถึง {{ when(p.mutedUntil) }}</small> }</td>
               <td class="end">…{{ p.codeEnd }}@if (p.google) { <small>ผูก Google แล้ว</small> }</td>
               <td>@if (p.seenAt) { {{ when(p.seenAt) }}<small>{{ p.devices }} เครื่อง</small> } @else { ยังไม่เคยเข้า }</td>
               <td>@if (p.save; as s) { {{ s.island || 'ยังไม่ตั้งชื่อ' }}<small>หอคอยชั้น {{ s.cleared }}, ฮีโร่ {{ s.heroes }}</small> } @else { ยังไม่มี }</td>
               <td>@if (p.save; as s) { {{ when(s.at) }}<small>{{ s.device }}</small> }</td>
               <td><div class="do">
                 <button type="button" [disabled]="desk.busy()" (click)="recode(p)">{{ desk.sure() === 'code' + p.id ? (p.google ? 'รหัสและ Google เดิมจะใช้ไม่ได้ กดยืนยัน' : 'รหัสเดิมจะใช้ไม่ได้ กดยืนยัน') : 'ออกรหัสใหม่' }}</button>
+                <button type="button" [disabled]="desk.busy()" (click)="gm(p)">{{ p.gm ? 'เลิกเป็น GM' : desk.sure() === 'gm' + p.id ? 'จะเข้าห้องทดสอบได้ กดยืนยัน' : 'ให้เป็น GM' }}</button>
                 <button type="button" [disabled]="desk.busy()" (click)="toggle(p)">{{ p.disabled ? 'เปิดใช้งาน' : desk.sure() === 'off' + p.id ? 'กดยืนยัน' : 'ปิดใช้งาน' }}</button>
               </div></td>
             </tr>

@@ -16,8 +16,7 @@ import { AccountService } from '../../core/services/account.service';
 import { IslandService } from '../../core/services/island.service';
 import { RosterService } from '../../core/services/roster.service';
 import { SaveService } from '../../core/services/save.service';
-import { HOME_EVENTS, HomeEvent, MenuTile, WORLD_BOSS, menuTiles } from './home-mock';
-import { MissionService } from '../../core/services/mission.service';
+import { homeBanners } from './home-entries';
 import { GuildService } from '../../core/services/guild.service';
 import { ArenaService } from '../../core/services/arena.service';
 import { ChatStripComponent } from '../chat/chat-strip.component';
@@ -51,7 +50,7 @@ export const HOME_NAV = [
 
 /**
  * K7 home (user 2026-11-19): banner-led lobby, black glass + amber selection.
- * The Sky Isle moved to its own page (`/island`). Events / world boss are mock (home-mock.ts); mail + news are real (pages/inbox).
+ * The Sky Isle moved to its own page (`/island`). What the banners and the menu offer: home-entries.ts.
  */
 @Component({
   selector: 'app-home',
@@ -85,15 +84,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly nav = HOME_NAV;
   /** guild badge: in a guild and today's check-in is still waiting */
   readonly guildBadge = inject(GuildService).badge;
-  private readonly missions = inject(MissionService);
   private readonly arena = inject(ArenaService);
   /** somebody attacked while the player was away */
   readonly attacks = computed(() => (dotOn('arena') ? this.arena.attacks() : 0));
   readonly arenaLine = computed(() => (!this.arena.online() ? 'ต้องเข้าสู่ระบบ' : !this.arena.unlocked() ? `เปิดที่หอคอยชั้น ${ARENA_FLOOR}` : this.attacks() ? `มีคนบุกทีมคุณ ${this.attacks()} ครั้ง` : 'ท้าทีมของผู้เล่นอื่น'));
-  /** menu tiles with the live mission badge */
-  readonly tiles = computed<MenuTile[]>(() => menuTiles(this.missions.ready()));
-  readonly events = HOME_EVENTS;
-  readonly boss = WORLD_BOSS;
+  readonly events = computed(() => homeBanners(this.save.state(), this.clock()));
   readonly totalFloors = STAGES.length;
   readonly cleared = computed(() => this.save.state().cleared);
   readonly nextFloor = computed(() => Math.min(this.cleared() + 1, this.totalFloors));
@@ -163,46 +158,34 @@ export class HomeComponent implements OnInit, OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private swipeX: number | null = null;
   show(i: number): void {
-    const n = this.events.length;
+    const n = this.events().length;
     this.slide.set(((i % n) + n) % n);
     this.restartAuto();
   }
   private restartAuto(): void {
     clearInterval(this.timer);
     const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduced) this.timer = setInterval(() => this.slide.update(i => (i + 1) % this.events.length), 5000);
+    if (!reduced) this.timer = setInterval(() => this.slide.update(i => (i + 1) % this.events().length), 5000);
   }
   swipeStart(e: PointerEvent): void { this.swipeX = e.clientX; }
-  swipeEnd(e: PointerEvent, ev: HomeEvent): void {
+  swipeEnd(e: PointerEvent, route: string): void {
     const start = this.swipeX;
     this.swipeX = null;
     if (start === null) return;
     const dx = e.clientX - start;
     if (Math.abs(dx) > 30) this.show(this.slide() + (dx < 0 ? 1 : -1));
-    else this.open(ev.route);
+    else this.open(route);
   }
 
-  // ---------------------------------------------------------------- menu + notices
+  // ---------------------------------------------------------------- menu
   readonly menuOpen = signal(false);
-  readonly notice = signal<string | null>(null);
-  private noticeTimer?: ReturnType<typeof setTimeout>;
   toggleMenu(): void { this.menuOpen.update(v => !v); }
   @HostListener('document:keydown.escape')
   closeMenu(): void {
     if (this.panel()) return; // the mail / news window handles its own Esc
     this.menuOpen.set(false); this.bannerOpen.set(false); this.bagOpen.set(false);
   }
-  /** real page if the entry has one, otherwise the feature is still mock → short notice */
-  open(route?: string): void {
-    if (route) { this.menuOpen.set(false); void this.router.navigateByUrl(route); return; }
-    this.soon();
-  }
-  tile(t: MenuTile): void { if (t.action === 'banners') this.openBanners(); else this.open(t.route); }
-  soon(): void {
-    clearTimeout(this.noticeTimer);
-    this.notice.set('เร็ว ๆ นี้ — ฟีเจอร์นี้ยังไม่เปิดให้เล่น');
-    this.noticeTimer = setTimeout(() => this.notice.set(null), 1800);
-  }
+  open(route: string): void { this.menuOpen.set(false); void this.router.navigateByUrl(route); }
 
   readonly embers = Array.from({ length: 12 }, (_, k) => ({ left: (k * 53) % 420, dur: 3.2 + (k % 4) * 0.7, delay: (k * 0.61) % 3 }));
 
@@ -225,6 +208,5 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
   ngOnDestroy(): void {
     clearInterval(this.timer);
-    clearTimeout(this.noticeTimer);
   }
 }

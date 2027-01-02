@@ -45,11 +45,25 @@ describe('GachaService', () => {
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
-  it('enables the user-requested free mode through the real service, including at zero gems', async () => {
+  it('has a free mode for testing, including at zero gems. It is off', async () => {
+    expect(service.freeSummons).toBeFalse();
+    flags.freeSummons = true;
     const save = TestBed.inject(SaveService);
     save.update(s => ({ ...s, gems: 0 }));
     expect(service.freeSummons).toBeTrue();
     expect((await service.summon(10))?.length).toBe(10);
     expect(save.state().gems).toBe(0);
+  });
+
+  it('gives pages for gems: one or ten, ten a little cheaper, and nothing without the gems', () => {
+    const save = TestBed.inject(SaveService), pages = () => save.state().inventory[SUMMON_SEALS.standard.id] ?? 0;
+    save.update(s => ({ ...s, gems: 1050, inventory: {} }));
+    expect(service.buyPages(10)).toBeTrue();
+    expect([save.state().gems, pages()]).toEqual([150, 10]);
+    expect(service.buyPages(10)).toBeFalse();
+    expect(service.buyPages(1)).toBeTrue();
+    expect([save.state().gems, pages()]).toEqual([50, 11]);
+    expect(service.buyPages(1)).toBeFalse();
+    expect([save.state().gems, pages()]).toEqual([50, 11]);
   });
 });

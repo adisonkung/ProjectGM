@@ -1,3 +1,4 @@
+import { withSwitches } from '../../../testing/switches';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -10,6 +11,7 @@ import { HomeBagComponent } from './home-bag.component';
 class StubPage {}
 
 describe('HomeBagComponent', () => {
+  withSwitches('bagTestSeed');
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({

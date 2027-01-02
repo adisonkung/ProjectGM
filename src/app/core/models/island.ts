@@ -111,6 +111,8 @@ export interface BuildingStageDefinition {
 
 export interface BuildingAction {
   label: string;
+  /** a test room: only shown to a GM */
+  gm?: true;
   route: string;
   query?: Record<string, string>;
   icon: string;

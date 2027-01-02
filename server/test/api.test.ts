@@ -4,7 +4,7 @@ import { api } from '../src/api.ts';
 import { newCode, readCode } from '../src/codes.ts';
 import { migrate, one } from '../src/db.ts';
 import { FileDb } from '../src/db-file.ts';
-import { type Acted, type AdminChat, type AdminCode, type AdminList, type AdminPost, type ArenaOrder, type Chat, type ChatFound, type ChatPeople, type GuildOrder, type GuildSeen, type Me, type Nonce, ORDERS, type Post, type Ranking, type SaveBody } from '../src/wire.ts';
+import { type Acted, type AdminChat, type AdminCode, type AdminList, type AdminPost, type AdminProblems, type ArenaOrder, type Chat, type ChatFound, type ChatPeople, type GuildOrder, type GuildSeen, type Me, type Nonce, ORDERS, type Post, type Ranking, type SaveBody } from '../src/wire.ts';
 import { ACTIONS } from '../../src/app/core/actions/all';
 import type { Order } from '../../src/app/core/actions/perform';
 import { newGameState } from '../../src/app/core/data/starter';
@@ -60,6 +60,8 @@ async function play(b: Browser, ...list: Order[]): Promise<{ s: GameState; out: 
   assert.equal(r.status, 200);
   return { s: r.body.state as GameState, out: r.body.outcomes.map(o => (o.done ? o.out : 'refused')), body: r.body };
 }
+/** the letter every new player finds, with the first pages to summon with, and more of them for the gems of the start */
+const PAGES = order('mail.claim', { id: 'mail-2027-01-02-pages' }), MORE = order('summon.pages', { pages: 10 });
 const look = async (b: Browser): Promise<GameState> => (await b.ask<SaveBody>('GET', 'save')).body.state as GameState;
 /** put a save straight into the database, as if it had been played */
 async function give(id: string, change: (s: GameState) => void): Promise<void> {
@@ -143,6 +145,7 @@ describe('backend', () => {
 
   it('does every sending once, also when its answer got lost', async () => {
     const b = await signIn((await invite('once')).code), t = tag(), list = [order('summon', { n: 10 })];
+    await play(b, PAGES);
     const first = (await act(b, list, t)).body, again = (await act(b, list, t)).body;
     assert.deepEqual([again.outcomes, again.state, again.save], [first.outcomes, first.state, first.save]);
     assert.equal((first.outcomes[0].out as unknown[]).length, 10);
@@ -158,16 +161,25 @@ describe('backend', () => {
   it('puts two windows of one browser one after the other, nothing gets lost', async () => {
     const b = await signIn((await invite('two windows')).code), other = new Browser();
     other.cookie = b.cookie;
-    await look(b);
+    await play(b, PAGES);
     const all = await Promise.all([1, 2, 3, 4].map(n => act(n % 2 ? b : other, [order('summon', { n: 1 })])));
     assert.deepEqual(all.map(r => r.status), [200, 200, 200, 200]);
-    assert.equal((await look(b)).missions!.daily!.counts.SUMMON, 4);
-    assert.equal((await b.ask<Me>('GET', 'me')).body.save!.rev, 5);
+    const s = await look(b);
+    assert.deepEqual([s.missions!.daily!.counts.SUMMON, s.inventory['astral_summon_seal']], [4, 16]);
+    assert.equal((await b.ask<Me>('GET', 'me')).body.save!.rev, 6);
+  });
+
+  it('summons for pages, and sells pages for gems, never more than the player has', async () => {
+    const b = await signIn((await invite('summoner')).code), ten = order('summon', { n: 10 });
+    const r = await play(b, ten, MORE, MORE, ten, PAGES, PAGES, ten, ten, ten);
+    const done = r.out.map(o => (Array.isArray(o) ? o.length : o && typeof o === 'object' ? 'letter' : o));
+    assert.deepEqual(done, [null, true, false, 10, 'letter', null, 10, 10, null], '1,500 gems are one pack of ten, a letter is opened once');
+    assert.deepEqual([r.s.gems, r.s.inventory['astral_summon_seal']], [600, 0]);
   });
 
   it('reads nothing into an order it does not know, and goes on with the next', async () => {
     const b = await signIn((await invite('nonsense')).code), before = await look(b);
-    const bad: [string, unknown?][] = [['constructor'], ['__proto__'], ['toString'], ['summon'], ['summon', { n: 2 }], ['summon', { n: '10' }], ['summon', { n: 10.5 }], ['summon', []], ['summon', null],
+    const bad: [string, unknown?][] = [['constructor'], ['__proto__'], ['toString'], ['summon'], ['summon', { n: 2 }], ['summon', { n: '10' }], ['summon', { n: 10.5 }], ['summon.pages'], ['summon.pages', { pages: 2 }], ['summon.pages', { pages: -10 }], ['summon', []], ['summon', null],
       ['hero.potion', { uid: 1, item: 'constructor', count: 1 }], ['hero.potion', { uid: 1, item: 'exp_s', count: -5 }], ['hero.potion', { uid: 1e99, item: 'exp_s', count: 1 }], ['alchemy', { recipe: 'x', times: -1 }],
       ['gear.craft', { tier: 1, slot: 'WEAPON', set: '__proto__', n: 1 }], ['gear.craft', { tier: 99, slot: 'WEAPON', set: 'assault', n: 1 }], ['gear.dismantle', { ids: [-1] }], ['mail.claim', { id: 'valueOf' }], ['merchant.buy', { slot: -1 }],
       ['team.set', { team: [{ uid: 1, r: -1, c: 0 }] }], ['team.set', { team: Array(6).fill({ uid: 1, r: 0, c: 0 }) }], ['fight.begin', { id: 7 }], ['fight.end', { id: 'normal:1', win: true, deaths: 0, time: NaN }], ['relic', { uid: 1, act: { op: 'give' } }], ['island.name', { name: 'x'.repeat(300) }]];
@@ -254,8 +266,9 @@ describe('backend', () => {
     assert.deepEqual([next.daily!.key, next.daily!.counts.LOGIN, next.weekly!.counts.LOGIN], ['2028-05-11', 1, 2]);
     assert.equal((await play(b, order('mission.login'))).s.missions!.weekly!.counts.LOGIN, 2, 'once a day');
     const seen = new Set<string>();
-    for (let i = 0; i < 6; i++) seen.add(JSON.stringify((await play(b, order('summon', { n: 10 }))).out));
-    assert.equal(seen.size, 6);
+    await play(b, PAGES, MORE);
+    for (let i = 0; i < 3; i++) seen.add(JSON.stringify((await play(b, order('summon', { n: 10 }))).out));
+    assert.equal(seen.size, 3);
   });
 
   it('goes on with a save from before, and says so when one cannot be read', { skip: !!LIVE }, async () => {
@@ -965,6 +978,75 @@ describe('chat', { skip: !!LIVE }, () => {
   });
 });
 
+describe('the test rooms', () => {
+  it('are open to whom the admin lets in, and to nobody else', async () => {
+    const a = await invite('จีเอ็ม'), b = await signIn(a.code);
+    assert.equal((await b.ask<Me>('GET', 'me')).body.player!.gm, undefined);
+    assert.equal((await office.ask('POST', 'admin/players/' + a.id, { gm: true }, admin)).status, 200);
+    assert.deepEqual((await b.ask<Me>('GET', 'me')).body.player, { id: a.id, name: 'จีเอ็ม', gm: true });
+    assert.equal((await office.ask<AdminList>('GET', 'admin/players', undefined, admin)).body.players.find(p => p.id === a.id)!.gm, true);
+    assert.equal((await office.ask('POST', 'admin/players/' + a.id, { gm: false }, admin)).status, 200);
+    assert.equal((await b.ask<Me>('GET', 'me')).body.player!.gm, undefined);
+    assert.equal((await b.ask('POST', 'admin/players/' + a.id, { gm: true })).status, 401);
+  });
+});
+
+describe('what went wrong', () => {
+  const place = { page: '/battle?floor=7', version: 'KCZXEBYZ', screen: '844×390 @3', device: 'iPhone' };
+  const report = (b: Browser, more: object = {}) => b.ask('POST', 'report', { topic: 'stuck', text: 'ค้างตอนกดอัลติ', place, faults: ['TypeError: x'], ...more });
+  const problems = async (): Promise<AdminProblems> => (await office.ask<AdminProblems>('GET', 'admin/problems', undefined, admin)).body;
+  const open = async (): Promise<number> => (await office.ask<AdminList>('GET', 'admin/players', undefined, admin)).body.problems;
+
+  it('brings what a player writes to the admin, until it was looked after', async () => {
+    const a = await invite('ผู้แจ้ง'), b = await signIn(a.code), before = await open();
+    await look(b);
+    assert.equal((await report(b)).status, 200);
+    assert.equal(await open(), before + 1);
+    const r = (await problems()).reports.find(x => x.player === a.id)!;
+    assert.deepEqual([r.name, r.topic, r.text, r.done, r.faults, r.place], ['ผู้แจ้ง', 'stuck', 'ค้างตอนกดอัลติ', false, ['TypeError: x'], place]);
+    const after = (await office.ask<AdminProblems>('POST', 'admin/problems/' + r.id, { done: true }, admin)).body;
+    assert.equal(after.reports.find(x => x.id === r.id)!.done, true);
+    assert.equal(await open(), before);
+    assert.equal((await office.ask('POST', 'admin/problems/999999', { done: true }, admin)).status, 404);
+    assert.equal((await office.ask('POST', 'admin/problems/' + r.id, { done: 'ja' }, admin)).status, 400);
+  });
+
+  it('takes reports from players only, no nonsense, and not without end', async () => {
+    const b = await signIn((await invite('ขยัน')).code);
+    assert.equal((await report(new Browser())).status, 401);
+    for (const bad of [{ topic: 'x' }, { text: ' ' }, { text: 5 }, { place: null }, { faults: 'no' }]) assert.equal((await report(b, bad)).status, 400, JSON.stringify(bad));
+    assert.equal((await report(b, { text: 'ก'.repeat(5000) })).status, 200);   // cut, not refused
+    let last = 0;
+    for (let i = 0; i < 20; i++) last = (await report(b)).status;
+    assert.equal(last, 429);
+    assert.equal((await b.ask('GET', 'admin/problems')).status, 401);
+  });
+
+  it('counts an error that many games meet as one, also before anybody signed in', async () => {
+    const message = 'TypeError: of test ' + tag(), stack = 'TypeError: of test\n    at y (https://game.test/chunk-A.js:1:22)', from = { 'x-test-ip': '7.7.7.7' };
+    const a = await signIn((await invite('หนึ่ง')).code, from), b = await signIn((await invite('สอง')).code, from), nobody = new Browser(from);
+    for (const who of [a, a, b, nobody]) assert.equal((await who.ask('POST', 'fault', { message, stack, place })).status, 200);
+    assert.equal((await nobody.ask('POST', 'fault', { message, stack, place: { ...place, version: 'NEWER' } })).status, 200);
+    const mine = (await problems()).faults.filter(f => f.message === message);
+    assert.deepEqual(mine.map(f => [f.place.version, f.times, f.players, f.names]).sort(), [['KCZXEBYZ', 4, 2, ['สอง', 'หนึ่ง']], ['NEWER', 1, 0, []]]);
+    const gone = mine.find(f => f.times === 4)!;
+    assert.equal((await office.ask<AdminProblems>('DELETE', 'admin/problems/' + gone.id, undefined, admin)).body.faults.some(f => f.id === gone.id), false);
+    await a.ask('POST', 'fault', { message, stack, place });
+    assert.equal((await problems()).faults.find(f => f.message === message && f.place.version === 'KCZXEBYZ')!.times, 1);
+  });
+
+  it('is not flooded by a page that went mad', { skip: !!LIVE }, async () => {
+    const mad = new Browser({ 'x-test-ip': '8.8.8.8' }), codes: number[] = [];
+    for (let i = 0; i < 70; i++) codes.push((await mad.ask('POST', 'fault', { message: 'mad ' + i, stack: '', place })).status);
+    assert.deepEqual([codes.filter(c => c === 200).length, codes.at(-1)], [60, 429]);
+    assert.equal((await mad.ask('POST', 'fault', { message: '', stack: '', place })).status, 429);
+    clock += 16 * MINUTE;
+    assert.equal((await mad.ask('POST', 'fault', { message: '', stack: '', place })).status, 400);
+    for (let k = 0; k < 4; k++) { const more = new Browser({ 'x-test-ip': '9.9.9.' + k }); for (let i = 0; i < 60; i++) await more.ask('POST', 'fault', { message: `mad ${k} ${i}`, stack: '', place }); }
+    assert.equal((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM faults'))!.n, 200);
+  });
+});
+
 describe('orders', () => {
   it('have one name each, and every one is known', () => {
     assert.ok(ACTIONS.size >= 45);
@@ -983,13 +1065,13 @@ describe('database', { skip: !!LIVE }, () => {
     db = new FileDb(':memory:');
     await Promise.all([1, 2, 3].map(() => new Browser().ask('GET', 'me')));
     await migrate(db);
-    assert.equal((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM schema_step'))!.n, 6);
+    assert.equal((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM schema_step'))!.n, 7);
   });
 
   it('a database of the first version keeps its players, its saves and the last device of each', async () => {
     const old = new FileDb(':memory:');
     await migrate(old);
-    for (const sql of [...['chat_talks', 'chat_blocks', 'chat_flags', 'chat', 'arena_fights', 'arena'].map(t => 'DROP TABLE ' + t), 'ALTER TABLE players DROP COLUMN muted_until', 'DELETE FROM schema_step WHERE step = 6', ...['post', 'guild_feed', 'guild_asks', 'guild_members', 'guilds', 'standings', 'marks'].map(t => 'DROP TABLE ' + t), 'DELETE FROM schema_step WHERE step = 5', 'ALTER TABLE saves DROP COLUMN answers', 'DELETE FROM schema_step WHERE step = 4', 'DROP INDEX players_google', 'ALTER TABLE players DROP COLUMN google_hash', 'DELETE FROM schema_step WHERE step = 3', 'ALTER TABLE sessions DROP COLUMN taken_by', 'ALTER TABLE sessions DROP COLUMN taken_at', 'DELETE FROM schema_step WHERE step = 2']) await old.run(sql);
+    for (const sql of [...['fault_players', 'faults', 'reports'].map(t => 'DROP TABLE ' + t), 'ALTER TABLE players DROP COLUMN gm', 'DELETE FROM schema_step WHERE step = 7', ...['chat_talks', 'chat_blocks', 'chat_flags', 'chat', 'arena_fights', 'arena'].map(t => 'DROP TABLE ' + t), 'ALTER TABLE players DROP COLUMN muted_until', 'DELETE FROM schema_step WHERE step = 6', ...['post', 'guild_feed', 'guild_asks', 'guild_members', 'guilds', 'standings', 'marks'].map(t => 'DROP TABLE ' + t), 'DELETE FROM schema_step WHERE step = 5', 'ALTER TABLE saves DROP COLUMN answers', 'DELETE FROM schema_step WHERE step = 4', 'DROP INDEX players_google', 'ALTER TABLE players DROP COLUMN google_hash', 'DELETE FROM schema_step WHERE step = 3', 'ALTER TABLE sessions DROP COLUMN taken_by', 'ALTER TABLE sessions DROP COLUMN taken_at', 'DELETE FROM schema_step WHERE step = 2']) await old.run(sql);
     for (const p of ['a', 'b']) await old.run('INSERT INTO players (id, name, code_hash, code_end, created_at) VALUES (?, ?, ?, ?, 1)', p, p, p, p);
     for (const [hash, p] of [['a1', 'a'], ['b1', 'b'], ['a2', 'a']]) await old.run("INSERT INTO sessions (token_hash, player_id, device, seen_at, ends_at) VALUES (?, ?, '', 1, 9)", hash, p);
     await old.run(`INSERT INTO saves (player_id, rev, tag, envelope, bytes, island, cleared, heroes, gems, device, saved_at) VALUES ('a', 1, 't', '{"state":{"nightmareCleared":2}}', 1, 'เกาะเก่า', 12, 13, 5, '', 77)`);

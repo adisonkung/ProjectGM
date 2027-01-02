@@ -1,3 +1,4 @@
+import { withSwitches } from '../../../testing/switches';
 import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { SaveService } from '../../core/services/save.service';
@@ -6,6 +7,7 @@ import { changeRelic } from '../../core/rules/artifacts';
 import { ArtifactPanel } from './artifact-panel';
 
 describe('Artifact panel', () => {
+  withSwitches('bagTestSeed');
   function open() {
     TestBed.configureTestingModule({ imports: [ArtifactPanel], providers: [provideRouter([])] });
     const { state } = TestBed.inject(SaveService);

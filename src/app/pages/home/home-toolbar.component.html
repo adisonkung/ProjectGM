@@ -1,12 +1,10 @@
 <div class="wallet">
   <span class="balance" [attr.title]="'เพชร ' + gemsFull()" [attr.aria-label]="'เพชร ' + gemsFull()">
     <app-home-glyph name="gem" [size]="20" />{{ gems() }}
-    <button type="button" class="add" aria-label="เติมเพชร" (click)="addCurrency.emit()"><app-home-glyph name="plus" [size]="15" /></button>
   </span>
   <i class="vr" aria-hidden="true"></i>
   <span class="balance" [attr.title]="'ทอง ' + goldFull()" [attr.aria-label]="'ทอง ' + goldFull()">
     <app-home-glyph name="coin" [size]="19" />{{ gold() }}
-    <button type="button" class="add" aria-label="เติมทอง" (click)="addCurrency.emit()"><app-home-glyph name="plus" [size]="15" /></button>
   </span>
 </div>
 <button type="button" class="rb" appHomeMotion #bagMotion="homeMotion" aria-label="กระเป๋า" title="กระเป๋า" aria-haspopup="dialog" (click)="openBag.emit()"><app-home-icon name="bag" [size]="30" [active]="bagMotion.active()" [short]="bagMotion.short()" /></button>

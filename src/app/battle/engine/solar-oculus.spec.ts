@@ -1,3 +1,4 @@
+import { withSwitches } from '../../../testing/switches';
 import { fxPoseAt, fxLength } from '../render/fx-clip';
 import { SOLAR_OCULUS, SOLAR_SKILLS } from '../../core/data/solar-oculus';
 import { ascensionDuel, ascensionSelection } from '../../core/data/economy';
@@ -31,6 +32,7 @@ function fixture(){
  return{e,boss,heroes,events,run,cast};
 }
 describe('Solar Oculus integration',()=>{
+  withSwitches('ascensionFreeChoice');
  it('selects Solar at all tiers and weekdays, retains old Seraph saves and assigns each supplied arena',()=>{
   for(const t of [1,2,3]){
    expect(MONSTERS[`solar_oculus@${t}`].skills).toEqual(SOLAR_OCULUS.skills);

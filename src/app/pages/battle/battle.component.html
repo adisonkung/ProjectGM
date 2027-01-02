@@ -200,6 +200,7 @@
               <div class="slash-settings">
                 <div class="slash-chip"><div class="un"><span>ความเร็ว</span><div class="seg" role="group" aria-label="ความเร็ว">@for (v of [1, 2, 4]; track v) { <button type="button" class="num" [class.on]="speed() === v" [attr.aria-pressed]="speed() === v" (click)="setSpeed(v)">x{{ v }}</button> }</div></div></div>
                 <div class="slash-chip"><div class="un"><span>อัลติอัตโนมัติ</span><button type="button" class="switch" role="switch" [attr.aria-checked]="autoUlt()" aria-label="อัลติอัตโนมัติ" (click)="toggleAuto()"><i class="foil"></i></button></div></div>
+                @if (problems.able()) { <button type="button" class="slash-chip tell" aria-haspopup="dialog" (click)="problems.open.set(true)"><span class="un">แจ้งปัญหา</span></button> }
               </div>
               <div class="slash-team">
                 @for (u of party(); track u.id) {

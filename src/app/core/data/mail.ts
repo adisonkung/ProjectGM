@@ -1,10 +1,23 @@
 import { MailDef } from '../models/mail';
+import { SUMMON_SEALS } from './summon-seals';
 
 /**
  * The letters every player finds in the mailbox of a new game. All others are written on the admin page and kept by the server
  * (server/src/post.ts). Ids are stable: the save remembers read / claimed / deleted by id, so never reuse one for a new letter.
  */
 export const MAILS: MailDef[] = [
+  {
+    id: 'mail-2027-01-02-pages',
+    kind: 'system',
+    from: 'ผู้เฝ้าหอตำรา',
+    title: 'หน้าตำราชุดแรกของท่าน',
+    body: [
+      'ตำราแห่งวีรชนเปิดรอผู้นำเกาะคนใหม่อยู่แล้ว แต่ละหน้าเรียกวีรชนได้หนึ่งคน',
+      'ข้าแนบหน้าตำราดารามาให้เริ่มต้น หากใช้หมดแล้ว ทำภารกิจเพื่อรับเพิ่ม หรือแลกด้วยเพชรได้ที่หน้าอัญเชิญ',
+    ],
+    sentAt: '2027-01-02T12:00:00+07:00',
+    rewards: [{ id: SUMMON_SEALS.standard.id, count: 20 }],
+  },
   {
     id: 'mail-2026-11-27-linxue',
     kind: 'letter',

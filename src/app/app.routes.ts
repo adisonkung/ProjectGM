@@ -18,9 +18,12 @@ async function signedIn(where: (needsName: boolean) => string | null): Promise<b
   return to ? router.createUrlTree([to]) : true;
 }
 
+/** the rooms for testing. The guard before it has waited for the server, which says who is a GM */
+const gmGuard: CanActivateFn = () => inject(GameAccessService).isGm() || inject(Router).createUrlTree(['/home']);
+
 /** every page is lazy-loaded: the initial bundle holds only the shell + shared services (keeps it under the size budget) */
 const GAME_ROUTES: Routes = [
-  { path: 'echo-lab', loadComponent: () => import('./pages/echo-lab/echo-lab.component').then(m => m.EchoLabComponent), title: 'Echo Preview · Eldervane', data: { rare: true } },
+  { path: 'echo-lab', loadComponent: () => import('./pages/echo-lab/echo-lab.component').then(m => m.EchoLabComponent), title: 'Echo Preview · Eldervane', data: { rare: true }, canActivate: [gmGuard] },
   { path: 'settings', loadComponent: () => import('./pages/settings/settings.component').then(m => m.SettingsComponent), title: 'ตั้งค่า · Eldervane' },
   { path: 'account', loadComponent: () => import('./pages/settings/settings.component').then(m => m.SettingsComponent), data: { tab: 'account' }, title: 'บัญชี · Eldervane' },
   { path: 'home', loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent), title: 'หน้าหลัก · Eldervane' },
@@ -42,9 +45,9 @@ const GAME_ROUTES: Routes = [
   { path: 'gacha', loadComponent: () => import('./pages/gacha/gacha.component').then(m => m.GachaComponent), title: 'อัญเชิญ · Eldervane' },
   // real runs (tower floor / farm dungeon, rewards) — the lab is the sandbox with balance tools, same screen
   { path: 'battle', loadComponent: () => import('./pages/battle/battle.component').then(m => m.BattleComponent), title: 'สนามรบ · Eldervane', data: { ownLoader: true } },
-  { path: 'lab', loadComponent: () => import('./pages/battle/battle.component').then(m => m.BattleComponent), title: 'ห้องทดลองต่อสู้ · Eldervane', data: { lab: true, rare: true } },
-  { path: 'sprite-lab', loadComponent: () => import('./pages/sprite-lab/sprite-lab.component').then(m => m.SpriteLabComponent), title: 'ห้องทดสอบท่า · Eldervane', data: { rare: true } },
-  { path: 'art-catalog', loadComponent: () => import('./pages/art-catalog/art-catalog.component').then(m => m.ArtCatalogComponent), title: 'คลังอาร์ต · Eldervane', data: { rare: true }, canActivate: [() => inject(GameAccessService).isGm() ? true : inject(Router).createUrlTree(['/home'])] },
+  { path: 'lab', loadComponent: () => import('./pages/battle/battle.component').then(m => m.BattleComponent), title: 'ห้องทดลองต่อสู้ · Eldervane', data: { lab: true, rare: true }, canActivate: [gmGuard] },
+  { path: 'sprite-lab', loadComponent: () => import('./pages/sprite-lab/sprite-lab.component').then(m => m.SpriteLabComponent), title: 'ห้องทดสอบท่า · Eldervane', data: { rare: true }, canActivate: [gmGuard] },
+  { path: 'art-catalog', loadComponent: () => import('./pages/art-catalog/art-catalog.component').then(m => m.ArtCatalogComponent), title: 'คลังอาร์ต · Eldervane', data: { rare: true }, canActivate: [gmGuard] },
   { path: '**', redirectTo: 'home' },
 ];
 

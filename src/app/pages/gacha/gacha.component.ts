@@ -1,5 +1,5 @@
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
-import { SUMMON_SEALS, SUMMON_SEAL_COST } from '../../core/data/summon-seals';
+import { PAGE_PACKS, SUMMON_SEALS, SUMMON_SEAL_COST } from '../../core/data/summon-seals';
 import { SummonButtonComponent } from './summon-button.component';
 import { GuideSection, SummonGuideComponent } from './summon-guide.component';
 import { SummonCampaign } from './summon-campaign.component';
@@ -12,7 +12,9 @@ import { HERO_BY_ID, HEROES } from '../../core/data/heroes';
 import { CLASS_NAME } from '../../core/data/classes';
 import { GACHA } from '../../core/data/stars';
 import { GachaService } from '../../core/services/gacha.service';
+import { InboxService } from '../../core/services/inbox.service';
 import { SaveService } from '../../core/services/save.service';
+import { HomeGlyphComponent } from '../../shared/home-glyph.component';
 import { HeroPortraitComponent } from '../../shared/hero-portrait.component';
 import { IconComponent } from '../../shared/icon.component';
 import { SummonPull } from './summon-scene.component';
@@ -31,13 +33,14 @@ const FEATURED = { id: 'lucien', epithet: 'THE BLACK SAINT', latin: 'Lucien Valt
 @Component({
   selector: 'app-gacha',
   host: { class: 'summon-classic' },
-  imports: [HeroStarsComponent, SummonButtonComponent, SummonGuideComponent, CitadelFrameComponent, TowerOrnamentComponent, HeroPortraitComponent, IconComponent, RouterLink, SummonBookComponent, CollectionHeaderComponent],
+  imports: [HeroStarsComponent, SummonButtonComponent, SummonGuideComponent, CitadelFrameComponent, TowerOrnamentComponent, HomeGlyphComponent, HeroPortraitComponent, IconComponent, RouterLink, SummonBookComponent, CollectionHeaderComponent],
   templateUrl: './gacha.component.html',
-  styleUrl: './gacha.component.scss',
+  styleUrls: ['./gacha.component.scss', './gacha-trade.scss'],
 })
 export class GachaComponent {
   private readonly save = inject(SaveService);
   private readonly gacha = inject(GachaService);
+  private readonly inbox = inject(InboxService);
   private readonly sound = inject(SoundService);
 
   readonly G = GACHA;
@@ -106,7 +109,7 @@ export class GachaComponent {
   summon(n: 1 | 10): void {
     if (this.playing() || this.pending() || this.rolling) return;
     if (!this.canAfford(n)) {
-      this.error.set('หน้าตำราดาราไม่พอ');
+      this.openTrade(n);
       return;
     }
     this.resultsDialog().nativeElement.close();
@@ -115,6 +118,25 @@ export class GachaComponent {
     this.pending.set(n);
     this.confirmDialog().nativeElement.showModal();
   }
+  // ---------------------------------------------------------------- pages for gems
+  readonly packs = PAGE_PACKS;
+  readonly tradeDialog = viewChild.required<ElementRef<HTMLDialogElement>>('tradeDialog');
+  /** pages the summon needs that the player asked for, when that is why the window opened */
+  readonly short = signal<number | null>(null);
+  readonly bought = signal(0);
+  /** pages that lie in letters nobody opened yet: nobody should pay for what is waiting there */
+  private readonly lettersWithPages = computed(() => this.inbox.mails().filter(m => m.claimable && m.rewards.some(r => r.id === SUMMON_SEALS.standard.id)));
+  readonly inLetters = computed(() => this.lettersWithPages().flatMap(m => m.rewards).reduce((n, r) => (r.id === SUMMON_SEALS.standard.id ? n + r.count : n), 0));
+  takeFromLetters(): void { const n = this.inLetters(); for (const m of this.lettersWithPages()) this.inbox.claim(m.id); this.bought.update(b => b + n - this.inLetters()); }
+  openTrade(n?: 1 | 10): void {
+    this.inbox.refresh();
+    this.short.set(n ? (n === 10 ? SUMMON_SEAL_COST.multi : SUMMON_SEAL_COST.single) : null);
+    this.bought.set(0);
+    this.error.set(null);
+    this.resultsDialog().nativeElement.close();
+    this.tradeDialog().nativeElement.showModal();
+  }
+  buyPages(pages: 1 | 10): void { if (this.gacha.buyPages(pages)) this.bought.update(n => n + pages); }
   cancelSummon(): void {
     this.pending.set(null);
     this.confirmDialog().nativeElement.close();

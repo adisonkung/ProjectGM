@@ -13,18 +13,18 @@
   <app-island-profile class="profile" />
   <!-- top right: currencies + bag, news, mail, menu (banner + settings live in the menu panel) -->
   <app-home-toolbar class="top-right" menuId="home-menu" [menuOpen]="menuOpen()"
-    (toggleMenu)="toggleMenu()" (openBag)="openBag()" (openPanel)="openPanel($event)" (addCurrency)="soon()" />
+    (toggleMenu)="toggleMenu()" (openBag)="openBag()" (openPanel)="openPanel($event)" />
 
   <!-- what was said last in the chat -->
   <app-chat-strip class="chat" (open)="openPanel('chat')" />
 
-  <!-- event banner carousel (mock events) -->
-  <section class="events" aria-label="กิจกรรม" aria-roledescription="carousel">
+  <!-- banner carousel: what there is to do -->
+  <section class="events" aria-label="สิ่งที่เล่นได้ตอนนี้" aria-roledescription="carousel">
     <div class="slides">
-      @for (ev of events; track ev.title; let i = $index) {
+      @for (ev of events(); track ev.title; let i = $index) {
         <button type="button" class="slide" [class.on]="i === slide()" [attr.aria-hidden]="i !== slide()" [attr.tabindex]="i === slide() ? 0 : -1"
-                [attr.aria-label]="ev.title + ' · ' + ev.sub" (pointerdown)="swipeStart($event)" (pointerup)="swipeEnd($event, ev)" (keydown.enter)="open(ev.route)">
-          <img [src]="small(ev.banner)" [style.object-position]="ev.pos" alt="" draggable="false" />
+                [attr.aria-label]="ev.title + ' · ' + ev.sub" (pointerdown)="swipeStart($event)" (pointerup)="swipeEnd($event, ev.route)" (keydown.enter)="open(ev.route)">
+          <img [src]="ev.art" [style.object-position]="ev.pos" alt="" draggable="false" />
           <i class="fade" aria-hidden="true"></i>
           <span class="copy">
             <small>{{ ev.tag }}</small>
@@ -37,10 +37,10 @@
     </div>
     <div class="dots">
       <span class="num">{{ (slide() + 1).toString().padStart(2, '0') }}</span>
-      @for (ev of events; track ev.title; let i = $index) {
-        <button type="button" [class.on]="i === slide()" (click)="show(i)" [attr.aria-label]="'กิจกรรมที่ ' + (i + 1)" [attr.aria-current]="i === slide()"></button>
+      @for (ev of events(); track ev.title; let i = $index) {
+        <button type="button" [class.on]="i === slide()" (click)="show(i)" [attr.aria-label]="ev.title" [attr.aria-current]="i === slide()"></button>
       }
-      <span class="num">{{ events.length.toString().padStart(2, '0') }}</span>
+      <span class="num">{{ events().length.toString().padStart(2, '0') }}</span>
     </div>
   </section>
 
@@ -104,7 +104,7 @@
 
   <!-- expanded menu (shared with every page header) -->
   @if (menuOpen()) {
-    <app-home-menu menuId="home-menu" [detached]="false" (closed)="menuOpen.set(false)" (banners)="openBanners()" (soon)="soon()" />
+    <app-home-menu menuId="home-menu" [detached]="false" (closed)="menuOpen.set(false)" (banners)="openBanners()" />
   }
 
   <!-- banner picker -->
@@ -133,7 +133,6 @@
     </section>
   }
 
-  @if (notice(); as n) { <div class="notice" role="status">{{ n }}</div> }
 </div>
 
 @if (bagOpen()) { <app-home-bag (closed)="bagOpen.set(false)" /> }

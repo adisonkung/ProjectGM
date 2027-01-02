@@ -149,8 +149,6 @@ a { text-decoration: none; }
   &:hover { background: rgba($acc, .1); }
   &.on { background: rgba($acc, .18); box-shadow: inset 0 0 0 1.5px $acc, 0 0 18px rgba($acc, .3); b { color: $acc-hi; } } }
 
-.notice { position: absolute; z-index: 40; left: 50%; top: 110px; transform: translateX(-50%); padding: 10px 22px; border-radius: 6px; font: 600 15px $thai; color: $cream;
-  background: rgba(10,10,12,.88); box-shadow: inset 0 0 0 1px rgba($acc, .7), 0 10px 26px rgba(0,0,0,.6); animation: fade .2s; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes sweep { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(320%); } }
@@ -160,7 +158,7 @@ a { text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .sweep, .ember { display: none; }
-  .deco, .veil, .banner-panel, .notice { animation: none; }
+  .deco, .veil, .banner-panel { animation: none; }
   .slide, .card, .card .bg, .mn, .tile, .tile .ring, .dots button { transition: none; }
   .card:is(.art-active, :focus-visible), .card:is(.art-active, :focus-visible) .bg { transform: none; }
 }

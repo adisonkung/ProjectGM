@@ -117,7 +117,7 @@ export const ISLAND_BUILDINGS: IslandBuildingDefinition[] = [
     visualStages: [st(0, 0, 'ลานรกร้าง', 0), st(1, 3, 'ลานฝึก', 1), st(2, 6, 'สนามฝึก', 2), st(3, 9, 'ค่ายฝึกรบ', 3)],
     actions: [
       { label: 'Training Ground', route: '/dungeons/training', icon: 'shield', unlockFloor: 0 },
-      { label: 'สนามซ้อม', route: '/lab', icon: 'lab', unlockFloor: 0 },
+      { label: 'สนามซ้อม', route: '/lab', icon: 'lab', unlockFloor: 0, gm: true },
     ],
   },
   {

@@ -1,3 +1,4 @@
+import { withSwitches } from '../../../testing/switches';
 import { TestBed } from '@angular/core/testing';
 import { ORDERS, type SaveHead, type Taken } from '../../../../server/src/wire';
 import { nameIsland } from '../actions/account';
@@ -85,6 +86,7 @@ class Server {
 }
 
 describe('CloudService', () => {
+  withSwitches('freeSummons');
   let server: Server, cloud: CloudService, save: SaveService;
   const drawers: Record<string, { store: Record<string, string>; who: string | null; taken?: Taken | null }> = {};
   let device = '';

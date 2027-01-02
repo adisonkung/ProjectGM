@@ -1,3 +1,4 @@
+import { withSwitches } from '../../../testing/switches';
 import { newGameState } from '../data/starter';
 import { HERO_BY_ID } from '../data/heroes';
 import { prepare } from './save';
@@ -7,6 +8,7 @@ import { combatModifiers } from './progression';
 import { RELIC_CAP } from '../data/artifacts';
 
 describe('Artifact vault', () => {
+  withSwitches('bagTestSeed');
   function setup() {
     const s = newGameState();
     return changeRelic(s, 1, { op: 'seed' }, () => 0).state;

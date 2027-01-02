@@ -1,8 +1,9 @@
-import { Injectable } from '@angular/core';
-import { DEV_FLAGS } from '../data/dev-flags';
+import { computed, inject, Injectable } from '@angular/core';
+import { CloudService } from './cloud.service';
 
-/** UI access policy. Everyone is GM temporarily by user request; no login/identity system yet. */
+/** Who may open the test rooms: players the admin made a GM, and everybody where nobody can sign in (development, previews of branches). */
 @Injectable({ providedIn: 'root' })
 export class GameAccessService {
-  readonly isGm = (): boolean => DEV_FLAGS.allPlayersAreGm;
+  private readonly cloud = inject(CloudService);
+  readonly isGm = computed(() => this.cloud.status() === 'off' || !!this.cloud.player()?.gm);
 }

@@ -1,3 +1,4 @@
+import { ProblemService } from '../../core/services/problem.service';
 import { frameDue } from '../../shared/frame-due';
 import { castBarBottom } from '../render/unit-geometry';
 import { visualGameClock } from '../render/visual-clock';
@@ -312,6 +313,7 @@ export class BoardComponent {
   readonly pick = output<number>();
   readonly finishedFx = output<number[]>();
   private readonly zone = inject(NgZone);
+  private readonly problems = inject(ProblemService);
   /** camera x in cells (background parallax follows it continuously) */
   readonly scroll = input(0);
   /** ภาพพื้นหลังของด่าน */
@@ -610,6 +612,7 @@ export class BoardComponent {
   /** The browser took the canvas away (a phone page in the background): the DOM draws until a new one is ready. */
   private restartPixi(generation: number): void {
     if (this.destroyed || generation !== this.pixiGeneration) return;
+    this.problems.note('การ์ดจอทิ้งภาพของสนามรบ (webglcontextlost)');
     this.stopPixi();
     if (this.renderer() === 'pixi') this.startPixi();
   }

@@ -1,3 +1,4 @@
+import { ProblemService } from '../../../core/services/problem.service';
 import { HeroStarsComponent } from '../../../shared/hero-stars.component';
 import { SummonButtonComponent } from '../summon-button.component';
 import { IconComponent } from '../../../shared/icon.component';
@@ -60,6 +61,7 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
   readonly host = viewChild<ElementRef<HTMLElement>>('host');
   private readonly loader = inject(PageLoader);
   private readonly room = inject(SummonRoom);
+  private readonly problems = inject(ProblemService);
   private handle: BookSceneHandle | null = null;
   private destroyed = false;
   private closed = false;
@@ -106,9 +108,10 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
       this.loading.set(false);
       this.present();
       void warmBookPortraits();
-    } catch {
+    } catch (e) {
       // no WebGL (or the chunk failed): the 2D scene shows the same results
       if (this.destroyed || generation !== this.generation) return;
+      this.problems.note(e);
       this.stage()?.nativeElement.close();
       this.fallback.set(true);
     }
@@ -117,6 +120,7 @@ export class SummonBookComponent implements AfterViewInit, OnChanges, OnDestroy 
   /** A phone may take the graphics memory back, often while the game is in the background. */
   private lost(generation: number): void {
     if (this.destroyed || generation !== this.generation) return;
+    this.problems.note('การ์ดจอทิ้งภาพของห้องอัญเชิญ (webglcontextlost)');
     this.generation++;
     this.handle?.dispose(); this.handle = null;
     if (this.presented) { this.stage()?.nativeElement.close(); this.fallback.set(true); return; } // the 2D scene shows this pull

@@ -82,6 +82,16 @@ const STEPS: string[][] = [
     `CREATE TABLE chat_blocks (player_id TEXT NOT NULL, other_id TEXT NOT NULL, PRIMARY KEY (player_id, other_id))`,
     `CREATE TABLE chat_flags (line_id INTEGER NOT NULL, player_id TEXT NOT NULL, PRIMARY KEY (line_id, player_id))`,
   ],
+  // who may open the test rooms, and what went wrong: what players write themselves, and the errors their pages notice (one row for each, however often)
+  [
+    `ALTER TABLE players ADD COLUMN gm INTEGER NOT NULL DEFAULT 0`,
+    `CREATE TABLE reports (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL REFERENCES players(id), at INTEGER NOT NULL, topic TEXT NOT NULL, text TEXT NOT NULL, place TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE INDEX reports_open ON reports(done, id)`,
+    `CREATE INDEX reports_player ON reports(player_id, at)`,
+    `CREATE TABLE faults (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE, message TEXT NOT NULL, stack TEXT NOT NULL, place TEXT NOT NULL, times INTEGER NOT NULL DEFAULT 1, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL)`,
+    `CREATE INDEX faults_last ON faults(last_at)`,
+    `CREATE TABLE fault_players (fault_id INTEGER NOT NULL, player_id TEXT NOT NULL, PRIMARY KEY (fault_id, player_id))`,
+  ],
 ];
 
 const ready = new WeakMap<Db, Promise<void>>();

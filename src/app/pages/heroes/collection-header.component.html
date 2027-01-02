@@ -12,9 +12,9 @@
     }
     <div class="collection-wallet" aria-label="ทรัพยากรและเมนู">
       <ng-content select="[headerTools]" />
-      @if (extra(); as x) { <div class="resource extra" [attr.title]="x.label + ' ' + x.value"><img [src]="x.icon" alt="" aria-hidden="true" width="20" height="22" /><b [attr.aria-label]="x.label + ' ' + x.value">{{ x.value }}</b></div> }
+      @if (extra(); as x) { <div class="resource extra" [attr.title]="x.label + ' ' + x.value"><img [src]="x.icon" alt="" aria-hidden="true" width="20" height="22" /><b [attr.aria-label]="x.label + ' ' + x.value">{{ x.value }}</b>@if (x.add) { <button type="button" class="add" [attr.aria-label]="x.add" [attr.title]="x.add" (click)="addExtra.emit()"><app-home-glyph name="plus" [size]="15" /></button> }</div> }
       <app-home-toolbar menuId="collection-quick-menu" menuLabel="เมนู" [menuOpen]="menuOpen()"
-        (toggleMenu)="menuOpen.set(!menuOpen())" (openBag)="bagOpen.set(true)" (openPanel)="panel.set($event)" (addCurrency)="soon()" />
+        (toggleMenu)="menuOpen.set(!menuOpen())" (openBag)="bagOpen.set(true)" (openPanel)="panel.set($event)" />
     </div>
   </div>
 
@@ -23,6 +23,5 @@
   @if (panel() === 'chat') { <app-chat-window (closed)="panel.set(null)" /> }
   @if (panel() === 'news') { <app-news-window (closed)="panel.set(null)" (openMail)="panel.set('mail')" /> }
   @if (menuOpen()) {
-    <app-home-menu menuId="collection-quick-menu" (closed)="menuOpen.set(false)" (banners)="goBanners()" (soon)="soon()" />
+    <app-home-menu menuId="collection-quick-menu" (closed)="menuOpen.set(false)" (banners)="goBanners()" />
   }
-  @if (notice()) { <div class="collection-notice" role="status">{{ notice() }}<button type="button" aria-label="ปิดข้อความ" (click)="notice.set('')">×</button></div> }

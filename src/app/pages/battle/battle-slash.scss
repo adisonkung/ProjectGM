@@ -87,6 +87,7 @@ $un: skewX(12deg);
 .slash-chip {
   padding: 8px 18px; background: linear-gradient(180deg, #1d1712, $ink); border: 1px solid rgba(226, 178, 94, .6); transform: $sk; box-shadow: 6px 6px 0 var(--shadow);
   .un { display: flex; align-items: center; gap: 12px; font-size: 14px; color: $cream; }
+  &.tell { min-height: 46px; cursor: pointer; &:hover { filter: brightness(1.25); } &:focus-visible { outline: 3px solid #ffe7b0; outline-offset: 4px; } }
   .seg { display: flex; padding: 3px; background: $ink; box-shadow: inset 0 0 0 1px #6e5226;
     button { width: 48px; height: 30px; border: 0; font-size: 14px; color: #cdbf9f; background: none; cursor: pointer;
       &.on { font-weight: 600; color: #2a1d0c; background: linear-gradient(135deg, #fff3cf, #e2b25e 30%, #fff0c0 48%, #b8812f 66%, #f6d58e); } } }

@@ -5,6 +5,7 @@ import { when } from '../../shared/when';
 import { AdminChatComponent } from './admin-chat.component';
 import { AdminDesk } from './admin-desk';
 import { AdminPostComponent } from './admin-post.component';
+import { AdminProblemsComponent } from './admin-problems.component';
 
 /**
  * Who may play (one invite code per person), and what is written to the players. The page is open to everybody, what it shows is
@@ -12,7 +13,7 @@ import { AdminPostComponent } from './admin-post.component';
  */
 @Component({
   selector: 'app-admin',
-  imports: [AdminChatComponent, AdminPostComponent],
+  imports: [AdminChatComponent, AdminPostComponent, AdminProblemsComponent],
   providers: [AdminDesk],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
@@ -21,9 +22,11 @@ import { AdminPostComponent } from './admin-post.component';
 export class AdminComponent {
   readonly desk = inject(AdminDesk);
   readonly when = when;
-  readonly parts = [{ id: 'players', label: 'ผู้เล่น' }, { id: 'letter', label: 'จดหมาย' }, { id: 'notice', label: 'ประกาศ' }, { id: 'chat', label: 'แชต' }] as const;
+  readonly parts = [{ id: 'players', label: 'ผู้เล่น' }, { id: 'letter', label: 'จดหมาย' }, { id: 'notice', label: 'ประกาศ' }, { id: 'chat', label: 'แชต' }, { id: 'problems', label: 'ปัญหา' }] as const;
   readonly part = signal<(typeof this.parts)[number]['id']>('players');
   readonly players = signal<AdminPlayer[] | null>(null);
+  /** reports nobody has looked after yet, and errors */
+  readonly waiting = signal(0);
   readonly fresh = signal<{ name: string; code: string } | null>(null);
   readonly copied = signal<'code' | 'link' | null>(null);
 
@@ -48,6 +51,15 @@ export class AdminComponent {
     if (await this.desk.ask('POST', 'players/' + p.id, { disabled: !p.disabled })) await this.list();
   }
 
+  /** who may open the test rooms */
+  async gm(p: AdminPlayer): Promise<void> {
+    if (!p.gm && !this.desk.confirmed('gm' + p.id)) return;
+    if (await this.desk.ask('POST', 'players/' + p.id, { gm: !p.gm })) await this.list();
+  }
+
+  /** an answer to somebody who reported something */
+  answer(player: string): void { this.desk.writeTo.set(player); this.part.set('letter'); }
+
   async copy(what: 'code' | 'link'): Promise<void> {
     const { code } = this.fresh()!;
     try { await navigator.clipboard.writeText(what === 'code' ? code : inviteLink(location.origin, code)); this.copied.set(what); }
@@ -55,5 +67,5 @@ export class AdminComponent {
   }
 
   private show(name: string, code: string): void { this.fresh.set({ name, code }); this.copied.set(null); }
-  private async list(): Promise<void> { const r = await this.desk.ask<AdminList>('GET', 'players'); if (r) this.players.set(r.players); else if (!this.desk.key) this.players.set(null); }
+  private async list(): Promise<void> { const r = await this.desk.ask<AdminList>('GET', 'players'); if (r) { this.players.set(r.players); this.waiting.set(r.problems); } else if (!this.desk.key) this.players.set(null); }
 }

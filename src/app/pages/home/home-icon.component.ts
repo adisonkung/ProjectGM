@@ -4,7 +4,7 @@ import { SheetFxComponent } from '../../shared/sheet-fx.component';
 import { HOME_ART, HOME_ICONS } from './home-art';
 import { LineIconComponent } from './line-icon.component';
 
-const GLYPHS: Readonly<Partial<Record<string, HomeGlyph>>> = { bag: 'bag', grid: 'grid', close: 'close', banner: 'banner', chat: 'chat' };
+const GLYPHS: Readonly<Partial<Record<string, HomeGlyph>>> = { bag: 'bag', grid: 'grid', close: 'close', banner: 'banner', chat: 'chat', arena: 'arena', report: 'report' };
 const SPIN_ICONS = new Set(['grid', 'summon', 'settings']);
 
 @Component({

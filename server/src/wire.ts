@@ -3,7 +3,7 @@ import type { GuildJoinRule, GuildListing, GuildRole, GuildView } from '../../sr
 import type { Announcement, MailDef, MailReward, NewsKind, PostBox } from '../../src/app/core/models/mail';
 
 /** What travels between the game and the backend: both sides import this file. */
-export interface Player { id: string; name: string }
+export interface Player { id: string; name: string; /** the admin lets them into the test rooms */ gm?: true }
 /** a save on the server without the save itself. `rev` grows by one with every change, `tag` names the sending that made it. */
 export interface SaveHead { rev: number; tag: string; at: number; device: string; island: string; cleared: number; heroes: number; gems: number; bytes: number }
 
@@ -62,6 +62,14 @@ export interface ChatPerson { who: string; name: string; look: string; guild: st
 export interface ChatPeople { people: (ChatPerson & { text: string; me: boolean; at: number; fresh: boolean })[]; blocked: ChatPerson[] }
 export interface ChatFound { found: ChatPerson[] }
 
+/** where something went wrong: the page, the version of the game and what it runs on */
+export interface Place { page: string; version: string; screen: string; device: string }
+export type Topic = 'bug' | 'stuck' | 'look' | 'idea';
+/** POST /api/report: what a player writes. `faults` = errors their page noticed before, newest first */
+export interface Report { topic: Topic; text: string; place: Place; faults: string[] }
+/** POST /api/fault, also from somebody who is not signed in: an error the page noticed by itself */
+export interface Fault { message: string; stack: string; place: Place }
+
 /** GET /api/ranking: the best of everybody, and the place of the one who asks however far down it is. `look` = portrait and frame */
 export interface Ranked { place: number; me: boolean; name: string; look: string; guild: string; cleared: number; nightmare: number; power: number; /** of the arena */ points: number }
 export interface RankedGuild { place: number; me: boolean; id: string; name: string; crest: number; exp: number; members: number; power: number; leader: string }
@@ -73,8 +81,9 @@ export type ErrorCode = 'bad-request' | 'bad-code' | 'bad-google' | 'need-code' 
 export interface Failure { error: ErrorCode }
 
 /** GET /api/admin/players */
-export interface AdminPlayer { id: string; name: string; codeEnd: string; google: boolean; disabled: boolean; mutedUntil: number | null; createdAt: number; seenAt: number | null; devices: number; save: SaveHead | null }
-export interface AdminList { players: AdminPlayer[] }
+export interface AdminPlayer { id: string; name: string; codeEnd: string; google: boolean; disabled: boolean; gm: boolean; mutedUntil: number | null; createdAt: number; seenAt: number | null; devices: number; save: SaveHead | null }
+/** `problems` = reports nobody has looked after yet, and errors */
+export interface AdminList { players: AdminPlayer[]; problems: number }
 /** the only moment a code can be read: the database keeps its fingerprint */
 export interface AdminCode { id: string; code: string }
 /** GET, POST /api/admin/post, POST /api/admin/post/<id> (a notice again, with other words), DELETE /api/admin/post/<id> */
@@ -87,3 +96,7 @@ export interface NewNotice { kind: 'notice'; type: NewsKind; title: string; summ
 /** GET /api/admin/chat: what was said lately, first what players told the admin of. DELETE /api/admin/chat/<id>. POST /api/admin/players/<id> { mute: hours, 0 = may speak again } */
 export interface AdminLine { id: number; player: string; /** the name in the list of the admin, and the one everybody sees */ name: string; island: string; /** in words. What two players say to each other is only here when one of them reported it */ room: string; text: string; at: number; flags: number; gone: boolean; mutedUntil: number | null }
 export interface AdminChat { lines: AdminLine[] }
+/** GET /api/admin/problems. POST /api/admin/problems/<id> { done } for a report, DELETE /api/admin/problems/<id> for an error: it comes back when it happens again */
+export interface AdminReport { id: number; player: string; /** the name in the list of the admin, and the one everybody sees */ name: string; island: string; cleared: number; topic: Topic; text: string; at: number; place: Place; faults: string[]; done: boolean }
+export interface AdminFault { id: number; message: string; stack: string; place: Place; times: number; /** how many players met it, as far as they were signed in */ players: number; names: string[]; firstAt: number; lastAt: number }
+export interface AdminProblems { reports: AdminReport[]; faults: AdminFault[] }

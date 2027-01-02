@@ -16,3 +16,8 @@ export function ago(at: number, now: number): string {
 }
 /** an open page leaves a sign on the server every ten minutes */
 export const online = (seen: number, now: number): boolean => now - seen < 12 * MINUTE;
+/** "3 วัน 4 ชม.", "5 ชม. 20 นาที": until something begins again */
+export function timeLeft(ms: number): string {
+  const d = Math.floor(ms / DAY), h = Math.floor(ms % DAY / HOUR), m = Math.max(1, Math.floor(ms % HOUR / MINUTE));
+  return d ? `${d} วัน ${h} ชม.` : h ? `${h} ชม. ${m} นาที` : `${m} นาที`;
+}

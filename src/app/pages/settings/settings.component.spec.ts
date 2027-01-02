@@ -126,7 +126,7 @@ describe('SettingsComponent', () => {
 
   it('online: who plays, when the save went up, and a way out that never loses anything', async () => {
     const player = signal<{ name: string } | null>(null), sync = signal('saved'), savedAt = signal<number | null>(new Date().setHours(9, 5, 0, 0)), logout = jasmine.createSpy('logout').and.returnValues(Promise.resolve(false), Promise.resolve(true));
-    TestBed.overrideProvider(CloudService, { useValue: { player, sync, savedAt, logout, flush: async () => { sync.set('saved'); } } });
+    TestBed.overrideProvider(CloudService, { useValue: { status: signal('in'), player, sync, savedAt, logout, flush: async () => { sync.set('saved'); } } });
     await open('account');
     expect(row('เซฟบนเซิร์ฟเวอร์')).toBeNull();
     player.set({ name: 'เมย์' }); f.detectChanges();
@@ -149,9 +149,15 @@ describe('SettingsComponent', () => {
     expect(go).toHaveBeenCalledWith('/');
   });
 
-  it('leads to the test rooms, and back to where the player came from', async () => {
+  it('leads a GM to the test rooms, nobody else, and everybody back to where they came from', async () => {
     await open('system');
-    expect([...el.querySelectorAll('.seg a')].slice(0, 2).map(a => a.getAttribute('href'))).toEqual(['/sprite-lab', '/lab']);
+    const cloud = TestBed.inject(CloudService);
+    cloud.status.set('in');
+    go('account'); go('system');
+    expect(el.querySelector('.seg a')).toBeNull();
+    cloud.status.set('off');   // nobody can sign in here: development
+    f.detectChanges();
+    expect([...el.querySelectorAll('.seg a')].map(a => a.getAttribute('href'))).toEqual(['/sprite-lab', '/lab', '/art-catalog']);
     const nav = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     el.querySelector<HTMLElement>('.back')!.click();
     expect(nav).toHaveBeenCalledWith('/home');

@@ -1,4 +1,4 @@
-import { DEV_FLAGS } from '../../core/data/dev-flags';
+import { withSwitches } from '../../../testing/switches';
 import '../../../testing/legacy-roster';
 import { ascensionBossFor, ascensionDuel, ascensionSelection, FARM_BY_ID, FARM_DUNGEONS } from '../../core/data/economy';
 import { HERO_BY_ID } from '../../core/data/heroes';
@@ -94,36 +94,39 @@ describe('Special-dungeon monsters: data', () => {
     }
   });
 
-  it('Ascension: free guardian choice every day until all replacement bosses ship, tiers remain stat steps', () => {
-    // 2026-09-28 is a Monday
-    const day = (d: number) => new Date(2026, 8, 28 + d);
-    expect([0, 1, 2, 3, 4, 5, 6].map(d => ascensionBossFor(day(d)))).toEqual([
-      'aegis_sentinel', 'aegis_sentinel', 'aegis_sentinel', 'aegis_sentinel', 'aegis_sentinel', 'aegis_sentinel', 'aegis_sentinel',
-    ]);
-    for (const boss of ['aegis_sentinel', 'jadecrest_guardian', 'solar_oculus'] as const) {
-      for (const t of [1, 2, 3]) {
-        const st = ascensionDuel(t, boss);
-        for (let d = 0; d < 7; d++) expect(ascensionSelection(t, boss, day(d)).enemies[0].enemy).toBe(`${boss}@${t}`);
-        expect(st.special!.kind).toBe('BOSS_DUEL');
-        const id = st.enemies[0].enemy;
-        expect(id).toBe(`${boss}@${t}`);
-        expect(MONSTERS[id].stats.maxHp).toBe(Math.round(DUNGEON_MONSTERS[boss].stats.maxHp * ASCENSION_TIER_SCALE[t - 1].hp));
-        expect(MONSTERS[id].rank).toBe('BOSS');
+  describe('with the free choice switched on', () => {
+    withSwitches('ascensionFreeChoice');
+    it('Ascension: free guardian choice every day until all replacement bosses ship, tiers remain stat steps', () => {
+      // 2026-09-28 is a Monday
+      const day = (d: number) => new Date(2026, 8, 28 + d);
+      expect([0, 1, 2, 3, 4, 5, 6].map(d => ascensionBossFor(day(d)))).toEqual([
+        'aegis_sentinel', 'aegis_sentinel', 'aegis_sentinel', 'aegis_sentinel', 'aegis_sentinel', 'aegis_sentinel', 'aegis_sentinel',
+      ]);
+      for (const boss of ['aegis_sentinel', 'jadecrest_guardian', 'solar_oculus'] as const) {
+        for (const t of [1, 2, 3]) {
+          const st = ascensionDuel(t, boss);
+          for (let d = 0; d < 7; d++) expect(ascensionSelection(t, boss, day(d)).enemies[0].enemy).toBe(`${boss}@${t}`);
+          expect(st.special!.kind).toBe('BOSS_DUEL');
+          const id = st.enemies[0].enemy;
+          expect(id).toBe(`${boss}@${t}`);
+          expect(MONSTERS[id].stats.maxHp).toBe(Math.round(DUNGEON_MONSTERS[boss].stats.maxHp * ASCENSION_TIER_SCALE[t - 1].hp));
+          expect(MONSTERS[id].rank).toBe('BOSS');
+        }
       }
-    }
-    expect(ascensionSelection(1, 'forest_slime', day(5)).enemies[0].enemy).toBe('aegis_sentinel@1');
-    // Default is Aegis while weekday rotation is suspended.
-    expect(FARM_BY_ID['ascension_2'].stage.enemies[0].enemy).toBe(`${ascensionBossFor()}@2`);
+      expect(ascensionSelection(1, 'forest_slime', day(5)).enemies[0].enemy).toBe('aegis_sentinel@1');
+      // Default is Aegis while weekday rotation is suspended.
+      expect(FARM_BY_ID['ascension_2'].stage.enemies[0].enemy).toBe(`${ascensionBossFor()}@2`);
+    });
   });
 
-  it('restoring the calendar flag restricts external guardian overrides again', () => {
-    const previous = DEV_FLAGS.ascensionFreeChoice;
-    try {
-      DEV_FLAGS.ascensionFreeChoice = false;
-      const wednesday = new Date(2026, 8, 30);
-      expect(ascensionBossFor(wednesday)).toBe('jadecrest_guardian');
-      expect(ascensionSelection(2, 'aegis_sentinel', wednesday).enemies[0].enemy).toBe('jadecrest_guardian@2');
-    } finally { DEV_FLAGS.ascensionFreeChoice = previous; }
+  it('Ascension: the guardian of the day, whatever the address asks for, by the calendar of the game', () => {
+    const day = (d: number) => new Date(Date.UTC(2027, 0, 4 + d, 5));   // Monday noon in Thailand, and the days after it
+    const week = ['aegis_sentinel', 'aegis_sentinel', 'jadecrest_guardian', 'jadecrest_guardian', 'solar_oculus', 'solar_oculus', 'solar_oculus'] as const;
+    expect(week.map((_, d) => ascensionBossFor(day(d)))).toEqual([...week]);
+    for (const [d, boss] of week.entries()) for (const t of [1, 2, 3]) expect(ascensionSelection(t, 'aegis_sentinel', day(d)).enemies[0].enemy).toBe(`${boss}@${t}`);
+    // midnight in Thailand is 17:00 in London
+    expect(ascensionBossFor(new Date(Date.UTC(2027, 0, 5, 16, 59)))).toBe('aegis_sentinel');
+    expect(ascensionBossFor(new Date(Date.UTC(2027, 0, 5, 17)))).toBe('jadecrest_guardian');
   });
 
   it('sprite sheets: every design has a generated sheet, big bosses use wide cells, one cast row per skill clip', () => {

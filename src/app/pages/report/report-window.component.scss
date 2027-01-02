@@ -1,0 +1,17 @@
+@use '../inbox/inbox-theme' as *;
+.win { width: min(640px, calc(100% - 24px)); height: auto; max-height: calc(100% - 16px); overflow-y: auto; padding: 20px 28px 24px; }
+.win-head { padding-bottom: 10px; }
+form { display: grid; gap: 12px; }
+.topics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  button { min-height: 44px; padding: 4px 8px; border-radius: 6px; font: 600 14.5px/1.3 $sans; color: $ink-soft; background: linear-gradient(180deg, #23201b, #141210); box-shadow: inset 0 0 0 1px rgba($gold, .3); transition: color .15s, box-shadow .15s;
+    &:hover { color: $cream; box-shadow: inset 0 0 0 1px $gold; }
+    &[aria-checked='true'] { color: #2a1804; background: linear-gradient(180deg, #fff1cf, #f0d9a0); box-shadow: inset 0 0 0 1px #fff6d8; } } }
+label { margin-top: 4px; font: 600 16px/1.5 $sans; color: $cream; }
+textarea { box-sizing: border-box; width: 100%; min-height: 128px; padding: 12px 14px; border: 0; border-radius: 6px; resize: none; font: 400 16px/1.6 $sans; color: $ink; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba($gold, .4);
+  &:focus { outline: 2px solid $gold-hi; } }
+p { margin: 0; }
+.along { font-size: 13.5px; color: $mute; }
+.do { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 4px; }
+.bad { flex: 1; font-size: 14px; color: #ffb3a6; }
+.thanks { display: grid; gap: 6px; padding: 10px 0 2px; b { font: 600 19px/1.5 $sans; color: $gold-hi; } p { color: $ink-soft; } .do { margin-top: 18px; } }
+@media (max-height: 480px) { .win { padding: 10px 20px 12px; } .win-head { padding-bottom: 6px; } form { gap: 7px; } textarea { min-height: 84px; } .topics button { min-height: 40px; } .along { display: none; } }

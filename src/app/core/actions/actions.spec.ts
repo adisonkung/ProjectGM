@@ -1,3 +1,4 @@
+import { withSwitches } from '../../../testing/switches';
 import { newGameState } from '../data/starter';
 import type { GameState } from '../models/game-state';
 import { prepare, share } from '../rules/save';
@@ -13,6 +14,7 @@ const NOW = Date.UTC(2027, 0, 2, 5), at = { now: NOW, luck: () => .5 };
 const again = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 describe('actions', () => {
+  withSwitches('freeSummons');
   it('read only what belongs to them', () => {
     const read = <A, R>(a: Action<A, R>, raw: unknown) => { try { return a.read(raw); } catch (e) { return e instanceof Unreadable ? 'no' : e; } };
     expect(read(summon, { n: 10, rates: { 3: 1 } })).toEqual({ n: 10 });

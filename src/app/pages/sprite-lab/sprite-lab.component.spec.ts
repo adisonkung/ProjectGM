@@ -1,3 +1,4 @@
+import { GameAccessService } from '../../core/services/game-access.service';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { SpriteLabComponent } from './sprite-lab.component';
@@ -7,7 +8,7 @@ describe('Sprite lab single-target projectile review', () => {
   let fixture: ComponentFixture<SpriteLabComponent>;
   let lab: SpriteLabComponent;
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
+    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [{ provide: GameAccessService, useValue: { isGm: () => true } },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ hero: 'mirelle', render: 'dom', distance:'1' }) } } },
     ] });
     fixture = TestBed.createComponent(SpriteLabComponent);
@@ -53,7 +54,7 @@ describe('Sprite lab single-target projectile review', () => {
 
 describe('Sprite lab release feel of a projectile Ultimate', () => {
   it('plays each clip feel of Nightfall Execution once: charge zoom, release shake, impact', fakeAsync(() => {
-    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
+    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [{ provide: GameAccessService, useValue: { isGm: () => true } },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ hero: 'sylas', render: 'dom', distance: '4' }) } } },
     ] });
     const fixture = TestBed.createComponent(SpriteLabComponent);
@@ -72,7 +73,7 @@ describe('Sprite lab release feel of a projectile Ultimate', () => {
 describe('Sprite lab projectile area and status-owned Root review', () => {
   let fixture: ComponentFixture<SpriteLabComponent>;
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
+    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [{ provide: GameAccessService, useValue: { isGm: () => true } },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({
         hero: 'sylvara', render: 'dom', combat: '1', formation: 'square', distance: '4', enemy: 'forest_slime',
       }) } } },
@@ -158,7 +159,7 @@ describe('Sprite lab projectile area and status-owned Root review', () => {
 describe('Sprite lab engine-backed area/status review', () => {
   let fixture: ComponentFixture<SpriteLabComponent>;
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
+    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [{ provide: GameAccessService, useValue: { isGm: () => true } },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({
         hero: 'mirelle', render: 'dom', combat: '1', formation: 'square', status: 'chill', distance: '4', enemy: 'forest_slime',
       }) } } },
@@ -206,7 +207,7 @@ describe('Sprite lab engine-backed area/status review', () => {
 describe('Sprite lab committed phantom Ultimate review', () => {
   let fixture: ComponentFixture<SpriteLabComponent>;
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
+    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [{ provide: GameAccessService, useValue: { isGm: () => true } },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ hero: 'vaelric', render: 'dom' }) } } },
     ] });
     fixture = TestBed.createComponent(SpriteLabComponent);
@@ -237,7 +238,7 @@ describe('Sprite lab committed phantom Ultimate review', () => {
 describe('Sprite lab hero guard status badges', () => {
   let fixture: ComponentFixture<SpriteLabComponent>;
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
+    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [{ provide: GameAccessService, useValue: { isGm: () => true } },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ hero: 'garrick', render: 'dom', combat: '1' }) } } },
     ] });
     fixture = TestBed.createComponent(SpriteLabComponent);
@@ -263,7 +264,7 @@ describe('Sprite lab hero guard status badges', () => {
 describe('Sprite lab Black Saint support effects', () => {
   let fixture: ComponentFixture<SpriteLabComponent>;
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
+    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [{ provide: GameAccessService, useValue: { isGm: () => true } },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({
         hero: 'lucien', render: 'dom', distance: '3',
       }) } } },
@@ -309,7 +310,7 @@ describe('Sprite lab Black Saint support effects', () => {
 
 describe('Fei split-release lab review', () => {
   it('uses the actual engine to preview five simultaneous arrows from one charged bow tip', fakeAsync(() => {
-    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [
+    TestBed.configureTestingModule({ imports: [SpriteLabComponent], providers: [{ provide: GameAccessService, useValue: { isGm: () => true } },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ hero: 'fei', render: 'dom', distance: '5' }) } } },
     ] });
     const fixture = TestBed.createComponent(SpriteLabComponent), lab = fixture.componentInstance;

@@ -31,4 +31,5 @@
 @defer (when save.waiting(); prefetch on idle) { <app-cloud-wait /> }
 @defer (when !!cloud.thrown()) { @if (cloud.thrown()) { <app-cloud-taken /> } }
 @defer (when !!cloud.trouble(); prefetch on idle) { @if (!bare() && cloud.trouble(); as kind) { <app-cloud-notice [kind]="kind" /> } }
+@defer (when problems.open()) { @if (problems.open()) { <app-report-window /> } }
 <app-landscape-guard />

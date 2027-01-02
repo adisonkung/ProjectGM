@@ -5,7 +5,7 @@
     } @else if (showcase) { <img [src]="showcase" alt="" fetchpriority="high" decoding="async" /> }
   </div>
   <div class="top-bar">
-    <app-collection-header heading="อัญเชิญ" subtitle="SUMMON" headingId="summon-title" [extra]="{ icon: seals.standard.icon, label: seals.standard.name, value: standardSeals() }" />
+    <app-collection-header heading="อัญเชิญ" subtitle="SUMMON" headingId="summon-title" [extra]="{ icon: seals.standard.icon, label: seals.standard.name, value: standardSeals(), add: 'แลกหน้าตำราด้วยเพชร' }" (addExtra)="openTrade()" />
   </div>
   <div class="summon-ui">
     <nav class="banner-rail" aria-label="ตู้อัญเชิญ">
@@ -43,10 +43,10 @@
       </div>
       @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
       <div class="acts">
-        <app-summon-button [count]="1" [disabled]="playing() || !canAfford(1)" (activate)="summon(1)" />
-        <app-summon-button [count]="10" [disabled]="playing() || !canAfford(10)" (activate)="summon(10)" />
+        <app-summon-button [count]="1" [disabled]="playing()" (activate)="summon(1)" />
+        <app-summon-button [count]="10" [disabled]="playing()" (activate)="summon(10)" />
       </div>
-      @if (!freeSummons && standardSeals() < costs.single) { <span class="funds-note">หน้าตำราดาราไม่พอสำหรับอัญเชิญ · ต้องใช้ {{ costs.single }} แผ่น</span> }
+      @if (!freeSummons && standardSeals() < costs.single) { <button type="button" class="funds-note" (click)="openTrade()">หน้าตำราดาราหมดแล้ว แลกเพิ่มด้วยเพชร</button> }
     </section>
   </div>
 </section>
@@ -95,4 +95,19 @@
   <div class="confirm-wallet"><span>{{ freeSummons ? 'ราคาเดิม' : 'ใช้จ่าย' }} <strong><img class="seal-inline" [src]="seals.standard.icon" alt="" aria-hidden="true" /> ×{{ pendingCost() }}</strong></span><span>มีอยู่ <strong><img class="seal-inline" [src]="seals.standard.icon" alt="" aria-hidden="true" /> {{ standardSeals() }}</strong></span></div>
   <p class="confirm-note">{{ freeSummons ? 'โหมดทดสอบ: ไม่หักหน้าตำราดารา แต่ยังได้รับฮีโร่และ Memory ตามปกติ' : 'เมื่อยืนยันจะใช้หน้าตำราดาราทันที และเพิ่มผลอัญเชิญเข้าเซฟ' }}<br />การข้ามฉากจะไม่เปลี่ยนผลที่ได้รับ</p>
   <footer class="confirm-actions"><button type="button" class="gm-btn citadel-surface citadel-control" (click)="cancelSummon()" autofocus><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="false" />ยกเลิก</button><button type="button" class="gm-btn primary citadel-surface citadel-control" (click)="confirmSummon()" [disabled]="!pending() || !canAfford(pending() ?? 1) || !bookReady()" [attr.aria-busy]="!bookReady()"><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="true" [challenge]="true" />@if (!bookReady()) { กำลังเตรียมห้องอัญเชิญ… } @else { {{ freeSummons ? 'ยืนยันอัญเชิญฟรี' : 'ยืนยันอัญเชิญ' }} {{ pending() }} ครั้ง }</button></footer>
+</dialog>
+
+<dialog #tradeDialog class="summon-dialog confirm-dialog trade-dialog citadel-surface" aria-labelledby="trade-title" (click)="$event.target === tradeDialog && tradeDialog.close()"><app-tower-ornament [grooved]="true" [ornate]="true" [crimson]="false" />
+  <header class="dialog-heading"><h2 id="trade-title">แลกหน้าตำราดารา</h2><button type="button" class="close citadel-surface citadel-control" aria-label="ปิดหน้าต่างแลกหน้าตำรา" (click)="tradeDialog.close()"><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="false" /><app-icon name="close" [size]="24" /></button></header>
+  <p class="confirm-copy" role="status">@if (bought()) { ได้รับหน้าตำราดารา <strong>{{ bought() }} แผ่น</strong> } @else if (short()) { อัญเชิญ {{ short() }} ครั้งใช้ <strong>{{ short() }} แผ่น</strong> ตอนนี้มี {{ standardSeals() }} แผ่น } @else { หน้าตำราหนึ่งแผ่นอัญเชิญได้หนึ่งครั้ง }</p>
+  @if (inLetters(); as n) { <button type="button" class="from-letters" (click)="takeFromLetters()"><img src="/ui/home-k7/btn_mail_closed.webp" alt="" /><span>มี {{ n }} แผ่นรออยู่ในจดหมาย</span><b>รับเลย</b></button> }
+  <div class="packs">
+    @for (p of packs; track p.pages) {
+      <button type="button" class="pack" [disabled]="gems() < p.gems" (click)="buyPages(p.pages)" [attr.aria-label]="'แลก ' + p.pages + ' แผ่น ด้วย ' + p.gems + ' เพชร'">
+        <i class="fan" [class.many]="p.pages > 1" aria-hidden="true"><img [src]="seals.standard.icon" alt="" />@if (p.pages > 1) { <img [src]="seals.standard.icon" alt="" /><img [src]="seals.standard.icon" alt="" /> }</i><b>{{ p.pages }} แผ่น</b><span><app-home-glyph name="gem" [size]="20" />{{ p.gems }}</span>
+      </button>
+    }
+  </div>
+  <div class="confirm-wallet"><span>เพชรที่มี <strong>{{ gems().toLocaleString('en-US') }}</strong></span><span>หน้าตำราที่มี <strong>{{ standardSeals() }}</strong></span></div>
+  <footer class="confirm-actions"><button type="button" class="gm-btn citadel-surface citadel-control" (click)="tradeDialog.close()" autofocus><app-tower-ornament [grooved]="true" [arrow]="true" [crimson]="false" />{{ bought() ? 'กลับไปอัญเชิญ' : 'ปิด' }}</button></footer>
 </dialog>

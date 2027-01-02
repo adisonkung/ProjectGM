@@ -17,7 +17,7 @@ describe('Summon sanctum transactions', () => {
     localStorage.clear();
     TestBed.configureTestingModule({ imports: [GachaComponent], providers: [provideRouter([])] });
     // Exercise actual services and page transaction flow without running decorative/cinematic loops.
-    TestBed.overrideComponent(GachaComponent, { set: { template: '<dialog #infoDialog></dialog><dialog #resultsDialog></dialog><dialog #confirmDialog></dialog>', imports: [] } });
+    TestBed.overrideComponent(GachaComponent, { set: { template: '<dialog #infoDialog></dialog><dialog #resultsDialog></dialog><dialog #confirmDialog></dialog><dialog #tradeDialog></dialog>', imports: [] } });
     flags.freeSummons = false;
     TestBed.inject(SaveService).update(s => ({...s, inventory:{...s.inventory,[SUMMON_SEALS.standard.id]:30}}));
   });
@@ -123,7 +123,8 @@ describe('Summon sanctum transactions', () => {
     const before = JSON.stringify(save.state());
     f.componentInstance.summon(1);
     expect(f.componentInstance.playing()).toBeFalse();
-    expect(f.componentInstance.error()).toBe('หน้าตำราดาราไม่พอ');
+    expect(f.componentInstance.pending()).toBeNull();
+    expect(f.componentInstance.tradeDialog().nativeElement.open).toBeTrue();
     expect(JSON.stringify(save.state())).toBe(before);
     f.destroy();
   });
@@ -298,11 +299,45 @@ describe('GachaComponent', () => {
     component.cancelSummon();
   });
 
-  it('not enough seals → error, nothing spent', () => {
-    const save = TestBed.inject(SaveService);
-    save.update(s => ({ ...s, gems: 50, inventory: { ...s.inventory, [SUMMON_SEALS.standard.id]: 0 } }));
-    component.summon(1);
-    expect(component.error()).toBe('หน้าตำราดาราไม่พอ');
-    expect((save.state().inventory[SUMMON_SEALS.standard.id] ?? 0)).toBe(0);
+  it('not enough pages: says how many are missing and sells them for gems', () => {
+    const save = TestBed.inject(SaveService), el = fixture.nativeElement as HTMLElement, pages = () => save.state().inventory[SUMMON_SEALS.standard.id] ?? 0;
+    save.update(s => ({ ...s, gems: 950, inventory: { ...s.inventory, [SUMMON_SEALS.standard.id]: 3 } }));
+    fixture.detectChanges();
+    el.querySelectorAll<HTMLButtonElement>('.summon-button')[1].click(); fixture.detectChanges();
+    const box = el.querySelector<HTMLDialogElement>('.trade-dialog')!, packs = () => [...box.querySelectorAll<HTMLButtonElement>('.pack')];
+    expect(box.open).toBeTrue();
+    expect(component.pending()).toBeNull();
+    expect(box.querySelector('.confirm-copy')!.textContent).toContain('10 แผ่น ตอนนี้มี 3 แผ่น');
+    packs()[1].click(); fixture.detectChanges();
+    expect([save.state().gems, pages()]).toEqual([950 - GACHA.multi, 13]);
+    expect(box.querySelector('.confirm-copy')!.textContent).toContain('ได้รับหน้าตำราดารา 10 แผ่น');
+    expect(packs().every(p => p.disabled)).toBeTrue();   // 50 gems are left
+    box.close();
+    component.summon(10);
+    expect(component.pending()).toBe(10);
+    component.cancelSummon();
+  });
+
+  it('points to pages that wait in the mailbox before it takes gems for some', () => {
+    const save = TestBed.inject(SaveService), el = fixture.nativeElement as HTMLElement, pages = () => save.state().inventory[SUMMON_SEALS.standard.id] ?? 0;
+    save.clock = () => Date.parse('2027-01-03T12:00:00+07:00');
+    save.update(s => ({ ...s, inventory: { ...s.inventory, [SUMMON_SEALS.standard.id]: 0 } }));
+    const gems = save.state().gems;
+    component.summon(10); fixture.detectChanges();
+    const letters = () => el.querySelector<HTMLButtonElement>('.from-letters');
+    expect(letters()!.textContent).toContain('มี 20 แผ่นรออยู่ในจดหมาย');
+    letters()!.click(); fixture.detectChanges();
+    expect([pages(), save.state().gems]).toEqual([20, gems]);
+    expect(letters()).toBeNull();
+    expect(el.querySelector('.trade-dialog .confirm-copy')!.textContent).toContain('ได้รับหน้าตำราดารา 20 แผ่น');
+    component.tradeDialog().nativeElement.close();
+  });
+
+  it('the + beside the pages opens the exchange at any time', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('.resource.extra .add')!.click(); fixture.detectChanges();
+    expect(component.tradeDialog().nativeElement.open).toBeTrue();
+    expect(el.querySelector('.trade-dialog .confirm-copy')!.textContent).toContain('หนึ่งแผ่นอัญเชิญได้หนึ่งครั้ง');
+    component.tradeDialog().nativeElement.close();
   });
 });

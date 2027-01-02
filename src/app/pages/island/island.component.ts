@@ -1,6 +1,7 @@
 import { frameDue } from '../../shared/frame-due';
 import { currentViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
+import { GameAccessService } from '../../core/services/game-access.service';
 import { Component, computed, effect, HostListener, inject, NgZone, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { PageLoader } from '../../loading/page-loader.service';
 import { Router, RouterLink } from '@angular/router';
@@ -69,6 +70,7 @@ export class IslandComponent implements OnInit, OnDestroy {
   private readonly save = inject(SaveService);
   readonly account = inject(AccountService);
   readonly isl = inject(IslandService);
+  private readonly access = inject(GameAccessService);
   private readonly roster = inject(RosterService);
   private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
@@ -176,7 +178,7 @@ export class IslandComponent implements OnInit, OnDestroy {
     const next = def.visualStages.find(s => s.stage > st.visualStage);
     const cleared = this.cleared();
     // the island is the hub: a feature opens on its own floor, even while the building is still a ruin
-    const actions = def.actions.map(a => ({ ...a, floor: actionUnlockFloor(def, a), open: cleared >= actionUnlockFloor(def, a) }));
+    const actions = def.actions.filter(a => !a.gm || this.access.isGm()).map(a => ({ ...a, floor: actionUnlockFloor(def, a), open: cleared >= actionUnlockFloor(def, a) }));
     return { def, st, stageLabel: stage.label, unlockFloor: unlockFloorOf(def), next, actions, anyOpen: actions.some(a => a.open) };
   });
   readonly heroSheet = computed(() => {

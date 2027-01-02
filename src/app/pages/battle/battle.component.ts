@@ -43,6 +43,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { STAGES } from '../../core/data/stages';
 import { ascensionSelection, FARM_BY_ID } from '../../core/data/economy';
 import { ITEMS } from '../../core/data/economy';
+import { ProblemService } from '../../core/services/problem.service';
 import { ProgressionService } from '../../core/services/progression.service';
 import { SaveService } from '../../core/services/save.service';
 import { farmFight, raidFight, Spoils, towerFight } from '../../core/actions/fights';
@@ -214,6 +215,7 @@ export class BattleComponent implements OnDestroy {
     // Reveal only pixels already cropped above the map; never expose an empty image band.
     return Math.min(requested, Math.max(0, ((this.background()?.zoom ?? 1) - 1) * 5));
   });
+  readonly problems = inject(ProblemService);
   @HostListener('window:resize') onViewportResize(): void { this.viewport.set(currentViewport()); }
   readonly speed = signal<number>(settings().speed);
   readonly running = signal(false);
@@ -458,7 +460,7 @@ export class BattleComponent implements OnDestroy {
         const result = await this.preload.load({ sprites, images, card, token,
           onProgress: (done, total) => { if (current()) this.loading.update(l => l && { ...l, done, total }); } });
         if (!current()) return;
-        if (result.failed.length || result.loaded !== result.total) throw new Error('Required battle images are not ready');
+        if (result.failed.length || result.loaded !== result.total) throw new Error('Required battle images are not ready: ' + result.failed.slice(0, 3).join(', '));
         this.loading.update(l => l && { ...l, done: result.loaded, total: result.total });
         if (this.renderer() === 'pixi' && !result.pixiAvailable) this.renderer.set('dom');
         await this.loadDelay(Math.max(BattleComponent.LOAD_COMPLETE_MS, BattleComponent.LOAD_MIN_MS - (performance.now() - t0)));
@@ -484,8 +486,10 @@ export class BattleComponent implements OnDestroy {
         if (current() && this.rival && !(await this.arena.begin())) throw new Error('The arena did not open');
         if (!current()) return;
         this.loading.update(l => l && { ...l, phase: 'intro' });
-      } catch {
-        if (current()) this.loading.update(l => l && { ...l, phase: 'error' });
+      } catch (e) {
+        if (!current()) return;
+        this.problems.note(e);
+        this.loading.update(l => l && { ...l, phase: 'error' });
       }
     })();
   }
@@ -764,8 +768,8 @@ export class BattleComponent implements OnDestroy {
     this.anims.set({});
     this.engine?.dispose();
     this.engine = createBattle({ allies: this.team.units(), rivals: this.rival?.rivals, stage: this.stage(), autoUlt: this.autoUlt(), exclusiveUltimates: true });
-    // testing a new hero: ultimate ready from the first second (core/data/dev-flags.ts)
-    if (DEV_FLAGS.fullUltAtStart && !this.rival) for (const u of this.engine.units) if (isPlayerUnit(u)) u.mana = u.maxMana;
+    // testing a hero: ultimate ready from the first second, in the lab or with the switch of core/data/dev-flags.ts
+    if ((DEV_FLAGS.fullUltAtStart || this.mode() === 'lab') && !this.rival) for (const u of this.engine.units) if (isPlayerUnit(u)) u.mana = u.maxMana;
     this.outcome.set(null);
     this.modeHud.set(modeStatus(this.engine));
     this.time.set(0);
@@ -852,7 +856,7 @@ export class BattleComponent implements OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    if (this.tracing()) return;
+    if (this.tracing() || this.problems.open()) return;
     if (e.key === 'Escape') return this.menuOpen() ? this.resume() : this.cancelFocus();
     if (this.suspended()) return;
     if ((e.key === 'd' || e.key === 'D') && isDevMode()) {

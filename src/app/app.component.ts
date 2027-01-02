@@ -11,6 +11,7 @@ import { PageLoader } from './loading/page-loader.service';
 import { PageCurtainComponent } from './loading/page-curtain.component';
 import { MissionService } from './core/services/mission.service';
 import { MusicService } from './core/services/music.service';
+import { ProblemService } from './core/services/problem.service';
 import { SaveService } from './core/services/save.service';
 import { SoundService } from './core/services/sound.service';
 import { CloudNoticeComponent } from './shared/cloud-notice.component';
@@ -20,6 +21,7 @@ import { IconComponent } from './shared/icon.component';
 import { CitadelFrameComponent } from './shared/citadel-frame.component';
 import { CitadelIconComponent } from './shared/citadel-icon.component';
 import { CollectionHeaderComponent } from './pages/heroes/collection-header.component';
+import { ReportWindowComponent } from './pages/report/report-window.component';
 
 export interface NavItem {
   path: string;
@@ -53,7 +55,7 @@ export const LOBBY_NAV: NavItem[] = [
 
 @Component({
   selector: 'app-root',
-  imports: [CloudNoticeComponent, CloudTakenComponent, CloudWaitComponent, LandscapeGuardComponent, PageCurtainComponent, RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
+  imports: [ReportWindowComponent, CloudNoticeComponent, CloudTakenComponent, CloudWaitComponent, LandscapeGuardComponent, PageCurtainComponent, RouterOutlet, RouterLink, IconComponent, CitadelFrameComponent, CitadelIconComponent, CollectionHeaderComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
@@ -61,6 +63,7 @@ export class AppComponent {
   readonly save = inject(SaveService);
   readonly account = inject(AccountService);
   readonly cloud = inject(CloudService);
+  readonly problems = inject(ProblemService);
   private readonly router = inject(Router);
   readonly nav = computed(() => this.fantasy() ? LOBBY_NAV : MAIN_NAV);
 
@@ -128,6 +131,7 @@ export class AppComponent {
     inject(MissionService).login();
     // who plays, and their save
     void this.cloud.ready();
+    this.problems.listen();
     // taps on buttons + dialogs opening/closing, app-wide (settings page)
     inject(SoundService).install();
     inject(MusicService).start();

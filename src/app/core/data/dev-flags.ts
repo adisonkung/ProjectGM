@@ -1,15 +1,13 @@
-/** Runtime testing switches. Disable before a balance pass or release.
- * Battle switches leave engine defaults/sim tools unchanged; freeSummons applies only through GachaService.
+/** Runtime testing switches, all off: players play with the real prices and rules. They count on the server too, so switching one on changes
+ *  the game for everybody. Who may open the test rooms is not decided here but on the admin page (GameAccessService).
  */
 export const DEV_FLAGS = {
-  /** Temporary: all Ascension guardians selectable every day until the three replacement bosses are ready. */
-  ascensionFreeChoice: true,
-  /** Temporary user instruction: everyone has GM lab access until account roles are connected. */
-  allPlayersAreGm: true,
-  /** every hero starts each stage with a full ultimate gauge (tap the portrait to fire it right away) */
-  fullUltAtStart: true,
-  /** temporary user-requested free gacha; retain configured prices in the UI */
-  freeSummons: true,
-  /** DEV/TEST: bag shows a "เติมของทดสอบ" button that adds 1 of every item id + 1 gear per base (explicit click only). Set false to hide. */
-  bagTestSeed: true,
+  /** all Ascension guardians selectable every day, instead of the calendar (ASCENSION_SCHEDULE) */
+  ascensionFreeChoice: false,
+  /** every hero starts each stage with a full ultimate gauge. The battle lab always does */
+  fullUltAtStart: false,
+  /** free gacha; the configured prices stay visible. Applies through the action `summon` */
+  freeSummons: false,
+  /** the bag shows a "เติมของทดสอบ" button that adds 1 of every item id + 1 gear per base (explicit click only) */
+  bagTestSeed: false,
 };

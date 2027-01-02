@@ -19,6 +19,8 @@ export class AdminDesk {
   readonly problem = signal('');
   /** the first tap on a button that takes something away, or reaches everybody, only asks */
   readonly sure = signal('');
+  /** the player the next letter is for, when another part asked for it */
+  readonly writeTo = signal('');
 
   confirmed(what: string): boolean {
     if (this.sure() === what) { this.sure.set(''); return true; }

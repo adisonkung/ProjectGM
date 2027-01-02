@@ -10,6 +10,7 @@ import { AccountService } from '../../core/services/account.service';
 import { CloudService } from '../../core/services/cloud.service';
 import { DeviceService } from '../../core/services/device.service';
 import { GameAccessService } from '../../core/services/game-access.service';
+import { ProblemService } from '../../core/services/problem.service';
 import { SoundName, SoundPart, SoundService } from '../../core/services/sound.service';
 import { DotKind, GameSettings, buzz, canBuzz, resetSettings, setSettings, settings } from '../../core/settings';
 import { SkyFx, saveSkyFx, skyFx } from '../../island/sky-fx';
@@ -55,6 +56,7 @@ export class SettingsComponent {
   readonly account = inject(AccountService);
   readonly cloud = inject(CloudService);
   private readonly access = inject(GameAccessService);
+  private readonly problems = inject(ProblemService);
   private readonly sound = inject(SoundService);
   private readonly device = inject(DeviceService);
   private readonly router = inject(Router);
@@ -194,13 +196,14 @@ export class SettingsComponent {
     return [
       { title: 'แก้ปัญหา', rows: [
         this.choice<BoardRenderer>('ตัววาดฉากต่อสู้', [['การ์ดจอ', 'pixi'], ['สำรอง', 'dom']], this.renderer(), v => { saveRenderer(v); this.renderer.set(v); }, { hint: 'ใช้สำรองเมื่อฉากต่อสู้ไม่ขึ้นหรือภาพเพี้ยน' }),
+        ...(this.problems.able() ? [{ kind: 'buttons', label: 'แจ้งปัญหา', hint: 'เกมผิดปกติ หรือมีข้อเสนอแนะ', buttons: [{ label: 'เขียนถึงทีมงาน', run: () => this.problems.open.set(true) }] } satisfies Row] : []),
         { kind: 'buttons', label: 'คืนค่าเริ่มต้น', hint: 'เฉพาะการตั้งค่า เซฟเกมอยู่ครบ', buttons: [{ label: this.sure() ? 'กดอีกครั้งเพื่อยืนยัน' : 'คืนค่าทั้งหมด', run: () => this.reset() }] },
       ] },
-      { title: 'ห้องทดสอบ', rows: [
+      ...(this.access.isGm() ? [{ title: 'ห้องทดสอบ', rows: [
         { kind: 'buttons', label: 'ห้องทดสอบท่า', hint: 'ลองท่าและสกิลกับหุ่นฝึก', buttons: [{ label: 'เปิดห้อง', link: '/sprite-lab' }] },
         { kind: 'buttons', label: 'ห้องทดลองต่อสู้', hint: 'ลองสู้ด่านไหนก็ได้ ไม่มีผลกับเซฟ', buttons: [{ label: 'เปิดห้อง', link: '/lab' }] },
-        ...(this.access.isGm() ? [{ kind: 'buttons', label: 'คลังอาร์ตเกม', hint: 'สำหรับ GM', buttons: [{ label: 'เปิดคลัง', link: '/art-catalog' }] } satisfies Row] : []),
-      ] },
+        { kind: 'buttons', label: 'คลังอาร์ตเกม', hint: 'ภาพทุกชิ้นในเกม', buttons: [{ label: 'เปิดคลัง', link: '/art-catalog' }] },
+      ] } satisfies Section] : []),
     ];
   }
 

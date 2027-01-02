@@ -6,6 +6,7 @@ import { arena, ATTACKS, begin, end, present, readOrder, redraw, scout, settle, 
 import { chat, chatted, find, MARKS, MARKS_ASK, marksOf, people, readAfter, readRoom, speak, wipe } from './chat.ts';
 import { ASKS, checkedIn, obey, seen } from './guild.ts';
 import { posted, postFor, rewrite, send, takeBack } from './post.ts';
+import { closeReport, dropFault, noteFault, OPEN_PROBLEMS, problems, takeReport } from './problems.ts';
 import { ranking, stand, type Standing, standingOf } from './standing.ts';
 import { type Acted, type Acts, type AdminCode, type AdminList, type AdminPlayer, type ChatMarks, type Me, type Nonce, ORDERS, type Player, type SaveBody, type SaveHead, type SignIn } from './wire.ts';
 import { count } from '../../src/app/core/actions/action';
@@ -46,6 +47,8 @@ const TOLD = 30 * DAY;
 /** how often "last seen" is written at most */
 const SEEN_EVERY = 10 * MINUTE;
 const WRONG_CODES = 20, WRONG_KEYS = 10, WRONG_FOR = 15 * MINUTE;
+/** errors one place may tell of in that time: a page tells of each one once, so this is a page that went mad, or somebody who plays with the address */
+const FAULTS = 60;
 export const ADMIN_KEY_MIN = 12;
 /** characters of one request: names and numbers, never a save */
 const MAX_BODY = 100_000;
@@ -79,7 +82,7 @@ export async function api(req: Request, env: Env): Promise<Response> {
   }
 }
 
-interface SessionRow { token_hash: string; player_id: string; name: string; seen_at: number; taken_by: string | null; taken_at: number | null }
+interface SessionRow { token_hash: string; player_id: string; name: string; gm: number; seen_at: number; taken_by: string | null; taken_at: number | null }
 interface SaveRow { rev: number; tag: string; saved_at: number; device: string; island: string; cleared: number; heroes: number; gems: number; bytes: number }
 interface Answered { tag: string; outcomes: Outcome[] }
 /** the guild a player is in, and what the lists say of them */
@@ -90,6 +93,7 @@ const HEAD_OF_SAVE = HEAD.split(', ').map(c => 's.' + c).join(', ');
 function follow({ guild: was, ...s }: GameState, r: PlaceRow): GameState {
   return r.guild_id ? { ...s, guild: { id: r.guild_id, name: r.guild_name, crest: r.crest, role: r.role, joinedAt: r.joined_at, coins: was?.id === r.guild_id && was.joinedAt === r.joined_at ? was.coins : 0 } } : s;
 }
+const playerOf = (id: string, r: { name: string; gm: number }): Player => ({ id, name: r.name, ...(r.gm ? { gm: true as const } : {}) });
 const head = (r: SaveRow | null): SaveHead | null => r && { rev: r.rev, tag: r.tag, at: r.saved_at, device: r.device, island: r.island, cleared: r.cleared, heroes: r.heroes, gems: r.gems, bytes: r.bytes };
 
 class Api {
@@ -104,7 +108,7 @@ class Api {
   }
 
   route(path: string): Promise<Response> {
-    const [, what, id, code] = /^admin\/(players|post|chat)(?:\/([0-9a-f-]{36}|\d{1,15})(\/code)?)?$/.exec(path) ?? [];
+    const [, what, id, code] = /^admin\/(players|post|chat|problems)(?:\/([0-9a-f-]{36}|\d{1,15})(\/code)?)?$/.exec(path) ?? [];
     switch (this.req.method + ' ' + (what ? `admin ${what}${id ? ' one' : ''}${code ? ' code' : ''}` : path)) {
       case 'GET me': return this.me();
       case 'POST google': return this.ask();
@@ -122,6 +126,11 @@ class Api {
       case 'GET chat/people': return this.signedIn().then(async s => answer(await people(this.db, s.player_id)));
       case 'GET chat/find': return this.signedIn().then(async s => answer(await find(this.db, s.player_id, this.query('name') ?? '')));
       case 'POST chat': return this.signedIn().then(async s => answer(await speak(this.db, s.player_id, await this.body(), this.now)));
+      case 'POST report': return this.signedIn().then(async s => { await takeReport(this.db, s.player_id, await this.body(), this.now); return answer({}); });
+      case 'POST fault': return this.fault();
+      case 'GET admin problems': return this.admin().then(async () => answer(await problems(this.db)));
+      case 'POST admin problems one': return this.admin().then(async () => { await closeReport(this.db, +id, await this.body()); return answer(await problems(this.db)); });
+      case 'DELETE admin problems one': return this.admin().then(async () => { await dropFault(this.db, +id); return answer(await problems(this.db)); });
       case 'GET admin chat': return this.admin().then(async () => answer(await chatted(this.db, this.now)));
       case 'DELETE admin chat one': return this.admin().then(async () => { await wipe(this.db, +id); return answer(await chatted(this.db, this.now)); });
       case 'GET admin players': return this.players();
@@ -149,7 +158,7 @@ class Api {
       ]);
       cookie = this.cookie(COOKIE, this.token()!, SESSION);
     }
-    return answer(await this.meOf({ id: s.player_id, name: s.name }), 200, cookie);
+    return answer(await this.meOf(playerOf(s.player_id, s)), 200, cookie);
   }
 
   /** The way to Google starts here. What it must write into its note comes from a cookie no page can read, so a note from elsewhere opens nothing. */
@@ -164,7 +173,7 @@ class Api {
   private async login(): Promise<Response> {
     const b = await this.body<{ [K in keyof SignIn]: unknown }>(), key = 'login:' + this.env.ip;
     await this.limit(key, WRONG_CODES);
-    const find = (by: 'code_hash' | 'google_hash', hash: string) => one<Player & { disabled: number }>(this.db, `SELECT id, name, disabled FROM players WHERE ${by} = ?`, hash);
+    const find = (by: 'code_hash' | 'google_hash', hash: string) => one<{ id: string; name: string; gm: number; disabled: number }>(this.db, `SELECT id, name, gm, disabled FROM players WHERE ${by} = ?`, hash);
     const account = b.google === undefined ? null : await this.account(b.google, key);
     let p = account ? await find('google_hash', account) : null;
     if (p?.disabled) throw new Fail(403, 'disabled');
@@ -186,7 +195,7 @@ class Api {
       { sql: 'DELETE FROM sessions WHERE ends_at < ?', args: [this.now] },
       { sql: 'DELETE FROM guard WHERE until < ?', args: [this.now] },
     ]);
-    return answer(await this.meOf({ id: p.id, name: p.name }), 200, this.cookie(COOKIE, token, SESSION));
+    return answer(await this.meOf(playerOf(p.id, p)), 200, this.cookie(COOKIE, token, SESSION));
   }
 
   /** the fingerprint of the Google account behind a note */
@@ -315,14 +324,24 @@ class Api {
     throw new Fail(503, 'server');
   }
 
+  // ---------------------------------------------------------------- what went wrong (problems.ts)
+  private async fault(): Promise<Response> {
+    const key = 'fault:' + this.env.ip, b = await this.body();
+    await this.limit(key, FAULTS);
+    await this.wrong(key);
+    await noteFault(this.db, (await this.session())?.player_id ?? null, b, this.now);
+    return answer({});
+  }
+
   // ---------------------------------------------------------------- invites (admin page)
   private async players(): Promise<Response> {
     await this.admin();
-    type Row = { id: string; name: string; code_end: string; google: number; disabled: number; muted_until: number | null; created_at: number; seen_at: number | null; devices: number } & { [K in keyof SaveRow]: SaveRow[K] | null };
-    const rows = await this.db.all<Row>(`SELECT p.id, p.name, p.code_end, p.google_hash IS NOT NULL AS google, p.disabled, p.muted_until, p.created_at, p.seen_at,
+    type Row = { id: string; name: string; code_end: string; google: number; disabled: number; gm: number; muted_until: number | null; created_at: number; seen_at: number | null; devices: number } & { [K in keyof SaveRow]: SaveRow[K] | null };
+    const rows = await this.db.all<Row>(`SELECT p.id, p.name, p.code_end, p.google_hash IS NOT NULL AS google, p.disabled, p.gm, p.muted_until, p.created_at, p.seen_at,
       (SELECT COUNT(*) FROM sessions x WHERE x.player_id = p.id AND x.ends_at > ? AND x.taken_at IS NULL) AS devices, ${HEAD_OF_SAVE}
       FROM players p LEFT JOIN saves s ON s.player_id = p.id ORDER BY p.created_at, p.id`, this.now);
-    return answer({ players: rows.map((r): AdminPlayer => ({ id: r.id, name: r.name, codeEnd: r.code_end, google: !!r.google, disabled: !!r.disabled, mutedUntil: r.muted_until && r.muted_until > this.now ? r.muted_until : null, createdAt: r.created_at, seenAt: r.seen_at, devices: r.devices, save: r.rev ? head(r as SaveRow) : null })) } satisfies AdminList);
+    return answer({ players: rows.map((r): AdminPlayer => ({ id: r.id, name: r.name, codeEnd: r.code_end, google: !!r.google, disabled: !!r.disabled, gm: !!r.gm, mutedUntil: r.muted_until && r.muted_until > this.now ? r.muted_until : null, createdAt: r.created_at, seenAt: r.seen_at, devices: r.devices, save: r.rev ? head(r as SaveRow) : null })),
+      problems: (await one<{ n: number }>(this.db, `SELECT ${OPEN_PROBLEMS} AS n`))!.n } satisfies AdminList);
   }
 
   private async invite(): Promise<Response> {
@@ -344,9 +363,9 @@ class Api {
 
   private async change(id: string): Promise<Response> {
     await this.admin();
-    const b = await this.body<{ name?: unknown; disabled?: unknown; mute?: unknown }>(), mute = typeof b.mute === 'number' && b.mute >= 0 && b.mute <= 24 * 365 ? this.now + b.mute * 3_600_000 : null;
-    const n = await this.db.run('UPDATE players SET name = COALESCE(?, name), disabled = COALESCE(?, disabled), muted_until = COALESCE(?, muted_until) WHERE id = ?',
-      b.name === undefined ? null : this.name(b.name), typeof b.disabled === 'boolean' ? +b.disabled : null, mute, id);
+    const b = await this.body<{ name?: unknown; disabled?: unknown; gm?: unknown; mute?: unknown }>(), mute = typeof b.mute === 'number' && b.mute >= 0 && b.mute <= 24 * 365 ? this.now + b.mute * 3_600_000 : null;
+    const n = await this.db.run('UPDATE players SET name = COALESCE(?, name), disabled = COALESCE(?, disabled), gm = COALESCE(?, gm), muted_until = COALESCE(?, muted_until) WHERE id = ?',
+      b.name === undefined ? null : this.name(b.name), typeof b.disabled === 'boolean' ? +b.disabled : null, typeof b.gm === 'boolean' ? +b.gm : null, mute, id);
     if (!n) throw new Fail(404, 'not-found');
     if (b.disabled === true) await this.db.run('DELETE FROM sessions WHERE player_id = ?', id);
     return answer({});
@@ -390,7 +409,7 @@ class Api {
   }
   private async session(): Promise<SessionRow | null> {
     const token = this.token();
-    return token ? one<SessionRow>(this.db, `SELECT s.token_hash, s.player_id, s.seen_at, s.taken_by, s.taken_at, p.name FROM sessions s JOIN players p ON p.id = s.player_id
+    return token ? one<SessionRow>(this.db, `SELECT s.token_hash, s.player_id, s.seen_at, s.taken_by, s.taken_at, p.name, p.gm FROM sessions s JOIN players p ON p.id = s.player_id
       WHERE s.token_hash = ? AND s.ends_at > ? AND p.disabled = 0`, await fingerprint(token), this.now) : null;
   }
   private async signedIn(): Promise<SessionRow> {

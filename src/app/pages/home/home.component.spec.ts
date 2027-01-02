@@ -3,7 +3,11 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Component } from '@angular/core';
 import { HomeComponent, HOME_NAV } from './home.component';
-import { HOME_EVENTS } from './home-mock';
+import { homeBanners, menuTiles } from './home-entries';
+import { RAID_LIMIT } from '../../core/data/regulus';
+import { SUMMON_SEALS } from '../../core/data/summon-seals';
+import { weekKey } from '../../core/rules/clock';
+import { routes } from '../../app.routes';
 import { SaveService } from '../../core/services/save.service';
 import { InboxService } from '../../core/services/inbox.service';
 import { MissionService } from '../../core/services/mission.service';
@@ -51,21 +55,37 @@ describe('HomeComponent (K7)', () => {
     expect(el.querySelector('#home-menu')).toBeNull();
   });
 
-  it('mock features show a notice; tiles with a route navigate', async () => {
+  it('offers nothing that is not there: every banner, tile and the boss open a page of the game', () => {
     const f = TestBed.createComponent(HomeComponent); f.detectChanges();
-    const router = TestBed.inject(Router);
-    const nav = spyOn(router, 'navigateByUrl').and.resolveTo(true);
-    f.componentInstance.open(undefined);
-    expect(f.componentInstance.notice()).toContain('เร็ว ๆ นี้');
-    f.componentInstance.open('/forge');
-    expect(nav).toHaveBeenCalledWith('/forge');
+    const el = f.nativeElement as HTMLElement, known = routes.at(-1)!.children!.map(r => '/' + r.path);
+    const s = TestBed.inject(SaveService).state();
+    for (const b of homeBanners(s, Date.now())) expect(known).withContext(b.title).toContain(b.route);
+    for (const t of menuTiles(3, true)) expect(!!t.action || known.includes(t.route!)).withContext(t.th).toBeTrue();
+    (el.querySelector('.menu-btn') as HTMLButtonElement).click(); f.detectChanges();
+    expect(el.textContent).not.toContain('LIVE');
+    expect(el.querySelector('.wallet button')).toBeNull();   // no + where there is nothing to buy
+    const nav = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    (el.querySelector('#home-menu .boss') as HTMLButtonElement).click(); f.detectChanges();
+    expect(nav).toHaveBeenCalledWith('/regulus');
+    expect(el.querySelector('#home-menu')).toBeNull();
+  });
+
+  it('the banners say how it stands: pages, wins left, the floor, and when the week ends', () => {
+    const now = Date.parse('2027-01-02T20:00:00+07:00'), s = { ...TestBed.inject(SaveService).state(), cleared: 7, inventory: { [SUMMON_SEALS.standard.id]: 20 }, regulus: { week: weekKey(now), wins: 1 } };
+    const say = (route: string, state = s): string => homeBanners(state, now).find(b => b.route === route)!.time;
+    expect(say('/gacha')).toContain('20 แผ่น');
+    expect(say('/regulus')).toBe(`เหลือ ${RAID_LIMIT - 1} ครั้ง · เริ่มใหม่ใน 1 วัน 4 ชม.`);   // Saturday evening
+    expect(say('/regulus', { ...s, regulus: { week: weekKey(now), wins: RAID_LIMIT } })).toContain('ครบแล้ว');
+    expect(say('/arena')).toBe('สรุปอันดับใน 1 วัน 4 ชม.');
+    expect(say('/arena', { ...s, cleared: 0 })).toContain('เปิดที่หอคอยชั้น');
+    expect(say('/tower')).toContain('พิชิตแล้ว 7 จาก 20');
   });
 
   it('carousel wraps both ways and shows one slide at a time', () => {
     const f = TestBed.createComponent(HomeComponent); f.detectChanges();
     const c = f.componentInstance;
-    c.show(-1); expect(c.slide()).toBe(HOME_EVENTS.length - 1);
-    c.show(HOME_EVENTS.length); expect(c.slide()).toBe(0);
+    c.show(-1); expect(c.slide()).toBe(c.events().length - 1);
+    c.show(c.events().length); expect(c.slide()).toBe(0);
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).querySelectorAll('.slide.on').length).toBe(1);
   });
@@ -185,8 +205,9 @@ describe('HomeComponent (K7)', () => {
 
   it('settings tile opens the settings page', () => {
     const f = TestBed.createComponent(HomeComponent); f.detectChanges();
-    const nav = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
-    f.componentInstance.tile({ icon: 'settings', th: 'ตั้งค่า', en: 'SETTINGS', route: '/settings' });
+    const nav = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true), el = f.nativeElement as HTMLElement;
+    (el.querySelector('.menu-btn') as HTMLButtonElement).click(); f.detectChanges();
+    [...el.querySelectorAll<HTMLButtonElement>('#home-menu .tile')].find(t => t.textContent!.includes('ตั้งค่า'))!.click();
     expect(nav).toHaveBeenCalledWith('/settings');
   });
 
@@ -217,7 +238,7 @@ describe('HomeComponent (K7)', () => {
     const f = TestBed.createComponent(HomeComponent); f.detectChanges();
     const el = f.nativeElement as HTMLElement;
     const mailBtn = el.querySelector('button[aria-label="จดหมาย"]') as HTMLButtonElement;
-    expect(mailBtn.querySelector('.dot')!.textContent!.trim()).toBe(String(allLetters(SAMPLE_POST).length));
+    expect(mailBtn.querySelector('.dot')!.textContent!.trim()).toBe(String(allLetters(SAMPLE_POST).filter(m => Date.parse(m.sentAt) <= Date.parse('2026-11-30T14:00:00+07:00')).length));
     mailBtn.click(); f.detectChanges();
     expect(document.querySelector('app-mail-window [role="dialog"]')).not.toBeNull();
     document.querySelectorAll<HTMLButtonElement>('app-mail-window .row').forEach(r => { r.click(); f.detectChanges(); });
@@ -249,13 +270,15 @@ describe('HomeComponent (K7)', () => {
 
   it('the missions tile opens /missions and shows how many missions are ready', () => {
     const f = TestBed.createComponent(HomeComponent); f.detectChanges();
-    const tile = () => f.componentInstance.tiles().find(t => t.route === '/missions')!;
-    const ready = TestBed.inject(MissionService).ready();
-    expect(tile().badge).toBe(ready ? String(ready) : undefined);
+    const el = f.nativeElement as HTMLElement, missions = TestBed.inject(MissionService);
+    (el.querySelector('.menu-btn') as HTMLButtonElement).click(); f.detectChanges();
+    const tile = () => [...el.querySelectorAll<HTMLButtonElement>('#home-menu .tile')].find(t => t.textContent!.includes('ภารกิจ'))!;
+    const badge = () => tile().querySelector('.pill')?.textContent;
+    expect(badge()).toBe(missions.ready() ? String(missions.ready()) : undefined);
     TestBed.inject(SaveService).update(s => recordMission(s, 'SUMMON', 1, Date.now())); f.detectChanges();
-    expect(tile().badge).toBe(String(TestBed.inject(MissionService).ready()));
+    expect(badge()).toBe(String(missions.ready()));
     const nav = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
-    f.componentInstance.tile(tile());
+    tile().click();
     expect(nav).toHaveBeenCalledWith('/missions');
   });
 });

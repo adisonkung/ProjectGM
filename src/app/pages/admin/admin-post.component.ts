@@ -48,7 +48,11 @@ export class AdminPostComponent {
   readonly notice = signal({ ...NEW_NOTICE });
   readonly to = computed(() => this.players().find(p => p.id === this.letter().player)?.name ?? 'ทุกคน');
 
-  constructor() { effect(() => { this.part(); untracked(() => { this.done.set(''); if (!this.sent()) void this.load(); }); }); }
+  constructor() {
+    const to = this.desk.writeTo();
+    if (to) { this.letter.set({ ...NEW_LETTER, player: to, type: 'letter', title: 'ตอบเรื่องที่แจ้งมา' }); this.desk.writeTo.set(''); }
+    effect(() => { this.part(); untracked(() => { this.done.set(''); if (!this.sent()) void this.load(); }); });
+  }
   private async load(): Promise<void> { this.took(await this.desk.ask<AdminPost>('GET', 'post'), ''); }
   private took(r: AdminPost | null, done: string): boolean { if (r) { this.sent.set(r); this.done.set(done); } return !!r; }
 

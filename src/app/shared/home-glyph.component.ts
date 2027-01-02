@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, ViewEncapsulation } from '@angular/core';
 
-export type HomeGlyph = 'gem' | 'coin' | 'plus' | 'close' | 'bag' | 'grid'
+export type HomeGlyph = 'gem' | 'report' | 'coin' | 'plus' | 'close' | 'bag' | 'grid'
   | 'arena' | 'daily' | 'banner' | 'isle' | 'spark' | 'chevron'
   | 'news-patch' | 'news-fix' | 'news-emergency' | 'gift' | 'chat';
 
