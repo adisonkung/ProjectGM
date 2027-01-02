@@ -1,7 +1,7 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 ## Sign in with Google, the invite code once — Claude, 2027-01-02
 
-Branch `wip/claude-google-login`, on top of the unmerged `wip/claude-server-only-save`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md#sign-in-with-google), [steps at Google](server/README.md#sign-in-with-google). Pending review; not merged. The user's client ID of 2 January stands in `wrangler.jsonc`.
+Branch `wip/claude-google-login`, on top of `wip/claude-server-only-save`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md#sign-in-with-google), [steps at Google](server/README.md#sign-in-with-google). The user asked for the merge to `master` and the deployment on 2 January; their client ID stands in `wrangler.jsonc`. Pending a check with Google itself and on a real phone.
 
 User: "ทำเป็น login google และใส่รหัสเชิญได้ไหม แค่รอบแรกรอบหลังก็ login google ปกติสำหรับคนมีโค๊ด ไม่ต้องมา login ด้วย code ตลอด".
 
@@ -14,7 +14,7 @@ User: "ทำเป็น login google และใส่รหัสเชิ�
 
 ## The save lives on the server only, one device at a time — Claude, 2027-01-02
 
-Branch `wip/claude-server-only-save` from `origin/master` at `4e5092df`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md#the-save-on-the-server-only). Pending review; not merged.
+Branch `wip/claude-server-only-save` from `origin/master` at `4e5092df`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md#the-save-on-the-server-only). The user asked for the merge to `master` and the deployment on 2 January, together with the Google sign-in above. Pending a check on a real phone.
 
 User: "ถ้ามีระบบ login แล้ว เอาระบบเซฟลงเครื่องออกที", then "เคลียเซฟเก่าๆหมดได้เลยเพราะตอนนี้เราจะเปลี่ยนมาใช้ ระบบ login แทนแล้ว", then "ถ้า login เล่นเครื่องแรก และอีกเครื่อง login ซ้อน ให้เครื่องแรกมีแจ้งเตือนมีการ login ซ้อนและกลับไปหน้า login ใหม่".
 

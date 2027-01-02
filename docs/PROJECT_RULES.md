@@ -312,10 +312,10 @@ Every new mechanic or hero skill gets a spec.
 
 ## 14. Save data safety
 
-- `SaveService` keeps one signal in `localStorage`. Version **6**, with `migrate()` (v4 → v6).
+- `SaveService` keeps one signal in memory. `CloudService` fetches it from the server and sends it back; `localStorage` holds it only where nobody can sign in (`ng serve`, previews of branches, no first invite). Version **6**, with `migrate()` (v4 → v6).
 - Load-time repair: `prepare()`, `dropRemovedHeroes()`, `addMissingStarters()`.
 - Removing or renaming a hero, item or equipment field needs a migration and a spec in `save.service.spec.ts`.
-- The export format (`SaveEnvelope`, `ST1Z.`, `format 1`) stays backward compatible.
+- The format the server stores (`SaveEnvelope`, `format 1`) stays backward compatible. The transfer code `ST1Z.` and the save file are gone.
 
 ## 15. Refactoring
 
