@@ -129,21 +129,18 @@ describe('SettingsComponent', () => {
     TestBed.overrideProvider(CloudService, { useValue: { player, sync, savedAt, logout, flush: async () => { sync.set('saved'); } } });
     await open('account');
     expect(row('เซฟบนเซิร์ฟเวอร์')).toBeNull();
-    expect(el.querySelector('.out')).withContext('nobody signed in').toBeNull();
     player.set({ name: 'เมย์' }); f.detectChanges();
     expect(row('เข้าเล่นในชื่อ').textContent).toContain('เมย์');
     expect(row('เซฟบนเซิร์ฟเวอร์').textContent).toContain('ล่าสุด 09:05');
     sync.set('waiting'); f.detectChanges();
     expect(row('เซฟบนเซิร์ฟเวอร์').textContent).toContain('ยังไม่ได้บันทึก');
     const go = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
-    const out = () => el.querySelector<HTMLElement>('.out')!, sure = (name: string) => { [...el.querySelectorAll<HTMLElement>('[role="dialog"] .do button')].find(b => b.textContent!.trim() === name)!.click(); f.detectChanges(); };
-    f.componentInstance.tab.set('sound'); f.detectChanges();
-    out().click(); f.detectChanges();   // in sight on every category, and a slip of the finger costs nothing
+    const sure = (name: string) => { [...el.querySelectorAll<HTMLElement>('[role="dialog"] .do button')].find(b => b.textContent!.trim() === name)!.click(); f.detectChanges(); };
+    pick('เข้าเล่นในชื่อ', 'ออกจากระบบ');   // a slip of the finger costs nothing
     sure('ยกเลิก');
     expect([logout.calls.count(), el.querySelector('[role="dialog"]')]).toEqual([0, null]);
-    f.componentInstance.tab.set('account'); f.detectChanges();
     for (const left of [0, 1]) {
-      if (left) { out().click(); f.detectChanges(); } else pick('เข้าเล่นในชื่อ', 'ออกจากระบบ');
+      pick('เข้าเล่นในชื่อ', 'ออกจากระบบ');
       sure('ออกจากระบบ');
       await new Promise(done => setTimeout(done)); f.detectChanges();
       expect(go).toHaveBeenCalledTimes(left);

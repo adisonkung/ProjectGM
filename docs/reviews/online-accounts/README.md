@@ -34,9 +34,9 @@ Nothing of this shows until there is a database and a first invite.
 - **No line:** the window says so by itself and offers another try.
 - **On a phone** the window stands under the name of the game. Only with a field to type in it stands at the top, above the keyboard.
 
-**Signing out.** User: "เพิ่มออกจากระบบในตั้งค่าในเกมด้วย". The button was only in the account category. Now it also stands at the top right of the settings page, whatever category is open, and asks once before it signs out.
+**Signing out** stays in the account category of the settings (user: "ให้อยู่ในบัญชีเหมือนเดิม"). New: it asks once before it signs out.
 
-![Sign out on the settings page, computer and phone](settings-sign-out.webp)
+![Sign out in the account category, computer and phone](settings-sign-out.webp)
 
 Checks: 1,730 Karma tests, production build (940.8 kB initial). Signing out at both sizes: asked first, closed with Esc, no line (stays in, says why), then the sign-in opens. Real browser against a local Cloudflare with a stand-in for Google's page, computer and phone size (the phone with reduced motion): first visit, window closed and opened again, new account with the code, next visit, no line and back, a tap during the opening, Google alone, opened inside LINE. The words of the game never showed before the sign-in. No errors. Not tried on a real phone.
 

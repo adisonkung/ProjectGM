@@ -9,7 +9,7 @@ User: "อยากให้ตอนเข้าเกมมาตอนแล�
 - **Signed in, also just now:** "แตะเพื่อเข้าสู่เกม", and the game waits for that tap. Nothing starts by itself after a sign-in any more.
 - `TitleComponent.prompt()` decides the words (`PROMPTS` in `title-scene.ts`, painted by `say()`); null while the server has not answered or a window asks. A new step before the game belongs there.
 - Phones: the sign-in stands under the name of the game, only steps with a field stand at the top (`.typing`, the keyboard).
-- **Signing out** (user: "เพิ่มออกจากระบบในตั้งค่าในเกมด้วย"): it was there, but only in the account category. Now at the top right of the settings page on every category (`.out`), only for a signed-in player; both buttons ask first (`dialog 'leave'`).
+- **Signing out** stays in the account category of the settings (user: "ให้อยู่ในบัญชีเหมือนเดิม", after seeing it at the top of every category). New: it asks first (`dialog 'leave'`).
 - No combat values, timings, sounds or approved pictures changed. Typechecks, 1,730 Karma tests and the production build (940.8 kB initial) pass; played through at two sizes against a local Cloudflare with a stand-in for Google's page. Not tried on a real phone.
 
 ## Sign in with Google, the invite code once — Claude, 2027-01-02
