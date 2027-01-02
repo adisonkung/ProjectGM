@@ -312,7 +312,8 @@ Every new mechanic or hero skill gets a spec.
 
 ## 14. Save data safety
 
-- `SaveService` keeps one signal in memory. `CloudService` fetches it from the server and sends it back; `localStorage` holds it only where nobody can sign in (`ng serve`, previews of branches, no first invite). Version **6**, with `migrate()` (v4 → v6).
+- The save lives on the server, and the server decides what happens to it. A page sends what the player did (`CloudService`), never a save; `SaveService` keeps one signal in memory. `localStorage` holds it only where nobody can sign in (`ng serve`, previews of branches, no first invite). Version **6**, with `migrate()` (v4 → v6).
+- Every change of the save is an action in `src/app/core/actions`, run by the page and by the server. Luck and time come in as arguments (`{ now, luck }`): no `Date.now()` or `Math.random()` in rules and actions. Never take a price, an amount or a result from the page.
 - Load-time repair: `prepare()`, `dropRemovedHeroes()`, `addMissingStarters()`.
 - Removing or renaming a hero, item or equipment field needs a migration and a spec in `save.service.spec.ts`.
 - The format the server stores (`SaveEnvelope`, `format 1`) stays backward compatible. The transfer code `ST1Z.` and the save file are gone.

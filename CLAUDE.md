@@ -1,7 +1,7 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 ## The server decides: luck, rewards, prices, the clock — Claude, 2027-01-02
 
-Branch `wip/claude-server-rules` from `origin/master` at `d311c21f`. [What a player notices, pictures, checks](docs/reviews/online-accounts/README.md#the-server-decides), [backend](server/README.md). Pending review; not merged.
+Branch `wip/claude-server-rules` from `origin/master` at `d311c21f`. [What a player notices, pictures, checks](docs/reviews/online-accounts/README.md#the-server-decides), [backend](server/README.md). The user asked for the merge to `master` and the deployment on 2 January. Pending a check on a real phone.
 
 User: "เริ่มขั้นต่อไป" (the step announced with the accounts: nobody can write themselves heroes or gold any more).
 
