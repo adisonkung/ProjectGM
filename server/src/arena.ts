@@ -1,5 +1,6 @@
 import { type Db, one, type Statement } from './db.ts';
 import { Fail } from './fail.ts';
+import { ARENA_ORDER } from './standing.ts';
 import type { ArenaOrder } from './wire.ts';
 import { amount, flag, nothing, type Read, shape, text } from '../../src/app/core/actions/action';
 import { ARENA_FLOOR, ARENA_FOES, ARENA_GOLD, ARENA_STAGE, ARENA_START, ARENA_TICKETS, ARENA_TIERS } from '../../src/app/core/data/arena';
@@ -77,13 +78,14 @@ export async function arena(db: Db, player: string, now: number): Promise<ArenaV
   let list = JSON.parse(me.foes) as Chosen[], known = await opponents(db, list.map(f => f.id));
   if (!list.some(f => !f.beaten && known.has(f.id))) { list = await draw(db, player, me.points); known = await opponents(db, list.map(f => f.id)); }
   const [stand, log] = await Promise.all([
-    one<{ place: number; players: number }>(db, `SELECT COUNT(*) AS players, COALESCE(SUM(a.points > ?), 0) + 1 AS place FROM arena a JOIN players p ON p.id = a.player_id WHERE p.disabled = 0 AND a.fought > 0`, me.points),
+    me.fought ? one<{ place: number; players: number }>(db, `SELECT place, players FROM (SELECT a.player_id, ROW_NUMBER() OVER (ORDER BY ${ARENA_ORDER}, t.player_id) AS place, COUNT(*) OVER () AS players
+      FROM arena a JOIN standings t ON t.player_id = a.player_id JOIN players p ON p.id = a.player_id WHERE p.disabled = 0 AND t.name <> '' AND a.fought > 0) WHERE player_id = ?`, player) : null,
     db.all<FightRow & { name: string | null; look: string | null }>(`SELECT f.*, t.name, t.look FROM arena_fights f LEFT JOIN standings t ON t.player_id = CASE WHEN f.attacker = ? THEN f.defender ELSE f.attacker END
       WHERE (f.attacker = ? AND (f.state <> 'open' OR f.at < ?)) OR (f.defender = ? AND f.state <> 'open') ORDER BY f.at DESC, f.id LIMIT ?`, player, player, now - LEFT, player, LOG),
     db.run('UPDATE arena SET seen_at = ? WHERE player_id = ?', now, player),
   ]);
   return {
-    points: me.points, best: me.best, place: me.fought ? stand!.place : 0, players: stand!.players, wins: me.wins, losses: me.losses, left: ticketsLeft(me, now),
+    points: me.points, best: me.best, place: stand?.place ?? 0, players: stand?.players ?? 0, wins: me.wins, losses: me.losses, left: ticketsLeft(me, now),
     foes: list.flatMap(f => { const o = known.get(f.id); if (!o) return []; const s = stakes(me.points, o.foe.points); return [{ ...o.foe, gain: s.gain, loss: s.loss, beaten: f.beaten }]; }),
     log: log.map((f): ArenaFight => {
       const attacked = f.attacker === player, won = attacked === (f.state === 'won'), g = f.guard ? readGuard(f.guard) : null;

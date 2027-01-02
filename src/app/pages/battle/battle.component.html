@@ -189,7 +189,7 @@
             <div class="menu slash-menu" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="หยุดชั่วคราว" (click)="$event.stopPropagation()">
               <div class="slash-head" style="left:100px;top:110px;transform:rotate(-9deg)">
                 <div class="slash-title"><i class="foil"></i><h2><span class="gold">หยุดชั่วคราว</span><span class="sheen"></span></h2></div>
-                <p class="slash-sub" style="margin-left:24px">{{ runTitle() }} · เวฟ {{ wave() + 1 }}/{{ totalWaves() }} · <span class="num">{{ clockText(timeLeft()) }}</span></p>
+                <p class="slash-sub" style="margin-left:24px">{{ runTitle() }} · @if (!rival) { เวฟ {{ wave() + 1 }}/{{ totalWaves() }} · } <span class="num">{{ clockText(timeLeft()) }}</span></p>
               </div>
               <nav class="slash-nav" aria-label="เมนูหยุดชั่วคราว">
                 <button type="button" class="slash-btn primary big" (click)="resume()"><i class="foil"></i><span class="face"><span>▸ เล่นต่อ</span><span class="sheen"></span></span></button>

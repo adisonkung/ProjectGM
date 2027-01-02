@@ -19,6 +19,47 @@ User: "เริ่มทำล็อกอินและเซฟเลย เ
 
 Nothing of this shows until there is a database and a first invite.
 
+## The arena and the chat
+
+2 January 2027, branch `wip/claude-arena-chat` from `origin/master` at `1e5c247b`. User: "เริ่มอารีนาและแชต", the last step of the plan.
+
+| Whom to challenge | Before the fight |
+|---|---|
+| ![Five opponents, and where the player stands](arena-list.webp) | ![Both teams face to face](arena-scout.webp) |
+
+| The fight | Their Ultimates come from the right |
+|---|---|
+| ![The arena](arena-fight.webp) | ![An Ultimate of the other team](arena-their-ultimate.webp) |
+
+| On a phone | |
+|---|---|
+| ![The list](arena-list-phone.webp) | ![A fight](arena-fight-phone.webp) |
+
+| The chat | |
+|---|---|
+| ![Everybody](chat-world.webp) | ![The guild, on a phone](chat-guild-phone.webp) |
+| ![What the admin sees](chat-admin.webp) | ![The arena in the ranking](arena-ranking.webp) |
+
+What a player notices in the arena:
+
+- It opens with floor 3 of the tower. Five opponents to choose from, their teams can be looked at for free, ten fights a day.
+- The other player does not have to be there: their team fights by itself, and the own team does the same while the player is away. It is the team of now or one of the three saved ones.
+- A stronger opponent brings more points and costs fewer. Who was attacked wins or loses half as much, sees it in the list of fights and may answer a defeat within three days. The card on the home page counts attacks nobody has looked at.
+- Everybody has three times their health there and starts with 30 % of the gauge, so that a fight is decided by more than the first blow: 40 s on average, seven to nine Ultimates. After 45 s the ground heats up and damage grows until somebody falls.
+- Leaving a fight is a defeat, however it is done. Every fight pays gold, 300 for a win and 100 for a defeat.
+- Six tiers. On Monday a letter brings the reward of the tier, and all points move half way back to 1,000.
+- Keepers of the arena ("ผู้เฝ้า…", marked as such) are teams of the game. They fill the list while there are not enough players near one's own points.
+
+And of the chat: a new button in the top bar with a red dot, one room for everybody and one for the guild, 160 characters a line. New lines come within 2.5 s while people talk, every 7 s when it is quiet. A tap on a line of somebody else hides that player on this device or tells the admin. Not open during fights.
+
+The admin has a tab for it on `/admin`: reported lines first, each can be deleted, its player kept quiet for an hour, a day or a week.
+
+Chosen without asking, easy to change: all numbers of the arena (`core/data/arena.ts`), asynchronous fights instead of live ones, polling instead of an open line (an open line would tie the game to Cloudflare).
+
+Balance: `npm run arena-sim`. The same team on both sides: 45 of 96 fights won by the left one, half of them over after 40 s, nine of ten after 60, the longest took 123.
+
+Checks: 1,792 Karma tests; 50 backend tests, 18 of them also on Cloudflare's own runtime; production build (942.6 kB initial). One request costs 0.4 to 1.5 ms of processor time, the free plan allows 10. Real browser against a local Cloudflare at computer and phone size: fights won, lost and given up, with WebGL and without, the attacked player's card, log and place; four people in the chat, one of them in another guild, too fast, reported, deleted, kept quiet, hidden. No page errors. A database made by the version that is live opens without any difference in the saves; that rehearsal found that players from before had no place in the arena until they did something, which is fixed and has a test. Not tried on a real phone.
+
 ## Letters, notices, guilds and the ranking
 
 2 January 2027, branch `wip/claude-online-community` from `origin/master` at `4a7e8c00`. User: "ได้แล้ว เริ่มขั้นต่อไป", step 3 of the plan. Until now other guilds, their members, the letters and the news were examples written into the game.
@@ -48,7 +89,7 @@ What a player notices:
 
 What the admin can do on `/admin`: write a letter to everybody or to one player, with up to eight things in it and an end, see how many took them, and take it back (what was taken stays). Write a notice, pin it, change it, remove it. A letter to everybody also reaches players who come later, as long as it has not ended.
 
-Left for later: donations, guild shop and guild boss (the numbers of the guild are placeholders, coins buy nothing yet), arena, chat. A guild that somebody tried while they were examples is gone, and so are its coins.
+Left for later: donations, guild shop and guild boss (the numbers of the guild are placeholders, coins buy nothing yet). A guild that somebody tried while they were examples is gone, and so are its coins.
 
 Checks: 1,754 Karma tests; 37 backend tests, 18 of them also on Cloudflare's own runtime; production build (941.6 kB initial). One request costs 0.3 to 1.5 ms of processor time, the free plan allows 10. Real browser against a local Cloudflare, nine players, computer and phone size: founded, found, asked from two devices, let in, checked in, promoted, sent away, the leader left; a letter and a notice written and received in an open game, gifts taken once. Backend tests also cover two players and one last seat, a sixth request, a letter that belongs to somebody else, one that ended, and orders nobody may give. Saves of the version that was live before open with the sample guild as the only difference. No page errors. Not tried on a real phone.
 

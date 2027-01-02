@@ -685,6 +685,15 @@ describe('arena', { skip: !!LIVE }, () => {
     assert.ok((await view(b)).foes.some(f => f.id === a.id));
   });
 
+  it('lets a player in who climbed before there was an arena, as soon as they look', async () => {
+    fresh();
+    const old = await comer('เกาะเก่าแก่');
+    await db.run('DELETE FROM arena'); await db.run('DELETE FROM standings');
+    const v = await view(old);
+    assert.equal(v.points, ARENA_START); assert.equal(v.foes.length, ARENA_FOES);
+    assert.ok((await view(await comer('เกาะใหม่'))).foes.some(f => f.id === old.id), 'and others meet their team');
+  });
+
   it('shows the other team first, and counts a fight as lost until it is won', async () => {
     fresh();
     const a = await comer('ผู้ท้าชิง'), b = await comer('ผู้ตั้งรับ');

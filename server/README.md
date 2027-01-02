@@ -9,6 +9,8 @@ Who is playing, their save, and everything that happens to it. One program, two 
 | `src/post.ts` | letters and notices: what the admin writes, and who may read it |
 | `src/guild.ts` | guilds: members, requests, roles, the board |
 | `src/standing.ts` | what others see of a player, and the ranking made of it |
+| `src/arena.ts` | the arena: opponents, fights, points, the end of the week |
+| `src/chat.ts` | the two rooms of the chat, and what the admin does there |
 | `src/db.ts` | the database as plain SQLite statements, and its shape step by step |
 | `src/db-d1.ts`, `src/db-file.ts` | Cloudflare D1, a SQLite file |
 | `src/codes.ts` | invite codes, sessions, fingerprints |
@@ -30,7 +32,10 @@ Who is playing, their save, and everything that happens to it. One program, two 
 - **Who is in which guild stands in `guild_members` only.** The guild in a save is laid over it whenever the save is read, its coins belong to one membership. Whoever is changed by somebody else gets a new `rev`, so their open page fetches the save again.
 - **Lists of players read `standings`**, never the saves: a save can be 150 kB. Every player has one short row there, written when something in it changed.
 - A letter or a notice, and everything that takes one back, ends with `TOLD` (`post.ts`): the number in `/api/me` by which open pages know that there is something new to read.
-- Texts of players (island, guild, board) are shown as text only. What the admin calls a player never leaves `/api/admin`.
+- **The team of a player in the arena** (`arena.team`) is written after an action that changed it, so an opponent is one short row, not a save. A fight is a loss from `begin` on, `end` turns it into a win once. Gold goes through `give()` in `api.ts`, the only way this side changes a save by itself.
+- The week of the arena ends at the first request after Monday 00:00 in Thailand (`marks`, key `arena`), nothing has to run at night.
+- The chat keeps the last 500 lines of a room. A deleted line stays in the table (`gone`) until then, so that open pages hear of it.
+- Texts of players (island, guild, board, chat) are shown as text only. What the admin calls a player never leaves `/api/admin`.
 
 ## Run and test
 

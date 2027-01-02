@@ -15,6 +15,7 @@ import { newGameState } from '../../src/app/core/data/starter';
 import type { GameState } from '../../src/app/core/models/game-state';
 import type { GuildRole } from '../../src/app/core/models/guild';
 import { makeEnvelope } from '../../src/app/core/rules/account';
+import { ARENA_FLOOR } from '../../src/app/core/data/arena';
 import { defenceOf, teamPower } from '../../src/app/core/rules/arena';
 import { prepare } from '../../src/app/core/rules/save';
 import { teamToUnits } from '../../src/app/core/rules/team';
@@ -115,7 +116,7 @@ class Api {
       case 'GET ranking': return this.signedIn().then(async s => answer(await ranking(this.db, s.player_id)));
       case 'GET guild': return this.signedIn().then(async s => answer(await seen(this.db, s.player_id, this.now, this.query('q') ?? '')));
       case 'POST guild': return this.guild();
-      case 'GET arena': return this.signedIn().then(async s => { await this.week(); return answer(await arena(this.db, s.player_id, this.now)); });
+      case 'GET arena': return this.ground();
       case 'POST arena': return this.arena();
       case 'GET chat': return this.signedIn().then(async s => answer(await chat(this.db, s.player_id, readRoom(this.query('room')), readAfter(this.query('after')), this.now)));
       case 'POST chat': return this.signedIn().then(async s => answer(await speak(this.db, s.player_id, await this.body(), this.now)));
@@ -282,6 +283,18 @@ class Api {
   private async defend(player: string, was: { state: GameState; arena: number | null }, now: GameState): Promise<void> {
     const team = defenceOf(now);
     if (was.arena !== teamPower(team) || JSON.stringify(team) !== JSON.stringify(defenceOf(was.state))) await present(this.db, player, team);
+  }
+
+  private async ground(): Promise<Response> {
+    const { player_id } = await this.signedIn();
+    await this.week();
+    try { return answer(await arena(this.db, player_id, this.now)); } catch (e) { if (!(e instanceof Fail) || e.code !== 'not-allowed') throw e; }
+    // whoever has done nothing since the arena was built has no team there yet
+    const { state, standing } = await this.held(player_id);
+    if (state.cleared < ARENA_FLOOR) throw new Fail(403, 'not-allowed');
+    await stand(this.db, player_id, standingOf(state), standing, this.now);
+    await present(this.db, player_id, defenceOf(state));
+    return answer(await arena(this.db, player_id, this.now));
   }
 
   private async arena(): Promise<Response> {

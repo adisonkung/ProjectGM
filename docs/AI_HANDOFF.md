@@ -1,4 +1,22 @@
 # Current Development State
+## The arena and the chat — Claude, 2027-01-02
+
+Branch `wip/claude-arena-chat` from `origin/master` at `1e5c247b`. [Pictures, what a player and the admin see, checks](reviews/online-accounts/README.md#the-arena-and-the-chat), [backend](../server/README.md). Pending the user's review; not merged. Not tried on a real phone.
+
+User: "เริ่มอารีนาและแชต" (step 4, the last one of the plan made with the accounts).
+
+- **Arena = the saved team of another player, which defends itself.** No fight of two players at the same moment. `/arena` (`pages/arena`, `ArenaService`), the fight is `/battle?arena=1` against `ArenaService.bout`. Server: `server/src/arena.ts`, tables `arena` and `arena_fights` (step 6 in `db.ts`).
+- **A fight counts as lost from its beginning** and is turned into a win by its end. Whoever closes the page, goes back or gives up has lost. The server refuses wins nobody could have (`quickestFall`), it does not see how the fight went.
+- **Hero teams on the other side:** `BattleConfig.rivals`, `BattleUnit.rival`. Ask `playsHero(u)` for "behaves like a hero" and `isPlayerUnit(u)` for "belongs to the player" (`stage/party.ts`), never the side alone. Rivals have red rings (`unitLook`), their Ultimates come in from the right (`.ult-cutin.rival`).
+- **Rules of a duel are data** (`StageModeRules.duel`, `core/data/arena.ts`): health × 3, 30 % gauge at the start, from 45 s on `arena_fever` every 8 s, at most 150 s. Without them a fight lasted 16 s and nobody reached an Ultimate. `npm run arena-sim` measures it. No Blade Trace there, and `fullUltAtStart` does not count.
+- **Keepers** (`guard-<seed>-<points>`, `guardOf` in `core/rules/arena.ts`) fill the list while there are few players. Their ID says everything about them, nothing is stored.
+- **Who defends:** `GameState.arenaTeam` (action `team.arena`), or else the team of now. `api.ts` writes it into `arena.team` after every action that changed it.
+- **Placeholder numbers** in `core/data/arena.ts`: opens at floor 3, 10 fights a day, tiers and their weekly letters, gold. On Monday 00:00 (Thailand) the letters go out and all points move half way back to 1,000, at the first request of the week.
+- **Chat** (`server/src/chat.ts`, `ChatService`, `pages/chat`): rooms for everybody and for the guild, a drawer from the top bar of every page, not in fights. Open pages ask every 2.5 to 7 s, closed ones hear of new lines through `/api/me` (`chat`). That runs on any machine; only `ChatService.look` and `chat.ts` would change for something faster. Players hide somebody on their device or report a line, the admin deletes lines and keeps players quiet (`/admin`, tab แชต).
+- `cloud.talk(…, true)` = has nothing to do with the save: nothing is sent up before and nothing fetched after.
+- **New art from code:** battle map `backgrounds/arena.webp` (`tools/backgrounds/arena.py`) and page background (`tools/ui/arena_ground.py`), both from the painting of the arena card; chat sign (`tools/ui/chat_glyph.py`, Blender).
+- No combat values, timings, sounds or approved pictures of other fights changed. Typechecks, 1,792 Karma tests, 50 backend tests (18 of them also on Cloudflare's runtime) and the production build (942.6 kB initial) pass; played through with several players at two sizes against a local Cloudflare.
+
 ## Letters, notices, guilds and the ranking are real — Claude, 2027-01-02
 
 Branch `wip/claude-online-community` from `origin/master` at `4a7e8c00`. [Pictures, what a player and the admin see, checks](reviews/online-accounts/README.md#letters-notices-guilds-and-the-ranking), [backend](../server/README.md). The user saw the pictures and asked for the merge to `master` and the deployment on 2 January. Pending a check on a real phone.

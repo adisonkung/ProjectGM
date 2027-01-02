@@ -24,6 +24,8 @@ export async function stand(db: Db, player: string, s: Standing, was: Standing |
 }
 
 const TOP = 50;
+/** who stands before whom in the arena, also for the place its own page names */
+export const ARENA_ORDER = 'a.points DESC, a.wins DESC, t.climbed_at';
 type Row = Omit<Ranked, 'me'> & { id: string };
 type GuildRow = Omit<RankedGuild, 'me'>;
 
@@ -35,7 +37,7 @@ export async function ranking(db: Db, player: string): Promise<Ranking> {
   const mine = (r: Row): Ranked => ({ place: r.place, me: r.id === player, name: r.name, look: r.look, guild: r.guild, cleared: r.cleared, nightmare: r.nightmare, power: r.power, points: r.points });
   const [tower, arena, strong, guilds] = await Promise.all([
     people('t.cleared + t.nightmare DESC, t.nightmare DESC, t.climbed_at', 't.cleared > 0'),
-    people('a.points DESC, a.wins DESC, t.climbed_at', 'a.fought > 0'),
+    people(ARENA_ORDER, 'a.fought > 0'),
     people('t.power DESC, t.climbed_at', 't.power > 0'),
     db.all<GuildRow & { mine: number }>(`SELECT * FROM (SELECT g.id, g.name, g.crest, g.exp, COUNT(*) AS members, COALESCE(SUM(t.power), 0) AS power,
       COALESCE(MAX(CASE WHEN m.role = 'LEADER' THEN t.name END), '') AS leader, MAX(m.player_id = ?) AS mine, ROW_NUMBER() OVER (ORDER BY g.exp DESC, COALESCE(SUM(t.power), 0) DESC, g.created_at, g.id) AS place
