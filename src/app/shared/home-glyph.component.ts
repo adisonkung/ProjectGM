@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, ViewEncapsulation 
 
 export type HomeGlyph = 'gem' | 'coin' | 'plus' | 'close' | 'bag' | 'grid'
   | 'arena' | 'daily' | 'banner' | 'isle' | 'spark' | 'chevron'
-  | 'news-patch' | 'news-fix' | 'news-emergency' | 'gift';
+  | 'news-patch' | 'news-fix' | 'news-emergency' | 'gift' | 'chat';
 
 @Component({
   selector: 'app-home-glyph',

@@ -82,6 +82,8 @@ import { hasFlag } from '../../battle/engine/buffs';
 import { isPlayerUnit, PLAYER_TEAM, playsHero } from '../../battle/engine/stage/party';
 import { ARENA_STAGE } from '../../core/data/arena';
 import { ArenaSpoils } from '../../core/models/arena';
+import { signed, tierOf } from '../../core/rules/arena';
+import { ArenaCrestComponent } from '../arena/arena-crest.component';
 import { ArenaService } from '../../core/services/arena.service';
 import { RingHudComponent } from '../../battle/ring-hud/ring-hud.component';
 import { expToNext } from '../../core/rules/leveling';
@@ -102,7 +104,7 @@ import { RARITY_NAME } from '../../core/data/equipment';
   selector: 'app-battle',
   host: { '[class.lab-page]': "mode() === 'lab'" },
   providers: [FightSound],
-  imports: [RegulusScene, LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, NgTemplateOutlet, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
+  imports: [ArenaCrestComponent, RegulusScene, LabHeaderComponent, HeroStarsComponent, BattleEntryComponent, ThemedCutinComponent, DecimalPipe, NgTemplateOutlet, BattleEmblemComponent, A11yModule, TowerOrnamentComponent, CitadelIconComponent, CitadelFrameComponent, BoardComponent, PanArtComponent, PlacementComponent, PartyBarComponent, TeamPresetsComponent, IconComponent, RouterLink, SlashTraceComponent, DungeonRewardIconComponent, EquipmentArtComponent, RingHudComponent],
   templateUrl: './battle.component.html',
   styleUrls: ['./battle.component.scss', './battle-slash.scss', './battle-nightmare.scss'],
 })
@@ -127,6 +129,8 @@ export class BattleComponent implements OnDestroy {
   private readonly arena = inject(ArenaService);
   /** what an arena fight was worth, once the server has said so */
   readonly arenaSpoils = signal<ArenaSpoils | null>(null);
+  readonly tierOf = tierOf;
+  readonly signed = signed;
   /** tower difficulty (`?difficulty=nightmare`), Normal unless Nightmare is open */
   readonly towerMode = signal<TowerMode>('normal');
   readonly nightmare = computed(() => this.mode() === 'tower' && this.towerMode() === 'nightmare');
@@ -252,7 +256,7 @@ export class BattleComponent implements OnDestroy {
     if (this.rival) {
       // the whole team of the other player as one bar
       const team = this.views().filter(v => v.side === 'enemy'), left = team.filter(v => v.alive).length, hp = team.reduce((sum, v) => sum + (v.alive ? v.hp ?? 0 : 0), 0), maxHp = team.reduce((sum, v) => sum + (v.maxHp ?? 0), 0);
-      return left ? { name: this.rival.foe.name, hp, maxHp, hpPct: 100 * hp / maxHp, cast: undefined, phase: `เหลือ ${left} คน · ${this.modeHud()?.line ?? ''}`, final: false, sealed: false, broken: false, enraged: false } : null;
+      return left ? { name: this.rival.foe.name, hp, maxHp, hpPct: 100 * hp / maxHp, cast: undefined, phase: `เหลือ ${left} คน · ${this.modeHud()?.line ?? ''}`, team: true, final: false, sealed: false, broken: false, enraged: false } : null;
     }
     const v = this.views().find(x => x.side === 'enemy' && x.alive && x.boss && x.bossRank);
     return v ? {
@@ -1222,6 +1226,7 @@ export class BattleComponent implements OnDestroy {
         cd2Max: (u.kit ?? kitOf(u.heroId, u.cls)).skill2.cooldown ?? 1,
         onFocus: isPlayerUnit(u) && e.focusTargetId != null && u.targetId === e.focusTargetId,
         elite: u.elite,
+        rival: u.rival,
         moveSec: u.monster ? Math.min(0.6, 1 / u.moveSpeed) : undefined,
         planted,
         moving: pose.walking || (!planted && this.isMoving(u)),

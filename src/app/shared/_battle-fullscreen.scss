@@ -130,6 +130,11 @@ html body .app app-battle .ult-cutin.themed {
   animation: ci-life 1.25s linear both;
   .ci-shade { background: rgba(8,5,5,.65); }
 }
+// the other team's Ultimates come in from the other side
+html body .app app-battle .ult-cutin.rival {
+  --cutin-left: 34%;
+  .ci-side { position: absolute; z-index: 6; right: 0; top: 0; padding: 5px 20px 6px 26px; font: 600 clamp(14px, calc(1.3vw / var(--game-scale, 1)), 20px)/1.4 'IBM Plex Sans Thai', sans-serif; color: #fff2ea; background: linear-gradient(90deg, #8e2a2f, #5d1a1c); clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%); }
+}
 @media (prefers-reduced-motion: reduce) {
   html body .app app-battle .ult-cutin.themed { animation: ci-still .7s linear both; }
 }

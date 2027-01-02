@@ -68,7 +68,7 @@
                 <app-face [look]="f.look" [size]="58" />
                 <span class="who"><b>{{ f.name }}</b><small>{{ f.attacked ? (f.left ? 'คุณบุกไป แล้วออกกลางทาง' : 'คุณบุกไป') : 'บุกมาตอนคุณไม่อยู่' }}</small></span>
                 <ng-container [ngTemplateOutlet]="squad" [ngTemplateOutletContext]="{ $implicit: f.team }" />
-                <span class="power"><b [class.up]="f.points > 0">{{ f.points > 0 ? '+' : '' }}{{ f.points }}</b><small>{{ f.when }}</small></span>
+                <span class="power"><b [class.up]="f.points > 0">{{ signed(f.points) }}</b><small>{{ f.when }}</small></span>
                 @if (f.revenge) { <button type="button" class="go" [attr.aria-label]="'แก้มือกับ ' + f.name" [disabled]="arena.busy()" (click)="look('revenge-' + f.id)">แก้มือ</button> } @else { <span class="done"></span> }
               </li>
             } @empty { <li class="none">ยังไม่มีการประลอง เลือกคู่ต่อสู้แล้วลงสนามได้เลย</li> }

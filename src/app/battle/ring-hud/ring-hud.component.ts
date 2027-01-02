@@ -45,8 +45,8 @@ export class RingHudComponent {
   readonly specialDescription = input('');
   readonly specialCharge = input(0);
   readonly specialReady = input(false);
-  /** a fight where it is not allowed (arena) */
-  readonly noSpecial = input(false);
+  /** team against team (arena): no waves, and no Blade Trace */
+  readonly duel = input(false);
   readonly actionsLocked = input(false);
   /** an enemy is casting something a ready interrupter can cut */
   readonly alert = input(false);
@@ -67,7 +67,7 @@ export class RingHudComponent {
   });
   /** marker position on the wave track (0–100) */
   readonly trackPct = computed(() => {
-    if (this.survive()) return Math.min(100, Math.max(0, (1 - this.timeLeft() / Math.max(1, this.timeLimit())) * 100));
+    if (this.survive() || this.duel()) return Math.min(100, Math.max(0, (1 - this.timeLeft() / Math.max(1, this.timeLimit())) * 100));
     const n = this.totalWaves();
     return n > 1 ? (Math.min(this.wave(), n - 1) / (n - 1)) * 100 : 100;
   });

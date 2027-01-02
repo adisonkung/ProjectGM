@@ -6,9 +6,9 @@
  *   reviving  → warm white glow
  *   broken    → darkened sepia + a 2 px jitter
  *   untargetable → partly grey (its 0.4 opacity already comes in through the unit's alpha)
- *   rings     → 5★ / 6★ star aura, elite ring, taunt ring (ground decals under the sprite)
+ *   rings     → 5★ / 6★ star aura, elite ring, taunt ring, red ring of a rival (ground decals under the sprite)
  */
-export type GroundRing = 'echo' | 'aura5' | 'aura6' | 'elite' | 'taunt';
+export type GroundRing = 'echo' | 'aura5' | 'aura6' | 'elite' | 'taunt' | 'rival';
 
 export interface UnitLook {
   echo?: boolean;
@@ -31,12 +31,15 @@ export interface LookSource {
   untargetable?: boolean;
   elite?: boolean;
   taunt?: boolean;
+  /** a hero of another player's team */
+  rival?: boolean;
 }
 
 export const LOOK_COLORS = {
   buffed: 0xff5a3c,
   enraged: 0xff2a2a,
   reviving: 0xfff6d0,
+  rival: 0xe5483a,
   gold: 0xd9b464,
   r5: 0xf0b54a,
   r6: 0xff6fae,
@@ -59,6 +62,7 @@ export function unitLook(u: LookSource): UnitLook | undefined {
   else if (u.alive && u.side !== 'enemy' && (u.star ?? 0) >= 6) rings.push('aura6');
   else if (u.alive && u.side !== 'enemy' && u.star === 5) rings.push('aura5');
   if (u.elite) rings.push('elite');
+  if (u.rival && u.alive) rings.push('rival');
   if (rings.length) look.rings = rings;
   return Object.keys(look).length ? look : undefined;
 }
@@ -70,4 +74,5 @@ export const RING_BOX: Record<GroundRing, { cy: number; w: number; h: number }> 
   aura6: { cy: 1.04 - 0.15, w: 0.92, h: 0.3 },
   elite: { cy: 1.02 - 0.13, w: 0.88, h: 0.26 },
   taunt: { cy: 1 - 0.15, w: 0.8, h: 0.3 },
+  rival: { cy: 1.02 - 0.13, w: 0.7, h: 0.2 },
 };

@@ -3,7 +3,7 @@ import type { StageDef } from '../models/stage';
 
 /** the ground of every arena fight: no foes of its own, the other team comes from the other player (`BattleConfig.rivals`) */
 export const ARENA_STAGE: StageDef = {
-  floor: 1, id: 'arena', name: 'ลานประลอง', mode: 'eliminate', rulePreset: 'arena', timeLimit: 150, enemies: [], background: 'forest-1',
+  floor: 1, id: 'arena', name: 'ลานประลอง', mode: 'eliminate', rulePreset: 'arena', timeLimit: 150, enemies: [], background: 'arena',
   special: { kind: 'STORY', goal: 'ล้มทีมคู่แข่งให้หมดก่อนหมดเวลา', duel: { hp: 3, gauge: 30, fever: { at: 45, every: 8, status: 'arena_fever' } } },
 };
 

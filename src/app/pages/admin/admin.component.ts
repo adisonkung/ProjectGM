@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import type { AdminCode, AdminList, AdminPlayer } from '../../../../server/src/wire';
 import { inviteLink } from '../../core/rules/google';
 import { when } from '../../shared/when';
+import { AdminChatComponent } from './admin-chat.component';
 import { AdminDesk } from './admin-desk';
 import { AdminPostComponent } from './admin-post.component';
 
@@ -11,7 +12,7 @@ import { AdminPostComponent } from './admin-post.component';
  */
 @Component({
   selector: 'app-admin',
-  imports: [AdminPostComponent],
+  imports: [AdminChatComponent, AdminPostComponent],
   providers: [AdminDesk],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
@@ -20,8 +21,8 @@ import { AdminPostComponent } from './admin-post.component';
 export class AdminComponent {
   readonly desk = inject(AdminDesk);
   readonly when = when;
-  readonly parts = [{ id: 'players', label: 'ผู้เล่น' }, { id: 'letter', label: 'จดหมาย' }, { id: 'notice', label: 'ประกาศ' }] as const;
-  readonly part = signal<'players' | 'letter' | 'notice'>('players');
+  readonly parts = [{ id: 'players', label: 'ผู้เล่น' }, { id: 'letter', label: 'จดหมาย' }, { id: 'notice', label: 'ประกาศ' }, { id: 'chat', label: 'แชต' }] as const;
+  readonly part = signal<(typeof this.parts)[number]['id']>('players');
   readonly players = signal<AdminPlayer[] | null>(null);
   readonly fresh = signal<{ name: string; code: string } | null>(null);
   readonly copied = signal<'code' | 'link' | null>(null);

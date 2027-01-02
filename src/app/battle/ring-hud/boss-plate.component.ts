@@ -14,6 +14,8 @@ export interface RingBoss {
   enraged: boolean;
   cast?: CastView;
   barrageLane?: number;
+  /** the team of another player, not one foe */
+  team?: boolean;
 }
 
 @Component({

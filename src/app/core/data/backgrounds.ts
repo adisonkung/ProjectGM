@@ -52,6 +52,8 @@ export const BACKGROUNDS: Record<string, BackgroundDef> = {
   'training-ground': { file: 'backgrounds/training-ground.webp', w: 1672, h: 941, cut: .515, zoom: 1, arena: true, battlefieldCut: .515 },
   'equipment-hunt': { file: 'backgrounds/equipment-hunt.webp', w: 1672, h: 941, cut: .505, zoom: 1, arena: true, battlefieldCut: .505 },
   'skill-trial-library': { file: 'backgrounds/skill-trial-library.webp', w: 1672, h: 941, cut: .51, zoom: 1, arena: true, battlefieldCut: .51 },
+  /** tools/backgrounds/arena.py */
+  arena: { file: 'backgrounds/arena.webp', w: 1672, h: 941, cut: .52, zoom: 1, arena: true, battlefieldCut: .52 },
   /** ป่าดอกซากุระกลางวัน — ภาพเต็มจอจากผู้ใช้ 2026-11-18 */
   'forest-1': { file: 'backgrounds/forest-1.webp', w: 1672, h: 941, cut: .57, zoom: 1, arena: true, battlefieldCut: .57, planes: towerPlanes('forest', 446, 534) },
   /** ป่าสนธยา พระจันทร์ เห็ดเรืองแสง ตะเกียง — ภาพเต็มจอจากผู้ใช้ */

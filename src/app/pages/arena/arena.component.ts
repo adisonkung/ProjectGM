@@ -7,7 +7,7 @@ import { ARENA_FLOOR, ARENA_STAGE, ARENA_TICKETS } from '../../core/data/arena';
 import { HERO_BY_ID } from '../../core/data/heroes';
 import { face } from '../../core/data/small-art';
 import type { ArenaHero } from '../../core/models/arena';
-import { nextTier, teamPower, lineUp, tierOf } from '../../core/rules/arena';
+import { nextTier, lineUp, signed, teamPower, tierOf } from '../../core/rules/arena';
 import { nextWeek } from '../../core/rules/clock';
 import { ArenaService } from '../../core/services/arena.service';
 import { SaveService } from '../../core/services/save.service';
@@ -41,6 +41,7 @@ export class ArenaComponent {
   readonly floor = ARENA_FLOOR;
   readonly duel = ARENA_STAGE.special!.duel!;
   readonly num = num;
+  readonly signed = signed;
   readonly tab = signal<'foes' | 'log'>('foes');
   readonly failed = signal(false);
   readonly said = signal('');

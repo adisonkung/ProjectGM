@@ -60,7 +60,7 @@
           <!-- desktop tower / dungeon: design "C · Cinematic Ring" (user 2026-11-30) -->
           <app-ring-hud [style.--ring]="ringSize() + 'px'" [units]="party()" [floorTag]="floorTag()" [stageName]="rival ? 'ลานประลอง' : raid || farmId() ? runTitle() : (stage().name ?? '')" [survive]="stage().mode === 'survive'"
             [wave]="wave()" [totalWaves]="totalWaves()" [timeLeft]="timeLeft()" [timeLimit]="stage().timeLimit" [boss]="bossBar()" [goal]="modeHud()" [enemiesLeft]="enemiesLeft()"
-            [autoUlt]="autoUlt()" [speed]="speed()" [specialName]="specialDef.name" [specialDescription]="specialDef.description" [specialCharge]="specialCharge()" [specialReady]="specialReady()" [noSpecial]="!!rival"
+            [autoUlt]="autoUlt()" [speed]="speed()" [specialName]="specialDef.name" [specialDescription]="specialDef.description" [specialCharge]="specialCharge()" [specialReady]="specialReady()" [duel]="!!rival"
             [actionsLocked]="ultimateLocked()" [alert]="cuttable()" [running]="running()" [nightmare]="nightmare()"
             (ult)="useUlt($event)" (skill)="useSkill($event)" (modeChange)="cycleMode($event)" (auto)="toggleAuto()" (speedCycle)="cycleSpeed()" (menu)="openMenu()" (special)="useSpecial()">
             <ng-container [ngTemplateOutlet]="notices" />
@@ -150,6 +150,7 @@
         @for (k of [ci.key]; track k) {
           <div class="ult-cutin" [class.themed]="!!ci.theme" [class.rival]="!!ci.rival" role="status" aria-live="polite">
             @if (!ultimate()) { <div class="ci-shade" aria-hidden="true"></div> }
+            @if (ci.rival) { <b class="ci-side">ฝั่งคู่แข่ง</b> }
             @if (ci.theme; as theme) {
               <app-themed-cutin [art]="theme" [name]="ci.name" [skill]="ci.skill" />
             } @else {
@@ -240,7 +241,7 @@
               <div class="slash-head" style="left:120px;top:84px;transform:rotate(-7deg)">
                 <div class="slash-title big" [class.grey]="!o.win"><i class="foil"></i><h2><span class="gold">{{ o.win ? 'ชัยชนะ!' : o.result === 'timeout' ? 'หมดเวลา' : 'พ่ายแพ้' }}</span><span class="sheen"></span></h2></div>
                 <div class="slash-side">
-                  <span class="slash-tag" [class.fail]="!o.win">{{ slashTag() }} {{ o.win ? 'CLEARED' : 'FAILED' }}</span>
+                  <span class="slash-tag" [class.fail]="!o.win">{{ slashTag() }} {{ rival ? (o.win ? 'VICTORY' : 'DEFEAT') : o.win ? 'CLEARED' : 'FAILED' }}</span>
                   <p class="slash-sub" [class.fail]="!o.win">
                     @if (o.win) { {{ mode() === 'tower' ? (nightmare() ? 'ฝันร้าย · ' : '') + 'ชั้นที่ ' + floor() + ' สำเร็จ' : runTitle() }} }
                     @else if (rival) { {{ runTitle() }} }
@@ -277,7 +278,7 @@
                   <div class="slash-labels" role="status"><b class="foil">แต้มประลอง</b>@if (counting() === 'wait') { <b class="lbl">กำลังแจ้งผล…</b> }</div>
                   @if (arenaSpoils(); as a) {
                     <div class="slash-loot">
-                      <div class="prize rise"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-icon name="crown" [size]="52" /><b class="num">{{ a.points > 0 ? '+' : '' }}{{ a.points }}</b><small>ตอนนี้ {{ a.after | number }}</small></div></div></div>
+                      <div class="prize rise"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-arena-crest [tier]="tierOf(a.after)" [size]="48" /><b class="num">{{ signed(a.points) }}</b><small>ตอนนี้ {{ a.after | number }}</small></div></div></div>
                       <div class="prize rise"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-icon name="coin" [size]="52" /><b class="num">+{{ a.gold }}</b><small>ทอง</small></div></div></div>
                     </div>
                   } @else if (counting() === 'refused') { <p>เซิร์ฟเวอร์ไม่รับผลของรอบนี้ นับตามที่เซิร์ฟเวอร์มี</p> }

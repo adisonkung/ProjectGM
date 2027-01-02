@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { IslandProfileComponent } from '../../shared/island-profile.component';
 import { HomeBagComponent } from '../home/home-bag.component';
 import { HomeMenuComponent } from '../home/home-menu.component';
+import { ChatWindowComponent } from '../chat/chat-window.component';
 import { MailWindowComponent } from '../inbox/mail-window.component';
 import { NewsWindowComponent } from '../inbox/news-window.component';
 import { CollectionIconComponent } from './collection-icon.component';
@@ -14,7 +15,7 @@ export interface HeaderResource { icon: string; label: string; value: string | n
 
 @Component({
   selector: 'app-collection-header',
-  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeBagComponent, HomeToolbarComponent, HomeMenuComponent, CollectionIconComponent, MailWindowComponent, NewsWindowComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeBagComponent, HomeToolbarComponent, HomeMenuComponent, CollectionIconComponent, ChatWindowComponent, MailWindowComponent, NewsWindowComponent],
   templateUrl: './collection-header.component.html',
   styleUrl: './collection-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,7 +37,7 @@ export class CollectionHeaderComponent {
   readonly bagOpen = signal(false);
   readonly notice = signal('');
   /** mailbox / announcements window (user 2026-11-30) */
-  readonly panel = signal<'mail' | 'news' | null>(null);
+  readonly panel = signal<'mail' | 'news' | 'chat' | null>(null);
   private readonly router = inject(Router);
   /** the banner tile: the picker lives on Home */
   goBanners(): void { this.menuOpen.set(false); void this.router.navigateByUrl('/home?banners=1'); }

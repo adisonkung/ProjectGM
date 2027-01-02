@@ -1,9 +1,9 @@
 @let bb = boss();
 <div class="plaque">
-  <img class="crest" [src]="bb.final ? '/ui/insignia/final-boss.webp' : '/ui/insignia/boss.webp'" width="84" height="84" alt="" />
+  <img class="crest" [src]="bb.team ? '/ui/home-k7/glyphs/arena.webp' : bb.final ? '/ui/insignia/final-boss.webp' : '/ui/insignia/boss.webp'" width="84" height="84" alt="" />
   <div class="goal-head">
     <b [title]="bb.name">{{ bb.name }}</b>
-    <span class="rank">{{ bb.final ? 'บอสใหญ่' : 'บอส' }}</span>
+    @if (!bb.team) { <span class="rank">{{ bb.final ? 'บอสใหญ่' : 'บอส' }}</span> }
     @if (bb.phase) { <small [title]="bb.phase">{{ bb.phase }}</small> }
     @if (bb.sealed) { <strong>ผนึก · กำจัดวิญญาณหมอก</strong> }
     @if (bb.broken) { <strong class="exposed">เสียหลัก</strong> }
@@ -15,7 +15,7 @@
       <em>{{ hpLabel() }}</em>
     </span>
   </div>
-  <div class="rh-hp" role="meter" aria-label="พลังชีวิตบอส" aria-valuemin="0" aria-valuemax="100"
+  <div class="rh-hp" role="meter" [attr.aria-label]="bb.team ? 'พลังชีวิตทีมคู่แข่ง' : 'พลังชีวิตบอส'" aria-valuemin="0" aria-valuemax="100"
        [attr.aria-valuenow]="hp()" [attr.aria-valuetext]="hpLabel()">
     <div class="channel">
       <span class="loss" [style.width.%]="hp()"></span>

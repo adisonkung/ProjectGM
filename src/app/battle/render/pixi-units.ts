@@ -1107,7 +1107,7 @@ export class PixiUnitLayer {
             g.ellipse(0, cy, rx, ry).fill({ color: col, alpha: 0.35 });
             g.ellipse(0, cy, rx, ry).stroke({ color: r === 'aura6' ? LOOK_COLORS.aura6Rim : LOOK_COLORS.aura5Rim, width: 2 * px, alpha: 1 });
           } else {
-            const col = r === 'elite' ? LOOK_COLORS.r5 : LOOK_COLORS.gold;
+            const col = r === 'elite' ? LOOK_COLORS.r5 : r === 'rival' ? LOOK_COLORS.rival : LOOK_COLORS.gold;
             if (r === 'echo') {
               g.ellipse(0, cy, rx * 1.3, ry * 1.5).fill({ color: 0x07030c, alpha: .45 });
               g.ellipse(0, cy, rx, ry).stroke({ color: 0xc0287a, width: px, alpha: .45 });

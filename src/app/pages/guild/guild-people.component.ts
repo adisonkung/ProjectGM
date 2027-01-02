@@ -1,15 +1,13 @@
 import { A11yModule } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import type { GuildOrder } from '../../../../server/src/wire';
-import { GUILD_NOTICE_MAX } from '../../core/data/guild';
-import { GuildMember, GuildRole, GuildRules, GuildView } from '../../core/models/guild';
+import { GUILD_NOTICE_MAX, GUILD_ROLES } from '../../core/data/guild';
+import { GuildMember, GuildRules, GuildView } from '../../core/models/guild';
 import { guildSeats, mayRemove } from '../../core/rules/guild';
 import { GuildService } from '../../core/services/guild.service';
 import { FaceComponent } from '../../shared/face.component';
 import { ago, online } from '../../shared/when';
 import { GuildFormComponent } from './guild-form.component';
-
-const ROLE: Record<GuildRole, string> = { LEADER: 'หัวกิลด์', OFFICER: 'รองหัวกิลด์', MEMBER: '' };
 
 /** The members of the guild, who wants to be one, and for the leader what the guild says and whom it takes. */
 @Component({
@@ -29,7 +27,7 @@ export class GuildPeopleComponent {
   readonly role = computed(() => this.guild().people.find(m => m.id === this.guild().me)?.role ?? 'MEMBER');
   readonly people = computed(() => {
     const g = this.guild(), now = this.gs.now(), mine = this.role();
-    return g.people.map(m => { const me = m.id === g.me; return { ...m, me, label: ROLE[m.role], deeds: `ผ่านหอคอยชั้น ${m.cleared}` + (m.power ? `, พลังทีม ${m.power.toLocaleString('en-US')}` : ''), on: me || online(m.seen, now), last: ago(m.seen, now), leads: mine === 'LEADER' && !me, may: !me && mayRemove(mine, m.role) }; });
+    return g.people.map(m => { const me = m.id === g.me; return { ...m, me, label: GUILD_ROLES[m.role], deeds: `ผ่านหอคอยชั้น ${m.cleared}` + (m.power ? `, พลังทีม ${m.power.toLocaleString('en-US')}` : ''), on: me || online(m.seen, now), last: ago(m.seen, now), leads: mine === 'LEADER' && !me, may: !me && mayRemove(mine, m.role) }; });
   });
   readonly asks = computed(() => this.guild().asks.map(a => ({ ...a, time: ago(a.at, this.gs.now()) })));
 

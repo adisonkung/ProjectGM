@@ -20,6 +20,7 @@ import { HOME_EVENTS, HomeEvent, MenuTile, WORLD_BOSS, menuTiles } from './home-
 import { MissionService } from '../../core/services/mission.service';
 import { GuildService } from '../../core/services/guild.service';
 import { ArenaService } from '../../core/services/arena.service';
+import { ChatWindowComponent } from '../chat/chat-window.component';
 import { MailWindowComponent } from '../inbox/mail-window.component';
 import { NewsWindowComponent } from '../inbox/news-window.component';
 import { HomeBagComponent } from './home-bag.component';
@@ -53,7 +54,7 @@ export const HOME_NAV = [
  */
 @Component({
   selector: 'app-home',
-  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeGlyphComponent, HomeCardArtComponent, HomeToolbarComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, MailWindowComponent, NewsWindowComponent, HomeMenuComponent],
+  imports: [A11yModule, RouterLink, IslandProfileComponent, HomeGlyphComponent, HomeCardArtComponent, HomeToolbarComponent, HomeIconComponent, HomeMotionDirective, HomeBagComponent, ChatWindowComponent, MailWindowComponent, NewsWindowComponent, HomeMenuComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -127,8 +128,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly bagOpen = signal(false);
   openBag(): void { this.menuOpen.set(false); this.bannerOpen.set(false); this.bagOpen.set(true); }
   /** mailbox / announcements window (user 2026-11-30) */
-  readonly panel = signal<'mail' | 'news' | null>(null);
-  openPanel(p: 'mail' | 'news'): void { this.menuOpen.set(false); this.bannerOpen.set(false); this.panel.set(p); }
+  readonly panel = signal<'mail' | 'news' | 'chat' | null>(null);
+  openPanel(p: 'mail' | 'news' | 'chat'): void { this.menuOpen.set(false); this.bannerOpen.set(false); this.panel.set(p); }
   pickBanner(id: string): void { this.account.setBanner(id); }
 
   readonly readyCount = computed(() => this.save.state().heroes.filter(h => {

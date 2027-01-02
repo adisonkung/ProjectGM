@@ -1,6 +1,6 @@
 :host { position: absolute; inset: 0; pointer-events: none; overflow: hidden; animation: cutin-cover 1.25s linear both; }
 .stage {
-  position: absolute; left: 0; top: 0;
+  position: absolute; left: var(--cutin-left, 0); top: 0;
   // Approved layout is 70vw wide; 0.9 scales BOTH dimensions from the top-left anchor.
   width: calc(70vw / var(--game-scale, 1)); max-width: 1500px; transform-origin: top left;
   transform: scale(.9); container-type: inline-size; isolation: isolate;

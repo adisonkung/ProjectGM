@@ -82,6 +82,8 @@ export interface UnitView {
   cd2Max?: number;
   /** monster: elite rank / seconds per step (movement tween) / buffed / token icon */
   elite?: boolean;
+  /** a hero of another player's team: the same heroes may stand on both sides */
+  rival?: boolean;
   moveSec?: number;
   /** walking right now (battle: from the position change per tick) — drives the looping walk cycle; unset = legacy one-shot walk */
   moving?: boolean;

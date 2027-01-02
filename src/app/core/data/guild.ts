@@ -1,4 +1,4 @@
-import { GuildJoinRule } from '../models/guild';
+import { GuildJoinRule, GuildRole } from '../models/guild';
 
 /** crest colours (index saved in PlayerGuild.crest) */
 export const GUILD_CRESTS = [
@@ -9,6 +9,7 @@ export const GUILD_CRESTS = [
   { fill: '#4a3414', name: 'ทองอำพัน' },
 ] as const;
 
+export const GUILD_ROLES: Record<GuildRole, string> = { LEADER: 'หัวกิลด์', OFFICER: 'รองหัวกิลด์', MEMBER: '' };
 export const GUILD_RULES: { id: GuildJoinRule; label: string }[] = [
   { id: 'OPEN', label: 'เข้าได้ทันที' },
   { id: 'APPROVAL', label: 'ต้องอนุมัติ' },

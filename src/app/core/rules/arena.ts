@@ -23,6 +23,9 @@ export function stakes(mine: number, theirs: number): { gain: number; loss: numb
   return { gain, loss, foeGain: Math.round(loss / 2), foeLoss: Math.round(gain / 2) };
 }
 
+/** "+12", "−9" */
+export const signed = (points: number): string => (points > 0 ? '+' : points < 0 ? '−' : '') + Math.abs(points);
+
 /** who stands in the arena while the player is away: the line-up chosen for it, or else the team of now */
 export function defenceOf(s: Pick<GameState, 'heroes' | 'team' | 'arenaTeam'>): UnitSpec[] {
   const chosen = s.arenaTeam?.length ? presetToTeam({ name: '', team: s.arenaTeam }, s.heroes) : [];

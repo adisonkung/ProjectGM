@@ -187,11 +187,12 @@ export class CloudService {
     this.save.post.set(share(this.save.post(), { letters: r.body.letters, notices: r.body.notices }));
   }
 
-  /** For what lives between players (guilds, the ranking) and the page that shows it. What was done before goes up first, and what it changed in the save is fetched. */
-  async talk<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T & { error?: ErrorCode }>> {
-    await this.flush();
+  /** For what lives between players (guilds, the ranking) and the page that shows it. What was done before goes up first, and what it changed in the save is fetched.
+   *  `apart` = it has nothing to do with the save (the chat): neither of both */
+  async talk<T>(method: 'GET' | 'POST', path: string, body?: unknown, apart = false): Promise<Answer<T & { error?: ErrorCode }>> {
+    if (!apart) await this.flush();
     const r = await this.ask<T & { error?: ErrorCode }>(method, path, body);
-    if (r.status === 401 || (body && r.status === 200)) await this.check();
+    if (r.status === 401 || (body && r.status === 200 && !apart)) await this.check();
     return r;
   }
 

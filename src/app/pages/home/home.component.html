@@ -135,4 +135,5 @@
 
 @if (bagOpen()) { <app-home-bag (closed)="bagOpen.set(false)" /> }
 @if (panel() === 'mail') { <app-mail-window (closed)="panel.set(null)" /> }
+@if (panel() === 'chat') { <app-chat-window (closed)="panel.set(null)" /> }
 @if (panel() === 'news') { <app-news-window (closed)="panel.set(null)" (openMail)="panel.set('mail')" /> }

@@ -1,0 +1,43 @@
+@use '../../shared/gilded' as g;
+// The chat: a drawer at the right edge, the page stays in sight beside it. The layer undoes html.ui-zoom like the mail window.
+
+:host { display: contents; }
+button, input { font: inherit; }
+button { color: inherit; border: 0; cursor: pointer; }
+p, ol { margin: 0; padding: 0; } ol { list-style: none; }
+button:focus-visible, a:focus-visible, .lines:focus-visible { outline: 2px solid g.$gold-pale; outline-offset: 2px; } .lines:focus-visible { outline-offset: -3px; }
+
+.layer { position: fixed; inset: 0; z-index: 85; zoom: calc(1 / var(--ui-zoom, 1)); font: 400 16px/1.5 g.$font-body; color: g.$text; }
+.veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 5, 4, .18), rgba(8, 5, 4, .62)); animation: chat-veil .2s ease-out; }
+section { position: absolute; inset: 0 0 0 auto; width: min(440px, 100%); display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(30, 20, 14, .985), rgba(15, 11, 9, .985) 30%); box-shadow: -1px 0 0 rgba(230, 200, 138, .45), -24px 0 60px rgba(0, 0, 0, .55); animation: chat-in .24s cubic-bezier(.2, .8, .3, 1); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid rgba(230, 200, 138, .22); }
+.rooms { display: flex; gap: 6px;
+  button { position: relative; min-height: 44px; padding: 0 24px; border-radius: 4px; background: rgba(255, 241, 207, .06); color: g.$text-body; font-size: 17px; box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .28);
+    &[aria-selected='true'] { color: #2a1a08; font-weight: 600; background: linear-gradient(180deg, #fffaf0, #e9c98a); box-shadow: none; }
+    i { position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%; background: #c8322b; box-shadow: 0 0 0 2px #1e140e; } } }
+.x { display: grid; place-items: center; width: 44px; height: 44px; background: none; }
+
+.lines { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 6px; scrollbar-width: thin; scrollbar-color: rgba(230, 200, 138, .4) transparent; }
+ol { display: grid; gap: 14px; }
+li { display: flex; gap: 11px; }
+.turn { min-width: 0; display: grid; gap: 4px; justify-items: start; }
+.head { display: flex; align-items: baseline; gap: 8px; max-width: 100%; font-size: 14px; color: g.$text-2; b { font-weight: 600; font-size: 15px; color: g.$gold-bright; } span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } b, time { white-space: nowrap; } }
+.line { max-width: 100%; box-sizing: border-box; padding: 7px 13px 8px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 3px 12px 12px; background: rgba(255, 241, 207, .09); user-select: text; }
+button.line:hover { background: rgba(255, 241, 207, .14); }
+.me { justify-content: flex-end; .turn { justify-items: end; max-width: 84%; } .line { border-radius: 12px 3px 12px 12px; background: linear-gradient(180deg, #7a3a2c, #5d2a22); } }
+.more { display: flex; gap: 6px; button { min-height: 40px; padding: 0 14px; border-radius: 4px; background: rgba(15, 11, 9, .6); font-size: 15px; box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .4); &:hover { box-shadow: inset 0 0 0 1px g.$gold-pale; } } }
+.none { display: grid; gap: 14px; justify-items: center; justify-content: center; padding: 64px 10px; text-align: center; color: g.$text-2; }
+
+.new { align-self: center; margin-bottom: -44px; translate: 0 -52px; min-height: 40px; padding: 0 18px; border-radius: 20px; font-weight: 600; color: #2a1a08; background: linear-gradient(180deg, #fffaf0, #e9c98a); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+footer { display: grid; gap: 6px; padding: 4px 16px calc(14px + env(safe-area-inset-bottom)); }
+.said { min-height: 22px; font-size: 14px; color: g.$gold-bright; }
+.muted { padding: 10px 0; color: #eab2a4; }
+form { display: flex; align-items: center; gap: 8px; }
+input { flex: 1; min-width: 0; box-sizing: border-box; height: 48px; padding: 0 14px; border: 0; border-radius: 4px; color: g.$text; background: rgba(0, 0, 0, .42); box-shadow: inset 0 0 0 1px rgba(230, 200, 138, .42); &::placeholder { color: #a89c89; } &:focus { outline: 0; box-shadow: inset 0 0 0 2px g.$gold-line; } }
+.count { min-width: 26px; text-align: right; font-size: 14px; color: g.$text-2; &.over { color: #ff9a86; font-weight: 600; } }
+.go { display: inline-grid; place-items: center; min-height: 48px; padding: 0 22px; border-radius: 4px; text-decoration: none; font-weight: 600; color: #2a1a08; background: linear-gradient(180deg, #fffaf0, #e9c98a); &:disabled { opacity: .45; cursor: default; } }
+.back { justify-self: start; padding: 6px 0; background: none; font-size: 14px; color: g.$text-2; text-decoration: underline; text-underline-offset: 3px; }
+
+@keyframes chat-veil { from { opacity: 0; } }
+@keyframes chat-in { from { translate: 60px 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .veil, section { animation: none; } }

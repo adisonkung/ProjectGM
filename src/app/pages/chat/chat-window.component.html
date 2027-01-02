@@ -1,0 +1,51 @@
+<div class="layer">
+  <div class="veil" (click)="closed.emit()" aria-hidden="true"></div>
+  <section role="dialog" aria-modal="true" aria-label="แชต" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+    <header>
+      <div class="rooms" role="tablist" aria-label="ห้องแชต" (keydown)="key($event)">
+        @for (r of rooms; track r.id) {
+          <button type="button" role="tab" id="chat-{{ r.id }}" aria-controls="chat-lines" [attr.aria-selected]="chat.room() === r.id" [attr.tabindex]="chat.room() === r.id ? 0 : -1" (click)="enter(r.id)">{{ r.label }}@if (chat.room() !== r.id && chat.unread()[r.id]) { <i aria-label="มีข้อความใหม่"></i> }</button>
+        }
+      </div>
+      <button type="button" class="x" aria-label="ปิดแชต" (click)="closed.emit()"><app-home-glyph name="close" [size]="20" /></button>
+    </header>
+
+    <div class="lines" id="chat-lines" #scroll role="tabpanel" tabindex="0" [attr.aria-labelledby]="'chat-' + chat.room()" (scroll)="moved()">
+      @if (noGuild()) {
+        <div class="none"><p>คุณยังไม่มีกิลด์</p><a class="go" routerLink="/guild" (click)="closed.emit()">ไปหน้ากิลด์</a></div>
+      } @else {
+        <ol role="log" aria-live="polite">
+          @for (t of turns(); track t.id) {
+            <li [class.me]="t.me">
+              @if (!t.me) { <app-face [look]="t.look" [size]="42" /> }
+              <div class="turn">
+                <p class="head">@if (!t.me) { <b>{{ t.name }}</b>@if (t.under) { <span>{{ t.under }}</span> } }<time>{{ t.at }}</time></p>
+                @for (l of t.lines; track l.id) {
+                  @if (t.me) { <p class="line">{{ l.text }}</p> }
+                  @else {
+                    <button type="button" class="line" [attr.aria-expanded]="picked() === l.id" (click)="picked.set(picked() === l.id ? null : l.id)">{{ l.text }}</button>
+                    @if (picked() === l.id) { <p class="more"><button type="button" (click)="flag(l)">แจ้งแอดมิน</button><button type="button" (click)="hide(l)">ซ่อนคนนี้</button></p> }
+                  }
+                }
+              </div>
+            </li>
+          } @empty { <li class="none">{{ chat.known() ? 'ยังไม่มีใครพูดในห้องนี้ เริ่มทักทายได้เลย' : chat.failed() ? 'ต่อเซิร์ฟเวอร์ไม่ได้ กำลังลองใหม่' : 'กำลังเปิดห้อง' }}</li> }
+        </ol>
+      }
+    </div>
+    @if (below()) { <button type="button" class="new" (click)="down()">มีข้อความใหม่</button> }
+
+    <footer>
+      <p class="said" role="status">{{ said() }}</p>
+      @if (muted(); as until) { <p class="muted">แอดมินพักการพูดของคุณถึง {{ until }}</p> }
+      @else if (!noGuild()) {
+        <form (submit)="send($event)">
+          <input type="text" name="line" autocomplete="off" enterkeyhint="send" aria-label="ข้อความ" [placeholder]="chat.room() === 'guild' ? 'พูดกับกิลด์' : 'พูดกับทุกคน'" [value]="text()" (input)="text.set($any($event.target).value); said.set('')" />
+          @if (left() < 30) { <span class="count" [class.over]="left() < 0">{{ left() }}</span> }
+          <button type="submit" class="go" [disabled]="!text().trim() || left() < 0 || chat.sending()">ส่ง</button>
+        </form>
+      }
+      @if (hiddenCount(); as n) { <button type="button" class="back" (click)="chat.showAll()">ซ่อนอยู่ {{ n }} คน กดเพื่อเลิกซ่อน</button> }
+    </footer>
+  </section>
+</div>

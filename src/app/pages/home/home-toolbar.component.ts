@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChatService } from '../../core/services/chat.service';
 import { InboxService } from '../../core/services/inbox.service';
 import { MissionService } from '../../core/services/mission.service';
 import { SaveService } from '../../core/services/save.service';
@@ -23,10 +24,12 @@ export class HomeToolbarComponent {
   readonly menuLabel = input('เปิดเมนู');
   readonly toggleMenu = output<void>();
   readonly openBag = output<void>();
-  readonly openPanel = output<'mail' | 'news'>();
+  readonly openPanel = output<'mail' | 'news' | 'chat'>();
   readonly addCurrency = output<void>();
 
   private readonly save = inject(SaveService);
+  readonly chat = inject(ChatService);
+  readonly spoken = computed(() => dotOn('chat') && this.chat.anyUnread());
   private readonly missions = inject(MissionService);
   private readonly inbox = inject(InboxService);
   readonly unread = computed(() => (dotOn('mail') ? this.inbox.unread() : 0));

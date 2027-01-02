@@ -15,7 +15,7 @@ import { newGameState } from '../../src/app/core/data/starter';
 import type { GameState } from '../../src/app/core/models/game-state';
 import type { GuildRole } from '../../src/app/core/models/guild';
 import { makeEnvelope } from '../../src/app/core/rules/account';
-import { defenceOf } from '../../src/app/core/rules/arena';
+import { defenceOf, teamPower } from '../../src/app/core/rules/arena';
 import { prepare } from '../../src/app/core/rules/save';
 import { teamToUnits } from '../../src/app/core/rules/team';
 
@@ -82,7 +82,7 @@ interface SessionRow { token_hash: string; player_id: string; name: string; seen
 interface SaveRow { rev: number; tag: string; saved_at: number; device: string; island: string; cleared: number; heroes: number; gems: number; bytes: number }
 interface Answered { tag: string; outcomes: Outcome[] }
 /** the guild a player is in, and what the lists say of them */
-interface PlaceRow { guild_id: string | null; guild_name: string; crest: number; role: GuildRole; joined_at: number; st_name: string | null; st_look: string; st_cleared: number; st_nightmare: number; st_power: number; in_arena: number }
+interface PlaceRow { guild_id: string | null; guild_name: string; crest: number; role: GuildRole; joined_at: number; st_name: string | null; st_look: string; st_cleared: number; st_nightmare: number; st_power: number; in_arena: number | null }
 const HEAD = 'rev, tag, saved_at, device, island, cleared, heroes, gems, bytes';
 const HEAD_OF_SAVE = HEAD.split(', ').map(c => 's.' + c).join(', ');
 /** The tables say who is in which guild, the save follows. Coins stay behind when a player leaves. */
@@ -239,16 +239,16 @@ class Api {
   }
 
   /** the save of a player, ready to play. Whoever has none gets a new one */
-  private async held(player: string): Promise<SaveRow & { state: GameState; answers: Answered[]; standing: Standing | null; arena: boolean }> {
+  private async held(player: string): Promise<SaveRow & { state: GameState; answers: Answered[]; standing: Standing | null; arena: number | null }> {
     for (let i = 0; i < 2; i++) {
       const r = await one<SaveRow & PlaceRow & { envelope: string; answers: string }>(this.db, `SELECT ${HEAD_OF_SAVE}, s.envelope, s.answers, g.id AS guild_id, g.name AS guild_name, g.crest, m.role, m.joined_at,
-        t.name AS st_name, t.look AS st_look, t.cleared AS st_cleared, t.nightmare AS st_nightmare, t.power AS st_power, EXISTS (SELECT 1 FROM arena a WHERE a.player_id = s.player_id) AS in_arena
+        t.name AS st_name, t.look AS st_look, t.cleared AS st_cleared, t.nightmare AS st_nightmare, t.power AS st_power, (SELECT a.power FROM arena a WHERE a.player_id = s.player_id) AS in_arena
         FROM saves s LEFT JOIN guild_members m ON m.player_id = s.player_id LEFT JOIN guilds g ON g.id = m.guild_id LEFT JOIN standings t ON t.player_id = s.player_id WHERE s.player_id = ?`, player);
       if (r) {
         const state = prepare((JSON.parse(r.envelope) as { state?: unknown }).state, this.now);
         if (!state) throw new Fail(409, 'bad-save');
         const standing = r.st_name === null ? null : { name: r.st_name, look: r.st_look, cleared: r.st_cleared, nightmare: r.st_nightmare, power: r.st_power };
-        return { ...r, state: follow(state, r), answers: JSON.parse(r.answers) as Answered[], standing, arena: !!r.in_arena };
+        return { ...r, state: follow(state, r), answers: JSON.parse(r.answers) as Answered[], standing, arena: r.in_arena };
       }
       await this.keep(player, 0, 'new', newGameState(), []);
     }
@@ -279,9 +279,9 @@ class Api {
 
   // ---------------------------------------------------------------- the arena (arena.ts)
   /** the team that stands in the arena follows the save */
-  private async defend(player: string, was: { state: GameState; arena: boolean }, now: GameState): Promise<void> {
+  private async defend(player: string, was: { state: GameState; arena: number | null }, now: GameState): Promise<void> {
     const team = defenceOf(now);
-    if (!was.arena || JSON.stringify(team) !== JSON.stringify(defenceOf(was.state))) await present(this.db, player, team);
+    if (was.arena !== teamPower(team) || JSON.stringify(team) !== JSON.stringify(defenceOf(was.state))) await present(this.db, player, team);
   }
 
   private async arena(): Promise<Response> {
