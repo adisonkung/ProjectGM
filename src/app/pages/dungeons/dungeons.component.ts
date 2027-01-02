@@ -1,3 +1,4 @@
+import { sceneArt } from '../../core/data/small-art';
 import { huntDropRarity, itemName as equipmentName } from '../../core/rules/equipment';
 import { ORDINARY_SLOTS, SLOT_NAMES } from '../../core/data/equipment-patch-one';
 import { HeroStarsComponent } from '../../shared/hero-stars.component';
@@ -50,7 +51,7 @@ export interface DungeonType {
 export const DUNGEON_TYPES: DungeonType[] = [
   {
     id: 'training', pool: 'TRAINING', name: 'Training Ground', label: 'สนามฝึก', mode: 'ต้านคลื่น', icon: 'training', tone: 'survival',
-    lobbyArt: { banner: '/ui/eldervane/training-banner.webp', tile: '/ui/eldervane/training-tile.webp' },
+    lobbyArt: { banner: sceneArt('/ui/eldervane/training-banner.webp'), tile: '/ui/eldervane/training-tile.webp' },
     blurb: 'ศัตรูเดินเข้ามาไม่หยุด — ยืนให้รอดจนหมดเวลา ยิ่งล้มศัตรูได้มากยิ่งได้ดาวมาก',
     rules: ['ชนะเมื่อรอดครบเวลา', 'ดาวตามจำนวนที่ฆ่า (3★ ต้องไม่มีใครล้ม)', 'ฮีโร่ในช่องฝึกได้ EXP ส่วนแบ่ง'],
     reward: 'EXP ฮีโร่ + ยา EXP',
@@ -64,14 +65,14 @@ export const DUNGEON_TYPES: DungeonType[] = [
   },
   {
     id: 'hunt', pool: 'HUNT', name: 'Equipment Hunt', label: 'ล่าอุปกรณ์', mode: 'ล่าสมบัติ', icon: 'hunt', tone: 'treasure',
-    lobbyArt: { banner: '/ui/eldervane/hunt-banner.webp', tile: '/ui/eldervane/hunt-tile.webp' },
+    lobbyArt: { banner: sceneArt('/ui/eldervane/hunt-banner.webp'), tile: '/ui/eldervane/hunt-tile.webp' },
     blurb: 'บุกถ้ำแร่ ฝ่าฝูงสัตว์และผู้คุ้มกันสมบัติ — กำจัด Relic Scavenger ที่ขนสมบัติให้ครบเพื่อรับอุปกรณ์',
     rules: ['กำจัดผู้ขนสมบัติเพื่อดรอปอุปกรณ์', 'ผู้ขนสมบัติ 3 ตัวต่อรอบ', 'ดาวตามจำนวนผู้ขนสมบัติที่กำจัดได้'],
     reward: 'อุปกรณ์ + Ore + เศษอุปกรณ์',
   },
   {
     id: 'trial', pool: 'SKILL', name: 'Skill Trial', label: 'บททดสอบสกิล', mode: 'Echo Trial', icon: 'skillhall', tone: 'challenge',
-    lobbyArt: { banner: '/ui/eldervane/skill-trial-banner.webp', tile: '/ui/eldervane/skill-trial-tile.webp' },
+    lobbyArt: { banner: sceneArt('/ui/eldervane/skill-trial-banner.webp'), tile: '/ui/eldervane/skill-trial-tile.webp' },
     blurb: 'Hall of Reflection — เผชิญ Echo ของทีมที่จัดลงสนามในห้องเดียว เพื่อรับวัตถุดิบอัปเกรดสกิล',
     rules: ['Echo สะท้อนฮีโร่และตำแหน่งของทีมคุณ', 'ใช้โจมตีปกติ + สกิล 1/2 แต่ไม่มีอัลติเมต', 'ล้ม Echo ทั้งทีมในหนึ่งเวฟเพื่อรับ Skill Tome'],
     reward: 'Skill Tome',
@@ -79,9 +80,9 @@ export const DUNGEON_TYPES: DungeonType[] = [
 ];
 
 const GUARDIAN_BANNERS: Record<(typeof ASCENSION_BOSSES)[number], string> = {
-  aegis_sentinel: '/ui/eldervane/ascension-aegis-banner.webp',
-  jadecrest_guardian: '/ui/eldervane/ascension-jadecrest-banner.webp',
-  solar_oculus: '/ui/eldervane/ascension-solar-banner.webp',
+  aegis_sentinel: sceneArt('/ui/eldervane/ascension-aegis-banner.webp'),
+  jadecrest_guardian: sceneArt('/ui/eldervane/ascension-jadecrest-banner.webp'),
+  solar_oculus: sceneArt('/ui/eldervane/ascension-solar-banner.webp'),
 };
 
 const RANK_ORDER: Record<MonsterRank, number> = { COMMON: 1, SPECIAL: 2, ELITE: 3, BOSS: 4, FINAL_BOSS: 5 };

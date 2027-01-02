@@ -163,8 +163,6 @@ export class IslandComponent implements OnInit, OnDestroy {
   private sim: StationSim | null = null;
   private raf = 0;
   private last = 0;
-  private acc = 0;
-  private cycle = 0;
 
   // ---------------------------------------------------------------- sheets
   readonly selectedBuilding = signal<string | null>(null);
@@ -266,33 +264,39 @@ export class IslandComponent implements OnInit, OnDestroy {
     this.publish();
   }
 
-  /** render the sim every animation frame (heroes move with a GPU transform, so 60 fps is cheap and smooth) */
+  /** The sim runs with the frames, the page hears of it only when a hero starts or ends a walk, turns or speaks: the walk itself is a glide of the scene. */
   private frame(t: number): void {
-    if (!frameDue(t)) { this.raf = requestAnimationFrame(x => this.frame(x)); return; }
+    this.raf = requestAnimationFrame(x => this.frame(x));
+    if (!frameDue(t)) return;
     const dt = this.last ? Math.min(0.1, (t - this.last) / 1000) : 0;
     this.last = t;
-    if (this.sim && dt > 0 && document.visibilityState !== 'hidden') {
-      this.sim.step(dt);
-      this.cycle += dt;
-      this.acc += dt;
-      if (this.acc >= 1 / 75) {
-        this.acc = 0;
-        this.publish();
-      }
-    }
-    this.raf = requestAnimationFrame(x => this.frame(x));
+    if (!this.sim || dt <= 0 || document.visibilityState === 'hidden') return;
+    this.sim.step(dt);
+    const look = this.look();
+    if (look !== this.shown) this.publish(look);
+  }
+  private shown = '';
+  private look(): string {
+    return ((this.sim?.heroes ?? []) as StationHero[]).map(h => {
+      const at = h.target ?? h.currentPosition;
+      return `${h.heroId}:${at.x},${at.y},${h.walking ? 1 : 0}${h.facingLeft ? 1 : 0}${this.emoteOf(h.heroId, h.buildingId) ?? ''}`;
+    }).join('|');
   }
 
-  private publish(): void {
+  private publish(look = this.look()): void {
     if (!this.sim) return;
-    const views = (this.sim.heroes as StationHero[]).map((h, i) => ({
-      uid: h.heroId, templateId: h.templateId, name: HERO_BY_ID[h.templateId]?.name ?? '', cls: h.cls,
-      x: h.currentPosition.x, y: h.currentPosition.y, walking: h.walking, facingLeft: h.facingLeft, isMain: h.isMainHero,
-      phase: (this.cycle * (h.walking ? 2.4 : 0.5) + i * 0.37) % 1, interacting: h.currentState === 'BUILDING_IDLE',
-      emote: this.emoteOf(h.heroId, h.buildingId),
-      // in front of its own building even when standing inside the landmark's art box (training yard, forge yard)
-      ...(SKY_PLOTS[h.buildingId]?.art ? { z: Math.max(10 + Math.round(h.currentPosition.y), 11 + SKY_PLOTS[h.buildingId].art!.z) } : {}),
-    }));
+    this.shown = look;
+    const views = (this.sim.heroes as StationHero[]).map((h, i) => {
+      const at = h.target ?? h.currentPosition, art = SKY_PLOTS[h.buildingId]?.art;
+      return {
+        uid: h.heroId, templateId: h.templateId, name: HERO_BY_ID[h.templateId]?.name ?? '', cls: h.cls,
+        x: at.x, y: at.y, ms: h.target ? h.walkMs : 0, walking: h.walking, facingLeft: h.facingLeft, isMain: h.isMainHero,
+        phase: (i * 0.37) % 1, interacting: h.currentState === 'BUILDING_IDLE',
+        emote: this.emoteOf(h.heroId, h.buildingId),
+        // in front of its own building even when standing inside the landmark's art box (training yard, forge yard)
+        ...(art ? { z: Math.max(10 + Math.round(at.y), 11 + art.z) } : {}),
+      };
+    });
     this.zone.run(() => this.heroViews.set(views));
   }
 

@@ -52,7 +52,7 @@
 </section>
 <app-summon-book [canRepeat]="canAfford(lastCount())" [active]="playing() && results().length > 0" [results]="results()" (done)="finishSummon()" (again)="summonAgain()" />
 
-<dialog #infoDialog [class]="guideSection() ? 'guide-dialog' : 'summon-dialog citadel-surface'"
+<dialog #infoDialog [class]="guideSection() ? 'guide-dialog' : 'summon-dialog with-body citadel-surface'"
         aria-labelledby="summon-info-title" (close)="info.set(null)" (click)="$event.target === infoDialog && closeInfo()">
   @if (guideSection(); as page) {
     <app-summon-guide [section]="page" [pity]="pity()" [free]="freeSummons" (navigate)="openInfo($event)" (dismiss)="closeInfo()" />

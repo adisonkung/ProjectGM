@@ -6,7 +6,7 @@
 // Same gilded language as the sky island C4 / Phantom Slash screens: double gold frames, corner ornaments, foil
 // borders, a crimson foil CTA with a moving sheen. Layout, sizes and behaviour are unchanged.
 $foil: linear-gradient(135deg, #fff3cf, #e2b25e 30%, #fff0c0 48%, #b8812f 66%, #f6d58e);
-$serif: 'Collection Title', 'Noto Serif Thai', Georgia, serif;
+$serif: 'Eldervane Summon Serif', 'Noto Serif Thai', Georgia, serif;
 $frame-bg: radial-gradient(120% 80% at 50% 0%, rgba(240,200,142,.12), transparent 60%), linear-gradient(180deg, rgba(36,30,24,.95), rgba(12,10,9,.96));
 $frame-sh: inset 0 0 0 1px rgba(240,200,142,.75), inset 0 0 0 5px rgba(12,11,10,.85), inset 0 0 0 6px rgba(240,200,142,.28), 0 16px 40px rgba(0,0,0,.55);
 @keyframes team-sheen { 0% { transform: translateX(-120%) skewX(-20deg); opacity: 0 } 8%, 42% { opacity: 1 } 50%, 100% { transform: translateX(460%) skewX(-20deg); opacity: 0 } }
@@ -130,7 +130,7 @@ $frame-sh: inset 0 0 0 1px rgba(240,200,142,.75), inset 0 0 0 5px rgba(12,11,10,
 }
 .deployed {
   top: 6px; right: 6px; width: auto; height: auto; padding: 1px 8px; border-radius: 8px;
-  font: 700 10px/1.5 'Collection Thai', sans-serif; font-style: normal; color: #2a1d0c;
+  font: 700 10px/1.5 'Eldervane Summon Sans', sans-serif; font-style: normal; color: #2a1d0c;
   background: linear-gradient(180deg, #ffe7b0, #e2b25e); box-shadow: 0 0 8px rgba(255,205,120,.6);
 }
 .hero-identity b { color: #fff3dc; }

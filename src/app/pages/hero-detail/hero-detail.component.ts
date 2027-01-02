@@ -32,7 +32,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { CitadelFrameComponent } from '../../shared/citadel-frame.component';
 import { CitadelIconComponent } from '../../shared/citadel-icon.component';
 import { SheetFxComponent } from '../../shared/sheet-fx.component';
-import { keyArt, smallArt } from '../../core/data/small-art';
+import { filmArt, keyArt, smallArt } from '../../core/data/small-art';
 import { NextArt } from '../../loading/next-art.service';
 
 const UPGRADE_ERROR: Record<SkillUpgradeError, string> = {
@@ -166,7 +166,7 @@ export class HeroDetailComponent {
   readonly bannerDrop = computed(() => heroArt(this.t()?.id)?.bannerDrop ?? 0);
   private readonly reducedMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** looping animated banner (muted); reduced motion keeps the still */
-  readonly bannerVideo = computed(() => (this.reducedMotion ? undefined : heroArt(this.t()?.id)?.bannerVideo));
+  readonly bannerVideo = computed(() => (this.reducedMotion ? undefined : filmArt(heroArt(this.t()?.id)?.bannerVideo)));
   readonly portrait = computed(() => heroArt(this.t()?.id)?.portrait);
   readonly attack = computed(() => { const t = this.t(); return t ? kitOf(t.id, t.cls).attack : null; });
   readonly tab = signal<DetailTab>(detailTab(inject(ActivatedRoute).snapshot?.queryParamMap?.get('tab')));

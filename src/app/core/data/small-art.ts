@@ -28,6 +28,12 @@ export function keyArt(banner: string): string {
   return touchDevice() ? banner.replace('banners/', 'small/key-art/') : banner;
 }
 
+/** A painting a page stands on: a touch device gets the same pixels at half the weight (tools/ui/small_art.py, `SCENES`). */
+export const sceneArt = (url: string): string => (touchDevice() ? smallArt(url) : url);
+
+/** A hero's moving key art: a phone gets the film in its own size (`FILMS`). */
+export const filmArt = (file: string | undefined): string | undefined => (file && phone() ? smallArt(file) : file);
+
 /** The plate or light of an Ultimate's cut-in: on a phone it fills half the width for under a second. */
 export const cutinArt = (file: string): string => (phone() ? smallArt(file) : file);
 

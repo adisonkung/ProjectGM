@@ -11,7 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { BOOK_ART as ART_KEYS } from './book-assets';
+import { BOOK_ART as ART_KEYS, lightRoom } from './book-assets';
 import { loadBookImage } from './book-preload';
 import { drawBookCardNames, preloadBookCardType } from './book-card-type';
 import { HERO_STAR_LIT } from '../../../shared/hero-star-art';
@@ -24,19 +24,23 @@ import { frameDue } from '../../../shared/frame-due';
 export interface BookCard { star: number; id: string; th: string; en: string; cls: string; epithet: string; quote: string; portrait: string; banner?: string }
 /** DOM overlay the component owns (gold-card intro, caption, hint) */
 export interface BookOverlay { cine: HTMLElement; cineQuote: HTMLElement; cineBan: HTMLElement; cineImg: HTMLImageElement; cineEp: HTMLElement; cineTh: HTMLElement; cineEn: HTMLElement; cineTap: HTMLElement; cap: HTMLElement; hint: HTMLElement; summon: HTMLElement }
-export interface BookSceneOptions { cards: BookCard[]; suspense: boolean; prepared?: boolean; overlay: BookOverlay; asset: (key: string) => string; onFinished: () => void; /** the graphics context is gone (a phone took its memory back): build the scene again */ onLost?: () => void }
-export interface BookSceneHandle { dispose(): void; present(cards: BookCard[], suspense: boolean): void; /** stop, and wait as the closed book for the next pull */ rest(): void; /** jump to the end: every card face up, summary showing */ skip(): void }
+/** what the page that shows the room lends it */
+export interface BookPage { overlay: BookOverlay; onFinished: () => void; /** the graphics context is gone (a phone took its memory back): build the scene again */ onLost: () => void }
+export interface BookSceneHandle { dispose(): void; present(cards: BookCard[], suspense: boolean): void; /** stop, and wait as the closed book for the next pull */ rest(): void; /** jump to the end: every card face up, summary showing */ skip(): void;
+  /** a summon page shows the room (it is built off the page, SummonRoom) */ settle(host: HTMLElement, page: BookPage): void; /** the page is left: the resting room stays built */ park(onLost: () => void): void }
 /** textures the animatic declared but never shows: they share one 1 px image */
 const BLANK_KEYS = ['bhCharge', 'bhLoop', 'coverInsideHd', 'pageAHd', 'pageBHd', 'pageCHd', 'pageBlankHd', 'astrolabeCore', 'astrolabeInner', 'astrolabeMiddle', 'astrolabeOuter', 'balconyRail', 'domeCeiling', 'floorMarble', 'fxCandleFlame', 'fxPageWisp', 'goldTrim', 'ledgeTrim', 'marbleWhite', 'oculusSky', 'pillarWood', 'shelfWall', 'shelfWallAlt'];
 
-export async function mountBookScene(host: HTMLElement, opts: BookSceneOptions): Promise<BookSceneHandle> {
-let disposed = false, raf = 0, running = !opts.prepared;
-const IMG = { ...Object.fromEntries(Object.entries(ART_KEYS).map(([k, f]) => [k, opts.asset(f)])), ...Object.fromEntries(BLANK_KEYS.map(k => [k, opts.asset('blank.webp')])) };
+/** Builds the room, at rest and on no page yet. */
+export async function mountBookScene(asset: (file: string) => string): Promise<BookSceneHandle> {
+let disposed = false, raf = 0, running = false;
+const opts: { cards: BookCard[]; suspense: boolean } & Partial<BookPage> = { cards: [], suspense: false };
+const IMG = { ...Object.fromEntries(Object.entries(ART_KEYS).map(([k, f]) => [k, asset(f)])), ...Object.fromEntries(BLANK_KEYS.map(k => [k, asset('blank.webp')])) };
 const screenSize = () => { const v = currentViewport(); return [v.width * v.scale, v.height * v.scale]; };
 const touch = matchMedia('(pointer: coarse)').matches, LEVEL0 = startLevel(...screenSize(), touch), phone = LEVEL0 >= 2;
 const breathe = () => new Promise(r => setTimeout(r)); // the page's loading screen keeps moving while the room is built
 const half = im => { const c = document.createElement('canvas'); c.width = im.naturalWidth >> 1; c.height = im.naturalHeight >> 1; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); return c; };
-const HALF = phone ? ['coverFrontHd', 'bookCovers', 'bookSpines', 'bookBack', 'bookSpine', 'lSky'] : [];
+const HALF = !phone ? [] : lightRoom() ? ['coverFrontHd'] : ['coverFrontHd', 'bookCovers', 'bookSpines', 'bookBack', 'bookSpine', 'lSky'];
 // Decode before allocating WebGL, then reuse the route-entry image objects without a second loader/request.
 const decoded = await Promise.all(Object.entries(IMG).map(async ([key, url]) => { const im = await loadBookImage(url); return [key, HALF.includes(key) ? half(im) : im]; }));
 const starArt = await loadBookImage(HERO_STAR_LIT);
@@ -75,7 +79,7 @@ renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-pe
 renderer.debug.checkShaderErrors = false; // asking for errors makes every shader compile block the page
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; // once per frame, not once per pass
-renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation'; host.prepend(renderer.domElement);
+renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation';
 const bg = new THREE.Scene(), fg = new THREE.Scene(), auraScene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, 16 / 9, .05, 300);
 const pmrem = new THREE.PMREMGenerator(renderer); fg.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
@@ -683,7 +687,7 @@ function updateShot2(T2, u, dt) {
 }
 
 // ---------------------------------------------------------------- UI overlay (owned by the Angular component)
-const { cine, cineQuote, cineBan, cineImg, cineEp, cineTh, cineEn, cineTap, cap, hint, summon } = opts.overlay;
+let { cine, cineQuote, cineBan, cineImg, cineEp, cineTh, cineEn, cineTap, cap, hint, summon } = {} as BookOverlay;
 function captionOf(u) {
   const w = (t, a, b) => seg(t, a, a + .45) * (1 - seg(t, b - .45, b));
   if (u == null) return ['หอดาราจารึกแห่งเอลเดอร์เวย์น ตำราวีรชนรอผู้อัญเชิญ', 'THE ASTRAL ARCHIVE', w(S.intro, .8, 9e9)];
@@ -693,6 +697,7 @@ function captionOf(u) {
 }
 let lastCap = '', lastCapO = '', shownHero = -1, finished = false, covered = false; // covered: a gold card's intro hides the whole scene
 function ui(u, cc) {
+  if (!cine) return; // on no page yet
   const show = u == null && S.intro > 1.2; if (summon.hidden === show) summon.hidden = !show;
   if (show && cc) { const p = tmp.copy(cc).project(camera); summon.style.left = ((p.x + 1) * 50).toFixed(3) + '%'; summon.style.top = ((1 - p.y) * 50).toFixed(3) + '%'; }
   const [a, b, o] = captionOf(u), oa = o.toFixed(3); if (a !== lastCap && a) { cap.querySelector('b').textContent = a; cap.querySelector('small').textContent = b; lastCap = a; } if (oa !== lastCapO) cap.style.opacity = lastCapO = oa;
@@ -709,7 +714,7 @@ function ui(u, cc) {
     const pa = clamp((cv - 3.9) / .5), pl = cineBan.querySelector('.cine-plate'); pl.style.opacity = pa.toFixed(3); pl.style.transform = `translateX(${(1 - pa) * -40}px)`;
     cineTap.style.opacity = (clamp((cv - 4.8) / .5) * (.6 + .4 * Math.sin(S.T * 3))).toFixed(3); }
   const gw = goldWaiting(); if (hint.hidden === gw) { hint.textContent = gw ? 'แตะเพื่อเปิดการ์ดทอง' : ''; hint.hidden = !gw; }
-  if (!finished && u != null && u > revealEnd() && !cineOn) { finished = true; opts.onFinished(); }
+  if (!finished && u != null && u > revealEnd() && !cineOn) { finished = true; opts.onFinished?.(); }
 }
 
 // ---------------------------------------------------------------- loop + input
@@ -747,7 +752,8 @@ const onCanvas = () => { if (S.tap == null) { if (S.intro < 1.2) S.intro = 1.3; 
 const onCine = e => { e.stopPropagation(); closeCine(); };
 const onSummon = e => { e.stopPropagation(); tap(); };
 const onLost = () => { running = false; opts.onLost?.(); }; // three keeps the canvas, but its pictures are gone
-renderer.domElement.addEventListener('webglcontextlost', onLost); renderer.domElement.addEventListener('click', onCanvas); cine.addEventListener('click', onCine); summon.addEventListener('click', onSummon);
+renderer.domElement.addEventListener('webglcontextlost', onLost); renderer.domElement.addEventListener('click', onCanvas);
+const listen = () => { cine.addEventListener('click', onCine); summon.addEventListener('click', onSummon); }, unlisten = () => { cine?.removeEventListener('click', onCine); summon?.removeEventListener('click', onSummon); };
 
 // shaders compile side by side in the background; using one that is not ready would freeze the page until it is
 const compile = async (scene, target) => { renderer.setRenderTarget(target); const all = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await Promise.race([all, new Promise(r => setTimeout(r, 8000))]); };
@@ -780,7 +786,6 @@ fit();
 await breathe();
 // Draw the wide room during route entry, then leave its timeline and render loop paused.
 step(0);
-if (running) raf = requestAnimationFrame(frame);
 
 // skip: every card lands face up at once, no bursts replayed, the summary shows
 function skip() {
@@ -811,9 +816,16 @@ return { skip, present(pulls, suspense) {
   cards.forEach(c => { c.back.material.map = T.card; }); faces.forEach(t => t.dispose()); faces.clear(); portraits.clear();
   cine.hidden = hint.hidden = true; cineImg.removeAttribute('src');
   step(0);
+}, settle(host, page) {
+  if (disposed) return; Object.assign(opts, page);
+  ({ cine, cineQuote, cineBan, cineImg, cineEp, cineTh, cineEn, cineTap, cap, hint, summon } = page.overlay);
+  lastCap = lastCapO = ''; listen(); host.prepend(renderer.domElement); fit(); step(0);
+  if (renderer.getContext().isContextLost()) onLost(); // taken back while nobody looked
+}, park(lost) {
+  if (disposed) return; unlisten(); cine = undefined; renderer.domElement.remove(); opts.onLost = lost;
 }, dispose() {
   if (disposed) return; disposed = true; round++; cancelAnimationFrame(raf); clearTimeout(sizeTimer); removeEventListener('resize', onResize); renderer.domElement.removeEventListener('webglcontextlost', onLost);
-  renderer.domElement.removeEventListener('click', onCanvas); cine.removeEventListener('click', onCine); summon.removeEventListener('click', onSummon);
+  renderer.domElement.removeEventListener('click', onCanvas); unlisten();
   const seen = new Set();
   for (const sc of [bg, fg, auraScene]) sc.traverse(o => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => freeMat(m, seen)); });
   Object.values(T).forEach(t => t.dispose()); faces.forEach(t => t.dispose()); pmrem.dispose(); composer.dispose?.();

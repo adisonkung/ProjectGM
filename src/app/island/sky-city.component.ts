@@ -12,13 +12,12 @@ import { qualityStep, settings } from '../core/settings';
 import { frameDue } from '../shared/frame-due';
 import { FramePace } from '../shared/frame-pace';
 import { saveSkyFx, skyFx } from './sky-fx';
-import { touchDevice } from '../shared/touch-device';
 import { SkyCamera, SkyCanvasRenderer } from './sky-canvas';
 
-/** Canvas pixels per screen pixel at most, by step of the frame pace. The sky is all soft light: a phone never needs its three. */
-const SKY_SHARP = touchDevice() ? [1.5, 1.2, 1] : [2, 1.5, 1.2, 1];
-/** Clouds, aurora and glows drift slowly: a phone draws them 30 times a second, the island itself moves in every frame. */
-const SKY_EVERY_MS = touchDevice() ? 26 : 0;
+/** Canvas pixels per screen pixel at most, by step of the frame pace. The paintings of the sky are 1,672 wide: more only costs. */
+const SKY_SHARP = [1.5, 1.2, 1];
+/** Clouds, aurora and glows drift slowly: thirty pictures a second, the island itself moves in every frame. */
+const SKY_EVERY_MS = 26;
 
 /** spire look per tower visual stage (0 sealed … 5 conquered) — CSS filter on the spire overlay + which FX run */
 const SPIRE_STAGE = [
@@ -375,7 +374,8 @@ export class SkyCityComponent implements AfterViewInit, OnDestroy {
     }
     if (!this.ready() || !this.renderer) return;
     if (gap && !this.loader.covered() && settings().quality === 'auto') this.pace.sample(gap);
-    if (now - this.lastSky < SKY_EVERY_MS) return;
+    // behind the loading screen one picture is enough: what else the page loads needs the time
+    if (now - this.lastSky < SKY_EVERY_MS || (this.lastSky && this.loader.covered())) return;
     this.lastSky = now;
     const back = this.backCv().nativeElement, front = this.frontCv().nativeElement;
     const vw = this.vpW(), vh = this.vpH();

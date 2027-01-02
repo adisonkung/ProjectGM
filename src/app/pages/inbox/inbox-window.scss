@@ -2,8 +2,6 @@
 // family as the home bag. The layer undoes html.ui-zoom so the window is the same size on every page.
 @use 'inbox-theme' as *;
 
-@font-face { font-family: 'Inbox Serif'; src: url('/fonts/noto-serif-thai/noto-serif-thai-600.woff') format('woff'); font-weight: 600; font-display: swap; }
-@font-face { font-family: 'Inbox Sans'; src: url('/fonts/noto-sans-thai/noto-sans-thai-600.woff') format('woff'); font-weight: 600; font-display: swap; }
 
 :host { display: contents; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }

@@ -18,7 +18,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { SummonPull } from './summon-scene.component';
 import { SummonBookComponent } from './summon-book/summon-book.component';
 import { heroArt } from '../../core/data/hero-art';
-import { cardFace } from '../../core/data/small-art';
+import { cardFace, filmArt } from '../../core/data/small-art';
 import { SoundService } from '../../core/services/sound.service';
 
 /**
@@ -73,7 +73,7 @@ export class GachaComponent {
   readonly showcase = heroArt(this.featuredId)?.banner;
   private readonly reducedMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** looping banner video while idle; paused out of the DOM during the summon cinematic, still under reduced motion */
-  readonly featuredVideo = computed(() => (this.reducedMotion || this.playing() ? undefined : heroArt(this.featuredId)?.bannerVideo));
+  readonly featuredVideo = computed(() => (this.reducedMotion || this.playing() ? undefined : filmArt(heroArt(this.featuredId)?.bannerVideo)));
   readonly campaign: SummonCampaign = { id: 'standard', kind: 'standard', label: 'อัญเชิญปกติ', title: 'เสียงเรียกแห่งดวงดาว', subtitle: 'เหล่าวีรชนแห่งเอลเดอร์เวย์น', art: this.showcase };
   readonly infoDialog = viewChild.required<ElementRef<HTMLDialogElement>>('infoDialog');
   readonly resultsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('resultsDialog');

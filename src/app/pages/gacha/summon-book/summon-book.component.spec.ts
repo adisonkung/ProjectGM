@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SummonPull } from '../summon-scene.component';
 import { bookCards, SummonBookComponent } from './summon-book.component';
 import { heroIntro } from './hero-intro';
+import { SummonRoom } from './summon-room';
 
 const pull = (templateId: string, star = 3): SummonPull => ({ templateId, star, isNew: true, memory: 0, universal: 0, name: templateId, cls: 'x' });
 
@@ -89,6 +90,25 @@ describe('SummonBookComponent', () => {
     expect(scene.present).toHaveBeenCalledTimes(2);
     fixture.destroy();
     expect(scene.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the room that is ready and leaves it, at rest, to the next visit', async () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    const room = TestBed.inject(SummonRoom), scene = jasmine.createSpyObj('scene', ['present', 'dispose', 'skip', 'rest', 'settle', 'park']);
+    room.keep(scene);
+    for (let visit = 1; visit <= 2; visit++) {
+      const fixture = TestBed.createComponent(SummonBookComponent), c = fixture.componentInstance;
+      fixture.componentRef.setInput('active', false);
+      fixture.componentRef.setInput('results', []);
+      fixture.detectChanges();
+      await new Promise(done => setTimeout(done));
+      expect(scene.settle).toHaveBeenCalledTimes(visit);
+      expect(scene.settle.calls.mostRecent().args[0]).toBe(c.host()!.nativeElement);
+      expect(c.loading()).toBeFalse();
+      fixture.destroy();
+      expect(scene.dispose).not.toHaveBeenCalled();
+    }
+    expect(room.take()).toBe(scene);
   });
 
   describe('when the phone takes the graphics memory back', () => {

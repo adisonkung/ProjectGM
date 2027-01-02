@@ -8,7 +8,7 @@ $muted: #b9ac95;
 .climb {
   position: relative; box-sizing: border-box; width: 100%; min-height: var(--game-h);
   padding: 0 clamp(20px, calc(3.4vw / var(--game-scale, 1)), 54px) 28px; color: #f6ead6; font-family: 'Noto Sans Thai', sans-serif;
-  background: linear-gradient(rgba(14, 13, 12, .8), rgba(14, 13, 12, .9)), url('/ui/tower/climb-loop.webp') center / 640px auto;
+  background: linear-gradient(rgba(14, 13, 12, .8), rgba(14, 13, 12, .9)), url('/small/ui/tower/climb-loop.webp') center / 640px auto;
 }
 // Pause the menu during the warp. The canvas backdrop is fully opaque after 863 ms.
 .climb[inert] {

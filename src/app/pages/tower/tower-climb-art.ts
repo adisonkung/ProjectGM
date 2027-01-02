@@ -1,3 +1,5 @@
+import { sceneArt } from '../../core/data/small-art';
+
 /**
  * Tower climb background (tools/ui/export_tower_climb_art.py → public/ui/tower/climb-*.webp). All numbers are source
  * pixels of the 887 px wide art; the climb column scales them with its width.
@@ -10,8 +12,8 @@ export const CLIMB_ART = {
   width: 887,
   baseHeight: 1774,
   loopHeight: 797,
-  base: '/ui/tower/climb-base.webp',
-  loop: '/ui/tower/climb-loop.webp',
+  base: sceneArt('/ui/tower/climb-base.webp'),
+  loop: sceneArt('/ui/tower/climb-loop.webp'),
 } as const;
 
 /** balcony rails of the base, from the top (floor 1 = lowest) */

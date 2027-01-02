@@ -10,6 +10,11 @@ const ownLoader = (route: ActivatedRouteSnapshot): boolean =>
   !!route.data['ownLoader'] && route.queryParamMap.get('go') === '1';
 
 const wait = (ms: number): Promise<void> => new Promise(done => setTimeout(done, ms));
+/** The work, or the time is up. */
+const within = (work: Promise<unknown>, ms: number): Promise<void> => new Promise(done => {
+  const timer = setTimeout(done, ms), ended = (): void => { clearTimeout(timer); done(); };
+  work.then(ended, ended);
+});
 const frame = (): Promise<void> => new Promise(done => {
   // a hidden tab gets no frames: loading goes on there
   const timer = setTimeout(done, 120);
@@ -109,7 +114,7 @@ export class PageLoader {
     const run = ++this.run;
     const current = () => run === this.run;
     this.phase.set('closed');
-    await this.zone.runOutsideAngular(() => Promise.race([this.settle(current), wait(PageLoader.PAGE_MS)]));
+    await this.zone.runOutsideAngular(() => within(this.settle(current), PageLoader.PAGE_MS));
     if (!current()) return;
     this.progress.set(1);
     // Only the title handoff has a runway. Keep the completed frame under cover
@@ -141,6 +146,8 @@ export class PageLoader {
    */
   private async warm(): Promise<void> {
     if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    // the letters of the windows: a title drawn in another face first moves everything once it is here
+    for (const face of ['Sans', 'Serif']) void document.fonts?.load(`600 16px 'Eldervane Summon ${face}'`, 'กA').catch(() => undefined);
     const pages = (routes: Route[]): Route[] => routes.flatMap(r => [...(r.loadComponent && !r.data?.['rare'] ? [r] : []), ...pages(r.children ?? [])]);
     for (const page of pages(this.router.config)) {
       try { await page.loadComponent!(); } catch { return; } // offline or a newer version: a visit will tell
@@ -155,7 +162,7 @@ export class PageLoader {
     const step = () => { done++; if (current()) this.progress.update(p => Math.max(p, done / (total + 1))); };
     const track = (work: Promise<unknown>) => {
       total++;
-      return Promise.race([work, wait(PageLoader.FILE_MS)]).then(step);
+      return within(work, PageLoader.FILE_MS).then(step);
     };
     // rendering one part of a page can bring up the next (deferred blocks, data): look again until nothing new appears
     for (let quietLooks = 0; quietLooks < 2 && current();) {
@@ -166,7 +173,7 @@ export class PageLoader {
       if (work.length) { quietLooks = 0; await Promise.all(work); } else quietLooks++;
       await frame();
     }
-    if (current()) await Promise.race([this.fonts(), wait(3000)]);
+    if (current()) await within(this.fonts(), 3000);
   }
 
   /** index.html fetches the font list without holding up the first picture; text is only right once it is in. */

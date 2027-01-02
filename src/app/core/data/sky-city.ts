@@ -1,4 +1,5 @@
 import LAYOUT_JSON from './island/sky-city-layout.json';
+import { sceneArt } from './small-art';
 
 type XY = [number, number];
 type Box = [number, number, number, number];
@@ -31,7 +32,8 @@ interface Layout {
 
 const layout = LAYOUT_JSON as unknown as Layout;
 const artDir = 'island/aurora_city';
-const path = (file: string) => artDir + '/' + file;
+/** paintings have a lighter copy for touch devices, the masks are small files already */
+const path = (file: string) => (file.endsWith('.webp') ? sceneArt(artDir + '/' + file) : artDir + '/' + file);
 export const SKY_PAD = { top: 110, bottom: 150 };
 export const SKY_WORLD = { w: layout.world.w, h: layout.world.h + SKY_PAD.top + SKY_PAD.bottom };
 
