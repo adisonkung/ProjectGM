@@ -128,7 +128,7 @@ export class GachaComponent {
     const r = await this.gacha.summon(n);
     this.rolling = false;
     if (!r) {
-      this.error.set(this.canAfford(n) ? 'เซิร์ฟเวอร์ยังไม่ตอบ ยังไม่ได้อัญเชิญ' : 'หน้าตำราดาราไม่พอ');
+      this.error.set(this.canAfford(n) ? 'เซิร์ฟเวอร์ยังไม่ตอบ ถ้าอัญเชิญไปแล้ว ฮีโร่จะเข้ามาเองเมื่อต่อได้' : 'หน้าตำราดาราไม่พอ');
       return;
     }
     this.error.set(null);

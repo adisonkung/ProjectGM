@@ -1,6 +1,6 @@
 # Backend of Eldervane
 
-Who is playing, and their save. One program, two front doors: Cloudflare (`src/worker.ts`) and a machine of our own (`src/node.ts`). No packages, TypeScript is run as it is.
+Who is playing, their save, and everything that happens to it. One program, two front doors: Cloudflare (`src/worker.ts`) and a machine of our own (`src/node.ts`). No packages; the rules come from the game itself (`src/app/core/actions`), so they exist once. Wrangler bundles them by itself, `npm run server:build` does it for a machine.
 
 | File | What it does |
 |---|---|
@@ -19,8 +19,11 @@ Who is playing, and their save. One program, two front doors: Cloudflare (`src/w
 - Codes and session tokens are stored as fingerprints only. Secrets never go into the repository, `wrangler.jsonc` or a chat.
 - Google: the browser goes to Google and brings back a signed note. The first time it needs the invite code, which ties the account to the player (`players.google_hash`, a fingerprint of the account number; no name, no address, no picture is kept). Afterwards the note alone opens the game, and the code alone still does. A new code from the admin unties the account.
 - One device at a time: a sign-in ends the other sessions of that player. They stay for 30 days marked with who took the place, so that `/api/me` can tell the other device why (`taken`).
-- A save is only replaced by one that grew from it (`base` = the revision the device had). Otherwise 409, and the player chooses.
-- The save is not checked against the rules of the game yet. A player who edits it can cheat, as before. That is the next step (summons, rewards and the clock on the server).
+- **Nobody hands in a save.** A page sends what the player did (`POST /api/act {tag, list: [{do, args}]}`), the answer holds what came of it and the save. The clock and the dice are the ones of this side; an argument is read by its action and refused when it is not what it should be.
+- Every sending has a name (`tag`). The same one again is answered from `saves.answers`, never done twice, so a page may repeat it until it hears something. Two windows at the same moment: the second starts again on the save of the first (`rev`).
+- An order that cannot be done changes nothing and does not hold up the others. `done: false` = unknown or unreadable.
+- **How a fight went is not known here**, only which one began, when, and who was sent. `core/rules/fight-time.ts` refuses wins nobody could have; a patient cheater can still report believable ones. Fighting them again would need a machine of our own.
+- The switches for testing (`core/data/dev-flags.ts`) count here too.
 
 ## Run and test
 
@@ -60,27 +63,27 @@ Until step 1 and 3 are done the game plays from the device alone: `/api/me` answ
 
 "Error 400: redirect_uri_mismatch" at Google = the address in step 3 is not the one the game is opened at, letter by letter. In the browser inside LINE or Facebook Google refuses everybody: the game offers to open outside, and invite links leave LINE by themselves (`openExternalBrowser=1`).
 
-Free plan: 100,000 requests and 100,000 written rows a day, 500 MB. A player who plays sends a save 1.5 seconds after a change and at most every 6 seconds during a long one, usually a few a minute; standing still sends nothing.
+Free plan: 100,000 requests and 100,000 written rows a day, 500 MB. A player who plays sends something 1.5 seconds after a change, at the latest every 6 seconds during a long one, and at once for what they wait for: usually a few a minute. Standing still only asks every 15 seconds whether the place is still theirs. One request needs 0.1 to 2 ms of the 10 ms of processor time the free plan allows.
 
 ## Move to a VPS
 
 Rehearsed on 2 January 2027 with a D1 export: same codes, same saves, devices stay signed in.
 
-1. Node 22.18 or newer and this folder on the machine.
-2. Take the data along (players who play during this minute are asked which save to keep):
+1. Node 22.18 or newer on the machine, and the two files of `npm run server:build` (`dist/server/node.mjs`, `dist/server/import.mjs`). Nothing else is needed there.
+2. Take the data along, at a quiet hour (what is played between the export and step 4 stays behind):
 
 ```bash
 npx wrangler d1 export eldervane --remote --output eldervane.sql
 ```
 
 ```bash
-node server/src/import.ts eldervane.sql /var/lib/eldervane/eldervane.db
+node import.mjs eldervane.sql /var/lib/eldervane/eldervane.db
 ```
 
 3. Start it, behind a web server with https:
 
 ```bash
-DB_FILE=/var/lib/eldervane/eldervane.db ADMIN_KEY=… GOOGLE_CLIENT_ID=… TRUST_PROXY=1 node server/src/node.ts
+DB_FILE=/var/lib/eldervane/eldervane.db ADMIN_KEY=… GOOGLE_CLIENT_ID=… TRUST_PROXY=1 node node.mjs
 ```
 
 4. Give the Worker the variable `BACKEND_URL=https://api.example.com`. The game files stay at Cloudflare, `/api` goes to the VPS, and no player has to do anything. (`TRUST_PROXY` believes the `x-real-ip` it is given: let only Cloudflare reach the machine.)

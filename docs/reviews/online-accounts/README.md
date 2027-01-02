@@ -7,7 +7,7 @@ User: "เริ่มทำล็อกอินและเซฟเลย เ
 | | |
 |---|---|
 | ![Title page asking for a code](login-computer.webp) | ![The same on a phone](login-phone.webp) |
-| ![Two windows at the same time](two-saves.webp) | ![Settings on a phone](settings-phone.webp) |
+| ![Settings on a phone](settings-phone.webp) | |
 
 ![Admin page](admin.webp)
 
@@ -18,6 +18,32 @@ User: "เริ่มทำล็อกอินและเซฟเลย เ
 - **Settings > บัญชี:** name, time of the last save, save now, sign out (only when everything is up).
 
 Nothing of this shows until there is a database and a first invite.
+
+## The server decides
+
+2 January 2027, branch `wip/claude-server-rules` from `origin/master` at `d311c21f`. User: "เริ่มขั้นต่อไป", the step announced since the first version: until now the server believed the save it was given, so anybody who could open the tools of a browser could write themselves heroes and gold.
+
+Now a page tells the server what the player did ("summon ten", "enhance this sword"), never what came of it. The server does it on the save it keeps, by the rules of the game, with its own dice and its own clock, and sends the save back.
+
+| Waiting for an answer that does not come | A win while the line is down |
+|---|---|
+| ![The sign on a computer](wait-computer.webp) | ![The result card on a computer](counting-computer.webp) |
+| ![The sign on a phone](wait-phone.webp) | ![The result card on a phone](counting-phone.webp) |
+
+What a player notices:
+
+- **Mostly nothing.** Potions, equipment, team, mail, missions, island, shop show at once as before and go up together 1.5 seconds later.
+- **Summons, crafting, sweeps, artifact fusion and the levels where a line of stats grows** wait for the server, because only it throws the dice. Usually a blink; after a third of a second a ring turns, without a line or after six seconds the sign says so and offers "ไม่รอแล้ว". What was not done yet is then never done; what was done shows up by itself. It can never count twice.
+- **Fights** open at the server while the loading screen runs, and are paid by it. A win without a line waits on the result card and is paid when the line is back.
+- **The day of the game turns at midnight in Thailand**, for everybody, whatever the clock of the phone says.
+- **Two windows of one browser** simply go together. The window that asked which save to keep is gone.
+- **Pages that are open during the update** have to be loaded again.
+
+What the server does not know: **how a fight went.** Fighting it again takes about a hundred times the work one request may do on the free plan. It knows which fight began, when, and who was sent, pays each beginning once, and refuses a win that is faster than any team could be (foe HP against the attack of the team; the limit lies almost three times above the best of 39 measured stages), or that took longer than the time that really passed. Somebody who writes a program can therefore still report wins they did not fight, one believable fight at a time. On a VPS the fights could be checked as well.
+
+The switches for testing count on the server too: free summons, the button that fills the bag, full gauges, GM for everybody (`core/data/dev-flags.ts`). They have to go off before strangers play.
+
+Checks: 1,739 Karma tests; 28 backend tests, the 12 that need no clock also on Cloudflare's own runtime and on the single file for a VPS; production build (941.6 kB initial). One request costs 0.1 to 2 ms of processor time (150 kB save), the free plan allows 10. Real browser, computer and phone size, against a local Cloudflare: first visit, mail, bag, summon, craft, enhance, team, potion, two real fights and the next floor; no line, a lost answer, an answer after 7.5 seconds, a fight that cannot open, a win without a line; a tap and the page closed at once; a second device during a summon; a clock three days ahead; two windows; lies typed into the page (a whole save, a win without a fight, a closed floor, stars and weapons nobody paid for): nothing came of them. The data moved from Cloudflare to a machine: 22 players, 20 saves. No page errors. Not tried on a real phone.
 
 ## The title page asks once
 
@@ -77,7 +103,7 @@ Shown because the client ID stands in `wrangler.jsonc`: [the steps](../../../ser
 - **Gone:** transfer code, save file, import and its undo. Codes and files made earlier can no longer be read in.
 - **No line at the start:** the title page says so and offers another try. **No line in the middle:** the player goes on, a notice says after 3 seconds that nothing is saved, the browser asks before the page closes, and everything goes up when the line is back.
 - **A new code in the middle of a game:** the notice asks for the code; the same player loses nothing.
-- **Two windows of one browser at the same time:** a window shows both saves. The other one is gone after the choice, so the button asks twice.
+- **Two windows of one browser at the same time:** see [The server decides](#the-server-decides).
 
 ### One device at a time
 
@@ -96,7 +122,7 @@ The device that signs in plays. The other one hears it within 15 seconds, or at 
 ## How it is built
 
 - Backend: [server/README.md](../../../server/README.md), with the steps for Cloudflare and for a VPS.
-- Game: `core/services/cloud.service.ts` (who plays, when the save goes up, what happens when two saves meet), `pages/title/login-panel.component.ts`, `shared/cloud-clash.component.ts`, `pages/admin`.
+- Game: `core/services/cloud.service.ts` (who plays, carrying up what they do), `core/services/save.service.ts` (the state and what is still on its way), `core/actions` (everything that can change a save, for both sides), `shared/cloud-wait.component.ts`, `pages/title/login-panel.component.ts`, `pages/admin`.
 
 ## Checks of the first version
 
@@ -105,4 +131,4 @@ The device that signs in plays. The other one hears it within 15 seconds, or at 
 - Real browser, computer and phone size: no invite, wrong key, wrong code, sign in, name the island, second device by link, both offline and changed, both choices, settings, new code ends both sessions. No page errors.
 - Both typechecks of the game, the one of the backend, 1,700 Karma tests, production build (950.5 kB initial, 8 kB more), `wrangler deploy --dry-run` (16 kB Worker, 5,860 files).
 
-Deployed on 2 January 2027; the admin page opens on the real site. Not tried on a real phone. The server does not check yet whether a save was earned.
+Deployed on 2 January 2027; the admin page opens on the real site. Not tried on a real phone.

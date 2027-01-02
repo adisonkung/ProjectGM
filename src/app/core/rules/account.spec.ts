@@ -11,7 +11,7 @@ import { SaveService } from '../services/save.service';
 import { migrate } from './save';
 import { normalizeIsland } from './island';
 import {
-  checksum, ISLAND_NAME_MAX, islandNameError, makeEnvelope, nameLength, needsIslandName,
+  ISLAND_NAME_MAX, islandNameError, makeEnvelope, nameLength, needsIslandName,
   normalizeIslandName, setIslandName, suggestIslandName,
 } from './account';
 
@@ -64,8 +64,6 @@ describe('Account — the save on its way to the server', () => {
   it('carries the name, the whole state and the legacy save id', () => {
     const s = named(), env = makeEnvelope(s, new Date('2026-09-28T10:00:00Z'));
     expect(env).toEqual({ app: 'summon-tower', format: 1, exportedAt: '2026-09-28T10:00:00.000Z', islandName: 'เกาะดารา', state: s });
-    expect(checksum(JSON.stringify(s))).toBe(checksum(JSON.stringify(s)));
-    expect(checksum('a')).not.toBe(checksum('b'));
   });
 });
 

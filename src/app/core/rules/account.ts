@@ -79,13 +79,3 @@ export const makeEnvelope = (state: GameState, now = new Date()): SaveEnvelope =
   ...(state.island?.name ? { islandName: state.island.name } : {}),
   state,
 });
-
-/** 32-bit FNV-1a → 8 hex: tells whether two saves are the same, no protection against tampering */
-export function checksum(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, '0');
-}

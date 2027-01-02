@@ -1,4 +1,19 @@
 # Current Development State
+## The server decides: luck, rewards, prices, the clock — Claude, 2027-01-02
+
+Branch `wip/claude-server-rules` from `origin/master` at `d311c21f`. [What a player notices, pictures, checks](reviews/online-accounts/README.md#the-server-decides), [backend](../server/README.md). Pending review; not merged.
+
+User: "เริ่มขั้นต่อไป" (the step announced with the accounts: nobody can write themselves heroes or gold any more).
+
+- **Every change of a save is an action** (`core/actions`): a name, a reader for its arguments and one pure function `run(state, args, {now, luck})`. The page runs it to show the result at once, the server runs the same one on the save it keeps, and its answer counts. **A new feature that changes the save needs an action**; `save.update` is for specs only. Never `Date.now()` or `Math.random()` in rules and actions, never a price or an amount from the arguments. Mission counts belong inside the action (`count`).
+- **Two ways on a page:** `save.do(action, args)` at once, for everything without luck; `await save.ask(action, args)` for luck and fights. `null` = no answer, so an asked action never answers null for "done". While somebody waits `CloudWaitComponent` lies over everything; `{quiet}` = the game goes on, `{patience}` = taken back after that time.
+- **`save.now()` is the time of the game** (the server's clock), and its day turns at midnight in Thailand (`core/rules/clock.ts`). Specs pin `save.clock`, dates in specs: `gameTime()` (`src/testing`).
+- **Way:** `POST /api/act {tag, list}` → outcomes and the whole save. The same `tag` is answered again, not done again (table step 4, `saves.answers`). What is still on its way lies on top of every answer (`SaveService.queue`, `adopt`); `share()` keeps unchanged parts, so only real changes are drawn. `PUT /api/save` and the window for two saves are gone, two windows of one browser go together.
+- **Fights:** `progression.begin(id)` while the loading screen runs, `progression.end(id, …)` with the last blow (`towerFight`, `farmFight`, `raidFight`). The server pays every beginning once, to the team that began, and refuses a win faster than `quickestWin()` (`core/rules/fight-time.ts`) or longer than the time that passed. It cannot see how a fight went: fighting it again is too much work for the free plan. **If damage ever grows a lot, measure `MOST_DAMAGE` again.**
+- **The switches in `dev-flags.ts` count on the server too** (free summons, bag filler, full gauges, GM). Off before strangers play.
+- `npm run server:build` makes one file for a VPS, `server:test` and `server` bundle first (`esbuild`, now named in `package.json`).
+- No combat values, timings, sounds or approved pictures changed. Typechecks, 1,739 Karma tests, 28 backend tests (also on Cloudflare's runtime) and the production build (941.6 kB initial) pass; played through at two sizes with broken and slow lines, real fights, a second device, a wrong clock and typed lies. Not tried on a real phone.
+
 ## Title page: sign in first, then into the game — Claude, 2027-01-02
 
 Branch `wip/claude-title-login-first` from `origin/master` at `4dbbbacf`. [Pictures and checks](reviews/online-accounts/README.md#the-title-page-asks-once). The user saw the pictures and asked for the merge to `master` and the deployment on 2 January. Pending a check on a real phone.
@@ -37,7 +52,7 @@ User: "ถ้ามีระบบ login แล้ว เอาระบบเ�
 - **Gone:** transfer code, save file, import, undo of an import (`ST1Z.`, `SaveImportComponent`, `importState`, `restoreBackup`), in the settings and on the naming page. The envelope the server stores is unchanged (`format 1`).
 - **No line in the middle of a game:** the player goes on, `CloudNoticeComponent` says after 3 s that nothing is saved, the browser asks before the page closes.
 - **One device at a time:** a sign-in marks the other sessions of the player (`sessions.taken_by`, `taken_at`, step 2 in `server/src/db.ts`, runs by itself). The other device asks every 15 s (`LOOK`) and hears it at its next save; `cloud.thrown` opens `CloudTakenComponent`, the game goes to the title page at once and the code is asked for. What was not saved there is dropped. A new code from the admin is something else: that player goes on after typing it.
-- **Two windows of one browser** share the sign-in. When both go on, `clash` asks, with a second tap, because the other save is gone for good.
+- **Two windows of one browser** share the sign-in and go together (see the section on top).
 - No combat values, timings, sounds or pictures changed. Both typechecks, 1,713 Karma tests, 16 backend tests (also on Cloudflare's runtime) and the production build (939.2 kB initial) pass; played through on two devices against a local Cloudflare, with a real win and the page closed right after it, and a phone signing in while the computer was in a fight. Not tried on a real phone.
 
 ## Accounts and saves on a server — Claude, 2027-01-02
@@ -48,9 +63,9 @@ User: "เริ่มทำล็อกอินและเซฟเลย เ
 
 - **Nothing changes before the switch:** without a database or without a first invite `/api/me` says `online: false` and the game plays from the device, as before. The same with `ng serve`.
 - **Backend** in `server/`: `api.ts` knows neither Cloudflare nor Node, `worker.ts` and `node.ts` are its two doors. Plain SQLite; a change of the tables is a new step in `db.ts`. `npm run server:test`.
-- **Game:** `CloudService` (`core/services/cloud.service.ts`). Everything reads and writes `SaveService`; this service sends the save up after a quiet moment. A save only replaces the one it grew from, otherwise `clash` asks the player. Where the save is kept: section above.
+- **Game:** `CloudService` (`core/services/cloud.service.ts`). Everything reads and writes `SaveService`; this service carries up what the player does after a quiet moment. Where the save is kept: section above.
 - **A new page** is behind the sign-in by its place in `GAME_ROUTES`. `/admin` (invites) is outside, its key is the Worker secret `ADMIN_KEY`.
-- **Not yet:** the server does not check whether a save was earned. Next: summons, rewards, currency and the clock on the server, with the rules in `core/rules`.
+- **The server checks what was earned** since `wip/claude-server-rules` (section on top).
 - No combat values, timings, sounds or pictures changed. Typechecks, 1,700 Karma tests, 15 backend tests (also on Cloudflare's runtime) and the production build (950.5 kB initial) pass; two devices played through in a real browser. Not tried on the real Cloudflare account or a real phone. Merged with the lighter pages: 1,709 Karma tests, 15 backend tests, 951.1 kB initial, every page at two sizes and two signed-in devices without an error.
 
 ## Pages and windows lighter — Claude, 2027-01-01
