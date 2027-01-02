@@ -1,7 +1,7 @@
 # Current Development State
 ## Title page: sign in first, then into the game — Claude, 2027-01-02
 
-Branch `wip/claude-title-login-first` from `origin/master` at `4dbbbacf`. [Pictures and checks](reviews/online-accounts/README.md#the-title-page-asks-once). Pending the user's review; not merged.
+Branch `wip/claude-title-login-first` from `origin/master` at `4dbbbacf`. [Pictures and checks](reviews/online-accounts/README.md#the-title-page-asks-once). The user saw the pictures and asked for the merge to `master` and the deployment on 2 January. Pending a check on a real phone.
 
 User: "อยากให้ตอนเข้าเกมมาตอนแลก ถ้ายังไม่ได้ log in ให้ขึ้น pop up หรือข้อความเข้าสู่ระบบ แต่ถ้าเคย login ไวแล้ว หรือ หลังจาก login ค่อยขึ้นเข้าสู่เกม".
 
