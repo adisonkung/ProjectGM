@@ -1,7 +1,7 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 ## Letters, notices, guilds and the ranking are real — Claude, 2027-01-02
 
-Branch `wip/claude-online-community` from `origin/master` at `4a7e8c00`. [Pictures, what a player and the admin see, checks](docs/reviews/online-accounts/README.md#letters-notices-guilds-and-the-ranking), [backend](server/README.md). Pending the user's review; not merged.
+Branch `wip/claude-online-community` from `origin/master` at `4a7e8c00`. [Pictures, what a player and the admin see, checks](docs/reviews/online-accounts/README.md#letters-notices-guilds-and-the-ranking), [backend](server/README.md). The user saw the pictures and asked for the merge to `master` and the deployment on 2 January. Pending a check on a real phone.
 
 User: "ได้แล้ว เริ่มขั้นต่อไป" (step 3 of the plan: mail, announcements, guild and ranking with real data; arena and chat come after it).
 
