@@ -10,7 +10,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  // Accounts and saves need a database. Without one the game plays from the device alone, as before.
-  // "d1_databases": [{ "binding": "DB", "database_name": "eldervane", "database_id": "..." }],
+  // Accounts and saves. The id is an address, no secret. Without a first invite the game plays from the device alone.
+  "d1_databases": [{ "binding": "DB", "database_name": "eldervane", "database_id": "119a6d09-3929-4a4c-94d2-d489c3e0322c" }],
   "previews": {}
 }

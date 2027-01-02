@@ -1,7 +1,7 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
 ## Accounts and saves on a server — Claude, 2027-01-02
 
-Branch `wip/claude-login-cloud-save` from `origin/master` at `38d2bb26`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md), [backend, Cloudflare and VPS steps](server/README.md). Pending review; not merged, the database at Cloudflare does not exist yet.
+Branch `wip/claude-login-cloud-save` from `origin/master` at `38d2bb26`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md), [backend, Cloudflare and VPS steps](server/README.md). Pending review; not merged. The user made the database at Cloudflare on 2 January, its id stands in `wrangler.jsonc`; `ADMIN_KEY` and the first invite are still open. Previews of branches have no database on purpose.
 
 User: "เริ่มทำล็อกอินและเซฟเลย เผื่อย้าย VPS ไว้ด้วย" (invite codes, one per person; free plan, 5 to 10 testers).
 

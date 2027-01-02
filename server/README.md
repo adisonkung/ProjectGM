@@ -41,7 +41,7 @@ npx wrangler dev
 
 Until step 1 and 3 are done the game plays from the device alone, exactly as before: `/api/me` answers `online: false` without a database and without a first invite.
 
-1. Dashboard > Storage & databases > D1 > Create database, name `eldervane`. Put its id (no secret) into `wrangler.jsonc`: `"d1_databases": [{ "binding": "DB", "database_name": "eldervane", "database_id": "…" }]`.
+1. Dashboard > Storage & databases > D1 > Create database, name `eldervane`. Its id (no secret) stands in `wrangler.jsonc` under `d1_databases`. **Done on 2 January 2027**, the game uses it from the next deployment of `master` on. Previews of other branches have no database (`previews` is empty) and can never touch the real saves.
 2. Dashboard > Workers & Pages > eldervane > Settings > Variables and Secrets: a **Secret** named `ADMIN_KEY`, at least 12 characters.
 3. Open `/admin` of the game, type the key, make one invite per person and send the link. From the first invite on the title page asks for a code.
 
