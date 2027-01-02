@@ -1,12 +1,12 @@
 <div class="scene" [class.leaving]="leaving()" [style.--fade]="fadeMs + 'ms'">
-  <button class="start" type="button" data-sfx="none" aria-label="Eldervane — แตะเพื่อเริ่มเกม"
+  <button class="start" type="button" data-sfx="none" [attr.aria-label]="words() ? 'Eldervane — ' + words() : 'Eldervane'"
     [disabled]="leaving()" (click)="start()" (pointermove)="point($event)">
     <canvas #canvas aria-hidden="true"></canvas>
     @if (fallback()) {
-      <span class="still"><img src="/ui/branding/eldervane-wordmark-champagne.webp" alt="Eldervane"><b>แตะเพื่อเริ่มเกม</b></span>
+      <span class="still"><img src="/ui/branding/eldervane-wordmark-champagne.webp" alt="Eldervane"><b>{{ words() }}</b></span>
     }
   </button>
-  @if (asking() && !cloud.clash()) { <app-login-panel (close)="asking.set(false)" /> }
+  @if (asking()) { <app-login-panel (close)="asking.set(false)" /> }
   @if (ready() && !leaving()) {
     @if (cloud.mayPlay() && cloud.player(); as p) { <p class="who">{{ p.name }}</p> }
     <div class="controls" data-sfx="none">

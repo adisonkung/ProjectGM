@@ -19,6 +19,23 @@ User: "เริ่มทำล็อกอินและเซฟเลย เ
 
 Nothing of this shows until there is a database and a first invite.
 
+## The title page asks once
+
+2 January 2027, branch `wip/claude-title-login-first`. User: "ตอนนี้มันเข้าสู่เกม login เข้าสู่เกม มันซับซ้อนไปหน่อย". Before, the page said "tap to start" to everybody and only then asked who plays.
+
+| Not signed in: opens by itself | Signed in, or right after it |
+|---|---|
+| ![The sign-in on a computer](title-login-computer.webp) | ![Into the game on a computer](title-enter-computer.webp) |
+| ![The sign-in on a phone](title-login-phone.webp) | ![Into the game on a phone](title-enter-phone.webp) |
+
+- **Not signed in:** the sign-in comes when the name of the game stands, without a tap. Whoever closes it sees "แตะเพื่อเข้าสู่ระบบ".
+- **Signed in on this browser before:** no sign-in at all, "แตะเพื่อเข้าสู่เกม" and the name of the player.
+- **Back from Google or after the code:** the window closes, "แตะเพื่อเข้าสู่เกม" appears.
+- **No line:** the window says so by itself and offers another try.
+- **On a phone** the window stands under the name of the game. Only with a field to type in it stands at the top, above the keyboard.
+
+Checks: 1,730 Karma tests, production build (940.8 kB initial). Real browser against a local Cloudflare with a stand-in for Google's page, computer and phone size (the phone with reduced motion): first visit, window closed and opened again, new account with the code, next visit, no line and back, a tap during the opening, Google alone, opened inside LINE. The words of the game never showed before the sign-in. No errors. Not tried on a real phone.
+
 ## Sign in with Google
 
 2 January 2027, branch `wip/claude-google-login`, on top of `wip/claude-server-only-save`. User: "ทำเป็น login google และใส่รหัสเชิญได้ไหม แค่รอบแรกรอบหลังก็ login google ปกติสำหรับคนมีโค๊ด ไม่ต้องมา login ด้วย code ตลอด".
@@ -41,7 +58,7 @@ Shown because the client ID stands in `wrangler.jsonc`: [the steps](../../../ser
 
 ### Checks of the Google sign-in
 
-1,728 Karma tests, 22 backend tests (six with notes signed by a key of our own: forged, unsigned, changed, for another game, from another house, too old, from tomorrow, stolen from another browser), production build (940.8 kB initial). The code read Google's real list of keys and refused a wrong signature. Real browser against a local Cloudflare with a stand-in for Google's page, computer and phone size: invite link, sign out and in again, changed mind, new account, page reloaded while looking for the code, a code of somebody else, a phone taking the place of the computer and back, LINE, admin page, a new code in the middle of a game. No errors. Played through once more with the user's real client ID in place (still the stand-in page). **Not tried with Google itself**: that needs the game at an address entered there. Not tried on a real phone.
+1,728 Karma tests, 22 backend tests (six with notes signed by a key of our own: forged, unsigned, changed, for another game, from another house, too old, from tomorrow, stolen from another browser), production build (940.8 kB initial). The code read Google's real list of keys and refused a wrong signature. Real browser against a local Cloudflare with a stand-in for Google's page, computer and phone size: invite link, sign out and in again, changed mind, new account, page reloaded while looking for the code, a code of somebody else, a phone taking the place of the computer and back, LINE, admin page, a new code in the middle of a game. No errors. Played through once more with the user's real client ID in place (still the stand-in page). The user signed in with Google itself on the live site on 2 January. Not tried on a real phone.
 
 ## The save on the server only
 

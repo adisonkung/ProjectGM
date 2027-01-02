@@ -22,6 +22,8 @@ button { border: 0; cursor: pointer; touch-action: manipulation; font: inherit; 
 .close { position: absolute; right: 14px; top: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: #ffefc8; background: none; &:hover { background: #ffffff1f; }
   svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; } }
 @keyframes appear { from { opacity: 0; } }
-// a phone lying down: the keyboard takes the lower half
-@media (max-height: 520px) { .shade { place-items: start center; padding: 8px; } section { padding: 16px 26px 18px; } h1 { margin-bottom: 4px; font-size: 21px; } input { height: 48px; } #login-say { margin: 6px 0 10px; } .go, .google { min-height: 46px; } p { margin-bottom: 12px; } .close { top: 6px; right: 8px; } }
+// a phone lying down: the keyboard takes the lower half, without one the name of the game stays free
+@media (max-height: 520px) { .shade { padding: 8px; } .typing { place-items: start center; }
+  .shade:not(.typing) { section { padding: 12px 26px; } h1 { margin-bottom: 1px; font-size: 19px; } p { margin-bottom: 8px; font-size: 14px; } .link { min-height: 40px; margin: 2px auto -8px; } .close { top: 2px; } }
+  section { padding: 16px 26px 18px; } h1 { margin-bottom: 4px; font-size: 21px; } input { height: 48px; } #login-say { margin: 6px 0 10px; } .go, .google { min-height: 46px; } p { margin-bottom: 12px; } .close { top: 6px; right: 8px; } }
 @media (prefers-reduced-motion: reduce) { .shade { animation: none; } }

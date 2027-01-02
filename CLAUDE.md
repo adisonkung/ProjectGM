@@ -1,7 +1,19 @@
 # Eldervane / เอลเดอร์เวย์น — ProjectGM
+## Title page: sign in first, then into the game — Claude, 2027-01-02
+
+Branch `wip/claude-title-login-first` from `origin/master` at `4dbbbacf`. [Pictures and checks](docs/reviews/online-accounts/README.md#the-title-page-asks-once). Pending the user's review; not merged.
+
+User: "อยากให้ตอนเข้าเกมมาตอนแลก ถ้ายังไม่ได้ log in ให้ขึ้น pop up หรือข้อความเข้าสู่ระบบ แต่ถ้าเคย login ไวแล้ว หรือ หลังจาก login ค่อยขึ้นเข้าสู่เกม".
+
+- **Nobody signed in:** the sign-in opens by itself when the name of the game stands, no words behind it. Closed, the page says "แตะเพื่อเข้าสู่ระบบ".
+- **Signed in, also just now:** "แตะเพื่อเข้าสู่เกม", and the game waits for that tap. Nothing starts by itself after a sign-in any more.
+- `TitleComponent.prompt()` decides the words (`PROMPTS` in `title-scene.ts`, painted by `say()`); null while the server has not answered or a window asks. A new step before the game belongs there.
+- Phones: the sign-in stands under the name of the game, only steps with a field stand at the top (`.typing`, the keyboard).
+- No combat values, timings, sounds or approved pictures changed. Typechecks, 1,730 Karma tests and the production build (940.8 kB initial) pass; played through at two sizes against a local Cloudflare with a stand-in for Google's page. Not tried on a real phone.
+
 ## Sign in with Google, the invite code once — Claude, 2027-01-02
 
-Branch `wip/claude-google-login`, on top of `wip/claude-server-only-save`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md#sign-in-with-google), [steps at Google](server/README.md#sign-in-with-google). The user asked for the merge to `master` and the deployment on 2 January; their client ID stands in `wrangler.jsonc`. Pending a check with Google itself and on a real phone.
+Branch `wip/claude-google-login`, on top of `wip/claude-server-only-save`. [What a player sees, pictures, checks](docs/reviews/online-accounts/README.md#sign-in-with-google), [steps at Google](server/README.md#sign-in-with-google). The user asked for the merge to `master` and the deployment on 2 January; their client ID stands in `wrangler.jsonc`. The user signed in with Google itself on the live site on 2 January. Pending a check on a real phone.
 
 User: "ทำเป็น login google และใส่รหัสเชิญได้ไหม แค่รอบแรกรอบหลังก็ login google ปกติสำหรับคนมีโค๊ด ไม่ต้องมา login ด้วย code ตลอด".
 
@@ -10,7 +22,7 @@ User: "ทำเป็น login google และใส่รหัสเชิ�
 - **Server:** `server/src/google.ts` checks signature, sender, game, time and a nonce tied to a cookie of this browser. `POST /api/google` gives the nonce, `POST /api/login` takes `{code}`, `{google}` or both. Table step 3: `players.google_hash`, a fingerprint. A new code from the admin unties the account.
 - **Chat apps:** Google refuses their browsers; `inAppBrowser()` offers a way out, and invite links carry `openExternalBrowser=1` for LINE.
 - **In the middle of a game** (`cloud.trouble() === 'out'`) the panel only offers the code: the page holds what is not saved yet and must not leave.
-- No combat values, timings, sounds or pictures changed. Typechecks, 1,728 Karma tests, 22 backend tests and the production build (940.8 kB initial) pass; played through at two sizes against a local Cloudflare with a stand-in for Google's page, and the code read Google's real key list. Not tried with Google itself or a real phone.
+- No combat values, timings, sounds or pictures changed. Typechecks, 1,728 Karma tests, 22 backend tests and the production build (940.8 kB initial) pass; played through at two sizes against a local Cloudflare with a stand-in for Google's page, and the code read Google's real key list. Not tried on a real phone.
 
 ## The save lives on the server only, one device at a time — Claude, 2027-01-02
 

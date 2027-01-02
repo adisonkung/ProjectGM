@@ -50,6 +50,8 @@ export class LoginPanelComponent {
   /** What was just played is only in this page: it must not leave for Google (a new code from the admin in the middle of a game). */
   readonly staying = computed(() => !this.cloud.google() || this.cloud.trouble() === 'out');
   readonly step = computed<Step>(() => this.staying() || this.alone() ? 'code' : this.way.note() ? this.unknown() ? 'first' : 'wait' : this.app ? 'app' : 'google');
+  /** there is a field to type in: on a phone the keyboard takes the lower half */
+  readonly typing = computed(() => !['away', 'stale'].includes(this.cloud.status()) && ['first', 'code'].includes(this.step()));
   readonly link = computed(() => inviteLink(location.origin, this.whole() ? grouped(this.code()) : ''));
 
   constructor() {

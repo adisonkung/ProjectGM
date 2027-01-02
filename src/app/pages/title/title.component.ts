@@ -1,5 +1,5 @@
 import { sceneArt } from '../../core/data/small-art';
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, NgZone, OnDestroy, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, NgZone, OnDestroy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { GameViewport } from '../../core/game-viewport';
 import { AccountService } from '../../core/services/account.service';
@@ -12,7 +12,7 @@ import { frameDue } from '../../shared/frame-due';
 import { FramePace } from '../../shared/frame-pace';
 import { LoginPanelComponent } from './login-panel.component';
 import { TitleMusic } from './title-music';
-import { createTitleScene } from './title-scene';
+import { createTitleScene, LANDED, Prompt, PROMPTS } from './title-scene';
 
 /** resolution of the painting by step of the frame pace */
 const SHARP = [1, .8, .64];
@@ -47,8 +47,15 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   readonly leaving = signal(false);
   readonly fallback = signal(false);
   readonly playing = signal(false);
-  /** the game wants to open, but needs a sign-in first (or an answer of the server) */
+  /** the name of the game stands */
+  readonly landed = signal(false);
+  /** the sign-in is open */
   readonly asking = signal(false);
+  /** the server has answered, and nobody may play here yet. The notice about another device comes first. */
+  private readonly needs = computed(() => this.cloud.status() !== 'checking' && !this.cloud.mayPlay() && !this.cloud.thrown());
+  /** Into the game for whoever is signed in. The way back to the sign-in only after it was closed. Nothing before the server has answered. */
+  readonly prompt = computed<Prompt | null>(() => this.cloud.status() === 'checking' || this.cloud.clash() ? null : this.cloud.mayPlay() ? 'play' : this.landed() && !this.asking() ? 'login' : null);
+  readonly words = computed(() => { const p = this.prompt(); return p ? PROMPTS[p][0] : ''; });
 
   private scene?: ReturnType<typeof createTitleScene>;
   private readonly music = new TitleMusic(inject(SoundService), () => this.zone.run(() => this.playing.set(this.music.heard)));
@@ -63,12 +70,9 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   private departure?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    // signed in, and no choice between two saves is open: go where the tap wanted to go
-    effect(() => {
-      if (this.asking() && this.cloud.mayPlay() && !this.cloud.clash()) untracked(() => { this.asking.set(false); this.start(); });
-    });
-    // Back from Google, or another device took the place and the notice about it was read: the sign-in is the next thing.
-    effect(() => { if (this.ready() && this.cloud.status() === 'out' && (this.google.back() || (this.cloud.taken() && !this.cloud.thrown()))) untracked(() => this.asking.set(true)); });
+    // the sign-in comes by itself, and goes when somebody is signed in: the game still waits for a tap
+    effect(() => { const ask = this.landed() && this.needs(); untracked(() => this.asking.set(ask)); });
+    effect(() => { const words = this.prompt(); untracked(() => this.speak(words)); });
   }
 
   ngAfterViewInit(): void {
@@ -77,7 +81,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
       void this.loader.opened().then(() => {
         if (this.destroyed) return;
         this.active = true;
-        if (this.cloud.taken() || this.google.back()) { this.elapsed = 4.6; this.zone.run(() => this.ready.set(true)); }   // sent back here: no opening
+        if (this.cloud.taken() || this.google.back()) this.zone.run(() => this.skip());   // sent back here: no opening
         if (!this.scene) this.showStill();
         this.sync();
       });
@@ -89,10 +93,11 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
       const [sky, veil, aren, title] = await Promise.all([
         artwork(sceneArt('/title/sky.webp')), artwork('/title/veil.webp'), artwork(sceneArt('/title/aren.webp')),
         artwork('/ui/branding/eldervane-wordmark-champagne.webp'),
-        document.fonts.load('600 40px "Eldervane Summon Serif"', 'แตะเพื่อเริ่มเกม'),
+        document.fonts.load('600 40px "Eldervane Summon Serif"', PROMPTS.play[0]),
       ]);
       if (this.destroyed || this.fallback()) return;
       this.scene = createTitleScene(this.canvas().nativeElement, { sky, veil, aren, title }, this.reduced);
+      this.scene.say(this.prompt());
     } catch {
       // A missing layer, font or GPU resource must never lock the player out.
       if (!this.destroyed) this.showStill();
@@ -102,6 +107,19 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
   private showStill(): void {
     this.fallback.set(true);
     this.ready.set(true);
+    this.landed.set(true);
+  }
+
+  /** to the end of the opening */
+  private skip(): void {
+    this.elapsed = Math.max(this.elapsed, 4.6);
+    this.ready.set(true);
+    this.landed.set(true);
+  }
+
+  private speak(words: Prompt | null): void {
+    this.scene?.say(words);
+    if (this.reduced && this.active) this.scene?.draw(this.elapsed, this.pose, 0, 0);   // nothing else draws again
   }
 
   @HostListener('window:resize')
@@ -137,6 +155,7 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
     }
     this.scene.draw(this.elapsed, this.pose, p.x, p.y);
     if (!this.ready() && this.elapsed >= 2.84) this.ready.set(true);
+    if (!this.landed() && this.elapsed >= LANDED) this.landed.set(true);
     if (!this.reduced) this.frame = requestAnimationFrame(this.render);
   };
 
@@ -154,13 +173,10 @@ export class TitleComponent implements AfterViewInit, OnDestroy {
 
   start(): void {
     if (!this.active || this.leaving() || this.viewport.portrait()) return;
-    if (!this.ready()) {
-      this.elapsed = 4.6; // A first tap during the opening skips to the logo.
-      this.ready.set(true);
-      return;
-    }
-    if (this.cloud.status() === 'checking') { void this.cloud.ready().then(() => { if (!this.destroyed && !this.asking()) this.start(); }); return; }
-    if (!this.cloud.mayPlay() || this.cloud.clash()) { this.asking.set(true); return; }
+    if (!this.ready()) { this.skip(); return; }   // a first tap during the opening
+    if (this.cloud.status() === 'checking') { void this.cloud.ready().then(() => { if (!this.destroyed && this.cloud.mayPlay()) this.start(); }); return; }
+    if (this.cloud.clash()) return;
+    if (!this.cloud.mayPlay()) { this.asking.set(true); return; }
     this.leaving.set(true);
     this.departure = setTimeout(() => {
       cancelAnimationFrame(this.frame);

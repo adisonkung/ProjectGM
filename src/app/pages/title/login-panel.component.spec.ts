@@ -129,8 +129,11 @@ describe('LoginPanelComponent', () => {
 
     it('the code alone is still there, and the only way in the middle of a game', () => {
       draw();
+      const typing = () => el.querySelector('.shade')!.classList.contains('typing');
+      expect(typing()).toBeFalse();
       button('รหัสเชิญอย่างเดียว').click(); f.detectChanges();
       expect(input()).toBeTruthy();
+      expect(typing()).withContext('up, out of the way of the keyboard of a phone').toBeTrue();
       button('Google').click(); f.detectChanges();
       expect(input()).toBeNull();
       trouble.set('out'); f.detectChanges();

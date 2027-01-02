@@ -7,6 +7,15 @@ export interface TitleArt {
   title: HTMLImageElement;
 }
 
+/** what a tap does now, under the name of the game: into the game, or to the sign-in first */
+export const PROMPTS = {
+  play: ['แตะเพื่อเข้าสู่เกม', 'TAP TO START'],
+  login: ['แตะเพื่อเข้าสู่ระบบ', 'TAP TO SIGN IN'],
+} as const;
+export type Prompt = keyof typeof PROMPTS;
+/** the name of the game stands from here on */
+export const LANDED = 3.55;
+
 type Surface = HTMLCanvasElement;
 type Point = [number, number];
 const T = Math.PI * 2,
@@ -492,7 +501,11 @@ export function createTitleScene(canvas: Surface, assets: TitleArt, reduce: bool
       ctx.restore();
     }
   }
-  let crest: Surface, shine: Surface, cta: Surface, shaft: Surface, sky: Surface;
+  let crest: Surface, shine: Surface, shaft: Surface, sky: Surface;
+  const plates: Partial<Record<Prompt, { art: Surface; wide: number }>> = {};
+  let prompt: Prompt | null = null,
+    now = 0,
+    since = 0;
   function makeArt() {
     // Let the horizon dissolve behind the closer, moving banks of cloud.
     sky = surface(1672, 941);
@@ -569,9 +582,12 @@ export function createTitleScene(canvas: Surface, assets: TitleArt, reduce: bool
       g.restore();
     }
     shine = surface(1520, 345);
-    cta = surface(940, 200);
-    const a = cta.getContext('2d')!;
-    a.translate(470, 100);
+  }
+  /** the words with their two diamonds; `wide` = how far longer words push those out */
+  function plate(of: Prompt) {
+    const art = surface(1000, 200);
+    const a = art.getContext('2d')!;
+    a.translate(500, 100);
     const f = a.createLinearGradient(-445, 0, 445, 0);
     [
       ['0', '#0d275300'],
@@ -597,17 +613,18 @@ export function createTitleScene(canvas: Surface, assets: TitleArt, reduce: bool
     a.shadowColor = '#081326';
     a.shadowOffsetY = 3;
     a.fillStyle = '#fff7d8';
-    a.fillText('แตะเพื่อเริ่มเกม', 0, -7);
+    a.fillText(PROMPTS[of][0], 0, -7);
+    const wide = max(0, a.measureText(PROMPTS[of][0]).width / 2 - 144);
     a.font = 'bold 15px Georgia, serif';
     a.fillStyle = '#ffe6af';
     a.letterSpacing = '6px';
-    a.fillText('TAP TO START', 3, 42);
+    a.fillText(PROMPTS[of][1], 3, 42);
     a.shadowBlur = 3;
     a.shadowOffsetY = 1;
     for (let d of [-1, 1]) {
       a.save();
       a.scale(d, 1);
-      a.translate(0, -9);
+      a.translate(wide, -9);
       a.beginPath();
       a.moveTo(196, 0);
       a.lineTo(377, -0.6);
@@ -628,6 +645,7 @@ export function createTitleScene(canvas: Surface, assets: TitleArt, reduce: bool
       a.fillRect(-3, -3, 6, 6);
       a.restore();
     }
+    return { art, wide };
   }
   function word(t: number, r: number) {
     const w = 854,
@@ -739,8 +757,11 @@ export function createTitleScene(canvas: Surface, assets: TitleArt, reduce: bool
       ctx.restore();
     }
     ctx.restore();
-    const show = smooth(3.55, 4.32, t);
-    if (show > 0) {
+    now = t;
+    const from = max(LANDED, since),
+      show = reduce ? 1 : smooth(from, from + 0.77, t);
+    if (prompt && show > 0) {
+      const { art, wide } = (plates[prompt] ??= plate(prompt));
       const ay = H * (H < 960 ? 0.805 : 0.847) + 12 * (1 - show),
         s = promptScale * (1.04 + 0.015 * sin(t * 2.04));
       ctx.save();
@@ -748,11 +769,11 @@ export function createTitleScene(canvas: Surface, assets: TitleArt, reduce: bool
       ctx.scale(s, s);
       ctx.globalAlpha = show * (0.933 + 0.067 * sin(t * 2.04));
       glow(0, 3, 475, '1,17,54', 0.8, 0.27);
-      ctx.drawImage(cta, -470, -100);
+      ctx.drawImage(art, -500, -100);
       ctx.globalCompositeOperation = 'lighter';
       for (let d of [-1, 1]) {
-        star(d * 187, -10, 12 + 3 * cos(t * 2));
-        glow(d * 187, -10, 28, gold, 0.43 + 0.19 * cos(t * 2));
+        star(d * (187 + wide), -10, 12 + 3 * cos(t * 2));
+        glow(d * (187 + wide), -10, 28, gold, 0.43 + 0.19 * cos(t * 2));
       }
       ctx.restore();
     }
@@ -858,5 +879,11 @@ export function createTitleScene(canvas: Surface, assets: TitleArt, reduce: bool
     petals(t, true);
     overlay('#fff9e8', 1 - smooth(0, 0.91, t));
   }
-  return { resize, draw, dispose: () => cape?.dispose() };
+  /** null = no words: nobody knows yet who plays, or a window asks */
+  function say(words: Prompt | null) {
+    if (words === prompt) return;
+    prompt = words;
+    since = now;
+  }
+  return { resize, draw, say, dispose: () => cape?.dispose() };
 }
