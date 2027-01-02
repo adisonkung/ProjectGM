@@ -244,6 +244,12 @@ export const STATUS_EFFECTS: Record<string, StatusEffectDefinition> = {
     modifiers: { attackMultiplier: 1.6, attackSpeedMultiplier: 1.3 },
   },
 
+  /** arena: a fight that lasts gets hotter for both sides, once more every few seconds (`StageModeRules.duel.fever`) */
+  arena_fever: {
+    id: 'arena_fever', name: 'ลานเดือด', duration: Infinity, stackPolicy: 'STACK_MAGNITUDE', maxStacks: 12, buff: true, persistThroughDeath: true,
+    modifiers: { attackMultiplier: 1.15, healingReceivedMultiplier: 0.8 },
+  },
+
   // ---- special-dungeon monsters (monsters-dungeon.ts)
   jade_weight: {
     id: 'jade_weight', name: 'หยกถ่วง', duration: 4, stackPolicy: 'REFRESH_DURATION',

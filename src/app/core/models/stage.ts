@@ -78,6 +78,9 @@ export interface StageModeRules {
   horde?: { every: number; maxAlive: number; groups: EnemySpawn[][] };
   /** BOSS_DUEL: after `at` s of combat every boss / elite enemy gets `status` (soft time limit) */
   enrage?: { at: number; status: string };
+  /** Team against team: everybody on both sides has `hp` times the life and starts with `gauge` more, so that skills decide and not the first blow.
+   *  From `fever.at` seconds on both sides get `fever.status` once more every `every` seconds: no fight goes on for ever */
+  duel?: { hp: number; gauge: number; fever: { at: number; every: number; status: string } };
   /** Two fixed targets, one attack rotation. Both must reach the threshold to start the next phase. */
   twinSeals?: boolean;
   /** CHALLENGE: fail conditions */

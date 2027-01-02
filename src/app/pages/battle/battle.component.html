@@ -6,7 +6,7 @@
     </div>
   } @else if (placing()) {
     <header class="run-head gm-panel citadel-surface"><app-citadel-frame shape="chapter" [cut]="22" />
-      <a class="reference-back" [routerLink]="backLink()" [queryParams]="backQuery()"><app-citadel-icon name="tower" [size]="45" /><h1>{{ mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย' }}</h1></a>
+      <a class="reference-back" [routerLink]="backLink()" [queryParams]="backQuery()"><app-citadel-icon name="tower" [size]="45" /><h1>{{ backLabel() }}</h1></a>
       @if (stage().special?.echo) { <p class="echo-prebattle">{{ stage().special?.goal }}</p> }
       <div class="run-title" [attr.title]="runTitle()"><b>{{ mode() === 'farm' ? runTitle() : (nightmare() ? 'ฝันร้าย · ' : '') + 'ชั้นที่ ' + floor() }}</b><small>{{ stage().mode === 'eliminate' ? totalWaves() + ' เวฟ' : 'เอาตัวรอด' }} · {{ stage().timeLimit }} วิ</small></div>
       <div class="power"><app-citadel-icon name="armory" [size]="24" /><span>พลังทีม</span><b>{{ teamPower() }}</b></div>
@@ -58,9 +58,9 @@
         }
         @if (ringHud()) {
           <!-- desktop tower / dungeon: design "C · Cinematic Ring" (user 2026-11-30) -->
-          <app-ring-hud [style.--ring]="ringSize() + 'px'" [units]="party()" [floorTag]="floorTag()" [stageName]="raid || farmId() ? runTitle() : (stage().name ?? '')" [survive]="stage().mode === 'survive'"
+          <app-ring-hud [style.--ring]="ringSize() + 'px'" [units]="party()" [floorTag]="floorTag()" [stageName]="rival ? 'ลานประลอง' : raid || farmId() ? runTitle() : (stage().name ?? '')" [survive]="stage().mode === 'survive'"
             [wave]="wave()" [totalWaves]="totalWaves()" [timeLeft]="timeLeft()" [timeLimit]="stage().timeLimit" [boss]="bossBar()" [goal]="modeHud()" [enemiesLeft]="enemiesLeft()"
-            [autoUlt]="autoUlt()" [speed]="speed()" [specialName]="specialDef.name" [specialDescription]="specialDef.description" [specialCharge]="specialCharge()" [specialReady]="specialReady()"
+            [autoUlt]="autoUlt()" [speed]="speed()" [specialName]="specialDef.name" [specialDescription]="specialDef.description" [specialCharge]="specialCharge()" [specialReady]="specialReady()" [noSpecial]="!!rival"
             [actionsLocked]="ultimateLocked()" [alert]="cuttable()" [running]="running()" [nightmare]="nightmare()"
             (ult)="useUlt($event)" (skill)="useSkill($event)" (modeChange)="cycleMode($event)" (auto)="toggleAuto()" (speedCycle)="cycleSpeed()" (menu)="openMenu()" (special)="useSpecial()">
             <ng-container [ngTemplateOutlet]="notices" />
@@ -70,7 +70,7 @@
         <div class="hud-top">
           <div class="wave-group">
             <div class="wave-panel citadel-surface" [class.surv]="stage().mode === 'survive'" role="status" aria-live="polite"><app-citadel-frame shape="hex" [cut]="10" />
-              <small>{{ raid || farmId() ? runTitle() : 'ชั้น ' + floor() + (stage().name ? ' · ' + stage().name : '') }}</small>
+              <small>{{ rival || raid || farmId() ? runTitle() : 'ชั้น ' + floor() + (stage().name ? ' · ' + stage().name : '') }}</small>
               @if (stage().mode === 'survive') {
                 <b class="wv">เอาตัวรอด</b>
               } @else {
@@ -107,13 +107,13 @@
           @if (mode() !== 'lab') { <app-tower-ornament class="battle-party-frame" [grooved]="true" [ornate]="true" /> }
           <button type="button" class="auto citadel-surface citadel-control" [attr.aria-pressed]="autoUlt()" (click)="toggleAuto()" title="ให้ทีมใช้ท่าไม้ตายเองเมื่อเกจเต็ม"><app-citadel-frame shape="hex" [cut]="14" [crimson]="autoUlt()" [lacquer]="autoUlt()" />AUTO</button>
           <!-- player special skill (not a hero skill): charges during combat, opens the Blade Trace mini-game -->
-          <button type="button" class="special" [class.ready]="specialReady()" [disabled]="!specialReady()" (click)="useSpecial()"
+          @if (!rival) { <button type="button" class="special" [class.ready]="specialReady()" [disabled]="!specialReady()" (click)="useSpecial()"
                   [style.--charge]="specialCharge()" [attr.aria-label]="specialDef.name + (specialReady() ? ' พร้อมใช้' : ' ชาร์จ ' + (specialCharge() * 100).toFixed(0) + '%')"
                   [title]="specialDef.description">
             <span class="sp-ring"></span>
             <span class="sp-icon"><app-citadel-icon name="armory" [size]="22" /></span>
             <small>{{ specialReady() ? specialDef.name : (specialCharge() * 100).toFixed(0) + '%' }}</small>
-          </button>
+          </button> }
         </app-party-bar>
         }
         @if (focusCard(); as f) {
@@ -148,7 +148,7 @@
       @if (cutIn(); as ci) {
         <!-- ultimate cut-in: original hero art and a short diagonal reveal over the held field -->
         @for (k of [ci.key]; track k) {
-          <div class="ult-cutin" [class.themed]="!!ci.theme" role="status" aria-live="polite">
+          <div class="ult-cutin" [class.themed]="!!ci.theme" [class.rival]="!!ci.rival" role="status" aria-live="polite">
             @if (!ultimate()) { <div class="ci-shade" aria-hidden="true"></div> }
             @if (ci.theme; as theme) {
               <app-themed-cutin [art]="theme" [name]="ci.name" [skill]="ci.skill" />
@@ -192,9 +192,9 @@
               </div>
               <nav class="slash-nav" aria-label="เมนูหยุดชั่วคราว">
                 <button type="button" class="slash-btn primary big" (click)="resume()"><i class="foil"></i><span class="face"><span>▸ เล่นต่อ</span><span class="sheen"></span></span></button>
-                <button type="button" class="slash-btn dark" style="margin-left:40px" (click)="restart()">เริ่มใหม่</button>
-                <button type="button" class="slash-btn dark" style="margin-left:80px" (click)="exitStage()">ออกจากด่าน</button>
-                <small style="margin-left:100px">ออกจากด่าน = {{ skippedPlacement() ? (mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย') : 'กลับไปจัดทีม/ตำแหน่งใหม่' }} · ไม่ได้รางวัล</small>
+                @if (!rival) { <button type="button" class="slash-btn dark" style="margin-left:40px" (click)="restart()">เริ่มใหม่</button> }
+                <button type="button" class="slash-btn dark" [style.margin-left.px]="rival ? 40 : 80" (click)="exitStage()">{{ rival ? 'ยอมแพ้' : 'ออกจากด่าน' }}</button>
+                <small style="margin-left:100px">{{ rival ? 'ยอมแพ้' : 'ออกจากด่าน' }} = {{ skippedPlacement() ? backLabel() : 'กลับไปจัดทีม/ตำแหน่งใหม่' }} · {{ rival ? 'นับเป็นแพ้' : 'ไม่ได้รางวัล' }}</small>
               </nav>
               <div class="slash-settings">
                 <div class="slash-chip"><div class="un"><span>ความเร็ว</span><div class="seg" role="group" aria-label="ความเร็ว">@for (v of [1, 2, 4]; track v) { <button type="button" class="num" [class.on]="speed() === v" [attr.aria-pressed]="speed() === v" (click)="setSpeed(v)">x{{ v }}</button> }</div></div></div>
@@ -236,13 +236,14 @@
           <div class="slash-stage" [style.--k]="slashScale()">
             <div class="slash-band" [class.grey]="!o.win" style="top:70px;height:250px;transform:rotate(-7deg)" aria-hidden="true"><i class="foil"></i><i class="ink"></i><i class="fill"><span class="sheen"></span></i><i class="stripes"></i><i class="rule t"></i><i class="rule b"></i></div>
             <div class="result-card slash-result" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" [attr.data-sfx]="o.win ? 'own' : null" [attr.aria-label]="o.win ? 'ชัยชนะ' : 'ผลการต่อสู้'">
-              <button type="button" class="slash-x" (click)="backToTower()" [attr.aria-label]="mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย'"><app-icon name="close" [size]="20" /></button>
+              <button type="button" class="slash-x" (click)="backToTower()" [attr.aria-label]="backLabel()"><app-icon name="close" [size]="20" /></button>
               <div class="slash-head" style="left:120px;top:84px;transform:rotate(-7deg)">
                 <div class="slash-title big" [class.grey]="!o.win"><i class="foil"></i><h2><span class="gold">{{ o.win ? 'ชัยชนะ!' : o.result === 'timeout' ? 'หมดเวลา' : 'พ่ายแพ้' }}</span><span class="sheen"></span></h2></div>
                 <div class="slash-side">
                   <span class="slash-tag" [class.fail]="!o.win">{{ slashTag() }} {{ o.win ? 'CLEARED' : 'FAILED' }}</span>
                   <p class="slash-sub" [class.fail]="!o.win">
                     @if (o.win) { {{ mode() === 'tower' ? (nightmare() ? 'ฝันร้าย · ' : '') + 'ชั้นที่ ' + floor() + ' สำเร็จ' : runTitle() }} }
+                    @else if (rival) { {{ runTitle() }} }
                     @else { {{ o.failReason || (o.result === 'timeout' ? 'หมดเวลาก่อนเคลียร์เวฟสุดท้าย' : 'ทีมล้มทั้งหมด') }} · ถึงเวฟ {{ wave() + 1 }}/{{ totalWaves() }} }
                     · <span class="num">{{ clockText(o.time) }}</span> · ฮีโร่ล้ม {{ o.deaths }}@if (modeFact()) { · {{ modeFact() }} }
                     @if (reward()?.rating; as st) { <app-hero-stars class="stars" [count]="st" [total]="3" /> }
@@ -272,7 +273,16 @@
               </div>
 
               <div class="slash-right">
-                @if (o.win) {
+                @if (rival) {
+                  <div class="slash-labels" role="status"><b class="foil">แต้มประลอง</b>@if (counting() === 'wait') { <b class="lbl">กำลังแจ้งผล…</b> }</div>
+                  @if (arenaSpoils(); as a) {
+                    <div class="slash-loot">
+                      <div class="prize rise"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-icon name="crown" [size]="52" /><b class="num">{{ a.points > 0 ? '+' : '' }}{{ a.points }}</b><small>ตอนนี้ {{ a.after | number }}</small></div></div></div>
+                      <div class="prize rise"><i class="foil"></i><div class="in"><span class="sheen"></span><div class="un"><app-icon name="coin" [size]="52" /><b class="num">+{{ a.gold }}</b><small>ทอง</small></div></div></div>
+                    </div>
+                  } @else if (counting() === 'refused') { <p>เซิร์ฟเวอร์ไม่รับผลของรอบนี้ นับตามที่เซิร์ฟเวอร์มี</p> }
+                  <button type="button" class="slash-btn primary" (click)="backToTower()"><i class="foil"></i><span class="face"><span>กลับลานประลอง ▸▸</span><span class="sheen"></span></span></button>
+                } @else if (o.win) {
                   @if (counting(); as c) {
                     <div class="slash-labels" role="status"><b>{{ c === 'wait' ? 'กำลังนับรางวัล…' : 'รอบนี้ไม่ถูกนับ' }}</b></div>
                     @if (c === 'refused') { <p>เซิร์ฟเวอร์นับรางวัลของรอบนี้ไม่ได้ ลองเล่นใหม่อีกครั้ง</p> }
@@ -303,7 +313,7 @@
                   } @else {
                     <button type="button" class="slash-btn primary" (click)="enter()"><i class="foil"></i><span class="face"><span>เล่นอีกครั้ง ↻</span><span class="sheen"></span></span></button>
                   }
-                  <button type="button" class="slash-btn dark" (click)="backToTower()">{{ mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย' }}</button>
+                  <button type="button" class="slash-btn dark" (click)="backToTower()">{{ backLabel() }}</button>
                 } @else {
                   <div class="slash-labels"><b class="lbl">ไม่ได้รับรางวัล</b><small>ฮีโร่ที่ล้มไม่มีผลค้าง</small></div>
                   <div class="slash-tips"><i class="foil"></i><div class="in"><div class="un">
@@ -311,7 +321,7 @@
                     <div class="links"><a routerLink="/team">จัดทีม</a><a routerLink="/heroes">ฮีโร่</a><a routerLink="/forge">โรงตีเหล็ก</a></div>
                   </div></div></div>
                   <button type="button" class="slash-btn primary" (click)="enter()"><i class="foil"></i><span class="face"><span>ลองอีกครั้ง ↻</span><span class="sheen"></span></span></button>
-                  <button type="button" class="slash-btn dark" (click)="backToTower()">{{ mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย' }}</button>
+                  <button type="button" class="slash-btn dark" (click)="backToTower()">{{ backLabel() }}</button>
                 }
               </div>
             </div>

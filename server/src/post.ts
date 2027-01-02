@@ -19,7 +19,7 @@ const letter = (r: Row): MailDef => ({ ...(JSON.parse(r.body) as Omit<MailDef, '
 const notice = (r: Row): Announcement => ({ ...(JSON.parse(r.body) as Omit<Announcement, 'id' | 'date'>), id: r.id, date: iso(r.sent_at) });
 /** every open page looks again */
 export const TOLD: Statement = { sql: "UPDATE marks SET n = n + 1 WHERE key = 'post'" };
-export const postRev = async (db: Db): Promise<number> => (await one<{ n: number }>(db, "SELECT n FROM marks WHERE key = 'post'"))!.n;
+const postRev = async (db: Db): Promise<number> => (await one<{ n: number }>(db, "SELECT n FROM marks WHERE key = 'post'"))!.n;
 
 export async function postFor(db: Db, player: string, now: number): Promise<Post> {
   const rev = await postRev(db), get = (notices: number, most: number) => db.all<Row>("SELECT id, kind, sent_at, ends_at, body FROM post WHERE (kind = 'notice') = ? AND (player_id IS NULL OR player_id = ?) AND (ends_at IS NULL OR ends_at > ?) ORDER BY sent_at DESC, id LIMIT ?", notices, player, now, most);

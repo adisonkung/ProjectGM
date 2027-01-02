@@ -63,6 +63,22 @@ const STEPS: string[][] = [
     `INSERT INTO standings (player_id, name, look, cleared, nightmare, power, climbed_at)
       SELECT player_id, island, '', cleared, COALESCE(json_extract(envelope, '$.state.nightmareCleared'), 0), 0, saved_at FROM saves`,
   ],
+  // the arena (the team of a player comes with the next thing they do) and the chat
+  [
+    `INSERT INTO marks (key, n) VALUES ('arena', 0)`,
+    `CREATE TABLE arena (player_id TEXT PRIMARY KEY REFERENCES players(id), points INTEGER NOT NULL, best INTEGER NOT NULL, fought INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0,
+      day TEXT NOT NULL DEFAULT '', used INTEGER NOT NULL DEFAULT 0, foes TEXT NOT NULL DEFAULT '[]', team TEXT NOT NULL, power INTEGER NOT NULL, seen_at INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE TABLE arena_fights (id TEXT PRIMARY KEY, attacker TEXT NOT NULL REFERENCES players(id), defender TEXT REFERENCES players(id), guard TEXT NOT NULL, at INTEGER NOT NULL, ended_at INTEGER,
+      least REAL NOT NULL, state TEXT NOT NULL, gain INTEGER NOT NULL, loss INTEGER NOT NULL, foe_gain INTEGER NOT NULL, foe_loss INTEGER NOT NULL,
+      mine TEXT NOT NULL, mine_power INTEGER NOT NULL, theirs TEXT NOT NULL, theirs_power INTEGER NOT NULL, revenged INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE INDEX arena_fights_attacker ON arena_fights(attacker, at)`,
+    `CREATE INDEX arena_fights_defender ON arena_fights(defender, at)`,
+    `ALTER TABLE players ADD COLUMN muted_until INTEGER`,
+    `CREATE TABLE chat (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, player_id TEXT NOT NULL REFERENCES players(id), text TEXT NOT NULL, at INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE INDEX chat_room ON chat(room, id)`,
+    `CREATE INDEX chat_player ON chat(player_id, at)`,
+    `CREATE TABLE chat_flags (line_id INTEGER NOT NULL, player_id TEXT NOT NULL, PRIMARY KEY (line_id, player_id))`,
+  ],
 ];
 
 const ready = new WeakMap<Db, Promise<void>>();

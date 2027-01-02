@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { HERO_BY_ID } from '../core/data/heroes';
 import { heroArt } from '../core/data/hero-art';
+import type { UnitSpec } from '../core/models/unit';
 import { LANES, SIDE_DEPTH } from '../core/rules/team';
 import { SaveService } from '../core/services/save.service';
 import { HERO_CLASS_COLORS } from '../pages/heroes/collection-class-colors';
@@ -12,13 +13,14 @@ const ZONES = ['แนวหลัง', 'แนวกลาง', 'แนวห�
  * The saved formation as a small read-only board (user 2026-11-30, tower "เตรียมออกรบ"): same 3 lanes × 6 depth grid
  * and zone split as the /team archive (back → front, left → right), hero portraits in their cells. Nothing here can
  * be pressed or dragged — the page puts a "จัดทีม" link next to it.
+ * With `team` it shows somebody else's line-up, with `mirror` the front stands on the left, as on the other side of a field.
  */
 @Component({
   selector: 'app-formation-mini',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mini" role="img" [attr.aria-label]="summary()">
-      <div class="zones" aria-hidden="true">@for (z of zones; track z; let i = $index) { <span [attr.data-zone]="i">{{ z }}</span> }</div>
+      <div class="zones" aria-hidden="true">@for (z of zones(); track z; let i = $index) { <span [attr.data-zone]="mirror() ? 2 - i : i">{{ z }}</span> }</div>
       <div class="grid" aria-hidden="true">
         @for (cell of cells(); track $index) {
           <span class="cell" [attr.data-zone]="cell.zone" [class.filled]="!!cell.hero">
@@ -54,16 +56,20 @@ const ZONES = ['แนวหลัง', 'แนวกลาง', 'แนวห�
 })
 export class FormationMiniComponent {
   private readonly save = inject(SaveService);
-  readonly zones = ZONES;
+  readonly team = input<readonly UnitSpec[] | null>(null);
+  readonly mirror = input(false);
+  readonly zones = computed(() => (this.mirror() ? [...ZONES].reverse() : ZONES));
   /** same cell order as the /team archive: lane by lane, back (left) → front (right) */
   readonly cells = computed(() => {
-    const s = this.save.state();
-    const at = new Map(s.team.map(t => [`${t.r},${t.c}`, t.uid]));
+    const team = this.team(), s = this.save.state();
+    const at = new Map(team ? team.map(u => [`${u.pos.r},${u.pos.c}`, { id: u.heroId ?? '', level: u.level ?? 1 }]) : s.team.flatMap(t => {
+      const own = s.heroes.find(h => h.uid === t.uid);
+      return own ? [[`${t.r},${t.c}`, { id: own.templateId, level: own.level }]] as [string, { id: string; level: number }][] : [];
+    }));
     return Array.from({ length: LANES * SIDE_DEPTH }, (_, index) => {
-      const lane = Math.floor(index / SIDE_DEPTH), column = index % SIDE_DEPTH;
-      const uid = at.get(`${SIDE_DEPTH - 1 - column},${lane}`);
-      const owned = uid == null ? undefined : s.heroes.find(h => h.uid === uid);
-      const tpl = owned && HERO_BY_ID[owned.templateId];
+      const lane = Math.floor(index / SIDE_DEPTH), shown = index % SIDE_DEPTH, column = this.mirror() ? SIDE_DEPTH - 1 - shown : shown;
+      const owned = at.get(`${SIDE_DEPTH - 1 - column},${lane}`);
+      const tpl = owned && HERO_BY_ID[owned.id];
       return {
         zone: Math.floor(column / (SIDE_DEPTH / ZONES.length)),
         hero: owned && tpl ? {

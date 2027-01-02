@@ -1,5 +1,5 @@
 import type { Order, Outcome } from '../../src/app/core/actions/perform';
-import type { GuildJoinRule, GuildListing, GuildView } from '../../src/app/core/models/guild';
+import type { GuildJoinRule, GuildListing, GuildRole, GuildView } from '../../src/app/core/models/guild';
 import type { Announcement, MailDef, MailReward, NewsKind, PostBox } from '../../src/app/core/models/mail';
 
 /** What travels between the game and the backend: both sides import this file. */
@@ -9,8 +9,9 @@ export interface SaveHead { rev: number; tag: string; at: number; device: string
 
 /** GET /api/me, POST /api/login. `online: false` = no database or no invite yet: the game plays from this device alone.
  *  `google` = the client ID for signing in with Google, missing where that is not set up. Signed in: `post` changes with every letter and
- *  notice (GET /api/post), `asks` = how many wait for an answer of this player to join their guild */
-export interface Me { online: boolean; player: Player | null; save: SaveHead | null; taken?: Taken; google?: string; post?: number; asks?: number }
+ *  notice (GET /api/post), `asks` = how many wait for an answer of this player to join their guild,
+ *  `arena` = attacks on their team they have not looked at, `chat` = where the chat stands */
+export interface Me { online: boolean; player: Player | null; save: SaveHead | null; taken?: Taken; google?: string; post?: number; asks?: number; arena?: number; chat?: ChatMarks }
 /** why this device is not signed in any more: the same player signed in on another one */
 export interface Taken { device: string; at: number }
 /** POST /api/login: an invite code, or the note Google gave to this browser, or both: the first time the code ties the two together */
@@ -40,18 +41,30 @@ export type GuildOrder =
   | { do: 'role'; id: string; role: 'OFFICER' | 'MEMBER' }
   | { do: 'edit'; notice: string; crest: number; rule: GuildJoinRule; minFloor: number };
 
+/** GET /api/arena and { do: 'draw' } (five others): `ArenaView`. look, begin: `ArenaBout`. end: `ArenaSpoils`. `foe` = an ID of the list, or `revenge-<fight>` */
+export type ArenaOrder = { do: 'draw' } | { do: 'look' | 'begin'; foe: string } | { do: 'end'; fight: string; win: boolean; /** seconds on the clock of the fight */ time: number };
+
+/** GET /api/chat?room=…&after=…: the lines after that one, the last ones for 0. `gone` = lines of the last hundred that were taken away since.
+ *  POST says something, or tells the admin of a line. Answered with what is new */
+export type ChatRoom = 'world' | 'guild';
+export interface ChatLine { id: number; who: string; me: boolean; name: string; look: string; guild: string; role: GuildRole | null; text: string; at: number }
+export interface Chat { lines: ChatLine[]; gone: number[]; /** nothing can be said until then */ mutedUntil: number | null }
+export type ChatOrder = { do: 'say'; room: ChatRoom; text: string; after: number } | { do: 'flag'; room: ChatRoom; id: number; after: number };
+/** the last line of each room, in `Me`. 0 = nobody has said anything, or there is no such room for this player */
+export type ChatMarks = Record<ChatRoom, number>;
+
 /** GET /api/ranking: the best of everybody, and the place of the one who asks however far down it is. `look` = portrait and frame */
-export interface Ranked { place: number; me: boolean; name: string; look: string; guild: string; cleared: number; nightmare: number; power: number }
+export interface Ranked { place: number; me: boolean; name: string; look: string; guild: string; cleared: number; nightmare: number; power: number; /** of the arena */ points: number }
 export interface RankedGuild { place: number; me: boolean; id: string; name: string; crest: number; exp: number; members: number; power: number; leader: string }
-export interface Ranking { tower: Ranked[]; power: Ranked[]; guilds: RankedGuild[] }
+export interface Ranking { tower: Ranked[]; arena: Ranked[]; power: Ranked[]; guilds: RankedGuild[] }
 
 /** need-code = a Google account nobody has tied to a player yet, code-used = the code belongs to another Google account, bad-save = the save cannot be read,
- *  name-taken / full / not-allowed / gone = of a guild: another one has the name, no seat left, not for this player, not there any more */
-export type ErrorCode = 'bad-request' | 'bad-code' | 'bad-google' | 'need-code' | 'code-used' | 'disabled' | 'bad-key' | 'no-key' | 'signed-out' | 'too-many' | 'too-big' | 'bad-save' | 'not-found' | 'no-database' | 'name-taken' | 'full' | 'not-allowed' | 'gone' | 'server';
+ *  name-taken / full / not-allowed / gone = of a guild: another one has the name, no seat left, not for this player, not there any more. muted = the admin took the word away for a while */
+export type ErrorCode = 'bad-request' | 'bad-code' | 'bad-google' | 'need-code' | 'code-used' | 'disabled' | 'bad-key' | 'no-key' | 'signed-out' | 'too-many' | 'too-big' | 'bad-save' | 'not-found' | 'no-database' | 'name-taken' | 'full' | 'not-allowed' | 'gone' | 'muted' | 'server';
 export interface Failure { error: ErrorCode }
 
 /** GET /api/admin/players */
-export interface AdminPlayer { id: string; name: string; codeEnd: string; google: boolean; disabled: boolean; createdAt: number; seenAt: number | null; devices: number; save: SaveHead | null }
+export interface AdminPlayer { id: string; name: string; codeEnd: string; google: boolean; disabled: boolean; mutedUntil: number | null; createdAt: number; seenAt: number | null; devices: number; save: SaveHead | null }
 export interface AdminList { players: AdminPlayer[] }
 /** the only moment a code can be read: the database keeps its fingerprint */
 export interface AdminCode { id: string; code: string }
@@ -62,3 +75,6 @@ export interface AdminLetter extends MailDef { to: string | null; taken: number 
 /** `player` null = everybody, also who comes later. `days` null = it stays */
 export interface NewLetter { kind: 'letter'; player: string | null; days: number | null; type: MailDef['kind']; from: string; title: string; body: string[]; rewards: MailReward[] }
 export interface NewNotice { kind: 'notice'; type: NewsKind; title: string; summary: string; version: string; pinned: boolean; facts: { label: string; value: string }[]; sections: { heading: string; lines: string[] }[] }
+/** GET /api/admin/chat: what was said lately, first what players told the admin of. DELETE /api/admin/chat/<id>. POST /api/admin/players/<id> { mute: hours, 0 = may speak again } */
+export interface AdminLine { id: number; player: string; /** the name in the list of the admin, and the one everybody sees */ name: string; island: string; room: string; text: string; at: number; flags: number; gone: boolean; mutedUntil: number | null }
+export interface AdminChat { lines: AdminLine[] }

@@ -12,7 +12,7 @@ describe('AdminComponent', () => {
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
     if (refuse) return json({ error: refuse }, 401);
     if (init.method === 'GET') return json({ players });
-    if (path === 'admin/players') { players.push({ id: 'n', name: 'เมย์', codeEnd: 'EF56', google: false, disabled: false, createdAt: 1, seenAt: null, devices: 0, save: null }); return json({ id: 'n', code: 'AB12-CD34-EF56' }); }
+    if (path === 'admin/players') { players.push({ id: 'n', name: 'เมย์', codeEnd: 'EF56', google: false, disabled: false, createdAt: 1, seenAt: null, devices: 0, save: null, mutedUntil: null }); return json({ id: 'n', code: 'AB12-CD34-EF56' }); }
     return json(path.endsWith('/code') ? { id: 'n', code: 'ZZ12-CD34-EF99' } : {});
   };
   const settle = async (): Promise<void> => { await new Promise(done => setTimeout(done, 25)); f.detectChanges(); };
@@ -35,7 +35,7 @@ describe('AdminComponent', () => {
   });
 
   it('shows who is tied to a Google account, and warns that a new code unties it', async () => {
-    players.push({ id: 'g', name: 'กูเกิล', codeEnd: 'GG11', google: true, disabled: false, createdAt: 1, seenAt: 2, devices: 1, save: null });
+    players.push({ id: 'g', name: 'กูเกิล', codeEnd: 'GG11', google: true, disabled: false, createdAt: 1, seenAt: 2, devices: 1, save: null, mutedUntil: null });
     await submit('#key', KEY);
     expect(el.querySelector('.end')!.textContent).toContain('ผูก Google แล้ว');
     await tap('ออกรหัสใหม่');

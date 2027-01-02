@@ -1,9 +1,9 @@
-import { Cell } from '../../../core/models/unit';
+import { Cell, Side } from '../../../core/models/unit';
 import { EnemySpawn, StageDef, stageIdOf, StageModeRules, WaveDefinition, wavesOf } from '../../../core/models/stage';
 import type { BattleEvent, BattleUnit } from '../battle-engine';
 import { BOARD_COLS, distance, Grid, LANES, zoneOf } from '../grid';
 import { FormationRuntime } from './formation';
-import { getActiveBattlefieldHeroes, getAllPartyHeroes, isCombatCapable, isDead, PLAYER_TEAM } from './party';
+import { foeSideOf, getActiveBattlefieldHeroes, getAllPartyHeroes, isCombatCapable, isDead, PLAYER_TEAM } from './party';
 import { StageBattleRules } from './rules';
 import { BattlePhase, ModeScore, ReviveHeroCommand, ReviveResult, StageResult, WaveTransitionMode } from './types';
 
@@ -101,8 +101,8 @@ export class StageFlow {
   private regroupReady = new Set<number>();
   private entering: { id: number; fromX: number; toX: number }[] = [];
   private revivedUnits = new Set<number>();
-  /** successful revives that count toward rules.partyReviveLimit this stage */
-  limitedRevives = 0;
+  /** successful revives of each team that count toward rules.partyReviveLimit this stage */
+  readonly limitedRevives: Record<Side, number> = { ally: 0, enemy: 0 };
   /** special stage mode (STORY when the stage has none) */
   readonly special: StageModeRules;
   /** special-mode counters (see ModeScore) */
@@ -111,6 +111,8 @@ export class StageFlow {
   /** SURVIVAL: next horde group index and the combat time it is due */
   private hordeIndex = 0;
   private nextHordeAt = 0;
+  /** duel: how often the fever rose */
+  fever = 0;
   /** combat time each enemy unit spawned at (KILL_BEFORE rules) */
   private spawnedAt = new Map<number, number>();
 
@@ -338,6 +340,11 @@ export class StageFlow {
         for (const b of bosses) this.host.applyStageStatus(b, sp.enrage.status);
         this.host.emit({ type: 'BOSS_ENRAGED', units: bosses.map(b => b.id) });
       }
+    }
+    const fever = sp.duel?.fever;
+    if (fever && t >= fever.at + this.fever * fever.every) {
+      this.fever++;
+      for (const u of this.host.units) if (u.life === 'ALIVE') this.host.applyStageStatus(u, fever.status);
     }
     for (const rule of sp.challenge ?? []) {
       if (rule.type === 'CAST_LIMIT' && this.score.strikes > rule.max) return this.fail(rule.label), true;
@@ -647,8 +654,8 @@ export class StageFlow {
     if (this.outcome) return { ok: false, reason: 'stage-over' };
     if (!this.rules.allowRevive) return { ok: false, reason: 'revive-disabled' };
     if (!isDead(u)) return { ok: false, reason: 'not-dead' };
-    if (cmd.countsTowardLimit && this.limitedRevives >= this.rules.partyReviveLimit) return { ok: false, reason: 'limit-reached' };
-    if (cmd.countsTowardLimit) this.limitedRevives++;
+    if (cmd.countsTowardLimit && this.limitedRevives[u.side] >= this.rules.partyReviveLimit) return { ok: false, reason: 'limit-reached' };
+    if (cmd.countsTowardLimit) this.limitedRevives[u.side]++;
 
     const fromHidden = u.life === 'DEAD_HIDDEN';
     const mode = cmd.spawnMode ?? 'AUTO';
@@ -657,7 +664,7 @@ export class StageFlow {
     const want = atAnchor && anchor ? anchor : { x: u.x, y: u.y };
 
     if (this.gridActive()) {
-      const cell = this.findReviveCell(this.cellAt(want.x, want.y));
+      const cell = this.findReviveCell(this.cellAt(want.x, want.y), u.side);
       this.placeOnGrid(u, cell);
       u.x = this.formation.originPosition + cell.c;
       u.y = cell.r;
@@ -735,7 +742,7 @@ export class StageFlow {
    * nearest to the wanted cell within reviveSearchRadius (widening if needed). Never fails: falls back to the
    * wanted cell (stacking is allowed in combat).
    */
-  private findReviveCell(want: Cell): Cell {
+  private findReviveCell(want: Cell, side: Side): Cell {
     const maxR = Math.max(this.rules.reviveSearchRadius, 3);
     for (let r = 0; r <= maxR; r++) {
       const ring: Cell[] = [];
@@ -743,11 +750,11 @@ export class StageFlow {
         for (let dc = -r; dc <= r; dc++) {
           if (Math.max(Math.abs(dr), Math.abs(dc)) !== r) continue;
           const c = { r: want.r + dr, c: want.c + dc };
-          if (Grid.inBounds(c) && this.host.grid.isFree(c) && zoneOf(c) !== 'enemy') ring.push(c);
+          if (Grid.inBounds(c) && this.host.grid.isFree(c) && zoneOf(c) !== foeSideOf(side)) ring.push(c);
         }
       }
       // prefer staying in the same lane, then further from the enemy
-      ring.sort((a, b) => Math.abs(a.r - want.r) - Math.abs(b.r - want.r) || a.c - b.c);
+      ring.sort((a, b) => Math.abs(a.r - want.r) - Math.abs(b.r - want.r) || (a.c - b.c) * (side === PLAYER_TEAM ? 1 : -1));
       if (ring.length) return ring[0];
     }
     return want;

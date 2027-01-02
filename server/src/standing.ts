@@ -29,16 +29,17 @@ type GuildRow = Omit<RankedGuild, 'me'>;
 
 /** the best of each list, and the one who asks wherever they stand */
 export async function ranking(db: Db, player: string): Promise<Ranking> {
-  const people = (order: string, who: string) => db.all<Row>(`SELECT * FROM (SELECT t.player_id AS id, t.name, t.look, t.cleared, t.nightmare, t.power, COALESCE(g.name, '') AS guild, ROW_NUMBER() OVER (ORDER BY ${order}, t.player_id) AS place
-    FROM standings t JOIN players p ON p.id = t.player_id LEFT JOIN guild_members m ON m.player_id = t.player_id LEFT JOIN guilds g ON g.id = m.guild_id
+  const people = (order: string, who: string) => db.all<Row>(`SELECT * FROM (SELECT t.player_id AS id, t.name, t.look, t.cleared, t.nightmare, t.power, COALESCE(a.points, 0) AS points, COALESCE(g.name, '') AS guild, ROW_NUMBER() OVER (ORDER BY ${order}, t.player_id) AS place
+    FROM standings t JOIN players p ON p.id = t.player_id LEFT JOIN guild_members m ON m.player_id = t.player_id LEFT JOIN guilds g ON g.id = m.guild_id LEFT JOIN arena a ON a.player_id = t.player_id
     WHERE p.disabled = 0 AND t.name <> '' AND ${who}) WHERE place <= ${TOP} OR id = ? ORDER BY place`, player);
-  const mine = (r: Row): Ranked => ({ place: r.place, me: r.id === player, name: r.name, look: r.look, guild: r.guild, cleared: r.cleared, nightmare: r.nightmare, power: r.power });
-  const [tower, strong, guilds] = await Promise.all([
+  const mine = (r: Row): Ranked => ({ place: r.place, me: r.id === player, name: r.name, look: r.look, guild: r.guild, cleared: r.cleared, nightmare: r.nightmare, power: r.power, points: r.points });
+  const [tower, arena, strong, guilds] = await Promise.all([
     people('t.cleared + t.nightmare DESC, t.nightmare DESC, t.climbed_at', 't.cleared > 0'),
+    people('a.points DESC, a.wins DESC, t.climbed_at', 'a.fought > 0'),
     people('t.power DESC, t.climbed_at', 't.power > 0'),
     db.all<GuildRow & { mine: number }>(`SELECT * FROM (SELECT g.id, g.name, g.crest, g.exp, COUNT(*) AS members, COALESCE(SUM(t.power), 0) AS power,
       COALESCE(MAX(CASE WHEN m.role = 'LEADER' THEN t.name END), '') AS leader, MAX(m.player_id = ?) AS mine, ROW_NUMBER() OVER (ORDER BY g.exp DESC, COALESCE(SUM(t.power), 0) DESC, g.created_at, g.id) AS place
       FROM guilds g JOIN guild_members m ON m.guild_id = g.id LEFT JOIN standings t ON t.player_id = m.player_id GROUP BY g.id) WHERE place <= ${TOP} OR mine ORDER BY place`, player),
   ]);
-  return { tower: tower.map(mine), power: strong.map(mine), guilds: guilds.map(({ mine: m, ...g }) => ({ ...g, me: !!m })) };
+  return { tower: tower.map(mine), arena: arena.map(mine), power: strong.map(mine), guilds: guilds.map(({ mine: m, ...g }) => ({ ...g, me: !!m })) };
 }

@@ -45,6 +45,8 @@ export class RingHudComponent {
   readonly specialDescription = input('');
   readonly specialCharge = input(0);
   readonly specialReady = input(false);
+  /** a fight where it is not allowed (arena) */
+  readonly noSpecial = input(false);
   readonly actionsLocked = input(false);
   /** an enemy is casting something a ready interrupter can cut */
   readonly alert = input(false);

@@ -1,0 +1,107 @@
+<ng-template #squad let-team>
+  <span class="squad">@for (h of team; track $index) { @let x = hero(h); <span class="hero" [style.--cls]="x.color" [title]="x.name"><img [src]="x.face" [alt]="x.name" decoding="async" /><b aria-hidden="true">{{ h.level }}</b></span> }</span>
+</ng-template>
+
+<section class="arena" aria-labelledby="ar-title">
+  <header class="ar-header"><app-collection-header heading="ประลอง" subtitle="ARENA" headingId="ar-title" /></header>
+
+  @if (view(); as v) {
+    <div class="ground">
+      <aside class="me" aria-label="ผลประลองของคุณ">
+        <div class="rank">
+          <app-arena-crest [tier]="tier()" [size]="112" />
+          <div><small>ชั้น{{ tier().name }}</small><strong>{{ num(v.points) }}</strong><span>แต้มประลอง</span></div>
+        </div>
+        @if (next(); as n) {
+          <div class="climb"><span class="rail" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="n.pct.toFixed(0)" [attr.aria-label]="'ทางไปชั้น' + n.name"><i [style.width.%]="n.pct"></i></span><small>อีก {{ n.more }} แต้มขึ้นชั้น{{ n.name }}</small></div>
+        }
+        <dl>
+          <div><dt>อันดับ</dt><dd>@if (v.place) { {{ v.place }} <small>จาก {{ v.players }}</small> } @else { <small>ยังไม่เคยลงสนาม</small> }</dd></div>
+          <div><dt>ชนะ</dt><dd>{{ v.wins }}</dd></div>
+          <div><dt>แพ้</dt><dd>{{ v.losses }}</dd></div>
+        </dl>
+        <a class="all" [routerLink]="'/ranking'" [queryParams]="{ board: 'arena' }">ดูอันดับทั้งหมด</a>
+
+        <div class="week">
+          <h2>รางวัลสิ้นสัปดาห์</h2>
+          <p class="prize">@for (p of prize(); track p.id) { <span><app-home-glyph [name]="p.glyph" [size]="24" />{{ num(p.count) }}</span> }</p>
+          <small>ส่งทางจดหมายในอีก {{ weekLeft() }}</small>
+        </div>
+
+        <div class="stand">
+          <h2>ทีมตั้งรับ <span>พลัง {{ num(guard().power) }}</span></h2>
+          <ng-container [ngTemplateOutlet]="squad" [ngTemplateOutletContext]="{ $implicit: guard().team }" />
+          <div class="sets" role="radiogroup" aria-label="ทีมที่ยืนตั้งรับตอนคุณไม่อยู่">
+            @for (s of stands(); track $index) { <button type="button" role="radio" [attr.aria-checked]="s.on" (click)="arena.defend(s.team)">{{ s.name }}</button> }
+          </div>
+        </div>
+      </aside>
+
+      <div class="field">
+        <div class="bar">
+          <div class="tabs" role="tablist" aria-label="ลานประลอง" (keydown)="key($event)">
+            <button type="button" role="tab" id="ar-foes" aria-controls="ar-list" [attr.aria-selected]="tab() === 'foes'" [attr.tabindex]="tab() === 'foes' ? 0 : -1" (click)="tab.set('foes')">คู่ต่อสู้</button>
+            <button type="button" role="tab" id="ar-log" aria-controls="ar-list" [attr.aria-selected]="tab() === 'log'" [attr.tabindex]="tab() === 'log' ? 0 : -1" (click)="tab.set('log')">ประวัติ@if (unanswered(); as n) { <i [attr.aria-label]="'แก้มือได้ ' + n + ' ครั้ง'">{{ n }}</i> }</button>
+          </div>
+          <div class="tickets"><span>วันนี้เหลือ {{ v.left }} ครั้ง</span><span class="pips" aria-hidden="true">@for (on of pips(); track $index) { <i [class.on]="on"></i> }</span></div>
+          @if (tab() === 'foes') { <button type="button" class="quiet" [disabled]="arena.busy()" (click)="draw()">สุ่มคู่ใหม่</button> }
+        </div>
+        <p class="said" role="status">{{ said() }}</p>
+
+        <ol class="list" id="ar-list" role="tabpanel" [attr.aria-labelledby]="'ar-' + tab()">
+          @if (tab() === 'foes') {
+            @for (f of foes(); track f.id) {
+              <li [class.beaten]="f.beaten">
+                <app-face [look]="f.look" [size]="58" />
+                <span class="who"><b>{{ f.name }}</b><small>{{ f.guard ? 'ผู้เฝ้าลาน' : f.guild ? 'กิลด์ ' + f.guild : 'ผู้เล่น' }}</small></span>
+                <span class="tier"><app-arena-crest [tier]="f.tier" [size]="38" /><span><b>{{ num(f.points) }}</b><small>แต้ม</small></span></span>
+                <ng-container [ngTemplateOutlet]="squad" [ngTemplateOutletContext]="{ $implicit: f.team }" />
+                <span class="power"><b>{{ num(f.power) }}</b><small>พลังทีม</small></span>
+                @if (f.beaten) { <span class="done">ชนะแล้ว</span> }
+                @else { <button type="button" class="go" [attr.aria-label]="'ท้าประลอง ' + f.name + ' ชนะได้ ' + f.gain + ' แต้ม'" [disabled]="arena.busy()" (click)="look(f.id)">ท้าประลอง<small>+{{ f.gain }}</small></button> }
+              </li>
+            }
+          } @else {
+            @for (f of log(); track f.id) {
+              <li [class.won]="f.won">
+                <span class="end">{{ f.won ? 'ชนะ' : 'แพ้' }}</span>
+                <app-face [look]="f.look" [size]="58" />
+                <span class="who"><b>{{ f.name }}</b><small>{{ f.attacked ? (f.left ? 'คุณบุกไป แล้วออกกลางทาง' : 'คุณบุกไป') : 'บุกมาตอนคุณไม่อยู่' }}</small></span>
+                <ng-container [ngTemplateOutlet]="squad" [ngTemplateOutletContext]="{ $implicit: f.team }" />
+                <span class="power"><b [class.up]="f.points > 0">{{ f.points > 0 ? '+' : '' }}{{ f.points }}</b><small>{{ f.when }}</small></span>
+                @if (f.revenge) { <button type="button" class="go" [attr.aria-label]="'แก้มือกับ ' + f.name" [disabled]="arena.busy()" (click)="look('revenge-' + f.id)">แก้มือ</button> } @else { <span class="done"></span> }
+              </li>
+            } @empty { <li class="none">ยังไม่มีการประลอง เลือกคู่ต่อสู้แล้วลงสนามได้เลย</li> }
+          }
+        </ol>
+      </div>
+    </div>
+  } @else if (!arena.online()) {
+    <p class="state">ลานประลองเปิดเมื่อเล่นแบบเข้าสู่ระบบ</p>
+  } @else if (!arena.unlocked()) {
+    <div class="state"><p>ลานประลองเปิดเมื่อผ่านหอคอยชั้น {{ floor }}</p><a class="go" routerLink="/tower">ไปหอคอย</a></div>
+  } @else {
+    <div class="state" role="status">@if (failed()) { <p>ต่อเซิร์ฟเวอร์ไม่ได้</p><button type="button" class="go" (click)="load()">ลองใหม่</button> } @else { <p>กำลังเปิดประตูลาน</p> }</div>
+  }
+</section>
+
+@if (bout(); as b) {
+  <div class="face-off">
+    <div class="veil" (click)="close()" aria-hidden="true"></div>
+    <section role="dialog" aria-modal="true" aria-labelledby="ar-foe" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+      <div class="sides">
+        <div class="side mine"><h2>ทีมของคุณ</h2><small>{{ num(view()?.points ?? 0) }} แต้ม</small><app-formation-mini /></div>
+        <img class="swords" src="ui/home-k7/glyphs/arena.webp" alt="ปะทะ" />
+        <div class="side theirs"><h2 id="ar-foe">{{ b.foe.name }}</h2><small>{{ num(b.foe.points) }} แต้ม ชั้น{{ b.tier.name }}</small><app-formation-mini [team]="b.rivals" [mirror]="true" /></div>
+      </div>
+      <div class="weigh"><b>{{ num(myPower()) }}</b><span class="beam" role="img" [attr.aria-label]="'พลังทีมของคุณ ' + num(myPower()) + ' ต่อ ' + num(b.power)"><i [style.width.%]="share()"></i></span><b>{{ num(b.power) }}</b></div>
+      <p class="stake">ชนะได้ <b>{{ b.gain }}</b> แต้ม แพ้เสีย <b>{{ b.loss }}</b> แต้ม ออกกลางทางนับเป็นแพ้</p>
+      <p class="rule">ในลานทุกคนมีพลังชีวิต {{ duel.hp }} เท่าและเริ่มด้วยเกจท่าไม้ตาย {{ duel.gauge }}% หลัง {{ duel.fever.at }} วินาทีลานเดือด ดาเมจแรงขึ้นเรื่อย ๆ</p>
+      <div class="acts">
+        <button type="button" class="quiet" (click)="close()">กลับ</button>
+        <a class="quiet" routerLink="/team" [queryParams]="{ from: 'arena' }">จัดทีม</a>
+        <button type="button" class="go big" [disabled]="!mine().length || !view()?.left" (click)="fight()">{{ !mine().length ? 'ยังไม่มีใครในทีม' : !view()?.left ? 'วันนี้ครบแล้ว' : 'ลงสนาม' }}</button>
+      </div>
+    </section>
+  </div>
+}

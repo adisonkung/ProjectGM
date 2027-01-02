@@ -71,7 +71,7 @@
     </div>
   }
 
-  <div class="hero blade" [class.ready]="specialReady()">
+  @if (!noSpecial()) { <div class="hero blade" [class.ready]="specialReady()">
     @if (specialReady()) { <span class="rays" aria-hidden="true"></span> }
     <button type="button" class="rh-portrait sp" [style.--g]="specialCharge() * 100" [disabled]="!specialReady()" (click)="special.emit()" [title]="specialDescription()"
       [attr.aria-label]="specialName() + (specialReady() ? ' พร้อมใช้' : ' ชาร์จ ' + (specialCharge() * 100 | number: '1.0-0') + '%')">
@@ -85,7 +85,7 @@
     </button>
     <span class="rh-name gold">{{ specialName() }}</span>
     <span class="rh-hp blank"></span>
-  </div>
+  </div> }
 </div>
 
 <!-- bottom-right: AUTO + speed -->

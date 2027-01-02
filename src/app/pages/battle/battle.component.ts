@@ -79,7 +79,10 @@ import { mockVisualOf, STATUS_ICONS } from '../../core/data/visuals';
 import { isBossRank, MonsterSkillDefinition } from '../../core/models/monster';
 import { AreaPattern } from '../../core/models/combat';
 import { hasFlag } from '../../battle/engine/buffs';
-import { isPlayerUnit, PLAYER_TEAM } from '../../battle/engine/stage/party';
+import { isPlayerUnit, PLAYER_TEAM, playsHero } from '../../battle/engine/stage/party';
+import { ARENA_STAGE } from '../../core/data/arena';
+import { ArenaSpoils } from '../../core/models/arena';
+import { ArenaService } from '../../core/services/arena.service';
 import { RingHudComponent } from '../../battle/ring-hud/ring-hud.component';
 import { expToNext } from '../../core/rules/leveling';
 import { SlashTraceComponent } from '../../battle/slash-trace/slash-trace.component';
@@ -119,12 +122,17 @@ export class BattleComponent implements OnDestroy {
   private readonly team = inject(TeamService);
   readonly progression = inject(ProgressionService);
   private readonly save = inject(SaveService);
-  /** sandbox (no rewards), a tower run (clear EXP) or a farm dungeon run (?farm=training_1) */
-  readonly mode = signal<'lab' | 'tower' | 'farm'>('lab');
+  /** sandbox (no rewards), a tower run (clear EXP), a farm dungeon run (?farm=training_1) or a fight in the arena (?arena=1, against `ArenaService.bout`) */
+  readonly mode = signal<'lab' | 'tower' | 'farm' | 'arena'>('lab');
+  private readonly arena = inject(ArenaService);
+  /** what an arena fight was worth, once the server has said so */
+  readonly arenaSpoils = signal<ArenaSpoils | null>(null);
   /** tower difficulty (`?difficulty=nightmare`), Normal unless Nightmare is open */
   readonly towerMode = signal<TowerMode>('normal');
   readonly nightmare = computed(() => this.mode() === 'tower' && this.towerMode() === 'nightmare');
   private readonly routeSnapshot = inject(ActivatedRoute).snapshot;
+  /** the other team of an arena fight */
+  readonly rival = this.routeSnapshot.queryParamMap.has('arena') ? this.arena.bout()?.bout : undefined;
   readonly raid = this.routeSnapshot.data['lab'] ? undefined : RAIDS.find(t => t.id === this.routeSnapshot.queryParamMap.get('raid'));
   /** what the fight brought, once the server has counted it */
   readonly reward = signal<Spoils | null>(null);
@@ -150,7 +158,7 @@ export class BattleComponent implements OnDestroy {
     return this.mode() === 'tower' && n <= STAGES.length && this.progression.clearedIn(this.towerMode()) >= n - 1 ? n : null;
   });
   /** dungeon name / floor name for the result card */
-  readonly runTitle = computed(() => this.raid ? this.stage().name! : (this.farmId() ? FARM_BY_ID[this.farmId()!].name : `${this.nightmare() ? 'ฝันร้าย · ' : ''}ชั้น ${this.floor()} · ${this.stage().name ?? ''}`));
+  readonly runTitle = computed(() => this.rival ? `ประลองกับ ${this.rival.foe.name}` : this.raid ? this.stage().name! : (this.farmId() ? FARM_BY_ID[this.farmId()!].name : `${this.nightmare() ? 'ฝันร้าย · ' : ''}ชั้น ${this.floor()} · ${this.stage().name ?? ''}`));
   /** hero uid → name (EXP lines on the result card) */
   heroName(uid: number): string {
     return this.engine?.units.find(u => u.heroUid === uid)?.name ?? `#${uid}`;
@@ -240,6 +248,11 @@ export class BattleComponent implements OnDestroy {
         phase: (energy ? 'II · ศิลาพลังงาน ' : 'I · ศิลาทับทิม ') + left + '/2',
         final: false, sealed: false, broken: seals.some(v => v.broken), enraged: seals.some(v => v.enraged),
       };
+    }
+    if (this.rival) {
+      // the whole team of the other player as one bar
+      const team = this.views().filter(v => v.side === 'enemy'), left = team.filter(v => v.alive).length, hp = team.reduce((sum, v) => sum + (v.alive ? v.hp ?? 0 : 0), 0), maxHp = team.reduce((sum, v) => sum + (v.maxHp ?? 0), 0);
+      return left ? { name: this.rival.foe.name, hp, maxHp, hpPct: 100 * hp / maxHp, cast: undefined, phase: `เหลือ ${left} คน · ${this.modeHud()?.line ?? ''}`, final: false, sealed: false, broken: false, enraged: false } : null;
     }
     const v = this.views().find(x => x.side === 'enemy' && x.alive && x.boss && x.bossRank);
     return v ? {
@@ -359,6 +372,7 @@ export class BattleComponent implements OnDestroy {
   readonly cuttable = computed(() => this.casts().some(v => v.cast!.interruptible));
 
   readonly stage = computed(() => {
+    if (this.rival) return ARENA_STAGE;
     if (this.raid) return raidStage(this.raid);
     const d = this.farmId() ? FARM_BY_ID[this.farmId()!] : null;
     return d?.type === 'ASCENSION' ? ascensionSelection(Number(d.id.split('_')[1]), this.guardianChoice(), new Date(this.save.now()))
@@ -383,7 +397,7 @@ export class BattleComponent implements OnDestroy {
   readonly ringHud = computed(() => this.fullscreen() && this.viewport().width >= 1024 && this.viewport().height >= 600);
   /** ring portrait diameter, from the party dock height */
   readonly ringSize = computed(() => Math.round(Math.max(64, Math.min(96, this.fieldLayout().foot - 52))));
-  readonly floorTag = computed(() => this.raid ? 'WEEKLY BOSS' : (this.farmId() ? 'DUNGEON' : `${this.nightmare() ? 'NIGHTMARE · ' : ''}FLOOR ${this.floor()}`));
+  readonly floorTag = computed(() => this.rival ? 'ARENA' : this.raid ? 'WEEKLY BOSS' : (this.farmId() ? 'DUNGEON' : `${this.nightmare() ? 'NIGHTMARE · ' : ''}FLOOR ${this.floor()}`));
   /** Nightmare embers (fixed scatter) */
   readonly embers = Array.from({ length: 22 }, (_, i) => ({ x: (i * 37 + 5) % 100, delay: -((i * 7) % 13) * .7, dur: 6 + (i % 5) * 1.3, size: 2 + (i % 3) }));
   readonly enemiesLeft = computed(() => this.views().filter(v => v.side === 'enemy' && v.alive).length);
@@ -392,8 +406,8 @@ export class BattleComponent implements OnDestroy {
   readonly loading = signal<BattleEntryState | null>(null);
   /** A retry owns fresh DOM images and animation callbacks, including when an earlier image failed. */
   readonly entryStates = computed(() => { const entry = this.loading(); return entry ? [entry] : []; });
-  readonly entryMapName = computed(() => this.farmId() ? FARM_BY_ID[this.farmId()!].name : this.stage().name ?? 'สนามรบ');
-  readonly entryStageLabel = computed(() => this.raid ? 'บอสรายสัปดาห์' : `${this.mode() === 'lab' ? 'ห้องทดลอง · ' : this.mode() === 'farm' ? 'ดันเจี้ยน · ' : this.nightmare() ? 'ฝันร้าย · ' : ''}ชั้นที่ ${this.stage().floor}`);
+  readonly entryMapName = computed(() => this.rival ? this.rival.foe.name : this.farmId() ? FARM_BY_ID[this.farmId()!].name : this.stage().name ?? 'สนามรบ');
+  readonly entryStageLabel = computed(() => this.rival ? 'ลานประลอง' : this.raid ? 'บอสรายสัปดาห์' : `${this.mode() === 'lab' ? 'ห้องทดลอง · ' : this.mode() === 'farm' ? 'ดันเจี้ยน · ' : this.nightmare() ? 'ฝันร้าย · ' : ''}ชั้นที่ ${this.stage().floor}`);
   private readonly preload = inject(BattlePreloadService);
   private readonly battleBoard = viewChild(BoardComponent);
   private loadToken: BattleLoadToken | null = null;
@@ -413,7 +427,7 @@ export class BattleComponent implements OnDestroy {
     if (this.result()) this.prepare();
     if (!this.engine.alive(PLAYER_TEAM).length) return;
     if (matchMedia('(pointer: coarse)').matches) void this.screen.landscape(true);
-    const team = this.engine.units.filter(u => isPlayerUnit(u) && u.heroId);
+    const team = this.engine.units.filter(u => playsHero(u) && u.heroId);
     const id = ++this.loadId;
     this.loading.set({ id, phase: 'loading', done: 0, total: 0 });
     this.score(0);
@@ -462,6 +476,8 @@ export class BattleComponent implements OnDestroy {
         await document.fonts.ready;
         // a fight the server does not know about would bring nothing
         if (!(await open) && current()) throw new Error('The server did not open this fight');
+        // last of all: from here on leaving costs the fight
+        if (current() && this.rival && !(await this.arena.begin())) throw new Error('The arena did not open');
         if (!current()) return;
         this.loading.update(l => l && { ...l, phase: 'intro' });
       } catch {
@@ -471,7 +487,7 @@ export class BattleComponent implements OnDestroy {
   }
   private loadDelay(ms: number): Promise<void> { return new Promise(resolve => this.loadTimers.push(setTimeout(resolve, ms))); }
   retryEntry(): void { this.cancelLoading(); this.enter(); }
-  cancelEntry(): void { this.prepare(); }
+  cancelEntry(): void { this.prepare(); if (this.rival) this.backToTower(); }
   entryFinished(id: number): void {
     if (!this.loadToken || this.loadToken.cancelled || this.loading()?.id !== id || this.loading()?.phase !== 'intro') return;
     this.cancelLoading();
@@ -487,7 +503,7 @@ export class BattleComponent implements OnDestroy {
 
   // ---------------------------------------------------------------- ultimate cut-in
   /** hero key art sweeping across the field while the field holds still for a beat (player ultimates only) */
-  readonly cutIn = signal<{ key: number; art: string; name: string; skill: string; theme?: UltimateCutinArt } | null>(null);
+  readonly cutIn = signal<{ key: number; art: string; name: string; skill: string; theme?: UltimateCutinArt; rival?: boolean } | null>(null);
   readonly ultimate = signal<UltimatePlayback | null>(null);
   readonly ultimateLocked = computed(() => !!this.ultimate() || !!this.cutIn() || this.party().some(u => u.alive && u.queued));
   private visualTasks: { left: number; id: number; run: () => void }[] = [];
@@ -505,13 +521,13 @@ export class BattleComponent implements OnDestroy {
   private readonly introduced = new Set<string>();
   private ultCutIn(u: BattleUnit, skill: string): void {
     buzz(30);
-    const { cutIn } = settings(), who = u.heroId ?? u.name;
+    const { cutIn } = settings(), who = (u.rival ? 'rival ' : '') + (u.heroId ?? u.name);
     if (cutIn === 'off' || (cutIn === 'first' && this.introduced.has(who))) return;
     this.introduced.add(who);
     const art = u.heroId ? heroArt(u.heroId) : undefined;
     const reduced = this.reducedMotion();
     const theme = u.heroId ? ULTIMATE_CUTINS[u.heroId] : undefined;
-    this.cutIn.set({ key: ++this.animKey, art: art ? '/' + (art.banner ?? art.portrait) : '', name: u.name, skill, theme });
+    this.cutIn.set({ key: ++this.animKey, art: art ? '/' + (art.banner ?? art.portrait) : '', name: u.name, skill, theme, rival: u.rival });
     // Brief reveal hold first; the engine then advances only the committed ultimate until it finishes.
     const freeze = reduced ? 300 : BattleComponent.ULT_FREEZE_MS;
     playImpactFeel(this.boardEl()?.nativeElement, { hitStopMs: freeze });
@@ -623,7 +639,11 @@ export class BattleComponent implements OnDestroy {
     if (render === 'pixi' || render === 'dom') this.renderer.set(render);
     if (q >= 1 && q <= STAGES.length) this.floor.set(q);
     const farm = qp.get('farm');
-    if (this.raid) {
+    if (route.queryParamMap.has('arena')) {
+      this.mode.set('arena');
+      // a page that was loaded again knows nobody to fight
+      if (!this.rival) void this.router.navigate(['/arena']);
+    } else if (this.raid) {
       this.mode.set('farm');
       if (raidWins(this.progression.state(), this.save.now()) >= RAID_LIMIT) void this.router.navigate(['/regulus']);
     } else if (farm && FARM_BY_ID[farm]) {
@@ -639,7 +659,7 @@ export class BattleComponent implements OnDestroy {
       const top = topFloor(state, this.towerMode());
       if (!(q >= 1) || q > top) this.floor.set(top);
     }
-    if ((this.mode() === 'tower' || this.mode() === 'farm') && qp.get('go') === '1') {
+    if (this.rival || ((this.mode() === 'tower' || this.mode() === 'farm') && qp.get('go') === '1')) {
       this.directEntry.set(true);
       // the board must be mounted before enter() can prepare its renderer
       effect(() => {
@@ -674,6 +694,8 @@ export class BattleComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // who walks away gives up
+    if (this.rival && !this.outcome()) void this.arena.end(false, this.engine.fightTime);
     this.solarAudio.abort();
     this.cheer.abort();
     this.stopLoop();
@@ -725,6 +747,7 @@ export class BattleComponent implements OnDestroy {
     this.tracing.set(false);
     this.result.set(null);
     this.reward.set(null);
+    this.arenaSpoils.set(null);
     this.counting.set(null);
     this.simReport.set(null);
     this.simStats.set(null);
@@ -736,9 +759,9 @@ export class BattleComponent implements OnDestroy {
     this.projectiles.set([]);
     this.anims.set({});
     this.engine?.dispose();
-    this.engine = createBattle({ allies: this.team.units(), stage: this.stage(), autoUlt: this.autoUlt(), exclusiveUltimates: true });
+    this.engine = createBattle({ allies: this.team.units(), rivals: this.rival?.rivals, stage: this.stage(), autoUlt: this.autoUlt(), exclusiveUltimates: true });
     // testing a new hero: ultimate ready from the first second (core/data/dev-flags.ts)
-    if (DEV_FLAGS.fullUltAtStart) for (const u of this.engine.units) if (isPlayerUnit(u)) u.mana = u.maxMana;
+    if (DEV_FLAGS.fullUltAtStart && !this.rival) for (const u of this.engine.units) if (isPlayerUnit(u)) u.mana = u.maxMana;
     this.outcome.set(null);
     this.modeHud.set(modeStatus(this.engine));
     this.time.set(0);
@@ -842,7 +865,7 @@ export class BattleComponent implements OnDestroy {
 
   /** special skill button: pause the fight and open the Blade Trace mini-game */
   useSpecial(): void {
-    if (!this.running() || this.suspended() || this.ending() || this.ultimateLocked() || !this.engine.canUseSpecial()) return;
+    if (!this.running() || this.rival || this.suspended() || this.ending() || this.ultimateLocked() || !this.engine.canUseSpecial()) return;
     this.traceSeed.update(v => v + 1);
     this.tracing.set(true);
     this.paused.set(true);
@@ -892,6 +915,7 @@ export class BattleComponent implements OnDestroy {
   readonly skippedPlacement = signal(false);
   /** leave the stage → back to the pre-fight placement screen, or the tower after a direct entry (no rewards, nothing saved) */
   exitStage(): void {
+    if (this.rival) void this.arena.end(false, this.engine.fightTime);
     if (this.skippedPlacement()) { this.backToTower(); return; }
     this.prepare();
   }
@@ -1026,7 +1050,7 @@ export class BattleComponent implements OnDestroy {
 
   /** the name of this fight for the server. null = the lab, nothing to win */
   private fightId(): string | null {
-    if (this.mode() === 'lab') return null;
+    if (this.mode() === 'lab' || this.mode() === 'arena') return null;
     return this.raid ? raidFight(this.raid.id) : this.mode() === 'tower' ? towerFight(this.floor(), this.towerMode()) : this.farmId() ? farmFight(this.farmId()!) : null;
   }
 
@@ -1034,6 +1058,15 @@ export class BattleComponent implements OnDestroy {
   private grantRewards(): void {
     const out = outcomeOf(this.engine), fight = this.fightId();
     this.outcome.set(out);
+    if (this.rival) {
+      this.counting.set('wait');
+      void this.arena.end(out.win, out.time).then(spoils => {
+        if (this.outcome() !== out) return;
+        this.arenaSpoils.set(spoils);
+        this.counting.set(spoils ? null : 'refused');
+      });
+      return;
+    }
     if (!fight) return;
     if (out.win) this.counting.set('wait');
     void this.progression.end(fight, out).then(spoils => {
@@ -1057,10 +1090,12 @@ export class BattleComponent implements OnDestroy {
   readonly backLink = computed(() => {
     if (this.raid) return ['/regulus'];
     const f = this.farmId();
+    if (this.mode() === 'arena') return ['/arena'];
     const t = f ? DUNGEON_TYPES.find(x => x.pool === FARM_BY_ID[f].dailyBonusPool) : null;
     return t ? ['/dungeons', t.id] : ['/tower'];
   });
 
+  readonly backLabel = computed(() => (this.mode() === 'arena' ? 'กลับลานประลอง' : this.mode() === 'farm' ? 'กลับดันเจี้ยน' : 'กลับหอคอย'));
   /** back to the tower keeps the difficulty it came from */
   readonly backQuery = computed(() => (this.nightmare() ? { difficulty: 'nightmare' } : {}));
   /** result card: back to the tower / dungeon screen */
@@ -1108,7 +1143,7 @@ export class BattleComponent implements OnDestroy {
     const fieldPositions = this.fieldVisuals.positions(e.cameraX);
     if (fieldPositions.size) this.fx.update(l => l.map(f => fieldPositions.has(f.id) ? { ...f, ...fieldPositions.get(f.id)! } : f));
     this.specialCharge.set(e.specialCharge);
-    this.specialReady.set(this.running() && e.canUseSpecial());
+    this.specialReady.set(this.running() && !this.rival && e.canUseSpecial());
     const byId = new Map(e.units.map(u => [u.id, u]));
     if (!this.ending() && !this.result()) this.statusVisuals.sync(e.units.filter(u => u.alive && u.visible).flatMap(u => u.buffs.filter(b => b.remaining > 0).map(b => ({
       target: u.id, source: b.sourceId, status: b.def.id, sprite: SHEETS[u.sprite ?? '']?.statusFx?.[b.def.id] ? u.sprite : byId.get(b.sourceId)?.sprite, at: this.actorScreenOf(u),
@@ -1555,7 +1590,7 @@ export class BattleComponent implements OnDestroy {
           set(e.src, e.kind);
           const p = posOf(e.src);
           floats.push({ id: ++this.floatId, r: p.r, c: p.c, unit: e.src, text: e.skill, kind: 'skill' });
-          if (e.kind === 'ult' && isPlayerUnit(unitOf(e.src))) this.ultCutIn(unitOf(e.src), e.skill);
+          if (e.kind === 'ult' && playsHero(unitOf(e.src))) this.ultCutIn(unitOf(e.src), e.skill);
           addFx(e.src, e.dst, e.kind, { on: 'cast' });
           this.companionVisuals.handle(e.src, unitOf(e.src)?.sprite, e.kind, 'cast', this.engine.time);
           fx.push(...sequenceFx(unitOf(e.src).sprite, e.kind, e.src, e.dst, this.animKey, posOf, unitOf(e.src).actionFacing?.left ?? !!this.facing.get(e.src))
@@ -1947,7 +1982,7 @@ export class BattleComponent implements OnDestroy {
   readonly rarityName = RARITY_NAME;
   readonly portraitOf = (heroId: string | undefined) => { const picture = cardFace(heroId); return picture ? '/' + picture : ''; };
   readonly clockText = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
-  readonly slashTag = computed(() => (this.mode() === 'farm' ? 'DUNGEON' : `${this.nightmare() ? 'NIGHTMARE ' : ''}FLOOR ${this.floor()}`));
+  readonly slashTag = computed(() => (this.mode() === 'arena' ? 'ARENA' : this.mode() === 'farm' ? 'DUNGEON' : `${this.nightmare() ? 'NIGHTMARE ' : ''}FLOOR ${this.floor()}`));
   readonly rewardLabel = computed(() => {
     const b = this.reward()?.breakdown;
     if (!b) return '';

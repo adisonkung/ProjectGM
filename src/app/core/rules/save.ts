@@ -7,7 +7,7 @@ import { readConstellation } from './constellation';
 import { normalizeGuild, normalizeGuildDay } from './guild-save';
 import { normalizeIsland } from './island';
 import { migrateHeroProgress } from './leveling';
-import { autoPlace, normalizePresets } from './team';
+import { autoPlace, normalizePresets, presetToTeam } from './team';
 
 /**
  * Old saves: v1–3 start over (roster changes); v4 → v5 adds the Patch 1 economy (EXP, breakthrough tier, inventory,
@@ -41,6 +41,7 @@ export function migrate(raw: unknown, now = Date.now()): GameState | null {
   out.island = normalizeIsland(s.island, out, now);
   if (s.guild !== undefined) { const g = normalizeGuild(s.guild); if (g) out.guild = g; else delete out.guild; }
   if (s.guildDay !== undefined) { const d = normalizeGuildDay(s.guildDay); if (d) out.guildDay = d; else delete out.guildDay; }
+  if (s.arenaTeam !== undefined) { const t = presetToTeam({ name: '', team: Array.isArray(s.arenaTeam) ? s.arenaTeam : [] }, out.heroes); if (t.length) out.arenaTeam = t; else delete out.arenaTeam; }
   return out;
 }
 

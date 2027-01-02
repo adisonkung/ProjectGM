@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 
 /** small red dots in the menus */
-export type DotKind = 'mail' | 'news' | 'missions' | 'island' | 'heroes' | 'guild';
+export type DotKind = 'mail' | 'news' | 'missions' | 'island' | 'heroes' | 'guild' | 'arena' | 'chat';
 
 /**
  * What the player chooses on the settings page, kept on this device (not in the save: a phone and a computer want different
@@ -38,7 +38,7 @@ export interface GameSettings {
 
 export const DEFAULT_SETTINGS: GameSettings = {
   quality: 'auto', fps: 0, embers: true, awake: false, haptics: false,
-  dots: { all: true, mail: true, news: true, missions: true, island: true, heroes: true, guild: true },
+  dots: { all: true, mail: true, news: true, missions: true, island: true, heroes: true, guild: true, arena: true, chat: true },
   speed: 1, autoUlt: false, cutIn: 'all', numbers: 'all', shake: true, summon: 'full', musicAway: false,
 };
 /** what a choice may be; everything else is on / off */

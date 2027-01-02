@@ -19,6 +19,7 @@
     "vaelric-s2-sync": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/vaelric-s2-sync.js > dist/vaelric-s2-runtime.json && python3 tools/sprites/vaelric_s2_sync.py dist/vaelric-s2-runtime.json",
     "vaelric-ult-sync": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/vaelric-ult-sync.js",
     "hero-sim": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/hero-sim.js",
+    "arena-sim": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/arena-sim.js",
     "motion-audit": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/motion-audit.js",
     "contact-audit": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/contact-audit.js",
     "bailong-ult-sim": "tsc -p tsconfig.sim.json && node dist/sim/tools/dev/bailong-ult-sim.js",

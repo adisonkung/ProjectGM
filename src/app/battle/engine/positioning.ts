@@ -3,7 +3,7 @@ import { ROLE_BEHAVIOR, RoleBehavior, THREAT_PADDING } from '../../core/data/cla
 import { Cell, UnitFootprint } from '../../core/models/unit';
 import type { BattleUnit } from './battle-engine';
 import { BOARD_COLS, BOARD_ROWS, distance, Grid } from './grid';
-import { isPlayerUnit } from './stage/party';
+import { forward, isPlayerUnit } from './stage/party';
 
 /**
  * Hero positioning rules (soft AI preferences, never hard walls):
@@ -90,7 +90,7 @@ export class Positioning {
     if (!a || !isRanged(u)) return a;
     const melee = this.h.units.filter(m => m.side === u.side && m.alive && m.visible && !isRanged(m));
     if (!melee.length) return a;
-    const dir = isPlayerUnit(u) ? 1 : -1;
+    const dir = forward(u);
     let shift = 0;
     for (const m of melee) {
       const ma = this.h.anchorOf(m);

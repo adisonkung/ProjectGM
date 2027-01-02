@@ -2,17 +2,22 @@ import { fingerprint, newCode, newToken, readCode, sameSecret } from './codes.ts
 import { type Db, migrate, one } from './db.ts';
 import { Fail } from './fail.ts';
 import { type Get, GOOGLE_CLIENT, readGoogle } from './google.ts';
-import { asksFor, checkedIn, obey, seen } from './guild.ts';
-import { posted, postFor, postRev, rewrite, send, takeBack } from './post.ts';
+import { arena, ATTACKS, begin, end, present, readOrder, redraw, scout, settle, weekOf } from './arena.ts';
+import { chat, chatted, GUILD_LAST, readAfter, readRoom, speak, wipe, WORLD_LAST } from './chat.ts';
+import { ASKS, checkedIn, obey, seen } from './guild.ts';
+import { posted, postFor, rewrite, send, takeBack } from './post.ts';
 import { ranking, stand, type Standing, standingOf } from './standing.ts';
 import { type Acted, type Acts, type AdminCode, type AdminList, type AdminPlayer, type Me, type Nonce, ORDERS, type Player, type SaveBody, type SaveHead, type SignIn } from './wire.ts';
+import { count } from '../../src/app/core/actions/action';
 import { ACTIONS } from '../../src/app/core/actions/all';
 import { type Order, type Outcome, perform } from '../../src/app/core/actions/perform';
 import { newGameState } from '../../src/app/core/data/starter';
 import type { GameState } from '../../src/app/core/models/game-state';
 import type { GuildRole } from '../../src/app/core/models/guild';
 import { makeEnvelope } from '../../src/app/core/rules/account';
+import { defenceOf } from '../../src/app/core/rules/arena';
 import { prepare } from '../../src/app/core/rules/save';
+import { teamToUnits } from '../../src/app/core/rules/team';
 
 /**
  * The backend of Eldervane: who is playing, and their save. A page never sends a save, it sends what the player did; the rules of
@@ -77,7 +82,7 @@ interface SessionRow { token_hash: string; player_id: string; name: string; seen
 interface SaveRow { rev: number; tag: string; saved_at: number; device: string; island: string; cleared: number; heroes: number; gems: number; bytes: number }
 interface Answered { tag: string; outcomes: Outcome[] }
 /** the guild a player is in, and what the lists say of them */
-interface PlaceRow { guild_id: string | null; guild_name: string; crest: number; role: GuildRole; joined_at: number; st_name: string | null; st_look: string; st_cleared: number; st_nightmare: number; st_power: number }
+interface PlaceRow { guild_id: string | null; guild_name: string; crest: number; role: GuildRole; joined_at: number; st_name: string | null; st_look: string; st_cleared: number; st_nightmare: number; st_power: number; in_arena: number }
 const HEAD = 'rev, tag, saved_at, device, island, cleared, heroes, gems, bytes';
 const HEAD_OF_SAVE = HEAD.split(', ').map(c => 's.' + c).join(', ');
 /** The tables say who is in which guild, the save follows. Coins stay behind when a player leaves. */
@@ -98,7 +103,7 @@ class Api {
   }
 
   route(path: string): Promise<Response> {
-    const [, what, id, code] = /^admin\/(players|post)(?:\/([0-9a-f-]{36})(\/code)?)?$/.exec(path) ?? [];
+    const [, what, id, code] = /^admin\/(players|post|chat)(?:\/([0-9a-f-]{36}|\d{1,15})(\/code)?)?$/.exec(path) ?? [];
     switch (this.req.method + ' ' + (what ? `admin ${what}${id ? ' one' : ''}${code ? ' code' : ''}` : path)) {
       case 'GET me': return this.me();
       case 'POST google': return this.ask();
@@ -108,8 +113,14 @@ class Api {
       case 'POST act': return this.act();
       case 'GET post': return this.signedIn().then(async s => answer(await postFor(this.db, s.player_id, this.now)));
       case 'GET ranking': return this.signedIn().then(async s => answer(await ranking(this.db, s.player_id)));
-      case 'GET guild': return this.signedIn().then(async s => answer(await seen(this.db, s.player_id, this.now, new URL(this.req.url).searchParams.get('q') ?? '')));
+      case 'GET guild': return this.signedIn().then(async s => answer(await seen(this.db, s.player_id, this.now, this.query('q') ?? '')));
       case 'POST guild': return this.guild();
+      case 'GET arena': return this.signedIn().then(async s => { await this.week(); return answer(await arena(this.db, s.player_id, this.now)); });
+      case 'POST arena': return this.arena();
+      case 'GET chat': return this.signedIn().then(async s => answer(await chat(this.db, s.player_id, readRoom(this.query('room')), readAfter(this.query('after')), this.now)));
+      case 'POST chat': return this.signedIn().then(async s => answer(await speak(this.db, s.player_id, await this.body(), this.now)));
+      case 'GET admin chat': return this.admin().then(async () => answer(await chatted(this.db, this.now)));
+      case 'DELETE admin chat one': return this.admin().then(async () => { await wipe(this.db, +id); return answer(await chatted(this.db, this.now)); });
       case 'GET admin players': return this.players();
       case 'POST admin players': return this.invite();
       case 'POST admin players one': return this.change(id);
@@ -192,8 +203,14 @@ class Api {
   }
 
   private async meOf(player: Player): Promise<Me> {
-    const [save, post, asks] = await Promise.all([this.head(player.id), postRev(this.db), asksFor(this.db, player.id)]);
-    return { online: true, google: this.google, player, save, post, asks };
+    await this.week();
+    const signs = `SELECT (SELECT n FROM marks WHERE key = 'post') AS post, ${ASKS} AS asks, ${ATTACKS} AS arena, ${WORLD_LAST} AS world, ${GUILD_LAST} AS guild`;
+    const [save, s] = await Promise.all([this.head(player.id), one<{ post: number; asks: number; arena: number; world: number; guild: number }>(this.db, signs, player.id, player.id, player.id)]);
+    return { online: true, google: this.google, player, save, post: s!.post, asks: s!.asks, arena: s!.arena, chat: { world: s!.world, guild: s!.guild } };
+  }
+  /** the first one who asks in a new week ends the old one for everybody */
+  private async week(): Promise<void> {
+    if (((await one<{ n: number }>(this.db, "SELECT n FROM marks WHERE key = 'arena'"))?.n ?? 0) < weekOf(this.now)) await settle(this.db, this.now);
   }
 
   // ---------------------------------------------------------------- the save
@@ -214,6 +231,7 @@ class Api {
       const answers = [{ tag, outcomes }, ...was.answers].slice(0, ANSWERS), save = await this.keep(s.player_id, was.rev, tag, state, answers);
       if (!save) continue;
       await stand(this.db, s.player_id, standingOf(state), was.standing, this.now);
+      await this.defend(s.player_id, was, state);
       if (state.guild && state.guildDay?.day !== was.state.guildDay?.day) await checkedIn(this.db, s.player_id, state.guild.id, this.now);
       return answer({ save, now: this.now, outcomes, state } satisfies Acted);
     }
@@ -221,16 +239,16 @@ class Api {
   }
 
   /** the save of a player, ready to play. Whoever has none gets a new one */
-  private async held(player: string): Promise<SaveRow & { state: GameState; answers: Answered[]; standing: Standing | null }> {
+  private async held(player: string): Promise<SaveRow & { state: GameState; answers: Answered[]; standing: Standing | null; arena: boolean }> {
     for (let i = 0; i < 2; i++) {
       const r = await one<SaveRow & PlaceRow & { envelope: string; answers: string }>(this.db, `SELECT ${HEAD_OF_SAVE}, s.envelope, s.answers, g.id AS guild_id, g.name AS guild_name, g.crest, m.role, m.joined_at,
-        t.name AS st_name, t.look AS st_look, t.cleared AS st_cleared, t.nightmare AS st_nightmare, t.power AS st_power
+        t.name AS st_name, t.look AS st_look, t.cleared AS st_cleared, t.nightmare AS st_nightmare, t.power AS st_power, EXISTS (SELECT 1 FROM arena a WHERE a.player_id = s.player_id) AS in_arena
         FROM saves s LEFT JOIN guild_members m ON m.player_id = s.player_id LEFT JOIN guilds g ON g.id = m.guild_id LEFT JOIN standings t ON t.player_id = s.player_id WHERE s.player_id = ?`, player);
       if (r) {
         const state = prepare((JSON.parse(r.envelope) as { state?: unknown }).state, this.now);
         if (!state) throw new Fail(409, 'bad-save');
         const standing = r.st_name === null ? null : { name: r.st_name, look: r.st_look, cleared: r.st_cleared, nightmare: r.st_nightmare, power: r.st_power };
-        return { ...r, state: follow(state, r), answers: JSON.parse(r.answers) as Answered[], standing };
+        return { ...r, state: follow(state, r), answers: JSON.parse(r.answers) as Answered[], standing, arena: !!r.in_arena };
       }
       await this.keep(player, 0, 'new', newGameState(), []);
     }
@@ -259,14 +277,37 @@ class Api {
     return answer(await seen(this.db, s.player_id, this.now));
   }
 
+  // ---------------------------------------------------------------- the arena (arena.ts)
+  /** the team that stands in the arena follows the save */
+  private async defend(player: string, was: { state: GameState; arena: boolean }, now: GameState): Promise<void> {
+    const team = defenceOf(now);
+    if (!was.arena || JSON.stringify(team) !== JSON.stringify(defenceOf(was.state))) await present(this.db, player, team);
+  }
+
+  private async arena(): Promise<Response> {
+    const s = await this.signedIn(), o = readOrder(await this.body()), me = s.player_id;
+    switch (o.do) {
+      case 'draw': return answer(await redraw(this.db, me, this.now));
+      case 'look': return answer(await scout(this.db, me, o.foe, this.now));
+      case 'begin': { const { team, heroes } = (await this.held(me)).state; return answer(await begin(this.db, me, o.foe, teamToUnits(team, heroes), this.now)); }
+      case 'end': return answer(await end(this.db, me, o, this.now, (gold, won) => this.give(me, state => { const paid = { ...state, gold: state.gold + gold }; return won ? count(paid, 'BATTLE_WIN', { now: this.now, luck }) : paid; })));
+    }
+  }
+
+  /** something the server itself changes in a save. The open page of the player fetches it at its next look */
+  private async give(player: string, change: (s: GameState) => GameState): Promise<void> {
+    for (let i = 0; i < AGAIN; i++) { const was = await this.held(player); if (await this.keep(player, was.rev, 'server', change(was.state), was.answers)) return; }
+    throw new Fail(503, 'server');
+  }
+
   // ---------------------------------------------------------------- invites (admin page)
   private async players(): Promise<Response> {
     await this.admin();
-    type Row = { id: string; name: string; code_end: string; google: number; disabled: number; created_at: number; seen_at: number | null; devices: number } & { [K in keyof SaveRow]: SaveRow[K] | null };
-    const rows = await this.db.all<Row>(`SELECT p.id, p.name, p.code_end, p.google_hash IS NOT NULL AS google, p.disabled, p.created_at, p.seen_at,
+    type Row = { id: string; name: string; code_end: string; google: number; disabled: number; muted_until: number | null; created_at: number; seen_at: number | null; devices: number } & { [K in keyof SaveRow]: SaveRow[K] | null };
+    const rows = await this.db.all<Row>(`SELECT p.id, p.name, p.code_end, p.google_hash IS NOT NULL AS google, p.disabled, p.muted_until, p.created_at, p.seen_at,
       (SELECT COUNT(*) FROM sessions x WHERE x.player_id = p.id AND x.ends_at > ? AND x.taken_at IS NULL) AS devices, ${HEAD_OF_SAVE}
       FROM players p LEFT JOIN saves s ON s.player_id = p.id ORDER BY p.created_at, p.id`, this.now);
-    return answer({ players: rows.map((r): AdminPlayer => ({ id: r.id, name: r.name, codeEnd: r.code_end, google: !!r.google, disabled: !!r.disabled, createdAt: r.created_at, seenAt: r.seen_at, devices: r.devices, save: r.rev ? head(r as SaveRow) : null })) } satisfies AdminList);
+    return answer({ players: rows.map((r): AdminPlayer => ({ id: r.id, name: r.name, codeEnd: r.code_end, google: !!r.google, disabled: !!r.disabled, mutedUntil: r.muted_until && r.muted_until > this.now ? r.muted_until : null, createdAt: r.created_at, seenAt: r.seen_at, devices: r.devices, save: r.rev ? head(r as SaveRow) : null })) } satisfies AdminList);
   }
 
   private async invite(): Promise<Response> {
@@ -288,9 +329,9 @@ class Api {
 
   private async change(id: string): Promise<Response> {
     await this.admin();
-    const b = await this.body<{ name?: unknown; disabled?: unknown }>();
-    const n = await this.db.run('UPDATE players SET name = COALESCE(?, name), disabled = COALESCE(?, disabled) WHERE id = ?',
-      b.name === undefined ? null : this.name(b.name), typeof b.disabled === 'boolean' ? +b.disabled : null, id);
+    const b = await this.body<{ name?: unknown; disabled?: unknown; mute?: unknown }>(), mute = typeof b.mute === 'number' && b.mute >= 0 && b.mute <= 24 * 365 ? this.now + b.mute * 3_600_000 : null;
+    const n = await this.db.run('UPDATE players SET name = COALESCE(?, name), disabled = COALESCE(?, disabled), muted_until = COALESCE(?, muted_until) WHERE id = ?',
+      b.name === undefined ? null : this.name(b.name), typeof b.disabled === 'boolean' ? +b.disabled : null, mute, id);
     if (!n) throw new Fail(404, 'not-found');
     if (b.disabled === true) await this.db.run('DELETE FROM sessions WHERE player_id = ?', id);
     return answer({});
@@ -314,6 +355,7 @@ class Api {
   }
 
   // ---------------------------------------------------------------- small parts
+  private query(name: string): string | null { return new URL(this.req.url).searchParams.get(name); }
   /** Only JSON is read. A form on another site cannot send that, so nobody else's page can act for a player. */
   private async body<T>(): Promise<T> {
     if (!/^application\/json\b/.test(this.req.headers.get('content-type') ?? '')) throw new Fail(400, 'bad-request');

@@ -74,16 +74,17 @@
       </span>
     </a>
     <div class="pair">
-      <button type="button" class="card tile-card arena" appHomeMotion #arenaMotion="homeMotion" [introDelay]="540" [pressDuration]="1100" aria-label="ประลอง (เร็ว ๆ นี้)" (click)="soon()">
+      <a class="card tile-card arena" appHomeMotion #arenaMotion="homeMotion" [introDelay]="540" [pressDuration]="1100" routerLink="/arena" [attr.aria-label]="'ประลอง ' + arenaLine()">
         <img class="bg" src="ui/home-k7/card_arena_bg.webp" alt="" (error)="useCardFallback($event, 'banners/kael.webp')" />
         <i class="tint" aria-hidden="true"></i>
         <app-home-card-art card="arena" [active]="arenaMotion.active()" />
         <i class="fr" aria-hidden="true"></i><i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br bb"></i>
         <span class="tc">
           <span class="head"><span class="orb"><app-home-glyph name="arena" [size]="21" /></span><small>ARENA</small></span>
-          <b>ประลอง</b><span class="sub">ฤดูกาล 1 · เร็ว ๆ นี้</span>
+          <b>ประลอง</b><span class="sub">{{ arenaLine() }}</span>
         </span>
-      </button>
+        @if (attacks(); as n) { <span class="tag">{{ n }}</span> }
+      </a>
       <a class="card tile-card daily" appHomeMotion #dailyMotion="homeMotion" [introDelay]="840" [pressDuration]="930" routerLink="/dungeons/training" aria-label="ดันเจี้ยนรายวัน">
         <img class="bg" src="ui/home-k7/card_daily_bg.webp" alt="" (error)="useCardFallback($event, 'banners/moye.webp')" />
         <i class="tint" aria-hidden="true"></i>

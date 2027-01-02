@@ -5,6 +5,7 @@ import { IslandProfileComponent } from '../../shared/island-profile.component';
 import { A11yModule } from '@angular/cdk/a11y';
 import { Component, computed, effect, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ARENA_FLOOR } from '../../core/data/arena';
 import { DAILY_BONUS } from '../../core/data/economy';
 import { HERO_ART, heroArt } from '../../core/data/hero-art';
 import { HEROES } from '../../core/data/heroes';
@@ -18,6 +19,7 @@ import { SaveService } from '../../core/services/save.service';
 import { HOME_EVENTS, HomeEvent, MenuTile, WORLD_BOSS, menuTiles } from './home-mock';
 import { MissionService } from '../../core/services/mission.service';
 import { GuildService } from '../../core/services/guild.service';
+import { ArenaService } from '../../core/services/arena.service';
 import { MailWindowComponent } from '../inbox/mail-window.component';
 import { NewsWindowComponent } from '../inbox/news-window.component';
 import { HomeBagComponent } from './home-bag.component';
@@ -82,6 +84,10 @@ export class HomeComponent implements OnInit, OnDestroy {
   /** guild badge: in a guild and today's check-in is still waiting */
   readonly guildBadge = inject(GuildService).badge;
   private readonly missions = inject(MissionService);
+  private readonly arena = inject(ArenaService);
+  /** somebody attacked while the player was away */
+  readonly attacks = computed(() => (dotOn('arena') ? this.arena.attacks() : 0));
+  readonly arenaLine = computed(() => (!this.arena.online() ? 'ต้องเข้าสู่ระบบ' : !this.arena.unlocked() ? `เปิดที่หอคอยชั้น ${ARENA_FLOOR}` : this.attacks() ? `มีคนบุกทีมคุณ ${this.attacks()} ครั้ง` : 'ท้าทีมของผู้เล่นอื่น'));
   /** menu tiles with the live mission badge */
   readonly tiles = computed<MenuTile[]>(() => menuTiles(this.missions.ready()));
   readonly events = HOME_EVENTS;

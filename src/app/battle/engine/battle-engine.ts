@@ -35,7 +35,7 @@ import { BOARD_COLS, distance, Grid, LANES, Line, lineOf, SIDE_DEPTH, STACK_CAP,
 import { CombatContext, isBigMonster, MonsterCombatState, MonsterController } from './monster-controller';
 import { greedyStep, laneStep, nextStep } from './pathfinding';
 import { createRng } from './rng';
-import { foeSideOf, isPlayerUnit } from './stage/party';
+import { foeSideOf, forward, isPlayerUnit, playsHero } from './stage/party';
 
 /** Mist Hunter window after an enemy stops being untargetable (s) */
 const MIST_HUNTER_WINDOW = 3;
@@ -182,6 +182,8 @@ export interface RuntimeProjectile {
 }
 
 export interface BattleUnit {
+  /** one of a rival team: a whole hero on the other side (BattleConfig.rivals) */
+  rival?: boolean;
   echo?: import('../../core/data/echo-trial').EchoCombatProfile;
   id: number;
   side: Side;
@@ -331,6 +333,8 @@ export interface BattleUnit {
 
 export interface BattleConfig {
   allies: UnitSpec[];
+  /** a whole hero team instead of the foes of the stage: it thinks, casts and is revived like the player's own on AUTO */
+  rivals?: UnitSpec[];
   stage: StageDef;
   enemyTemplates: Record<string, EnemyTemplate>;
   seed?: number;
@@ -463,6 +467,7 @@ export class BattleEngine {
   autoUlt: boolean;
 
   private readonly echoSources = new Map<string, UnitSpec>();
+  private readonly rivalSources = new Map<string, UnitSpec>();
 
   constructor(cfg: BattleConfig) {
     this.exclusiveUltimates = !!cfg.exclusiveUltimates;
@@ -474,6 +479,14 @@ export class BattleEngine {
       });
       cfg = { ...cfg, stage: { ...cfg.stage, enemies: [], rounds: undefined,
         waveEvery: undefined, waves: undefined, waveDefs: [{ spawns }] } };
+    }
+    if (cfg.rivals) {
+      const spawns = cfg.rivals.map((source, i) => {
+        const id = `rival_${i}`;
+        this.rivalSources.set(id, source);
+        return { monsterId: id, formationSlot: { depth: source.pos.r, lane: source.pos.c } };
+      });
+      cfg = { ...cfg, stage: { ...cfg.stage, enemies: [], rounds: undefined, waveEvery: undefined, waves: undefined, waveDefs: [{ spawns }] } };
     }
     const seed = cfg.seed ?? Date.now();
     this.rng = createRng(seed);
@@ -488,7 +501,7 @@ export class BattleEngine {
       grid: this.grid,
       units: this.units,
       isValidTarget: (u, t) => this.isValidTarget(u, t),
-      anchorOf: u => (isPlayerUnit(u) ? this.flow?.formation.localAnchorOf(u.id) ?? null : null),
+      anchorOf: u => this.anchorOf(u),
       bodyBlocked: u => this.bodyBlocked(u),
       attackRangeOf: t => (t.monster ? this.monsterDefs[t.monster.definitionId]?.stats.attackRange ?? t.range : t.range),
     });
@@ -502,6 +515,11 @@ export class BattleEngine {
       if (u) this.flow.assignPlayer(u, spec.pos.r, spec.pos.c);
     }
     this.flow.spawnWave(0, false);
+  }
+
+  /** the cell a hero belongs to in the formation of its team */
+  private anchorOf(u: BattleUnit): Cell | null {
+    return isPlayerUnit(u) ? this.flow?.formation.localAnchorOf(u.id) ?? null : u.rival ? this.flow?.enemyFormation.localAnchorOf(u.id) ?? null : null;
   }
 
   // ---------------------------------------------------------------- stage API
@@ -603,6 +621,7 @@ export class BattleEngine {
     for (const u of this.units) this.grid.remove(u.id, u.pos);
     this.units.length = 0;
     this.echoSources.clear();
+    this.rivalSources.clear();
     this.statusVariants.clear();
     this.events.drain();
   }
@@ -679,7 +698,7 @@ export class BattleEngine {
       m.focusHeroTime += dt * heroes.length;
       m.focusOnTargetHeroTime += dt * heroes.filter(h => h.targetId === this.focusTargetId).length;
     }
-    for (const x of this.units) if (x.alive && !isPlayerUnit(x) && hasFlag(x, 'untargetable')) x.lastUntargetableAt = this.time;
+    for (const x of this.units) if (x.alive && hasFlag(x, 'untargetable')) x.lastUntargetableAt = this.time;
     for (const b of this.units) {
       if (!b.boss || !b.alive) continue;
       for (const st of b.buffs) if (st.def.buff) m.bossStatusTime[st.def.id] = (m.bossStatusTime[st.def.id] ?? 0) + dt;
@@ -920,7 +939,7 @@ export class BattleEngine {
       if (!alt) return null;
       pos = alt;
     }
-    const s = spec.stats;
+    const duel = this.stage.special?.duel, s = duel ? { ...spec.stats, hp: Math.round(spec.stats.hp * duel.hp) } : spec.stats;
     const u: BattleUnit = {
       id: this.nextId++,
       side,
@@ -953,7 +972,7 @@ export class BattleEngine {
       moveSpeed: s.moveSpeed,
       range: s.range,
       maxMana: s.maxMana,
-      mana: Math.min(s.maxMana, spec.mods?.startGauge ?? 0),
+      mana: Math.min(s.maxMana, (spec.mods?.startGauge ?? 0) + (duel?.gauge ?? 0)),
       alive: true,
       targetId: null,
       atkCd: this.rng() * 0.3,
@@ -988,6 +1007,12 @@ export class BattleEngine {
   }
 
   private spawnEnemy(enemyId: string, local?: Cell): BattleUnit | null {
+    const rival = this.rivalSources.get(enemyId);
+    if (rival) {
+      const unit = this.addUnit('enemy', { ...rival, heroUid: undefined });
+      if (unit) unit.rival = true;
+      return unit;
+    }
     const source = this.echoSources.get(enemyId), profile = this.stage.special?.echo;
     if (source && profile) {
       const unit = this.addUnit('enemy', echoSpec(source, profile));
@@ -1170,7 +1195,7 @@ export class BattleEngine {
 
     const current = this.acquireTarget(u);
     // healers show ✚ while someone needs healing (their basic action is a Heal Bolt then)
-    if (isPlayerUnit(u) && this.skills.healBoltTarget(u)) u.intent = 'heal';
+    if (playsHero(u) && this.skills.healBoltTarget(u)) u.intent = 'heal';
 
     // SILENCE (Arcane Seal): no skills / ultimates — basic attacks and movement only
     const silenced = hasFlag(u, 'silence');
@@ -1216,7 +1241,7 @@ export class BattleEngine {
       return;
     }
     // an interruptible cast just out of reach of a ready interrupt: walk into range first
-    const chase = isPlayerUnit(u) ? this.skills.interruptChase(u) : null;
+    const chase = playsHero(u) ? this.skills.interruptChase(u) : null;
     if (chase) u.intent = 'interrupt';
     if (u.atkCd <= 0 && !chase) {
       // skill AI tiers: emergency → interrupt → heal → high value → normal (SkillSystem), else the basic action
@@ -1242,7 +1267,7 @@ export class BattleEngine {
     }
     const goal = chase ?? current;
     // ranged heroes: safe positioning (leash, threat zones, preferred range, frontline) instead of walking to max range
-    if (isPlayerUnit(u) && isRanged(u)) return this.rangedMove(u, goal, !!chase);
+    if (playsHero(u) && isRanged(u)) return this.rangedMove(u, goal, !!chase);
     if (!goal) return;
     if (!chase && unitDistance(u, goal) <= u.range) {
       // ranged: keep distance while reloading — step back once when a foe is adjacent
@@ -1328,7 +1353,7 @@ export class BattleEngine {
     const inRange = foes.filter(f => d(f) <= u.range);
     if (current && (d(current) <= u.range || !inRange.length) && u.cls !== 'assassin') return current;
     const front = (f: BattleUnit) => (f.line === 'front' ? 0 : 1);
-    if (u.cls === 'assassin' && isPlayerUnit(u)) return this.assassinTarget(u, foes, current);
+    if (u.cls === 'assassin' && playsHero(u)) return this.assassinTarget(u, foes, current);
     if (u.cls === 'assassin') {
       // นักฆ่า: แถวหลังก่อน ฮีลเลอร์ > นักเวท > นักธนู > เลือดน้อย
       const order: Partial<Record<HeroClass, number>> = { healer: 0, mage: 1, archer: 2 };
@@ -1345,7 +1370,7 @@ export class BattleEngine {
         const rank = (f: BattleUnit) => (f.monster?.fleeing ? -1 : (order[f.cls] ?? 2));
         return [...inRange].sort((a, b) => rank(a) - rank(b) || a.hp / a.maxHp - b.hp / b.maxHp || d(a) - d(b))[0];
       }
-      if (isPlayerUnit(u)) {
+      if (playsHero(u)) {
         // nothing in range: the enemy with the safest firing position inside the leash (nearest as a tie-break)
         const scored = foes
           .map(f => ({ f, spot: this.positioning.firingCell(u, f, { respectLeash: true, safeOnly: true }) }))
@@ -1396,15 +1421,15 @@ export class BattleEngine {
 
   /** hurt (< ASSASSIN_ESCAPE_HP) player assassin inside > ASSASSIN_SAFE_THREAT threat zones steps to a safer cell behind */
   private assassinEscape(u: BattleUnit): boolean {
-    if (!isPlayerUnit(u) || u.cls !== 'assassin' || (u.diveUntil ?? 0) > this.time) return false;
+    if (!playsHero(u) || u.cls !== 'assassin' || (u.diveUntil ?? 0) > this.time) return false;
     if (u.moveCd > 0 || hasFlag(u, 'root') || u.hp / u.maxHp >= ASSASSIN_ESCAPE_HP) return false;
-    const here = this.localThreat(u, u.pos);
+    const here = this.localThreat(u, u.pos), dir = forward(u);
     if (here <= ASSASSIN_SAFE_THREAT) return false;
     const step = Grid.neighbors(u.pos)
-      .filter(c => this.grid.canEnter(c) && !this.bodyBlocked(u)?.(c) && c.c <= u.pos.c)
+      .filter(c => this.grid.canEnter(c) && !this.bodyBlocked(u)?.(c) && (c.c - u.pos.c) * dir <= 0)
       .map(c => ({ c, t: this.localThreat(u, c) }))
       .filter(x => x.t < here)
-      .sort((a, b) => a.t - b.t || a.c.c - b.c.c)[0];
+      .sort((a, b) => a.t - b.t || (a.c.c - b.c.c) * dir)[0];
     if (!step) return false;
     this.walkStep(u, step.c);
     u.moveCd = 1 / effectiveMoveSpeed(u);
@@ -1412,19 +1437,20 @@ export class BattleEngine {
     return true;
   }
 
-  /** player assassin: a far Focus is reached by blinking (when safe), never by walking through the enemy line */
+  /** assassin: a far Focus is reached by blinking (when safe), never by walking through the enemy line */
   private assassinMayTakeFocus(u: BattleUnit, focus: BattleUnit): boolean {
-    if (!isPlayerUnit(u) || u.cls !== 'assassin') return true;
+    if (!playsHero(u) || u.cls !== 'assassin') return true;
     if ((u.diveUntil ?? 0) > this.time && u.diveTargetId === focus.id) return true;
     return unitDistance(u, focus) <= u.range + 1;
   }
 
   /** player assassin (no dive): a step beyond the furthest-forward other melee hero is refused */
   private assassinHeldBack(u: BattleUnit, step: Cell): boolean {
-    if (!isPlayerUnit(u) || u.cls !== 'assassin' || (u.diveUntil ?? 0) > this.time) return false;
-    if (step.c <= u.pos.c) return false;
+    if (!playsHero(u) || u.cls !== 'assassin' || (u.diveUntil ?? 0) > this.time) return false;
+    const dir = forward(u);
+    if ((step.c - u.pos.c) * dir <= 0) return false;
     const melee = this.alive(u.side).filter(a => a !== u && !isRanged(a) && a.cls !== 'assassin');
-    if (!melee.length || step.c <= Math.max(...melee.map(a => a.pos.c))) return false;
+    if (!melee.length || step.c * dir <= Math.max(...melee.map(a => a.pos.c * dir))) return false;
     // only before contact: once an allied melee hero is engaged the assassin joins in; never into an unthreatened cell
     const foes = this.alive(foeSideOf(u.side));
     if (melee.some(m => foes.some(f => unitDistance(f, m) <= 1))) return false;
@@ -1458,7 +1484,7 @@ export class BattleEngine {
    * - สายประชิด: ใกล้ (≤ 2 ช่อง) หรือไม่มีศัตรูยืนขวางระหว่างทาง (คอลัมน์ระหว่างเรากับเป้า เลนติดกัน)
    */
   canEngage(u: BattleUnit, t: BattleUnit, _foes?: BattleUnit[]): boolean {
-    if (!isPlayerUnit(u)) {
+    if (!playsHero(u)) {
       if (!this.isValidTarget(u, t)) return false;
       if (u.range >= 3 || u.cls === 'assassin' || unitDistance(u, t) <= 2) return true;
     }
@@ -1520,7 +1546,7 @@ export class BattleEngine {
       const front = this.positioning.frontlineX(u);
       const hurt = this.units
         .filter(a => a !== u && a.alive && a.side === u.side && a.visible && a.hp < a.maxHp * hb.allyHpBelow && unitDistance(a, u) > u.range)
-        .filter(a => a.cls !== 'assassin' || front == null || a.pos.c <= Math.max(...this.alive(u.side).filter(m => !isRanged(m) && m.cls !== 'assassin').map(m => m.pos.c), -Infinity))
+        .filter(a => a.cls !== 'assassin' || front == null || a.pos.c * forward(u) <= Math.max(...this.alive(u.side).filter(m => !isRanged(m) && m.cls !== 'assassin').map(m => m.pos.c * forward(u)), -Infinity))
         .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (hurt) goal = hurt;
     }
@@ -2341,7 +2367,7 @@ export class BattleEngine {
     if (this.exclusiveUltimates && isPlayerUnit(u) && !u.ultQueued && this.units.some(v => isPlayerUnit(v) && v.alive && v.ultQueued)) return false;
     const t = this.skills.chooseUltimate(u, this.units.find(x => x.id === u.targetId) ?? null, manual);
     if (!t) return false;
-    if (this.exclusiveUltimates && isPlayerUnit(u)) {
+    if (this.exclusiveUltimates && playsHero(u)) {
       this.solo = { id: u.id, key: ++this.ultimateSequence, end: this.time + animTiming(u.sprite, 'ult').total };
     }
     u.mana = 0;
@@ -2742,28 +2768,28 @@ export class BattleEngine {
       foes: u => (self.flow.phase === BattlePhase.COMBAT || self.flow.phase === BattlePhase.WAVE_CLEAR ? foesOf(u) : []),
       allies: u => self.units.filter(a => a.alive && a.side === u.side && a.visible && (a.wave < 0 || a.wave === self.flow.waveIndex)),
       deadAllies: u => {
-        const dead = self.units.filter(a => a.side === u.side && a !== u && (a.life === 'DEAD_VISIBLE' || a.life === 'DEAD_HIDDEN') && a.wave < 0);
+        const dead = self.units.filter(a => a.side === u.side && a !== u && (a.life === 'DEAD_VISIBLE' || a.life === 'DEAD_HIDDEN') && (a.wave < 0 || a.rival));
         return [...dead.filter(a => a.life === 'DEAD_VISIBLE'), ...dead.filter(a => a.life === 'DEAD_HIDDEN')];
       },
       focus: u => (isPlayerUnit(u) ? self.focusUnit() : null),
       unitById: id => self.units.find(x => x.id === id),
       blinkAllowed: (u, _s, t) => {
-        if (!isPlayerUnit(u) || u.cls !== 'assassin') return true;
+        if (!playsHero(u) || u.cls !== 'assassin') return true;
         if (t.hp / t.maxHp <= ASSASSIN_KILL_HP) return true;
         const ok = self.localThreat(u, t.pos, t) <= ASSASSIN_SAFE_THREAT;
         if (!ok) self.metrics.unsafeBlinksSkipped++;
         return ok;
       },
       onDive: (u, t, lock) => {
-        if (!isPlayerUnit(u)) return;
+        if (!playsHero(u)) return;
         u.diveUntil = self.time + lock + DIVE_WINDOW;
         u.diveTargetId = t.id;
       },
       chaseAllowed: (u, f) => {
-        if (!isPlayerUnit(u)) return true;
+        if (!playsHero(u)) return true;
         const P = self.positioning;
         if (isRanged(u)) return !!P.firingCell(u, f, { respectLeash: true, maxMove: 3, safeOnly: true });
-        const anchor = self.flow.formation.localAnchorOf(u.id);
+        const anchor = self.anchorOf(u);
         if (anchor && distance(anchor, f.pos) > P.leashOf(u) + u.range + 1e-9) return false;
         // the tank does not abandon a held frontline to chase a caster
         return u.cls !== 'tank' || !self.units.some(o => o.side !== u.side && self.isValidTarget(u, o) && unitDistance(o, u) <= 1);
@@ -2817,7 +2843,7 @@ export class BattleEngine {
       cleanse: (src, dst, count) => self.cleanse(src, dst, count),
       removeStatus: (u, id) => self.removeStatus(u, id),
       canRevive: dead =>
-        !self.flow.outcome && self.flow.rules.allowRevive && isDead(dead) && self.flow.limitedRevives < self.flow.rules.partyReviveLimit,
+        !self.flow.outcome && self.flow.rules.allowRevive && isDead(dead) && self.flow.limitedRevives[dead.side] < self.flow.rules.partyReviveLimit,
       revive: (src, dead, hpPct) =>
         !src.echo && self.reviveHero({ unitId: dead.id, reviveHpPercent: hpPct, sourceUnitId: src.id, sourceId: `ult:${src.heroId ?? src.cls}`, countsTowardLimit: true }).ok,
       freeCellNear: (at, from) => self.freeCellNear(at, from),
@@ -3008,7 +3034,7 @@ export class BattleEngine {
    */
   private emergencyRevive(u: BattleUnit): boolean {
     const er = this.skills.kit(u).emergencyRevive;
-    if (!er || u.emergencyReviveUsed || !isPlayerUnit(u) || u.echo || this.flow.outcome) return false;
+    if (!er || u.emergencyReviveUsed || !playsHero(u) || u.echo || this.flow.outcome) return false;
     u.emergencyReviveUsed = true;
     u.mana = 0;
     u.ultQueued = false;

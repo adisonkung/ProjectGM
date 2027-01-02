@@ -97,9 +97,11 @@ export class AppComponent {
   readonly guildPage = computed(() => /^\/guild([?#]|$)/.test(this.url()));
   /** Ranking: own header like the guild. */
   readonly rankingPage = computed(() => /^\/ranking([?#]|$)/.test(this.url()));
+  /** Arena: own header like the guild. */
+  readonly arenaPage = computed(() => /^\/arena([?#]|$)/.test(this.url()));
   /** Settings (user 2026-12-31): one screen, its list scrolls inside. */
   readonly settingsPage = computed(() => /^\/(settings|account)([?#]|$)/.test(this.url()));
-  private readonly sealChrome = computed(() => this.armorySealPage() || this.forgeAnvilPage() || this.towerClimbPage() || this.dungeonCodexPage() || this.missionsPage() || this.guildPage() || this.rankingPage());
+  private readonly sealChrome = computed(() => this.armorySealPage() || this.forgeAnvilPage() || this.towerClimbPage() || this.dungeonCodexPage() || this.missionsPage() || this.guildPage() || this.rankingPage() || this.arenaPage());
   readonly immersive = computed(() => this.titleScreen() || this.settingsPage() || this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));
   /** These exact routes draw their own headers. */
   readonly ownChrome = computed(() => this.settingsPage() || this.rosterPage() || this.heroDetailPage() || this.teamArchivePage() || this.sealChrome() || /^\/(home|island|gacha)([?#]|$)/.test(this.url()));

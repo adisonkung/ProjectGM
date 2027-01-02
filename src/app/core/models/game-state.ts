@@ -64,6 +64,8 @@ export interface GameState {
   nextItemId: number;
   /** Equipment Hunt target pool (the favoured drop slot) */
   huntTarget: HuntTarget;
+  /** who stands in the arena while the player is away (missing = the team of now) */
+  arenaTeam?: TeamSlot[];
   /** saved team setups (fixed count, see TEAM_PRESET_COUNT) — optional in the type so v6 saves load; migrate fills it */
   teamPresets?: TeamPreset[];
   /** Home Island (theme, main hero, building snapshot, pending events) — optional in the type; migrate / new game fill it */

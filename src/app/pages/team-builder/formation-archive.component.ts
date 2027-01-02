@@ -47,7 +47,8 @@ interface DragState {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormationArchiveComponent {
-  readonly fromRegulus = inject(ActivatedRoute).snapshot.queryParamMap.get('from') === 'regulus';
+  /** the page that sent the player here to change the team, where the back arrow leads */
+  readonly back = ({ regulus: { link: '/regulus', label: 'กลับดันเจี้ยนอาร์ติแฟกต์' }, arena: { link: '/arena', label: 'กลับลานประลอง' } } as Record<string, { link: string; label: string }>)[inject(ActivatedRoute).snapshot.queryParamMap.get('from') ?? ''] ?? { link: '/home', label: 'กลับหน้าหลัก' };
   readonly team = inject(TeamService);
   private readonly roster = inject(RosterService);
   private readonly root = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

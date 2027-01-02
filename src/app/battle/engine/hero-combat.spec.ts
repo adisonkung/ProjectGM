@@ -658,7 +658,7 @@ describe('Healers (Lumina / Corvin) and resurrection', () => {
     b.run(1.5);
     expect(b.of('HERO_REVIVE_STARTED').length).toBe(1);
     expect(b.of('heal').length).toBeGreaterThan(healsBefore);
-    expect(b.e.flow.limitedRevives).toBe(1);
+    expect(b.e.flow.limitedRevives.ally).toBe(1);
   });
 });
 

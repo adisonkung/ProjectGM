@@ -17,6 +17,10 @@ export const PLAYER_TEAM: Side = 'ally';
 export const isHostile = (a: { side: Side }, b: { side: Side }) => a.side !== b.side;
 /** the player's own units (heroes / later summons) — use this instead of comparing with the literal 'ally' */
 export const isPlayerUnit = (u: { side: Side }) => u.side === PLAYER_TEAM;
+/** a hero that thinks for itself: the player's own, and everybody of a rival team (`BattleConfig.rivals`), which fights by the same rules from the other side */
+export const playsHero = (u: { side: Side; rival?: boolean }) => isPlayerUnit(u) || !!u.rival;
+/** the way a side looks: 1 = to the right */
+export const forward = (u: { side: Side }): 1 | -1 => (u.side === PLAYER_TEAM ? 1 : -1);
 /** the opposing team of a side (two teams today; PvP / multi-team later) */
 export const foeSideOf = (side: Side): Side => (side === PLAYER_TEAM ? 'enemy' : PLAYER_TEAM);
 

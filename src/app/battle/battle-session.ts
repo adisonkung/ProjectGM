@@ -11,6 +11,8 @@ import { ModeScore, StageResult } from './engine/stage/types';
 
 export interface BattleSetup {
   allies: UnitSpec[];
+  /** the team of another player instead of the foes of the stage */
+  rivals?: UnitSpec[];
   stage: StageDef;
   autoUlt?: boolean;
   exclusiveUltimates?: boolean;
@@ -18,7 +20,7 @@ export interface BattleSetup {
 }
 
 export function createBattle(o: BattleSetup): BattleEngine {
-  return new BattleEngine({ allies: o.allies, stage: o.stage, enemyTemplates: ENEMIES, autoUlt: o.autoUlt, exclusiveUltimates: o.exclusiveUltimates, seed: o.seed });
+  return new BattleEngine({ allies: o.allies, rivals: o.rivals, stage: o.stage, enemyTemplates: ENEMIES, autoUlt: o.autoUlt, exclusiveUltimates: o.exclusiveUltimates, seed: o.seed });
 }
 
 /** what a finished battle means for rewards / result screens */
@@ -53,6 +55,10 @@ export function outcomeOf(e: BattleEngine): BattleOutcome {
 export function modeStatus(e: BattleEngine): { goal: string; line: string } | null {
   const sp = e.flow.special;
   if (sp.echo) return { goal: sp.goal, line: `Echo เหลือ ${e.units.filter(u => u.echo && u.alive).length} ตัว · 1 เวฟ` };
+  if (sp.duel) {
+    const wait = Math.ceil(sp.duel.fever.at - e.fightTime);
+    return { goal: sp.goal, line: wait > 0 ? `ลานเดือดในอีก ${wait} วิ` : `ลานเดือด ×${e.flow.fever} · โจมตีแรงขึ้น ฮีลเบาลง` };
+  }
   if (sp.kind === 'STORY') return null;
   const s = e.flow.score;
   switch (sp.kind) {

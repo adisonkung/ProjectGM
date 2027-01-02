@@ -46,9 +46,8 @@ export async function seen(db: Db, player: string, now: number, find = ''): Prom
   return { guild: { ...g!, me: player, people: people.map(({ day, ...m }) => ({ ...m, today: day === today })), asks, feed }, list: [], asked: [] };
 }
 
-/** how many wait for an answer of this player */
-export const asksFor = async (db: Db, player: string): Promise<number> =>
-  (await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM guild_asks a JOIN guild_members m ON m.guild_id = a.guild_id WHERE m.player_id = ? AND m.role <> 'MEMBER'", player))!.n;
+/** how many wait for an answer of this player. For the sign on every page (`Me.asks`) */
+export const ASKS = "(SELECT COUNT(*) FROM guild_asks a JOIN guild_members m ON m.guild_id = a.guild_id WHERE m.player_id = ? AND m.role <> 'MEMBER')";
 
 // ---------------------------------------------------------------- what players do
 const who = shape({ id: text() }), rules = { crest: whole(0, GUILD_CRESTS.length - 1), rule: oneOf('OPEN', 'APPROVAL', 'CLOSED'), minFloor: oneOf(...GUILD_MIN_FLOORS) };

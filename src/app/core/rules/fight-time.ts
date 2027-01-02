@@ -27,4 +27,6 @@ export function foeHp(stage: StageDef): number {
 }
 
 /** seconds of the fight's own clock a win takes at the very least */
-export const quickestWin = (stage: StageDef, atk: number): number => (stage.mode === 'survive' ? stage.timeLimit - 1 : Math.max(LEAST, foeHp(stage) / (Math.max(1, atk) * MOST_DAMAGE)));
+export const quickestWin = (stage: StageDef, atk: number): number => (stage.mode === 'survive' ? stage.timeLimit - 1 : quickestFall(foeHp(stage), atk));
+/** the same for foes that are no monsters */
+export const quickestFall = (hp: number, atk: number): number => Math.max(LEAST, hp / (Math.max(1, atk) * MOST_DAMAGE));

@@ -9,6 +9,8 @@ export interface AreaUnit {
   pos: Cell;
   actionFacing?: { left: boolean };
   footprint?: UnitFootprint;
+  /** a hero of the team on the right (looks left) */
+  rival?: boolean;
 }
 
 export interface AreaQuery<T extends AreaUnit> {
@@ -37,12 +39,17 @@ function direction(from: Cell, to: Cell, facing: 1 | -1): { dc: number; dr: numb
  * AreaResolver — standardized AoE shapes on the logical grid (8-direction distance).
  * The primary target (when inside the area) is always first; each unit appears once (no double hits).
  */
+/** where a caster looks when its target stands in its own column: to the side it came to fight, as long as somebody is there */
+const facingOf = <T extends AreaUnit>(caster: T, candidates: T[]): 1 | -1 => caster.rival
+  ? (candidates.some(c => c.pos.c < caster.pos.c) || !candidates.length ? -1 : 1)
+  : (candidates.some(c => c.pos.c > caster.pos.c) || !candidates.length ? 1 : -1);
+
 /**
  * the cell directly in front of the caster (toward the primary target, else the enemy side) — ground-targeted
  * areas (FRONT_CELL / FRONT_3X3) are anchored here, not on a unit, so stacked units never move the effect
  */
 export function frontCell<T extends AreaUnit>(caster: T, primary: T | null, candidates: T[]): Cell {
-  const facing: 1 | -1 = candidates.some(c => c.pos.c > caster.pos.c) || !candidates.length ? 1 : -1;
+  const facing = facingOf(caster, candidates);
   const dc = caster.actionFacing ? (caster.actionFacing.left ? -1 : 1) : primary ? direction(caster.pos, primary.pos, facing).dc : facing;
   return { r: caster.pos.r, c: caster.pos.c + dc };
 }
@@ -116,7 +123,7 @@ export function resolveArea<T extends AreaUnit>(q: AreaQuery<T>): T[] {
     return primary && hit.includes(primary) ? [primary,...hit.filter(u => u !== primary)] : hit;
   }
   const centerCell = (q.center ?? 'TARGET') === 'SELF' || !primary ? caster.pos : primary.pos;
-  const facing: 1 | -1 = candidates.some(c => c.pos.c > caster.pos.c) || !candidates.length ? 1 : -1;
+  const facing = facingOf(caster, candidates);
   let hit: T[];
   switch (pattern) {
     case 'FRONT_BEAM_3': {
